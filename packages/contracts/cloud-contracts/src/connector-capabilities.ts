@@ -15,6 +15,19 @@ export type ConnectorCapabilitySource = (typeof CONNECTOR_CAPABILITY_SOURCES)[nu
 export const MCP_SERVER_TRANSPORTS = ['stdio', 'sse', 'streamable-http'] as const;
 export const MCP_TOOL_VISIBILITIES = ['model', 'app', 'both'] as const;
 export const MCP_TOOL_REJECTION_REASONS = ['non-canonical-name', 'invalid-input-schema'] as const;
+/**
+ * Whether this connection can run a tool: `needs-reconnect` when reconnecting with an added
+ * permission would let it run, `not-requested` when the product never asks the vendor for the
+ * permission it needs. Absent means available, and a value this client does not know reads as
+ * absent, so neither an older server nor a newer one fails the whole catalog.
+ */
+export const CONNECTOR_TOOL_AVAILABILITIES = [
+  'available',
+  'needs-reconnect',
+  'not-requested',
+] as const;
+export type ConnectorToolAvailability = (typeof CONNECTOR_TOOL_AVAILABILITIES)[number];
+
 export const MCP_DISCOVERY_CAPABILITIES = [
   'tools',
   'resources',
@@ -64,6 +77,7 @@ export const ConnectorCapabilityCatalogSchema = z.object({
       hasApp: z.boolean(),
       readOnly: z.boolean().default(false),
       riskTier: z.enum(TOOL_APPROVAL_RISK_TIERS).optional(),
+      availability: z.enum(CONNECTOR_TOOL_AVAILABILITIES).optional().catch(undefined),
     }),
   ),
   resources: z.array(
@@ -104,3 +118,11 @@ export const ConnectorCapabilityCatalogSchema = z.object({
   ),
 });
 export type ConnectorCapabilityCatalog = z.infer<typeof ConnectorCapabilityCatalogSchema>;
+
+export type ConnectorCapabilityTool = ConnectorCapabilityCatalog['tools'][number];
+
+export function connectorToolAvailability(
+  tool: ConnectorCapabilityTool,
+): ConnectorToolAvailability {
+  return tool.availability ?? 'available';
+}

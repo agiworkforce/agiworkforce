@@ -255,6 +255,21 @@ const PLUGIN_KIND_FIELDS: SettingsNavFields = [
 ];
 
 /**
+ * The names a person once opened from the rail that now sit inside this entry:
+ * the sections stacked under it and, for Plugins, the kinds its list filters by.
+ * The assistant is told them beside the entry, so it sends a question about
+ * Security or Connectors to the entry that holds it.
+ */
+export function webSettingsEntryHeldLabels(entryKey: string): readonly string[] {
+  const stacked = foldedKeys(entryKey).flatMap((key) => {
+    const label = BASE_ITEMS.get(key)?.label;
+    return label ? [label] : [];
+  });
+  const kinds = entryKey === 'plugins' ? PLUGIN_KIND_FIELDS.map((field) => field.label) : [];
+  return [...stacked, ...kinds];
+}
+
+/**
  * The English name of every section that is searched as a control of another
  * entry (stacked sections and the Plugins kinds), with its key, so the name can
  * be shown and searched in the reader's language.

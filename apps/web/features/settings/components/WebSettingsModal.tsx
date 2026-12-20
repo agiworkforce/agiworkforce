@@ -26,7 +26,6 @@ import {
 } from '@/features/directory';
 import { LifeBuoy } from 'lucide-react';
 import { PluginsPane } from '@/features/directory/components/PluginsPane';
-import { ToolPermissionsPanel } from '@/features/connectors/components/ToolPermissionsPanel';
 import { useConnectorsSettingsAdapter } from '@/features/connectors/hooks/useConnectorsSettingsAdapter';
 import { useSkillsSettingsAdapter } from '@/features/skills/hooks/useSkillsSettingsAdapter';
 import {
@@ -193,6 +192,12 @@ export interface WebSettingsModalProps {
   open: boolean;
   onClose: () => void;
   initialSection?: string;
+  /**
+   * Changes with every request to show `initialSection`, so a request naming
+   * the section asked for last time is still followed after the user has moved
+   * to another entry.
+   */
+  sectionRequest?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -203,6 +208,7 @@ export function WebSettingsModal({
   open,
   onClose,
   initialSection = 'general',
+  sectionRequest = 0,
 }: WebSettingsModalProps) {
   const pathname = usePathname();
   const host = useDesktopHost();
@@ -229,7 +235,7 @@ export function WebSettingsModal({
     } else if (open) {
       setActiveSection(canonicalWebSettingsSection(initialSection));
     }
-  }, [open, initialSection, sectionFromPath]);
+  }, [open, initialSection, sectionFromPath, sectionRequest]);
 
   /**
    * Opening an entry again, from its rail entry or a link to one of its
@@ -469,13 +475,6 @@ export function WebSettingsModal({
           size="wide"
           navFooter={<HelpLink active={pane === 'help'} onOpen={() => handleSectionLink('help')} />}
           workRole={workRole}
-        />
-        <ToolPermissionsPanel
-          connector={connectors.toolPermissionsConnector}
-          open={connectors.toolPermissionsConnector !== null}
-          onOpenChange={(next) => {
-            if (!next) connectors.setToolPermissionsConnectorId(null);
-          }}
         />
         <SkillEditorDialog {...skills.skillEditorProps} />
       </SettingsSectionNavigationProvider>

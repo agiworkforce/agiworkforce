@@ -2,13 +2,14 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-09-21
+Last updated: 2026-12-19
 
 Copy this file for every severity 1 and severity 2 incident, fill it in within
 five working days, and leave the headings in place: a heading with nothing
-under it is a finding, not an omission. `docs/runbooks/incident-response.md`
-owns the severity ladder, the rotation and the notice process; this file owns
-what is written afterwards.
+under it is a finding, not an omission. The severity ladder is stated on
+`/status` (`apps/web/app/status/page.tsx`); `docs/runbooks/incident-response.md`
+owns the rotation and the notice process; this file owns what is written
+afterwards.
 
 It is blameless. The subject of every sentence is the system that let the
 failure through, never the person who typed the command. "The deploy pipeline

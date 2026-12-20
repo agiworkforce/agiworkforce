@@ -39,6 +39,7 @@ import {
   GMAIL_CONNECTOR_ID,
   GMAIL_SEND_COMPOSED_EMAIL_ACTION,
 } from '@/lib/connectors/gmail-actions';
+import { gmailDraftIdForCard } from '@/lib/connectors/mail-card-draft';
 import { OUTLOOK_CONNECTOR_ID, OUTLOOK_SEND_MAIL_ACTION } from '@/lib/connectors/microsoft-graph';
 import { listConnectorAccounts } from '@/lib/connectors/oauth-store';
 import {
@@ -379,7 +380,7 @@ async function replaceRecord(
 }
 
 type ClaimResult =
-  | { kind: 'claimed' }
+  | { kind: 'claimed'; metadata: StoredMetadata }
   | { kind: 'existing'; record: MailSendRecord }
   | { kind: 'missing' }
   | { kind: 'contended' };
@@ -395,7 +396,9 @@ async function claimSend(
     if (metadata === undefined) return { kind: 'missing' };
     const existing = storedRecord(metadata, key);
     if (existing) return { kind: 'existing', record: existing };
-    if (await replaceRecord(scope, card, metadata, key, pending)) return { kind: 'claimed' };
+    if (await replaceRecord(scope, card, metadata, key, pending)) {
+      return { kind: 'claimed', metadata };
+    }
   }
   return { kind: 'contended' };
 }
@@ -502,6 +505,10 @@ export async function sendConversationMail(
 
   await auditApproval(scope, connector, gate.reason);
 
+  const gmailDraftId =
+    connector.connectorId === GMAIL_CONNECTOR_ID
+      ? (card.gmailDraftId ?? gmailDraftIdForCard(claim.metadata, draft))
+      : null;
   const execute = makeUserConnectorExecutor(scope.userId, scope.organizationId);
   let executed = false;
   let result: { content: string; isError: boolean; unavailable?: boolean };
@@ -516,7 +523,7 @@ export async function sendConversationMail(
         const outcome = await execute(
           connector.connectorId,
           connector.toolName,
-          { ...draft },
+          { ...draft, ...(gmailDraftId ? { draft_id: gmailDraftId } : {}) },
           { refuseRedactedContent: true },
         );
         return { content: outcome.content, isError: outcome.isError || !outcome.handled };

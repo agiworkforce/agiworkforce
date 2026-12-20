@@ -4,13 +4,10 @@ import { cn } from '@shared/lib/utils';
 import {
   CONNECTOR_ACCESS_PENDING_NOTE,
   connectorAccessSentence,
+  type ConnectorGrantedPermission,
 } from '@agiworkforce/cloud-contracts';
 import { getConnectorCapability } from '@/lib/connectors/catalog';
-import {
-  describeGrantedConnectorScopes,
-  getConnectorScopeDescriptions,
-  summarizeConnectorScopes,
-} from '@/lib/connectors/scope-descriptions';
+import { describeGrantedConnectorScopes } from '@/lib/connectors/scope-descriptions';
 
 const ACCESS_BADGE_LABEL: Record<'read' | 'write', string> = { read: 'Read', write: 'Write' };
 
@@ -32,17 +29,22 @@ function AccessExplanation({ connectorId, pending }: { connectorId: string; pend
   );
 }
 
-export function ConnectorScopeList({ connectorId }: { connectorId: string }) {
-  const descriptions = getConnectorScopeDescriptions(connectorId);
-  const summary = summarizeConnectorScopes(connectorId);
+/**
+ * What connecting asks the provider for. Only `requested`, the permissions the
+ * authorize request will really carry, is listed: the connector's declared
+ * permissions can name more than the request asks for. Without it the list is
+ * left out and the provider's own consent screen is named as the full list.
+ */
+export function ConnectorScopeList({
+  connectorId,
+  requested,
+}: {
+  connectorId: string;
+  requested?: readonly ConnectorGrantedPermission[] | null;
+}) {
+  if (!requested) return <AccessExplanation connectorId={connectorId} pending />;
 
-  if (descriptions.status === 'none' || descriptions.status === 'pending') {
-    return (
-      <AccessExplanation connectorId={connectorId} pending={descriptions.status === 'pending'} />
-    );
-  }
-
-  if (descriptions.entries.length === 0) {
+  if (requested.length === 0) {
     return (
       <div
         className="rounded-lg border border-border/80 p-3 text-xs text-muted-foreground"
@@ -60,9 +62,8 @@ export function ConnectorScopeList({ connectorId }: { connectorId: string }) {
       aria-label="Permissions requested"
     >
       <h4 className="text-xs font-semibold text-foreground">Permissions requested</h4>
-      {summary ? <p className="text-xs text-muted-foreground">{summary.sentence}</p> : null}
       <ul className="space-y-1.5">
-        {descriptions.entries.map((entry) => (
+        {requested.map((entry) => (
           <li key={entry.scope} className="flex items-start justify-between gap-2 text-xs">
             <span className="text-muted-foreground">{entry.sentence}</span>
             <span

@@ -717,7 +717,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     expect(trigger).toBeTruthy();
   });
 
-  it('opens the real tri-state tool permissions dialog and persists a change to the API', async () => {
+  it('expands the real tri-state tool permissions inline and persists a change to the API', async () => {
     const fetchMock = stubFetch({
       installations: [{ installation_id: 42, created_at: '2026-06-01T00:00:00Z' }],
     });
@@ -727,10 +727,12 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
 
     const patient = { timeout: 5_000 };
     fireEvent.click(await screen.findByRole('button', { name: 'GitHub' }, patient));
+    const settingsDialog = screen.getByRole('dialog');
     fireEvent.click(await screen.findByRole('button', { name: /Tool permissions/ }, patient));
 
-    const dialog = await screen.findByRole('dialog', undefined, patient);
-    expect(within(dialog).getByText('GitHub - Tool Permissions')).toBeTruthy();
+    expect(screen.getAllByRole('dialog')).toEqual([settingsDialog]);
+    const dialog = within(settingsDialog).getByRole('region', { name: 'Tool permissions' });
+    await within(dialog).findByText('get_pull_request_diff', undefined, patient);
     expect(within(dialog).getByText('get_pull_request_diff')).toBeTruthy();
     expect(within(dialog).getByText('post_issue_comment')).toBeTruthy();
     expect(within(dialog).getByText('post_pull_request_review')).toBeTruthy();
@@ -754,7 +756,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
         }),
       );
     });
-    // Renders the whole modal and a dialog, with three 5s waits: 5s overall is too tight under load.
+    // Renders the whole modal and the inline panel, with 5s waits: 5s overall is too tight under load.
   }, 20_000);
 
   it('names an expired session instead of blaming the network when connectors 401', async () => {
@@ -1034,6 +1036,12 @@ describe('WebSettingsModal connectors on a plan that does not include them', () 
 
     fireEvent.click(within(pane).getByRole('button', { name: 'Notion' }));
     fireEvent.click(await within(pane).findByRole('button', { name: 'Disconnect' }));
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      '/api/connectors?connectorId=notion',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+    const confirm = await screen.findByRole('alertdialog', { name: 'Disconnect Notion?' });
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Disconnect' }));
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
@@ -1264,6 +1272,29 @@ describe('WebSettingsModal entries that hold several sections', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it('returns to a section asked for again after the user moved to another entry', async () => {
+    const view = render(
+      <WebSettingsModal open onClose={vi.fn()} initialSection="billing" sectionRequest={1} />,
+    );
+    await waitFor(() => expect(current()).toBe('Billing'));
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+
+    fireEvent.click(within(nav).getByRole('button', { name: 'Usage' }));
+    await waitFor(() => expect(current()).toBe('Usage'));
+
+    // The same props again leave the user where they went.
+    view.rerender(
+      <WebSettingsModal open onClose={vi.fn()} initialSection="billing" sectionRequest={1} />,
+    );
+    expect(current()).toBe('Usage');
+
+    // A second request for Billing, from a link or the address, is followed.
+    view.rerender(
+      <WebSettingsModal open onClose={vi.fn()} initialSection="billing" sectionRequest={2} />,
+    );
+    await waitFor(() => expect(current()).toBe('Billing'));
   });
 
   it('keeps Help as a link under the rail that opens its pane, and not as an entry', async () => {

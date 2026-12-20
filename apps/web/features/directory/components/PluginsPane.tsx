@@ -163,11 +163,17 @@ export function PluginsPane({
   const [createPluginOpen, setCreatePluginOpen] = useState(false);
   const [marketplaceOpen, setMarketplaceOpen] = useState(false);
 
+  // Settings changes `initialFilter` from its own hashchange listener, and React
+  // commits that update between two listeners of the same event. A listener
+  // that re-subscribed on the filter would be removed before it ran and its
+  // replacement added too late, so the pane would miss the address change.
+  const initialFilterRef = useRef(initialFilter);
+  initialFilterRef.current = initialFilter;
   useEffect(() => {
-    const sync = () => setRoute(routeFromHash(window.location.hash, initialFilter));
+    const sync = () => setRoute(routeFromHash(window.location.hash, initialFilterRef.current));
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
-  }, [initialFilter]);
+  }, []);
 
   const mounted = useRef(false);
   useEffect(() => {

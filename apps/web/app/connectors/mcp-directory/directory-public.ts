@@ -1,4 +1,4 @@
-import { CONNECTORS_COMING_SOON_MESSAGE, connectorsReleased } from '@agiworkforce/types';
+import { connectorsAvailabilityNote, connectorsReleased } from '@agiworkforce/types';
 
 import { hasDescription } from '@/lib/connectors/directory/snapshot-view';
 import type {
@@ -25,7 +25,7 @@ export function connectCta(signedIn: boolean): { href: string; label: string } {
     : { href: SIGN_IN_HREF, label: CONNECT_LABEL };
 }
 
-export const CONNECTORS_RELEASE_NOTE = CONNECTORS_RELEASED ? '' : CONNECTORS_COMING_SOON_MESSAGE;
+export const CONNECTORS_RELEASE_NOTE = connectorsAvailabilityNote();
 export const NOT_PROVIDED = 'Not provided';
 
 export const BADGE_LABELS = {

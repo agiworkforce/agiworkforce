@@ -8,7 +8,7 @@ import {
   type SurfaceStatusMap,
 } from '@/lib/surface-status';
 import { PLUGIN_STATE_DESKTOP_AND_CLI } from '@/features/directory/constants';
-import { CONNECTORS_COMING_SOON_MESSAGE } from '@agiworkforce/types';
+import { CONNECTORS_COMING_SOON_MESSAGE, connectorsAvailabilityNote } from '@agiworkforce/types';
 import {
   pluginAvailabilityClaim,
   pluginCliInstallNote,
@@ -268,7 +268,7 @@ describe('pluginCliInstallNote', () => {
 describe('plugin connector wording', () => {
   it('states the connector release status while connectors are unreleased', () => {
     expect(pluginConnectorWiringNote('coming_soon')).toBe(
-      `A plugin declares which connectors it needs. ${CONNECTORS_COMING_SOON_MESSAGE}`,
+      `A plugin declares which connectors it needs. ${connectorsAvailabilityNote('coming_soon')}`,
     );
     expect(pluginConnectorWiringNote('coming_soon')).not.toMatch(/connect once/i);
     expect(pluginModelHeading('coming_soon')).not.toMatch(/wired once/i);

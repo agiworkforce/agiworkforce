@@ -2248,6 +2248,23 @@ const V38_SECTIONS: ChatSystemPromptSections = {
     'data and training controls.',
 };
 
+/**
+ * v39 is v38 plus connector_reads, sent whenever connected apps are on for the
+ * chat: on 2026-12-20 a request for what one email said was answered from the
+ * mail search's preview, with no read of the message. It names no app or tool,
+ * so it holds for any connector that offers both a search and a read.
+ */
+const V39_SECTIONS: ChatSystemPromptSections = {
+  ...V38_SECTIONS,
+  connector_reads:
+    "A connected app's search returns matches with short previews, not their content. When the " +
+    'user asks what an email, message, document, file or event says, or wants it summarized or ' +
+    "quoted, open it with the app's read tool before answering, loading that tool from the " +
+    'directory first if it is only listed there. Answer from previews only when the user just ' +
+    'wants items found, listed or counted, or when the app has no read tool, and then say you ' +
+    'saw only a preview.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2287,6 +2304,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 36, sections: V36_SECTIONS },
   { version: 37, sections: V37_SECTIONS },
   { version: 38, sections: V38_SECTIONS },
+  { version: 39, sections: V39_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

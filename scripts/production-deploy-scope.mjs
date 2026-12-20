@@ -329,6 +329,7 @@ export const TEST_EXTERNAL_READS = {
     'docs/architecture/execution-plan-contract.md',
     'docs/architecture/overview.md',
     'docs/compliance',
+    'docs/development/connectors-setup.md',
     'docs/runbooks',
     'docs/security',
     'docs/standards/api-rate-limits.md',

@@ -120,6 +120,37 @@ describe('email card send and connect', () => {
     expect(within(card).getByRole('status').textContent).toContain('Sent to jane@example.com on');
   });
 
+  it('names Cc and Bcc recipients in the question and in the sent notice', async () => {
+    const send = vi.fn().mockResolvedValue({ outcome: 'sent', sentAt: SENT_AT });
+    const card = renderCard(
+      { state: 'send', connectorName: 'Gmail', accountLabel: 'sam@example.com', send },
+      [
+        'To: jane@example.com',
+        'Cc: lee@example.com',
+        'Bcc: kim@example.com',
+        'Subject: Thursday review',
+        '',
+        'Hi Jane,',
+      ].join('\n'),
+    );
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Send' }));
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog.textContent).toContain(
+      'It goes to jane@example.com, lee@example.com, kim@example.com from sam@example.com',
+    );
+    expect(send).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Send' }));
+    });
+
+    expect(within(card).getByRole('status').textContent).toContain(
+      'Sent to jane@example.com, lee@example.com, kim@example.com on',
+    );
+  });
+
   it('does not send when the confirmation is declined', () => {
     const send = vi.fn().mockResolvedValue({ outcome: 'sent', sentAt: SENT_AT });
     const card = renderCard({
@@ -348,5 +379,34 @@ describe('email card send and connect', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Send' }));
     expect(screen.getByRole('alertdialog')).toBeTruthy();
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('a send refused until the mail account is connected again', () => {
+  it('says the account needs reconnecting, keeps the draft and offers the host reconnect', async () => {
+    const reconnect = vi.fn();
+    const send = vi.fn().mockResolvedValue({ outcome: 'reconnect-required', reconnect });
+    const card = renderCard(sendCapability(send));
+
+    await confirmSend(card);
+
+    const status = await within(card).findByRole('status');
+    expect(status.textContent).toContain('Gmail needs to be connected again');
+    expect(status.textContent).toContain('Your draft is kept here.');
+    expect(status.textContent).not.toContain('try again');
+    expect(within(card).getByText('Hi Jane,')).toBeTruthy();
+    fireEvent.click(within(status).getByRole('button', { name: 'Reconnect Gmail' }));
+    expect(reconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so without an action on a surface that cannot start the sign-in', async () => {
+    const send = vi.fn().mockResolvedValue({ outcome: 'reconnect-required' });
+    const card = renderCard(sendCapability(send));
+
+    await confirmSend(card);
+
+    const status = await within(card).findByRole('status');
+    expect(status.textContent).toContain('Gmail needs to be connected again');
+    expect(within(status).queryByRole('button')).toBeNull();
   });
 });

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-07
+Last updated: 2026-12-20
 
 What the owner registers with each vendor so that AGI Workforce connectors sign
 in the way Claude and ChatGPT connectors do. Most connectors need nothing from
@@ -22,6 +22,14 @@ IDs are owned by `SELECTIVELY_RELEASED_CONNECTOR_IDS` in
 `packages/contracts/types/src/connector-release.ts`; `connectorReleased(id)`
 enforces that exact selection. Coarse availability enables discovery UI only.
 It does not authorize another connector, a directory alias or a custom server.
+The list holds 17 connector IDs today.
+
+Thirteen connectors that sign in through an app you register are built and tested
+but have never been connected end to end, so they are not on that list: Slack,
+GitHub, GitHub MCP, Microsoft 365, Outlook, OneDrive, SharePoint, Teams, Asana,
+HubSpot, Dropbox, Docusign and Stripe. Registering their apps below does not offer
+them to users. Each is added to the list only after one connection (authorization,
+callback, stored token, one tool call) is recorded with `pnpm evidence:record`.
 
 The subset is admitted in ordinary account chat and Settings. Agent, voice,
 schedule, artifact and generic custom/plugin setup paths keep the full-launch
@@ -118,7 +126,6 @@ shown and broken. Redeploy after adding variables.
 | Slack     | Slack                                               | minutes for the app; weeks if you list it in the Slack Marketplace       | third    |
 | GitHub    | GitHub                                              | minutes                                                                  | any time |
 | HubSpot   | HubSpot                                             | minutes                                                                  | any time |
-| Box       | Box                                                 | minutes                                                                  | any time |
 | PagerDuty | PagerDuty                                           | minutes                                                                  | any time |
 
 ## 1. Google: Gmail, Google Calendar, Google Drive, BigQuery
@@ -234,28 +241,39 @@ for the compliance file's other "before submission" items.
    file's scope table; the full set the ceilings in
    `packages/contracts/cloud-contracts/src/connector-scopes.ts` admit is:
 
-   | Connector       | Scopes (all prefixed `https://www.googleapis.com/auth/` except OpenID)         |
-   | --------------- | ------------------------------------------------------------------------------ |
-   | all             | `openid`, `profile`, `email`, `userinfo.email`, `userinfo.profile`             |
-   | Gmail           | `gmail.readonly`, `gmail.compose` (`gmail.send` is dropped before submitting)  |
-   | Google Calendar | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events`       |
-   | Google Drive    | `drive.file`, `drive.readonly` (`drive.metadata.readonly` only for old grants) |
-   | Google Contacts | `contacts.readonly`, `directory.readonly`                                      |
-   | BigQuery        | not submitted (step 5)                                                         |
+   | Connector       | Scopes (all prefixed `https://www.googleapis.com/auth/` except OpenID)             |
+   | --------------- | ---------------------------------------------------------------------------------- |
+   | all             | `openid`, `userinfo.email` (added by the broker; leave them out of the descriptor) |
+   | Gmail           | `gmail.readonly`, `gmail.compose` (no `gmail.send`; compose covers sending)        |
+   | Google Calendar | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events`           |
+   | Google Drive    | `drive.file`, `drive.readonly` (`drive.metadata.readonly` only for old grants)     |
+   | Google Contacts | `contacts.readonly`, `directory.readonly`, `userinfo.profile` (own profile tool)   |
+   | BigQuery        | not submitted (step 5)                                                             |
+
+   The broker adds `openid` and `userinfo.email` to every Google authorization so each
+   grant can name its account, and nothing reads the name or picture, so no ceiling but
+   Contacts admits `profile` or `userinfo.profile`: a descriptor that lists them for
+   another connector has them dropped with a logged warning. Declare `userinfo.profile`
+   in Data access only if Contacts is submitted.
 
    The console labels each scope; trust its label. Google classes
    `gmail.readonly`, `gmail.compose`, `drive.readonly` and
    `drive.metadata.readonly` as restricted, `gmail.send` as sensitive and
    `drive.file` as non-sensitive; the Calendar and Contacts classes were not
-   established.
+   established. Do not add `gmail.send`: `gmail.compose` covers sending, no
+   flow requests it, and the Gmail ceiling no longer admits it.
 
 8. **Test, then record the demo.** Now: in Audience, keep Testing and add the
    test accounts engineering names as test users; Google shows an "unverified
-   app" warning until verification. Later, have: a release path for the review
-   account (the callback refuses an unreleased connector, compliance file N9),
-   a test account on a plan with connectors, harmless sample mail. Record the
-   video with the compliance file's script and upload it to YouTube as
-   Unlisted.
+   app" warning until verification. Have harmless sample mail in a consenting
+   test account. The four Google connectors are released and connectors are on
+   every plan, so the review account needs no release path or paid plan; while
+   the app is unverified, a Google account that holds no grant yet is admitted
+   only under the limit in
+   `docs/decisions/2026-12-20-google-connectors-before-verification.md`
+   (compliance file N9 and N13). Record the video with the compliance file's
+   script, showing the consent screen as it is on the day, and upload it to
+   YouTube as Unlisted.
 9. **Publish and submit.** In Audience, move the app to **In production**, then
    submit verification
    ([requirements](https://support.google.com/cloud/answer/13464321)). Paste the
@@ -318,6 +336,58 @@ Drive searches the whole Drive, as Claude and ChatGPT do, so it asks for the
 restricted `drive.readonly` scope with `drive.file`, the two scopes Google's
 Drive MCP server documents. Google may reassess when a restricted scope is added
 after an assessment, so add it before the first submission.
+
+### Google account limit before verification
+
+Until Google verifies the app it allows 100 users over the app's lifetime,
+across every client in the project, the retained desktop app's client included.
+The product stops offering new Google connections before that
+(`apps/web/lib/connectors/google-account-gate.ts`, decision D-2026-12-20-01).
+People who already hold a Google grant keep working and may connect another
+Google connector.
+
+- **Read the count.** Google's figure is in Google Auth Platform, Audience, as
+  "N of 100 users". Ours is a lower bound on it: it leaves out disconnected
+  grants, test users and erased accounts, which Google still counts. Ours can be
+  read on the production database, read-only:
+
+  ```sql
+  select count(distinct lower(btrim(account_label)))
+           filter (where nullif(btrim(account_label), '') is not null)
+       + count(*) filter (where nullif(btrim(account_label), '') is null)
+         as google_accounts
+    from public.connector_oauth_grants
+   where revoked_at is null
+     and connector_id in ('gmail', 'google-calendar', 'google-drive', 'google-contacts',
+                          'google-sheets', 'google-analytics', 'youtube', 'bigquery', 'gcp');
+  ```
+
+  The list of connectors is `GOOGLE_SIGN_IN_CONNECTOR_IDS` in
+  `packages/contracts/cloud-contracts/src/connector-scopes.ts`; the product also
+  counts each person part way through a Google consent. When the gate refuses
+  someone it logs `new Google connection withheld at the configured limit` with
+  the count and the limit.
+
+- **Change the limit.** Set `CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT` in Vercel
+  Production to a whole number from 0 to 100 (default 80). Keep it at least 10
+  below 100 minus the gap between Google's figure and ours: if the console
+  shows 30 while ours shows 22, the gap is 8 and the limit should be 82 or less.
+  A value it cannot read keeps the default. A new value takes effect on the next
+  deployment; the count itself is cached for at most 60 seconds.
+- **Turn it off after verification.** When Google's verification email
+  confirms the app is verified and Audience no longer shows a user cap, set
+  `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` in Vercel Production and redeploy. The
+  gate then reads nothing. Update the known-flaws row
+  CONNECTOR-GOOGLE-OAUTH-APP-UNVERIFIED-01 in the same change.
+- **See it locally.** With the Gmail descriptor and client pair already in the
+  untracked `.env.local` file in `apps/web` (otherwise Gmail is not offered at
+  all), add `CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT=0` and restart the dev server.
+  Sign in as a seeded account that holds no Google grant, such as `premium` from
+  `pnpm dev:accounts` (`docs/development/local-test-accounts.md`): Settings,
+  Connectors shows the Google connectors as unavailable with the limit wording,
+  and `/api/connectors/oauth/start?connectorId=gmail&mode=json` answers 403 with
+  the code `google_account_cap`. An account that already holds a Google grant
+  still connects, which is the exemption, not a fault.
 
 ## 2. Microsoft: Outlook, OneDrive, SharePoint, Teams and Microsoft 365
 
@@ -439,17 +509,18 @@ Steps 1 to 4 can start now. Step 5 onward waits for the compliance file's
 2. OAuth and Permissions: add the redirect URL
    `https://agiworkforce.com/api/connectors/oauth/callback` (Slack requires
    HTTPS and an exact match).
-3. Scopes: add `channels:read`, `channels:history`, `groups:read`,
-   `chat:write`, `users:read`, `users:read.email`, `team:read` and
-   `files:read` under the token type the
-   [Slack MCP server guide](https://docs.slack.dev/ai/slack-mcp-server/)
-   specifies. Slack's MCP server does not support dynamic registration, which
-   is why this app is needed.
+3. Scopes: under **User Token Scopes**, add the 18 scopes listed with their
+   reasons in `docs/development/connectors-setup.md` (Slack section), which
+   match what the [Slack MCP server guide](https://docs.slack.dev/ai/slack-mcp-server/)
+   lists for its read tools plus `chat:write`. Slack's MCP server does not
+   support dynamic registration, which is why this app is needed.
 4. Turn on token rotation.
-5. Manage Distribution: **Activate public distribution**, so workspaces other
-   than yours can connect. Listing in the Slack Marketplace is optional and
-   goes through Slack's review
-   ([distribution](https://docs.slack.dev/app-management/distribution)).
+5. Distribution: Slack lets only Marketplace apps and internal apps use its MCP
+   server, so the app works at once for your own workspace and other
+   workspaces can connect only after it is listed in the Slack Marketplace,
+   through Slack's review
+   ([review guide](https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide)).
+   Public distribution without a listing is not enough.
 6. Basic Information: copy the client ID and client secret into the `slack`
    Vercel variables.
 
@@ -510,19 +581,19 @@ expire. Anthropic's GitHub integration is a GitHub App.
    (Development, MCP Connectors, Create MCP connector), as HubSpot's
    [MCP guide](https://developers.hubspot.com/mcp) describes.
 2. Redirect URL: `https://agiworkforce.com/api/connectors/oauth/callback`.
-3. Scopes: `oauth`, `crm.objects.contacts.read`, `crm.objects.contacts.write`,
-   `crm.objects.companies.read`, `crm.objects.deals.read`,
-   `crm.objects.deals.write`.
+3. Scopes: none to choose. A HubSpot MCP connector takes no scope parameter;
+   access follows the tools and what each user grants at install.
 4. Copy the client ID and secret into the `hubspot` Vercel variables.
 
 ## 6. Box
 
-1. Follow Box's [remote MCP server guide](https://developer.box.com/guides/box-mcp/remote/);
-   Box issues the credentials from the Integration Credentials section of the
-   Admin Console when the Box MCP server is configured.
-2. Redirect URL: `https://agiworkforce.com/api/connectors/oauth/callback`.
-3. Scopes: `root_readonly`, `item_preview`, `item_download`, `item_upload`.
-4. Copy the client ID and secret into the `box` Vercel variables.
+Nothing to register. Box issues the client id and secret per customer enterprise
+from that enterprise's own Admin Console (Integration Credentials under the Box
+MCP server app), with the scopes its administrator picks
+([remote MCP server guide](https://developer.box.com/guides/box-mcp/remote/)), so
+one AGI Workforce app cannot serve every Box customer. A Box customer adds
+`https://mcp.box.com` as a custom connector with the client id and secret their
+administrator created for this deployment's redirect URI.
 
 ## 7. PagerDuty
 
@@ -604,11 +675,15 @@ pair. The fields, and the exact endpoints and scopes for each vendor, are in
 [`docs/development/connectors-setup.md`](../development/connectors-setup.md).
 
 - First-party descriptors: `gmail`, `google-drive`, `google-calendar`,
-  `google-contacts`, `github-mcp` and `microsoft-365`. `notion`, `linear` and `airtable` are
-  optional, because those servers register themselves.
-- Pre-registered directory connectors: `asana`, `box`, `docusign`, `dropbox`,
-  `figma`, `hubspot`, `intercom`, `pagerduty`, `slack`, `square` and `vercel`.
-- Microsoft 365 also needs the tenant provisioned and admin consent granted.
+  `google-contacts`, `github-mcp`, `microsoft-365`, `outlook`, `onedrive`,
+  `sharepoint` and `teams`. `notion`, `linear` and `airtable` are optional,
+  because those servers register themselves.
+- Pre-registered directory connectors: `asana`, `docusign`, `dropbox`, `figma`,
+  `hubspot`, `pagerduty`, `slack`, `square` and `vercel`. Box is not here: each
+  Box customer issues its own credentials (section 6). Intercom registers itself
+  and needs only the redirect allowlist below.
+- Microsoft 365 also needs each tenant's administrator to grant admin consent for
+  `MCP.Server.Access`.
 
 ## Vendors that advertise registration and refuse it
 
@@ -620,7 +695,8 @@ one step from you before its connector can sign in:
 - **Dropbox:** register a Dropbox app, or ask Dropbox support to allow dynamic
   registration for us.
 - **Figma:** join Figma's MCP client waitlist or catalog.
-- **Intercom:** ask Intercom developer support to allowlist our redirect URL.
+- **Intercom:** ask Intercom Customer Support to allowlist our redirect URL;
+  localhost callbacks already work, so a local trial needs nothing.
 - **Square:** request the redirect allowlist in the MCP category of Square's
   developer forum.
 - **Vercel:** ask Vercel to approve our client.

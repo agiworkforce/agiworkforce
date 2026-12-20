@@ -212,6 +212,52 @@ describe('plugin rows', () => {
     });
   });
 
+  it('gives each connector a plugin bundles its own state instead of one for the whole plugin', () => {
+    const bundle = entry({
+      id: 'bundle',
+      name: 'Bundle pack',
+      installed: true,
+      facets: {
+        [PLUGIN_BUNDLED_CONNECTORS_FACET]: [
+          'github',
+          'slack',
+          'notion',
+          'airtable',
+          'files',
+          'salesforce',
+        ],
+      },
+    });
+    const [row] = buildPluginsRows({ connectors, plugins: { entries: [bundle] } }).filter(
+      (candidate) => candidate.key === 'plugins:bundle',
+    );
+    expect(row?.bundledConnectorStates).toEqual([
+      { id: 'github', name: 'GitHub', state: 'Connected' },
+      { id: 'slack', name: 'Slack', state: 'Sign-in expired' },
+      { id: 'notion', name: 'Notion', state: null },
+      { id: 'airtable', name: 'Airtable', state: 'Coming soon' },
+      { id: 'files', name: 'Files', state: 'Desktop and CLI' },
+      { id: 'salesforce', name: 'salesforce', state: 'Coming soon' },
+    ]);
+  });
+
+  it('says Not in your plan for a bundled connector while the plan closes connectors', () => {
+    const bundle = entry({
+      id: 'bundle',
+      name: 'Bundle pack',
+      installed: true,
+      facets: { [PLUGIN_BUNDLED_CONNECTORS_FACET]: ['notion'] },
+    });
+    const rows = buildPluginsRows(
+      { connectors, plugins: { entries: [bundle] } },
+      { gated: { connectors: true } },
+    );
+    expect(rows.find((row) => row.key === 'plugins:bundle')?.bundledConnectorStates).toEqual([
+      { id: 'notion', name: 'Notion', state: 'Not in your plan' },
+    ]);
+    expect(rows.some((row) => row.section === 'connectors')).toBe(false);
+  });
+
   it('puts a turned-off plugin under Not active with its switch off', () => {
     expect(byKey('plugins:writer')).toMatchObject({
       group: 'inactive',

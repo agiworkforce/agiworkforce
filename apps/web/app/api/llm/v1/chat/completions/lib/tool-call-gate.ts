@@ -53,6 +53,18 @@ export interface ToolCallGate {
    * the page's action.
    */
   heldForOutsideContent?: true;
+  /**
+   * Rank 11 asked for a call the injection check also holds for. Every MCP or
+   * connector turn runs in `manual` mode, so rank 11 decides before rank 12 can,
+   * and without this the card would name the approval level and offer grants
+   * that rank 7 never honours while the check holds.
+   */
+  heldForInjection?: true;
+}
+
+/** The call asks because of the injection check, whichever rank decided it. */
+export function gateHeldForInjection(gate: ToolCallGate): boolean {
+  return gate.reason === 'lethal_trifecta' || gate.heldForInjection === true;
 }
 
 /** What the turn is, shared by every call gated in it. */
@@ -388,8 +400,10 @@ export function resolveToolCallGate(
   const matched = TOOL_CALL_GATE_RANKS.find((rank) => rank.applies(subject)) ?? lastRank;
   const heldForOutsideContent =
     matched.reason === 'cloud_computer_requires_approval' && !cloudStepAsksForItsAction(partial);
+  const heldForInjection = matched.reason === 'manual_approval_mode' && subject.injectionEscalation;
   return {
     ...(heldForOutsideContent ? { heldForOutsideContent: true as const } : {}),
+    ...(heldForInjection ? { heldForInjection: true as const } : {}),
     verdict:
       matched.outcome === 'escalate'
         ? context.unattended && context.unattendedEscalationPauses !== true

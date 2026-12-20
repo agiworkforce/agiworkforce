@@ -89,10 +89,10 @@ describe('selected connector eligibility', () => {
   );
 
   it.each([
-    'slack',
-    'github',
+    'box',
+    'figma',
     'huggingface',
-    'stripe',
+    'paypal',
     'dir-notion',
     'custom-notion',
     'org-notion',

@@ -6762,7 +6762,7 @@
                 "kind": "service",
                 "name": "Gmail actions",
                 "path": "apps/web/lib/connectors/gmail-actions.ts",
-                "role": "send_draft, read_attachments and create_draft_with_attachments, calling the Gmail API with the user's grant."
+                "role": "send_draft, send_composed_email and create_draft_with_attachments, calling Google's Gmail MCP server through the connector dial path (since 2026-12-20); read_attachments, calling the Gmail API with the user's grant."
               },
               {
                 "kind": "service",
@@ -6931,9 +6931,9 @@
                   "evidence": "apps/cli/src/models/managed_approvals.rs:109-150; apps/web/app/api/llm/v1/chat/completions/approve/route.ts"
                 },
                 {
-                  "what_happens": "Google's hosted tools run on Google's server with the user's token; the three AGI tools call the Gmail API directly with a 20 second timeout and no redirects.",
+                  "what_happens": "Google's hosted tools run on Google's server with the user's token; send_draft, send_composed_email and create_draft_with_attachments call that same server through the connector dial path, and read_attachments calls the Gmail API directly with a 20 second timeout and no redirects.",
                   "runs_on": "outside service",
-                  "evidence": "apps/web/lib/connectors/gmail-actions.ts:36, 176-197"
+                  "evidence": "apps/web/lib/connectors/gmail-actions.ts:44, 70-73, 312-334, 705"
                 },
                 {
                   "what_happens": "The result is fenced as untrusted, returned to the model, the conversation is marked as holding Google data, and the step shows on the device.",
@@ -7329,7 +7329,7 @@
               "create_event",
               "S56.07 to S56.11"
             ],
-            "summary": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read, and no run that calls a calendar tool has been recorded.",
+            "summary": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). Its five read tools are declared reads and create_event, update_event and respond_to_event are declared sends (tool-metadata.ts:882-891), so the policy check passes the reads without asking under the read-only and autonomous approval policies (policyAutoApprovesTool, tool-metadata.ts:1364-1384); delete_event is undeclared and asks. In the one recorded run the list_events read still asked first (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01, root cause not found). google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read. It has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one list_events read (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.",
             "purpose": {
               "what_it_does": "Gives chat the Google Calendar tools list_calendars, list_events, get_event, search_events, suggest_time, create_event, update_event, delete_event and respond_to_event from Google's hosted calendar server; Outlook has list_events and create_event through a built-in adapter. [code] (apps/web/lib/connectors/directory/sources/first-party.json:46-67; apps/web/lib/connectors/catalog.ts:176-181)",
               "why_it_exists": "Scheduling is a core assistant job and both leaders connect to Google Calendar. [doc: docs/runbooks/connector-oauth-apps.md]",
@@ -7369,7 +7369,7 @@
               "journey": [
                 "Connect Google Calendar.",
                 "Ask 'what is free Thursday afternoon'.",
-                "The assistant calls suggest_time or list_events; today this shows an approval prompt because the tools have no declared read class. [code] (tool-metadata.ts:863-875)",
+                "The assistant calls suggest_time or list_events. Both are declared reads, so under the read-only and autonomous policies the policy check (policyAutoApprovesTool) passes them without asking; in the one recorded run list_events still showed an approval prompt (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). [code] (tool-metadata.ts:882-891, 1364-1384)",
                 "Ask to create an event; review the proposed title, time and attendees in the prompt.",
                 "Allow or Deny.",
                 "The chat shows the step as finished or failed."
@@ -7391,7 +7391,7 @@
                 "Google data rule and connect-required handling apply to calendar like Gmail. [code] (google-user-data.ts:19-21)"
               ],
               "incomplete": [
-                "No tool metadata is declared for google-calendar, so every calendar tool (reads, edits, deletes, responses) is treated as an unknown irreversible write and asks every time, under every approval policy. This contradicts the 'read without approval' expectation. [code] (tool-metadata.ts:863-875, 876-883; packages/contracts/types/src/tool-primitive.ts:163-175)",
+                "google-calendar declares list_calendars, list_events, search_events, get_event and suggest_time as reads and create_event, update_event and respond_to_event as sends; delete_event stays undeclared, so it is treated as an unknown irreversible write and asks under every approval policy. In the one recorded run a declared read (list_events) still asked first, against the 'read without approval' expectation; the root cause is not found (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). [code] (tool-metadata.ts:877-891, 1025-1031, 1049-1053; docs/work/connectors-readiness/README.md:58-64)",
                 "Outlook has no free/busy, edit, cancel or invitation-response tool. [code] (catalog.ts:179-181)",
                 "The phone's local calendar tools are separate and not part of this connector. [code] (phoneDeviceSteps.ts:254-262)"
               ],
@@ -7442,13 +7442,13 @@
                 "Editing or cancelling an event also asks and changes only the named event.",
                 "Responding to an invite asks and updates the real invite.",
                 "With an expired grant a Reconnect card appears and no success is claimed.",
-                "Read calls follow the documented posture for read tools (see gap on undeclared metadata)."
+                "Read calls follow the documented posture for read tools (see the gap on declared reads that still ask)."
               ],
               "inferred": [
-                "Expected 'read without approval' needs declared read metadata for the calendar read tools. [inferred]"
+                "Expected 'read without approval' needs declared read metadata for the calendar read tools (declared, tool-metadata.ts:882-891) and an approval path that honours it (the one recorded read still asked). [inferred]"
               ],
               "proposed": [
-                "[proposed] Declare metadata for search_events, list_events, get_event, list_calendars and suggest_time as reads, update_event and respond_to_event as writes, delete_event as delete.",
+                "[proposed] Declare metadata for each calendar tool. Done in the code for the five reads and for create_event, update_event and respond_to_event as sends (tool-metadata.ts:882-891); delete_event stays undeclared, and the code comment says the server marks it destructive, which raises it to a delete (tool-metadata.ts:877-881).",
                 "[proposed] Add Outlook free/busy and edit tools."
               ]
             },
@@ -7487,7 +7487,7 @@
                 "kind": "config",
                 "name": "Tool metadata",
                 "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts",
-                "role": "No google-calendar entry; Outlook entries present; phone calendar tools declared."
+                "role": "google-calendar entry declares five reads and three sends (delete_event undeclared); Outlook entries present; phone calendar tools declared."
               },
               {
                 "kind": "service",
@@ -7562,9 +7562,9 @@
                   "evidence": "user-connector-tools.ts:2536-2565"
                 },
                 {
-                  "what_happens": "Gate asks because the tools are undeclared; the app shows the approval prompt.",
+                  "what_happens": "The gate asks for a send and for the undeclared delete_event; the policy check lets a declared read run without asking except under 'Ask before every action', yet in the one recorded run the list_events read also asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). The app shows the approval prompt.",
                   "runs_on": "device and our servers",
-                  "evidence": "tool-metadata.ts:876-883; tool-call-gate.ts:62-130"
+                  "evidence": "tool-metadata.ts:877-891, 1364-1384; tool-call-gate.ts:62-130"
                 },
                 {
                   "what_happens": "After approval the call runs on Google's server and the answer returns through our server to the model and device.",
@@ -7698,7 +7698,7 @@
                     "Set policy to 'Run read-only actions without asking'.",
                     "Ask for a calendar search."
                   ],
-                  "expected": "Records whether a prompt appears; the current code predicts it asks."
+                  "expected": "No prompt, which is what the policy check predicts for a declared read (policyAutoApprovesTool, tool-metadata.ts:1364-1384); the one recorded list_events read showed one (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). Record which happens."
                 },
                 {
                   "name": "Unreleased state",
@@ -7722,10 +7722,10 @@
                 "work_needed": "Owner release decision for outlook after verification."
               },
               {
-                "gap": "Calendar read tools ask for approval because no metadata is declared.",
+                "gap": "Calendar read tools are declared reads, yet the one recorded list_events read asked for approval; the root cause is not found (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).",
                 "affects": "All apps",
-                "evidence": "tool-metadata.ts:863-883",
-                "work_needed": "Declare reads and writes for each Google Calendar tool and add tests."
+                "evidence": "tool-metadata.ts:882-891, 1364-1384; audit/registers/known-flaws.md (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01)",
+                "work_needed": "Find why a declared read asks (tool-call-gate.ts, tool-loop.ts) and fix it under WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01."
               },
               {
                 "gap": "No evidence the Google Calendar OAuth client and descriptor exist in production.",
@@ -7746,9 +7746,9 @@
                 "work_needed": "Re-audit."
               },
               {
-                "gap": "No recorded live run of any calendar journey.",
+                "gap": "One calendar run is recorded, a list_events read on a local web build (S55.08); no create, edit, cancel or invitation run is recorded, and none in production or on the other apps.",
                 "affects": "All",
-                "evidence": "none found",
+                "evidence": "audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64",
                 "work_needed": "Record a run on a review build."
               }
             ],
@@ -7844,7 +7844,7 @@
               "search_directory_people",
               "S56.12"
             ],
-            "summary": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and no run that calls a contacts tool has been recorded.",
+            "summary": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and it has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one search_contacts read, which ran without asking (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.",
             "purpose": {
               "what_it_does": "Offers three read tools from Google's People server: get_user_profile, search_contacts, search_directory_people. [code] (apps/web/lib/connectors/directory/sources/first-party.json:69-72; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:746-768)",
               "why_it_exists": "ChatGPT's Google Contacts connector does the same, and the assistant needs a recipient's address before drafting or inviting. [doc: docs/development/connectors-setup.md]",
@@ -8159,9 +8159,9 @@
             },
             "gaps": [
               {
-                "gap": "Released in the code but never seen working: no run of Google Contacts has been recorded, and whether production has its sign-in client configured was not read.",
+                "gap": "Released in the code and seen working only once, on a local web build with an unverified Google OAuth app (consent, callback and one search_contacts read, S55.08); not seen in production or on the other apps, and whether production has its sign-in client configured was not read.",
                 "affects": "All apps",
-                "evidence": "connector-release.ts:16-34; audit/ledger/verification-records.jsonl (no google-contacts record)",
+                "evidence": "connector-release.ts:16-34; audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64",
                 "work_needed": "Confirm the client is configured in production and record a run on a review build."
               },
               {
@@ -8177,9 +8177,9 @@
                 "work_needed": "Owner checks preview eligibility."
               },
               {
-                "gap": "No evidence of descriptor and client in production, and no live run.",
+                "gap": "No evidence of descriptor and client in production, and no run in production; the one recorded run was on a local web build (S55.08).",
                 "affects": "All",
-                "evidence": "none found",
+                "evidence": "none found for production; audit/ledger/verification-records.jsonl (S55.08, local web build only)",
                 "work_needed": "Setup and recorded run."
               },
               {
@@ -16815,7 +16815,7 @@
               "S57.22",
               "S57.23"
             ],
-            "summary": "The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon'. Google Calendar is on that list; Slack, Outlook and Teams are not. So Google Calendar tools can be offered for a connected account, while Slack, Outlook and Teams tools are neither offered nor runnable today. No run that calls one of these tools has been recorded.",
+            "summary": "The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon'. Google Calendar is on that list; Slack, Outlook and Teams are not. So Google Calendar tools can be offered for a connected account, while Slack, Outlook and Teams tools are neither offered nor runnable today. One Google Calendar read (list_events) has been seen on a local web build (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64); the connector readiness notes list the Slack and Microsoft (Outlook, Teams) setup as not started (docs/work/connectors-readiness/README.md:29-30), and the evidence records hold no connector run for them.",
             "purpose": {
               "what_it_does": "Offers connector tools to the model: Google Calendar and Slack through remote MCP servers, Outlook calendar and mail and Teams reads through built-in Microsoft Graph adapters. Sends and event creation ask for approval.",
               "why_it_exists": "So the assistant can act on calendar and messaging apps the person already uses, with consent.",
@@ -16878,7 +16878,7 @@
               ],
               "incomplete": [
                 "Google Calendar needs the owner to create an OAuth client and add it to CONNECTOR_OAUTH_PROVIDERS_JSON (doc: area brief S57.22 Unfinished).",
-                "Google Calendar and Slack tools have no declared risk metadata, so even reads ask (tool-metadata.ts:859-868 lists only outlook, onedrive, sharepoint, teams and others)."
+                "Google Calendar declares its five reads and its create, update and respond sends (tool-metadata.ts:882-891, 1018), yet the one recorded list_events read asked first (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). Slack has no entry in CONNECTOR_TOOL_METADATA (tool-metadata.ts:1010-1022), so every Slack tool, reads included, counts as an undeclared write and asks."
               ],
               "disconnected_or_disabled": [
                 "Connector release state is coming_soon, and the selective list includes google-calendar but not slack, outlook or teams (packages/contracts/types/src/connector-release.ts:16-34). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2497,2542) and execution refuses them (user-connector-tools.ts:2771-2773; apps/web/lib/services/connector-policy-gate.ts:148-155). This applies on all six apps because they share the hosted route.",
@@ -16926,7 +16926,7 @@
               ],
               "proposed": [
                 "[proposed] Update the brief status for S57.23 (messaging) to disabled until Slack, Outlook or Teams is released; the release gate no longer holds S57.22 (calendar) for Google Calendar, only for Outlook calendar.",
-                "[proposed] Declare Google Calendar and Slack tool metadata so reads can run without a prompt under the read-only policy.",
+                "[proposed] Declare Slack tool metadata so reads can run without a prompt under the read-only policy; Google Calendar's is declared (tool-metadata.ts:882-891) and its one recorded read still asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).",
                 "[proposed] Add Teams message send only after a design decision."
               ]
             },
@@ -17216,10 +17216,10 @@
                 "work_needed": "Owner creates the client and sets CONNECTOR_OAUTH_PROVIDERS_JSON."
               },
               {
-                "gap": "Google Calendar and Slack tools have no risk metadata.",
-                "affects": "All apps after release",
-                "evidence": "tool-metadata.ts:859-868,876-882",
-                "work_needed": "Declare per-tool metadata."
+                "gap": "Slack tools have no risk metadata, so even reads ask; Google Calendar declares it for every tool but delete_event, yet the one recorded Calendar read still asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).",
+                "affects": "All apps (Google Calendar today, Slack once it is released)",
+                "evidence": "tool-metadata.ts:882-891,1010-1031; audit/registers/known-flaws.md (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01)",
+                "work_needed": "Declare per-tool metadata for Slack; find why a declared Calendar read asks."
               },
               {
                 "gap": "No Teams or other messaging send tool.",

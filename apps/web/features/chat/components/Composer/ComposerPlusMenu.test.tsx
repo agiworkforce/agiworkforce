@@ -872,9 +872,9 @@ describe('ComposerPlusMenu with selective release', () => {
   });
   const withUnreleased = [
     {
-      id: 'slack',
-      label: 'Slack',
-      name: 'Slack',
+      id: 'box',
+      label: 'Box',
+      name: 'Box',
       iconBg: 'from-neutral-500 to-neutral-600',
       iconText: 'S',
       description: 'message posting and channel reads',
@@ -890,7 +890,7 @@ describe('ComposerPlusMenu with selective release', () => {
   ];
   it('offers only the released connector while keeping custom setup locked', () => {
     const { props } = renderMenu({ connectorsSubmenuOpen: true, connectors: withUnreleased });
-    expect(screen.queryByRole('menuitemcheckbox', { name: 'Slack' })).toBeNull();
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Box' })).toBeNull();
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Notion' }));
     expect(props.onSetConnectorEnabled).toHaveBeenCalledWith('notion', false);
     expect(screen.getByRole('menuitem', { name: 'Manage connectors' })).toBeTruthy();
@@ -898,7 +898,7 @@ describe('ComposerPlusMenu with selective release', () => {
   });
   it('filters unreleased connectors out of the work palette', () => {
     renderMenu({ workPalette: true, connectors: withUnreleased });
-    expect(screen.queryByTestId('composer-palette-connector-slack')).toBeNull();
+    expect(screen.queryByTestId('composer-palette-connector-box')).toBeNull();
     expect(screen.getByTestId('composer-palette-connector-notion')).toBeTruthy();
     expect(within(palette()).getByRole('menuitem', { name: 'Manage in Settings' })).toBeTruthy();
   });

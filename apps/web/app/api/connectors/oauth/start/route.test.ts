@@ -33,6 +33,15 @@ const mocks = vi.hoisted(() => ({
   createPending: vi.fn(),
   listAccounts: vi.fn<(...args: unknown[]) => Promise<unknown[]>>(async () => []),
   discoveryFetch: vi.fn<(...args: unknown[]) => Promise<Response>>(),
+  tallyGoogle: vi.fn(
+    async (
+      ..._args: unknown[]
+    ): Promise<{
+      grants: { connectorId: string; account: string | null; grants: number }[];
+      pendingPeople: number;
+    }> => ({ grants: [], pendingPeople: 0 }),
+  ),
+  holdsGoogle: vi.fn(async (..._args: unknown[]) => false),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -86,11 +95,15 @@ vi.mock('@/lib/connectors/oauth-store', async () => ({
   listConnectorAccounts: (...a: unknown[]) => mocks.listAccounts(...a),
   createPendingAuthorization: (...a: unknown[]) => mocks.createPending(...a),
   upsertConnectorOAuthGrant: vi.fn(),
+  tallyConnectorAccountGrants: (...a: unknown[]) => mocks.tallyGoogle(...a),
+  userHoldsConnectorGrantOrAuthorization: (...a: unknown[]) => mocks.holdsGoogle(...a),
 }));
 
 import { GET } from './route';
+import { __resetGoogleAccountGateForTests } from '@/lib/connectors/google-account-gate';
 import { McpOAuthEgressRefusedError } from '@/lib/connectors/mcp-oauth-fetch';
 import { __resetConnectorOAuthRegistryCacheForTests } from '@/lib/connectors/oauth-registry';
+import { requestedConnectorPermissions } from '@/lib/connectors/requested-permissions';
 type ApiAuthModule = typeof import('@/lib/api-auth');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 type RateLimitModule = typeof import('@/lib/rate-limit');
@@ -100,6 +113,10 @@ type OauthStoreModule = typeof import('@/lib/connectors/oauth-store');
 type TypesModule = typeof import('@agiworkforce/types');
 
 const ENV_KEYS = [
+  'CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT',
+  'CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED',
+  'CONNECTOR_OAUTH_GMAIL_CLIENT_ID',
+  'CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET',
   'CONNECTOR_OAUTH_PROVIDERS_JSON',
   'CONNECTOR_OAUTH_REDIRECT_BASE_URL',
   'CONNECTOR_OAUTH_LINEAR_CLIENT_ID',
@@ -271,6 +288,37 @@ describe('GET /api/connectors/oauth/start', () => {
     expect(location.toString()).not.toContain('client-secret-value');
   });
 
+  // WEB-CONNECTOR-CONSENT-SUMMARY-SCOPE-MISMATCH-01: the connect dialog lists what the
+  // connector list says the request asks for, so that list and this request must not drift.
+  it('asks for exactly the permissions the connector list says connecting will request', async () => {
+    process.env['CONNECTOR_OAUTH_PROVIDERS_JSON'] = JSON.stringify({
+      providers: [
+        {
+          connectorId: 'linear',
+          displayName: 'Linear',
+          authorizationUrl: 'https://auth.example.com/authorize',
+          tokenUrl: 'https://auth.example.com/token',
+          mcpUrl: 'https://mcp.example.com/mcp',
+          scopes: ['read', 'issues:create', 'admin:everything'],
+        },
+      ],
+    });
+    process.env['CONNECTOR_OAUTH_LINEAR_CLIENT_ID'] = 'client-id-value';
+    process.env['CONNECTOR_OAUTH_LINEAR_CLIENT_SECRET'] = 'client-secret-value';
+    __resetConnectorOAuthRegistryCacheForTests();
+
+    const response = await GET(request('?connectorId=linear'));
+    const requested = new URL(response.headers.get('location') as string).searchParams
+      .get('scope')
+      ?.split(' ');
+
+    expect(requested).toEqual(['read', 'issues:create']);
+    expect(requestedConnectorPermissions('linear')?.map((entry) => entry.scope)).toEqual(requested);
+    expect(mocks.createPending).toHaveBeenCalledWith(
+      expect.objectContaining({ requestedScopes: requested }),
+    );
+  });
+
   it('stores the verifier server-side, bound to the signed-in user, and never as a cookie', async () => {
     configureLinear();
 
@@ -407,5 +455,116 @@ describe('GET /api/connectors/oauth/start while connectors are coming soon', () 
     expect(location.origin).toBe('https://app.example.com');
     expect(location.searchParams.get('code_challenge')).toBeNull();
     expect(mocks.createPending).not.toHaveBeenCalled();
+  });
+});
+
+describe("Google's limit on users of the unverified app", () => {
+  function configureGmail(): void {
+    process.env['CONNECTOR_OAUTH_PROVIDERS_JSON'] = JSON.stringify({
+      providers: [
+        {
+          connectorId: 'gmail',
+          displayName: 'Gmail',
+          authorizationUrl: 'https://auth.example.com/authorize',
+          tokenUrl: 'https://auth.example.com/token',
+          mcpUrl: 'https://mcp.example.com/mcp',
+          scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
+        },
+      ],
+    });
+    process.env['CONNECTOR_OAUTH_GMAIL_CLIENT_ID'] = 'client-id-value';
+    process.env['CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET'] = 'client-secret-value';
+    __resetConnectorOAuthRegistryCacheForTests();
+  }
+
+  beforeEach(() => {
+    __resetGoogleAccountGateForTests();
+    mocks.tallyGoogle.mockResolvedValue({
+      grants: [{ connectorId: 'google-drive', account: 'a@example.com', grants: 1 }],
+      pendingPeople: 0,
+    });
+    mocks.holdsGoogle.mockResolvedValue(false);
+  });
+
+  it('refuses a new Google authorization at the limit with its own code, before anything is stored', async () => {
+    configureGmail();
+    process.env['CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT'] = '1';
+
+    const response = await GET(request('?connectorId=gmail&mode=json'));
+
+    expect(response.status).toBe(403);
+    const body = await response.json();
+    expect(body).toMatchObject({
+      connectorId: 'gmail',
+      status: 'policy_blocked',
+      code: 'google_account_cap',
+      message: expect.stringContaining('Google is still verifying this app'),
+    });
+    expect(body.message).not.toContain('coming soon');
+    expect(mocks.createPending).not.toHaveBeenCalled();
+  });
+
+  it('names the limit on the redirect a browser start is refused with', async () => {
+    configureGmail();
+    process.env['CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT'] = '1';
+
+    const response = await GET(request('?connectorId=gmail'));
+
+    expect(response.status).toBe(307);
+    const location = new URL(response.headers.get('location') as string);
+    expect(location.searchParams.get('connector')).toBe('gmail');
+    expect(location.searchParams.get('status')).toBe('policy_blocked');
+    expect(location.searchParams.get('reason')).toBe('google_account_cap');
+    expect(mocks.createPending).not.toHaveBeenCalled();
+  });
+
+  it('answers an unreadable count as unavailable and starts nothing', async () => {
+    configureGmail();
+    mocks.tallyGoogle.mockRejectedValue(new Error('database down'));
+
+    const response = await GET(request('?connectorId=gmail&mode=json'));
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      status: 'unavailable',
+      code: 'connectors_unavailable',
+    });
+    expect(mocks.createPending).not.toHaveBeenCalled();
+  });
+
+  it('lets an account that holds a Google grant connect another at the limit', async () => {
+    configureGmail();
+    process.env['CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT'] = '1';
+    mocks.holdsGoogle.mockResolvedValue(true);
+
+    const response = await GET(request('?connectorId=gmail&mode=json'));
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).authorizeUrl).toContain('https://auth.example.com/authorize');
+    expect(mocks.createPending).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts below the limit, and reads nothing once the app is verified', async () => {
+    configureGmail();
+    const below = await GET(request('?connectorId=gmail&mode=json'));
+    expect(below.status).toBe(200);
+
+    __resetGoogleAccountGateForTests();
+    mocks.tallyGoogle.mockClear();
+    process.env['CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT'] = '0';
+    process.env['CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED'] = '1';
+    const verified = await GET(request('?connectorId=gmail&mode=json'));
+    expect(verified.status).toBe(200);
+    expect(mocks.tallyGoogle).not.toHaveBeenCalled();
+  });
+
+  it('never reads the count for a connector that does not sign in with Google', async () => {
+    configureLinear();
+    process.env['CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT'] = '0';
+
+    const response = await GET(request('?connectorId=linear&mode=json'));
+
+    expect(response.status).toBe(200);
+    expect(mocks.tallyGoogle).not.toHaveBeenCalled();
   });
 });

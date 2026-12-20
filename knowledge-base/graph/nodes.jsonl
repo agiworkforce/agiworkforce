@@ -19853,17 +19853,17 @@
 {"id": "GAP-F056-02-NOTBUILT", "type": "gap", "title": "Calendar (search, free/busy, create, edit, invitations): not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-PARTLY", "type": "gap", "title": "Calendar (search, free/busy, create, edit, invitations): partly built on Web, Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-01", "type": "gap", "title": "Outlook calendar is not released (google-calendar is in the selective release list).", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-02-02", "type": "gap", "title": "Calendar read tools ask for approval because no metadata is declared.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-02-02", "type": "gap", "title": "Calendar read tools are declared reads, yet the one recorded list_events read asked for approval; the root cause is not found (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-03", "type": "gap", "title": "No evidence the Google Calendar OAuth client and descriptor exist in production.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-04", "type": "gap", "title": "Outlook lacks free/busy, edit, cancel and invitation responses.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-05", "type": "gap", "title": "Brief per-app statuses (cli done, vscode missing) cannot be reproduced from code.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-02-06", "type": "gap", "title": "No recorded live run of any calendar journey.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-02-06", "type": "gap", "title": "One calendar run is recorded, a list_events read on a local web build (S55.08); no create, edit, cancel or invitation run is recorded, and none in production or on the other apps.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-NOTBUILT", "type": "gap", "title": "Contacts lookup: not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-PARTLY", "type": "gap", "title": "Contacts lookup: partly built on Web, Desktop, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-03-01", "type": "gap", "title": "Released in the code but never seen working: no run of Google Contacts has been recorded, and whether production has its sign-in client configured was not read.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-03-01", "type": "gap", "title": "Released in the code and seen working only once, on a local web build with an unverified Google OAuth app (consent, callback and one search_contacts read, S55.08); not seen in production or on the other apps, and whether production has its sign-in client configured was not read.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-02", "type": "gap", "title": "Brief cites mobile index.tsx:44 as listing Contacts; that line is an import.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-03", "type": "gap", "title": "People MCP is a Developer Preview and may not be usable in public apps.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-03-04", "type": "gap", "title": "No evidence of descriptor and client in production, and no live run.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-03-04", "type": "gap", "title": "No evidence of descriptor and client in production, and no run in production; the one recorded run was on a local web build (S55.08).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-05", "type": "gap", "title": "CLI and VS Code brief 'missing' unverified against shared server tool list.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-04-NOTBUILT", "type": "gap", "title": "Cloud files (search, download, create, edit, folders and sharing): not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-04-PARTLY", "type": "gap", "title": "Cloud files (search, download, create, edit, folders and sharing): partly built on Web, Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
@@ -19957,7 +19957,7 @@
 {"id": "GAP-F057-09-PARTLY", "type": "gap", "title": "Connected services: calendar and messages: partly built on Web, Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F057-09-01", "type": "gap", "title": "Brief says messaging is done on all apps; in code it is switched off for every unreleased connector.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F057-09-02", "type": "gap", "title": "Google Calendar OAuth client is not created.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F057-09-03", "type": "gap", "title": "Google Calendar and Slack tools have no risk metadata.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F057-09-03", "type": "gap", "title": "Slack tools have no risk metadata, so even reads ask; Google Calendar declares it for every tool but delete_event, yet the one recorded Calendar read still asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F057-09-04", "type": "gap", "title": "No Teams or other messaging send tool.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F057-10-PARTLY", "type": "gap", "title": "Agents, questions and approvals: partly built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F057-10-01", "type": "gap", "title": "Desktop may not be offered the clarify tool.", "path": "80-gaps/gaps.jsonl"}
