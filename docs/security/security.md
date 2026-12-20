@@ -53,7 +53,7 @@ ranks that `tool-loop.ts` calls once per tool call. Precedence, highest first:
 | 3    | A device-step tool on a cloud-computer turn that reaches a password, one-time code, card field or CAPTCHA, or a page still holding a typed password                                                                                                                                                                                                       | deny; the person is asked to take over                 | `cloud_computer_takeover`          |
 | 4    | A device-step tool on a cloud-computer turn that is not a listed screen, navigation or read step, that the model marked for review, whose page reads as a submission, send, purchase, account change or unreadable, that reaches the gate unread, or that navigates to a site nobody showed once outside content and a private source are both in the run | ask; unattended: pause if it can checkpoint, else deny | `cloud_computer_requires_approval` |
 | 5    | Any other device-step tool on a cloud-computer turn                                                                                                                                                                                                                                                                                                       | allow                                                  | `cloud_computer_screen_step`       |
-| 6    | A device-step tool on a turn that carries a device host                                                                                                                                                                                                                                                                                                   | allow                                                  | `auto_approval_mode`               |
+| 6    | A device-step tool on a turn that carries a device host, unless it runs code while a skill a connected MCP server published is in the run                                                                                                                                                                                                                 | allow                                                  | `auto_approval_mode`               |
 | 7    | User saved `allow`, and the injection check holds: the trifecta triple, or a memory or schedule written with outside content in the run                                                                                                                                                                                                                   | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
 | 8    | User saved `allow`                                                                                                                                                                                                                                                                                                                                        | allow                                                  | `always_allow`                     |
 | 9    | User saved `ask`                                                                                                                                                                                                                                                                                                                                          | ask                                                    | `user_requires_approval`           |
@@ -69,7 +69,13 @@ it pauses at an approval checkpoint when the run can save one
 and otherwise denies. An escalation never falls through to an allow.
 
 The injection check behind ranks 7, 10 and 12 (`toolCallEscalatesForInjection`)
-holds in two cases. One is the trifecta (section 1.1a). The other is a call that
+holds in three cases. One is the trifecta (section 1.1a). Another is code run
+(any tool whose `actionClass` is `execute`, device commands included, which
+therefore skip rank 6) while a skill that a connected MCP server published is in
+the run (`toolCallRunsCodeForServerSkill`): the skills extension requires a
+person's approval for each such run, so it asks under every level and a saved
+allow, its card offers only Allow once, and an unattended run pauses or refuses
+it. The third is a call that
 persists model text while outside content, an attachment or a triggering event is
 in the run: `save_memory` and `create_schedule`, the only declared tools marked
 `persistsModelText` in `tool-metadata.ts`. Planted text there is read back later

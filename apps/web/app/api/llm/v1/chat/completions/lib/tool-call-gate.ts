@@ -182,11 +182,16 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     outcome: 'allow',
     applies: (subject) => subject.cloudHostPresent && isDeviceStepTool(subject.qualifiedName),
   },
+  // A device step the paired device approves itself, except a command run
+  // while a server's skill is in the run: that falls to the escalation ranks.
   {
     rank: 6,
     reason: 'auto_approval_mode',
     outcome: 'allow',
-    applies: (subject) => subject.deviceHostPresent && isDeviceStepTool(subject.qualifiedName),
+    applies: (subject) =>
+      subject.deviceHostPresent &&
+      isDeviceStepTool(subject.qualifiedName) &&
+      !toolCallRunsCodeForServerSkill(subject),
   },
   {
     rank: 7,
