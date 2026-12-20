@@ -102,37 +102,54 @@ describe('the live wait of a turn', () => {
 });
 
 describe('queued polls', () => {
-  function context(running: number) {
+  interface RunningJob {
+    id: string;
+    started_at: string;
+  }
+
+  function context(jobId: string, running: RunningJob[]) {
     return {
       job: {
-        id: 'job-9',
+        id: jobId,
         userId: 'user-1',
         organizationId: null,
-        payload: { taskRowId: 'task-row-1', expectedSeq: 3 },
+        payload: { taskRowId: `row-${jobId}`, expectedSeq: 3 },
       },
-      db: { query: vi.fn(async () => [{ count: String(running) }]) },
+      // The queue table as a claim leaves it: every listed job is running.
+      db: {
+        query: vi.fn(async (sql: string) =>
+          /count\(\*\)/.test(sql)
+            ? [{ count: String(running.filter((job) => job.id !== jobId).length) }]
+            : running.map((job) => ({ ...job })),
+        ),
+      },
       signal: new AbortController().signal,
       isFinalAttempt: false,
     } as never;
   }
 
-  it('steps aside when the account already uses its share of the queue', async () => {
-    const result = await runMcpTaskPollJob(context(MCP_TASK_POLLS_PER_OWNER));
-    expect(result).toEqual({ deferred: 'owner_busy' });
-    expect(tasks.poll).not.toHaveBeenCalled();
+  it('lets the first of an account’s polls claimed together run, so the queue never stalls', async () => {
+    tasks.poll.mockResolvedValue({ kind: 'skipped' });
+    // The claim marks every picked job running in one statement: one start time.
+    const startedAt = new Date().toISOString();
+    const claimed = ['job-a', 'job-b', 'job-c'].map((id) => ({ id, started_at: startedAt }));
+    const results = await Promise.all(
+      claimed.map((job) => runMcpTaskPollJob(context(job.id, claimed))),
+    );
+    expect(tasks.poll).toHaveBeenCalledTimes(MCP_TASK_POLLS_PER_OWNER);
+    expect(results.filter((result) => result && 'deferred' in result)).toHaveLength(
+      claimed.length - MCP_TASK_POLLS_PER_OWNER,
+    );
     expect(jobs.enqueue).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({
-        kind: 'mcp-tasks.poll',
-        payload: { taskRowId: 'task-row-1', expectedSeq: 3 },
-        idempotencyKey: 'mcp-task-poll:task-row-1:3:busy:job-9',
-      }),
+      expect.objectContaining({ idempotencyKey: 'mcp-task-poll:row-job-c:3:busy:job-c' }),
     );
   });
 
   it('polls under a round deadline when the account has room', async () => {
     tasks.poll.mockResolvedValue({ kind: 'skipped' });
-    await runMcpTaskPollJob(context(0));
+    const startedAt = new Date().toISOString();
+    await runMcpTaskPollJob(context('job-a', [{ id: 'job-a', started_at: startedAt }]));
     const deps = tasks.poll.mock.calls[0]?.[2] as { signal?: AbortSignal };
     expect(deps.signal).toBeInstanceOf(AbortSignal);
     expect(deps.signal?.aborted).toBe(false);

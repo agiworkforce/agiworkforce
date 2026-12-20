@@ -413,14 +413,28 @@ export const runMcpTaskPollJob: JobHandler = async (context) => {
   if (!userId) throw new PermanentJobError('This job carries no account to act for');
   const { taskRowId, expectedSeq } = readPayload(context.job.payload);
   // The queue's slots are shared: an account already using its share steps
-  // this poll aside for a moment rather than take another slot.
-  const [running] = await context.db.query<{ count: string }>(
-    `select count(*)::text as count
+  // this poll aside for a moment rather than take another slot. Only the
+  // account's polls that started before this one count, in a fixed order
+  // (start time, then id), so of polls claimed together the first ones always
+  // run and the account's queue never stalls.
+  const running = await context.db.query<{ id: string; started_at: string | Date | null }>(
+    `select id, started_at
        from public.background_jobs
-      where user_id = $1 and kind = $2 and status = 'running' and id <> $3`,
-    [userId, POLL_JOB_KIND, context.job.id],
+      where user_id = $1 and kind = $2 and status = 'running'`,
+    [userId, POLL_JOB_KIND],
   );
-  if (Number(running?.count ?? 0) >= MCP_TASK_POLLS_PER_OWNER) {
+  const order = (job: { id: string; started_at: string | Date | null }): [number, string] => [
+    job.started_at === null ? Number.POSITIVE_INFINITY : new Date(job.started_at).getTime(),
+    job.id,
+  ];
+  const self = running.find((job) => job.id === context.job.id);
+  const [selfStart, selfId] = self ? order(self) : [Number.POSITIVE_INFINITY, context.job.id];
+  const ahead = running.filter((job) => {
+    if (job.id === context.job.id) return false;
+    const [start, id] = order(job);
+    return start < selfStart || (start === selfStart && id < selfId);
+  }).length;
+  if (ahead >= MCP_TASK_POLLS_PER_OWNER) {
     await enqueueJob(context.db, {
       kind: POLL_JOB_KIND,
       userId,
