@@ -37,6 +37,24 @@ import {
 const POLL_JOB_KIND = 'mcp-tasks.poll' as const;
 /** The longest a stop, disconnect or chat deletion waits on a remote cancel. */
 const IMMEDIATE_CANCEL_TIMEOUT_MS = 5_000;
+/**
+ * One poll of one task, start to finish: a server that hangs is cut off here
+ * (the poll then counts as failed and is rescheduled) instead of holding a
+ * queue slot for the SDK's own minute.
+ */
+export const MCP_TASK_POLL_ROUND_MS = 20_000;
+/**
+ * Polls one account may have running at once. The queue's slots are shared by
+ * every account; past this an account's next poll steps aside and waits.
+ */
+export const MCP_TASK_POLLS_PER_OWNER = 2;
+const MCP_TASK_OWNER_BUSY_DELAY_MS = 10_000;
+
+function pollRoundSignal(signal?: AbortSignal): AbortSignal {
+  const round = new AbortController();
+  setTimeout(() => round.abort(), MCP_TASK_POLL_ROUND_MS).unref?.();
+  return signal ? AbortSignal.any([signal, round.signal]) : round.signal;
+}
 
 export interface McpTaskOwner {
   userId: string;
@@ -212,20 +230,29 @@ export async function pollMcpTasksForTurn(
   const rows = await activeMcpBackgroundTasksForTurn(db, owner.userId, turnId);
   let active = 0;
   let nextDueInMs: number | null = null;
-  for (const row of rows) {
-    const outcome = await pollMcpTaskAndSchedule(owner, { taskRowId: row.id }, signal).catch(
-      (error: unknown) => {
-        logger.warn({ error, taskRowId: row.id }, '[mcp-tasks] live poll failed');
-        return { kind: 'skipped' } as const;
-      },
+  // At most the owner's share at a time, each poll under its own deadline, so
+  // one hung server costs a turn one round, not one round per task.
+  for (let start = 0; start < rows.length; start += MCP_TASK_POLLS_PER_OWNER) {
+    const batch = rows.slice(start, start + MCP_TASK_POLLS_PER_OWNER);
+    const outcomes = await Promise.all(
+      batch.map((row) =>
+        pollMcpTaskAndSchedule(owner, { taskRowId: row.id }, pollRoundSignal(signal)).catch(
+          (error: unknown) => {
+            logger.warn({ error, taskRowId: row.id }, '[mcp-tasks] live poll failed');
+            return { kind: 'skipped' } as const;
+          },
+        ),
+      ),
     );
-    if (outcome.kind === 'finished') continue;
-    active += 1;
-    const dueAt =
-      outcome.kind === 'pending'
-        ? outcome.nextPollInMs
-        : Math.max(0, new Date(row.next_poll_at).getTime() - Date.now());
-    nextDueInMs = nextDueInMs === null ? dueAt : Math.min(nextDueInMs, dueAt);
+    for (const [index, outcome] of outcomes.entries()) {
+      if (outcome.kind === 'finished') continue;
+      active += 1;
+      const dueAt =
+        outcome.kind === 'pending'
+          ? outcome.nextPollInMs
+          : Math.max(0, new Date(batch[index]!.next_poll_at).getTime() - Date.now());
+      nextDueInMs = nextDueInMs === null ? dueAt : Math.min(nextDueInMs, dueAt);
+    }
   }
   return { active, nextDueInMs };
 }
@@ -372,10 +399,29 @@ export const runMcpTaskPollJob: JobHandler = async (context) => {
   const userId = context.job.userId;
   if (!userId) throw new PermanentJobError('This job carries no account to act for');
   const { taskRowId, expectedSeq } = readPayload(context.job.payload);
+  // The queue's slots are shared: an account already using its share steps
+  // this poll aside for a moment rather than take another slot.
+  const [running] = await context.db.query<{ count: string }>(
+    `select count(*)::text as count
+       from public.background_jobs
+      where user_id = $1 and kind = $2 and status = 'running' and id <> $3`,
+    [userId, POLL_JOB_KIND, context.job.id],
+  );
+  if (Number(running?.count ?? 0) >= MCP_TASK_POLLS_PER_OWNER) {
+    await enqueueJob(context.db, {
+      kind: POLL_JOB_KIND,
+      userId,
+      organizationId: context.job.organizationId,
+      payload: { taskRowId, expectedSeq },
+      idempotencyKey: `mcp-task-poll:${taskRowId}:${expectedSeq}:busy:${context.job.id}`,
+      runAfter: new Date(Date.now() + MCP_TASK_OWNER_BUSY_DELAY_MS),
+    });
+    return { deferred: 'owner_busy' };
+  }
   const outcome = await pollMcpTaskAndSchedule(
     { userId, organizationId: context.job.organizationId },
     { taskRowId, expectedSeq },
-    context.signal,
+    pollRoundSignal(context.signal),
   );
   return {
     outcome: outcome.kind,
