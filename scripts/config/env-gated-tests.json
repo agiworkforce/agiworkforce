@@ -28,8 +28,6 @@
       "kind": "pending-ci",
       "row": "WEB-ENV-GATED-TESTS-UNSET-IN-CI-01",
       "variables": [
-        "AGI_TEST_LIVE_SUPPORT",
-        "AGI_TEST_LIVE_SUPPORT_EXCLUSIVE",
         "AGI_TEST_LIVE_ADS",
         "AGI_LIVE_ABSENT_DATABASE_URL",
         "AGI_TEST_LIVE_ACCOUNT_ERASURE",
@@ -38,6 +36,13 @@
       ],
       "files": ["apps/web/**/*.live.test.ts"],
       "reason": "The loopback AGI_LIVE_DATABASE_URL already reaches these files in the js-verify web lane; the opt-in flag beside it is the only missing piece, as AGI_TEST_LIVE_VOICE_CLOCK was for the voice files. AGI_LIVE_ABSENT_DATABASE_URL names a second, empty database for one ads-sql describe."
+    },
+    {
+      "kind": "pending-ci",
+      "row": "WEB-ENV-GATED-TESTS-UNSET-IN-CI-01",
+      "variables": ["AGI_TEST_LIVE_SUPPORT_EXCLUSIVE"],
+      "files": ["apps/web/lib/support/tools/__tests__/usage-stop.live.test.ts"],
+      "reason": "Deliberately not wired on the shared web-job database: it pauses Free chat for the whole database while it runs, so it needs a database of its own (WEB-SUPPORT-USAGE-STOP-TEST-NEEDS-OWN-DATABASE-01)."
     },
     {
       "kind": "pending-ci",
