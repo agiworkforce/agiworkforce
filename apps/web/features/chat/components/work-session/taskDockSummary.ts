@@ -6,6 +6,7 @@ import {
   collectMessageResearchSources,
   dedupeResearchSources,
 } from '@agiworkforce/unified-chat/message-sources';
+import { safeExternalHref } from '@agiworkforce/unified-chat/citation-markers';
 import { sourceDisplayHost, sourceFaviconUrl } from '../../utils/research-sources';
 import { humanizeToolName } from '../messages/ToolTimeline';
 import { lineageTabs } from '../artifacts/artifact-lineage';
@@ -33,6 +34,8 @@ export interface TaskDockStep {
 export interface TaskDockSource {
   id: string;
   url: string;
+  /** The address to open, absent when `url` is not an http(s) link. */
+  href?: string;
   title: string;
   host: string;
   faviconUrl?: string;
@@ -274,8 +277,9 @@ class SourceCollector {
       const key = url.toLowerCase();
       if (this.seenUrls.has(key)) continue;
       this.seenUrls.add(key);
-      const host = sourceDisplayHost(url);
-      const faviconUrl = sourceFaviconUrl(url);
+      const href = safeExternalHref(url) ?? undefined;
+      const host = href ? sourceDisplayHost(href) : url;
+      const faviconUrl = href ? sourceFaviconUrl(href) : undefined;
       let group = this.groups.get(groupId);
       if (!group) {
         group = { id: groupId, label, sources: [] };
@@ -284,6 +288,7 @@ class SourceCollector {
       group.sources.push({
         id: `${groupId}:${key}`,
         url,
+        ...(href ? { href } : {}),
         title: entry.title?.trim() || host,
         host,
         ...(faviconUrl ? { faviconUrl } : {}),

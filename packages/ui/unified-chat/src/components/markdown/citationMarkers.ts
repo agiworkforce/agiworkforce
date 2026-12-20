@@ -323,6 +323,25 @@ export function stripTrackingParams(url: string): string {
   return parsed.toString();
 }
 
+const SAFE_EXTERNAL_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
+
+/**
+ * An answer's link to the outside web: an absolute http or https address with
+ * tracking parameters removed, or null when none is safe to open. Source URLs
+ * arrive in turn metadata, not in the markdown, so they never pass the
+ * renderer's own URL transform and must come through here.
+ */
+export function safeExternalHref(raw: string): string | null {
+  const trimmed = raw.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  return SAFE_EXTERNAL_PROTOCOLS.has(parsed.protocol) ? stripTrackingParams(trimmed) : null;
+}
+
 function splitInlineCode(segment: string): string[] {
   return segment.split(/(`+[^`]*`+)/);
 }

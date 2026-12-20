@@ -7750,8 +7750,10 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
-          "why": "Nothing under apps/extension/src creates a share link.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension/src/features/cloud-bridge/shareClient.ts",
+          "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
             "items": 2,
             "done": 0,

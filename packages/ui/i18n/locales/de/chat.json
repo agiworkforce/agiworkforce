@@ -658,5 +658,51 @@
       "label": "Ein Thema erklären",
       "prompt": "Erkläre mir "
     }
+  },
+  "shareAudience": {
+    "label": "Wer kann das öffnen",
+    "public": "Alle mit dem Link",
+    "workspace": "Alle in diesem Workspace ({{count}})",
+    "workspaceNotice": "Nur Mitglieder deines Workspace können den Link öffnen, und nur, wenn sie angemeldet sind. Niemand sonst kann es, ob mit Link oder ohne.",
+    "createWorkspace": "Mit dem Workspace teilen · {{expiry}}",
+    "publicLinksOff": "Dein Workspace hat öffentliche Links deaktiviert. Du kannst diesen Chat trotzdem mit deinem Workspace teilen.",
+    "createWorkspaceFailed": "Dieser Chat konnte nicht mit deinem Workspace geteilt werden."
+  },
+  "reportResponse": {
+    "menuItem": "Diese Antwort melden",
+    "reported": "Gemeldet",
+    "title": "Diese Antwort melden",
+    "description": "Wähle aus, was an dieser Antwort falsch ist. Unser Trust-and-Safety-Team prüft jede Meldung.",
+    "reasonLegend": "Grund",
+    "categories": {
+      "harmful": "Schädlich oder gefährlich",
+      "inaccurate": "Ungenau oder irreführend",
+      "offensive": "Beleidigend oder hasserfüllt",
+      "misinformation": "Falschinformation",
+      "privacy": "Datenschutzbedenken",
+      "other": "Sonstiges"
+    },
+    "noteLabel": "Details (optional)",
+    "notePlaceholder": "Erzähl uns mehr darüber, was schiefgelaufen ist",
+    "sharingNote": "Die Meldung enthält den Grund, deine Notiz, die ersten {{limit}} Zeichen dieser Antwort, die IDs dieses Chats und dieser Antwort sowie dein Konto, wenn du angemeldet bist.",
+    "cancel": "Abbrechen",
+    "submit": "Meldung senden",
+    "sent": "Gemeldet. Danke: Unser Trust-and-Safety-Team prüft die Meldung.",
+    "failed": "Die Meldung konnte nicht gesendet werden. Versuche es erneut.",
+    "rateLimited": "Gerade zu viele Meldungen. Versuche es später erneut."
+  },
+  "answerShare": {
+    "shareText": "Antworttext teilen",
+    "failed": "Diese Antwort konnte nicht geteilt werden"
+  },
+  "composerPaste": {
+    "tooLong": "Dieser eingefügte Text hat {{count}} Zeichen, mehr als die {{limit}}, die eine Nachricht fassen kann. Er wurde daher nicht in die Nachricht übernommen.",
+    "attachInstead": "Hängen Sie ihn als Datei an, um alles zu senden.",
+    "leaveImageMode": "Im Bildmodus kann er nicht als Datei angehängt werden. Verlassen Sie den Bildmodus, um ihn anzuhängen.",
+    "leaveVideoMode": "Im Videomodus kann er nicht als Datei angehängt werden. Verlassen Sie den Videomodus, um ihn anzuhängen.",
+    "textOnlyModel": "Dieses Modell verarbeitet nur Text. Wählen Sie Free Auto, um ihn als Datei anzuhängen.",
+    "attach": "Als Datei anhängen",
+    "discard": "Eingefügten Text verwerfen",
+    "noRoom": "Diese Nachricht hat keinen Platz für eine weitere Datei. Entfernen Sie eine und hängen Sie den Text dann an."
   }
 }
