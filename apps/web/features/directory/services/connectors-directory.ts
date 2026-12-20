@@ -1,6 +1,7 @@
 import {
   CONNECTOR_DIRECTORY_PATH,
   CONNECTOR_DIRECTORY_POPULARITY_PATH,
+  CONNECTOR_SETUP_KIND_GOOGLE_ACCOUNT_CAP,
   ConnectorDirectoryPopularityResponseSchema,
   MANAGED_CLOUD_CONNECTORS_PATH,
   connectorDirectoryEntryPath,
@@ -329,12 +330,14 @@ export function connectorCategoryFilter(
  * `setup.kind` is the only thing that separates a connector an operator can
  * still enable from one that has nowhere to connect to and one that belongs to
  * Desktop. Without it every unconnectable connector reads as "Needs setup",
- * which promises a fix that does not exist for two of the three.
+ * which promises a fix that does not exist for the others: nowhere to connect
+ * to, a region that withholds it, or Google's limit on new sign-ins.
  */
 function setupMode(setup?: ConnectorSetupRequirement): DirectoryConnectableMode {
   if (setup?.kind === CONNECTOR_SETUP_KIND_DEVICE_LOCAL) return DESKTOP_AND_CLI_MODE;
   if (setup?.kind === CONNECTOR_SETUP_KIND_NO_REMOTE) return UNAVAILABLE_MODE;
   if (setup?.kind === CONNECTOR_SETUP_KIND_REGION) return UNAVAILABLE_MODE;
+  if (setup?.kind === CONNECTOR_SETUP_KIND_GOOGLE_ACCOUNT_CAP) return UNAVAILABLE_MODE;
   return NEEDS_SETUP_MODE;
 }
 

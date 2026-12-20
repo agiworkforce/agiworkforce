@@ -163,6 +163,12 @@ export interface CapabilityPreambleInput {
   artifactConnectors?: boolean;
   /** Capability ids from the handshake for this plan and surface. */
   productCapabilities?: readonly string[];
+  /**
+   * The connectors this account may connect on this turn, after the workspace allow and block
+   * list, an unconfirmed email and the kill switch, so the product facts name no app that a
+   * refusal waits for at the connect step. Absent, the facts name what the deployment offers.
+   */
+  connectableConnectorIds?: ReadonlySet<string>;
   /** Live card ids this surface and account can show. */
   liveCards?: readonly string[];
   /** Features the plan leaves out that a paid plan includes on this surface. */
@@ -302,6 +308,11 @@ export function chatSystemPromptDescribesSetup(options: ResolvePromptOptions = {
   return resolveChatSystemPrompt(options).sections['setup_heading'] !== undefined;
 }
 
+/** Whether the version this turn serves has the lines the product facts render into. */
+export function chatSystemPromptCarriesProductFacts(options: ResolvePromptOptions = {}): boolean {
+  return resolveChatSystemPrompt(options).sections['product_facts_heading'] !== undefined;
+}
+
 /** Only the published assembler renders the product overview, and only for a version that has one. */
 export function chatSystemPromptDescribesProductCapabilities(
   options: ResolvePromptOptions = {},
@@ -381,6 +392,9 @@ function buildPublishedCapabilityPreamble(
             productFacts: productFactValues({
               settingsGuidance: carried.settingsGuidance ?? 'account',
               connectorAccess: productConnectorAccess(input),
+              ...(input.connectableConnectorIds
+                ? { connectableConnectorIds: input.connectableConnectorIds }
+                : {}),
             }),
           }
         : {}),

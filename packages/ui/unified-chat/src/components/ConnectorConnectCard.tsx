@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Plug, RotateCw, ShieldAlert } from 'lucide-react';
+import { CONNECTOR_ACCESS_PENDING_NOTE } from '@agiworkforce/cloud-contracts';
 import { useUiTranslation } from '@agiworkforce/ui';
 
 import { cn } from '../lib/utils';
@@ -147,11 +148,11 @@ function ConnectorConnectCardImpl({ request, onRetryTurn, className }: Connector
                 ) : null}
               </ul>
             </div>
-          ) : (
-            <p className="text-caption text-muted-foreground">
-              This deployment lists no scopes for {request.connectorName}.
+          ) : href !== null ? (
+            <p className="text-caption text-muted-foreground" data-testid="connector-connect-note">
+              {CONNECTOR_ACCESS_PENDING_NOTE}
             </p>
-          )}
+          ) : null}
 
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {href !== null && handler ? (

@@ -4163,11 +4163,11 @@
             "unverified": 6
           },
           "verification": {
-            "records": 2,
+            "records": 11,
             "latest": {
               "outcome": "pass",
-              "testedOn": "2026-12-19",
-              "buildTested": "aaedd36ae584978b3b20dcae5ea851ce72621d4d"
+              "testedOn": "2026-12-20",
+              "buildTested": "0728fa19e6e6f2ef3e6b5b4cb80a64de76d19c15"
             }
           }
         },
@@ -4187,10 +4187,11 @@
           "verification": null
         },
         "mobile": {
-          "state": "present",
+          "state": "partial",
           "via": "route",
           "entry": "apps/mobile/app/(app)/connectors/index.tsx",
           "mount": "apps/mobile/app/(app)/_layout.tsx",
+          "missing": "a connected connector's tool permissions honouring the tool availability the capabilities route returns. apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx lists every catalog tool with Allow, Ask and Deny, including tools the grant cannot run, which the web settings page keeps out of its controls and names in a group of its own.",
           "ledger": {
             "items": 79,
             "done": 37,
@@ -4260,6 +4261,120 @@
             "partial": 0,
             "missing": 1,
             "n/a": 78,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
+      "id": "connector-google-account-gate",
+      "label": "Google account limit before verification",
+      "group": "integrations",
+      "featureId": null,
+      "ledgerItems": [
+        "S55.07",
+        "S55.08"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/directory/services/connectors-directory.ts",
+          "mount": "apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": {
+            "records": 6,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-20",
+              "buildTested": "0728fa19e6e6f2ef3e6b5b4cb80a64de76d19c15"
+            }
+          }
+        },
+        "desktop": {
+          "state": "unverified",
+          "settledBy": "The public Desktop shows the hosted web app, so it shows what the web cell describes; no Desktop-specific code reads the refusal.",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "unverified",
+          "settledBy": "Whether the mobile app says why a Google connector cannot be connected at the limit: its connected list reads only the available ids (packages/client/client-runtime/src/connectors/parse.ts keeps no setup entries), so the connector drops out without the reason, while the listings it browses (browseConnectorListings in apps/mobile/services/connectors.ts) come from the deployment-wide directory snapshot and can still show it as connectable; Connect then gets the server's 403 with code google_account_cap, and whether the screen shows that message was not read.",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "Nothing under apps/cli/src lists or authorizes a connector, so the CLI has nothing to hold back.",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "The VS Code tree lists only connected and pending connectors and sends every new connection to the web app (apps/extension-vscode/src/features/connectors/connectorsTree.ts), so it offers no Google connection to hold back; the web app shows the limit.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "Nothing under apps/extension/src lists or authorizes a connector.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/lib/connectors/google-account-gate.ts",
+          "mount": "apps/web/app/api/connectors/route.ts",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
             "unverified": 0
           },
           "verification": null

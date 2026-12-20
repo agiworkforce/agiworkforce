@@ -3,8 +3,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/dynamic', () => ({
   default: () =>
-    function SettingsStub({ initialSection }: { initialSection: string }) {
-      return <div role="dialog">{initialSection}</div>;
+    function SettingsStub({
+      initialSection,
+      sectionRequest,
+    }: {
+      initialSection: string;
+      sectionRequest: number;
+    }) {
+      return (
+        <div role="dialog" data-request={sectionRequest}>
+          {initialSection}
+        </div>
+      );
     },
 }));
 
@@ -57,5 +67,28 @@ describe('SettingsModalProvider', () => {
     );
 
     expect(screen.getByRole('dialog')).toHaveTextContent('billing');
+  });
+
+  it('counts a repeated request for the same section as a new request', () => {
+    render(
+      <SettingsModalProvider>
+        <Opener section="usage" />
+      </SettingsModalProvider>,
+    );
+    const requestCount = () => Number(screen.getByRole('dialog').getAttribute('data-request'));
+
+    act(() => screen.getByRole('button', { name: 'open' }).click());
+    const first = requestCount();
+
+    act(() => screen.getByRole('button', { name: 'open' }).click());
+    expect(screen.getByRole('dialog')).toHaveTextContent('usage');
+    expect(requestCount()).toBeGreaterThan(first);
+
+    const beforeAddress = requestCount();
+    act(() => {
+      window.history.replaceState(null, '', '/chat#settings/usage');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(requestCount()).toBeGreaterThan(beforeAddress);
   });
 });

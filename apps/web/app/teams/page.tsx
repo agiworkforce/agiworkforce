@@ -1,6 +1,6 @@
 import {
-  CONNECTORS_COMING_SOON_MESSAGE,
   MIN_PURCHASABLE_SEATS,
+  connectorsAvailabilityNote,
   connectorsReleased,
 } from '@agiworkforce/types';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
@@ -25,7 +25,7 @@ export const metadata = buildMetadata({
   path: '/teams',
 });
 
-const CONNECTORS_RELEASE_NOTE = connectorsReleased() ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`;
+const CONNECTORS_RELEASE_NOTE = connectorsReleased() ? '' : ` ${connectorsAvailabilityNote()}`;
 
 const CONTROL_STATES = [
   {

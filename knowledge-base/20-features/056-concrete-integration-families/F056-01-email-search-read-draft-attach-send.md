@@ -179,7 +179,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| service | Gmail actions | `apps/web/lib/connectors/gmail-actions.ts` | send_draft, read_attachments and create_draft_with_attachments, calling the Gmail API with the user's grant. |
+| service | Gmail actions | `apps/web/lib/connectors/gmail-actions.ts` | send_draft, send_composed_email and create_draft_with_attachments, calling Google's Gmail MCP server through the connector dial path (since 2026-12-20); read_attachments, calling the Gmail API with the user's grant. |
 | service | User connector tools | `apps/web/lib/user-connector-tools.ts` | Builds the per-turn connector tool catalog, gates by release, grant, policy and Google data rule, and routes calls to executors. |
 | service | Microsoft Graph adapter | `apps/web/lib/connectors/microsoft-graph.ts` | Outlook search_mail, read_mail, send_mail. |
 | config | Scope ceilings | `packages/contracts/cloud-contracts/src/connector-scopes.ts` | Lists the only scopes gmail and outlook may request; forbids broader ones. |
@@ -213,7 +213,7 @@ From reading the code. Not a test result.
 | The server builds the tool list: Google's hosted mail tools plus the three AGI mail tools, but only for a connected, released Gmail and only if the turn is limited to no-training models. | our servers | apps/web/lib/user-connector-tools.ts:2500-2565 |
 | The chosen model decides to call a tool; the gate allows, asks or denies using saved levels, approval policy and tool metadata. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:62-130 |
 | For 'ask', the app shows the approval prompt and posts the decision back; CLI prompts in the terminal. | device | apps/cli/src/models/managed_approvals.rs:109-150; apps/web/app/api/llm/v1/chat/completions/approve/route.ts |
-| Google's hosted tools run on Google's server with the user's token; the three AGI tools call the Gmail API directly with a 20 second timeout and no redirects. | outside service | apps/web/lib/connectors/gmail-actions.ts:36, 176-197 |
+| Google's hosted tools run on Google's server with the user's token; send_draft, send_composed_email and create_draft_with_attachments call that same server through the connector dial path, and read_attachments calls the Gmail API directly with a 20 second timeout and no redirects. | outside service | apps/web/lib/connectors/gmail-actions.ts:44, 70-73, 312-334, 705 |
 | The result is fenced as untrusted, returned to the model, the conversation is marked as holding Google data, and the step shows on the device. | device and our servers | apps/web/lib/connectors/gmail-actions.ts:470-478; apps/web/lib/connectors/google-user-data.ts:160-175 |
 
 **Data**

@@ -256,7 +256,10 @@ export const useBillingStore = create<AuthState>()((set) => ({
 
 if (typeof window !== 'undefined') {
   seenSubject = clerkSessionSubject();
-  if (hasClerkSessionCookie() && hasUsableClerkSessionToken()) {
+  // A signed-in browser can load before Clerk has minted or refreshed its session
+  // token; requestMe waits a bounded time for it. Resetting instead would publish
+  // a resolved plan with no subscription, which every plan gate reads as Free.
+  if (hasClerkSessionCookie()) {
     const bootstrapEpoch = accountEpoch;
     useBillingStore
       .getState()

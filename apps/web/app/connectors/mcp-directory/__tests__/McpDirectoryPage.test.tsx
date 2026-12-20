@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CONNECTOR_RELEASE_STATE,
   CONNECTORS_COMING_SOON_MESSAGE,
+  connectorsAvailabilityNote,
   connectorsReleased,
+  hasReleasedConnectors,
   type ConnectorReleaseState,
 } from '@agiworkforce/types';
 
@@ -287,10 +289,16 @@ describe('McpDirectoryPage', () => {
     }
 
     const text = document.body.textContent ?? '';
-    expect(text.includes(CONNECTORS_COMING_SOON_MESSAGE)).toBe(!connectorsReleased());
-    expect(String(metadata.description).includes(CONNECTORS_COMING_SOON_MESSAGE)).toBe(
-      !connectorsReleased(),
-    );
+    const note = connectorsAvailabilityNote();
+    if (note) {
+      expect(text).toContain(note);
+      expect(String(metadata.description)).toContain(note);
+    }
+    expect(text).not.toMatch(/When they open/u);
+    if (hasReleasedConnectors()) {
+      expect(text).not.toContain(CONNECTORS_COMING_SOON_MESSAGE);
+      expect(String(metadata.description)).not.toContain(CONNECTORS_COMING_SOON_MESSAGE);
+    }
     if (!connectorsReleased()) {
       expect(text).not.toMatch(/sign in to connect|before you connect|Signed in, the custom/iu);
       expect(String(metadata.description)).not.toMatch(/sign in to connect/iu);

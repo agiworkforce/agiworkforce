@@ -559,7 +559,9 @@ describe('artifacts help article follows the implemented publishing controls', (
   const settings = collapsed('features/settings/sections/PublishedArtifactsSection.tsx');
 
   it('offers the three publish audiences and confirms the one now in force', () => {
-    expect(preview).toContain('<option value="public">Anyone with the link</option>');
+    expect(preview).toMatch(
+      /<option\s+value="public"\s+disabled=\{usesConnectedApps && artifactAudience\.current !== 'public'\}\s*>\s*Anyone with the link\s*<\/option>/u,
+    );
     expect(preview).toMatch(
       /\{artifactAudience\.memberCount !== null && \(\s*<option value="organization">\s*Everyone in this workspace \(\{artifactAudience\.memberCount\}\)\s*<\/option>\s*\)\}/u,
     );

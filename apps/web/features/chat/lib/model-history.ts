@@ -1,4 +1,8 @@
-import { RESPONDABLE_INTERACTIVE_CARD_KIND } from '@agiworkforce/cloud-contracts';
+import {
+  RESPONDABLE_INTERACTIVE_CARD_KIND,
+  readMailSendRecords,
+  type MailSendRecord,
+} from '@agiworkforce/cloud-contracts';
 import {
   isAutoModeModelId,
   isSafetyStopErrorCode,
@@ -7,6 +11,11 @@ import {
   type Effort,
   type InteractiveCard,
 } from '@agiworkforce/types';
+import { listEditableAssistantFences } from '@agiworkforce/unified-chat/assistant-fence-edits';
+import {
+  EMAIL_BLOCK_LANGUAGE,
+  promoteProseEmailDraft,
+} from '@agiworkforce/unified-chat/rich-blocks';
 import {
   hasVisibleHistoryText,
   replayAssistantReply,
@@ -79,10 +88,55 @@ function settledInteractiveCardTurn(message: Message): ModelHistoryMessage | nul
   return settled.length > 0 ? { role: 'user', content: settled.join('\n\n') } : null;
 }
 
-function turnsAfterReply(message: Message): ModelHistoryMessage[] {
-  return [createdFilesHistoryTurn(message), settledInteractiveCardTurn(message)].filter(
-    (turn): turn is ModelHistoryMessage => turn !== null,
+/**
+ * Names a card by its place among the reply's email cards. `blockIndex` counts
+ * every editable fence of the reply as shown, and the transcript shows prose
+ * drafts promoted to email cards, so the fences are read the same way here.
+ */
+function emailCardName(content: string, blockIndex: number): string {
+  const emails = listEditableAssistantFences(promoteProseEmailDraft(content)).filter(
+    (fence) => fence.language === EMAIL_BLOCK_LANGUAGE,
   );
+  const position = emails.findIndex((fence) => fence.index === blockIndex);
+  if (position === -1) return 'an email card';
+  return emails.length === 1 ? 'the email card' : `email card ${position + 1} of ${emails.length}`;
+}
+
+/**
+ * A `pending` record is a send whose outcome the server never learned (a
+ * failed send removes its record), so it is never reported as sent.
+ */
+function mailSendLine(record: MailSendRecord, card: string): string {
+  if (record.status === 'sent') {
+    return `The user sent an email from ${card} in the previous assistant reply${
+      record.sentAt ? ` at ${record.sentAt}` : ''
+    }.`;
+  }
+  return `The user pressed Send on ${card} in the previous assistant reply at ${record.claimedAt}; whether that email went out is not known.`;
+}
+
+/**
+ * What the person did with the reply's email cards, from the send records the
+ * host wrote. Only the card's place and the time are said: never an address or
+ * any text of the email.
+ */
+function mailSendTurn(message: Message): ModelHistoryMessage | null {
+  if (message.role !== 'assistant') return null;
+  const records = readMailSendRecords(message.metadata);
+  if (records.length === 0) return null;
+  const lines = records
+    .map((record) => ({ record, at: record.sentAt ?? record.claimedAt }))
+    .sort((a, b) => a.record.blockIndex - b.record.blockIndex || a.at.localeCompare(b.at))
+    .map(({ record }) => mailSendLine(record, emailCardName(message.content, record.blockIndex)));
+  return { role: 'user', content: [...new Set(lines)].join('\n') };
+}
+
+function turnsAfterReply(message: Message): ModelHistoryMessage[] {
+  return [
+    createdFilesHistoryTurn(message),
+    settledInteractiveCardTurn(message),
+    mailSendTurn(message),
+  ].filter((turn): turn is ModelHistoryMessage => turn !== null);
 }
 
 /**

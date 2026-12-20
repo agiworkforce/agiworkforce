@@ -1002,8 +1002,10 @@ const CONTROLS_LEDGER: readonly LedgerRow[] = [
         <PageLink href="/privacy/requests" className="agi-ds-link">
           /privacy/requests
         </PageLink>
-        . Per purpose, one click, immediate. Withdrawing an optional purpose never costs you access
-        to anything you did not withdraw.
+        . For consent held against your account: per purpose, one click, immediate. Consent you gave
+        without an account, as on an early-access form, is withdrawn by a request on the form on
+        that page. Withdrawing an optional purpose never costs you access to anything you did not
+        withdraw.
       </>
     ),
   },
@@ -1429,10 +1431,11 @@ export default function PrivacyPage() {
                     </h2>
                     <Prose>
                       This covers every Google connector, including Gmail, Google Calendar, Google
-                      Drive and Google Contacts. Connectors are coming soon and cannot be connected
-                      yet; this section says how Google data is handled once they can. AGI&rsquo;s
-                      use and transfer to any other app of information received from Google APIs
-                      will adhere to the{' '}
+                      Drive and Google Contacts. Which connectors you can connect depends on what is
+                      offered to your account; wherever a Google connector is offered and you
+                      connect it, this section says how the Google data it receives is handled.
+                      AGI&rsquo;s use and transfer to any other app of information received from
+                      Google APIs will adhere to the{' '}
                       <a
                         href="https://developers.google.com/terms/api-services-user-data-policy"
                         className="agi-ds-link"
@@ -1654,15 +1657,14 @@ export default function PrivacyPage() {
                     records. It does not mean health details never reach us: what you type or upload
                     about your own health is conversation content like any other, kept and deleted
                     as section 05 says. One connector, HealthEx, is built to read your own health
-                    records at your request. Connectors are coming soon and none can be connected
-                    yet, HealthEx included. When it opens, it is a personal feature: it is offered
-                    only in the United States and only where it is switched on, it is not available
-                    inside an organisation workspace, it can read records and cannot change them,
-                    and its tools are offered only inside your Health space. A chat in the Health
-                    space is sent only to providers we have recorded as not training on what you
-                    send; if the model you picked is not one of those, the request is refused and
-                    you are asked to choose another. AGI is not a HIPAA covered entity or business
-                    associate for this connector.
+                    records at your request. Where HealthEx is offered, it is a personal feature: it
+                    is offered only in the United States and only where it is switched on, it is not
+                    available inside an organisation workspace, it can read records and cannot
+                    change them, and its tools are offered only inside your Health space. A chat in
+                    the Health space is sent only to providers we have recorded as not training on
+                    what you send; if the model you picked is not one of those, the request is
+                    refused and you are asked to choose another. AGI is not a HIPAA covered entity
+                    or business associate for this connector.
                   </Prose>
                 </Stack>
               </Section>
@@ -1673,11 +1675,18 @@ export default function PrivacyPage() {
                     08 · International transfers
                   </h2>
                   <Prose>
-                    AGI data is hosted in the United States.{' '}
+                    Our primary database and sign-in service are in the United States. The other
+                    providers that receive your data are listed on{' '}
+                    <PageLink href="/subprocessors" className="agi-ds-link">
+                      /subprocessors
+                    </PageLink>{' '}
+                    with the region each one gives; several are listed as Global edge, and some are
+                    outside the United States.{' '}
                     <strong>We do not offer EU or UK data residency</strong>, so European
-                    customers&rsquo; data is transferred to and processed in the US. For EU, UK and
-                    Swiss personal data we rely on the Standard Contractual Clauses with the UK
-                    Addendum and the Swiss adaptations, set out in section 06 of the{' '}
+                    customers&rsquo; data is transferred to and processed in the United States and
+                    by the providers on that list. For EU, UK and Swiss personal data we rely on the
+                    Standard Contractual Clauses with the UK Addendum and the Swiss adaptations, set
+                    out in section 06 of the{' '}
                     <PageLink href="/dpa#s-06" className="agi-ds-link">
                       DPA
                     </PageLink>

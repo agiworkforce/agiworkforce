@@ -12,6 +12,7 @@ import {
   ConnectorGrantLockTimeoutError,
   getConnectorOAuthGrant,
   listRevocableConnectorTokens,
+  listOtherLiveConnectorOAuthGrants,
   cancelPendingConnectorAuthorizations,
   captureAndRevokeConnectorOAuthGrants,
   withLockedConnectorOAuthGrant,
@@ -20,6 +21,7 @@ import {
   type RevocableConnectorToken,
 } from '@/lib/connectors/oauth-store';
 import {
+  connectorsSharingOAuthClient,
   getConnectorOAuthProvider,
   type ConnectorOAuthProvider,
 } from '@/lib/connectors/oauth-registry';
@@ -109,6 +111,9 @@ export async function resolveConnectorAccessToken(
   if (options.discovered && !grant.mcpUrl) return { status: 'not-configured' };
 
   if (!options.forceRefresh && !expiresSoon(grant)) return ready(grant, grant.accountKey);
+  // Nothing can renew an expired grant without a refresh token, and one marked for
+  // reauthorization was already reported, so it is answered without taking the row lock.
+  if (!grant.refreshToken && expiresSoon(grant)) return EXPIRED;
 
   return refreshOnce(userId, connectorId, grant, provider);
 }
@@ -212,7 +217,9 @@ async function refreshLockedGrant(
   }
 
   const refreshToken = current.refreshToken;
-  if (!refreshToken) return { outcome: EXPIRED, dropped: await locked.revoke() };
+  if (!refreshToken) {
+    return { outcome: EXPIRED, dropped: await locked.markReauthorizationRequired() };
+  }
 
   if (current.mcpUrl) {
     const client = await getCustomConnectorOAuthClient(userId, connectorId);
@@ -226,7 +233,7 @@ async function refreshLockedGrant(
     });
 
     if (outcome.status === 'authorization-server-changed' || outcome.status === 'rejected') {
-      return { outcome: REFRESH_FAILED, dropped: await locked.revoke() };
+      return { outcome: REFRESH_FAILED, dropped: await locked.markReauthorizationRequired() };
     }
     if (outcome.status === 'failed') {
       logger.warn({ connectorId }, '[connector-oauth] discovered-connector token refresh failed');
@@ -264,7 +271,9 @@ async function refreshLockedGrant(
       },
       '[connector-oauth] token refresh failed',
     );
-    if (isDead) return { outcome: REFRESH_FAILED, dropped: await locked.revoke() };
+    if (isDead) {
+      return { outcome: REFRESH_FAILED, dropped: await locked.markReauthorizationRequired() };
+    }
     return {
       outcome: isTransientRefreshFailure(error) ? UNREACHABLE : REFRESH_FAILED,
       dropped: false,
@@ -284,6 +293,8 @@ async function refreshLockedGrant(
 export type ConnectorVendorRevocation =
   | { status: 'revoked' }
   | { status: 'nothing-to-revoke' }
+  /** Left in place at the provider because connectors still connected share its OAuth client. */
+  | { status: 'kept-for-shared-client'; sharedWith: string[] }
   | {
       status: 'not-revoked';
       reason: 'no-revocation-endpoint' | 'failed';
@@ -296,7 +307,10 @@ export interface ConnectorDisconnectOutcome {
   vendorRevocation: ConnectorVendorRevocation;
 }
 
-type CredentialRevocation = Exclude<ConnectorVendorRevocation, { status: 'nothing-to-revoke' }>;
+type CredentialRevocation = Exclude<
+  ConnectorVendorRevocation,
+  { status: 'nothing-to-revoke' } | { status: 'kept-for-shared-client' }
+>;
 
 const NO_REVOCATION_ENDPOINT: CredentialRevocation = {
   status: 'not-revoked',
@@ -440,6 +454,41 @@ export async function revokeAllConnectorTokensAtProviders(
   return { attempted, revoked };
 }
 
+/**
+ * A provider that issues one client to several connectors may answer one token's revocation by
+ * ending the person's whole grant for that client, as Google does, which would sign out every
+ * sibling on the same account. Their access is left in place while any of them is still
+ * connected on that account; revoking the last one ends the grant, the skipped tokens included,
+ * so none is left unrevocable. A discovered grant is revoked as RFC 7009 describes, token by
+ * token, because its authorization server is not known to end the whole grant; a sibling it does
+ * sign out asks to be reconnected. When the siblings cannot be read, nothing is revoked upstream.
+ */
+async function connectedConnectorsSharingClient(
+  userId: string,
+  connectorId: string,
+  captured: readonly RevocableConnectorToken[],
+): Promise<{ status: 'known'; connectorIds: string[] } | { status: 'unknown' }> {
+  const registered = captured.filter((token) => !token.mcpUrl);
+  if (registered.length === 0) return { status: 'known', connectorIds: [] };
+  const connectorIds = connectorsSharingOAuthClient(connectorId);
+  if (connectorIds.length === 0) return { status: 'known', connectorIds: [] };
+  try {
+    return {
+      status: 'known',
+      connectorIds: await listOtherLiveConnectorOAuthGrants(userId, connectorId, {
+        connectorIds,
+        accountLabels: registered.map((token) => token.accountLabel ?? null),
+      }),
+    };
+  } catch (error) {
+    logger.warn(
+      { connectorId, error: error instanceof Error ? error.name : 'unknown' },
+      '[connector-oauth] could not read connectors sharing the client; leaving provider access',
+    );
+    return { status: 'unknown' };
+  }
+}
+
 /** Capture and remove local grants atomically before best-effort provider revocation. */
 export async function disconnectConnectorOAuthGrant(
   userId: string,
@@ -449,6 +498,21 @@ export async function disconnectConnectorOAuthGrant(
   if (connectorId === BANK_ACCOUNTS_CONNECTOR_ID) await removeBankAccountsItem(userId);
   await cancelPendingConnectorAuthorizations(userId, connectorId, accountKey);
   const captured = await captureAndRevokeConnectorOAuthGrants(userId, connectorId, accountKey);
+  const sharing = await connectedConnectorsSharingClient(userId, connectorId, captured.tokens);
+  if (sharing.status === 'unknown') {
+    return { disconnected: captured.disconnected, vendorRevocation: REVOCATION_FAILED };
+  }
+  if (sharing.connectorIds.length > 0) {
+    return {
+      disconnected: captured.disconnected,
+      vendorRevocation: {
+        status: 'kept-for-shared-client',
+        sharedWith: sharing.connectorIds.map(
+          (id) => getConnectorOAuthProvider(id)?.displayName ?? id,
+        ),
+      },
+    };
+  }
   const { revocation } = await revokeCapturedCredentialsAtVendor(
     userId,
     connectorId,
@@ -473,10 +537,23 @@ export class ConnectorUnreachableError extends Error {
   }
 }
 
+function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 export function vendorRevocationNotice(
   label: string,
   revocation: ConnectorVendorRevocation,
 ): string | null {
+  if (revocation.status === 'kept-for-shared-client') {
+    const one = revocation.sharedWith.length === 1;
+    return (
+      `Disconnected here. ${label} signs in with the same app as ${joinNames(revocation.sharedWith)}, ` +
+      `which ${one ? 'stays' : 'stay'} connected, so access is removed at the provider only when ` +
+      `you disconnect ${one ? 'it' : 'those'} too.`
+    );
+  }
   if (revocation.status !== 'not-revoked') return null;
   const cause =
     revocation.reason === 'failed'
@@ -491,6 +568,7 @@ export function vendorRevocationNotice(
 export function vendorRevocationAuditStatus(revocation: ConnectorVendorRevocation): string {
   if (revocation.status === 'revoked') return 'vendor_revoked';
   if (revocation.status === 'nothing-to-revoke') return 'vendor_nothing_to_revoke';
+  if (revocation.status === 'kept-for-shared-client') return 'vendor_kept_for_shared_client';
   return revocation.reason === 'failed'
     ? 'vendor_revocation_failed'
     : 'vendor_offers_no_revocation';

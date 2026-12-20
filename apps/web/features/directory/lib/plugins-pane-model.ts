@@ -1,3 +1,4 @@
+import { connectorReleased } from '@agiworkforce/types';
 import type {
   DirectoryEntry,
   DirectoryManageRow,
@@ -18,6 +19,7 @@ import {
   PLUGINS_COMING_SOON_LABEL,
   PLUGINS_CONNECT_LABEL,
   PLUGINS_DESKTOP_AND_CLI_LABEL,
+  PLUGINS_DIRECTORY_CONNECTED_LABEL,
   PLUGINS_FINISH_SETUP_LABEL,
   PLUGINS_KIND_LABELS,
   PLUGINS_NEEDS_SETUP_LABEL,
@@ -57,7 +59,15 @@ export interface PluginsRow {
   error: string | null;
   bundledSkills: readonly string[];
   bundledConnectors: readonly string[];
+  /** Each bundled connector with where the account stands on it; null where it can be connected. */
+  bundledConnectorStates: readonly BundledConnector[];
   entry: DirectoryEntry;
+}
+
+export interface BundledConnector {
+  id: string;
+  name: string;
+  state: string | null;
 }
 
 export interface PluginsPaneSections {
@@ -69,6 +79,7 @@ export interface PluginsPaneSections {
 export type PluginsKindGate = Partial<Record<DirectorySectionKey, boolean>>;
 
 const NO_NAMES: readonly string[] = [];
+const NO_CONNECTORS: readonly BundledConnector[] = [];
 const PHRASED_PUBLISHER_PREFIXES = ['Made by', 'From', 'Yours', 'Managed'] as const;
 
 function publisherFor(section: DirectorySectionKey, publisher: string | undefined): string | null {
@@ -102,6 +113,7 @@ function connectorRow(entry: DirectoryEntry, locked: boolean): PluginsRow {
     description: entry.description,
     bundledSkills: NO_NAMES,
     bundledConnectors: NO_NAMES,
+    bundledConnectorStates: NO_CONNECTORS,
     entry,
   };
   if (entry.installed === true && error !== null) {
@@ -204,14 +216,40 @@ function skillRow(
     error: entry.error ?? null,
     bundledSkills: NO_NAMES,
     bundledConnectors: NO_NAMES,
+    bundledConnectorStates: NO_CONNECTORS,
     entry,
   };
+}
+
+/** A connector row's state as one word or two, for a plugin that bundles it; null when it can be connected. */
+function connectorStateOf(row: PluginsRow): string | null {
+  if (row.group === 'attention') return row.statusChip ?? PLUGINS_RECONNECT_LABEL;
+  if (row.group === 'active') return PLUGINS_DIRECTORY_CONNECTED_LABEL;
+  return row.action.type === 'status' ? row.action.label : null;
+}
+
+/**
+ * Each connector a plugin bundles with its own state, so one connector that
+ * cannot be connected here does not read as the state of the whole plugin. A
+ * connector the list does not hold reads Coming soon only when it is not released.
+ */
+function bundledConnectorStates(
+  ids: readonly string[],
+  connectors: ReadonlyMap<string, PluginsRow>,
+): readonly BundledConnector[] {
+  if (ids.length === 0) return NO_CONNECTORS;
+  return ids.map((id) => {
+    const row = connectors.get(id.toLowerCase());
+    if (row) return { id, name: row.name, state: connectorStateOf(row) };
+    return { id, name: id, state: connectorReleased(id) ? null : PLUGINS_COMING_SOON_LABEL };
+  });
 }
 
 function pluginRow(
   entry: DirectoryEntry,
   manage: ReadonlyMap<string, DirectoryManageRow>,
   maturityLabel: string | null,
+  connectors: ReadonlyMap<string, PluginsRow>,
 ): PluginsRow {
   const installed = entry.installed === true;
   const enabled = installed ? (manage.get(entry.id)?.enabled ?? true) : false;
@@ -239,6 +277,7 @@ function pluginRow(
     error: entry.error ?? null,
     bundledSkills,
     bundledConnectors,
+    bundledConnectorStates: bundledConnectorStates(bundledConnectors, connectors),
     entry,
   };
 }
@@ -261,10 +300,12 @@ export function buildPluginsRows(
 ): PluginsRow[] {
   const gated = options.gated ?? {};
   const rows: PluginsRow[] = [];
-  if (gated.connectors !== true) {
-    const locked = sections.connectors?.locked !== undefined;
-    for (const entry of sections.connectors?.entries ?? []) rows.push(connectorRow(entry, locked));
-  }
+  const locked = gated.connectors === true || sections.connectors?.locked !== undefined;
+  const connectorRows = (sections.connectors?.entries ?? []).map((entry) =>
+    connectorRow(entry, locked),
+  );
+  if (gated.connectors !== true) rows.push(...connectorRows);
+  const connectorsById = new Map(connectorRows.map((row) => [row.id.toLowerCase(), row]));
   if (gated.skills !== true) {
     const manage = manageById(sections.skills);
     for (const entry of sections.skills?.entries ?? []) rows.push(skillRow(entry, manage));
@@ -272,7 +313,7 @@ export function buildPluginsRows(
   if (gated.plugins !== true) {
     const manage = manageById(sections.plugins);
     for (const entry of sections.plugins?.entries ?? []) {
-      rows.push(pluginRow(entry, manage, options.pluginMaturityLabel ?? null));
+      rows.push(pluginRow(entry, manage, options.pluginMaturityLabel ?? null, connectorsById));
     }
   }
   return rows;

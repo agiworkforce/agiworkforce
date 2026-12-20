@@ -2,9 +2,9 @@
   "key": "agentPermissions",
   "route": "/agent-permissions",
   "date": "2026-12-04",
-  "replacedOn": "2026-12-19",
-  "commit": "62483efb1b32975c1e0a6efaff427b2ceb182146",
-  "committedAt": "2026-12-04T22:38:33-06:00",
+  "replacedOn": "2026-12-21",
+  "commit": "0bfe55b98db8f1a68ee952bd2e06101822f94a43",
+  "committedAt": "2026-12-19T21:15:22-06:00",
   "title": "What the agent may do, and what it must ask.",
   "blocks": [
     {
@@ -152,7 +152,7 @@
           ],
           "value": [
             {
-              "text": "Shows you a button to reconnect a connected app whose sign-in expired or was revoked. None of its tools run until you reconnect it."
+              "text": "Shows you a button to reconnect a connected app whose sign-in expired, was revoked or lacks a permission an action needs, or explains that this app does not ask for that permission."
             }
           ]
         },

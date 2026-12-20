@@ -494,6 +494,7 @@ import {
 } from './tool-metadata';
 import {
   batchIntroducesUntrustedContent,
+  gateHeldForInjection,
   privateToolContentInContext,
   resolveToolCallGate,
   sensitiveSourceReachable,
@@ -1325,7 +1326,11 @@ function cardReason(
 ): { reason?: ToolApprovalRequestReason } {
   if (gate.heldForOutsideContent) return { reason: 'untrusted_content_can_send' };
   if (cloudStep) return { reason: 'cloud_computer_action' };
-  const reason = toolApprovalRequestReason(gate.reason, review.risk_tier, qualifiedName);
+  const reason = toolApprovalRequestReason(
+    gateHeldForInjection(gate) ? 'lethal_trifecta' : gate.reason,
+    review.risk_tier,
+    qualifiedName,
+  );
   return reason ? { reason } : {};
 }
 
@@ -5052,7 +5057,7 @@ export async function* runToolLoop(
         mcpTools.some(
           (tool) => tool.qualifiedName === qualifiedName && tool.origin === 'connector',
         ) &&
-        gate.reason !== 'lethal_trifecta' &&
+        !gateHeldForInjection(gate) &&
         processed.conversationIsTemporary !== true &&
         connectorPermissions.canRememberApproval?.(qualifiedName) === true &&
         connectorPermissions.sessionGrantsAvailable === true,
@@ -9649,7 +9654,7 @@ export async function* runToolLoop(
       }
 
       if (approvalCalls.length > 0) {
-        const escalated = approvalCalls.filter((entry) => entry.gate.reason === 'lethal_trifecta');
+        const escalated = approvalCalls.filter((entry) => gateHeldForInjection(entry.gate));
         if (escalated.length > 0) {
           logger.warn(
             {
@@ -9690,6 +9695,7 @@ export async function* runToolLoop(
                 ...(approvalAgent ? { agent: approvalAgent } : {}),
                 ...(approvalExpiresAt &&
                 gate.reason === 'manual_approval_mode' &&
+                !gateHeldForInjection(gate) &&
                 runTaskGrantEligible(tc.qualifiedName, review.risk_tier, toolApprovalPolicy)
                   ? { task_scope: true as const }
                   : {}),
@@ -9698,7 +9704,7 @@ export async function* runToolLoop(
           );
           const category = canonicalToolCategory(tc.qualifiedName, mcpTools);
           const serverLabel = offeredServerLabel(tc.qualifiedName, mcpTools);
-          const egressEscalation = gate.reason === 'lethal_trifecta';
+          const egressEscalation = gateHeldForInjection(gate);
           const emitted = eventStream.emitWithEnvelope({
             type: 'approval-requested',
             approvalId: tc.id,

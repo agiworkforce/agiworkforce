@@ -330,6 +330,7 @@ import { HomeActiveTasks } from '../components/HomeActiveTasks';
 import { HeaderUpgradeButton } from '../components/HeaderUpgradeButton';
 import { HomeStarters } from '../components/HomeStarters/HomeStarters';
 import { useNewChatDefaultModel } from '../hooks/use-new-chat-default-model';
+import { usePlanReplacedModelNotice } from '../hooks/use-plan-replaced-model-notice';
 import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { APP_NAV_DESTINATIONS, buildAppNavItems } from '@shared/components/layout/app-nav-items';
@@ -1414,6 +1415,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const billingSubscription = useBillingStore((s) => s.subscription);
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
   const subscriptionTier = billingSubscription?.tier ?? 'free';
+  const knownPlanTier = billingPolicyReady ? subscriptionTier : null;
   // Never temporarily downgrade a signed-in paid user while /api/me is still
   // hydrating, or a persisted Auto/paid selection would be replaced with the
   // Free workhorse after reload.
@@ -2094,13 +2096,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   );
   const usageBanner = useMemo(() => renderUsageBanner(false), [renderUsageBanner]);
   const [modelSubstitution, setModelSubstitution] = useState<ModelSubstitution | null>(null);
-  const unavailableModelNotice = (
-    <UnavailableModelNotice
-      substitution={modelSubstitution}
-      onUseSuccessor={(modelId) => void handleConversationModelChange(modelId)}
-      onDismiss={() => setModelSubstitution(null)}
-    />
-  );
   const managedBudget = useMemo(() => {
     const worst = getWorstUsageWindow(managedUsageSummary);
     return worst
@@ -2365,7 +2360,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }
       return;
     }
-    const hydrationKey = displayedConversationId;
+    // Keyed on the known plan too, so a chat's model replaced while the plan
+    // still read Free is put back once the real plan arrives.
+    const hydrationKey = `${displayedConversationId}:${knownPlanTier ?? ''}`;
     if (hydratedConversationModelRef.current === hydrationKey) return;
     hydratedConversationModelRef.current = hydrationKey;
     // The routing choice is saved with the chat as its model (Best is
@@ -2381,6 +2378,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     displayedConversation,
     displayedConversation?.model,
     displayedConversationId,
+    knownPlanTier,
     setSelectedModelId,
     subscriptionTier,
   ]);
@@ -2393,6 +2391,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     projectOwnsModel:
       activeProjectDefaultModelId !== null && isSelectableModelId(activeProjectDefaultModelId),
   });
+  const planReplacedModel = usePlanReplacedModelNotice(
+    displayedConversationId ?? null,
+    displayedConversation?.model,
+    localModelSelection !== null,
+  );
   useEffect(() => {
     if (displayedConversationId) {
       projectDefaultModelAppliedRef.current = null;
@@ -2443,6 +2446,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       return true;
     },
     [displayedConversation?.model, displayedConversationId, setSelectedModelId, updateConversation],
+  );
+  const unavailableModelNotice = (
+    <UnavailableModelNotice
+      substitution={modelSubstitution ?? planReplacedModel.notice}
+      onUseSuccessor={(modelId) => void handleConversationModelChange(modelId)}
+      onDismiss={() => {
+        setModelSubstitution(null);
+        planReplacedModel.dismiss();
+      }}
+    />
   );
   const setAccountUsageBlock = useChatStore((s) => s.setAccountUsageBlock);
   const usageBlockCatalogue = useModelCatalogue(accountUsageBlock !== null);

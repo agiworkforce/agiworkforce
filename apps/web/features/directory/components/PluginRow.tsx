@@ -40,7 +40,7 @@ function Meta({ row }: { row: PluginsRow }) {
 function Included({ row }: { row: PluginsRow }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  if (row.bundledSkills.length === 0 && row.bundledConnectors.length === 0) return null;
+  if (row.bundledSkills.length === 0 && row.bundledConnectorStates.length === 0) return null;
   return (
     <div className="ps-11">
       <button
@@ -63,10 +63,18 @@ function Included({ row }: { row: PluginsRow }) {
             {row.bundledSkills.join(', ')}
           </p>
         ) : null}
-        {row.bundledConnectors.length > 0 ? (
+        {row.bundledConnectorStates.length > 0 ? (
           <p>
             <span className="text-muted-foreground">{PLUGINS_ROW_INCLUDED_CONNECTORS}: </span>
-            {row.bundledConnectors.join(', ')}
+            {row.bundledConnectorStates.map((connector, index) => (
+              <span key={connector.id}>
+                {index > 0 ? ', ' : null}
+                <span>{connector.name}</span>
+                {connector.state ? (
+                  <span className="text-muted-foreground"> ({connector.state})</span>
+                ) : null}
+              </span>
+            ))}
           </p>
         ) : null}
       </div>

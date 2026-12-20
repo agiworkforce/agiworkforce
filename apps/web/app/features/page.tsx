@@ -17,8 +17,8 @@ import { WebWindow } from '@/features/marketing/components/DeviceMockups';
 import { BYOK_SURFACES, CLI_AVAILABILITY_NOTE, surfaceCta } from '@/lib/marketing-constants';
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
-  CONNECTORS_COMING_SOON_MESSAGE,
   billingPlanCapabilityPlanLabels,
+  connectorsAvailabilityNote,
   connectorsReleased,
 } from '@agiworkforce/types';
 import {
@@ -31,7 +31,7 @@ import {
 
 const CONNECTORS_RELEASED = connectorsReleased();
 const TOOLS_IN_THE_WORKSPACE = CONNECTORS_RELEASED ? 'tools and connectors' : 'tools';
-const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`;
+const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${connectorsAvailabilityNote()}`;
 
 export const metadata = buildMetadata({
   title: 'Features: chat, artifacts, projects, tools, memory, and research',

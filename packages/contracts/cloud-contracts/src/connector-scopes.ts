@@ -19,10 +19,19 @@ function graph(...names: readonly string[]): string[] {
   return names.flatMap((name) => [name, `${MS_GRAPH_SCOPE_PREFIX}${name}`]);
 }
 
-const GOOGLE_IDENTITY_SCOPES: readonly string[] = [
-  ...OIDC_SCOPES,
-  ...google('userinfo.email', 'userinfo.profile'),
-];
+/**
+ * What naming the connected account needs: an ID token whose email claim says which Google
+ * account it is. The email scope is spelled the way Google's token response returns it.
+ */
+const GOOGLE_ACCOUNT_LABEL_SCOPES: readonly string[] = ['openid', ...google('userinfo.email')];
+
+/**
+ * Sign-in and the account's email in both spellings Google accepts. No Google ceiling admits the
+ * name and picture except the one connector whose tool reads the person's own profile, because
+ * nothing else reads them.
+ */
+const GOOGLE_ACCOUNT_LABEL_CEILING: readonly string[] = [...GOOGLE_ACCOUNT_LABEL_SCOPES, 'email'];
+const GOOGLE_OWN_PROFILE_CEILING: readonly string[] = ['profile', ...google('userinfo.profile')];
 
 const SMART_ON_FHIR_PATIENT_SCOPES: readonly string[] = [
   'openid',
@@ -38,27 +47,34 @@ const SMART_ON_FHIR_PATIENT_SCOPES: readonly string[] = [
 ];
 
 export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorScopeCeiling>> = {
-  gmail: [...GOOGLE_IDENTITY_SCOPES, ...google('gmail.readonly', 'gmail.compose', 'gmail.send')],
+  gmail: [...GOOGLE_ACCOUNT_LABEL_CEILING, ...google('gmail.readonly', 'gmail.compose')],
   'google-calendar': [
-    ...GOOGLE_IDENTITY_SCOPES,
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
     ...google('calendar.readonly', 'calendar.calendarlist.readonly', 'calendar.events'),
   ],
   'google-drive': [
-    ...GOOGLE_IDENTITY_SCOPES,
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
     ...google('drive.file', 'drive.readonly', 'drive.metadata.readonly'),
   ],
   'google-contacts': [
-    ...GOOGLE_IDENTITY_SCOPES,
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
+    ...GOOGLE_OWN_PROFILE_CEILING,
     ...google('contacts.readonly', 'directory.readonly'),
   ],
   'google-sheets': [
-    ...GOOGLE_IDENTITY_SCOPES,
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
     ...google('spreadsheets.readonly', 'spreadsheets', 'drive.file'),
   ],
-  'google-analytics': [...GOOGLE_IDENTITY_SCOPES, ...google('analytics.readonly')],
-  youtube: [...GOOGLE_IDENTITY_SCOPES, ...google('youtube.readonly', 'yt-analytics.readonly')],
-  bigquery: [...GOOGLE_IDENTITY_SCOPES, ...google('bigquery.readonly', 'devstorage.read_only')],
-  gcp: [...GOOGLE_IDENTITY_SCOPES, ...google('cloud-platform.read-only')],
+  'google-analytics': [...GOOGLE_ACCOUNT_LABEL_CEILING, ...google('analytics.readonly')],
+  youtube: [
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
+    ...google('youtube.readonly', 'yt-analytics.readonly'),
+  ],
+  bigquery: [
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
+    ...google('bigquery.readonly', 'devstorage.read_only'),
+  ],
+  gcp: [...GOOGLE_ACCOUNT_LABEL_CEILING, ...google('cloud-platform.read-only')],
 
   outlook: [
     ...OIDC_SCOPES,
@@ -73,42 +89,43 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
   teams: [
     ...OIDC_SCOPES,
     OFFLINE_ACCESS_SCOPE,
-    ...graph(
-      'User.Read',
-      'Team.ReadBasic.All',
-      'Channel.ReadBasic.All',
-      'Chat.Read',
-      'ChatMessage.Send',
-    ),
+    ...graph('User.Read', 'Team.ReadBasic.All', 'Channel.ReadBasic.All', 'Chat.Read'),
   ],
   sharepoint: [...OIDC_SCOPES, OFFLINE_ACCESS_SCOPE, ...graph('User.Read', 'Sites.Read.All')],
+  // Microsoft MCP Server for IT Admins accepts exactly these two client scopes; the Graph
+  // permissions a tenant consents to on the app registration bound what it can do.
   'microsoft-365': [
     ...OIDC_SCOPES,
     OFFLINE_ACCESS_SCOPE,
-    'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.User.Read.All',
-    'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Group.Read.All',
-    'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.GroupMember.Read.All',
-    'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Device.Read.All',
-    'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Organization.Read.All',
+    'https://mcp.svc.cloud.microsoft/admin/MCP.Server.Access',
+    'https://mcp.svc.cloud.microsoft/admin/User.Read',
   ],
   azure: [...OIDC_SCOPES, OFFLINE_ACCESS_SCOPE, `${AZURE_ARM_SCOPE_PREFIX}user_impersonation`],
 
+  // User-token scopes the Slack MCP server lists for its read tools, plus sending a message.
   slack: [
-    'channels:read',
-    'channels:history',
-    'groups:read',
-    'chat:write',
-    'users:read',
-    'users:read.email',
-    'team:read',
-    'files:read',
     'search:read.public',
     'search:read.private',
     'search:read.im',
     'search:read.mpim',
+    'search:read.files',
+    'search:read.users',
+    'files:read',
+    'channels:history',
+    'groups:history',
+    'im:history',
+    'mpim:history',
+    'channels:read',
+    'groups:read',
+    'im:read',
+    'mpim:read',
+    'users:read',
+    'users:read.email',
+    'chat:write',
   ],
   notion: NO_SCOPE_PARAMETER,
-  intercom: NO_SCOPE_PARAMETER,
+  // Intercom requests both on every connection; Operator tools work only where Fin Operator is on.
+  intercom: ['mcp', 'operator'],
   mailchimp: NO_SCOPE_PARAMETER,
   basecamp: NO_SCOPE_PARAMETER,
   evernote: NO_SCOPE_PARAMETER,
@@ -143,18 +160,8 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
     'write:confluence:agent-interface',
     'search:confluence:agent-interface',
   ],
-  asana: [
-    ...OIDC_SCOPES,
-    'tasks:read',
-    'tasks:write',
-    'projects:read',
-    'sections:read',
-    'stories:read',
-    'stories:write',
-    'teams:read',
-    'users:read',
-    'workspaces:read',
-  ],
+  // An Asana MCP app refuses any scope parameter as an invalid scope.
+  asana: NO_SCOPE_PARAMETER,
   zoom: [
     'user:read:user',
     'meeting:read:meeting',
@@ -162,14 +169,8 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
     'meeting:write:meeting',
     'cloud_recording:read:list_user_recordings',
   ],
-  hubspot: [
-    'oauth',
-    'crm.objects.contacts.read',
-    'crm.objects.contacts.write',
-    'crm.objects.companies.read',
-    'crm.objects.deals.read',
-    'crm.objects.deals.write',
-  ],
+  // A HubSpot MCP connector takes no scope parameter: the user grants access at install.
+  hubspot: NO_SCOPE_PARAMETER,
   salesforce: [...OIDC_SCOPES, 'id', 'api', 'refresh_token'],
   calendly: SCOPE_REVIEW_PENDING,
   adobe: SCOPE_REVIEW_PENDING,
@@ -181,13 +182,8 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
   gitlab: [...OIDC_SCOPES, 'read_user', 'read_api', 'read_repository'],
   bitbucket: ['account', 'repository', 'pullrequest', 'issue'],
   pipedrive: ['base', 'deals:read', 'contacts:read', 'activities:read', 'users:read', 'search'],
-  figma: [
-    'current_user:read',
-    'files:read',
-    'projects:read',
-    'file_comments:write',
-    'file_dev_resources:read',
-  ],
+  // The Figma MCP authorization server offers this one scope and no other.
+  figma: ['mcp:connect'],
   canva: [
     'profile:read',
     'design:meta:read',
@@ -262,18 +258,179 @@ export const FORBIDDEN_CONNECTOR_OAUTH_SCOPES: readonly string[] = [
 ];
 
 /**
+ * Google grants the OpenID `email` and `profile` scopes under these names and returns them so
+ * in a token response, whichever spelling the request used. Read as the same permission, a
+ * request for `email` is not a widening of a grant recorded as `userinfo.email`.
+ */
+const GOOGLE_OPENID_SCOPE_NAMES: Readonly<Record<string, string>> = {
+  'userinfo.email': 'email',
+  'userinfo.profile': 'profile',
+};
+
+/**
  * Strips the Google and Microsoft Graph URL prefixes so the same scope
  * described once (`gmail.readonly`, `User.Read`) matches both the bare and
  * fully-qualified forms `graph()` emits for every Graph scope.
  */
 export function canonicalConnectorScope(scope: string): string {
-  if (scope.startsWith(GOOGLE_SCOPE_PREFIX)) return scope.slice(GOOGLE_SCOPE_PREFIX.length);
+  if (scope.startsWith(GOOGLE_SCOPE_PREFIX)) {
+    const name = scope.slice(GOOGLE_SCOPE_PREFIX.length);
+    return GOOGLE_OPENID_SCOPE_NAMES[name] ?? name;
+  }
   if (scope.startsWith(MS_GRAPH_SCOPE_PREFIX)) return scope.slice(MS_GRAPH_SCOPE_PREFIX.length);
   return scope;
 }
 
 export function getConnectorScopeCeiling(connectorId: string): ConnectorScopeCeiling | null {
   return CONNECTOR_OAUTH_SCOPE_CEILINGS[connectorId] ?? null;
+}
+
+/**
+ * Whether a connector signs in through a Google OAuth client: its ceiling admits a Google API
+ * scope, which only Google's authorization server grants. Every such connector draws on the
+ * one Google Cloud project the runbook sets up for them, so they share its user limits.
+ */
+export function connectorSignsInWithGoogle(connectorId: string): boolean {
+  const ceiling = getConnectorScopeCeiling(connectorId);
+  return Array.isArray(ceiling) && ceiling.some((scope) => scope.startsWith(GOOGLE_SCOPE_PREFIX));
+}
+
+export const GOOGLE_SIGN_IN_CONNECTOR_IDS: readonly string[] = Object.freeze(
+  Object.keys(CONNECTOR_OAUTH_SCOPE_CEILINGS).filter(connectorSignsInWithGoogle),
+);
+
+/**
+ * Which granted scopes let a connector tool run, for the released connectors whose grant can
+ * be narrower than the tool list of their server. A requirement is a list of groups: every
+ * group must be met, by any one scope in it. Scopes are in canonical form
+ * (canonicalConnectorScope). The Google MCP servers publish no per-tool scopes, so each entry
+ * follows the Google REST method the tool performs and the Authorization scopes section of
+ * that method, read 2026-12-19, for example
+ * https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.threads/modify
+ * A tool with no entry is offered whatever was granted.
+ */
+export type ConnectorToolScopeRequirement = readonly (readonly string[])[];
+
+const FULL_GMAIL = 'https://mail.google.com/';
+
+const GMAIL_READ = ['gmail.readonly', 'gmail.modify', FULL_GMAIL];
+const GMAIL_DRAFT_READ = ['gmail.readonly', 'gmail.compose', 'gmail.modify', FULL_GMAIL];
+const GMAIL_COMPOSE = ['gmail.compose', 'gmail.modify', FULL_GMAIL];
+const GMAIL_SEND = ['gmail.send', 'gmail.compose', 'gmail.modify', FULL_GMAIL];
+const GMAIL_MODIFY = ['gmail.modify', FULL_GMAIL];
+const GMAIL_LABELS = ['gmail.labels', 'gmail.modify', FULL_GMAIL];
+const GMAIL_FILTERS_READ = ['gmail.readonly', 'gmail.settings.basic', 'gmail.modify', FULL_GMAIL];
+const GMAIL_FILTERS_WRITE = ['gmail.settings.basic', FULL_GMAIL];
+
+const DRIVE_READ = ['drive.readonly', 'drive', 'drive.file'];
+const DRIVE_METADATA_READ = [...DRIVE_READ, 'drive.metadata.readonly', 'drive.metadata'];
+const DRIVE_WRITE = ['drive.file', 'drive'];
+
+const CALENDAR_READ = [
+  'calendar.readonly',
+  'calendar.events',
+  'calendar.events.readonly',
+  'calendar',
+];
+const CALENDAR_LIST_READ = [
+  'calendar.calendarlist.readonly',
+  'calendar.calendarlist',
+  'calendar.readonly',
+  'calendar',
+];
+const CALENDAR_WRITE = ['calendar.events', 'calendar'];
+
+const one = (...anyOf: readonly string[][]): ConnectorToolScopeRequirement => anyOf;
+
+const GMAIL_MODIFY_TOOLS = [
+  'label_thread',
+  'unlabel_thread',
+  'apply_sensitive_thread_label',
+  'trash_thread',
+  'untrash_thread',
+  'mark_thread_spam',
+  'unmark_thread_spam',
+  'label_message',
+  'update_message_labels',
+  'unlabel_message',
+  'apply_sensitive_message_label',
+  'trash_message',
+  'untrash_message',
+  'mark_message_spam',
+  'unmark_message_spam',
+];
+
+const CONNECTOR_TOOL_SCOPE_REQUIREMENTS: Readonly<
+  Record<string, Readonly<Record<string, ConnectorToolScopeRequirement>>>
+> = {
+  gmail: {
+    search_threads: one(GMAIL_READ),
+    get_thread: one(GMAIL_READ),
+    get_message: one(GMAIL_READ),
+    list_labels: one(['gmail.labels', ...GMAIL_READ]),
+    list_drafts: one(GMAIL_DRAFT_READ),
+    get_draft: one(GMAIL_DRAFT_READ),
+    list_filters: one(GMAIL_FILTERS_READ),
+    create_draft: one(GMAIL_COMPOSE),
+    update_draft: one(GMAIL_COMPOSE),
+    send_message: one(GMAIL_SEND),
+    reply: one(GMAIL_READ, GMAIL_SEND),
+    forward: one(GMAIL_READ, GMAIL_SEND),
+    ...Object.fromEntries(GMAIL_MODIFY_TOOLS.map((tool) => [tool, one(GMAIL_MODIFY)])),
+    create_label: one(GMAIL_LABELS),
+    update_label: one(GMAIL_LABELS),
+    create_filter: one(GMAIL_FILTERS_WRITE),
+    read_attachments: one(GMAIL_READ),
+    create_draft_with_attachments: one(GMAIL_COMPOSE),
+    send_draft: one(GMAIL_COMPOSE),
+    send_composed_email: one(GMAIL_SEND),
+  },
+  'google-drive': {
+    search_files: one(DRIVE_METADATA_READ),
+    list_recent_files: one(DRIVE_METADATA_READ),
+    get_file_metadata: one(DRIVE_METADATA_READ),
+    get_file_permissions: one(DRIVE_METADATA_READ),
+    list_file_revisions: one(DRIVE_METADATA_READ),
+    list_shared_drives: one(DRIVE_METADATA_READ),
+    get_shared_drive_metadata: one(DRIVE_METADATA_READ),
+    read_file_content: one(DRIVE_READ),
+    download_file_content: one(DRIVE_READ),
+    create_file: one(DRIVE_WRITE),
+    copy_file: one(DRIVE_WRITE),
+    update_file: one(DRIVE_WRITE),
+    upload_file_revision: one(DRIVE_WRITE),
+    trash_file: one(DRIVE_WRITE),
+    share_file: one(DRIVE_WRITE),
+    add_comment_reply: one(DRIVE_WRITE),
+    resolve_comment_thread: one(DRIVE_WRITE),
+  },
+  'google-calendar': {
+    list_events: one(CALENDAR_READ),
+    get_event: one(CALENDAR_READ),
+    search_events: one(CALENDAR_READ),
+    suggest_time: one(CALENDAR_READ),
+    list_calendars: one(CALENDAR_LIST_READ),
+    create_event: one(CALENDAR_WRITE),
+    update_event: one(CALENDAR_WRITE),
+    delete_event: one(CALENDAR_WRITE),
+    respond_to_event: one(CALENDAR_WRITE),
+  },
+  'google-contacts': {
+    search_contacts: one(['contacts.readonly', 'contacts']),
+    search_directory_people: one(['directory.readonly']),
+    get_user_profile: one(['userinfo.profile', 'profile']),
+  },
+};
+
+export function getConnectorToolScopeRequirement(
+  connectorId: string,
+  toolName: string,
+): ConnectorToolScopeRequirement | null {
+  return CONNECTOR_TOOL_SCOPE_REQUIREMENTS[connectorId]?.[toolName] ?? null;
+}
+
+export function connectorToolsWithScopeRequirements(connectorId: string): string[] {
+  return Object.keys(CONNECTOR_TOOL_SCOPE_REQUIREMENTS[connectorId] ?? {});
 }
 
 export type ScopeAccessClass = 'read' | 'write';
@@ -311,7 +468,6 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
     sentence: 'Creates and edits drafts in your Gmail account and can send them.',
     access: WRITE,
   },
-  'gmail.send': { sentence: 'Sends email from your Gmail account.', access: WRITE },
 
   'calendar.readonly': { sentence: 'Reads your calendar events.', access: READ },
   'calendar.calendarlist.readonly': {
@@ -380,27 +536,15 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
   'Team.ReadBasic.All': { sentence: 'Lists the Microsoft Teams you belong to.', access: READ },
   'Channel.ReadBasic.All': { sentence: 'Lists the channels in your Teams.', access: READ },
   'Chat.Read': { sentence: 'Reads your Teams chat messages.', access: READ },
-  'ChatMessage.Send': { sentence: 'Sends a message in a Teams chat.', access: WRITE },
   'Sites.Read.All': { sentence: 'Reads SharePoint site content you can access.', access: READ },
 
-  'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.User.Read.All': {
-    sentence: 'Reads the user profiles in your Microsoft Entra directory.',
-    access: READ,
+  'https://mcp.svc.cloud.microsoft/admin/MCP.Server.Access': {
+    sentence:
+      'Lets the assistant use the Microsoft Entra admin tools, within the directory permissions your administrator consented to and your own roles.',
+    access: WRITE,
   },
-  'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Group.Read.All': {
-    sentence: 'Reads the groups in your Microsoft Entra directory.',
-    access: READ,
-  },
-  'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.GroupMember.Read.All': {
-    sentence: 'Reads who belongs to each group.',
-    access: READ,
-  },
-  'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Device.Read.All': {
-    sentence: 'Reads the devices registered in your directory.',
-    access: READ,
-  },
-  'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Organization.Read.All': {
-    sentence: 'Reads your organization profile and license subscriptions.',
+  'https://mcp.svc.cloud.microsoft/admin/User.Read': {
+    sentence: 'Signs you in and reads your basic Microsoft profile.',
     access: READ,
   },
 
@@ -424,6 +568,16 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
   },
   'search:read.im': { sentence: 'Searches your direct messages.', access: READ },
   'search:read.mpim': { sentence: 'Searches your group direct messages.', access: READ },
+  'search:read.files': { sentence: 'Searches files shared in your workspace.', access: READ },
+  'search:read.users': { sentence: 'Searches the people in your workspace.', access: READ },
+  'groups:history': {
+    sentence: 'Reads messages in private channels you belong to.',
+    access: READ,
+  },
+  'im:history': { sentence: 'Reads your direct messages.', access: READ },
+  'mpim:history': { sentence: 'Reads your group direct messages.', access: READ },
+  'im:read': { sentence: 'Lists your direct message conversations.', access: READ },
+  'mpim:read': { sentence: 'Lists your group direct message conversations.', access: READ },
 
   read: { sentence: 'Reads issues, projects, and comments in your workspace.', access: READ },
   write: { sentence: 'Creates and edits issues and projects in your workspace.', access: WRITE },
@@ -518,6 +672,10 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
 
   'current_user:read': { sentence: 'Reads your profile.', access: READ },
   'file_comments:write': { sentence: 'Posts comments on files.', access: WRITE },
+  'mcp:connect': {
+    sentence: 'Lets the assistant use every Figma MCP tool with your Figma account.',
+    access: WRITE,
+  },
   'file_dev_resources:read': {
     sentence: 'Reads developer resources attached to files.',
     access: READ,
@@ -550,6 +708,15 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
   'files.metadata.read': { sentence: 'Reads file and folder names and metadata.', access: READ },
   'files.content.read': { sentence: 'Reads the content of your files.', access: READ },
   'files.content.write': { sentence: 'Creates and edits file content.', access: WRITE },
+
+  mcp: {
+    sentence: "Lets the assistant use this service's MCP tools with your account.",
+    access: WRITE,
+  },
+  operator: {
+    sentence: 'Sends messages to Fin Operator and applies the changes it proposes.',
+    access: WRITE,
+  },
 
   root_readonly: { sentence: 'Reads files and folders you can access.', access: READ },
   item_preview: { sentence: 'Generates previews of your files.', access: READ },
@@ -620,13 +787,28 @@ export function describeConnectorScope(scope: string): ScopeDescription | null {
   return SCOPE_DESCRIPTIONS[canonicalConnectorScope(scope)] ?? null;
 }
 
+/**
+ * A provider often accepts one permission under two spellings (`email` and
+ * `userinfo.email`, `Mail.Read` and its Graph URL). They read the same to a
+ * person, so a list carries each one once, under the spelling met first.
+ */
+function describeScopesOnce(
+  scopes: readonly string[],
+): { scope: string; sentence: string; access: 'read' | 'write' }[] {
+  const listed = new Set<string>();
+  return scopes.flatMap((scope) => {
+    const description = describeConnectorScope(scope) ?? undescribedScope(scope);
+    const key = `${description.access}:${description.sentence}`;
+    if (listed.has(key)) return [];
+    listed.add(key);
+    return [{ scope, ...description }];
+  });
+}
+
 export function describeGrantedConnectorScopes(
   scopes: readonly string[],
 ): { scope: string; sentence: string; access: 'read' | 'write' }[] {
-  return scopes.map((scope) => ({
-    scope,
-    ...(describeConnectorScope(scope) ?? undescribedScope(scope)),
-  }));
+  return describeScopesOnce(scopes);
 }
 
 /**
@@ -645,18 +827,7 @@ export function getConnectorScopeDescriptions(connectorId: string): ConnectorSco
   const ceiling = getConnectorScopeCeiling(connectorId);
   if (ceiling === null) return { status: 'none' };
   if (ceiling === SCOPE_REVIEW_PENDING) return { status: 'pending' };
-  // A provider often accepts one permission under two spellings (`email` and
-  // `userinfo.email`, `Mail.Read` and its Graph URL). They read the same to a
-  // person, so the list and the counts built from it carry each one once.
-  const listed = new Set<string>();
-  const entries = ceiling.flatMap((scope) => {
-    const description = describeConnectorScope(scope) ?? undescribedScope(scope);
-    const key = `${description.access}:${description.sentence}`;
-    if (listed.has(key)) return [];
-    listed.add(key);
-    return [{ scope, ...description }];
-  });
-  return { status: 'known', entries };
+  return { status: 'known', entries: describeScopesOnce(ceiling) };
 }
 
 export interface ConnectorScopeSummary {
@@ -683,4 +854,35 @@ export function summarizeConnectorScopes(connectorId: string): ConnectorScopeSum
       ? `Read-only: ${plural(readCount, 'permission')}, none of which can change anything in your account.`
       : `${plural(readCount, 'read permission')} and ${plural(writeCount, 'permission')} that can change things in your account. Nothing outside this list is granted.`;
   return { readCount, writeCount, sentence };
+}
+
+/**
+ * Scopes every authorization for these connectors carries, whatever the operator's descriptor
+ * lists, so the token response includes an ID token whose email claim names the connected
+ * account. A person with two Google accounts can then tell which mailbox, Drive or calendar a
+ * connector reads. They grant no access to the person's data. A connector whose tool reads the
+ * person's own profile lists that scope in its descriptor; this rule never adds it.
+ */
+const CONNECTOR_ACCOUNT_IDENTITY_SCOPES: Readonly<Record<string, readonly string[]>> = {
+  gmail: GOOGLE_ACCOUNT_LABEL_SCOPES,
+  'google-calendar': GOOGLE_ACCOUNT_LABEL_SCOPES,
+  'google-drive': GOOGLE_ACCOUNT_LABEL_SCOPES,
+  'google-contacts': GOOGLE_ACCOUNT_LABEL_SCOPES,
+  'google-sheets': GOOGLE_ACCOUNT_LABEL_SCOPES,
+  'google-analytics': GOOGLE_ACCOUNT_LABEL_SCOPES,
+  youtube: GOOGLE_ACCOUNT_LABEL_SCOPES,
+  bigquery: GOOGLE_ACCOUNT_LABEL_SCOPES,
+  gcp: GOOGLE_ACCOUNT_LABEL_SCOPES,
+};
+
+/**
+ * The identity scopes a connector's authorization request always carries, limited to its
+ * ceiling so this rule can never ask for more than the ceiling admits.
+ */
+export function getConnectorAccountIdentityScopes(connectorId: string): readonly string[] {
+  const identity = CONNECTOR_ACCOUNT_IDENTITY_SCOPES[connectorId];
+  const ceiling = getConnectorScopeCeiling(connectorId);
+  if (!identity || !Array.isArray(ceiling)) return [];
+  const permitted = new Set(ceiling);
+  return identity.filter((scope) => permitted.has(scope));
 }

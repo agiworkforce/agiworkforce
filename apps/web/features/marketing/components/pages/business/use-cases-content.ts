@@ -1,3 +1,9 @@
+import {
+  connectorReleased,
+  connectorsAvailabilityNote,
+  hasReleasedConnectors,
+} from '@agiworkforce/types';
+import { CONNECTORS } from '@/features/connectors/data/connectors';
 import type { LedgerRow } from '@/features/marketing/components/system';
 import type { FactItem, PageCta } from '@/features/marketing/components/pages/surfaces/Shared';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
@@ -49,6 +55,17 @@ const BYOK_EXPLAINER_CTA: PageCta = {
   label: 'How BYOK works',
   variant: 'secondary',
 };
+
+const CRM_CONNECTOR_OPEN = CONNECTORS.some(
+  (connector) => connector.category === 'CRM' && connectorReleased(connector.id),
+);
+const SALES_CONNECTORS = [
+  connectorsAvailabilityNote(),
+  CRM_CONNECTOR_OPEN || !hasReleasedConnectors() ? '' : 'CRM connectors are not open yet.',
+  'Every connector tool stays behind your per-tool permission.',
+]
+  .filter(Boolean)
+  .join(' ');
 
 const CLI_CONFIDENTIALITY = `In the CLI, Local mode keeps conversations on your device and BYOK keys are saved on your own machine. ${CLI_AVAILABILITY_NOTE}`;
 
@@ -150,8 +167,7 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
       },
       {
         label: 'Tools',
-        value:
-          'Connectors for CRM and email are coming soon. When they open, they run behind explicit tool approvals.',
+        value: SALES_CONNECTORS,
       },
       {
         label: 'Visibility',

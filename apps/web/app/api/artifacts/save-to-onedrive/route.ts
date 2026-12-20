@@ -19,6 +19,7 @@ import {
   connectorUnreachableMessage,
   resolveConnectorAccessToken,
 } from '@/lib/connectors/oauth-access';
+import { assertMemberConnectorAllowed } from '@/lib/connectors/member-connector-policy';
 import {
   canonicalConnectorScope,
   ONEDRIVE_APP_FOLDER_SCOPE,
@@ -55,7 +56,15 @@ async function handleSave(request: NextRequest): Promise<Response> {
     throw createError.validation('This file is too large to save to OneDrive from here');
   }
 
-  const { userId } = await getUserScopedDb(request);
+  const { db, userId, organizationId, surface } = await getUserScopedDb(request);
+  await assertMemberConnectorAllowed({
+    db,
+    userId,
+    organizationId,
+    request,
+    surface,
+    connectorId: ONEDRIVE_CONNECTOR_ID,
+  });
   const access = await resolveConnectorAccessToken(userId, ONEDRIVE_CONNECTOR_ID);
   if (access.status === 'unreachable') {
     throw createError.serviceUnavailable(connectorUnreachableMessage('OneDrive')).asUserSafe();

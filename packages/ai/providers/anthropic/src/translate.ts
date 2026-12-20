@@ -18,6 +18,7 @@ import {
 import { isTurnContextText, joinSystemTextsAtCacheBoundary } from '@agiworkforce/provider-protocol';
 
 import { finalizeAnthropicCacheBreakpoints } from './cache-breakpoints';
+import { DROP_MISMATCHED_THINKING } from './thinking-binding';
 
 type ThinkingDisplay = NonNullable<ModelReasoning['thinkingDisplay']>;
 
@@ -36,7 +37,11 @@ interface AnthropicTranslatedRequest {
     | { type: 'enabled'; budget_tokens: number; display?: ThinkingDisplay }
     | { type: 'disabled' }
     | { type: 'between_tools' }
-    | { type: 'adaptive'; display?: ThinkingDisplay };
+    | {
+        type: 'adaptive';
+        display?: ThinkingDisplay;
+        block_binding?: typeof DROP_MISMATCHED_THINKING;
+      };
   output_config?: {
     effort?: string;
     format?: { type: 'json_schema'; schema: Record<string, unknown> };
@@ -500,7 +505,12 @@ export function translateChatRequest(
           : req.thinking?.type === 'adaptive'
             ? { type: 'adaptive' as const }
             : undefined;
-  const thinking = withThinkingDisplay(requestedThinking, reasoning);
+  const displayedThinking = withThinkingDisplay(requestedThinking, reasoning);
+  // Only the first-party API takes the control, and only beside adaptive thinking.
+  const thinking =
+    options.firstPartyHost === true && displayedThinking?.type === 'adaptive'
+      ? { ...displayedThinking, block_binding: DROP_MISMATCHED_THINKING }
+      : displayedThinking;
   const effortByMessage =
     req.effort !== undefined &&
     options.firstPartyHost === true &&

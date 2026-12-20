@@ -447,7 +447,13 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
       }),
     );
     expect(spies.gmail).toHaveBeenCalledTimes(1);
-    expect(spies.gmail).toHaveBeenCalledWith('user-1', 'send_composed_email', DRAFT, null);
+    expect(spies.gmail).toHaveBeenCalledWith(
+      'user-1',
+      'send_composed_email',
+      DRAFT,
+      null,
+      expect.any(Function),
+    );
     expect(auditTypes()).toEqual(['tool_approval_decided', 'tool_executed']);
     expect(spies.audit.mock.calls[0]?.[0]).toMatchObject({
       detail: { status: 'approved', source: 'mail_card', conversationId: CONVERSATION_ID },
@@ -455,6 +461,36 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
     expect(spies.audit.mock.calls[1]?.[0]).toMatchObject({
       detail: { status: 'sent', connectorId: 'gmail' },
     });
+  });
+
+  // WEB-MAIL-CARD-SEND-LEAVES-DRAFT-01
+  it('sends the Gmail draft this answer created instead of a new message', async () => {
+    connectGmail();
+    state.messages.set(MESSAGE_ID, {
+      conversationId: CONVERSATION_ID,
+      role: 'assistant',
+      metadata: {
+        model: 'stored-model',
+        tools: [
+          {
+            name: 'mcp__gmail__create_draft',
+            status: 'completed',
+            result: JSON.stringify({ id: 'draft-1', subject: 'Lunch', threadId: 'thread-1' }),
+          },
+        ],
+      },
+    });
+
+    const response = await POST(postRequest(sendBody()), routeContext);
+
+    expect(response.status).toBe(200);
+    expect(spies.gmail).toHaveBeenCalledWith(
+      'user-1',
+      'send_composed_email',
+      { ...DRAFT, draft_id: 'draft-1' },
+      null,
+      expect.any(Function),
+    );
   });
 
   it('refuses a retried request as already sent, naming when it went', async () => {
