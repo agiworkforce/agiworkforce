@@ -1,14 +1,16 @@
 import { t } from '../../i18n';
 import { el } from './dom';
+import { DATA_HANDLING_DISCLOSURES } from '../privacy/dataHandling';
 import {
-  WELCOME_PAGE_PATH,
   boundShortcuts,
   dismissPinPrompt,
   finishSidePanelTour,
+  markOnboardingComplete,
   onboardingPromptKind,
   type OnboardingPromptKind,
   type TourShortcuts,
 } from './onboarding';
+import { OPTIONS_DESTINATION, openOptionsDestination } from './optionsLinks';
 
 export interface OnboardingPrompt {
   element: HTMLElement;
@@ -17,7 +19,8 @@ export interface OnboardingPrompt {
 
 export interface OnboardingPromptDependencies {
   kind(): Promise<OnboardingPromptKind | null>;
-  openWelcome(): void;
+  acknowledge(): void;
+  openDataHandling(): void;
   dismissPin(): void;
   finishTour?(): void;
   shortcuts?(): Promise<TourShortcuts>;
@@ -26,9 +29,8 @@ export interface OnboardingPromptDependencies {
 function browserDependencies(): OnboardingPromptDependencies {
   return {
     kind: () => onboardingPromptKind(),
-    openWelcome: () => {
-      void chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_PAGE_PATH) });
-    },
+    acknowledge: () => markOnboardingComplete(),
+    openDataHandling: () => void openOptionsDestination(OPTIONS_DESTINATION.privacy),
     dismissPin: dismissPinPrompt,
     finishTour: finishSidePanelTour,
     shortcuts: boundShortcuts,
@@ -45,13 +47,26 @@ export function mountOnboardingPrompt(
     role: 'note',
   });
   const text = el('span', { 'aria-live': 'polite' });
+  const disclosures = el(
+    'ul',
+    { class: 'sp-onboarding-disclosures' },
+    ...DATA_HANDLING_DISCLOSURES.map(({ label }) => el('li', {}, label)),
+  );
+  disclosures.hidden = true;
   const action = el('button', { class: 'sp-composer-notice-action', type: 'button' });
+  const details = el(
+    'button',
+    { class: 'sp-composer-notice-action', type: 'button' },
+    t('obReviewDetails'),
+  );
+  details.hidden = true;
+  details.addEventListener('click', () => dependencies.openDataHandling());
   const dismiss = el(
     'button',
     { class: 'sp-composer-notice-action', type: 'button' },
     t('obPinDismiss'),
   );
-  element.append(text, action, dismiss);
+  element.append(text, disclosures, action, details, dismiss);
   parent.prepend(element);
 
   const close = (): void => {
@@ -90,7 +105,7 @@ export function mountOnboardingPrompt(
         return;
       }
       dependencies.finishTour?.();
-    } else if (kind === 'review') dependencies.openWelcome();
+    } else if (kind === 'review') dependencies.acknowledge();
     else dependencies.dismissPin();
     close();
   });
@@ -114,8 +129,10 @@ export function mountOnboardingPrompt(
       } else if (kind === 'review') {
         text.textContent = t('obReviewText');
         action.textContent = t('obReviewAction');
+        disclosures.hidden = false;
+        details.hidden = false;
         dismiss.hidden = true;
-        element.setAttribute('aria-label', t('obReviewText'));
+        element.setAttribute('aria-label', t('obReviewLabel'));
       } else {
         text.textContent = `${t('obPinTitle')}. ${t('obPinHint')}`;
         action.textContent = t('obPinDone');

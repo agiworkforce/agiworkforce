@@ -94,6 +94,19 @@ describe('the Cloud model choice across sign-out', () => {
     expect(useModelStore.getState().newChatModels.cloud).toBe(MAX_ONLY_MODEL_ID);
   });
 
+  it('survives a resume where the Cloud account is briefly unknown', () => {
+    signInAs('person-a', 'premium');
+    chooseInCloud(PREMIUM_CHOICE_ID);
+
+    mockOwnerId = null;
+    useModelStore.getState().restoreNewChatModel();
+    mockOwnerId = 'person-a';
+    useModelStore.getState().restoreNewChatModel();
+
+    expect(useModelStore.getState().selectedModel).toBe(PREMIUM_CHOICE_ID);
+    expect(useModelStore.getState().newChatModels.cloud).toBe(PREMIUM_CHOICE_ID);
+  });
+
   it('comes back for the same account once its plan is confirmed', () => {
     signInAs('person-a', 'max');
     chooseInCloud(MAX_ONLY_MODEL_ID);

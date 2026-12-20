@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getManagedModelAccess } from '../src/features/cloud-bridge/freeTrialClient';
+import { createBillingHandoffTracker } from '../src/features/side-panel/usageWindows';
 
 const panelSource = readFileSync(resolve(process.cwd(), 'src/side_panel.ts'), 'utf8');
 
@@ -33,6 +34,7 @@ function accountRefresh(serverStates: State[]) {
   const ctx = { isStreaming: false };
   let tick: (() => void) | undefined;
   const fetches: State[] = [];
+  const billingHandoff = createBillingHandoffTracker();
   const refreshCloudAccountUI = vi.fn(async () => {
     const next = serverStates.shift() ?? 'ready';
     fetches.push(next);
@@ -58,6 +60,7 @@ return {
     'ACCOUNT_REFRESH_ON_RETURN_MS',
     'ACCOUNT_REFRESH_WHILE_OPEN_MS',
     'setInterval',
+    'billingHandoff',
     compiled.outputText,
   )(
     () => active,
@@ -70,12 +73,14 @@ return {
       tick = fn;
       return 1;
     },
+    billingHandoff,
   );
   return {
     harness,
     fetches,
     refreshCloudAccountUI,
     ctx,
+    billingHandoff,
     setActive: (value: boolean) => {
       active = value;
     },
@@ -113,6 +118,35 @@ describe('the panel shows the plan the server has now', () => {
     h.harness.onReturn();
     await Promise.resolve();
     expect(h.refreshCloudAccountUI).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-reads at once on the first return after the panel opened a billing page, then throttles again', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(3_000_000);
+    const h = accountRefresh(['ready', 'ready', 'ready']);
+    h.harness.onReturn();
+    await Promise.resolve();
+    await Promise.resolve();
+    h.billingHandoff.note('/upgrade?from=chrome-extension');
+    vi.setSystemTime(3_005_000);
+    h.harness.onReturn();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(h.refreshCloudAccountUI).toHaveBeenCalledTimes(2);
+    vi.setSystemTime(3_010_000);
+    h.harness.onReturn();
+    await Promise.resolve();
+    expect(h.refreshCloudAccountUI).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens every plan, billing and usage page through the hand-off tracker', () => {
+    expect(panelSource).not.toMatch(
+      /chrome\.tabs\.create\(\{\s*url:\s*agiWebUrl\(\s*'\/(upgrade|settings\/billing|settings\/usage|pricing)/,
+    );
+    expect(panelSource).not.toContain('chrome.tabs.create({ url: agiWebUrl(recovery.href) })');
+    expect(panelSource).not.toContain(
+      'chrome.tabs.create({ url: agiWebUrl(managedCloudGateHref) })',
+    );
   });
 
   it('re-reads the plan every few minutes while the panel is open, but not mid-answer', async () => {

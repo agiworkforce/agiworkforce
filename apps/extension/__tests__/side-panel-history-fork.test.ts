@@ -120,6 +120,12 @@ function harness() {
     scrollToBottom: vi.fn(),
     persistMessages,
     resumeLatestStoredManagedRun: vi.fn(),
+    browserTaskCanMoveOffScreen: vi.fn(() => false),
+    moveOpenBrowserTaskOffScreen: vi.fn(),
+    chatStreamCanDetach: vi.fn(() => false),
+    detachOpenChatStream: vi.fn(),
+    bringBrowserTasksOnScreen: vi.fn(),
+    adoptLiveComposerRunsAtBoot: vi.fn(async () => undefined),
   };
   const compiled = ts.transpileModule(
     `

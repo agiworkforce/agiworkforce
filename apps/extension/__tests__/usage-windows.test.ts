@@ -9,9 +9,12 @@ import {
 
 import {
   blockingUsageWindow,
+  createBillingHandoffTracker,
+  isBillingHandoffPath,
   describeUsageNotice,
   nearLimitRecovery,
   planQuotaRecovery,
+  programStopNotice,
   purchasedCreditsView,
   quotaBlockWindow,
   quotaWarningFromSignal,
@@ -318,5 +321,67 @@ describe('the near-limit notice before sales open', () => {
   it('leaves every other recovery as it was', () => {
     expect(nearLimitRecovery('free')).toEqual(planQuotaRecovery('free'));
     expect(nearLimitRecovery('enterprise')).toEqual(planQuotaRecovery('enterprise'));
+  });
+});
+
+describe('billing hand-off', () => {
+  it('knows the AGI web pages where a plan or balance changes, with or without a query', () => {
+    expect(isBillingHandoffPath('/upgrade?from=chrome-extension')).toBe(true);
+    expect(isBillingHandoffPath('/upgrade/max')).toBe(true);
+    expect(isBillingHandoffPath('/settings/billing?from=chrome-extension')).toBe(true);
+    expect(isBillingHandoffPath('/settings/usage')).toBe(true);
+    expect(isBillingHandoffPath('/pricing')).toBe(true);
+    expect(isBillingHandoffPath('/chat/abc')).toBe(false);
+    expect(isBillingHandoffPath('/upgrades-are-not-billing')).toBe(false);
+    expect(isBillingHandoffPath('/settings/skills')).toBe(false);
+  });
+
+  it('asks for one immediate re-read per billing page the panel opened', () => {
+    const handoff = createBillingHandoffTracker();
+    expect(handoff.take()).toBe(false);
+    handoff.note('/chat/abc');
+    expect(handoff.take()).toBe(false);
+    handoff.note('/upgrade?from=chrome-extension');
+    expect(handoff.take()).toBe(true);
+    expect(handoff.take()).toBe(false);
+  });
+});
+
+describe('Free program stop', () => {
+  const base = parseManagedUsageSummaryResponse({
+    plan_tier: 'free',
+    usage_percentage: 0,
+    usage_reset_at: null,
+    has_usage_remaining: false,
+    period_start: null,
+    period_end: null,
+    subscription_status: 'none',
+    session_usage_percentage: 10,
+    session_reset_at: null,
+    weekly_usage_percentage: 5,
+    weekly_reset_at: null,
+    flagship_weekly_usage_percentage: 0,
+    flagship_weekly_reset_at: null,
+  });
+
+  it('shows the stop in the server words with its reset, never as the reader own limit', () => {
+    const message =
+      "Free cloud usage has reached today's shared limit and is paused until Dec 14, 2026, 00:00 UTC. Upgrade to keep going.";
+    expect(
+      programStopNotice({
+        ...base,
+        program_stop: {
+          reason: 'public_budget_exhausted',
+          message,
+          resets_at: '2026-12-14T00:00:00.000Z',
+        },
+      }),
+    ).toEqual({ message, resetAt: '2026-12-14T00:00:00.000Z' });
+    // No window is exhausted, so the window notice has nothing to say about this stop.
+    expect(blockingUsageWindow(usageWindowViews(base))).toBeNull();
+  });
+
+  it('answers nothing when there is no stop', () => {
+    expect(programStopNotice(base)).toBeNull();
   });
 });

@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type ModuleLibRateLimit = typeof import('@/lib/rate-limit');
+type ModuleLibServerStepUpAuth = typeof import('@/lib/server/step-up-auth');
+type ModuleTicketStore = typeof import('@/lib/support/tickets/store');
 import { NextRequest } from 'next/server';
 type ScanModule0 = typeof import('@/lib/services/identity-events');
 type ScanModule1 = typeof import('@/lib/server/session-revocation');
@@ -28,7 +31,9 @@ const mocks = vi.hoisted(() => {
     revokeEveryOtherSession: vi.fn(),
     finishIntentRevocation: vi.fn(),
     recordAuditEvent: vi.fn(),
+    logSecurityEvent: vi.fn(),
     query: vi.fn(),
+    requireStepUp: vi.fn(),
   };
 });
 
@@ -43,7 +48,8 @@ vi.mock('@/lib/csrf', () => ({
   verifyCsrfToken: vi.fn(),
   requireCsrfToken: mocks.requireCsrfToken,
 }));
-vi.mock('@/lib/rate-limit', () => ({
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibRateLimit>()),
   REDIS_OUTAGE_POLICY_ENV: 'AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY',
   acquireManagedTurnSlot: vi.fn(),
   checkRateLimit: vi.fn(),
@@ -107,8 +113,15 @@ vi.mock('@/lib/support/tickets/service', async (importOriginal) => ({
   replyToTicket: vi.fn(),
   replyToTicketAsStaff: vi.fn(),
   TicketNotFoundError: mocks.TicketNotFoundError,
-  readTicketForStaff: mocks.readTicketForStaff,
   openTicket: vi.fn(),
+}));
+vi.mock('@/lib/server/step-up-auth', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibServerStepUpAuth>()),
+  requireStepUp: mocks.requireStepUp,
+}));
+vi.mock('@/lib/support/tickets/store', async (importOriginal) => ({
+  ...(await importOriginal<ModuleTicketStore>()),
+  getRecoveryCase: mocks.readTicketForStaff,
 }));
 vi.mock('@/lib/server/account-security/store', () => ({
   claimUndoCleanup: vi.fn(),
@@ -165,16 +178,12 @@ vi.mock('@/lib/security-audit', () => ({
   logCsrfFailure: vi.fn(),
   logInvalidSignature: vi.fn(),
   logRateLimitExceeded: vi.fn(),
-  logSecurityEvent: vi.fn(),
+  logSecurityEvent: mocks.logSecurityEvent,
   logSuspiciousActivity: vi.fn(),
   sanitizeAuditDetail: vi.fn(),
   recordAuditEvent: mocks.recordAuditEvent,
 }));
 vi.mock('@/lib/support/handoff/escalation-email', () => ({
-  buildEscalationEmail: vi.fn(),
-  buildTicketOpenedEmail: vi.fn(),
-  sendEscalationEmail: vi.fn(),
-  sendTicketOpenedEmail: vi.fn(),
   sendCustomerTicketEmail: vi.fn(),
   FEEDBACK_INBOX_PATH: '/admin#feedback',
   buildBugReportEmail: vi.fn(),
@@ -209,15 +218,14 @@ beforeEach(() => {
   mocks.getClerkAuthUser.mockResolvedValue({ userId: OPERATOR, surfaceClass: 'browser' });
   mocks.assertAccountActive.mockResolvedValue(undefined);
   mocks.readTicketForStaff.mockResolvedValue({
-    ticket: {
-      id: TICKET_ID,
-      userId: CUSTOMER,
-      subject: 'Account recovery request',
-      status: 'open',
-    },
-    replies: [],
+    id: TICKET_ID,
+    userId: CUSTOMER,
+    subject: 'Account recovery request',
+    status: 'open',
+    escalationReason: 'recovery',
   });
   mocks.readEnrolledAt.mockResolvedValue(null);
+  mocks.requireStepUp.mockResolvedValue({});
   mocks.revokeEveryOtherSession.mockResolvedValue({
     ended: ['sess_1', 'sess_2'],
     alreadyGone: [],
@@ -231,7 +239,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe('POST /api/support/staff/tickets/[ticketId]/recovery', () => {
+describe('POST /api/support/staff/tickets/[ticketId]/recovery', { timeout: 20_000 }, () => {
   it('refuses a signed-in customer who is not a platform operator, without touching the ticket', async () => {
     mocks.getClerkAuthUser.mockResolvedValue({ userId: 'user_org_admin', surfaceClass: 'browser' });
 
@@ -290,7 +298,7 @@ describe('POST /api/support/staff/tickets/[ticketId]/recovery', () => {
   });
 
   it('answers 404 when the ticket does not exist', async () => {
-    mocks.readTicketForStaff.mockRejectedValue(new mocks.TicketNotFoundError());
+    mocks.readTicketForStaff.mockResolvedValue(null);
 
     const response = await POST(request({ action: 'remove_second_factor' }), context());
 
@@ -384,7 +392,7 @@ describe('POST /api/support/staff/tickets/[ticketId]/recovery', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ sessionsEnded: 2 });
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(mocks.readTicketForStaff).toHaveBeenCalledWith(TICKET_ID, OPERATOR);
+    expect(mocks.readTicketForStaff).toHaveBeenCalledWith(TICKET_ID);
     expect(mocks.removeSecondFactor).toHaveBeenCalledWith(CUSTOMER);
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -392,6 +400,84 @@ describe('POST /api/support/staff/tickets/[ticketId]/recovery', () => {
         eventType: 'account_recovery_completed',
         outcome: 'success',
         detail: expect.objectContaining({ resourceId: CUSTOMER }),
+      }),
+    );
+  });
+
+  it('writes a required audit record before it changes the account', async () => {
+    await POST(request({ action: 'remove_second_factor' }), context());
+    expect(mocks.logSecurityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: OPERATOR,
+        details: expect.objectContaining({
+          action: 'account_recovery_requested',
+          ticketId: TICKET_ID,
+          targetUserId: CUSTOMER,
+          recoveryAction: 'remove_second_factor',
+        }),
+      }),
+      { required: true },
+    );
+    expect(mocks.logSecurityEvent.mock.invocationCallOrder[0]!).toBeLessThan(
+      mocks.removeSecondFactor.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('changes nothing when the audit record cannot be written', async () => {
+    mocks.logSecurityEvent.mockRejectedValueOnce(new Error('audit store down'));
+    const response = await POST(request({ action: 'remove_second_factor' }), context());
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(mocks.removeSecondFactor).not.toHaveBeenCalled();
+  });
+
+  it('records the outcome as a failure when the session sweep throws', async () => {
+    mocks.revokeEveryOtherSession.mockRejectedValueOnce(new Error('identity provider down'));
+    const response = await POST(request({ action: 'remove_second_factor' }), context());
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'account_recovery_completed',
+        outcome: 'failure',
+        detail: expect.objectContaining({ resourceId: CUSTOMER }),
+      }),
+    );
+  });
+
+  it('asks for a fresh step-up bound to the case, and changes nothing without it', async () => {
+    mocks.requireStepUp.mockRejectedValue(
+      Object.assign(new Error('Step-up required'), { statusCode: 403 }),
+    );
+    const response = await POST(request({ action: 'remove_second_factor' }), context());
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(mocks.requireStepUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'admin.account_recovery',
+        resourceId: `${TICKET_ID}:remove_second_factor`,
+      }),
+    );
+    expect(mocks.removeSecondFactor).not.toHaveBeenCalled();
+  });
+
+  it('binds the proof for a new sign-in email to that address, not only to the case', async () => {
+    mocks.requireStepUp.mockRejectedValue(
+      Object.assign(new Error('Step-up required'), { statusCode: 403 }),
+    );
+    await POST(request({ action: 'replace_email', email: 'New@Example.com' }), context());
+    const bound = (mocks.requireStepUp.mock.calls[0]?.[0] as { resourceId: string }).resourceId;
+    const { recoveryStepUpTarget } = await import('@/lib/support/tickets/step-up-targets');
+    expect(bound).toBe(
+      await recoveryStepUpTarget({
+        ticketId: TICKET_ID,
+        action: 'replace_email',
+        email: 'new@example.com',
+      }),
+    );
+    expect(bound).not.toContain('example.com');
+    expect(bound).not.toBe(
+      await recoveryStepUpTarget({
+        ticketId: TICKET_ID,
+        action: 'replace_email',
+        email: 'other@example.com',
       }),
     );
   });

@@ -156,10 +156,15 @@ test('a Free launch feature no article maps fails', () => {
 });
 
 test('an owed Free feature that an article now documents must leave the owed set', () => {
-  const failures = failuresFor((s) => {
-    s.entries.alpha = [...documentedFree, owed[0]];
-  });
-  assert.match(failures.join('\n'), new RegExp(`${owed[0]} is documented now`));
+  // Built from a documented feature, so the case holds when the real owed set is empty.
+  const stillOwed = documentedFree[0];
+  const failures = failuresFor(
+    (s) => {
+      s.entries.alpha = [...documentedFree];
+    },
+    { owed: { [stillOwed]: 'listed as owed for this test' }, owedCeiling: 1 },
+  );
+  assert.match(failures.join('\n'), new RegExp(`${stillOwed} is documented now`));
 });
 
 test('a Free launch feature the catalog dropped fails', () => {

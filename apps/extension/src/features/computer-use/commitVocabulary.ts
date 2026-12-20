@@ -1350,6 +1350,21 @@ function foldConfusables(text: string): string {
 }
 
 /**
+ * Text as the commit and money rules read it: NFKC (fullwidth and compatibility forms to their plain
+ * letters and digits), every invisible code point removed, and Cyrillic and Greek look-alikes folded to
+ * the Latin letters they imitate, so "Ｐａｙ now" and "Pаy now" read as "Pay now".
+ */
+export function readableForRules(text: string): string {
+  return foldConfusables(
+    text
+      .normalize('NFKC')
+      .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+      .replace(/[\s\u00a0]+/gu, ' ')
+      .trim(),
+  );
+}
+
+/**
  * What one name of a control says, in any of the shipped languages: a commit, a conditional commit
  * (subscribe, join, upgrade, trial), or neither. A price or a billing period beside a verb makes it a
  * commit in any language, and a name that has a price alone is a commit for a control that can press.

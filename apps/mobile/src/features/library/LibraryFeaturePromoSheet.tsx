@@ -15,6 +15,7 @@ import {
   FORM_SHEET_ORIENTATIONS,
   useSheetPresentation,
 } from '@/src/shared/layout/sheetPresentation';
+import { usePromptTurn } from '@/src/features/onboarding/promptCoordinator';
 
 const PROMO_STORE_NAME = 'library-feature-promo';
 
@@ -54,7 +55,8 @@ export function LibraryFeaturePromoSheet() {
   const colors = useThemeColors();
   const presentation = useSheetPresentation();
   const formSheet = presentation.kind === 'form' ? presentation : null;
-  const visible = useLibraryPromoStore((state) => state.hydrated && !state.seen);
+  const wantsTurn = useLibraryPromoStore((state) => state.hydrated && !state.seen);
+  const visible = usePromptTurn('library-tip', wantsTurn);
   const markSeen = useLibraryPromoStore((state) => state.markSeen);
 
   const learnMoreStyle = {

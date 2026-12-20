@@ -4,7 +4,7 @@ title: Start, steer and manage a chat
 path: /chat
 category: chat
 tags: theme, dark theme, dark mode, light mode, appearance, accent colour, high contrast, motion, chat font, text size, display language, chat, new chat, conversation, compose, send message, edit message, regenerate, retry, branch, variant, rename, archive, delete chat, thinking, response style
-updated: 2026-11-16
+updated: 2026-12-13
 description: How to start a chat, choose how answers are written, attach files, edit or branch a conversation and organize chats.
 scope: public
 ---
@@ -83,3 +83,8 @@ The failure notice says "Chat could not be displayed" and offers **Try again**.
 If the browser is offline it says "You are offline" instead. In both cases your
 messages are already saved, so retrying or opening a different conversation
 loses nothing.
+
+## Deep Research and images on other surfaces
+
+The CLI, the VS Code extension and the Chrome extension do not run Deep
+Research reports. The VS Code and Chrome extensions do not generate images.

@@ -37,7 +37,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Gives a new chat a readable title in two stages: a cut of the first question (50 characters plus ...) saved with the message, then a model-written title of at most 60 characters saved if the title is unchanged (apps/web/lib/chat-title.ts:7-26; apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts:169-208; generate-title.ts:324-346).
+**What it does.** Gives a new chat a readable title in two stages: a cut of the first question (50 characters plus ...) saved with the message, then a model-written title of at most 60 characters saved if the title is unchanged (packages/contracts/cloud-contracts/src/conversation-title.ts:7-26; apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts:169-208; generate-title.ts:324-346).
 
 **Why it exists.** So the sidebar is readable without typing a name and never shows a blank row (generate-title.ts:3-11).
 
@@ -96,7 +96,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Server cut title at first activation of the chat, only if no earlier user question and no assistant answer exists (persist-message.ts:169-197; apps/web/lib/chat-title.ts:21-26).
+- Server cut title at first activation of the chat, only if no earlier user question and no assistant answer exists (persist-message.ts:169-197; packages/contracts/cloud-contracts/src/conversation-title.ts:21-26).
 - Model title in the background through a managed utility route, with a 24-token output cap, temperature 0, input limited to 4000 characters (generate-title.ts:47-52, :135-158).
 - Exact-response cache for titles, bypassed for temporary chats (generate-title.ts:160-182).
 - Usage lease under quota feature conversation_title, with a reservation, completion or failure record (generate-title.ts:54, :187-252, :279-299).
@@ -151,7 +151,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | service | generateAndPersistTitle / scheduleConversationTitleGeneration | `apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts` | Background model title, cache, usage lease, guarded update. |
 | service | persistConversationMessage | `apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts` | Sets the cut title and schedules the model title. |
-| config | chat-title | `apps/web/lib/chat-title.ts` | Cut rules: 50 characters server, 60 client. |
+| config | chat-title | `packages/contracts/cloud-contracts/src/conversation-title.ts` | Cut rules: 50 characters server, 60 client. |
 | service | background-usage-lease | `apps/web/lib/services/background-usage-lease.ts` | Reserves usage for background calls; Free plan uses the free-trial window. |
 | service | managed-cloud-routing admission | `apps/web/lib/server/managed-cloud-routing/admission.ts` | Chooses a utility route for the title call. |
 | service | exact-response cache | `apps/web/lib/services/exact-response-cache-service.ts` | Caches the title result by input. |

@@ -13,6 +13,7 @@ import {
   type ConnectorListing,
 } from '@/services/connectors';
 import { ConnectorLogo } from '@/src/features/settings/cloud-connectors/ConnectorLogo';
+import { connectionStatus } from '@/src/features/settings/cloud-connectors/connectorStatus';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 
@@ -25,7 +26,13 @@ async function loadSuggestions(): Promise<ConnectorListing[]> {
     fetchConnectorDirectory(),
     browseConnectorListings({}),
   ]);
-  const connected = new Set(directory.connectors.map((connection) => connection.connectorId));
+  // An expired connection does nothing in a chat until it is reconnected, so it
+  // counts as not connected and can be offered again.
+  const connected = new Set(
+    directory.connectors
+      .filter((connection) => connectionStatus(connection) !== 'needs-reauthorization')
+      .map((connection) => connection.connectorId),
+  );
   if (connected.size >= CONNECTED_ENOUGH) return [];
   const available = new Set(directory.available);
   const candidates = page.entries.filter(

@@ -378,6 +378,7 @@ const stripeStub = {
           payment: { type: 'payment_intent', payment_intent: 'pi_1' },
           invoice: {
             id: 'in_1',
+            billing_reason: 'subscription_cycle',
             customer: 'cus_1',
             status: 'paid',
             amount_paid: 2000,
@@ -391,6 +392,7 @@ const stripeStub = {
   },
   refunds: { list: async () => ({ data: [], has_more: false }) },
   subscriptions: {
+    cancel: async () => ({ id: 'sub_1', status: 'canceled' }),
     retrieve: async () => ({
       id: 'sub_1',
       customer: 'cus_1',
@@ -485,6 +487,23 @@ const OBJECT_BY_FAMILY: Readonly<Record<string, unknown>> = {
     payment_intent: 'pi_1',
     refunded: true,
     created: NOW + 60,
+    metadata: {},
+  },
+  // A refund this app did not make for a refund request (no refund_request_id) changes nothing.
+  refund: {
+    id: 're_1',
+    object: 'refund',
+    charge: 'ch_1',
+    amount: 2000,
+    status: 'succeeded',
+    metadata: {},
+  },
+  'charge.refund': {
+    id: 're_1',
+    object: 'refund',
+    charge: 'ch_1',
+    amount: 2000,
+    status: 'succeeded',
     metadata: {},
   },
   'radar.early_fraud_warning': {
@@ -588,6 +607,37 @@ describe('a second delivery of the same event changes nothing', () => {
 
     expect(afterFirst).toBe(0);
     expect(creditAccount.remainingCents).toBe(0);
+  });
+});
+
+describe('a dispute and a purchase of one customer', () => {
+  it('locks the customer before the dispute is recorded, so a concurrent writer waits for it', async () => {
+    const { db } = makeLedgerDb(seededSubscription());
+
+    await dispatchStripeEvent(db, stripeStub, eventFor('charge.dispute.created'));
+
+    const calls = [
+      ...(db.query as unknown as { mock: { calls: unknown[][] } }).mock.calls,
+      ...(db.execute as unknown as { mock: { calls: unknown[][] } }).mock.calls,
+    ];
+    const order = (db.query as unknown as { mock: { invocationCallOrder: number[] } }).mock
+      .invocationCallOrder;
+    const executeOrder = (db.execute as unknown as { mock: { invocationCallOrder: number[] } }).mock
+      .invocationCallOrder;
+    const orderOf = [...order, ...executeOrder];
+    const at = (match: (sql: string, params: unknown[]) => boolean) => {
+      const index = calls.findIndex(([sql, params]) =>
+        match(String(sql), (params as unknown[]) ?? []),
+      );
+      return index < 0 ? -1 : orderOf[index]!;
+    };
+    const lock = at(
+      (sql, params) =>
+        sql.includes('pg_advisory_xact_lock') && String(params[0]).startsWith('stripe_customer:'),
+    );
+    const record = at((sql) => sql.trimStart().startsWith('insert into public.billing_disputes'));
+    expect(lock).toBeGreaterThan(0);
+    expect(record).toBeGreaterThan(lock);
   });
 });
 

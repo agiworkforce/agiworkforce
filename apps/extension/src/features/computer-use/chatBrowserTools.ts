@@ -1,4 +1,6 @@
 import { isFreeBillingPlanTier, normalizeBillingPlanTier } from '@agiworkforce/types';
+import { CALLER_PAGE_TOOL_NAMES } from '@agiworkforce/routing';
+import { parsePageTextWindowRequest, type PageTextWindowRequest } from '../content/pageTextWindow';
 import type { ToolDefinition } from './browserToolDefinitions';
 import {
   CONTACT_PROFILE_PARAMETERS,
@@ -16,9 +18,9 @@ import {
   type FormFillPlan,
 } from '../content/formFillPlan';
 
-export const CHAT_READ_PAGE_TOOL = 'browser_read_page';
-export const CHAT_BROWSER_TASK_TOOL = 'browser_task';
-export const CHAT_AUTOFILL_TOOL = 'browser_fill_form';
+export const CHAT_READ_PAGE_TOOL = CALLER_PAGE_TOOL_NAMES.readPage;
+export const CHAT_BROWSER_TASK_TOOL = CALLER_PAGE_TOOL_NAMES.browserTask;
+export const CHAT_AUTOFILL_TOOL = CALLER_PAGE_TOOL_NAMES.fillForm;
 export const MAX_CHAT_BROWSER_TASK_GOAL_CHARS = 4_096;
 export const MAX_CHAT_TOOL_RESULT_CHARS = 64_000;
 export const CHAT_TOOL_FENCE_RESERVE_CHARS = 1_000;
@@ -31,8 +33,19 @@ const READ_PAGE_DEFINITION: ToolDefinition = {
   type: 'function',
   function: {
     name: CHAT_READ_PAGE_TOOL,
+    // Kept terse: every act turn carries it (the declaration budget in managed-chat-tool-handoff.test.ts).
     description: 'Read the open page text.',
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    parameters: {
+      type: 'object',
+      properties: {
+        start: {
+          type: 'integer',
+          description: 'Character offset to continue from (use nextStart).',
+        },
+        find: { type: 'string', description: 'Text to jump to on this page.' },
+      },
+      additionalProperties: false,
+    },
   },
 };
 
@@ -41,7 +54,7 @@ const BROWSER_TASK_DEFINITION: ToolDefinition = {
   function: {
     name: CHAT_BROWSER_TASK_TOOL,
     description:
-      'Console/network diagnostics, navigation, controls, files. Routine fields: browser_fill_form first.',
+      'Act in the tab: scroll, find, click, type, navigate, files, console/network. Routine fields: browser_fill_form first.',
     parameters: {
       type: 'object',
       properties: {
@@ -166,7 +179,7 @@ export function userAuthoredGoalText(
 }
 
 export type ChatBrowserToolCall =
-  | { kind: 'read_page'; toolCallId: string }
+  | { kind: 'read_page'; toolCallId: string; find?: string; start?: number }
   | { kind: 'browser_task'; toolCallId: string; goal: string }
   | {
       kind: 'autofill';
@@ -209,7 +222,16 @@ export function parseChatBrowserToolCall(call: {
       : null;
   }
   if (call.function.name === CHAT_READ_PAGE_TOOL) {
-    return Object.keys(record).length === 0 ? { kind: 'read_page', toolCallId: call.id } : null;
+    const { find, start, ...rest } = record;
+    if (Object.keys(rest).length > 0) return null;
+    // The content script serves the part with the same rules: an offset or a phrase, never both.
+    let window: PageTextWindowRequest | null;
+    try {
+      window = parsePageTextWindowRequest({ find, start });
+    } catch {
+      return null;
+    }
+    return { kind: 'read_page', toolCallId: call.id, ...(window ?? {}) };
   }
   if (call.function.name === CHAT_BROWSER_TASK_TOOL) {
     const goal = record['goal'];

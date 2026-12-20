@@ -16,6 +16,10 @@ import {
   AlertDialogTitle,
   useConfirmAction,
 } from '@agiworkforce/ui';
+import {
+  PENDING_REFUND_DELETION_NOTICE,
+  usePendingRefundRequest,
+} from '@/features/support/hooks/usePendingRefundRequest';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import {
@@ -380,6 +384,7 @@ export function AccountSection({
   );
   const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
   const deleteAccountMutation = useDeleteAccount();
+  const pendingRefundRequest = usePendingRefundRequest(showDeleteDialog);
 
   const handleDeleteAccount = useCallback(() => {
     if (!deleteStatusSnapshot || !permitsDeletionAction(deleteStatusSnapshot, 'schedule')) return;
@@ -957,6 +962,7 @@ export function AccountSection({
                   an active legal hold requires us to keep is kept. Choose Continue after scheduling
                   to sign out. If you change your mind, sign back in and cancel from Settings &gt;
                   Account before the cancellation deadline.
+                  {pendingRefundRequest ? ` ${PENDING_REFUND_DELETION_NOTICE}` : null}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <div className="py-1">

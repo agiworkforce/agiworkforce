@@ -1,9 +1,14 @@
+/**
+ * What the assistant never does for a customer (D-2026-12-13-06). Cancelling at
+ * the period end, resuming and filing a refund are not here: the assistant
+ * offers them inside a support conversation as cards that show the effective
+ * date, the amount and the consequence, computed on the server, and they run
+ * only when the customer confirms (`conversation-actions.ts`). Changing a plan
+ * stays here: the assistant previews it and links to checkout or billing
+ * settings, where the customer completes it.
+ */
 export type ExcludedSupportActionId =
-  | 'delete_account'
-  | 'cancel_subscription'
-  | 'change_plan'
-  | 'remove_member'
-  | 'transfer_ownership';
+  'delete_account' | 'change_plan' | 'remove_member' | 'transfer_ownership';
 
 export interface ExcludedSupportAction {
   id: ExcludedSupportActionId;
@@ -20,16 +25,10 @@ export const EXCLUDED_SUPPORT_ACTIONS: Readonly<
       'Deleting an account is permanent and cannot be undone, so a support assistant will not do it for you. You do it yourself from account settings.',
     control: { label: 'Account settings', href: '/settings/account' },
   }),
-  cancel_subscription: Object.freeze({
-    id: 'cancel_subscription',
-    reason:
-      'Cancelling changes what you are charged, so it goes through the billing portal where you can see the effective date and what you keep until then.',
-    control: { label: 'Billing', href: '/settings/billing' },
-  }),
   change_plan: Object.freeze({
     id: 'change_plan',
     reason:
-      'Changing a plan changes what you pay. You should see the price and terms before it happens, so it goes through the pricing page and the checkout you control.',
+      'Changing a plan changes what you pay, so you make the change yourself in checkout or billing settings, where the exact price and date are shown. The assistant can show what a change would mean and link you there.',
     control: { label: 'Plans and pricing', href: '/pricing' },
   }),
   remove_member: Object.freeze({
