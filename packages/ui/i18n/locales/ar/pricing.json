@@ -290,7 +290,7 @@
   "faqTrainingQuestion": "هل تدربون النماذج على محتواي؟",
   "faqTrainingAnswer": "لا. لا تدرب AGI نماذجها على محتواك. ويتبع مزود كل نموذج شروطه الخاصة؛ ولاستخدام المزودين الذين لا يتدربون على المحادثات فقط، فعّل ذلك من الإعدادات ثم الخصوصية.",
   "cardFreeMemory": "ذاكرة تبقى معك عبر محادثاتك",
-  "cardFreeVoice": "محادثات صوتية، {{minutes}} دقائق شهريًا",
+  "cardFreeVoice": "المحادثات الصوتية",
   "cardFreeSkillsAndFiles": "المهارات، وملفات Word وExcel وPowerPoint وPDF والملفات النصية",
   "cardFreeConnectors": "موصلات للتطبيقات المتاحة الآن",
   "cardFreeSandbox": "تعليمات برمجية تعمل في بيئة معزولة",

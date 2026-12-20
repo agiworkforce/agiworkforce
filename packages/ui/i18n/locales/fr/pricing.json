@@ -278,7 +278,7 @@
   "faqTrainingQuestion": "Entraînez-vous vos modèles sur mes contenus ?",
   "faqTrainingAnswer": "Non. AGI n’entraîne pas ses modèles sur vos contenus. Le fournisseur de chaque modèle applique ses propres conditions ; pour n’utiliser que des fournisseurs qui n’entraînent pas leurs modèles sur les conversations, activez cette option dans Paramètres, Confidentialité.",
   "cardFreeMemory": "Une mémoire qui vous suit d'une conversation à l'autre",
-  "cardFreeVoice": "Conversations vocales, {{minutes}} minutes par mois",
+  "cardFreeVoice": "Conversations vocales",
   "cardFreeSkillsAndFiles": "Skills et fichiers Word, Excel, PowerPoint, PDF et texte",
   "cardFreeConnectors": "Connecteurs pour les apps disponibles dès maintenant",
   "cardFreeSandbox": "Du code exécuté dans un sandbox",

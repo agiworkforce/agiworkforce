@@ -274,7 +274,7 @@
   "faqTrainingQuestion": "Do you train on my content?",
   "faqTrainingAnswer": "No. AGI does not train its models on your content. A model's provider follows its own terms; to use only providers that don't train on chats, turn it on in Settings, Privacy.",
   "cardFreeMemory": "Memory that carries across your chats",
-  "cardFreeVoice": "Voice conversations, {{minutes}} minutes a month",
+  "cardFreeVoice": "Voice conversations",
   "cardFreeSkillsAndFiles": "Skills, and Word, Excel, PowerPoint, PDF and text files",
   "cardFreeConnectors": "Connectors for the apps available now",
   "cardFreeSandbox": "Code that runs in a sandbox",
