@@ -24,9 +24,9 @@ vi.mock('@/lib/connectors/oauth-store', async (importOriginal) => ({
   ...(await importOriginal<OauthStoreModule>()),
   getUserConnectorOAuthGrantSummaries: vi.fn(),
 }));
-vi.mock('@/lib/connectors/available-connectors', () => ({
+vi.mock('@/lib/connectors/offered-connectors', () => ({
   GITHUB_CONNECTOR_ID: 'github',
-  getAvailableConnectorIds: vi.fn(() => []),
+  offeredConnectorIds: vi.fn(() => []),
 }));
 vi.mock('@/lib/services/connector-policy-service', async (importOriginal) => ({
   ...(await importOriginal<ConnectorPolicyServiceModule>()),
@@ -54,7 +54,7 @@ vi.mock('@/lib/connectors/connector-capability', async (importOriginal) => ({
   connectorKillSwitchOpenForTurn: vi.fn(),
 }));
 
-import { getAvailableConnectorIds } from '@/lib/connectors/available-connectors';
+import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 import { conversationIsManagedCloud } from '@/lib/connectors/mail-send';
 import {
   connectorOfferCandidates,
@@ -158,11 +158,11 @@ describe('connectorOfferForTurn', () => {
   });
 
   it('says Coming soon for an unreleased app on every plan', async () => {
-    const text = 'search my Gmail for the invoice';
+    const text = 'summarize our Slack channels about the invoice';
     for (const planTier of ['free', 'premium']) {
       await expect(
         connectorOfferForTurn(turn({ userText: text, planTier }), deps()),
-      ).resolves.toEqual([{ id: 'gmail', state: 'coming_soon' }]);
+      ).resolves.toEqual([{ id: 'slack', state: 'coming_soon' }]);
     }
   });
 
@@ -239,7 +239,7 @@ describe('connectorOfferForTurn', () => {
   });
 
   it('by default asks the managed-cloud owner about this user’s own conversation', async () => {
-    vi.mocked(getAvailableConnectorIds).mockReturnValue(['notion']);
+    vi.mocked(offeredConnectorIds).mockReturnValue(['notion']);
     vi.mocked(conversationIsManagedCloud).mockResolvedValue(false);
     await expect(connectorOfferForTurn(turn({ organizationId: 'org-1' }))).resolves.toBeNull();
     expect(conversationIsManagedCloud).toHaveBeenCalledWith({

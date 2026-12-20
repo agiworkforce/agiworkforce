@@ -89,7 +89,7 @@ describe('selected connector eligibility', () => {
   );
 
   it.each([
-    'gmail',
+    'slack',
     'github',
     'huggingface',
     'stripe',
@@ -129,7 +129,7 @@ describe('selected connector eligibility', () => {
     expect(readKillSwitchGate).toHaveBeenCalledWith(expect.objectContaining({ plan: 'free' }));
   });
 
-  it.each(['gmail', 'custom-notion', null])(
+  it.each(['slack', 'custom-notion', null])(
     'still refuses a Free account %j while it is not released',
     async (connectorId) => {
       await expect(

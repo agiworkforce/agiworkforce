@@ -173,7 +173,7 @@ export function useMailSendCapability(
     return {
       state: 'send',
       connectorName: value.connectorName,
-      accountLabel: value.accountLabel ?? value.connectorName,
+      accountLabel: value.accountLabel ?? null,
       findPlaceholder: (draft) => findMailPlaceholder(draft),
       send: async (draft, card) => {
         const request: MailSendRequest = {
