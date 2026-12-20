@@ -329,6 +329,8 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
   const listFiles = executor.listFiles.bind(executor);
   const readFileBounded = executor.readFileBounded.bind(executor);
 
+  // A stop that came before the run is honoured: nothing is written or started.
+  if (input.signal?.aborted) return fail('The script was stopped before it started.');
   const dir = codeModeRunDirectory(input.runId);
   for (const [name, content] of [
     ['runner.mjs', CODE_MODE_RUNNER_SOURCE],
@@ -343,6 +345,8 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
   const stop = new AbortController();
   const onOuterAbort = () => stop.abort();
   input.signal?.addEventListener('abort', onOuterAbort, { once: true });
+  // Aborted while the files were written: the listener above never fires.
+  if (input.signal?.aborted) stop.abort();
   let finished: Awaited<ReturnType<NonNullable<E2BExecutor['runCommand']>>> | null = null;
   const run = runCommand({
     command: codeModeRunnerCommand(dir, limits.wallMs),
