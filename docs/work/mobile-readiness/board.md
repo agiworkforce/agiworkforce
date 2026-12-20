@@ -398,10 +398,19 @@ If main has to be merged again, besides the steps above:
   were last reviewed 2026-09-21 and passed the 90-day limit at 00:00 UTC on 2026-12-20, while the
   shard was running. `pnpm check:trust-claims` fails the same way on every tree, main included, so
   the push hook and a merge-queue run fail too. A rerun cannot pass.
-- The connectors session owns the fix (branch `chore/trust-claims-review-1220`); do not edit that
-  file here. When the integration session sends the fix's commit: merge it, or main if it has
-  landed; run `pnpm check:trust-claims` and the trust-claims web test; record the verification
-  with `pnpm evidence:record`; push once; then claim 0475 when "CI complete" is green.
+- The connectors session's fix is pull request 712: b419910e95 on top of 4433a45186. It re-checks
+  31 rows, moves the review date of the 23 that still hold and corrects eight, with new versions
+  of the trust page and the India notice. Do not edit `docs/compliance/trust-claims.json` here.
+- 3e4a2abb66 merged b419910e95 with no conflict. On the merged tree: `check:trust-claims`,
+  `check:policy-versions`, `check:privacy-claims`, `check:security-claims` and `check:em-dash`
+  pass; web trust, status, privacy and policy archive tests, 27 files and 318 pass; the workflow
+  settle test, 69 pass; unified-chat markdown suite, 1,009 pass; mobile `MessageContentRenderer`
+  suites, 263 pass; knowledge base test, 12 of 12; feature matrix unchanged; defect register
+  1,328 rows with no duplicate ID. Two evidence records were added at 3e4a2abb66. The whole web
+  and mobile suites were not rerun here after this merge; CI runs them.
+- Next: push once, then claim 0475 with the integration session when "CI complete" is green, and
+  queue only on its reply. If pull request 712 lands on main first, nothing changes for this
+  branch: it already holds both commits.
 - Code scanning on 03d9db5f0b: CodeQL green and no alert added. Alerts 1081 to 1084
   (`apps/cli/src/tui/tui_app.rs`) are fixed in pull request 705. Alert 1075
   (`apps/web/lib/server/email-pseudonym.ts`) hashes an email address, not a password; the
