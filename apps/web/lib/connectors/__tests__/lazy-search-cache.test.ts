@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import type { McpCallToolResult } from '@agiworkforce/mcp';
 
 vi.mock('server-only', () => ({}));
+type LoggerModule = typeof import('@/lib/logger');
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
