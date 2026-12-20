@@ -194,8 +194,6 @@ export class BrowserRunActivityTranslator {
             : [...open, event.toolCallId],
       );
     }
-    // A start event does not say which key it pressed, so an open press may be a typed character.
-    for (const id of translator.pending.get('press_key') ?? []) translator.typedCalls.add(id);
     return translator;
   }
 
