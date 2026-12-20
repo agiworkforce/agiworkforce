@@ -1274,6 +1274,29 @@ describe('WebSettingsModal entries that hold several sections', () => {
     }
   });
 
+  it('returns to a section asked for again after the user moved to another entry', async () => {
+    const view = render(
+      <WebSettingsModal open onClose={vi.fn()} initialSection="billing" sectionRequest={1} />,
+    );
+    await waitFor(() => expect(current()).toBe('Billing'));
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+
+    fireEvent.click(within(nav).getByRole('button', { name: 'Usage' }));
+    await waitFor(() => expect(current()).toBe('Usage'));
+
+    // The same props again leave the user where they went.
+    view.rerender(
+      <WebSettingsModal open onClose={vi.fn()} initialSection="billing" sectionRequest={1} />,
+    );
+    expect(current()).toBe('Usage');
+
+    // A second request for Billing, from a link or the address, is followed.
+    view.rerender(
+      <WebSettingsModal open onClose={vi.fn()} initialSection="billing" sectionRequest={2} />,
+    );
+    await waitFor(() => expect(current()).toBe('Billing'));
+  });
+
   it('keeps Help as a link under the rail that opens its pane, and not as an entry', async () => {
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="general" />);
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });

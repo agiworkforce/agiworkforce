@@ -192,6 +192,12 @@ export interface WebSettingsModalProps {
   open: boolean;
   onClose: () => void;
   initialSection?: string;
+  /**
+   * Changes with every request to show `initialSection`, so a request naming
+   * the section asked for last time is still followed after the user has moved
+   * to another entry.
+   */
+  sectionRequest?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -202,6 +208,7 @@ export function WebSettingsModal({
   open,
   onClose,
   initialSection = 'general',
+  sectionRequest = 0,
 }: WebSettingsModalProps) {
   const pathname = usePathname();
   const host = useDesktopHost();
@@ -228,7 +235,7 @@ export function WebSettingsModal({
     } else if (open) {
       setActiveSection(canonicalWebSettingsSection(initialSection));
     }
-  }, [open, initialSection, sectionFromPath]);
+  }, [open, initialSection, sectionFromPath, sectionRequest]);
 
   /**
    * Opening an entry again, from its rail entry or a link to one of its
