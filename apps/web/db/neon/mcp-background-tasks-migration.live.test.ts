@@ -180,6 +180,16 @@ describe.skipIf(!connectionString)('MCP background tasks under row-level securit
     });
   });
 
+  it('refuses a task row that names another account’s conversation', async () => {
+    await rolledBack(async (tx) => {
+      const bobsConversation = await insertConversation(tx, BOB);
+      await asPerson(tx, ALICE);
+      await expect(
+        recordMcpBackgroundTask(tx, recordInput(ALICE, bobsConversation)),
+      ).rejects.toThrow();
+    });
+  });
+
   it('removes a chat’s tasks when the chat row is deleted', async () => {
     await rolledBack(async (tx) => {
       const conversationId = await insertConversation(tx, ALICE);
