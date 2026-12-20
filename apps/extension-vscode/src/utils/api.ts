@@ -266,6 +266,18 @@ export function forgetSharedCredentialRefusal(): void {
   sharedCredentialRefusedAt = undefined;
 }
 
+/**
+ * Whether the last refused adoption of the CLI's session failed because AGI
+ * Cloud did not answer the account check (unreachable, unreadable or a 5xx),
+ * which says nothing about the session itself. Asking the person to sign in
+ * again would hit the same outage, so the caller offers a retry instead.
+ */
+let sharedAdoptionServiceFault = false;
+
+export function sharedAdoptionFailedOnServiceFault(): boolean {
+  return sharedAdoptionServiceFault;
+}
+
 interface SharedAccountSession {
   ownerId: string;
   token: string;
@@ -300,6 +312,7 @@ async function adoptSharedAccountCredential(
   pinned: SharedAccountSession | null,
   generation: number,
 ): Promise<string | undefined> {
+  sharedAdoptionServiceFault = false;
   const source = sharedAccountCredentialSource;
   if (!source || (observed !== undefined && pinned === null)) return undefined;
   if (
@@ -324,6 +337,10 @@ async function adoptSharedAccountCredential(
   const response = await getCloudJson(url, credential.token).catch(
     () => ({ kind: 'unreachable' }) as const,
   );
+  sharedAdoptionServiceFault =
+    response.kind === 'unreachable' ||
+    response.kind === 'unreadable' ||
+    (response.kind === 'http-error' && response.status >= 500);
   const identity = MeResponseSchema.pick({ id: true }).safeParse(
     response.kind === 'ok' ? response.body : undefined,
   );
@@ -415,6 +432,35 @@ export async function canBeginExplicitCliSignIn(secrets: vscode.SecretStorage): 
   if (await getAccountRefreshToken(secrets)) return false;
   const shared = await secrets.get(SHARED_ACCOUNT_SESSION_KEY);
   return shared === undefined || shared === SHARED_ACCOUNT_DISABLED;
+}
+
+/**
+ * True when the only account session the editor holds is one it borrowed from
+ * the CLI (no editor-issued token or renewal grant of its own).
+ */
+export async function holdsBorrowedSessionOnly(secrets: vscode.SecretStorage): Promise<boolean> {
+  if (await secrets.get(ACCOUNT_TOKEN_KEY)) return false;
+  if (await getAccountRefreshToken(secrets)) return false;
+  return parseSharedAccountSession(await secrets.get(SHARED_ACCOUNT_SESSION_KEY)) !== null;
+}
+
+/**
+ * Drops a session the editor borrowed from the CLI once the CLI no longer
+ * holds it (signed out, or its grant is refused for this server). The editor
+ * would otherwise keep showing an account the agent cannot run on. Unlike an
+ * explicit sign-out this leaves no marker, so the CLI's next sign-in is adopted
+ * as usual. Returns true when a borrowed session was dropped.
+ */
+export async function releaseBorrowedSession(secrets: vscode.SecretStorage): Promise<boolean> {
+  const released = await runExclusive(secrets, async () => {
+    if (!(await holdsBorrowedSessionOnly(secrets))) return false;
+    await secrets.delete(SHARED_ACCOUNT_SESSION_KEY);
+    custodyOf(secrets).generation += 1;
+    sharedCredentialRefusedAt = Date.now();
+    return true;
+  });
+  if (released) notifyAccountTierMayHaveChanged();
+  return released;
 }
 
 /**
@@ -1372,6 +1418,8 @@ export interface AccountIdentity {
   currentPeriodEnd?: string;
   cancelAtPeriodEnd?: boolean;
   subscriptionSource?: 'none' | 'stripe' | 'apple' | 'google' | 'manual';
+  /** Who owns the plan: an organization (a Team or Enterprise seat) or the person. */
+  billingOwner?: 'organization' | 'personal';
   capabilityDocument?: EffectiveCapabilityDocumentWire;
 }
 
@@ -1416,6 +1464,9 @@ export function parseAccountIdentityResponse(raw: unknown): AccountIdentity | un
     ...(currentPeriodEnd === undefined ? {} : { currentPeriodEnd }),
     cancelAtPeriodEnd: parsed.data.plan.cancel_at_period_end === true,
     subscriptionSource: parsed.data.plan.subscription_source ?? 'none',
+    ...(parsed.data.plan.billing_owner === undefined
+      ? {}
+      : { billingOwner: parsed.data.plan.billing_owner }),
     ...(parsed.data.capability_handshake === undefined
       ? {}
       : { capabilityDocument: parsed.data.capability_handshake }),

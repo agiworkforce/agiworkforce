@@ -49,10 +49,13 @@ export function remoteTurnAgentMode(
   return requested && requested !== 'bypass' ? requested : null;
 }
 
+// E44 (docs/decisions/2026-12-04-engineering-decisions.md): the composer keeps "Auto" for the
+// model picker only, so no approval mode is named Auto. "Edit and run" says this mode also runs
+// commands classified safe; VS Code's edit-only posture is the separate "Edit automatically".
 export const DEVELOPER_AGENT_MODE_LABELS: Record<DeveloperAgentMode, string> = {
   plan: 'Plan',
-  ask: 'Ask',
-  auto: 'Auto',
+  ask: 'Ask first',
+  auto: 'Edit and run',
   bypass: 'Bypass permissions',
 };
 

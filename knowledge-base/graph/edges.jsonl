@@ -4751,7 +4751,7 @@
 {"from": "F003-09", "rel": "implemented_by", "to": "file:apps/mobile/app/(public)/onboarding.tsx", "evidence": ["apps/mobile/app/(public)/onboarding.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F003-09", "rel": "implemented_by", "to": "file:apps/cli/src/onboarding.rs", "evidence": ["apps/cli/src/onboarding.rs"], "basis": "code", "source": "feature page"}
 {"from": "F003-09", "rel": "implemented_by", "to": "file:apps/extension-vscode/package.json", "evidence": ["apps/extension-vscode/package.json"], "basis": "code", "source": "feature page"}
-{"from": "F003-09", "rel": "implemented_by", "to": "file:apps/extension/src/features/onboarding/welcome-page.ts", "evidence": ["apps/extension/src/features/onboarding/welcome-page.ts"], "basis": "code", "source": "feature page"}
+{"from": "F003-09", "rel": "implemented_by", "to": "file:apps/extension/src/features/onboarding/installOffer.ts", "evidence": ["apps/extension/src/features/onboarding/installOffer.ts"], "basis": "code", "source": "feature page"}
 {"from": "F003-09", "rel": "implemented_by", "to": "file:apps/extension/src/features/side-panel/onboarding.ts", "evidence": ["apps/extension/src/features/side-panel/onboarding.ts"], "basis": "code", "source": "feature page"}
 {"from": "F003-09", "rel": "implemented_by", "to": "file:apps/extension/src/features/side-panel/onboardingPrompt.ts", "evidence": ["apps/extension/src/features/side-panel/onboardingPrompt.ts"], "basis": "code", "source": "feature page"}
 {"from": "F003-09", "rel": "tested_by", "to": "test:apps/web/features/onboarding/components/OnboardingWizard.test.tsx", "evidence": ["apps/web/features/onboarding/components/OnboardingWizard.test.tsx"], "basis": "code", "source": "feature page"}
@@ -4790,7 +4790,7 @@
 {"from": "F003-09", "rel": "tested_by", "to": "test:apps/web/e2e/onboarding-first-run.spec.ts", "evidence": ["File exists."], "basis": "code", "source": "feature page"}
 {"from": "F003-09", "rel": "tested_by", "to": "test:apps/mobile/__tests__/Onboarding.test.tsx", "evidence": ["File exists."], "basis": "code", "source": "feature page"}
 {"from": "F003-09", "rel": "available_on", "to": "surface:vscode", "evidence": ["Walkthrough 'Get started with AGI Code'."], "basis": "code", "source": "feature page"}
-{"from": "F003-09", "rel": "available_on", "to": "surface:chrome", "evidence": ["welcome.ts and welcome-page.ts."], "basis": "code", "source": "feature page"}
+{"from": "F003-09", "rel": "available_on", "to": "surface:chrome", "evidence": ["first_run.ts and installOffer.ts."], "basis": "code", "source": "feature page"}
 {"from": "F003-10", "rel": "part_of", "to": "AREA-003", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F003-10", "rel": "available_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "partial", "ledger_status": "partial", "verification": "not seen by a person"}
 {"from": "F003-10", "rel": "available_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "partial", "ledger_status": "partial", "verification": "not seen by a person"}
@@ -12240,7 +12240,7 @@
 {"from": "F012-10", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/core/commandSetup.ts", "evidence": ["apps/extension-vscode/src/core/commandSetup.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-10", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-10", "rel": "implemented_by", "to": "file:apps/extension/src/background.ts", "evidence": ["apps/extension/src/background.ts"], "basis": "code", "source": "feature page"}
-{"from": "F012-10", "rel": "implemented_by", "to": "file:apps/extension/src/welcome.ts", "evidence": ["apps/extension/src/welcome.ts"], "basis": "code", "source": "feature page"}
+{"from": "F012-10", "rel": "implemented_by", "to": "file:apps/extension/src/first_run.ts", "evidence": ["apps/extension/src/first_run.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-10", "rel": "implemented_by", "to": "file:apps/extension/src/features/side-panel/onboarding.ts", "evidence": ["apps/extension/src/features/side-panel/onboarding.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-10", "rel": "implemented_by", "to": "file:apps/web/e2e/onboarding-first-run.spec.ts", "evidence": ["apps/web/e2e/onboarding-first-run.spec.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-10", "rel": "tested_by", "to": "test:apps/web/features/onboarding/components/OnboardingWizard.test.tsx", "evidence": ["apps/web/features/onboarding/components/OnboardingWizard.test.tsx"], "basis": "code", "source": "feature page"}
@@ -12251,7 +12251,6 @@
 {"from": "F012-10", "rel": "tested_by", "to": "test:apps/mobile/__tests__/Onboarding.test.tsx", "evidence": ["apps/mobile/__tests__/Onboarding.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-10", "rel": "tested_by", "to": "test:apps/mobile/__tests__/OnboardingPrivacyNotice.test.tsx", "evidence": ["apps/mobile/__tests__/OnboardingPrivacyNotice.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-10", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/onboarding.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/onboarding.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F012-10", "rel": "tested_by", "to": "test:apps/extension/__tests__/onboarding-welcome.test.ts", "evidence": ["apps/extension/__tests__/onboarding-welcome.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-10", "rel": "tested_by", "to": "test:apps/cli/src/onboarding.rs", "evidence": ["apps/cli/src/onboarding.rs"], "basis": "code", "source": "feature page"}
 {"from": "F012-10", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F012-10", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
@@ -53314,7 +53313,7 @@
 {"from": "F074-11", "rel": "implemented_by", "to": "file:apps/extension/src/features/side-panel/computerUsePanel.ts", "evidence": ["apps/extension/src/features/side-panel/computerUsePanel.ts"], "basis": "code", "source": "feature page"}
 {"from": "F074-11", "rel": "implemented_by", "to": "file:apps/extension/manifest.json", "evidence": ["apps/extension/manifest.json"], "basis": "code", "source": "feature page"}
 {"from": "F074-11", "rel": "implemented_by", "to": "file:apps/extension/src/background.ts", "evidence": ["apps/extension/src/background.ts"], "basis": "code", "source": "feature page"}
-{"from": "F074-11", "rel": "implemented_by", "to": "file:apps/extension/src/welcome.ts", "evidence": ["apps/extension/src/welcome.ts"], "basis": "code", "source": "feature page"}
+{"from": "F074-11", "rel": "implemented_by", "to": "file:apps/extension/src/first_run.ts", "evidence": ["apps/extension/src/first_run.ts"], "basis": "code", "source": "feature page"}
 {"from": "F074-11", "rel": "implemented_by", "to": "file:apps/extension/src/background.ts", "evidence": ["apps/extension/src/background.ts"], "basis": "code", "source": "feature page"}
 {"from": "F074-11", "rel": "implemented_by", "to": "file:apps/extension/scripts/publish-edge-addons.mjs", "evidence": ["apps/extension/scripts/publish-edge-addons.mjs"], "basis": "code", "source": "feature page"}
 {"from": "F074-11", "rel": "implemented_by", "to": "file:apps/extension/__tests__/service-worker-lifecycle.test.ts", "evidence": ["apps/extension/__tests__/service-worker-lifecycle.test.ts"], "basis": "code", "source": "feature page"}
@@ -61297,8 +61296,9 @@
 {"from": "F088-02", "rel": "satisfies", "to": "S88.03", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/features/settings/components/WebSettingsModal.tsx", "evidence": ["apps/web/features/settings/components/WebSettingsModal.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/features/settings/sections/HelpSection.tsx", "evidence": ["apps/web/features/settings/sections/HelpSection.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportTicketsPanel.tsx", "evidence": ["apps/web/features/support/components/SupportTicketsPanel.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/app/api/support/tickets/route.ts", "evidence": ["apps/web/app/api/support/tickets/route.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/app/layout.tsx", "evidence": ["apps/web/app/layout.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/features/support/lib/conversation-client.ts", "evidence": ["apps/web/features/support/lib/conversation-client.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/app/api/support/conversations/route.ts", "evidence": ["apps/web/app/api/support/conversations/route.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/desktop/electron/appMenu.ts", "evidence": ["apps/desktop/electron/appMenu.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/mobile/src/features/support/SupportTicketsScreen.tsx", "evidence": ["apps/mobile/src/features/support/SupportTicketsScreen.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/mobile/src/features/support/SupportTicketScreen.tsx", "evidence": ["apps/mobile/src/features/support/SupportTicketScreen.tsx"], "basis": "code", "source": "capability ledger"}
@@ -61315,7 +61315,6 @@
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/db/neon/0024_support_tickets.sql", "evidence": ["apps/web/db/neon/0024_support_tickets.sql"], "basis": "code", "source": "feature page"}
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/lib/support/tickets/store.ts", "evidence": ["apps/web/lib/support/tickets/store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/lib/rate-limit.ts", "evidence": ["apps/web/lib/rate-limit.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportTicketsPanel.tsx", "evidence": ["apps/web/features/support/components/SupportTicketsPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/features/support/lib/ticket-client.ts", "evidence": ["apps/web/features/support/lib/ticket-client.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/features/settings/sections/HelpSection.tsx", "evidence": ["apps/web/features/settings/sections/HelpSection.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F088-02", "rel": "implemented_by", "to": "file:apps/web/app/support/page.tsx", "evidence": ["apps/web/app/support/page.tsx"], "basis": "code", "source": "feature page"}
@@ -61364,7 +61363,7 @@
 {"from": "F088-03", "rel": "available_on", "to": "surface:chrome", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "partial", "ledger_status": "partial", "verification": "not seen by a person"}
 {"from": "F088-03", "rel": "satisfies", "to": "S88.04", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F088-03", "rel": "satisfies", "to": "S88.07", "evidence": [], "basis": "requirement", "source": "feature registry"}
-{"from": "F088-03", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportTicketsPanel.tsx", "evidence": ["apps/web/features/support/components/SupportTicketsPanel.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F088-03", "rel": "implemented_by", "to": "file:apps/web/features/support/components/MessengerHumanRequest.tsx", "evidence": ["apps/web/features/support/components/MessengerHumanRequest.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-03", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/core/commandSetup.ts", "evidence": ["apps/extension-vscode/src/core/commandSetup.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-03", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/feedback/submitFeedback.ts", "evidence": ["apps/extension-vscode/src/features/feedback/submitFeedback.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-03", "rel": "implemented_by", "to": "file:apps/web/features/settings/sections/HelpSection.tsx", "evidence": ["apps/web/features/settings/sections/HelpSection.tsx"], "basis": "code", "source": "capability ledger"}
@@ -61381,7 +61380,6 @@
 {"from": "F088-03", "rel": "implemented_by", "to": "file:apps/web/lib/support/diagnostics/export.ts", "evidence": ["apps/web/lib/support/diagnostics/export.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-03", "rel": "implemented_by", "to": "file:apps/web/app/api/support/diagnostics/route.ts", "evidence": ["apps/web/app/api/support/diagnostics/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-03", "rel": "implemented_by", "to": "file:packages/contracts/cloud-contracts/src/support.ts", "evidence": ["packages/contracts/cloud-contracts/src/support.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-03", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportTicketsPanel.tsx", "evidence": ["apps/web/features/support/components/SupportTicketsPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F088-03", "rel": "implemented_by", "to": "file:apps/web/features/support/lib/ticket-client.ts", "evidence": ["apps/web/features/support/lib/ticket-client.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-03", "rel": "implemented_by", "to": "file:apps/web/app/api/support/tickets/route.ts", "evidence": ["apps/web/app/api/support/tickets/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-03", "rel": "implemented_by", "to": "file:apps/web/db/neon/0222_support_priority_and_diagnostics.sql", "evidence": ["apps/web/db/neon/0222_support_priority_and_diagnostics.sql"], "basis": "code", "source": "feature page"}
@@ -61867,22 +61865,21 @@
 {"from": "F088-10", "rel": "satisfies", "to": "S88.24", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F088-10", "rel": "satisfies", "to": "S88.25", "evidence": [], "basis": "requirement", "source": "feature registry"}
 {"from": "F088-10", "rel": "satisfies", "to": "S88.26", "evidence": [], "basis": "requirement", "source": "feature registry"}
-{"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportTicketsPanel.tsx", "evidence": ["apps/web/features/support/components/SupportTicketsPanel.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/legal/archive/[policy]/[date]/page.tsx", "evidence": ["apps/web/app/legal/archive/[policy]/[date]/page.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/subprocessors/page.tsx", "evidence": ["apps/web/app/subprocessors/page.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/trust/page.tsx", "evidence": ["apps/web/app/trust/page.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/security/page.tsx", "evidence": ["apps/web/app/security/page.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/.well-known/security.txt/route.ts", "evidence": ["apps/web/app/.well-known/security.txt/route.ts"], "basis": "code", "source": "capability ledger"}
-{"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/accessibility/page.tsx", "evidence": ["apps/web/app/accessibility/page.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/features/support/components/MessengerHome.tsx", "evidence": ["apps/web/features/support/components/MessengerHome.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportConversationsPanel.tsx", "evidence": ["apps/web/features/support/components/SupportConversationsPanel.tsx"], "basis": "code", "source": "capability ledger"}
+{"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/features/support/lib/categories.ts", "evidence": ["apps/web/features/support/lib/categories.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/lib/support/handoff/priority.ts", "evidence": ["apps/web/lib/support/handoff/priority.ts"], "basis": "code", "source": "capability ledger"}
+{"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/lib/support/tickets/case-service.ts", "evidence": ["apps/web/lib/support/tickets/case-service.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/terms/page.tsx", "evidence": ["apps/web/app/terms/page.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/legal/archive/[policy]/page.tsx", "evidence": ["apps/web/app/legal/archive/[policy]/page.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F088-10", "rel": "implemented_by", "to": "file:scripts/archive-policy-versions.mjs", "evidence": ["scripts/archive-policy-versions.mjs"], "basis": "code", "source": "capability ledger"}
-{"from": "F088-10", "rel": "implemented_by", "to": "file:scripts/check-policy-versions.mjs", "evidence": ["scripts/check-policy-versions.mjs"], "basis": "code", "source": "capability ledger"}
-{"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/content/support/enterprise-security.md", "evidence": ["apps/web/content/support/enterprise-security.md"], "basis": "code", "source": "capability ledger"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/security/page.tsx", "evidence": ["apps/web/app/security/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/.well-known/security.txt/route.ts", "evidence": ["apps/web/app/.well-known/security.txt/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/accessibility/page.tsx", "evidence": ["apps/web/app/accessibility/page.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportTicketsPanel.tsx", "evidence": ["apps/web/features/support/components/SupportTicketsPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/features/settings/sections/HelpSection.tsx", "evidence": ["apps/web/features/settings/sections/HelpSection.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/lib/legal/policy-archive.ts", "evidence": ["apps/web/lib/legal/policy-archive.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-10", "rel": "implemented_by", "to": "file:apps/web/app/legal/archive/[policy]/page.tsx", "evidence": ["apps/web/app/legal/archive/[policy]/page.tsx"], "basis": "code", "source": "feature page"}
@@ -61907,7 +61904,6 @@
 {"from": "F088-10", "rel": "tested_by", "to": "test:apps/web/app/trust/posture-claims.test.ts", "evidence": ["apps/web/app/trust/posture-claims.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-10", "rel": "tested_by", "to": "test:apps/web/app/security/__tests__/trust-surface-claims.test.ts", "evidence": ["apps/web/app/security/__tests__/trust-surface-claims.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-10", "rel": "tested_by", "to": "test:apps/web/app/__tests__/legal-policy-set.test.ts", "evidence": ["apps/web/app/__tests__/legal-policy-set.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-10", "rel": "tested_by", "to": "test:apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx", "evidence": ["apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F088-10", "rel": "depends_on", "to": "SYS-security-and-privacy", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F088-10", "rel": "depends_on", "to": "SYS-observability-and-operations", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F088-10", "rel": "depends_on", "to": "SYS-model-catalog-and-routing", "evidence": [], "basis": "code", "source": "feature page"}
@@ -61941,27 +61937,17 @@
 {"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportWidgetMount.tsx", "evidence": ["apps/web/features/support/components/SupportWidgetMount.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/features/support/lib/route-visibility.ts", "evidence": ["apps/web/features/support/lib/route-visibility.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/features/support/lib/widget-flag.ts", "evidence": ["apps/web/features/support/lib/widget-flag.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportPanel.tsx", "evidence": ["apps/web/features/support/components/SupportPanel.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportAbstentionCard.tsx", "evidence": ["apps/web/features/support/components/SupportAbstentionCard.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/features/support/lib/support-client.ts", "evidence": ["apps/web/features/support/lib/support-client.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/app/api/support/ask/route.ts", "evidence": ["apps/web/app/api/support/ask/route.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/lib/support/agent/answer/synthesize.ts", "evidence": ["apps/web/lib/support/agent/answer/synthesize.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/lib/support/agent/answer/model-route.ts", "evidence": ["apps/web/lib/support/agent/answer/model-route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/lib/support/agent/policy/hard-abstain.ts", "evidence": ["apps/web/lib/support/agent/policy/hard-abstain.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/lib/support/agent/retrieval/retrieve.ts", "evidence": ["apps/web/lib/support/agent/retrieval/retrieve.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/lib/support/agent/corpus.generated.json", "evidence": ["apps/web/lib/support/agent/corpus.generated.json"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/content/support", "evidence": ["apps/web/content/support"], "basis": "code", "source": "feature page"}
-{"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/lib/support/handoff/handoff-service.ts", "evidence": ["apps/web/lib/support/handoff/handoff-service.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/app/api/support/handoff", "evidence": ["apps/web/app/api/support/handoff"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "implemented_by", "to": "file:packages/contracts/cloud-contracts/src/support.ts", "evidence": ["packages/contracts/cloud-contracts/src/support.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "implemented_by", "to": "file:apps/web/lib/validate-env.ts", "evidence": ["apps/web/lib/validate-env.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-11", "rel": "tested_by", "to": "test:apps/web/app/api/support/ask/route.test.ts", "evidence": ["apps/web/app/api/support/ask/route.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "tested_by", "to": "test:apps/web/lib/support/agent/__tests__/model-route.test.ts", "evidence": ["apps/web/lib/support/agent/__tests__/model-route.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-11", "rel": "tested_by", "to": "test:apps/web/lib/support/agent/__tests__/abstain-unknown.test.ts", "evidence": ["apps/web/lib/support/agent/__tests__/abstain-unknown.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "tested_by", "to": "test:apps/web/lib/support/agent/__tests__/hard-abstain.test.ts", "evidence": ["apps/web/lib/support/agent/__tests__/hard-abstain.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-11", "rel": "tested_by", "to": "test:apps/web/lib/support/agent/__tests__/citation-invariant.test.ts", "evidence": ["apps/web/lib/support/agent/__tests__/citation-invariant.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "tested_by", "to": "test:apps/web/lib/support/agent/__tests__/groundedness.test.ts", "evidence": ["apps/web/lib/support/agent/__tests__/groundedness.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F088-11", "rel": "tested_by", "to": "test:apps/web/lib/support/agent/__tests__/injection.test.ts", "evidence": ["apps/web/lib/support/agent/__tests__/injection.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "tested_by", "to": "test:apps/web/lib/support/agent/__tests__/daily-ceilings.test.ts", "evidence": ["apps/web/lib/support/agent/__tests__/daily-ceilings.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "tested_by", "to": "test:apps/web/lib/support/agent/__tests__/model-route.tier.test.ts", "evidence": ["apps/web/lib/support/agent/__tests__/model-route.tier.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F088-11", "rel": "tested_by", "to": "test:apps/web/lib/support/agent/__tests__/out-of-scope.test.ts", "evidence": ["apps/web/lib/support/agent/__tests__/out-of-scope.test.ts"], "basis": "code", "source": "feature page"}
@@ -68584,7 +68570,6 @@
 {"from": "F100-11", "rel": "implemented_by", "to": "file:apps/web/lib/auth/email-confirmation.ts", "evidence": ["apps/web/lib/auth/email-confirmation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "implemented_by", "to": "file:apps/web/lib/support/diagnostics/schema.ts", "evidence": ["apps/web/lib/support/diagnostics/schema.ts"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "implemented_by", "to": "file:packages/contracts/cloud-contracts/src/support.ts", "evidence": ["packages/contracts/cloud-contracts/src/support.ts"], "basis": "code", "source": "feature page"}
-{"from": "F100-11", "rel": "implemented_by", "to": "file:apps/web/features/support/components/SupportTicketsPanel.tsx", "evidence": ["apps/web/features/support/components/SupportTicketsPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "implemented_by", "to": "file:apps/web/features/support/lib/ticket-client.ts", "evidence": ["apps/web/features/support/lib/ticket-client.ts"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "implemented_by", "to": "file:apps/web/features/settings/sections/HelpSection.tsx", "evidence": ["apps/web/features/settings/sections/HelpSection.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "implemented_by", "to": "file:apps/mobile/src/features/support/SupportTicketsScreen.tsx", "evidence": ["apps/mobile/src/features/support/SupportTicketsScreen.tsx"], "basis": "code", "source": "feature page"}
@@ -68593,12 +68578,10 @@
 {"from": "F100-11", "rel": "implemented_by", "to": "file:apps/web/db/neon/0024_support_tickets.sql", "evidence": ["apps/web/db/neon/0024_support_tickets.sql"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "implemented_by", "to": "file:apps/web/db/neon/0242_support_ticket_escalations.sql", "evidence": ["apps/web/db/neon/0242_support_ticket_escalations.sql"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "implemented_by", "to": "file:apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx", "evidence": ["apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F100-11", "rel": "implemented_by", "to": "file:apps/web/lib/support/handoff/handoff-service.ts", "evidence": ["apps/web/lib/support/handoff/handoff-service.ts"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "tested_by", "to": "test:apps/web/app/api/support/tickets/__tests__/routes.test.ts", "evidence": ["apps/web/app/api/support/tickets/__tests__/routes.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "tested_by", "to": "test:apps/web/lib/support/tickets/__tests__/service.test.ts", "evidence": ["apps/web/lib/support/tickets/__tests__/service.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "tested_by", "to": "test:apps/web/lib/support/tickets/__tests__/escalation.test.ts", "evidence": ["apps/web/lib/support/tickets/__tests__/escalation.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "tested_by", "to": "test:apps/web/lib/support/tickets/__tests__/staff-path.test.ts", "evidence": ["apps/web/lib/support/tickets/__tests__/staff-path.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F100-11", "rel": "tested_by", "to": "test:apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx", "evidence": ["apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "tested_by", "to": "test:apps/web/db/neon/support-ticket-escalations-migration.test.ts", "evidence": ["apps/web/db/neon/support-ticket-escalations-migration.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "tested_by", "to": "test:apps/mobile/src/features/support/__tests__/HelpArticleLink.test.tsx", "evidence": ["apps/mobile/src/features/support/__tests__/HelpArticleLink.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F100-11", "rel": "depends_on", "to": "SYS-authentication-and-identity", "evidence": [], "basis": "code", "source": "feature page"}
@@ -72147,7 +72130,6 @@
 {"from": "F105-10", "rel": "tested_by", "to": "test:apps/web/app/api-docs/__tests__/api-docs-metadata.test.ts", "evidence": ["apps/web/app/api-docs/__tests__/api-docs-metadata.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F105-10", "rel": "tested_by", "to": "test:apps/web/app/support/__tests__/SupportFromPhone.test.tsx", "evidence": ["apps/web/app/support/__tests__/SupportFromPhone.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F105-10", "rel": "tested_by", "to": "test:apps/web/features/settings/sections/__tests__/HelpSection.test.tsx", "evidence": ["apps/web/features/settings/sections/__tests__/HelpSection.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F105-10", "rel": "tested_by", "to": "test:apps/web/features/support/__tests__/support-client.test.ts", "evidence": ["apps/web/features/support/__tests__/support-client.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F105-10", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F105-10", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F105-10", "rel": "depends_on", "to": "surface:cli", "evidence": [], "basis": "code", "source": "feature page"}

@@ -1,5 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
+import { realpath } from 'node:fs/promises';
+import { resolveContained } from '@agiworkforce/utils/path-containment';
 import { getContextBuilder, type EditorContextSource } from './contextBuilder';
 import { CONTEXT_ATTACHMENT_KINDS, type ContextAttachmentKind } from '../protocol/webviewMessages';
 import { Config } from '../platform/config';
@@ -34,9 +36,11 @@ export interface ContextAttachment {
 const MAX_LISTED_FILES = 60;
 const CLEAN_TREE_PREFIX = 'Git: clean working tree';
 
-function selectionRange(editor: EditorContextSource): string {
-  const from = editor.selection.start.line + 1;
-  const to = editor.selection.end.line + 1;
+export function selectionRange(editor: EditorContextSource): string {
+  const { start, end } = editor.selection;
+  const from = start.line + 1;
+  // A selection of whole lines ends at column 0 of the line after the last one.
+  const to = end.line > start.line && end.character === 0 ? end.line : end.line + 1;
   return from === to ? `${from}` : `${from}-${to}`;
 }
 
@@ -415,6 +419,28 @@ function basename(relativePath: string): string {
   return separator === -1 ? relativePath : relativePath.slice(separator + 1);
 }
 
+/**
+ * The chip name for a file: its base name, followed by its folder when
+ * another open editor has the same base name, as VS Code's own tabs do, so
+ * `src/format.js` and `src/utils/format.js` are told apart before sending.
+ */
+export function fileChipLabel(relativePath: string, suffix = ''): string {
+  const name = basename(relativePath);
+  let twins = false;
+  try {
+    twins = getContextBuilder()
+      .getOpenFilesContext()
+      .some(
+        (entry) => entry.relativePath !== relativePath && basename(entry.relativePath) === name,
+      );
+  } catch {
+    twins = false;
+  }
+  if (!twins) return `${name}${suffix}`;
+  const folder = relativePath.slice(0, relativePath.length - name.length).replace(/[\\/]$/u, '');
+  return folder === '' ? `${name}${suffix}` : `${name}${suffix} · ${folder}`;
+}
+
 function unsavedBuffer(
   relativePath: string,
   languageId: string,
@@ -457,7 +483,7 @@ function pathOnlyContext(
       {
         id: editorContextChipId('active-file', relativePath),
         kind: 'active-file',
-        label: basename(relativePath),
+        label: fileChipLabel(relativePath),
       },
     ],
     contextFiles: [],
@@ -535,14 +561,41 @@ export async function captureEditorContext(
   try {
     const resolved = await resolveContextEditor(editor, resolveOnce);
     if (typeof resolved === 'string') return pathOnlyContext(keepFile, relative, resolved);
-    return withholdGitIgnoredContext(
+    const snapshot = await withholdGitIgnoredContext(
       resolveEditorContext(dismissed, resolved),
       async (filePath) => resolvedIgnoreReason(await resolveOnce(filePath)),
       resolveOnce,
     );
+    return withCursorLocation(snapshot, editor);
   } catch {
     return pathOnlyContext(keepFile, relative, 'unavailable');
   }
+}
+
+/**
+ * Says which attached file is the active editor and where its cursor is, so a
+ * question about "this function" or "this line" has an anchor. Added only once
+ * the file itself is attached (never beside a withheld-file notice), and not
+ * beside a selection, whose own text names its lines. It names a location, no
+ * file content, so it rides on the active-file chip.
+ */
+export function withCursorLocation(
+  snapshot: EditorContextSnapshot,
+  editor: EditorContextSource,
+): EditorContextSnapshot {
+  const source = snapshot.source;
+  const active = editor.selection?.active;
+  if (
+    source === undefined ||
+    active === undefined ||
+    !snapshot.chips.some((chip) => chip.kind === 'active-file') ||
+    snapshot.chips.some((chip) => chip.kind === 'selection')
+  ) {
+    return snapshot;
+  }
+  const language = editor.document.languageId;
+  const note = `The active editor is ${source.relativePath}${language ? ` (${language})` : ''}; the cursor is on line ${active.line + 1}, column ${active.character + 1}.`;
+  return { ...snapshot, texts: [note, ...snapshot.texts] };
 }
 
 export function resolveEditorContext(
@@ -565,7 +618,7 @@ export function resolveEditorContext(
     snapshot.chips.push({
       id: fileId,
       kind: 'active-file',
-      label: basename(context.relativePath),
+      label: fileChipLabel(context.relativePath),
     });
     const buffer = unsavedBuffer(context.relativePath, context.languageId, editor);
     if (buffer === undefined) snapshot.contextFiles.push(context.filePath);
@@ -582,7 +635,10 @@ export function resolveEditorContext(
     snapshot.chips.push({
       id: selectionId,
       kind: 'selection',
-      label: `${basename(selection.name)} selection`,
+      label: fileChipLabel(
+        context.relativePath,
+        `${selection.name.slice(context.relativePath.length)} selection`,
+      ),
     });
     snapshot.texts.push(selection.text);
   }
@@ -606,4 +662,47 @@ export function resolveEditorContext(
     };
   }
   return snapshot;
+}
+
+/**
+ * Fits an editor snapshot to the session folder `cwd`. The CLI attaches files
+ * only from inside its own folder, so in a multi-root window the active file
+ * of another folder would be dropped while its chip and cursor note still go
+ * out. Such a file travels as text instead, the way an `@` mention of another
+ * folder's file does. The snapshot has already passed the context policy.
+ */
+export async function editorContextForSession(
+  snapshot: EditorContextSnapshot,
+  cwd: string,
+): Promise<EditorContextSnapshot> {
+  if (snapshot.contextFiles.length === 0) return snapshot;
+  const root = await realpath(cwd).catch(() => cwd);
+  const inside: string[] = [];
+  const texts: string[] = [];
+  for (const file of snapshot.contextFiles) {
+    if (
+      resolveContained(cwd, file, { allowAbsolute: true }).ok ||
+      resolveContained(root, file, { allowAbsolute: true }).ok
+    ) {
+      inside.push(file);
+      continue;
+    }
+    try {
+      const uri = vscode.Uri.file(file);
+      const text = Buffer.from(await vscode.workspace.fs.readFile(uri)).toString('utf8');
+      if (text.includes('\0')) continue;
+      const clipped =
+        text.length > MAX_TOTAL_REFERENCE_CHARS
+          ? `${text.slice(0, MAX_TOTAL_REFERENCE_CHARS)}\n... (truncated)`
+          : text;
+      const relative = vscode.workspace.asRelativePath(uri);
+      texts.push(
+        `Contents of ${relative}, open in the editor (it is in another workspace folder than this session, so it is shown here rather than attached):\n${clipped}`,
+      );
+    } catch {
+      continue;
+    }
+  }
+  if (texts.length === 0 && inside.length === snapshot.contextFiles.length) return snapshot;
+  return { ...snapshot, contextFiles: inside, texts: [...texts, ...snapshot.texts] };
 }

@@ -37,6 +37,7 @@ import {
 } from '../../data/usageMeter';
 import { summarizeUsageHistory, usageWindowRows } from '../../data/usagePresentation';
 import { planDisplayLabel } from '../account-auth/planLabel';
+import { modelDisplayLabel } from '../model-picker/modelConstants';
 import { getSettingsWebviewContent } from './settingsWebviewContent';
 import { agentConfigPath } from '../config/agentConfig';
 import {
@@ -144,11 +145,16 @@ export class SettingsPanel {
       return SettingsPanel.instance;
     }
 
-    const panel = vscode.window.createWebviewPanel(SettingsPanel.viewType, 'AGI Settings', column, {
-      enableScripts: true,
-      retainContextWhenHidden: true,
-      localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')],
-    });
+    const panel = vscode.window.createWebviewPanel(
+      SettingsPanel.viewType,
+      `${PRODUCT_NAMES.code} Settings`,
+      column,
+      {
+        enableScripts: true,
+        retainContextWhenHidden: true,
+        localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')],
+      },
+    );
     SettingsPanel.instance = new SettingsPanel(
       panel,
       context,
@@ -287,11 +293,13 @@ export class SettingsPanel {
         await clearAccountTierCache(this.context);
       }
       if (sequence !== this.refreshSequence) return;
+      const snapshot = Config.settingsSnapshot(cachedAccountTier(this.context) ?? 'unknown');
       await this.post({
         type: 'settings.snapshot',
         state: {
           ...fetchedState,
-          ...Config.settingsSnapshot(cachedAccountTier(this.context) ?? 'unknown'),
+          ...snapshot,
+          modelLabel: modelDisplayLabel(snapshot.values.model),
         },
       });
     } catch (error) {
