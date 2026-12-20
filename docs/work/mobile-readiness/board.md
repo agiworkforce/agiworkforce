@@ -446,8 +446,53 @@ If main has to be merged again, besides the steps above:
   test names only the connectors page and the three index files that depend on it. No evidence
   record was added for this merge, so that the ledger stays a suffix for the branches that have
   already merged this head; the pull request body carries the numbers.
-- Next: push once, send the pushed head to the integration session, claim again when "CI
-  complete" is green, and queue only after 708 and 705 are on main or ahead of 707 in the queue.
+- Pushed once as 341df4911f at 01:12 CST. What followed is in the next section.
 - CROSS-CITATION-CARD-LINK-POLICY-01 (41778a4ed6) records that the web citation card links http
   and https only while the web's other links and the cards on mobile, VS Code and Chrome also
   admit mailto. It is an open product choice, not a blocker.
+
+### 2026-12-20, later: landed on main inside pull request 713
+
+- CI on 341df4911f finished green at 05:34 CST: 62 checks passed, none failed, and every CodeQL
+  analysis passed. 707 was never queued by itself.
+- Why: pull request 705 was removed from the merge queue at 11:29 UTC with `checks_timed_out`. The
+  queue allows 180 minutes, a full run takes about 165 with free runners, and 705's run never got
+  a runner. The integration session changed the rule: one queue entry at a time, the highest green
+  pull request in the stack, with everything beneath it landing inside it.
+- Pull request 713 (dc013e6daa, which contained 341df4911f) entered the queue at 12:50 UTC and
+  merged at 13:42 UTC as 6753e77ed4. GitHub marked 705 and 707 merged in the same minute.
+- Checked on main at 6753e77ed4: it contains 341df4911f; `0475_mobile_push_session_lifetimes.sql`
+  is byte for byte this branch's file and the only 0475 file (the chain ends at 0485); the four
+  migration allowlist entries, all 406 evidence lines and this branch's register rows are there,
+  with no repeated line and no duplicate id; the only mobile files that differ from 341df4911f are
+  six that f7684ddbe2 and 815b328985 changed. Main differs from 713's head only by the dependency
+  update of pull request 702.
+- Level reached: on main. Not deployed, and no production migration applied: the record on main
+  says production is at 0469, so 0470 through 0485 are pending, and 0475 must be applied before
+  the web deploy that carries this branch's code. The integration session runs that deploy when
+  the owner asks.
+
+Open after landing, mobile:
+
+- The iOS simulator smoke waited 20 seconds for the first screen, which follows launch by about a
+  minute on hosted runners; it passed only while the recorder was slow to start (job
+  156193694282 failed on it). 2c899e824b gives the first screen its own four minutes. It is
+  statically checked, rides in the tail of the chain, and has its first real run there.
+- A follow-up sent after a document turn, before that turn's rows are pushed, is refused with 503
+  `user_message_persistence_failed`: the question names a parent the server has not stored. The
+  widest path is a follow-up queued during the answer, which `flushDeferredSend` releases while
+  the push is still running. Pull request 680 lands a guard that sends such a follow-up without
+  the server-save fields; the full fix, waiting for the parent's push and then sending them, is
+  still to do here. Not seen on a device: the device check used a typed question only.
+- Pull request 709 carries four mobile rows to close once it lands, with a device run of the
+  journey where a paid account sends before its plan loads, and of a refused first send, still
+  owed:
+  - MOBILE-SAME-CHAT-DOUBLE-SEND-WINDOW-01
+  - MOBILE-NEWCHAT-REFUSED-SEND-EMPTY-CHAT-01
+  - MOBILE-NEWCHAT-REFUSAL-LATE-KEYS-STAY-BEHIND-01
+  - MOBILE-TYPED-VIDEO-RENDER-TIER-01
+- CROSS-CITATION-CARD-LINK-POLICY-01 waits for the owner's choice of one link rule.
+- Still waiting on the owner from the readiness run: simulator access to the iPad Pro 13-inch,
+  and the "Allow" tap on "Share with AI providers?" on AGI-L4.
+- The lane branches and worktrees in the allocation table are all contained in main and hold no
+  uncommitted work. None has been deleted; that waits for the owner's word.
