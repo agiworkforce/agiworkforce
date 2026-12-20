@@ -1,7 +1,7 @@
 import React from 'react';
 import { Dimensions, RefreshControl, ScrollView } from 'react-native';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
-import { PRODUCT_BRAND } from '@agiworkforce/types';
+import { PRODUCT_BRAND, PRODUCT_COPYRIGHT_NAME } from '@agiworkforce/types';
 
 const mockPush = jest.fn();
 const mockPlugin = jest.fn();
@@ -138,14 +138,19 @@ describe('added plugins', () => {
   });
 
   it('starts with the Permissions row and opens a plugin from its row', async () => {
-    const { findByLabelText, getByText, getByRole } = render(<InstalledPluginsScreen />);
+    const { findByLabelText, getByText, getByRole, queryByText } = render(
+      <InstalledPluginsScreen />,
+    );
     fireEvent.press(await findByLabelText('Zeta kit'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(app)/plugins/[id]',
       params: { id: 'zeta' },
     });
     expect(getByRole('button', { name: 'Permissions. Ask' })).toBeTruthy();
-    expect(getByText(`Choose when ${PRODUCT_BRAND} asks before a plugin acts.`)).toBeTruthy();
+    expect(
+      getByText(`Choose when ${PRODUCT_COPYRIGHT_NAME} asks before a plugin acts.`),
+    ).toBeTruthy();
+    expect(queryByText(new RegExp(PRODUCT_BRAND))).toBeNull();
   });
 
   it('shows a loading state before the list, and fetches at most six details at once', async () => {

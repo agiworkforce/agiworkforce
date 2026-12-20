@@ -446,9 +446,9 @@ describe('policy, MESSAGE_POLICY matrix (Arch #1 audit 2026-05-19)', () => {
     expect(getMessagePolicy('CREATE_SCHEDULED_TASK').senderClass).toBe('extension-page-only');
   });
 
-  it('getMessagePolicy returns the fail-safe default for unknown types', () => {
+  it('getMessagePolicy holds unknown types to extension pages only', () => {
     const policy = getMessagePolicy('NEWLY_ADDED_FOO');
-    expect(policy.senderClass).toBe('allowlisted-tab');
+    expect(policy.senderClass).toBe('extension-page-only');
     expect(policy.allowsCrossTab).toBe(true);
   });
 

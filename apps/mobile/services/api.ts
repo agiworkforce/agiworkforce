@@ -68,6 +68,7 @@ const SIGNED_IN_ACCOUNT_CONTROL_PATHS: ReadonlySet<string> = new Set([
   MANAGED_CLOUD_DATA_EXPORT_PATH,
 ]);
 const REFRESH_TIMEOUT_MS = 10_000;
+const AUTH_HEADERS_TIMEOUT_MS = 10_000;
 const PASSKEY_REQUIRED_CODE = 'PASSKEY_REQUIRED';
 const PASSKEY_REQUIRED_MESSAGE =
   "Verify it's you with one of your passkeys or security keys to keep using this account.";
@@ -77,6 +78,28 @@ class StaleApiAccountOperationError extends Error {
     super('Cloud account changed while this API request was in flight');
     this.name = 'StaleApiAccountOperationError';
   }
+}
+
+// A session token that cannot be read in time (Clerk waiting on a network that
+// is gone) fails the request like a missing credential, so a Cloud action ends
+// with an answer instead of waiting for the network to come back.
+function authHeadersInTime(): Promise<Record<string, string>> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new CloudCredentialUnavailableError()),
+      AUTH_HEADERS_TIMEOUT_MS,
+    );
+    getAuthHeaders().then(
+      (headers) => {
+        clearTimeout(timer);
+        resolve(headers);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }
 
 function assertApiAccountGeneration(generation: number): void {
@@ -294,7 +317,7 @@ async function sendRequest(
 ): Promise<SentRequest> {
   assertApiAccountGeneration(accountGeneration);
   if (options.accountEpoch !== undefined) assertCloudAccountEpochCurrent(options.accountEpoch);
-  const authHeaders = await getAuthHeaders();
+  const authHeaders = await authHeadersInTime();
   const headers = {
     'Content-Type': 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
@@ -610,7 +633,7 @@ async function uploadInParts(
       fetchImpl: (input, init) => guardedFetch(input, init),
       getHeaders: async () => {
         assertCurrent();
-        const current = await getAuthHeaders();
+        const current = await authHeadersInTime();
         assertCurrent();
         return {
           ...platformRequestHeaders(),
@@ -751,7 +774,7 @@ export const api = {
           baseUrl: API_URL,
           getHeaders: async () => {
             assertApiAccountGeneration(accountGeneration);
-            const current = await getAuthHeaders();
+            const current = await authHeadersInTime();
             assertApiAccountGeneration(accountGeneration);
             return {
               ...platformRequestHeaders(),

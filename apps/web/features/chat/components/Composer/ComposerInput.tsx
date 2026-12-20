@@ -94,8 +94,9 @@ export interface ComposerInputProps {
   onTextChange: (value: string) => void;
   onKeyDown: KeyboardEventHandler<HTMLTextAreaElement>;
   onPaste: ClipboardEventHandler<HTMLTextAreaElement>;
-  onPasteDecision: (decision: ComposerAttachmentPasteDecision) => void;
+  onPasteDecision: (decision: ComposerAttachmentPasteDecision) => boolean | void;
   onPasteCode: (paste: ComposerCodePaste) => void;
+  onPasteOverflow: (text: string) => void;
   onDropFiles: (files: readonly File[]) => void;
   onSubmit: () => void;
   /** Cmd/Ctrl+Shift+Enter in the editor arm; the textarea arm reads it in `onKeyDown`. */
@@ -163,6 +164,7 @@ function ComposerRichEditor({
   onTextChange,
   onPasteDecision,
   onPasteCode,
+  onPasteOverflow,
   onDropFiles,
   onSubmit,
   onAlternateSubmit,
@@ -226,6 +228,7 @@ function ComposerRichEditor({
       onAlternateSubmit={onAlternateSubmit}
       onPasteDecision={onPasteDecision}
       onPasteCode={onPasteCode}
+      onPasteOverflow={onPasteOverflow}
       onDropFiles={onDropFiles}
       isSlashMenuActive={isSlashMenuActive}
       onSlashMenuKey={onSlashMenuKey}

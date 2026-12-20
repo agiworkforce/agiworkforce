@@ -48,9 +48,15 @@ import {
   resolveSubscriptionPremiumSeats,
   resolveSubscriptionSeats,
 } from './seats';
-import { toStoredSubscriptionStatus } from './subscription-status';
+import { storedCancelAtPeriodEnd } from '@/lib/billing/stored-cancel-at-period-end';
+import {
+  ENDED_STRIPE_SUBSCRIPTION_STATUSES,
+  toStoredSubscriptionStatus,
+} from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
+import { lockStripeCustomer } from './stripe-customer-lock';
 import { stripeIdOf } from './stripe-ref';
+import { UnprocessableStripeEventError } from './unprocessable-event';
 import { subscriptionAccessRank } from '@/lib/services/subscription-access-policy';
 import { carriesUsageIntoUpgrade as isUsageCarryingUpgrade } from '@/lib/billing/plan-upgrade';
 import {
@@ -484,10 +490,11 @@ export async function upsertSubscriptionFromSession(
       },
       'CRITICAL: No user_id found - cannot create subscription',
     );
-    throw new Error('Cannot determine user_id for subscription');
+    throw new UnprocessableStripeEventError('Cannot determine user_id for subscription');
   }
 
   const stripeSubId = session.subscription as string | null;
+  await lockStripeCustomer(db, stripeIdOf(session.customer));
   if (await hasOpenDisputeHold(db, stripeIdOf(session.customer))) {
     logger.error(
       { sessionId: session.id, userId: resolvedUserId, stripeSubId },
@@ -540,6 +547,7 @@ export async function upsertSubscriptionFromSession(
   let stripeCouponId: string | null = null;
   let billedSeats: number | null = resolveCheckoutSessionSeats(session);
   let billedPremiumSeats = 0;
+  let checkoutPaymentMethodId: string | null = null;
 
   if (!stripeSubId) {
     logger.error(
@@ -559,10 +567,11 @@ export async function upsertSubscriptionFromSession(
       currentPeriodEnd = new Date(period.end * 1000);
     }
 
-    cancelAtPeriodEnd = subscription.cancel_at_period_end;
+    cancelAtPeriodEnd = storedCancelAtPeriodEnd(subscription, period?.end);
     canceledAt = subscription.canceled_at ? new Date(subscription.canceled_at * 1000) : null;
     billedSeats = resolveSubscriptionSeats(subscription);
     billedPremiumSeats = resolveSubscriptionPremiumSeats(subscription);
+    checkoutPaymentMethodId = stripeIdOf(subscription.default_payment_method);
 
     const firstItem = primarySeatLineItem(subscription.items?.data);
     if (!stripePriceId && firstItem) {
@@ -659,7 +668,9 @@ export async function upsertSubscriptionFromSession(
       { sessionId: session.id, subscriptionId: stripeSubId, userId: resolvedUserId },
       'CRITICAL: stripe_price_id is still null after all attempts',
     );
-    throw new Error('Cannot provision subscription without a registered Stripe Price');
+    throw new UnprocessableStripeEventError(
+      'Cannot provision subscription without a registered Stripe Price',
+    );
   }
 
   if (!isPriceIdRegistered(stripePriceId)) {
@@ -671,7 +682,9 @@ export async function upsertSubscriptionFromSession(
       },
       'Checkout session contained an unrecognised Price; refusing entitlement provisioning',
     );
-    throw new Error('Cannot provision subscription from an unregistered Stripe Price');
+    throw new UnprocessableStripeEventError(
+      'Cannot provision subscription from an unregistered Stripe Price',
+    );
   }
 
   const planTier = resolvePlanTier(
@@ -687,7 +700,9 @@ export async function upsertSubscriptionFromSession(
       },
       'Registered Stripe Price did not resolve to a valid entitlement tier',
     );
-    throw new Error('Cannot determine subscription tier from its registered Stripe Price');
+    throw new UnprocessableStripeEventError(
+      'Cannot determine subscription tier from its registered Stripe Price',
+    );
   }
 
   const metadataTier = session.metadata?.['plan_tier']?.toLowerCase();
@@ -888,6 +903,49 @@ export async function upsertSubscriptionFromSession(
       throw creditError;
     }
   }
+
+  await moveCheckoutPaymentMethodToCustomer(
+    stripe,
+    stripeSubId,
+    stripeCustomerId,
+    checkoutPaymentMethodId,
+  );
+}
+
+/**
+ * Checkout stores the card on the subscription itself, and Stripe charges a
+ * subscription's own default before the customer's invoice default. A card the
+ * customer later makes default in the Customer Portal changes the customer's
+ * default only, so the renewal would keep charging the Checkout card. Moving
+ * the card to the customer and clearing the subscription's own default makes
+ * the customer's default, the one the portal edits, the card every renewal
+ * uses. Provisioning has already committed to the paid plan, so a failure here
+ * is logged for follow-up and never withholds the plan the customer paid for.
+ */
+async function moveCheckoutPaymentMethodToCustomer(
+  stripe: Stripe,
+  stripeSubId: string,
+  stripeCustomerId: string | null,
+  paymentMethodId: string | null,
+): Promise<void> {
+  if (!stripeCustomerId || !paymentMethodId) return;
+  try {
+    await stripe.customers.update(
+      stripeCustomerId,
+      { invoice_settings: { default_payment_method: paymentMethodId } },
+      { idempotencyKey: `checkout-default-pm:customer:${stripeSubId}:${paymentMethodId}` },
+    );
+    await stripe.subscriptions.update(
+      stripeSubId,
+      { default_payment_method: '' },
+      { idempotencyKey: `checkout-default-pm:subscription:${stripeSubId}:${paymentMethodId}` },
+    );
+  } catch (error) {
+    logger.error(
+      { error, stripeSubId, stripeCustomerId },
+      'Could not move the Checkout card to the customer default; a card chosen later in the Customer Portal will not apply to this subscription until it is cleared',
+    );
+  }
 }
 
 async function resolveGrandfatheredPlanTier(
@@ -923,7 +981,7 @@ export async function updateSubscriptionFromStripeSubscription(
   db: DatabaseAdapter,
   stripe: Stripe,
   subscription: Stripe.Subscription,
-  options: { eventSequence?: number | null } = {},
+  options: { eventSequence?: number | null; liveSnapshot?: boolean } = {},
 ): Promise<void> {
   const eventSequence =
     typeof options.eventSequence === 'number' && Number.isFinite(options.eventSequence)
@@ -932,17 +990,22 @@ export async function updateSubscriptionFromStripeSubscription(
 
   logger.info({ subscriptionId: subscription.id, eventSequence }, 'Processing subscription update');
 
+  // A pending update (an upgrade whose invoice is unpaid) lives only in `pending_update`: until
+  // Stripe applies it, the subscription's items, price and metadata stay at the plan being billed
+  // (docs.stripe.com/billing/subscriptions/pending-updates). Everything below reads those current
+  // fields and never `pending_update`, so syncing now records a cancellation, period or status
+  // change without granting the unpaid plan; `pending_update_applied` and `invoice.paid` apply it.
   if (subscription.pending_update) {
     logger.info(
       { subscriptionId: subscription.id },
-      'Skipping subscription provisioning until pending upgrade payment succeeds',
+      'Syncing the billed plan while an upgrade waits for payment',
     );
-    return;
   }
 
   const stripeSubId = subscription.id;
   const stripeCustomerId = subscription.customer as string | null;
 
+  await lockStripeCustomer(db, stripeIdOf(subscription.customer));
   if (
     subscriptionAccessRank(toStoredSubscriptionStatus(subscription.status)) > 0 &&
     (await hasOpenDisputeHold(db, stripeIdOf(subscription.customer)))
@@ -994,7 +1057,7 @@ export async function updateSubscriptionFromStripeSubscription(
       { subscriptionId: subscription.id },
       'Subscription update cannot proceed until its Stripe Price is registered.',
     );
-    throw new Error(
+    throw new UnprocessableStripeEventError(
       priceIsRegistered
         ? 'Cannot determine subscription tier from its registered Stripe Price'
         : 'Cannot provision subscription from an unregistered Stripe Price',
@@ -1027,12 +1090,15 @@ export async function updateSubscriptionFromStripeSubscription(
     stripe_price_id: stripePriceId,
     current_period_start: periodStart ? new Date(periodStart * 1000).toISOString() : null,
     current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
-    cancel_at_period_end: subscription.cancel_at_period_end,
+    cancel_at_period_end: storedCancelAtPeriodEnd(subscription, periodEnd),
     canceled_at: subscription.canceled_at
       ? new Date(subscription.canceled_at * 1000).toISOString()
       : null,
     stripe_coupon_id: stripeCouponId,
-    plan_tier: planTier,
+    // An ended subscription entitles nothing, whatever its last price was; the
+    // deleted handler and refund cancellation store free, and a later update
+    // of the ended subscription must not write the paid tier back.
+    plan_tier: ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(subscription.status) ? 'free' : planTier,
   };
 
   logger.info({ stripeSubId, stripeCustomerId, updateData }, 'Updating subscription');
@@ -1079,6 +1145,40 @@ export async function updateSubscriptionFromStripeSubscription(
           'Ignoring out-of-order subscription snapshot older than the one already applied',
         );
         return;
+      }
+
+      // Event times have one-second resolution and Stripe does not order events
+      // within a second, so a payload stamped with the second already applied
+      // may be older or newer than the row. Neither order can be proven from
+      // the event, so the live subscription, which is never older than any
+      // event, is applied in its place.
+      if (
+        !options.liveSnapshot &&
+        eventSequence !== null &&
+        appliedSequence !== null &&
+        appliedSequence === eventSequence * 1000
+      ) {
+        let live: Stripe.Subscription;
+        try {
+          live = await stripe.subscriptions.retrieve(stripeSubId);
+        } catch (error) {
+          if (isStripeResourceMissing(error)) {
+            logger.warn(
+              { stripeSubId, eventSequence },
+              'Same-second subscription snapshot ignored: the live subscription no longer exists',
+            );
+            return;
+          }
+          throw error;
+        }
+        logger.info(
+          { stripeSubId, eventSequence },
+          'Same-second subscription snapshot replaced by the live subscription',
+        );
+        return updateSubscriptionFromStripeSubscription(db, stripe, live, {
+          eventSequence,
+          liveSnapshot: true,
+        });
       }
 
       if (existingSub.status === 'canceled' && updateData.status !== 'canceled') {
@@ -1443,7 +1543,9 @@ export async function updateSubscriptionFromStripeSubscription(
           { stripeSubId, stripeCustomerId },
           'CRITICAL: Cannot create subscription - no user_id found via metadata or customer_id',
         );
-        throw new Error(`Cannot create subscription ${stripeSubId}: no user_id found`);
+        throw new UnprocessableStripeEventError(
+          `Cannot create subscription ${stripeSubId}: no user_id found`,
+        );
       }
     }
   }

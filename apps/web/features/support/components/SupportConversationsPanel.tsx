@@ -1,0 +1,146 @@
+'use client';
+
+import { MessageCircle } from 'lucide-react';
+import { Spinner } from '@agiworkforce/ui';
+import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
+import { useSupportConversations } from '../hooks/useSupportConversations';
+import { describeSupportFailure } from '../lib/conversation-client';
+import { hasUnseenActivity } from '../lib/last-seen';
+import { openSupportMessenger } from '../lib/messenger-store';
+import { ACCESSIBILITY_CATEGORY } from '../lib/categories';
+
+const ROW_CLASS =
+  'flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-start transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const PRIMARY_BUTTON_CLASS =
+  'inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const GHOST_BUTTON_CLASS =
+  'inline-flex min-h-9 items-center justify-center rounded-md border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted';
+
+/**
+ * Settings, Help: the customer's support conversations and a way to start one.
+ * Each opens in the support messenger; settings closes first, so the messenger
+ * is not behind the settings dialog's backdrop.
+ */
+export function SupportConversationsPanel() {
+  const { closeSettings } = useSettingsModal();
+  const list = useSupportConversations(true);
+
+  const open = (conversationId: string | null) => {
+    closeSettings();
+    if (conversationId) openSupportMessenger({ conversationId });
+    else openSupportMessenger({ newConversation: true });
+  };
+
+  return (
+    <section
+      aria-labelledby="settings-support-conversations"
+      className="rounded-lg border border-border bg-background p-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 id="settings-support-conversations" className="text-sm font-medium text-foreground">
+            Support conversations
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Ask the support assistant, or reach a person from the support team. Replies stay in the
+            conversation.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={PRIMARY_BUTTON_CLASS}
+            onClick={() => {
+              open(null);
+            }}
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            Message support
+          </button>
+          <button
+            type="button"
+            className={GHOST_BUTTON_CLASS}
+            onClick={() => {
+              closeSettings();
+              openSupportMessenger({ requestCategory: ACCESSIBILITY_CATEGORY });
+            }}
+          >
+            Report an accessibility barrier
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3">
+        {list.state.kind === 'loading' ? (
+          <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+            <Spinner size="sm" aria-hidden="true" />
+            Loading your conversations
+          </p>
+        ) : null}
+        {list.state.kind === 'error' ? (
+          <div className="flex flex-wrap items-center gap-3" role="alert">
+            <p className="text-xs text-danger">
+              {describeSupportFailure(list.state.failure, 'list')}
+            </p>
+            <button type="button" className={GHOST_BUTTON_CLASS} onClick={list.refresh}>
+              Try again
+            </button>
+          </div>
+        ) : null}
+        {list.state.kind === 'ready' && list.state.conversations.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No support conversations yet.</p>
+        ) : null}
+        {list.state.kind === 'ready' && list.state.conversations.length > 0 ? (
+          <ul className="-mx-3 flex flex-col">
+            {list.state.conversations.map((summary) => {
+              const unseen = hasUnseenActivity(summary.id, summary.lastSeq);
+              return (
+                <li key={summary.id}>
+                  <button
+                    type="button"
+                    className={ROW_CLASS}
+                    onClick={() => {
+                      open(summary.id);
+                    }}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium text-foreground">
+                        {summary.title ?? summary.lastMessagePreview ?? 'Support conversation'}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {summary.case?.statusLabel ??
+                          (summary.status === 'closed' ? 'Closed' : 'With the assistant')}
+                        {' · '}
+                        <time dateTime={summary.lastActivityAt}>
+                          {new Date(summary.lastActivityAt).toLocaleDateString(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </time>
+                      </span>
+                    </span>
+                    {unseen ? (
+                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-foreground">
+                        <span className="sr-only">New activity</span>
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        {list.state.kind === 'ready' && list.state.nextCursor ? (
+          <button
+            type="button"
+            className={`${GHOST_BUTTON_CLASS} mt-2`}
+            disabled={list.loadingMore}
+            onClick={list.loadMore}
+          >
+            {list.loadingMore ? 'Loading' : 'Show older conversations'}
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}

@@ -439,7 +439,12 @@ describe('what the crisis article says each mode does', () => {
     expect(filter).toContain('your local emergency number');
     const store = mobile('stores/chat/chatExecutionStore.ts');
     expect(filter).toContain('refusal: `${copy.selfHarmNotSent}\\n\\n${SELF_HARM_HELPLINE}`');
-    const send = store.slice(store.indexOf('  sendMessage: async ('));
+    // sendMessage marks the send in flight and hands every send to dispatchSendMessage, which
+    // refuses a filtered request before any model runs.
+    expect(store).toMatch(
+      / {2}sendMessage: \(conversationId, content, model, attachments, options\) => \{[\s\S]*?\.dispatchSendMessage\(conversationId, content, model, attachments, options\)/u,
+    );
+    const send = store.slice(store.indexOf('  dispatchSendMessage: async ('));
     const filtered = send.indexOf('if (refuseFilteredSend(content)) return false;');
     expect(filtered).toBeGreaterThan(-1);
     expect(filtered).toBeLessThan(send.indexOf('const shouldUseLocalRuntime ='));
@@ -565,7 +570,8 @@ describe('the privacy policy additions', () => {
     expect(erasure).toContain("select metadata->>'screenshot_key' as screenshot_key");
     expect(erasure).toContain("return deleteObjectKeys(keys, 'feedback-screenshot', {");
     expect(erasure).toContain('deleteKey: deletePrivateObject,');
-    expect(read('app/api/feedback/route.ts')).toContain(
+    expect(read('app/api/mobile/feedback/route.ts')).toContain('screenshot_key: screenshotKey');
+    expect(read('lib/server/feedback-screenshot-store.ts')).toContain(
       "`${SCREENSHOT_KEY_PREFIX}/${userId ?? 'anonymous'}/",
     );
     expect(erasure).toMatch(
@@ -1032,10 +1038,11 @@ describe('the two gateways whose routes are not qualified for Cloud', () => {
     );
   });
 
-  it('says each receives nothing from Cloud, and that the support assistant uses an OpenAI model', () => {
-    expect(read('lib/support/agent/answer/model-route.ts')).toContain(
-      "export const SUPPORT_MODEL_FAMILY: ModelFamilySlot = 'openai/gpt-fast';",
+  it('says each receives nothing from Cloud, and that the support assistant uses an Anthropic model', () => {
+    expect(read('lib/support/agent/answer/model-route.ts').replace(/\s+/gu, ' ')).toContain(
+      "export const SUPPORT_TURN_MODEL_FAMILY: ModelFamilySlot | null = stableFamilySlot( 'anthropic', 'fast', );",
     );
+    expect(read('lib/support/agent/turn.ts')).toContain('family: SUPPORT_TURN_MODEL_FAMILY,');
     const page = prose('app/subprocessors/page.tsx');
     for (const name of [
       "name: 'Cheaper Inference (operated by Keak)',",
@@ -1046,7 +1053,7 @@ describe('the two gateways whose routes are not qualified for Cloud', () => {
       expect(row, name).toContain('so it receives nothing from Cloud today.');
       expect(row, name).not.toMatch(/marked experimental/u);
     }
-    expect(page).toContain('for the support assistant AGI chooses an OpenAI model.');
+    expect(page).toContain('for the support assistant AGI chooses an Anthropic model');
     expect(page).not.toMatch(/that route runs through this gateway/iu);
     expect(prose('app/privacy/page.tsx')).not.toMatch(/Experiential Labs promotional routes/iu);
   });

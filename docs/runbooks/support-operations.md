@@ -1,8 +1,8 @@
 # Support operations
 
 Status: Current
-Owner: Platform lead
-Last updated: 2026-12-12
+Owner: Platform lead (the support desk sections: web support)
+Last updated: 2026-12-19
 
 How a support request reaches a person, how it is prioritised, escalated and
 answered, and what support may say. Written for whoever answers support, and
@@ -18,21 +18,20 @@ entitlement from memory: it links the page that carries it.
 
 ## 1. Channels, and whether a person reads them
 
-| Channel                             | Who can use it                      | Who reads it                                                                      | State today                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Help centre and its search          | Anyone                              | Nobody; it answers from the published articles                                    | Always on; keyword retrieval with no model call                                                                                                                                                                                                                                                                                                                                                  |
-| Email, `contact@agiworkforce.com`   | Anyone                              | An owner-designated person, once monitoring is confirmed                          | The Web v1 published channel; monitoring is an external launch gate                                                                                                                                                                                                                                                                                                                              |
-| Support assistant                   | Anyone, signed in or not            | Nobody; it answers from the help corpus with citations                            | On by default; its launcher shows on the help centre and the support page only. It answers questions about the product and refuses anything else, and it stops for the day at the per-visitor, per-account and whole-service ceilings (`support-agent-*` in `apps/web/lib/rate-limit.ts`). `NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED=0` hides it and `SUPPORT_AGENT_ENABLED=0` stops automated answers |
-| Live handoff to a person            | Anyone the assistant serves         | A platform operator who is online                                                 | Off unless `AGI_SUPPORT_LIVE_HANDOFF_ENABLED` is truthy; otherwise an email fallback                                                                                                                                                                                                                                                                                                             |
-| Ticket, in Settings, Help           | Signed-in accounts                  | A platform operator, in /operator#support                                         | Stored; the support inbox is emailed when one is raised; replies show in Settings, Help and are emailed to the customer                                                                                                                                                                                                                                                                          |
-| In-product feedback and bug reports | Anyone; signed-out reports are kept | A platform administrator, in the founder console's Feedback tab (/admin#feedback) | Stored with a triage status (new, read, resolved). A signed-in bug report from the web app, AGI Desktop or AGI Mobile also emails the support inbox, with diagnostics when they were attached; **Reply with a ticket** turns a report into a ticket the reporter reads in Settings, Help                                                                                                         |
+| Channel                                   | Who can use it                      | Who reads it                                                                      | State today                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Help centre and its search                | Anyone                              | Nobody; it answers from the published articles                                    | Always on; keyword retrieval with no model call                                                                                                                                                                                                                                                                                                                                                  |
+| Email, `contact@agiworkforce.com`         | Anyone                              | An owner-designated person, once monitoring is confirmed                          | The Web v1 published channel; monitoring is an external launch gate                                                                                                                                                                                                                                                                                                                              |
+| Support assistant                         | Anyone, signed in or not            | Nobody; it answers from the help corpus with citations                            | On by default; its launcher shows on the help centre and the support page only. It answers questions about the product and refuses anything else, and it stops for the day at the per-visitor, per-account and whole-service ceilings (`support-agent-*` in `apps/web/lib/rate-limit.ts`). `NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED=0` hides it and `SUPPORT_AGENT_ENABLED=0` stops automated answers |
+| Ask for a person (a support case)         | Anyone the assistant serves         | The Support role and the CEO, in the support desk (/admin/support)                | Always available from the messenger: the conversation gets its case, the customer sees the computed response commitment, and a specialist replies in the same conversation (sections 11 to 19)                                                                                                                                                                                                   |
+| Ticket form (AGI Mobile; web form routes) | Signed-in accounts                  | The Support role and the CEO, in the support desk                                 | A form opens a conversation and its case on the same spine; the specialist's reply shows in the app's ticket view and the web messenger, and the customer is emailed that there is a reply (no message text)                                                                                                                                                                                     |
+| In-product feedback and bug reports       | Anyone; signed-out reports are kept | A platform administrator, in the founder console's Feedback tab (/admin#feedback) | Stored with a triage status (new, read, resolved). A signed-in bug report from the web app, AGI Desktop or AGI Mobile also emails the support inbox, with diagnostics when they were attached; **Reply with a ticket** turns a report into a ticket the reporter reads in Settings, Help                                                                                                         |
 
 Sources: `apps/web/app/support/page.tsx`,
 `apps/web/features/support/components/SupportWidgetMount.tsx`,
 `apps/web/features/support/lib/route-visibility.ts`,
 `apps/web/lib/support/agent/policy/out-of-scope.ts`,
 `apps/web/lib/support/handoff/config.ts`,
-`apps/web/lib/support/handoff/presence-service.ts`,
 `apps/web/features/settings/sections/HelpSection.tsx`,
 `apps/web/app/api/feedback/route.ts`, `apps/web/app/api/mobile/feedback/route.ts`,
 `apps/web/features/admin/components/FeedbackInboxPanel.tsx`.
@@ -57,7 +56,7 @@ The published support prompt remains at its existing stable version; version 2
 is still internal in the release ledger and requires its separate evaluation
 before promotion. The server boundary does not rely on that unreleased prompt.
 Sources: `apps/web/lib/support/agent/answer/model-route.ts`,
-`apps/web/lib/support/agent/answer/synthesize.ts`,
+`apps/web/lib/support/agent/turn.ts`, `apps/web/lib/support/agent/turn/guard.ts`,
 `apps/web/lib/support/agent/policy/out-of-scope.ts`,
 `packages/ai/model-registry/catalog/model-families.json`, and
 [OpenAI's model reference](https://developers.openai.com/api/docs/models).
@@ -67,46 +66,45 @@ into the browser so a local server does not initialize an unavailable platform
 challenge. Production keeps its existing public-mode default. The endpoint's
 CSRF, rate-limit and authorization controls are unchanged.
 
-**How a ticket reaches a person.** Raising a ticket stores it and emails the
-support inbox with the ticket id, subject, priority, severity, the account id,
-the message with secrets redacted, and a link to /operator#support
-(`apps/web/lib/support/tickets/service.ts`). A platform operator lists open
-tickets there and replies; the reply is stored against the ticket, the
-customer reads it in Settings, Help, and it is emailed to the customer with a
-link back to the ticket (`emailStaffReply`). If the
-notification email fails, the ticket is still stored and the customer is told
-the team was not emailed and given the contact address, so no one is told a
-ticket is waiting when nobody knows about it.
+**How a case reaches a person.** Every case, from the messenger or a form, is a
+row in the support desk's New and Unassigned views the moment it is stored, and
+the support inbox is emailed an alert with only the case reference, category,
+priority and a desk link (`apps/web/lib/support/tickets/case-service.ts`,
+`apps/web/lib/support/notifications/`). A specialist answers in the desk; the
+reply is stored in the case's conversation, where the customer reads it, and the
+customer is emailed that there is a reply, with a link and no message text. When
+email cannot be sent, the outbox row says `blocked` and the case is still in the
+desk; nobody is told an email went out that did not.
 
-**The fallback mailbox is not the published one.** When live handoff is on and
-no operator is available, the escalation is mailed to
-`AGI_SUPPORT_FALLBACK_EMAIL`, which defaults to `support@agiworkforce.com`, while
-every public page publishes `contact@agiworkforce.com`. Either set the variable
-to the published address or make sure the default mailbox is read. Without
-`RESEND_API_KEY` the fallback reports itself unconfigured to the visitor rather
-than claiming a mail was sent.
+**The alert mailbox is not the published one.** Staff alerts (a new case, a
+missed deadline) go to `AGI_SUPPORT_FALLBACK_EMAIL`, which defaults to
+`support@agiworkforce.com`, while every public page publishes
+`contact@agiworkforce.com`. Either set the variable to the published address or
+make sure the default mailbox is read. Without `RESEND_API_KEY` nothing is sent
+and the outbox row says `blocked`.
 
-**Live handoff needs four things at once:** the switch on, a roster, an operator
-whose heartbeat is fresh, and one with capacity. Missing any one of them, the
-visitor is told nobody is available and is offered the email fallback with a
-reference id; the product never says a person is connecting when one is not
-(`presence-service.test.ts`).
+**The live wait is retired** (D-2026-12-13-04): nobody waits on a timer for an
+operator. The old live-wait routes under `/api/support/handoff/` are removed and
+`/operator/support` opens the desk. A specialist who is online sees a new case at once and can answer it in
+the same conversation while the customer is there.
 
 ## 2. What each plan is promised
 
-The only response commitments are the ones `/support` publishes, from
-`apps/web/features/marketing/components/pages/company/support-content.ts`:
+The published commitments are on `/support` and `/sla`. When a customer asks for
+a person in the messenger, the commitment they see is computed from the support
+hours settings and the case priority (section 14), which default to these
+targets:
 
-| Plan                                          | Channel and commitment                                                                                      |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Local, BYOK, Free, Basic, Premium, Max, Ultra | Help centre and email. No response-time commitment                                                          |
-| Team                                          | Email. First response within 1 business day, Central Time                                                   |
-| Enterprise                                    | A named contact. First response within 4 business hours for a service-down report, 1 business day otherwise |
-| Premium support                               | Only as a negotiated line on an Enterprise order form                                                       |
+| Plan                                          | Channel and commitment                                                                                                                          |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local, BYOK, Free, Basic, Premium, Max, Ultra | Help centre, the support assistant, and a person on request. Target first response within 24–48 business hours (Monday to Friday, Central Time) |
+| Team                                          | Email. First response within 1 business day, Central Time                                                                                       |
+| Enterprise                                    | A named contact. First response within 4 business hours for a service-down report, 1 business day otherwise                                     |
+| Premium support                               | Only as a negotiated line on an Enterprise order form                                                                                           |
 
-There is no 24/7 coverage and no page may imply it. The live handoff's own
-reply promise is `AGI_SUPPORT_EXPECTED_REPLY_COPY`, "within one business day"
-unless a deployment sets it.
+There is no 24/7 coverage and no page may imply it. A Team or Enterprise plan
+is never queued below high priority, so it is never promised more than one
+business day (section 3).
 
 ## 3. Priority and severity
 
@@ -121,7 +119,13 @@ agreement, not from anything the customer types
 | `standard`, `silver`, none, or unrecognised  | normal   | `p2`                    | Filed to support engineering, nobody is woken |
 | `basic`                                      | low      | `p3`                    | Filed to support engineering, nobody is woken |
 
-An unrecognised tier resolves to normal rather than to the top, and a failed
+On top of the contracted tier, a Team or Enterprise plan (read from the
+entitlement owner, so a Team seat in someone else's workspace counts) raises the
+priority to at least high. A case in the Accessibility barrier category is never
+queued below urgent, whoever reports it and however the case gets the category (at open, on
+reopen, or when staff change the category), because the published accessibility statement
+(`/accessibility`) promises a reported barrier is treated as a top priority; staff cannot lower
+it below urgent while the category stands. An unrecognised tier resolves to normal rather than to the top, and a failed
 lookup resolves to normal rather than blocking the request. The severity comes
 from the ticket's priority (`severityForPriority` in
 `apps/web/lib/support/tickets/types.ts`), so it cannot be raised by retyping it
@@ -132,10 +136,11 @@ platform's own health has a separate severity ladder in
 
 ## 4. Escalation tree
 
-1. **Customer to support.** Email, a ticket, or a handoff (section 1).
-2. **Support to engineering.** A platform operator escalates the ticket with a
-   summary a responder can act on: `POST /api/support/tickets/{ticketId}/escalate`,
-   operator only, CSRF-checked. A closed ticket or an empty summary is refused.
+1. **Customer to support.** Email, a form, or a person asked for in the
+   messenger (section 1); each is a case in the desk.
+2. **Support to engineering.** The CEO escalates the case from the desk's
+   Actions with a summary a responder can act on:
+   `POST /api/support/tickets/{id}/escalate`, CEO only, CSRF-checked. A closed ticket or an empty summary is refused.
    The escalation gets its own reference id, and an open ticket moves to in
    progress so it leaves the unattended queue.
 3. **Engineering to on-call.** A `p0` or `p1` escalation pages through
@@ -157,11 +162,16 @@ in the product.
 
 ## 5. Knowing who is asking
 
-- **Signed in.** A ticket or handoff takes the account from the session, never
-  from the request body, and ignores a contact address a signed-in caller
-  supplies (`apps/web/app/api/support/handoff/__tests__/create-route.test.ts`).
-- **Signed out.** A handoff needs a contact address and passes a challenge
-  before anything is stored or mailed.
+- **Signed in.** A conversation and its case take the account from the
+  session, never from the request body (`apps/web/lib/support/conversation/`).
+- **Signed out.** Asking for a person needs a contact address; the visitor
+  reads replies in the same browser or through the emailed link to that one
+  conversation.
+- **Emailed links.** A link reaches one conversation, reads it and sends a
+  message, nothing else; it stops working when the case is resolved or closed.
+  A message sent through a link is marked "Sent from an email link" in the desk:
+  on an access recovery or an appeal, its sender has not been shown to be the
+  account holder.
 - **Email.** Nothing in the product verifies who sent an email. Ask for the
   **User ID**, and the **Organization ID** for a workspace question, from
   Settings, Account; they locate the account and grant nothing.
@@ -175,21 +185,21 @@ in the product.
   expiring, and written to a hash-chained trail
   (`docs/runbooks/break-glass-production-access.md`).
 - **Lost every sign-in factor.** A person who has lost the authenticator and
-  every backup code files a recovery request without signing in
+  every backup code files an access recovery request without signing in
   (`POST /api/support/recovery`, `apps/web/app/api/support/recovery/route.ts`;
   `lost` is `password`, `email` or `factor`). It is CSRF-checked, rate limited
   and bot-challenged, and always answers 202 so it does not reveal which
-  addresses have accounts. When the named account exists and does not have
-  Advanced Account Security on, `submitAccountRecoveryRequest` opens a support
-  ticket with the recovery subject, and nothing is mailed to the contact
-  address; staff reply by hand (`apps/web/lib/support/tickets/recovery.ts`).
-  A staff member can then complete it from the staff ticket route
-  (`apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts`) with
-  `remove_second_factor` or an email change; completion signs out every other
-  session and writes a critical audit event. An account with Advanced Account
-  Security on gets no ticket and support cannot restore it; the owner recovers
-  with a recovery key. What is still not decided is the evidence standard: what
-  proves the requester is the account holder (an owner decision).
+  addresses have accounts. For an account that exists and does not have
+  Advanced Account Security on, it opens a case owned by the account, with the
+  requester's contact address; nothing is mailed to that address. Only the CEO can remove a second factor or replace the sign-in
+  email, from the desk's Actions on that case
+  (`apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts`); each
+  ends every signed-in session and is audited, and the case never goes back to
+  the assistant. An account with Advanced Account Security on gets no case and
+  cannot be restored by support; the owner recovers with a recovery key. What evidence
+  proves the requester is the account holder has not been decided (an owner
+  decision); until it is, do not use those controls, and never take a new
+  sign-in address from the thread alone.
 
 ## 6. Diagnostics
 
@@ -272,11 +282,13 @@ Each answer names its authority. Change the authority first, then the answer.
 
 Stated so nobody promises it:
 
-- An automated email from support to the customer: no ticket receipt, no
-  handoff confirmation, no feedback receipt, no follow-up. The handoff fallback,
-  the privacy request form and a bug report mail the support mailbox, not the
-  requester; the only mail a customer receives from support is a staff reply
-  to a ticket, forwarded as the operator wrote it.
+- Content in email. Support emails a customer only to say there is a reply, a
+  request for information, a resolution or a refund update, with the reference
+  and a link (section 15); no receipt on opening a case, no feedback receipt, and
+  never the message text. The privacy request form and a bug report mail the
+  support mailbox, not the requester.
+- Inbound email. A reply to a support email is not read (D-2026-12-13-10); the
+  email says to answer in the conversation.
 - A per-customer status feed or incident subscription. `/status` is the same
   page for everyone.
 - A published list of known issues. Current defects are tracked for engineers in
@@ -336,8 +348,8 @@ recorded, and is reopened if a second report matches it.
 
 **Close the loop.** Mark a report resolved when its fix ships or its question
 is answered. When the reporter needs an answer, **Reply with a ticket** opens a
-ticket in their name; your reply on it shows in their Settings, Help and is
-emailed to them. A fix a user can see
+case in their name; answer it in the desk, and the reporter reads the reply in
+their support conversation and is emailed that there is one. A fix a user can see
 gets its `CHANGELOG.md` entry, which is what the release notes show.
 
 ## 10. Feedback loops for the beta and the public release
@@ -367,3 +379,160 @@ surface engineers; the change each needs is in the right-hand column.
 | CLI         | `/bug` and `/feedback` post to `/api/feedback`                                  | Version and platform only                                     | Send `metadata.type` (`bug`, `feature`, `general`) and the `agi doctor` bundle from `apps/cli/src/diagnostics_bundle.rs` after asking; without `type` a CLI bug report is not mailed |
 | VS Code     | Code: Help, Send feedback                                                       | Version, editor and OS; Export diagnostics is a separate file | Send `metadata.type` and the exported bundle with the report in `apps/extension-vscode/src/features/feedback/submitFeedback.ts`                                                      |
 | Chrome      | Options, Contact support opens `/support`; Export diagnostics saves a file      | None in a report                                              | An in-extension report posting to `/api/feedback` with `source: 'chrome'`, `type` and the bundle from `apps/extension/src/features/diagnostics/index.ts`                             |
+
+## 11. The support desk: the model in one paragraph
+
+A customer talks to the support assistant in the messenger. That conversation is the only thread:
+customer, assistant, specialist and status lines in one order. When the customer asks for a person
+(or the assistant recommends one, or a refund needs review), the conversation gets its case
+(`support_tickets`, one per conversation) and the customer sees the response commitment. A
+specialist answers in the desk; the reply is stored in the same conversation and appears in the
+customer's messenger. Internal notes, case history, the assistant's investigation and the email
+outbox are separate staff-only tables, so nothing staff-only can reach the customer's thread.
+
+## 12. Who does what
+
+| Role    | Where                                 | May                                                                                      |
+| ------- | ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Support | `/admin/support` (`tickets.manage`)   | read cases, reply, add notes, assign, change status, priority, category, tags, take over |
+| Finance | refund review (`billing.refund_read`) | read refund-review cases; decide refunds within its limit (`billing.refund`)             |
+| CEO     | everything above                      | also escalate to engineering, restore account access, change support hours and targets   |
+
+Every route checks the capability on the server; what the desk hides is never the enforcement. A
+staff role reaches the desk from its role page (`/admin/staff/support`), whose Support desk panel
+shows the live counts. `/operator/support` (the retired live-wait queue) redirects to the desk.
+
+## 13. The desk
+
+- **Views** (left rail, each with a count from the same query as its list): All open, Assigned to
+  me, Unassigned, New (open, never answered, unassigned), Overdue (support owes a reply and the
+  deadline passed), Waiting for support, Waiting for customer, Refund review (opened for a refund
+  review or holding a pending refund request), Escalated to engineering (an unresolved
+  engineering escalation), Resolved, Closed. "With the assistant now" lists open conversations the
+  assistant is answering, with Take over.
+- **Search and filters**: reference, account id, contact email or subject (never message text);
+  status, priority, category, assignee (me or nobody), refund.
+- **A case**: the conversation as the customer sees it; a Reply composer (public, the specialist's
+  first name is shown) and a separate Internal note composer (tinted, never shown or emailed);
+  status, priority, category and assignee in the header; customer context, the assistant's
+  investigation (handover and the checks it ran), refunds, notes, tags, actions and history in the
+  side panel.
+- **Unsent text** is kept per case and per composer in the browser tab's session storage, so a
+  refresh, a poll or switching cases does not lose it. A failed send keeps the text; sending again
+  reuses the same message id, so the customer never sees it twice.
+- **Two people at once**: every change names the case version it read. If someone changed the case
+  first, the desk shows "Someone else changed this case…", reloads it and asks you to check. Two
+  replies from two specialists both land, in order.
+- **Live updates**: the open case polls every 5 seconds for new messages after the last one it
+  holds and re-reads the whole case only when its version or last change moved; the inbox and the
+  live list poll every 15 seconds. Polling stops while the tab is in the background. Desk routes
+  share the `support-desk` rate bucket (120 a minute per person, fail closed).
+- **Audit**: every full read of a case is recorded; a poll is recorded when it returns messages; a
+  list read is recorded the first time and then at most once every 5 minutes per list.
+
+### Taking over and handing back
+
+- Your first public reply on a case takes the conversation from the assistant and, if nobody is
+  assigned, assigns it to you. Take over does the same without a reply.
+- Return to assistant gives the conversation back: the assistant answers the customer's next
+  messages, and the case stays open with no response deadline until it is resolved or the customer
+  asks for a person again. It asks for confirmation first. Taking the case back gives it a new
+  deadline.
+- Access recovery and account appeals never go back to the assistant: the requester may not be the
+  account holder, and the assistant acts with the account's tools.
+- Status and assignee changes ask for confirmation, because each posts a line in the customer's
+  conversation and some send an email.
+
+## 14. What the customer is promised
+
+The commitment is computed, never typed. Settings (CEO, step-up, audited; area Support in the
+settings registry): time zone (default America/Chicago, the published "Central Time"), business
+days (default Monday to Friday), the working window (default the whole day, minutes 0 to 1440),
+holidays (local dates), and per priority the promised range and the deadline in business hours.
+
+Defaults: urgent 4 business hours; high 1 business day; normal and low 24–48 business hours. With
+the whole-day window, business hours are elapsed hours on business days, so "24–48 business hours"
+means one to two business days, as `/sla` states it. Narrow the window and the same numbers mean
+working hours. An accessibility barrier takes the urgent target (4 business hours), because
+`/accessibility` promises a top priority; no separate target exists for it. A Team or Enterprise plan is never queued below high; a contracted support tier can
+raise it further (`lib/support/handoff/priority.ts`, which reads the plan from the entitlement
+owner, so a Team seat in someone else's workspace counts).
+
+When email can reach the customer, the text is the founder's: "Your request has been submitted
+successfully. A human support specialist will review your case and get back to you within 24–48
+business hours. You can close this chat, and we will notify you by email when there is an update.
+You can also return here to continue the same conversation." When it cannot (no email provider on
+this deployment, or no address for a signed-out visitor), it says replies appear in the
+conversation instead of promising an email.
+
+The deadline (`response_due_at`) runs only while support owes a reply. A reply that waits on the
+customer stops it; the customer's next message starts a new one. The daily support sweep records
+each missed deadline once (`sla_breached`) for the metrics and queues one overdue alert.
+
+## 15. Emails
+
+Outbox: `support_notifications`, one row per event and dedupe key, written in the transaction of
+the change it reports, sent after the response and retried by the daily sweep (five attempts).
+
+| Event                   | To            | Says                                                            |
+| ----------------------- | ------------- | --------------------------------------------------------------- |
+| `staff_reply`           | customer      | you have a new reply, the reference, a link to the conversation |
+| `information_requested` | customer      | support needs more information, reference, link                 |
+| `case_resolved`         | customer      | marked resolved; replying reopens it; reference, link           |
+| `refund_update`         | customer      | there is an update on your refund; reference, link              |
+| `staff_case_opened`     | support inbox | reference, category, priority, desk link                        |
+| `staff_case_overdue`    | support inbox | reference, category, priority, desk link                        |
+
+No email carries message text, a transcript, a note or an amount. Replies to the email are not
+read (inbound email does not reach a conversation, D-2026-12-13-10); the email says so. A signed-in
+customer's link opens the conversation after sign-in; a signed-out visitor, a locked-out account
+(access recovery) or a suspended one (appeal) gets a 30-day link to that one conversation.
+
+Support update emails are transactional replies to the customer's own request, so they are not
+governed by the marketing preferences; the preference state found at send time is recorded on the
+row (`recipient_preference`) for audit.
+
+Row status: `sent`; `blocked` when this deployment cannot send email (no provider key, or a
+preview deployment without the opt-in), never reported as delivered; `suppressed` when there is
+nobody to send to; `failed` after a provider refusal.
+
+## 16. Where cases come from
+
+- The messenger: the customer asks for a person, the assistant recommends one, or a refund needs
+  review (`openOrReopenCase`).
+- Forms, on the same spine (`lib/support/tickets/intake.ts`): the mobile app's ticket screen and
+  the web's `/api/support/tickets` (`openTicket`), usage discrepancy reports, feedback a specialist
+  turns into a case, account appeals, and access recovery. A form's text is the conversation's
+  first customer message; the mobile app reads the specialist's replies from the same thread.
+- A specialist taking over a conversation the assistant is answering (staff-initiated; the
+  customer sees that a specialist joined, not a commitment).
+
+## 17. Retention
+
+The daily sweep applies `purgeExpiredConversations`: signed-out conversations with no case after
+the handoff retention window, and finished signed-out cases after
+`support_signed_out_case_retention_days`. Signed-in conversations and open cases are never purged
+by it. An unreadable setting deletes nothing.
+
+## 18. Checks when something looks wrong
+
+- **A reply did not reach the customer**: open the case; the reply is in the thread with a seq if it
+  was stored. The customer's messenger polls after its last seq; reopening the messenger loads the
+  whole conversation.
+- **An email did not arrive**: read the outbox row for the case (`status`, `error`, `attempts`).
+  `blocked` means this deployment cannot send email.
+- **A case is missing from a view**: check its status and `waiting_on`; returned-to-assistant cases
+  have no deadline and are only in All open.
+- **"Someone else changed this case"** is expected when two people edit at once; check and repeat.
+
+## 19. Known limits (2026-12-13)
+
+- Bounces and complaints: nothing in the repository records provider bounces or complaints, so a
+  bounced address is skipped only if the provider's own suppression refuses the send (recorded as
+  a final `failed`). Not verified.
+- The sweep runs once a day (the deployment's cron schedule); the desk's Overdue view is live, but
+  the overdue alert email can lag by up to a day. New-case alerts and reply emails are sent right
+  after the request that queued them.
+- The inbox shows the plan from the customer's own subscription; the case panel's plan and usage
+  come from the entitlement owner, so a Team seat member shows their seat's plan only there.
+- A service-down report is not detected automatically; a specialist sets the priority to urgent.

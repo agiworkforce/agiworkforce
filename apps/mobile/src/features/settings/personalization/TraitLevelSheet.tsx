@@ -6,7 +6,9 @@ import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
-import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { pickerSheetLayout, useSheetPresentation } from '@/src/shared/layout/sheetPresentation';
+
+const PICKER_RADIUS = 20;
 
 export function TraitLevelSheet({
   trait,
@@ -20,24 +22,33 @@ export function TraitLevelSheet({
   onClose: () => void;
 }) {
   const c = useThemeColors();
+  const layout = pickerSheetLayout(useSheetPresentation(), { radius: PICKER_RADIUS });
   return (
-    <Modal visible={trait !== null} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={trait !== null}
+      transparent
+      animationType="fade"
+      supportedOrientations={layout.supportedOrientations}
+      onRequestClose={onClose}
+    >
       <Pressable
         accessible={false}
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}
+        testID="trait-level-backdrop"
+        style={{ ...layout.backdrop, backgroundColor: c.scrim }}
         onPress={onClose}
       >
         <Pressable
           accessible={false}
-          style={contentColumn('reading')}
+          testID="trait-level-panel"
+          style={layout.panel}
           onPress={(event) => event.stopPropagation()}
         >
           <View
             accessibilityViewIsModal
+            testID="trait-level-surface"
             style={{
+              ...layout.surface,
               backgroundColor: c.surfaceOverlay,
-              borderTopLeftRadius: 20,
-              borderTopRightRadius: 20,
               paddingTop: 16,
               paddingBottom: 24,
             }}

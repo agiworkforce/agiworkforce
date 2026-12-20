@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import {
+  FOCUS_REVALIDATION_AFTER_MS,
   TIER_CACHE_TTL_MS,
+  clearAccountTierCache,
   isAccountTierStale,
   markAccountTierStale,
+  onDidChangeAccountTier,
   recordAccountIdentityTier,
   resolveTier,
   watchAccountTierInvalidation,
@@ -29,6 +32,7 @@ function paidOnlyModelId(): string {
 function makeContext(state: Record<string, unknown> = {}): vscode.ExtensionContext {
   const store = new Map<string, unknown>(Object.entries(state));
   return {
+    subscriptions: [],
     secrets: { get: vi.fn(), store: vi.fn(), delete: vi.fn() },
     globalState: {
       get: (key: string) => store.get(key),
@@ -56,6 +60,64 @@ beforeEach(() => {
   vi.clearAllMocks();
   clearAccountTierRevalidationListener();
   stubConfiguration();
+});
+
+describe('following a plan changed outside the editor', () => {
+  function focusListener(): (state: { focused: boolean }) => void {
+    const calls = vi.mocked(vscode.window.onDidChangeWindowState).mock.calls;
+    const listener = calls.at(-1)?.[0];
+    if (!listener) throw new Error('no window focus listener registered');
+    return listener as unknown as (state: { focused: boolean }) => void;
+  }
+
+  it('re-reads the plan when the editor regains focus after a stale-enough read', async () => {
+    const context = makeContext({
+      'tierStatus.cachedTier': 'premium',
+      'tierStatus.cachedAtMs': Date.now() - FOCUS_REVALIDATION_AFTER_MS - 1,
+    });
+    const loadTier = vi.fn().mockResolvedValue({ tier: 'max' });
+    const seen: unknown[] = [];
+    const subscription = onDidChangeAccountTier((tier) => seen.push(tier));
+    watchAccountTierInvalidation(context, loadTier);
+
+    focusListener()({ focused: true });
+    await vi.waitFor(() => expect(context.globalState.get('tierStatus.cachedTier')).toBe('max'));
+    subscription.dispose();
+
+    expect(loadTier).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual(['max']);
+  });
+
+  it('does not re-read on focus within the throttle or when focus is lost', async () => {
+    const context = makeContext({
+      'tierStatus.cachedTier': 'premium',
+      'tierStatus.cachedAtMs': Date.now(),
+    });
+    const loadTier = vi.fn().mockResolvedValue({ tier: 'max' });
+    watchAccountTierInvalidation(context, loadTier);
+
+    focusListener()({ focused: true });
+    focusListener()({ focused: false });
+    await Promise.resolve();
+
+    expect(loadTier).not.toHaveBeenCalled();
+    expect(context.globalState.get('tierStatus.cachedTier')).toBe('premium');
+  });
+
+  it('announces a tier change only when the tier really changes, and when it is cleared', async () => {
+    const context = makeContext({ 'tierStatus.cachedTier': 'premium' });
+    const seen: unknown[] = [];
+    const subscription = onDidChangeAccountTier((tier) => seen.push(tier));
+
+    await recordAccountIdentityTier(context, 'premium');
+    await recordAccountIdentityTier(context, 'max');
+    await recordAccountIdentityTier(context, 'max');
+    await clearAccountTierCache(context);
+    await clearAccountTierCache(context);
+    subscription.dispose();
+
+    expect(seen).toEqual(['max', undefined]);
+  });
 });
 
 describe('cached plan tier revalidation', () => {

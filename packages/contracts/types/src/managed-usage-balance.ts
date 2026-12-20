@@ -131,6 +131,21 @@ export interface ManagedUsageSummaryResponse {
   usage_windows?: ManagedUsageBucket[];
   /** Absent while usage promotions are switched off, and on any server older than this field. */
   limit_promotions?: UsageLimitPromotionState;
+  /**
+   * A Free program stop that refuses this account's next turn although its own windows have room,
+   * such as the shared daily Free budget. Present only while it holds, and then
+   * `has_usage_remaining` is false; absent on paid plans and on older servers.
+   */
+  program_stop?: ManagedUsageProgramStop;
+}
+
+export interface ManagedUsageProgramStop {
+  /** The Free program's refusal reason, as a turn refused for it carries in `reason`. */
+  reason: string;
+  /** The sentence a turn refused now would show. */
+  message: string;
+  /** When the stop lifts by itself; null when it does not. */
+  resets_at: string | null;
 }
 
 export function normalizeUsagePercentage(value: unknown): number {
@@ -337,6 +352,17 @@ function readManagedUsageCredits(value: unknown): ManagedUsageCredits {
 
 // An unreadable promotion block is dropped rather than thrown: it must not blank
 // the meters the rest of the summary carries.
+function readProgramStop(value: unknown): { program_stop?: ManagedUsageProgramStop } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const record = value as Record<string, unknown>;
+  const reason = typeof record['reason'] === 'string' ? record['reason'].trim() : '';
+  const message = typeof record['message'] === 'string' ? record['message'].trim() : '';
+  if (!reason || !message) return {};
+  const at = record['resets_at'];
+  const resetsAt = typeof at === 'string' && Number.isFinite(Date.parse(at)) ? at : null;
+  return { program_stop: { reason, message, resets_at: resetsAt } };
+}
+
 function readLimitPromotions(value: unknown): { limit_promotions?: UsageLimitPromotionState } {
   if (value === undefined || value === null) return {};
   try {
@@ -436,5 +462,6 @@ export function parseManagedUsageSummaryResponse(value: unknown): ManagedUsageSu
       : { prepaid_credits: readPrepaidCredits(record['prepaid_credits']) }),
     ...readUsageWindows(record['usage_windows']),
     ...readLimitPromotions(record['limit_promotions']),
+    ...readProgramStop(record['program_stop']),
   };
 }

@@ -199,7 +199,7 @@ describe('POST /api/chat/conversations/bulk', () => {
 
     expect(response.status).toBe(200);
     const revocation = mocks.query.mock.calls.find(([sql]) =>
-      String(sql).includes('delete from public.shared_sessions'),
+      String(sql).includes('update public.shared_sessions'),
     );
     expect(revocation?.[1]).toEqual(['user-1', null, null]);
   });

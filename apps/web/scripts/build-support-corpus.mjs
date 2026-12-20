@@ -217,11 +217,19 @@ export function buildCorpus(contentDir = CONTENT_DIR) {
   };
 }
 
-function serialize(corpus) {
-  return `${JSON.stringify(corpus, null, 2)}\n`;
+/**
+ * Written in the repository's Prettier style, so a formatter run that misses
+ * the ignore file (one started from apps/web does not read the root
+ * .prettierignore) leaves the artifact byte-identical instead of stale.
+ */
+async function serialize(corpus) {
+  const prettier = await import('prettier');
+  // The committed artifact's own config, wherever this build writes.
+  const options = (await prettier.resolveConfig(DEFAULT_OUT)) ?? {};
+  return prettier.format(JSON.stringify(corpus), { ...options, parser: 'json' });
 }
 
-function main(argv) {
+async function main(argv) {
   const outFlag = argv.indexOf('--out');
   const out = outFlag === -1 ? DEFAULT_OUT : resolve(argv[outFlag + 1] ?? DEFAULT_OUT);
   const check = argv.includes('--check');
@@ -230,7 +238,7 @@ function main(argv) {
     contentFlag === -1 ? CONTENT_DIR : resolve(argv[contentFlag + 1] ?? CONTENT_DIR);
 
   const corpus = buildCorpus(contentDir);
-  const serialized = serialize(corpus);
+  const serialized = await serialize(corpus);
 
   if (check) {
     const existing = existsSync(out) ? readFileSync(out, 'utf8') : '';
@@ -257,10 +265,8 @@ function main(argv) {
 const invokedDirectly =
   process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 if (invokedDirectly) {
-  try {
-    main(process.argv.slice(2));
-  } catch (error) {
+  main(process.argv.slice(2)).catch((error) => {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exit(1);
-  }
+  });
 }

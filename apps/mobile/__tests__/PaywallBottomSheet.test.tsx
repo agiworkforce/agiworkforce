@@ -97,6 +97,7 @@ jest.mock('../src/features/billing/webBillingLinks', () => ({
 
 import { PaywallBottomSheet } from '../src/features/chat/components/PaywallBottomSheet';
 import { openExternalUrl } from '../lib/safeOpenURL';
+import { API_URL } from '../lib/constants';
 
 const defaultProps = {
   feature: 'token_cap',
@@ -190,9 +191,7 @@ describe('PaywallBottomSheet rendering', () => {
 
       fireEvent.press(getByText('Contact Sales'));
 
-      expect(openExternalUrl).toHaveBeenCalledWith(
-        `https://agiworkforce.com/contact-sales?plan=${requiredTier}`,
-      );
+      expect(openExternalUrl).toHaveBeenCalledWith(`${API_URL}/contact-sales?plan=${requiredTier}`);
       expect(queryByText(/Plan changes aren't available in the app yet/i)).toBeNull();
     },
   );

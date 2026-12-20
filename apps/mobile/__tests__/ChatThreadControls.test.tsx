@@ -33,8 +33,9 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+let mockIsOnline = true;
 jest.mock('@/hooks/useNetworkStatus', () => ({
-  useNetworkStatus: () => ({ isOnline: true, isReconnecting: false, queueSize: 0 }),
+  useNetworkStatus: () => ({ isOnline: mockIsOnline, isReconnecting: false, queueSize: 0 }),
 }));
 
 jest.mock('@/src/navigation/openNearestDrawer', () => ({
@@ -236,19 +237,30 @@ jest.mock('@/src/features/voice/hooks/useVoiceConversation', () => {
   };
 });
 
+let mockLiveVoiceOnEnded: ((message: string | null) => void) | null = null;
 jest.mock('@/src/features/voice/components/LiveVoiceComposer', () => {
   const { View } = require('react-native');
   return {
-    LiveVoiceComposer: ({ visible }: { visible: boolean }) =>
-      visible ? <View testID="live-voice-composer" /> : null,
+    LiveVoiceComposer: ({
+      visible,
+      onEnded,
+    }: {
+      visible: boolean;
+      onEnded: (message: string | null) => void;
+    }) => {
+      mockLiveVoiceOnEnded = onEnded;
+      return visible ? <View testID="live-voice-composer" /> : null;
+    },
   };
 });
 
-import { NativeModules, Platform } from 'react-native';
+import { NativeModules, Platform, StyleSheet } from 'react-native';
+import { contentColumn } from '../src/shared/layout/contentColumn';
 import ChatScreen from '../app/(app)/chat/[id]';
 import { VOICE_DISCLOSURE } from '../src/features/voice/components/VoiceOnboardingSheet';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useChatExecutionStore, useChatStore } from '../stores/chatStore';
+import { PLAN_NOT_LOADED_MESSAGE } from '../stores/chat/chatExecutionStore';
 import { useProjectStore } from '../src/features/projects/store';
 import { PAST_CHAT_HIGHLIGHT_PARAM } from '../src/features/chat/utils/referenceCitations';
 import { useTierStore } from '../src/features/billing/store';
@@ -272,6 +284,7 @@ import {
 import { attachmentLimitsFor } from '../src/features/chat/utils/attachmentValidation';
 import { photoSelectionLimitForPlan } from '../src/features/chat/utils/photoSelectionLimit';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
+import { stageVoiceStart, takeVoiceStart } from '../src/features/voice/voiceStartHandoff';
 import {
   __resetCloudAccountSessionForTests,
   activateCloudAccount,
@@ -306,6 +319,7 @@ function seedThread(messages: unknown[] = [QUESTION]): void {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIsOnline = true;
   mockEnsureCloudSendConsent.mockResolvedValue(undefined);
   mockSearchParams = { id: 'thread-1' };
   mockTurnVerdict = 'idle';
@@ -372,6 +386,9 @@ describe('the notice for a retired model', () => {
     const screen = render(<ChatScreen />);
 
     expect(screen.getByTestId('retired-model-notice')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('retired-model-notice').props.style),
+    ).toMatchObject(contentColumn('reading'));
     expect(screen.getByLabelText('Choose a model')).toBeTruthy();
 
     const signalBefore = mockPickerProps.openSignal ?? 0;
@@ -382,6 +399,83 @@ describe('the notice for a retired model', () => {
     fireEvent.press(screen.getByLabelText('Dismiss'));
 
     expect(screen.queryByTestId('retired-model-notice')).toBeNull();
+  });
+});
+
+describe('a chat that could not load while offline', () => {
+  it('loads again once the phone is back online', () => {
+    seedThread();
+    mockIsOnline = false;
+    const realLoadMessages = useChatStore.getState().loadMessages;
+    const loadMessages = jest.fn(async () => undefined);
+    useChatStore.setState({ loadMessages, messageLoadErrorConversationId: 'thread-1' } as never);
+    try {
+      const screen = render(<ChatScreen />);
+      expect(screen.getByText(/Messages could not be loaded/)).toBeTruthy();
+      loadMessages.mockClear();
+
+      mockIsOnline = true;
+      screen.rerender(<ChatScreen />);
+
+      expect(loadMessages).toHaveBeenCalledWith('thread-1');
+    } finally {
+      useChatStore.setState({
+        loadMessages: realLoadMessages,
+        messageLoadErrorConversationId: null,
+      } as never);
+    }
+  });
+});
+
+describe('a message held for a plan that never loaded', () => {
+  it('shows the message while the plan loads and leaves its words to the composer that sent it', () => {
+    seedThread([]);
+    const screen = render(<ChatScreen />);
+
+    act(() => {
+      useChatExecutionStore.setState({
+        planWait: { conversationId: 'thread-1', content: 'Plan my week' },
+      });
+    });
+    expect(screen.getByText('Plan my week')).toBeTruthy();
+    expect(screen.getByText('Loading your plan…')).toBeTruthy();
+
+    act(() => {
+      useChatExecutionStore.setState({
+        planWait: null,
+        error: PLAN_NOT_LOADED_MESSAGE,
+        errorConversationId: 'thread-1',
+      });
+    });
+    const handle = mockComposerProps?.attachRef?.current as { restoreText: jest.Mock };
+    expect(handle.restoreText).not.toHaveBeenCalled();
+    expect(screen.queryByText('Loading your plan…')).toBeNull();
+    expect(screen.getByText(PLAN_NOT_LOADED_MESSAGE)).toBeTruthy();
+  });
+});
+
+describe('a live call that ended without the person', () => {
+  it('says the call ended until it is dismissed', () => {
+    seedThread();
+    const screen = render(<ChatScreen />);
+
+    act(() => mockLiveVoiceOnEnded?.('The live voice session ended.'));
+    expect(screen.getByTestId('live-voice-ended-notice')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('live-voice-ended-notice').props.style),
+    ).toMatchObject(contentColumn('reading'));
+    expect(screen.getByText('The live voice session ended.')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Dismiss'));
+    expect(screen.queryByTestId('live-voice-ended-notice')).toBeNull();
+  });
+
+  it('says nothing when the person ended the call', () => {
+    seedThread();
+    const screen = render(<ChatScreen />);
+
+    act(() => mockLiveVoiceOnEnded?.(null));
+    expect(screen.queryByTestId('live-voice-ended-notice')).toBeNull();
   });
 });
 
@@ -1396,7 +1490,8 @@ describe('a voice capture that fails in an open chat', () => {
 describe('a voice capture that hears nothing in an open chat', () => {
   const openVoiceMode = () => {
     useSettingsStore.setState({ voiceEnabled: true, voiceOnboardingSeen: true });
-    mockSearchParams = { id: 'thread-1', voice: 'live' };
+    mockSearchParams = { id: 'thread-1' };
+    stageVoiceStart('thread-1');
     seedThread();
     return render(<ChatScreen />);
   };
@@ -1470,10 +1565,23 @@ describe('voice mode in an open Local chat on a phone without an on-device recog
     expect(mockComposerProps.onOpenVoiceMode).toEqual(expect.any(Function));
   });
 
-  it('ignores a link that asks for voice on Android API 32', () => {
-    runOn('android', 32);
+  it('starts no voice from a link parameter, which anything outside the app can set', () => {
     useSettingsStore.setState({ voiceEnabled: true, voiceOnboardingSeen: true });
     mockSearchParams = { id: 'thread-1', voice: 'live' };
+    seedThread();
+
+    const screen = render(<ChatScreen />);
+
+    expect(screen.queryByTestId('voice-inline-bar')).toBeNull();
+    expect(screen.queryByTestId('live-voice-composer')).toBeNull();
+    expect(screen.getByTestId('composer')).toBeTruthy();
+  });
+
+  it('ignores a voice handoff on Android API 32', () => {
+    runOn('android', 32);
+    useSettingsStore.setState({ voiceEnabled: true, voiceOnboardingSeen: true });
+    mockSearchParams = { id: 'thread-1' };
+    stageVoiceStart('thread-1');
     seedThread();
 
     const screen = render(<ChatScreen />);
@@ -1483,15 +1591,17 @@ describe('voice mode in an open Local chat on a phone without an on-device recog
     expect(screen.getByTestId('composer')).toBeTruthy();
   });
 
-  it('opens turn-based voice from the same link on Android API 33', () => {
+  it('opens turn-based voice from the same handoff on Android API 33, once', () => {
     runOn('android', 33);
     useSettingsStore.setState({ voiceEnabled: true, voiceOnboardingSeen: true });
-    mockSearchParams = { id: 'thread-1', voice: 'live' };
+    mockSearchParams = { id: 'thread-1' };
+    stageVoiceStart('thread-1');
     seedThread();
 
     const screen = render(<ChatScreen />);
 
     expect(screen.getByTestId('voice-inline-bar')).toBeTruthy();
+    expect(takeVoiceStart('thread-1')).toBe(false);
   });
 
   describe('in a Cloud chat where live voice is available on Android API 32', () => {
@@ -1534,9 +1644,10 @@ describe('voice mode in an open Local chat on a phone without an on-device recog
       expect(mockComposerProps.onOpenVoiceMode).toEqual(expect.any(Function));
     });
 
-    it('opens live voice from a link that asks for it', () => {
+    it('opens live voice from the handoff the new chat screen stages', () => {
       seedLiveVoiceThread();
-      mockSearchParams = { id: 'thread-1', voice: 'live' };
+      mockSearchParams = { id: 'thread-1' };
+      stageVoiceStart('thread-1');
 
       const screen = render(<ChatScreen />);
 

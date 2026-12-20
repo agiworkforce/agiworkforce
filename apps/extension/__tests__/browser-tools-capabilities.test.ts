@@ -543,6 +543,13 @@ describe('page watch lifecycle', () => {
     approveSite();
     await startPageWatch(TAB_ID, 'user');
     expect(sentCommands.map((entry) => entry.method)).toEqual([
+      // Sent on attach so a task's tab works while it stays in the background.
+      'Emulation.setFocusEmulationEnabled',
+      'Page.setWebLifecycleState',
+      // Also on attach: a page's own dialog can be answered only if Page events are on when it opens.
+      'Page.enable',
+      // And frames from other sites, which Chrome runs out of process, are reached as child sessions.
+      'Target.setAutoAttach',
       'Runtime.enable',
       'Log.enable',
       'Network.enable',

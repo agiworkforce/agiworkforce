@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { ProcessedRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
 import type { ResumeApproval } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
+import type { UsageAttribution } from '@/lib/billing/usage-attribution';
 import {
   buildCloudAgentWorkflowInput,
   cloudAgentWorkflowBillingKey,
@@ -257,7 +258,12 @@ describe('cloud agent workflow input', () => {
       quotaFeature: 'chat',
       routeId: 'openai/fixture-model',
       fundedByUsageCredits: true,
-      attribution: { workload: 'research', projectId: 'project-1', sessionId: 'conversation-1' },
+      attribution: {
+        workload: 'research',
+        projectId: 'project-1',
+        sessionId: 'conversation-1',
+        surface: 'mobile',
+      } satisfies Required<UsageAttribution>,
       artifactSubjectKey: 'published:6f1c2a7e-0b1d-4c3e-9a8f-1234567890ab',
     };
     const { kind: _kind, ...reservation } = full;

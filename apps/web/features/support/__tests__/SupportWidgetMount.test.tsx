@@ -3,14 +3,23 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SupportWidgetMount } from '../components/SupportWidgetMount';
-import { isSupportWidgetVisible } from '../lib/route-visibility';
+import { openSupportMessenger, resetMessengerStateForTests } from '../lib/messenger-store';
+import { SUPPORT_WIDGET_ROUTE_PREFIXES, isSupportWidgetVisible } from '../lib/route-visibility';
 
-vi.mock('@/lib/client/csrf', () => ({
+type CsrfModule = typeof import('@/lib/client/csrf');
+type HostModule = typeof import('@/features/desktop-host/lib/host');
+
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: (headers: HeadersInit = {}) => Promise.resolve(headers),
   getCsrfToken: () => Promise.resolve('test-csrf'),
+}));
+vi.mock('@/features/desktop-host/lib/host', async (importOriginal) => ({
+  ...(await importOriginal<HostModule>()),
+  isDesktopHost: () => false,
 }));
 
 const mockPathname = vi.fn(() => '/help');
@@ -19,14 +28,43 @@ vi.mock('next/navigation', () => ({
 }));
 
 function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
+  return new Response(JSON.stringify(body), {
     status,
-    json: () => Promise.resolve(body),
-  } as unknown as Response;
+    headers: { 'content-type': 'application/json' },
+  });
 }
 
-function installSignedOutFetch() {
+const SUMMARY = {
+  id: 'conv-1',
+  referenceId: 'S-100',
+  title: 'Refund for a duplicate charge',
+  status: 'active',
+  handler: 'human_requested',
+  createdAt: '2026-12-12T10:00:00.000Z',
+  lastActivityAt: '2026-12-12T10:05:00.000Z',
+  lastSeq: 6,
+  assistantPending: false,
+  case: {
+    ticketId: 't-1',
+    referenceId: 'S-100',
+    status: 'awaiting_customer',
+    customerStatus: 'waiting_for_you',
+    statusLabel: 'Waiting for your reply',
+    statusDetail: 'The support team needs something from you.',
+    assigned: true,
+    assigneeDisplayName: 'Maya',
+    category: 'billing',
+    waitingOn: 'customer',
+    responseDueAt: null,
+    openedAt: '2026-12-12T10:01:00.000Z',
+    resolvedAt: null,
+    closedAt: null,
+  },
+  lastMessagePreview: 'Could you confirm the last four digits?',
+  lastMessageAuthor: 'agent',
+};
+
+function installSignedOutFetch(conversations: unknown[] = []) {
   vi.stubGlobal(
     'fetch',
     vi.fn((input: RequestInfo | URL) => {
@@ -34,17 +72,8 @@ function installSignedOutFetch() {
       if (url.includes('/api/support/account/context')) {
         return Promise.resolve(jsonResponse({ error: 'unauthorized' }, 401));
       }
-      if (url.includes('/api/support/handoff/availability')) {
-        return Promise.resolve(jsonResponse({}, 404));
-      }
-      if (url.includes('/api/support/ask')) {
-        return Promise.resolve(
-          jsonResponse({
-            kind: 'answer',
-            text: 'You can bring your own provider key in Settings.',
-            citations: [{ id: 'byok', title: 'Bring your own key', url: '/byok' }],
-          }),
-        );
+      if (url.startsWith('/api/support/conversations') && !url.includes('/conversations/')) {
+        return Promise.resolve(jsonResponse({ conversations, nextCursor: null }));
       }
       return Promise.resolve(jsonResponse({}, 404));
     }),
@@ -54,24 +83,18 @@ function installSignedOutFetch() {
 describe('SupportWidgetMount', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetMessengerStateForTests();
+    window.localStorage.clear();
     mockPathname.mockReturnValue('/help');
-    process.env['NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED'] = '1';
     installSignedOutFetch();
   });
 
   afterEach(() => {
-    delete process.env['NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED'];
     vi.unstubAllGlobals();
   });
 
-  it('renders nothing at all when the kill switch is set', () => {
-    process.env['NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED'] = '0';
-    const { container } = render(<SupportWidgetMount />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it('exposes a labelled launcher with dialog semantics', () => {
-    render(<SupportWidgetMount />);
+    render(<SupportWidgetMount launcher />);
     const launcher = screen.getByRole('button', { name: /open product support/i });
     expect(launcher).toHaveAttribute('aria-haspopup', 'dialog');
     expect(launcher).toHaveAttribute('aria-expanded', 'false');
@@ -80,15 +103,14 @@ describe('SupportWidgetMount', () => {
 
   it('opens a dialog whose id matches aria-controls, and Escape returns focus to the launcher', async () => {
     const user = userEvent.setup();
-    render(<SupportWidgetMount />);
+    render(<SupportWidgetMount launcher />);
 
     const launcher = screen.getByRole('button', { name: /open product support/i });
     await user.click(launcher);
 
-    const dialog = await screen.findByRole('dialog', { name: /product support/i });
+    const dialog = await screen.findByRole('dialog', { name: 'Product support' });
     expect(dialog.id).not.toBe('');
     expect(launcher).toHaveAttribute('aria-controls', dialog.id);
-    expect(document.getElementById(launcher.getAttribute('aria-controls')!)).toBe(dialog);
 
     await user.keyboard('{Escape}');
     await waitFor(() => {
@@ -97,81 +119,220 @@ describe('SupportWidgetMount', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: /open product support/i }),
     );
-    expect(launcher).not.toHaveAttribute('aria-controls');
   });
 
-  it('works signed-out: answers with citations, shows no account facts and no action controls', async () => {
+  it('says on every view that the support team reads the conversation, linking the privacy policy', async () => {
     const user = userEvent.setup();
-    render(<SupportWidgetMount />);
+    render(<SupportWidgetMount launcher />);
     await user.click(screen.getByRole('button', { name: /open product support/i }));
-    await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog', { name: 'Product support' });
+    const disclosure = /stored and read by the AGI Workforce support team/u;
+    expect(dialog).toHaveTextContent(disclosure);
+    expect(screen.getByRole('link', { name: /privacy/i })).toHaveAttribute('href', '/privacy');
 
-    await user.type(screen.getByLabelText(/ask a support question/i), 'how do I use my own key');
-    await user.click(screen.getByRole('button', { name: 'Ask' }));
+    await user.click(screen.getByRole('button', { name: /send us a message/i }));
+    await screen.findByRole('textbox', { name: 'Message support' });
+    expect(screen.getByRole('dialog', { name: 'Product support' })).toHaveTextContent(disclosure);
+  });
 
-    expect(
-      await screen.findByText('You can bring your own provider key in Settings.'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Bring your own key' })).toHaveAttribute(
-      'href',
-      '/byok',
+  it('lists earlier conversations with the status the server gave and opens one', async () => {
+    installSignedOutFetch([SUMMARY]);
+    const user = userEvent.setup();
+    render(<SupportWidgetMount launcher />);
+    await user.click(screen.getByRole('button', { name: /open product support/i }));
+
+    const row = await screen.findByRole('button', { name: /refund for a duplicate charge/i });
+    expect(row).toHaveTextContent('Waiting for your reply');
+    expect(row).toHaveTextContent('Support team: Could you confirm the last four digits?');
+    expect(row).toHaveTextContent('New activity');
+
+    await user.click(row);
+    expect(await screen.findByRole('button', { name: /back to support home/i })).toBeVisible();
+  });
+
+  it('opens in place from the account menu where no launcher is shown, and returns focus there', async () => {
+    mockPathname.mockReturnValue('/chat');
+    const opener = document.createElement('button');
+    opener.textContent = 'Get help';
+    document.body.append(opener);
+    opener.focus();
+
+    render(<SupportWidgetMount launcher={false} />);
+    expect(screen.queryByRole('button', { name: /product support/i })).not.toBeInTheDocument();
+
+    act(() => {
+      openSupportMessenger();
+    });
+    await screen.findByRole('dialog', { name: 'Product support' });
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close support' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it('keeps the messenger open across navigation, as one per-tab state', async () => {
+    const { unmount } = render(<SupportWidgetMount launcher />);
+    act(() => {
+      openSupportMessenger({ newConversation: true });
+    });
+    await screen.findByRole('textbox', { name: 'Message support' });
+    unmount();
+
+    mockPathname.mockReturnValue('/pricing');
+    render(<SupportWidgetMount launcher />);
+    expect(await screen.findByRole('textbox', { name: 'Message support' })).toBeInTheDocument();
+  });
+
+  it('opens an email link from the fragment, sends its token only as a header, clears the address and allows only reading and replying', async () => {
+    const calls: { url: string; headers: Record<string, string> }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        calls.push({ url, headers: (init?.headers ?? {}) as Record<string, string> });
+        if (url.includes('/api/support/account/context')) {
+          return Promise.resolve(jsonResponse({ error: 'unauthorized' }, 401));
+        }
+        if (url.startsWith('/api/support/conversations/conv-1')) {
+          return Promise.resolve(
+            jsonResponse({
+              conversation: { ...SUMMARY, handler: 'ai', case: null },
+              messages: [],
+              nextAfter: 6,
+              hasMore: false,
+              pollIntervalMs: 60_000,
+            }),
+          );
+        }
+        return Promise.resolve(jsonResponse({}, 404));
+      }),
+    );
+    window.history.pushState({}, '', '/support?conversation=conv-1#access=link-token-123');
+
+    render(<SupportWidgetMount launcher />);
+    await screen.findByText(/opened from an email link/i);
+
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('');
+    const read = calls.find((call) => call.url.startsWith('/api/support/conversations/conv-1'));
+    expect(read?.url).not.toContain('link-token-123');
+    expect(read?.headers['x-support-access']).toBe('link-token-123');
+    expect(screen.queryByRole('button', { name: 'Talk to a person' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Message support' })).toBeInTheDocument();
+    window.history.pushState({}, '', '/');
+  });
+
+  it('opens on a request for a person marked as an accessibility barrier, from the home or from outside', async () => {
+    const escalations: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('/api/support/account/context')) {
+          return Promise.resolve(jsonResponse({ error: 'unauthorized' }, 401));
+        }
+        if (url === '/api/support/conversations' && init?.method === 'POST') {
+          return Promise.resolve(
+            jsonResponse({
+              conversation: { ...SUMMARY, id: 'conv-a11y', case: null, handler: 'ai' },
+              replayed: false,
+            }),
+          );
+        }
+        if (url.endsWith('/escalate')) {
+          escalations.push(JSON.parse(String(init?.body)));
+          return Promise.resolve(jsonResponse({ error: { code: 'X' } }, 503));
+        }
+        if (url.startsWith('/api/support/conversations')) {
+          return Promise.resolve(jsonResponse({ conversations: [], nextCursor: null }));
+        }
+        return Promise.resolve(jsonResponse({}, 404));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<SupportWidgetMount launcher />);
+    await user.click(screen.getByRole('button', { name: /open product support/i }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Report an accessibility barrier' }),
     );
 
-    expect(screen.queryByText(/what I can see about your account/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/I can do this for you/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Report an accessibility barrier' }),
+    ).toBeVisible();
+    const topic = screen.getByLabelText('What is it about?');
+    expect(topic).toHaveValue('accessibility');
+    expect(topic).toHaveDisplayValue('Accessibility barrier');
+    // The address field appears once the messenger knows the visitor is signed out.
+    const email = await screen.findByLabelText('Your email');
+    fireEvent.change(email, { target: { value: 'visitor@example.invalid' } });
+    await user.click(screen.getByRole('button', { name: 'Request a person' }));
+    await waitFor(() => {
+      expect(escalations).toHaveLength(1);
+    });
+    expect(escalations[0]).toMatchObject({
+      reason: 'user_requested',
+      category: 'accessibility',
+      contactEmail: 'visitor@example.invalid',
+    });
+    expect(escalations[0]).not.toHaveProperty('priority');
   });
 
-  it('carries the public page palette on the help and support pages', () => {
-    for (const route of ['/help', '/support']) {
-      mockPathname.mockReturnValue(route);
-      const { container, unmount } = render(<SupportWidgetMount />);
-      const root = container.querySelector('[data-support-widget]');
-      expect(root).toHaveAttribute('data-surface', 'marketing');
-      expect(root).toHaveAttribute('data-design', 'agi');
-      expect(root).toHaveClass('agi-modal-scope');
-      unmount();
-    }
+  it('opens straight on the accessibility report when another page asks for it', async () => {
+    render(<SupportWidgetMount launcher={false} />);
+    act(() => {
+      openSupportMessenger({ requestCategory: 'accessibility' });
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Report an accessibility barrier' }),
+    ).toBeVisible();
+    expect(screen.getByLabelText('What is it about?')).toHaveValue('accessibility');
   });
 
-  it.each([
-    ['/chat'],
-    ['/chat/abc'],
-    ['/settings/billing'],
-    ['/pricing'],
-    ['/'],
-    ['/login'],
-    ['/status'],
-    ['/connect/vscode'],
-  ])('renders nothing on %s', (route) => {
-    mockPathname.mockReturnValue(route);
-    const { container } = render(<SupportWidgetMount />);
-    expect(container).toBeEmptyDOMElement();
+  it('carries the public page palette', () => {
+    const { container } = render(<SupportWidgetMount launcher />);
+    const root = container.querySelector('[data-support-widget]');
+    expect(root).toHaveAttribute('data-design', 'agi');
+    expect(root).toHaveClass('agi-modal-scope');
   });
 });
 
 describe('route visibility rules', () => {
-  it('shows only inside the help and support sections', () => {
-    expect(isSupportWidgetVisible('/help')).toBe(true);
-    expect(isSupportWidgetVisible('/help/getting-started')).toBe(true);
-    expect(isSupportWidgetVisible('/support')).toBe(true);
-    expect(isSupportWidgetVisible('/')).toBe(false);
-    expect(isSupportWidgetVisible('/docs')).toBe(false);
-    expect(isSupportWidgetVisible('/pricing')).toBe(false);
+  it('shows the launcher on public pages where people come to solve a problem', () => {
+    for (const route of ['/help', '/help/getting-started', '/support', '/pricing']) {
+      expect(isSupportWidgetVisible(route)).toBe(true);
+    }
+    expect(isSupportWidgetVisible('/refund-policy')).toBe(true);
+    expect(isSupportWidgetVisible('/status')).toBe(false);
     expect(isSupportWidgetVisible(null)).toBe(false);
   });
 
-  it('stays off the signed-in product and every decision-shaped route', () => {
-    expect(isSupportWidgetVisible('/chat/abc')).toBe(false);
-    expect(isSupportWidgetVisible('/settings/billing')).toBe(false);
+  it('keeps it off the signed-in product, whose account menu opens the messenger instead', () => {
+    for (const route of [
+      '/',
+      '/chat',
+      '/chat/abc',
+      '/settings/billing',
+      '/billing',
+      '/login',
+      '/docs',
+      '/docs/get-started/web',
+    ]) {
+      expect(isSupportWidgetVisible(route)).toBe(false);
+    }
     expect(isSupportWidgetVisible('/connect/vscode')).toBe(false);
-    expect(isSupportWidgetVisible('/sign-in')).toBe(false);
-    expect(isSupportWidgetVisible('/status')).toBe(false);
   });
 
   it('does not treat a prefix collision as a match', () => {
     expect(isSupportWidgetVisible('/helpful')).toBe(false);
     expect(isSupportWidgetVisible('/supporting')).toBe(false);
+    expect(isSupportWidgetVisible('/pricing-old')).toBe(false);
+  });
+
+  it('lists only absolute paths', () => {
+    for (const prefix of SUPPORT_WIDGET_ROUTE_PREFIXES) expect(prefix).toMatch(/^\/[a-z-]+$/u);
   });
 });
 
@@ -183,13 +344,14 @@ describe('support launcher clearance', () => {
   const EDGE_LOSS_PX = 0.5;
   const ICON_ONLY_BELOW = '(max-width: 80rem)';
   const DOCKED_BELOW = '(max-width: 72.25rem)';
+  const DOCKED_LAUNCHER = ':global(body:has(#help-article-title)) .launcher';
   const DOCKED_ON_TOUCH = '(max-width: 72.25rem) and (pointer: coarse)';
   const SINGLE_COLUMN_ARTICLE = '(max-width: 56rem)';
   const SINGLE_COLUMN_ARTICLE_ON_TOUCH = '(max-width: 56rem) and (pointer: coarse)';
   const ARTICLE_GUTTER = '.dx-main:where(:has(#help-article-title))';
 
   const widgetCss = postcss.parse(
-    readFileSync(join(__dirname, '..', 'components', 'SupportWidget.module.css'), 'utf8'),
+    readFileSync(join(__dirname, '..', 'components', 'Messenger.module.css'), 'utf8'),
   );
   const docsCss = postcss.parse(
     readFileSync(join(__dirname, '..', '..', 'docs', 'docs.css'), 'utf8'),
@@ -253,30 +415,28 @@ describe('support launcher clearance', () => {
   });
 
   it('docks to the screen edge at no less than the minimum target width', () => {
-    const docked = declarations(widgetCss, DOCKED_BELOW, '.launcher');
+    const docked = declarations(widgetCss, DOCKED_BELOW, DOCKED_LAUNCHER);
     expect(pixels(docked.get('min-width')) - EDGE_LOSS_PX).toBeGreaterThanOrEqual(
       MINIMUM_TARGET_PX,
     );
-    expect(docked.get('margin-right')).toBe('calc(-1 * var(--support-edge))');
-    expect(declarations(widgetCss, null, '.root').get('right')).toBe('var(--support-edge)');
-    expect(
-      pixels(declarations(widgetCss, null, '.launcher').get('min-height')),
-    ).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
+    expect(docked.get('margin-right')).toBe('calc(-1 * var(--msg-edge))');
+    expect(declarations(widgetCss, null, '.root').get('right')).toBe('var(--msg-edge)');
+    expect(pixels(docked.get('min-height'))).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
   });
 
   it('docks as a full touch target on a coarse pointer', () => {
-    const docked = declarations(widgetCss, DOCKED_ON_TOUCH, '.launcher');
+    const docked = declarations(widgetCss, DOCKED_ON_TOUCH, DOCKED_LAUNCHER);
     expect(pixels(docked.get('min-width')) - EDGE_LOSS_PX).toBeGreaterThanOrEqual(
       MINIMUM_TOUCH_TARGET_PX,
     );
     expect(
-      pixels(declarations(widgetCss, null, '.launcher').get('min-height')),
+      pixels(declarations(widgetCss, DOCKED_BELOW, DOCKED_LAUNCHER).get('min-height')),
     ).toBeGreaterThanOrEqual(MINIMUM_TOUCH_TARGET_PX);
   });
 
   it('draws the focus ring of the docked launcher inside it, clear of the screen edge', () => {
     const ring = declarations(widgetCss, null, '.launcher:focus-visible');
-    const docked = declarations(widgetCss, DOCKED_BELOW, '.launcher:focus-visible');
+    const docked = declarations(widgetCss, DOCKED_BELOW, `${DOCKED_LAUNCHER}:focus-visible`);
     const width = Number.parseFloat(ring.get('outline') ?? '');
     const offset = Number.parseFloat(docked.get('outline-offset') ?? '');
     expect(width).toBeGreaterThan(0);
@@ -284,7 +444,7 @@ describe('support launcher clearance', () => {
   });
 
   it('keeps a gutter beside a help article wider than the docked launcher', () => {
-    const docked = pixels(declarations(widgetCss, DOCKED_BELOW, '.launcher').get('min-width'));
+    const docked = pixels(declarations(widgetCss, DOCKED_BELOW, DOCKED_LAUNCHER).get('min-width'));
     const gutter = pixels(
       declarations(docsCss, SINGLE_COLUMN_ARTICLE, ARTICLE_GUTTER).get('padding-inline-end'),
     );
@@ -292,7 +452,9 @@ describe('support launcher clearance', () => {
   });
 
   it('keeps that gutter wider than the touch launcher at every width it docks', () => {
-    const docked = pixels(declarations(widgetCss, DOCKED_ON_TOUCH, '.launcher').get('min-width'));
+    const docked = pixels(
+      declarations(widgetCss, DOCKED_ON_TOUCH, DOCKED_LAUNCHER).get('min-width'),
+    );
     const singleColumn = pixels(
       declarations(docsCss, SINGLE_COLUMN_ARTICLE_ON_TOUCH, ARTICLE_GUTTER).get(
         'padding-inline-end',
