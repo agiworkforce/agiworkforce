@@ -595,4 +595,38 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
     expect(skills.load).not.toHaveBeenCalled();
     expect(toolResult(1, 'call-skill')).toContain("used this turn's skill loads and file reads");
   });
+
+  it('puts a skill file read under the connector outside-content check, unlike the load', async () => {
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', {
+          action: 'read',
+          name: 'mcp__crm__deal-review',
+          path: 'notes.md',
+        }),
+      )
+      .mockResolvedValueOnce(answer('ok'));
+    // The listing makes the turn carry outside content, and the custom
+    // connector's tools open an egress path, so its reads ask.
+    await run(makeProcessed(), [CRM_SEARCH]);
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain('asks before it is read');
+  });
+
+  it('keeps the attempt count a checkpoint carried even when the transcript lost the steps', async () => {
+    const processed = makeProcessed();
+    (processed as ProcessedRequest & { turnTrust?: unknown }).turnTrust = {
+      untrusted: true,
+      shownUrls: [],
+      serverSkillAttempts: { crm: { load: 1, read: 0 } },
+    };
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
+      )
+      .mockResolvedValueOnce(answer('ok'));
+    await run(processed, [CRM_SEARCH]);
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain("used this turn's skill loads and file reads");
+  });
 });

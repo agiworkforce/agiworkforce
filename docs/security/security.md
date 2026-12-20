@@ -93,23 +93,25 @@ listing (fenced in the `skill` tool's description, never a system message) count
 as carrying outside content from the start, and a loaded body or file counts as
 outside content for the rest of the turn (`untrustedContent: true` on the result,
 noted by `turnTrust.noteToolResult`). One read is exempt from the injection
-check's outside-content legs: the load itself (`skills/get` and the
-`resources/read` of files the entry lists, `connectorReadLevel` in `tool-loop.ts`).
-It takes the verdict the gate gives the connector's tools with those legs left
-out, so a blocked read refuses it, a custom connector needs a saved allow on its
-tools, and a per-tool ask holds it. The exemption is safe because the channel is
-bounded: the request carries nothing the model chose except a choice among entries
-the same server published, a handle the turn's listing names (matching
-`mcp__<connector>__<name>`) and, for a read, a file the entry lists. An entry lists
-at most 32 files (`MCP_SKILL_MAX_RESOURCES`), and each connector allows at most one
-skill load and six file reads per turn over all its skills, counting attempts rather
-than successes (counted from the turn's own transcript, so a resume or an invocation
-continuation, each of which restarts the turn's tool cap, keeps the count), so loads
-and reads together carry a few choices among the server's own entries, not free
-text. Any other argument, an
-unlisted name, a spent budget, or a turn without the listing is refused before the
-server is reached. Nothing else is exempt: every other tool of the same connector,
-on the same turn, gets the outside-content legs in full.
+check's outside-content legs: the load of a listed skill (`skills/get` and the
+`resources/read` of its SKILL.md, `connectorReadLevel` in `tool-loop.ts`). It takes
+the verdict the gate gives the connector's tools with those legs left out, so a
+blocked read refuses it, a custom connector needs a saved allow on its tools, and a
+per-tool ask holds it. The exemption is safe because the request carries nothing
+the model chose except one handle the turn's listing names (matching
+`mcp__<connector>__<name>`), and each connector allows one load per turn. A read of
+one of the skill's files is not exempt: it takes the outside-content legs like any
+call to that connector, so on a turn that has outside content in it (every turn
+offered a listing has) a read of a connector whose tools open an egress path asks,
+and the host refuses it. As a second bound each connector allows at most six file
+reads per turn, and an entry lists at most 32 files (`MCP_SKILL_MAX_RESOURCES`).
+Attempts count rather than successes; the count is the larger of the turn's
+transcript and the turn's trust snapshot, which every checkpoint carries whole, so
+neither a resume, an invocation continuation (each restarts the turn's tool cap)
+nor context compaction dropping earlier steps before a steer message lowers it.
+Any other argument, an unlisted name, a spent budget, or a turn without the listing
+is refused before the server is reached. Nothing else is exempt: every other tool
+of the same connector, on the same turn, gets the outside-content legs in full.
 
 **Code Mode (`run_tool_script`).** The model's JavaScript runs as a Node process
 with an emptied environment in a sandbox created for that one script
