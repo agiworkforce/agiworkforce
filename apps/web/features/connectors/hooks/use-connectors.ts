@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   CONNECTOR_CONNECT_INTENT_PARAM,
   CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM,
+  CONNECTOR_OAUTH_RESULT_REASON_PARAM,
   CONNECTOR_OAUTH_RESULT_STATUS_PARAM,
   ConnectConflictResponseSchema,
   ConnectorConnectionSchema,
@@ -25,6 +26,8 @@ import {
 import type { ConnectorConnectHandler } from '@agiworkforce/unified-chat';
 import { getCsrfToken } from '@/lib/client/csrf';
 import {
+  CONNECTOR_GOOGLE_ACCOUNT_CAP_CODE,
+  CONNECTOR_GOOGLE_ACCOUNT_CAP_MESSAGE,
   CONNECTORS_COMING_SOON_DETAIL,
   connectorReleased,
   describeCapabilityDenial,
@@ -214,6 +217,7 @@ export async function announceVendorNotice(res: Response, connectorId: string): 
 const BROKER_OUTCOME_PARAMS = [
   CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM,
   CONNECTOR_OAUTH_RESULT_STATUS_PARAM,
+  CONNECTOR_OAUTH_RESULT_REASON_PARAM,
   CONNECTOR_CONNECT_INTENT_PARAM,
 ] as const;
 const BANK_CONNECT_FAILED = 'Could not connect your bank account. Try again.';
@@ -343,17 +347,28 @@ function openSettingsAt(hash: string): void {
 }
 
 /**
- * A sign-in the server refused before it began comes back with only a status,
- * so the reason is read from what this page already knows: the connector not
- * open yet, the plan or another capability decision for connectors, and
- * otherwise the workspace's rules or the account's state, whose exact words
- * the connector's page in Settings shows when Connect is tried there.
+ * A sign-in the server refused before it began comes back with a status and,
+ * for a refusal the page cannot work out, its code. Otherwise the reason is
+ * read from what this page already knows: the connector not open yet, the plan
+ * or another capability decision for connectors, and failing those the
+ * workspace's rules or the account's state, whose exact words the connector's
+ * page in Settings shows when Connect is tried there.
  */
 export function connectorRefusalNotice(
   connectorId: string,
   name: string,
   decision: CapabilityDecision | null,
+  code: string | null = null,
 ): ConnectorRefusalNotice {
+  if (code === CONNECTOR_GOOGLE_ACCOUNT_CAP_CODE) {
+    return {
+      message: `${name} was not connected. ${CONNECTOR_GOOGLE_ACCOUNT_CAP_MESSAGE}`,
+      action: {
+        label: BROWSE_CONNECTORS_ACTION_LABEL,
+        onClick: () => openSettingsAt(buildSettingsBrowseHash('connectors')),
+      },
+    };
+  }
   if (!connectorReleased(connectorId)) {
     return {
       message: `${name} cannot be connected yet. ${CONNECTORS_COMING_SOON_DETAIL}`,
@@ -404,6 +419,7 @@ export function useBrokerOutcome(onConnected: () => void): void {
 
     const outcome = BROKER_OUTCOMES[status];
     const connectorId = params.get(CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM) ?? '';
+    const refusalCode = params.get(CONNECTOR_OAUTH_RESULT_REASON_PARAM);
 
     if (!landed) {
       for (const key of BROKER_OUTCOME_PARAMS) params.delete(key);
@@ -420,6 +436,7 @@ export function useBrokerOutcome(onConnected: () => void): void {
         connectorId,
         connectorDisplayName(connectorId),
         decisionRef.current,
+        refusalCode,
       );
       toast.error(refusal.message, { action: refusal.action });
       return;

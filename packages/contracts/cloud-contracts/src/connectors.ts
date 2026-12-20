@@ -269,6 +269,8 @@ export const CONNECTOR_OAUTH_APP_RETURN_URL = 'agiworkforce://connectors/oauth';
 
 export const CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM = 'connector';
 export const CONNECTOR_OAUTH_RESULT_STATUS_PARAM = 'status';
+/** Names which refusal a refused start was, when the status alone does not. */
+export const CONNECTOR_OAUTH_RESULT_REASON_PARAM = 'reason';
 
 export const CONNECTOR_OAUTH_START_STATUSES = [
   'not_configured',

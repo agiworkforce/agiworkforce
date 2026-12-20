@@ -6,6 +6,7 @@ import type { CloudChatSurface } from '@/lib/free-chat-surface-policy';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM,
+  CONNECTOR_OAUTH_RESULT_REASON_PARAM,
   CONNECTOR_OAUTH_RESULT_STATUS_PARAM,
   connectorCredentialsPath,
   type ConnectorErrorResponse,
@@ -236,6 +237,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     const target = new URL(returnPath, request.url);
     target.searchParams.set(CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM, connectorId);
     target.searchParams.set(CONNECTOR_OAUTH_RESULT_STATUS_PARAM, status);
+    if (code) target.searchParams.set(CONNECTOR_OAUTH_RESULT_REASON_PARAM, code);
     return NextResponse.redirect(target);
   };
 

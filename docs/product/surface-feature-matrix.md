@@ -81,7 +81,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Feature | Declared maturity | web | desktop | mobile | cli | vscode | chrome | api |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Connectors | general_availability | Present | Present | Present | Absent | Present | Absent | Present |
-| Google account limit before verification | not in the feature registry | Unverified | Unverified | Unverified | Absent | Absent | Absent | Present |
+| Google account limit before verification | not in the feature registry | Present | Unverified | Unverified | Absent | Absent | Absent | Present |
 | Skills | general_availability | Present | Present | Present | Present | Absent | Absent | Present |
 | Plugins | beta | Present | Present | Present | Present | Absent | Absent | Present |
 | MCP | beta | Present | Absent | Absent | Unverified | Unverified | Partial | Present |
@@ -429,7 +429,7 @@ this document.
 
 ### Connectors
 
-- **web**: present. `apps/web/app/connectors/page.tsx`, reached by `apps/web/app/connectors/layout.tsx` (route). Ledger: 79 mapped (43 done, 19 partial, 4 missing, 7 n/a, 6 unverified). Verified: pass on 2026-12-20 at f87e3aa346.
+- **web**: present. `apps/web/app/connectors/page.tsx`, reached by `apps/web/app/connectors/layout.tsx` (route). Ledger: 79 mapped (43 done, 19 partial, 4 missing, 7 n/a, 6 unverified). Verified: pass on 2026-12-20 at 0728fa19e6.
 - **desktop**: present. `apps/desktop/src/features/connectors/ConnectorGallery.tsx`, reached by `apps/desktop/src/features/settings/tabs/Connectors/index.tsx` (import). Ledger: 79 mapped (43 done, 19 partial, 5 missing, 6 n/a, 6 unverified). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/connectors/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 79 mapped (37 done, 15 partial, 9 missing, 12 n/a, 6 unverified). Verified: pass on 2026-12-06 at 628f2cbcc9.
 - **cli**: absent. Nothing under apps/cli/src lists or authorizes a connector; the CLI reaches third parties through MCP instead. Ledger: 79 mapped (39 done, 33 missing, 7 n/a). Verified: no record.
@@ -439,7 +439,7 @@ this document.
 
 ### Google account limit before verification
 
-- **web**: unverified. Settled by: Whether the web directory names a Google connector held at the limit as unavailable: the list moves it to setup with kind google-account-cap and the limit wording, which the row shows as its notice, but setupMode in apps/web/features/directory/services/connectors-directory.ts maps an unknown kind to Needs setup, and a refusal on the redirect-mode start (mail card, reconnect prompt) reaches connectorRefusalNotice in apps/web/features/connectors/hooks/use-connectors.ts, which reads no code and shows the workspace-rules sentence. Ledger: 2 mapped (2 done). Verified: partial on 2026-12-19 at 6b08a70b09.
+- **web**: present. `apps/web/features/directory/services/connectors-directory.ts`, reached by `apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx` (import). Ledger: 2 mapped (2 done). Verified: pass on 2026-12-20 at 0728fa19e6.
 - **desktop**: unverified. Settled by: The public Desktop shows the hosted web app, so it shows what the web cell describes; no Desktop-specific code reads the refusal. Ledger: 2 mapped (2 done). Verified: no record.
 - **mobile**: unverified. Settled by: Whether the mobile app says why a Google connector cannot be connected at the limit: its connected list reads only the available ids (packages/client/client-runtime/src/connectors/parse.ts keeps no setup entries), so the connector drops out without the reason, while the listings it browses (browseConnectorListings in apps/mobile/services/connectors.ts) come from the deployment-wide directory snapshot and can still show it as connectable; Connect then gets the server's 403 with code google_account_cap, and whether the screen shows that message was not read. Ledger: 2 mapped (2 done). Verified: no record.
 - **cli**: absent. Nothing under apps/cli/src lists or authorizes a connector, so the CLI has nothing to hold back. Ledger: 2 mapped (2 done). Verified: no record.

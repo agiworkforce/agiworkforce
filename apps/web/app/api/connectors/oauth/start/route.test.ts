@@ -504,6 +504,20 @@ describe("Google's limit on users of the unverified app", () => {
     expect(mocks.createPending).not.toHaveBeenCalled();
   });
 
+  it('names the limit on the redirect a browser start is refused with', async () => {
+    configureGmail();
+    process.env['CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT'] = '1';
+
+    const response = await GET(request('?connectorId=gmail'));
+
+    expect(response.status).toBe(307);
+    const location = new URL(response.headers.get('location') as string);
+    expect(location.searchParams.get('connector')).toBe('gmail');
+    expect(location.searchParams.get('status')).toBe('policy_blocked');
+    expect(location.searchParams.get('reason')).toBe('google_account_cap');
+    expect(mocks.createPending).not.toHaveBeenCalled();
+  });
+
   it('answers an unreadable count as unavailable and starts nothing', async () => {
     configureGmail();
     mocks.tallyGoogle.mockRejectedValue(new Error('database down'));

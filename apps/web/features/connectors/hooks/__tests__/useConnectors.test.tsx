@@ -1034,6 +1034,20 @@ describe('a connector sign-in the server refused before it began', () => {
     expect(refusal.action.label).toBe('Browse connectors');
   });
 
+  it("gives Google's limit on new sign-ins as the reason when the refusal names it", () => {
+    stubLocation(
+      'https://app.example.com/chat?connector=gmail&status=policy_blocked&reason=google_account_cap',
+    );
+
+    renderHook(() => useBrokerOutcome(vi.fn()));
+
+    const refusal = lastRefusal();
+    expect(refusal.message).toContain('Gmail was not connected.');
+    expect(refusal.message).toContain('Google is still verifying this app');
+    expect(refusal.message).not.toContain('unconfirmed email address');
+    expect(refusal.action.label).toBe('Browse connectors');
+  });
+
   it('points to the connector page for a workspace rule or an unconfirmed email', () => {
     const location = stubLocation(
       'https://app.example.com/chat?connector=notion&status=policy_blocked',
