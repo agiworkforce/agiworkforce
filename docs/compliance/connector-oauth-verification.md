@@ -112,18 +112,35 @@ founder-action entry named.
 - **Not established.** Whether the direct Gmail REST calls in N1 keep working with a token from a
   marked client `[unknown]`; whether ticking the setting changes the consent screen or invalidates
   the existing grants `[unknown]`.
+- **What enforcement would break.** If Google starts refusing the unmarked client, every Gmail,
+  Google Calendar, Google Drive and Google Contacts tool that dials Google's MCP servers fails
+  (the four server addresses are in `apps/web/lib/connectors/directory/sources/first-party.json`),
+  including, since 2026-12-20, `send_draft`, `send_composed_email` and
+  `create_draft_with_attachments` (N1). A refused call returns an error to the person and nothing
+  is sent or read (`[code: apps/web/lib/connectors/gmail-actions.ts:312-334]` for the Gmail send
+  and draft tools). `read_attachments` and the Gmail triggers call the REST API and are not reached
+  by that enforcement.
 - **Engineering order (an engineering decision of 2026-12-20, not a Google requirement).** The
-  setting on the live client is not changed until N1 is closed, that is, until the remaining REST
-  callers, `read_attachments` and the Gmail triggers, no longer call the Gmail REST API directly
-  (the three send and draft tools already moved, N1), because the effect of a marked client on
-  those calls is unknown and this is the client production uses. After N1: tick the
-  setting on this client (or, if the console then refuses, create a new client with it ticked and
-  point `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` and `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET` at it), run all
-  four Google connectors once through consent and a tool call, and only then record the demo.
+  live client is not ticked yet. Waiting for N1 to close is not the condition, because the Gmail
+  triggers cannot move to Google's server while its live tool list has no watch or history tool
+  (N1), so N1 may stay partly open. Instead: (1) the founder creates a second OAuth client in the
+  same Google Cloud project, type Web application, with "Use this client for an AI-powered agent"
+  ticked and the redirect URI `http://localhost:3000/api/connectors/oauth/callback`, and hands its
+  pair to the local test server; (2) engineering connects the seeded test account through it and
+  runs one call to Google's Gmail MCP server, one attachment read over the Gmail REST API and,
+  where the local server can, one trigger registration over REST, and records what each returned;
+  (3) if all work, the live client is ticked (or production's Gmail pair in
+  `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` and `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET` is pointed at a marked
+  client) and all four Google connectors are run once through consent and a tool call; if the REST
+  calls fail with a marked client, the live client stays unmarked until `read_attachments` and the
+  triggers no longer use the REST API. The demo is recorded only after this. Step (2) answers the
+  first "Not established" question; whether ticking the live client changes its consent screen or
+  invalidates existing grants stays `[unknown]` until step (3).
 - **Closes it.** The client production uses shows "Use this client for an AI-powered agent" ticked
   in the console, and all four Google connectors have completed consent and a tool call through it
   afterwards.
-- **Tracked.** Founder action "[Connectors] Google verification for Gmail".
+- **Tracked.** Founder actions "[Connectors] Google console: the connector client is not marked for
+  an AI-powered agent (N2, 2026-12-20)" and "[Connectors] Google verification for Gmail".
 
 ### N3. Gmail content stays in chats, their search index and routine history after disconnect (before submission)
 
@@ -474,8 +491,8 @@ founder-action entry named.
 The routes come from `CANONICAL_POLICY_ROUTES` in `apps/web/lib/legal-constants.ts`. The OAuth
 client: type Web application, "Use this client for an AI-powered agent" ticked, authorized
 redirect URI `https://agiworkforce.com/api/connectors/oauth/callback`. This is the target state.
-The client in use today is "AGI Workforce web", not ticked, and stays so until N1 closes; it is
-then ticked, or replaced by a new client named **AGI Workforce agent** if the console refuses (N2).
+The client in use today is "AGI Workforce web", not ticked; it is ticked, or production's pair is
+pointed at a marked client, only after the second-client test in N2's engineering order.
 
 ### Scopes and justifications (Data access)
 
@@ -544,11 +561,20 @@ reassess when a restricted scope is added after an assessment.
 
 ### Demo video script
 
-Record only after N1, N2 and N9 are closed, on the build under review, in English, with a
-consenting test account and harmless sample mail. Upload to YouTube as Unlisted. Never show a
-password, client secret, token or authorization code. Shots 6 to 8 exercise the three tools that
-now call the Gmail MCP server (N1); shot 5 exercises `read_attachments`, which N1 may still replace
-or drop. Rewrite them to the tools the review build actually has before recording.
+Record only after N2 is closed through step (3) of its engineering order, so the demo runs on the
+marked client, and after N9 is closed; record on the build under review, in English, with a
+consenting test account and harmless sample mail. The recording does not wait on N1 as a whole
+(the lead's decision of 2026-12-20): N1 is a dated item (2027-02-01), not a "before submission"
+one, and its remaining part cannot close on our side while Google's Gmail server has no watch or
+history tool. The demo shows the review build as it is. Shots 6 to 8 exercise the three tools that
+now call the Gmail MCP server (N1); shot 5 shows `read_attachments` as the review build has it,
+which today calls the Gmail REST API with the person's grant (N1). With that, wherever the
+submission's data-use answers or justifications describe how Gmail data is reached, they must say
+that attachment reads (and the Gmail triggers, if they are released by then) call the Gmail API
+directly while everything else goes through Google's Gmail MCP server; the text in this file says
+nothing either way today. Upload to YouTube as Unlisted. Never show a password, client secret,
+token or authorization code. Rewrite the shots to the tools the review build actually has before
+recording.
 
 **Note, 2026-12-20: recordings made before these conditions held.** Three cuts were recorded on
 2026-12-19 and 2026-12-20 (`docs/work/connectors-readiness/google-verification-demo-video.md`,

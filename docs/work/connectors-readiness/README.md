@@ -175,7 +175,9 @@ dev account, the in-app browser.
    call the Gmail REST API directly, because the server has no tool for either), N2
    (read in the console on 2026-12-20: the OAuth client in use is not marked as an agent client;
    the console lets the setting be ticked on it, which waits until the effect on the remaining
-   direct REST calls is known), N3 with decision
+   direct REST calls is known; a second, marked client the founder creates for a local test
+   answers that without touching the live one, as the founder action and N2 now order it), N3 with
+   decision
    D2 (Gmail content kept in chats after disconnect), and the privacy wording in
    agiworkforce/agiworkforce#715 merged and deployed. Since 2026-12-20 the app asks Google for
    less (sign-in and the email only; the profile for Contacts alone), so the third recording's
