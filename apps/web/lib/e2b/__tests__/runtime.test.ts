@@ -1262,6 +1262,44 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it('never frees a slot for an isolated sandbox: it is refused instead', async () => {
+    listedSandboxes = [
+      ...liveSandboxesFor('user-script', getPlanMaxSandboxes('premium') - 1, 'running'),
+      {
+        metadata: { userId: 'user-script', codeSessionId: 'session-cold' },
+        sandboxId: 'sbx-session',
+        startedAt: new Date(1),
+        state: 'paused',
+      },
+    ];
+    const { getE2BExecutor } = await import('../runtime');
+    const executor = await getE2BExecutor({
+      ...runScope('script-1', 'user-script'),
+      networkAccess: 'none',
+      isolated: true,
+      isolatedLifetimeMs: 150_000,
+    });
+    expect(executor).toBeNull();
+    expect(staticKill).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('gives an isolated sandbox a short life that ends in a kill, not a pause', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    await getE2BExecutor({
+      ...runScope('script-2'),
+      networkAccess: 'none',
+      isolated: true,
+      isolatedLifetimeMs: 150_000,
+    });
+    const createOptions = (create.mock.calls[0] as unknown[])[0] as {
+      timeoutMs: number;
+      lifecycle: { onTimeout: string };
+    };
+    expect(createOptions.timeoutMs).toBeLessThanOrEqual(150_000);
+    expect(createOptions.lifecycle.onTimeout).toBe('kill');
+  });
+
   it('never frees a slot by killing the paused agent home, even when it is the coldest', async () => {
     listedSandboxes = [
       ...liveSandboxesFor('user-home', getPlanMaxSandboxes('premium') - 2, 'running'),

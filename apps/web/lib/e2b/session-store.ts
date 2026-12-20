@@ -56,6 +56,12 @@ export interface E2BSessionScope {
    * because a script talks to the host only through files.
    */
   isolated?: true;
+  /**
+   * For an isolated sandbox: the most it may live. It is killed, never paused,
+   * when this runs out, and it never takes a slot from the person's own
+   * sandboxes: with the plan's count full it is refused.
+   */
+  isolatedLifetimeMs?: number;
   /** The Free chat turn whose window hold a new sandbox lifetime is taken from. */
   freeTurnHold?: FreeTurnSandboxHold;
   /** The paid chat turn this sandbox runs inside, whose own hold its admission leaves out. */
