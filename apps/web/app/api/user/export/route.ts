@@ -1002,8 +1002,11 @@ const cloudAgentRunExportSchema = z.object({
   updated_at: timestampSchema,
 });
 
-// Polling bookkeeping (poll counters, next poll time, interval, lifetime) is the
-// server's own scheduling and says nothing about the person, so it stays out.
+// A task's result is the person's own content and follows the conversation it belongs
+// to: exported with the answers built from it, a result read from Google included and
+// flagged google_user_data, and left out with that conversation's messages when the chat
+// was temporary. Polling bookkeeping (poll counters, next poll time, interval, lifetime)
+// is the server's own scheduling and says nothing about the person, so it stays out.
 const mcpBackgroundTaskExportSchema = z.object({
   id: z.string(),
   organization_id: z.string().nullable(),
@@ -1016,6 +1019,7 @@ const mcpBackgroundTaskExportSchema = z.object({
   result_text: z.string().nullable(),
   result_is_error: z.boolean(),
   error_text: z.string().nullable(),
+  google_user_data: z.boolean(),
   cancel_requested_at: nullableTimestampSchema,
   delivered_at: nullableTimestampSchema,
   created_at: timestampSchema,
@@ -2018,12 +2022,14 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
   {
     section: 'mcp_background_tasks',
     table: 'mcp_background_tasks',
-    sql: `select id, organization_id, conversation_id, connector_id, tool_name, task_id, status,
-                 status_message, result_text, result_is_error, error_text, cancel_requested_at,
-                 delivered_at, created_at, updated_at
-          from mcp_background_tasks
-          where user_id = $1
-          order by created_at asc`,
+    sql: `select t.id, t.organization_id, t.conversation_id, t.connector_id, t.tool_name,
+                 t.task_id, t.status, t.status_message, t.result_text, t.result_is_error,
+                 t.error_text, t.google_user_data, t.cancel_requested_at, t.delivered_at,
+                 t.created_at, t.updated_at
+          from mcp_background_tasks t
+          left join web_conversations c on c.id = t.conversation_id
+          where t.user_id = $1 and (c.id is null or c.is_temporary = false)
+          order by t.created_at asc`,
     schema: mcpBackgroundTaskExportSchema,
     acrossWorkspaces: true,
   },
