@@ -205,10 +205,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The agent reviews a pull request (fetches its diff) and posts or shows review findings.
 - **Code:** done. Evidence moved: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:987; apps/web/app/api/github/webhook/route.ts:236 (quoted code not found in the file now); apps/web/app/api/github/webhook/route.ts:299
-- **Where to find it:** Settings > Connectors > GitHub > "Review pull requests" (turn on for the account); or comment "@agi-workforce review" on a pull request in a connected repository on GitHub (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > GitHub > "Review pull requests" (turn on for the account); or comment "@agi-workforce review" on a pull request in a connected repository on GitHub (labels found in the code)
 - **Needs:** a GitHub account with the app installed on a repository, and a pull request
 - **Steps:**
-  1. Open Settings, then Connectors, then the GitHub card.
+  1. Open Settings, then Plugins, then the Connectors filter, then the GitHub card.
   2. Turn on "Review pull requests" for the account you want.
   3. Open a pull request in that repository on GitHub, or comment "@agi-workforce review" on it.
   4. Check a review comment appears on the pull request with findings.

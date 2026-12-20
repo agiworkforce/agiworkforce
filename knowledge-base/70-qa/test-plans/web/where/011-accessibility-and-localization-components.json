@@ -207,11 +207,11 @@
   "note": "The app only scales chat text; the Settings-level text size is not in the code.",
   "reachable": "yes",
   "steps": [
-   "Click Account menu > Settings, then Appearance.",
+   "Click Account menu > Settings, then General, then scroll to Appearance.",
    "Find Chat text size and choose Large.",
    "Go back to a chat and check the text is bigger and not cut off; then try a larger text size in the browser (Cmd+Plus) and check again."
   ],
-  "where": "Settings > Appearance > Chat text size (choose Small, Default or Large)"
+  "where": "Settings > General > Appearance > Chat text size (choose Small, Default or Large)"
  },
  "S11.13": {
   "labels": [],
@@ -240,11 +240,11 @@
   "note": "System follows the device setting, so the OS reduce-motion switch can be tested too; the CSS rule is in apps/web/app/globals.css.",
   "reachable": "yes",
   "steps": [
-   "Click Account menu > Settings, then Appearance.",
+   "Click Account menu > Settings, then General, then scroll to Appearance.",
    "Under Motion, click Reduced.",
    "Open a chat that is loading or streaming and check the looping and moving animations stop or are replaced; then click System to go back."
   ],
-  "where": "Settings > Appearance > Motion > Reduced"
+  "where": "Settings > General > Appearance > Motion > Reduced"
  },
  "S11.15": {
   "labels": [
@@ -350,7 +350,7 @@
    }
   ],
   "needs": "a signed-in account with at least one linked device",
-  "note": "Dates use the browser locale, not the Display Language picker; Passkeys dates in Settings > Security work the same way.",
+  "note": "Dates use the browser locale, not the Display Language picker; Passkeys dates in Settings > Account > Security work the same way.",
   "reachable": "yes",
   "steps": [
    "Click Account menu > Settings, then Account.",

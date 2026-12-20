@@ -201,6 +201,77 @@ describe('artifact panel header', () => {
     expect(onShare).toHaveBeenCalledTimes(1);
   });
 
+  it('always draws Preview and Source, because the docked panel is narrower than the container breakpoint', () => {
+    seed();
+    renderPanel();
+
+    for (const name of ['Preview', 'Source']) {
+      const button = screen.getByRole('button', { name });
+      for (let node: HTMLElement | null = button; node; node = node.parentElement) {
+        expect(node.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+        expect(node.className).not.toContain('@[26rem]:flex');
+        if (node.classList.contains('@container')) break;
+      }
+    }
+    expect(screen.getByRole('button', { name: 'Source' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Source' }));
+    expect(screen.getByRole('button', { name: 'Source' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('does not repeat Preview and Source in the More menu', () => {
+    seed();
+    renderPanel();
+    openMore();
+
+    expect(screen.queryByRole('menuitem', { name: 'Show source' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Show preview' })).toBeNull();
+  });
+
+  it('carries nothing in the bar that is not about this artifact', () => {
+    seed();
+    renderPanel();
+
+    expect(screen.queryByTestId('artifact-new-menu')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New from template' })).toBeNull();
+  });
+
+  it('groups the More menu by what the actions do and names the project it saves to', () => {
+    seed();
+    const artifact = useArtifactsStore.getState().artifacts.find((a) => a.id === ARTIFACT_ID)!;
+    render(
+      <ArtifactPreview
+        artifact={artifact}
+        variant="panel"
+        onShare={vi.fn()}
+        projectSave={{ projects: [{ id: 'proj-1', name: 'Runway model' }], onSave: vi.fn() }}
+        versionHistory={useArtifactsStore.getState().getArtifactVersions(ARTIFACT_ID)}
+      />,
+    );
+    openMore();
+
+    const menu = screen.getByRole('menu', { name: 'More artifact actions' });
+    const sequence = Array.from(menu.children).map((node) =>
+      node.getAttribute('role') === 'presentation'
+        ? `# ${node.textContent}`
+        : (node.textContent ?? ''),
+    );
+    const headings = sequence.filter((entry) => entry.startsWith('# '));
+    expect(new Set(headings).size).toBe(headings.length);
+    expect(headings).toEqual(['# View', '# Share', '# Save', '# Organize', '# Download']);
+    expect(sequence.indexOf('Save to project: Runway model')).toBeGreaterThan(
+      sequence.indexOf('# Save'),
+    );
+    expect(sequence.indexOf('Save to project: Runway model')).toBeLessThan(
+      sequence.indexOf('# Organize'),
+    );
+    expect(within(menu).queryByRole('menuitem', { name: 'Runway model' })).toBeNull();
+    const project = within(menu).getByRole('menuitem', { name: 'Save to project: Runway model' });
+    expect(project.querySelector('span:last-child')?.className).not.toContain('truncate');
+    expect(within(menu).getByRole('menuitem', { name: 'Full screen' })).toHaveClass(
+      '@[26rem]:hidden',
+    );
+  });
+
   it('does not wrap, so a narrow panel cannot push controls onto a second row', () => {
     seed();
     renderPanel();

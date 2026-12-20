@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Sparkles, ArrowLeft, Lock, CreditCard, ShieldOff } from 'lucide-react-native';
+import { ArrowLeft, Ban, Clock, Lock, CreditCard, ShieldOff } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
@@ -17,8 +17,8 @@ interface FeatureUnavailableProps {
 }
 
 const REASON_ICONS = {
-  unsupported: Sparkles,
-  coming_soon: Sparkles,
+  unsupported: Ban,
+  coming_soon: Clock,
   permission: Lock,
   entitlement: CreditCard,
   policy: ShieldOff,

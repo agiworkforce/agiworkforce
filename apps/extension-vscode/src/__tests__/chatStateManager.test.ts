@@ -51,6 +51,13 @@ import { SYNTHETIC_LOCAL_MODEL_ID, requireCatalogModel } from './catalogModelFix
 import { getTokenCounter } from '../data/tokenCounter';
 import { modelDisplayNameById, PRODUCT_NAMES } from '@agiworkforce/types';
 import * as api from '../utils/api';
+import { setActiveCloudProject } from '../features/projects/activeProject';
+import {
+  accountStandingFromBody,
+  clearAccountStanding,
+  currentAccountStanding,
+  reportAccountStanding,
+} from '../features/account-notice/accountStanding';
 import { Config } from '../platform/config';
 import * as accountAccess from '../features/surfaces/accountAccess';
 import * as memoryCommands from '../memory/memoryCommands';
@@ -3386,6 +3393,222 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
   });
 
+  describe('an account the server refuses', () => {
+    const suspendedBody = JSON.stringify({
+      error: {
+        code: 'ACCOUNT_UNAVAILABLE',
+        message: 'Your account has been suspended.',
+        details: { reason: 'suspended', recoveryPath: '/appeal' },
+      },
+    });
+
+    afterEach(() => clearAccountStanding());
+
+    async function failTurn(
+      harness: ReturnType<typeof makeHarness>,
+      failure: unknown,
+      error: string,
+    ) {
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Run tests' },
+      });
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      harness.emit({
+        type: 'turn_failed',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        status: 'failed',
+        response: '',
+        inputTokens: 0,
+        outputTokens: 0,
+        error,
+        ...(failure === undefined ? {} : { failure }),
+      } as LocalRuntimeEvent);
+      await send;
+    }
+
+    it('shows the notice in place of the composer when a turn fails with the refusal body', async () => {
+      const harness = makeHarness();
+      await failTurn(
+        harness,
+        {
+          code: 'invalid_request',
+          message: `[agi-cloud] API error (HTTP 403): ${suspendedBody}`,
+          provider: 'agi-cloud',
+          retryable: false,
+          action: 'none',
+        },
+        'refused',
+      );
+
+      expect(harness.posted).toContainEqual({
+        type: 'accountNotice',
+        payload: {
+          title: 'This account is suspended',
+          message: 'Your account has been suspended.',
+          actionLabel: 'Appeal this suspension',
+          action: 'open-recovery',
+        },
+      });
+      expect(harness.posted).toContainEqual({
+        type: 'error',
+        payload: {
+          category: 'permission',
+          headline: 'This account is suspended',
+          retryable: false,
+        },
+      });
+    });
+
+    it('reads the account when the runtime reduced the refusal to its sentence', async () => {
+      const harness = makeHarness();
+      const identity = vi.spyOn(api, 'fetchAccountIdentity').mockImplementationOnce(async () => {
+        reportAccountStanding(accountStandingFromBody(JSON.parse(suspendedBody))!);
+        return undefined;
+      });
+
+      await failTurn(
+        harness,
+        {
+          code: 'invalid_request',
+          message: 'Your account has been suspended.',
+          provider: 'agi-cloud',
+          retryable: false,
+          action: 'none',
+        },
+        'Your account has been suspended.',
+      );
+
+      expect(identity).toHaveBeenCalledOnce();
+      expect(harness.posted).toContainEqual(
+        expect.objectContaining({
+          type: 'accountNotice',
+          payload: expect.objectContaining({ title: 'This account is suspended' }),
+        }),
+      );
+    });
+
+    it('reads the account for the CLI refusal, which names no provider and carries its page', async () => {
+      const harness = makeHarness();
+      const identity = vi.spyOn(api, 'fetchAccountIdentity').mockImplementationOnce(async () => {
+        reportAccountStanding(accountStandingFromBody(JSON.parse(suspendedBody))!);
+        return undefined;
+      });
+
+      await failTurn(
+        harness,
+        {
+          code: 'invalid_request',
+          message: 'This account is suspended\nYour account has been suspended.',
+          retryable: false,
+          action: 'none',
+          recoveryHref: 'https://agiworkforce.com/appeal',
+        },
+        'refused',
+      );
+
+      expect(identity).toHaveBeenCalledOnce();
+      expect(harness.posted).toContainEqual({
+        type: 'accountNotice',
+        payload: expect.objectContaining({ title: 'This account is suspended' }),
+      });
+    });
+
+    it('keeps the error row, with its recovery page, when the account read finds no refusal', async () => {
+      const harness = makeHarness();
+      vi.spyOn(api, 'fetchAccountIdentity').mockResolvedValue(undefined);
+
+      await failTurn(
+        harness,
+        {
+          code: 'invalid_request',
+          message: 'Review the policy named.',
+          retryable: false,
+          action: 'none',
+          recoveryHref: 'https://agiworkforce.com/appeal',
+        },
+        'refused',
+      );
+
+      expect(harness.posted.some((message) => message.type === 'accountNotice')).toBe(false);
+      expect(harness.posted).toContainEqual({
+        type: 'error',
+        payload: expect.objectContaining({
+          action: expect.objectContaining({ kind: 'open-recovery' }),
+        }),
+      });
+    });
+
+    it('leaves another provider failure as the error row it was', async () => {
+      const harness = makeHarness();
+      const identity = vi.spyOn(api, 'fetchAccountIdentity');
+      await failTurn(
+        harness,
+        {
+          code: 'provider_auth_missing',
+          message: 'No key.',
+          provider: 'deepseek',
+          retryable: false,
+          action: 'sign_in_provider',
+        },
+        'No key.',
+      );
+
+      expect(identity).not.toHaveBeenCalled();
+      expect(harness.posted.some((message) => message.type === 'accountNotice')).toBe(false);
+    });
+
+    it('replays the notice to a webview that loads after it was raised, and clears it when lifted', async () => {
+      const harness = makeHarness();
+      reportAccountStanding(accountStandingFromBody(JSON.parse(suspendedBody))!);
+      expect(harness.posted.at(-1)).toMatchObject({ type: 'accountNotice' });
+
+      harness.posted.length = 0;
+      await harness.manager.handleMessage({ type: 'ready' });
+      expect(harness.posted[0]).toMatchObject({
+        type: 'accountNotice',
+        payload: { title: 'This account is suspended' },
+      });
+
+      clearAccountStanding();
+      expect(harness.posted.at(-1)).toEqual({ type: 'accountNotice', payload: null });
+    });
+
+    it('opens the appeal page on the configured web origin, and signs out for a deleted account', async () => {
+      const harness = makeHarness();
+      reportAccountStanding(accountStandingFromBody(JSON.parse(suspendedBody))!);
+
+      await harness.manager.handleMessage({
+        type: 'resolveAccountNotice',
+        payload: { kind: 'primary' },
+      });
+      expect(vscode.env.openExternal).toHaveBeenCalledOnce();
+      const opened = String(vi.mocked(vscode.env.openExternal).mock.calls[0]?.[0]);
+      expect(new URL(opened).pathname).toBe('/appeal');
+      expect(new URL(opened).origin).toBe(api.getCloudWebOrigin());
+
+      reportAccountStanding({ reason: 'deleted', message: 'Deleted.', recovery: null });
+      await harness.manager.handleMessage({
+        type: 'resolveAccountNotice',
+        payload: { kind: 'primary' },
+      });
+      expect(vscode.commands.executeCommand).toHaveBeenCalledWith('agi-workforce.signOut');
+    });
+
+    it('lets a signed-out person dismiss the notice', async () => {
+      const harness = makeHarness();
+      reportAccountStanding({ reason: null, message: 'Held.', recovery: null });
+
+      await harness.manager.handleMessage({
+        type: 'resolveAccountNotice',
+        payload: { kind: 'dismiss' },
+      });
+
+      expect(currentAccountStanding()).toBeUndefined();
+    });
+  });
+
   it('runs the provider sign-in the failure asked for', async () => {
     const harness = makeHarness();
 
@@ -3853,7 +4076,7 @@ describe('ChatStateManager local turn lifecycle', () => {
           expect.objectContaining({
             label: expect.stringMatching(/^Unavailable · /u),
             boundary: 'unavailable',
-            description: 'Sign in or add a provider key to unlock these models',
+            description: 'Sign in or add a provider key to use these models',
             models: expect.arrayContaining([
               expect.objectContaining({ id: lockedModel!.modelId, disabled: true }),
             ]),
@@ -8321,5 +8544,242 @@ describe('ChatStateManager first-run journey', () => {
       'Sign in to AGI or add a provider key to use Auto',
     );
     expect(groups.some((group) => group.label.startsWith('Your providers · '))).toBe(false);
+  });
+});
+
+describe('ChatStateManager with the editor and the agent on different accounts', () => {
+  const PROJECT = { id: 'project-a', name: 'Roadmap', instructions: 'Confidential roadmap.' };
+  const facts = [
+    { id: 'memory-1', text: 'Prefers tabs over spaces', createdAt: '2026-07-25T00:00:00.000Z' },
+  ];
+  let identity: { mockRestore(): void };
+  let session: Array<{ mockRestore(): void }> = [];
+  let sessions = 0;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vscode.workspace.isTrusted = true;
+    vscode.window.activeTextEditor = undefined;
+    vscode.workspace.workspaceFolders = [
+      { name: 'workspace', index: 0, uri: vscode.Uri.file('/workspace') },
+    ];
+    setContextPanelInstance({ getContextFiles: () => [] } as unknown as ContextPanelProvider);
+    identity = vi.spyOn(api, 'fetchAccountIdentity').mockResolvedValue({
+      displayName: 'A',
+      email: 'a@example.com',
+      accountType: 'Personal account',
+      planName: 'Premium',
+      tier: 'premium',
+    });
+    // The editor holds a session of its own, named anew for each test. No token is stored, so
+    // nothing in a turn sends one anywhere.
+    sessions += 1;
+    accountAccess.keepAccountComparisonsIn(new vscode.ExtensionContext().globalState);
+    session = [
+      vi.spyOn(api, 'holdsBorrowedSessionOnly').mockResolvedValue(false),
+      vi.spyOn(api, 'resolveAccountSessionOwner').mockResolvedValue(`editor:test-${sessions}`),
+      vi.spyOn(api, 'getAccountAuthState').mockResolvedValue({ status: 'signed-in' }),
+    ];
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    identity.mockRestore();
+    for (const spy of session) spy.mockRestore();
+  });
+
+  /** The editor signed in on its own as a@example.com, with a project and memory of that account. */
+  async function harnessWithEditorAccount(cliEmail: string) {
+    const harness = makeHarness();
+    const cli = { email: cliEmail };
+    Object.assign(harness.runtime, {
+      accountStatus: vi.fn(async () => ({ signedIn: true, email: cli.email, tier: 'premium' })),
+    });
+    await setActiveCloudProject(harness.context.workspaceState, PROJECT);
+    const runCommand = vi.fn(async () => ({ command: 'remember', status: 'saved' }));
+    setAccountMemoryStore({
+      cachedFacts: () => facts,
+      turnFacts: async () => facts,
+      runCommand,
+    } as unknown as AccountMemoryStore);
+    const refreshed = vi
+      .spyOn(harness.manager, 'refreshAccountPresentation')
+      .mockResolvedValue(undefined);
+    return { harness, cli, runCommand, refreshed };
+  }
+
+  async function sendTurn(harness: ReturnType<typeof makeHarness>, text: string) {
+    const calls = harness.runtime.startTurn.mock.calls.length;
+    const send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text } });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(calls + 1));
+    const turn = harness.runtime.startTurn.mock.calls[calls]![0] as {
+      input: Array<{ text?: string }>;
+      cloudProjectId?: string;
+    };
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'done',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+    await send;
+    return { cloudProjectId: turn.cloudProjectId, text: turn.input.map((i) => i.text).join('\n') };
+  }
+
+  function projectStrip(harness: ReturnType<typeof makeHarness>) {
+    return harness.posted.filter((message) => message.type === 'activeProject').at(-1);
+  }
+
+  it('sends the project, its instructions and the account memory when both are one account', async () => {
+    const { harness, runCommand, refreshed } = await harnessWithEditorAccount('a@example.com');
+
+    const turn = await sendTurn(harness, 'remember that I prefer tabs');
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    expect(turn.text).toContain('Prefers tabs over spaces');
+    expect(runCommand).toHaveBeenCalledTimes(1);
+    expect(projectStrip(harness)).toEqual({
+      type: 'activeProject',
+      payload: { name: 'Roadmap', paused: null },
+    });
+    expect(refreshed).not.toHaveBeenCalled();
+  });
+
+  it('sends none of the three on an own-key turn while another account runs the chats', async () => {
+    const { harness, runCommand, refreshed } = await harnessWithEditorAccount('b@example.com');
+
+    const turn = await sendTurn(harness, 'remember that I prefer tabs');
+
+    expect(turn.cloudProjectId).toBeUndefined();
+    expect(turn.text).not.toContain('Roadmap');
+    expect(turn.text).not.toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('Prefers tabs over spaces');
+    expect(turn.text).toContain('remember that I prefer tabs');
+    expect(runCommand).not.toHaveBeenCalled();
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('memory is paused, so nothing was saved or deleted'),
+    );
+    expect(projectStrip(harness)).toEqual({
+      type: 'activeProject',
+      payload: {
+        name: 'Roadmap',
+        paused: {
+          label: 'Paused',
+          reason:
+            '"Roadmap" is not applied to chats: it belongs to a@example.com, and chats run as b@example.com.',
+        },
+      },
+    });
+    // The turn was the first to see the mismatch, so the header is redrawn for the account that runs.
+    expect(refreshed).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends no project id on a managed turn while another account runs the chats', async () => {
+    const { harness } = await harnessWithEditorAccount('b@example.com');
+    harness.runtime.startThread.mockResolvedValue(threadSummary({ trustMode: 'managed' }));
+
+    const turn = await sendTurn(harness, 'Implement the feature');
+
+    expect(turn.cloudProjectId).toBeUndefined();
+    expect(turn.text).not.toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('Prefers tabs over spaces');
+  });
+
+  it('sends them again once chats sign in as the editor account', async () => {
+    const { harness, cli, refreshed } = await harnessWithEditorAccount('b@example.com');
+    expect((await sendTurn(harness, 'First')).cloudProjectId).toBeUndefined();
+
+    cli.email = 'a@example.com';
+    const turn = await sendTurn(harness, 'Second');
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    expect(turn.text).toContain('Prefers tabs over spaces');
+    expect(projectStrip(harness)).toEqual({
+      type: 'activeProject',
+      payload: { name: 'Roadmap', paused: null },
+    });
+    expect(refreshed).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the project as paused as soon as the strip is drawn, before any turn', async () => {
+    const { harness } = await harnessWithEditorAccount('b@example.com');
+
+    harness.manager.pushActiveProject();
+
+    await vi.waitFor(() =>
+      expect(projectStrip(harness)).toMatchObject({
+        payload: { name: 'Roadmap', paused: { label: 'Paused' } },
+      }),
+    );
+  });
+
+  it('sends none of the three before the agent could be asked which account it runs as', async () => {
+    const { harness, runCommand } = await harnessWithEditorAccount('a@example.com');
+    Object.assign(harness.runtime, {
+      accountStatus: vi.fn(async () => {
+        throw new Error('app-server is starting');
+      }),
+    });
+
+    const turn = await sendTurn(harness, 'remember that I prefer tabs');
+
+    expect(turn.cloudProjectId).toBeUndefined();
+    expect(turn.text).not.toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('Prefers tabs over spaces');
+    expect(runCommand).not.toHaveBeenCalled();
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('the account that runs chats is not confirmed yet'),
+    );
+    expect(projectStrip(harness)).toEqual({
+      type: 'activeProject',
+      payload: {
+        name: 'Roadmap',
+        paused: {
+          label: 'Paused',
+          reason:
+            '"Roadmap" is not applied to chats until the account that runs them is confirmed.',
+        },
+      },
+    });
+  });
+
+  it('does not hold a turn for an agent that never answers, and sends none of the three', async () => {
+    const { harness } = await harnessWithEditorAccount('a@example.com');
+    Object.assign(harness.runtime, {
+      accountStatus: vi.fn(() => new Promise(() => undefined)),
+    });
+    vi.useFakeTimers();
+
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Implement the feature' },
+    });
+    await vi.advanceTimersByTimeAsync(accountAccess.TURN_COMPARISON_BUDGET_MS - 1);
+    expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(1));
+
+    const turn = harness.runtime.startTurn.mock.calls[0]![0] as {
+      input: Array<{ text?: string }>;
+      cloudProjectId?: string;
+    };
+    expect(turn.cloudProjectId).toBeUndefined();
+    expect(turn.input.map((item) => item.text).join('\n')).not.toContain('Confidential roadmap.');
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'done',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+    await send;
   });
 });

@@ -189,3 +189,240 @@ describe('registerProjectKnowledgeFile writes', () => {
     expect(mockRecordReferences).not.toHaveBeenCalled();
   });
 });
+
+describe('registerProjectKnowledgeFile, storage counted under the storage lock', () => {
+  const LIMIT = 10_000;
+
+  function lockedHarness(
+    usedBytes: number,
+    committed: Record<string, unknown> | null = null,
+    storageLockError: Error | null = null,
+  ) {
+    const events: string[] = [];
+    const storageLockParams: unknown[][] = [];
+    let inTransaction = false;
+    const on = () => (inTransaction ? 'tx' : 'db');
+    const db = createDatabaseAdapterFake({
+      query: (async (sql: string, params: unknown[] = []) => {
+        const text = String(sql);
+        if (text.includes('from user_projects') && text.includes('is_archived'))
+          return [{ id: PROJECT, user_id: 'owner-1', is_archived: false }];
+        if (text.includes('count(*)')) return [{ count: 0 }];
+        if (/pg_advisory_xact_lock/.test(text)) {
+          events.push(`${on()}:storage-lock`);
+          storageLockParams.push(params);
+          if (storageLockError) throw storageLockError;
+          return [{}];
+        }
+        if (/from public\.media_assets m/.test(text)) {
+          events.push(`${on()}:usage`);
+          return [{ total: String(usedBytes) }];
+        }
+        if (/f\.storage_uri = \$5/.test(text)) {
+          events.push(`${on()}:committed-lookup`);
+          return committed ? [committed] : [];
+        }
+        if (text.includes('insert into project_knowledge_files')) {
+          events.push(`${on()}:insert`);
+          return [{ id: FILE_ID, project_id: PROJECT, file_name: 'spec.pdf' }];
+        }
+        return [];
+      }) as never,
+      execute: (async (sql: string) => {
+        if (/pg_advisory_xact_lock/.test(String(sql))) events.push(`${on()}:file-name-lock`);
+        return 1;
+      }) as never,
+      transaction: (async (run: (tx: unknown) => Promise<unknown>) => {
+        events.push('begin');
+        inTransaction = true;
+        try {
+          const result = await run(db);
+          events.push('commit');
+          return result;
+        } catch (error) {
+          events.push('rollback');
+          throw error;
+        } finally {
+          inTransaction = false;
+        }
+      }) as never,
+    });
+    return { db, events, storageLockParams };
+  }
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    mockExtract.mockResolvedValue({
+      extractedText: 'text',
+      anchors: [],
+      objectKey: 'knowledge-files/projects/p/spec.pdf',
+      etag: '"e"',
+      bytes: Buffer.from('x'),
+      contentType: 'application/pdf',
+    });
+    mockSeal.mockResolvedValue({ key: 'sealed/spec.pdf', targets: { private: 'loc' } });
+    mockFindDocument.mockResolvedValue(null);
+    mockIndexStates.mockResolvedValue(new Map());
+    mockWriteAccess.mockResolvedValue('owner');
+    const { resolveFileStorageAllowance } = await import('@/lib/server/file-storage');
+    vi.mocked(resolveFileStorageAllowance).mockResolvedValue({
+      planTier: 'basic',
+      limitBytes: LIMIT,
+    });
+  });
+
+  it('takes the file name lock, then the storage lock, then reads usage, then inserts', async () => {
+    const { db, events, storageLockParams } = lockedHarness(LIMIT - 1024);
+
+    await registerProjectKnowledgeFile(
+      { db, userId: 'alice', organizationId: ORG, projectId: PROJECT },
+      BODY,
+    );
+
+    expect(events).toEqual([
+      'begin',
+      'tx:file-name-lock',
+      'tx:storage-lock',
+      'tx:committed-lookup',
+      'tx:usage',
+      'tx:insert',
+      'commit',
+    ]);
+    expect(storageLockParams).toEqual([[`agi:file-storage:alice:${ORG}`]]);
+  });
+
+  it('refuses with the storage message, not a server error, when the count under the lock is full', async () => {
+    const { db, events } = lockedHarness(LIMIT - 1023);
+    const { getFileStorageLimitErrorMessage } =
+      await import('@/lib/services/free-plan-entitlements');
+    const { deleteProjectKnowledgeObject } =
+      await import('@/lib/server/project-knowledge-object-storage');
+
+    const uploadKey = `knowledge-files/projects/${PROJECT}/upload-spec.pdf`;
+    mockExtract.mockResolvedValueOnce({
+      extractedText: 'text',
+      anchors: [],
+      objectKey: uploadKey,
+      etag: '"e"',
+      bytes: Buffer.from('x'),
+      contentType: 'application/pdf',
+    });
+
+    await expect(
+      registerProjectKnowledgeFile(
+        { db, userId: 'alice', organizationId: null, projectId: PROJECT },
+        BODY,
+      ),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message: getFileStorageLimitErrorMessage('basic', LIMIT),
+    });
+
+    expect(events).toEqual([
+      'begin',
+      'tx:file-name-lock',
+      'tx:storage-lock',
+      'tx:committed-lookup',
+      'tx:usage',
+      'rollback',
+    ]);
+    expect(mockFindDocument).not.toHaveBeenCalled();
+    expect(vi.mocked(deleteProjectKnowledgeObject).mock.calls.map(([key]) => key)).toEqual([
+      uploadKey,
+    ]);
+  });
+
+  it('answers the row a completion of the same upload committed first instead of refusing', async () => {
+    const sealedKey = 'sealed/spec.pdf';
+    const { db, events } = lockedHarness(LIMIT, {
+      id: 'file-first',
+      project_id: PROJECT,
+      file_name: 'spec.pdf',
+      storage_uri: sealedKey,
+      added_by_user_id: 'alice',
+      checksum_sha256: 'a'.repeat(64),
+    });
+    const { deleteProjectKnowledgeObject } =
+      await import('@/lib/server/project-knowledge-object-storage');
+    const uploadKey = `knowledge-files/projects/${PROJECT}/upload-spec.pdf`;
+    mockExtract.mockResolvedValueOnce({
+      extractedText: 'text',
+      anchors: [],
+      objectKey: uploadKey,
+      etag: '"e"',
+      bytes: Buffer.from('x'),
+      contentType: 'application/pdf',
+    });
+
+    const result = await registerProjectKnowledgeFile(
+      { db, userId: 'alice', organizationId: null, projectId: PROJECT },
+      BODY,
+    );
+
+    expect(result).toMatchObject({ status: 'created', file: { id: 'file-first' } });
+    expect(events).toEqual([
+      'begin',
+      'tx:file-name-lock',
+      'tx:storage-lock',
+      'tx:committed-lookup',
+      'commit',
+    ]);
+    expect(mockFindDocument).not.toHaveBeenCalled();
+    expect(vi.mocked(deleteProjectKnowledgeObject).mock.calls.map(([key]) => key)).toEqual([
+      uploadKey,
+    ]);
+  });
+  it('answers the row a completion of the same upload committed first while room is left', async () => {
+    const { db, events } = lockedHarness(0, {
+      id: 'file-first',
+      project_id: PROJECT,
+      file_name: 'spec.pdf',
+      storage_uri: 'sealed/spec.pdf',
+      added_by_user_id: 'alice',
+      checksum_sha256: 'a'.repeat(64),
+    });
+
+    const result = await registerProjectKnowledgeFile(
+      { db, userId: 'alice', organizationId: null, projectId: PROJECT },
+      BODY,
+    );
+
+    expect(result).toMatchObject({ status: 'created', file: { id: 'file-first' } });
+    expect(events).toEqual([
+      'begin',
+      'tx:file-name-lock',
+      'tx:storage-lock',
+      'tx:committed-lookup',
+      'commit',
+    ]);
+    expect(mockFindDocument).not.toHaveBeenCalled();
+  });
+
+  it('answers a wait for the storage lock cut off by its timeout as retryable, keeping the upload', async () => {
+    const timedOut = Object.assign(new Error('canceling statement due to lock timeout'), {
+      code: '55P03',
+    });
+    const { db, events } = lockedHarness(0, null, timedOut);
+    const { deleteProjectKnowledgeObject } =
+      await import('@/lib/server/project-knowledge-object-storage');
+    const uploadKey = `knowledge-files/projects/${PROJECT}/upload-spec.pdf`;
+    mockExtract.mockResolvedValueOnce({
+      extractedText: 'text',
+      anchors: [],
+      objectKey: uploadKey,
+      etag: '"e"',
+      bytes: Buffer.from('x'),
+      contentType: 'application/pdf',
+    });
+
+    await expect(
+      registerProjectKnowledgeFile(
+        { db, userId: 'alice', organizationId: null, projectId: PROJECT },
+        BODY,
+      ),
+    ).rejects.toMatchObject({ statusCode: 503 });
+
+    expect(events).toEqual(['begin', 'tx:file-name-lock', 'tx:storage-lock', 'rollback']);
+    expect(deleteProjectKnowledgeObject).not.toHaveBeenCalled();
+  });
+});

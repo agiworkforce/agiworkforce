@@ -106,6 +106,30 @@ describe('templates and brands', () => {
     });
   });
 
+  it('loads the saved templates when a host item opens the menu without its trigger', async () => {
+    server = [
+      {
+        id: 'c0000000-0000-4000-8000-000000000003',
+        kind: 'document_template',
+        name: 'Our memo',
+        payload: { title: 'Memo', content: '# Memo\n\nBody' },
+        createdAt: 'x',
+      },
+    ];
+    render(
+      <NewArtifactMenu
+        conversationId="3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99"
+        open
+        hideTrigger
+        onOpenChange={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByTestId('deck-menu-template-saved-c0000000-0000-4000-8000-000000000003'),
+    ).toBeInTheDocument();
+  });
+
   it('deletes a saved item only after confirming', async () => {
     server = [
       {

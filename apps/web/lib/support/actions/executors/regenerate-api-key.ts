@@ -1,6 +1,12 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { ADULT_ELIGIBILITY_REVIEW_PATH } from '@agiworkforce/cloud-contracts';
+import { ACCOUNT_AGE_INELIGIBLE_MESSAGE } from '@agiworkforce/types';
+import {
+  ADULT_ELIGIBILITY_UNAVAILABLE_MESSAGE,
+  adultEligibilityForGate,
+} from '@/lib/server/adult-eligibility-gate';
 import { ApiKeyService, ApiKeyRotationRefusal } from '@/lib/services/api-key-service';
 import { SupportActionRefusal, type SupportActionResult } from '../types';
 
@@ -29,12 +35,50 @@ export async function assertApiKeyOwned(
   }
 }
 
+const AGE_REVIEW_RETURN_PATH = '/settings/account';
+
+/**
+ * Rotation mints a credential, and creation refuses an account without a
+ * current 18 and over decision, so rotation does too, before the old key is
+ * revoked: a refused rotation leaves the existing key as it was.
+ */
+async function assertAdultEligibleToRotate(userId: string): Promise<void> {
+  const state = await adultEligibilityForGate(userId, 'api-key-rotate');
+  if (state === 'confirmed') return;
+  if (state === 'unavailable') {
+    throw new SupportActionRefusal(
+      'SUPPORT_ACTION_UNAVAILABLE',
+      503,
+      ADULT_ELIGIBILITY_UNAVAILABLE_MESSAGE,
+    );
+  }
+  if (state === 'ineligible') {
+    throw new SupportActionRefusal(
+      'SUPPORT_ACTION_UNAVAILABLE',
+      403,
+      ACCOUNT_AGE_INELIGIBLE_MESSAGE,
+    );
+  }
+  throw new SupportActionRefusal(
+    'SUPPORT_ACTION_UNAVAILABLE',
+    403,
+    'Confirm your age, then ask again. Your current key was not changed.',
+    {
+      control: {
+        label: 'Confirm your age',
+        href: `${ADULT_ELIGIBILITY_REVIEW_PATH}?redirectTo=${encodeURIComponent(AGE_REVIEW_RETURN_PATH)}`,
+      },
+    },
+  );
+}
+
 export async function executeRegenerateApiKey(args: {
   db: DatabaseAdapter;
   userId: string;
   keyId: string;
 }): Promise<SupportActionResult> {
   const { db, userId, keyId } = args;
+  await assertAdultEligibleToRotate(userId);
   let issued: Awaited<ReturnType<typeof ApiKeyService.rotateApiKey>>;
   try {
     issued = await ApiKeyService.rotateApiKey(db, userId, keyId);

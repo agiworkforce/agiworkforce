@@ -40,13 +40,10 @@ describe('Mobile schedule templates', () => {
     }
   });
 
-  it('gives every template an emoji and a unique id', () => {
+  it('gives every template a unique id', () => {
     expect(new Set(SCHEDULE_TEMPLATES.map((template) => template.id)).size).toBe(
       SCHEDULE_TEMPLATES.length,
     );
-    for (const template of SCHEDULE_TEMPLATES) {
-      expect(template.emoji.trim()).not.toBe('');
-    }
   });
 
   it('resolves only known scalar IDs', () => {

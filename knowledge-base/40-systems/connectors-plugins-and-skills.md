@@ -9,7 +9,7 @@ revision: "f51d16e747"
 ---
 # Connectors, plugins, skills and MCP
 
-Outside apps plug in through the web app's connector broker: OAuth with PKCE, tokens sealed with AES-256-GCM in Postgres, and MCP servers from a directory or a custom URL. Today 17 connectors are released (the four Google ids joined on 2026-12-19, each offered only where its Google OAuth app is configured); the full launch is switched to coming_soon. Plugins and skills install from a directory, and the skills folder is also customer content. Desktop and CLI run MCP through a Rust crate with local token stores. Slack is a separate app.
+Outside apps plug in through the web app's connector broker: OAuth with PKCE, tokens sealed with AES-256-GCM in Postgres, and MCP servers from a directory or a custom URL. Today 17 connectors are released (the four Google ids joined on 2026-12-19, each offered only where its Google OAuth app is configured); thirteen more are built and tested but held back, because none has been connected end to end; the full launch is switched to coming_soon. Plugins and skills install from a directory, and the skills folder is also customer content. Desktop and CLI run MCP through a Rust crate with local token stores. Slack is a separate app.
 
 ## What it is and why it exists
 
@@ -30,8 +30,9 @@ Execution boundary. Web connectors run on our servers: the server holds the toke
 ### 1. What is released
 
 - The full-launch switch `CONNECTOR_RELEASE_STATE` is `coming_soon`. [code] (packages/contracts/types/src/connector-release.ts:14)
-- Only 17 connector ids are released, through `SELECTIVELY_RELEASED_CONNECTOR_IDS`: airtable, canva, clickup, cloudflare, confluence, datadog, gmail, google-calendar, google-contacts, google-drive, jira, linear, monday, notion, posthog, sentry, todoist. A released id is offered only where the deployment can connect it (`offeredConnectorIds` in `apps/web/lib/connectors/offered-connectors.ts`), which the connectors API and the chat's product facts both read. A plugin's connector list applies the same rule to each row: an unreleased connector reads Coming soon (`connector-release-lock.ts`), a released one this deployment cannot connect reads its directory state such as Needs setup (`pluginConnectorRows`), and the rest offer Connect. [code] (connector-release.ts:16-30)
-- `connectorReleased(id)` is true only for that exact set while the switch stays `coming_soon`. A directory alias or a custom server does not inherit it. [code] (connector-release.ts:52-58) [requirement] (docs/runbooks/connector-oauth-apps.md:11-30)
+- Only 17 connector ids are released, through `SELECTIVELY_RELEASED_CONNECTOR_IDS`: airtable, canva, clickup, cloudflare, confluence, datadog, gmail, google-calendar, google-contacts, google-drive, jira, linear, monday, notion, posthog, sentry, todoist. A released id is offered only where the deployment can connect it (`offeredConnectorIds` in `apps/web/lib/connectors/offered-connectors.ts`), which the connectors API and the chat's product facts both read. A plugin's connector list applies the same rule to each row: an unreleased connector reads Coming soon (`connector-release-lock.ts`), a released one this deployment cannot connect reads its directory state such as Needs setup (`pluginConnectorRows`), and the rest offer Connect. [code] (connector-release.ts:16-40)
+- Thirteen ids are built and covered by tests but held back: asana, docusign, dropbox, github, github-mcp, hubspot, microsoft-365, onedrive, outlook, sharepoint, slack, stripe, teams. None has been connected end to end. An id joins the list only after one connection (authorization, callback, stored token, one tool call) is recorded in the evidence records; a deployment that already holds a vendor's credentials offers the connector the moment its id is listed. [code] (connector-release.ts:16-21; packages/contracts/types/src/__tests__/connector-release.test.ts)
+- `connectorReleased(id)` is true only for that exact set while the switch stays `coming_soon`. A directory alias or a custom server does not inherit it. [code] (connector-release.ts:64-70) [requirement] (docs/runbooks/connector-oauth-apps.md:11-30)
 - The released ids work in ordinary account chat and Settings (the `allowSelective` path). Agent, voice, schedule, artifact and generic custom/plugin setup keep the full-launch restriction. [requirement] (docs/runbooks/connector-oauth-apps.md:19-22) [code] (apps/web/lib/connectors/connector-capability.ts:44-55)
 
 ### 2. The catalog
@@ -123,6 +124,13 @@ There are three install paths. [requirement] (docs/development/plugins-directory
 - Unlinking uninstalls the GitHub App only for a proved link that holds authority. Any other unlink removes the installation from AGI alone, and the person is told the App stays installed until an owner or admin removes it on GitHub. Organization authority needs the App's organization Members read permission; without it an organization install can only be unlinked from AGI. [code] (apps/web/lib/github-app.ts:142-150,341-378; apps/web/app/api/github/installations/route.ts:219; apps/web/app/api/connectors/route.ts:959)
 - A write from AGI (an issue or pull request comment, a review) uses an installation token narrowed to one repository and one act, and needs the repository in the set the linked account can push to; reading needs only the set it can see. [code] (apps/web/lib/github-write-access.ts:56-100)
 - Automatic review needs the pull request author to be an owner, member or collaborator, and a review mention counts only from one of those. A coding task also needs the linker's push access and the commenter's. [code] (apps/web/app/api/github/webhook/route.ts:53-57,230,327; apps/web/lib/services/cloud-code-github-task.ts:223,232)
+
+### 10. Where it lives in web Settings
+
+- Web Settings has one Plugins entry for connectors, skills and plugin packs (D-2026-12-09-05). It lists them in one list (Needs attention, Active, Not active) with an All, Connectors, Skills filter, an Add menu and a Browse plugins directory. [code] (apps/web/features/directory/components/PluginsPane.tsx; apps/web/features/settings/components/web-settings-navigation.ts)
+- The old addresses (`/settings/connectors`, `/settings/skills`, `/connectors`, `/skills`, `#settings/customize-*` with `/browse/<id>` and `/new`) open Plugins on the kind, entry or form they name (D-2026-12-09-07). [code] (apps/web/features/directory/lib/plugins-pane-route.ts; apps/web/features/settings/lib/web-settings-sections.ts)
+- A connector's tool permissions (Allow, Ask, Deny by group) expand inside its detail pane; there is no second dialog. Disconnect asks first and names what is lost. [code] (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx)
+- Desktop's cloud settings modal and the mobile app keep separate Connectors, Skills and Plugins entries or screens. [code] (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx)
 
 ## Implementation map
 
@@ -255,7 +263,7 @@ Native clients use separate hosted metadata documents (`/.well-known/oauth-clien
 - **Policy unreadable.** The connection is refused with 503, never allowed. [code] (connector-policy-gate.ts:101-109)
 - **Probe failure on add.** The add path returns `McpProbeError` codes: unreachable or edge-blocked. [code] (route.ts imports `CONNECTOR_BLOCKED_CODE`, `CONNECTOR_UNREACHABLE_CODE`)
 - **Disconnect.** Vendor revocation is attempted and the result is reported to the user and logged in the audit trail. [code] (route.ts:883-960; oauth-access.ts:476-495)
-- **Connectors not released.** Reads show 'Coming soon' for ids outside the released set. [code] (connector-release.ts:36-44)
+- **Connectors not released.** Reads show 'Coming soon' for ids outside the released set. [code] (connector-release.ts:46-62)
 - **Plugins.** A blocked install answers 409 with the runtime note and the CLI command. If migration 0159 is missing, install routes answer 503. [requirement] (plugins-directory.md:140-150) I did not recheck this against the code.
 - **Truncated GitHub tree.** A truncated tree with no skill counts as a failed inspection, not as an empty plugin. [requirement] (plugins-directory.md:57-62)
 - **Slack.** A missing signing secret returns 503. A bad signature returns 401. A payload over 256 KB returns 413. Settings says the app is not set up until the three variables exist. [code] (webhooks/slack/route.ts:36-62) [requirement] (connector-oauth-apps.md:316-319)
@@ -271,7 +279,7 @@ Native clients use separate hosted metadata documents (`/.well-known/oauth-clien
 
 ## Gaps
 
-- **Release scope.** The full launch is `coming_soon`, with 17 ids released. Most of the ~90 catalog ids cannot be connected. [code] (connector-release.ts:14-30)
+- **Release scope.** The full launch is `coming_soon`, with 17 ids released and thirteen held back until each has been connected once. Most of the ~90 catalog ids cannot be connected. [code] (connector-release.ts:14-40)
 - **Verification.** No document I read records a real connect, a vendor-accepted callback or a successful read for any connector. The runbook itself says so. [requirement] (connector-oauth-apps.md:25-30) The probe of vendor servers dated 2026-09-27 is the only dated evidence. [requirement] (connector-oauth-apps.md:50-58)
 - **Own-marketplace limit.** A third-party marketplace that nests its plugins and is not in the snapshot resolves skills only from the root `skills/` folder. Fixing it needs a founder-gated migration. [requirement] (plugins-directory.md:200-210)
 - **Plugin install by dependency.** The web installs only the version the marketplace lists, not the highest satisfying tag. [requirement] (plugins-directory.md:285-296)
@@ -298,9 +306,9 @@ Nothing here was run. These are the commands and checks to use (inventory in doc
 | Fact | Basis | Source |
 |---|---|---|
 | Full connector launch is switched off: CONNECTOR_RELEASE_STATE is coming_soon. | read in the code | `packages/contracts/types/src/connector-release.ts:14` |
-| Exactly 17 connector ids are selectively released: airtable, canva, clickup, cloudflare, confluence, datadog, gmail, google-calendar, google-contacts, google-drive, jira, linear, monday, notion, posthog, sentry, todoist. | read in the code | `packages/contracts/types/src/connector-release.ts:16-30`; `docs/runbooks/connector-oauth-apps.md:11-22` |
+| Exactly 17 connector ids are selectively released: airtable, canva, clickup, cloudflare, confluence, datadog, gmail, google-calendar, google-contacts, google-drive, jira, linear, monday, notion, posthog, sentry, todoist. | read in the code | `packages/contracts/types/src/connector-release.ts:16-40`; `docs/runbooks/connector-oauth-apps.md:11-22` |
 | The connector catalog has about 90 records of three kinds: first-party declared tools, operator-configurable remote MCP with runtime-discovered tools, and desktop-only device-local. | read in the code | `apps/web/lib/connectors/catalog.ts:12-65`; `apps/web/lib/connectors/catalog.ts:161-275` |
-| Connectors need a paid plan: free is not in the connectors tier list. slack_app, agi_work and artifact_connectors need pro or above. Skills are open to free. | read in the code | `packages/contracts/types/src/billing-catalog.ts:332-362`; `apps/web/lib/connectors/connector-capability.ts:23-25` |
+| Connectors are on every cloud-chat plan, Free included (D-2026-12-07-04): `connectors` uses the cloud-chat tier list, and Free is capped at 25 connector tools. slack_app, agi_work and artifact_connectors need premium or above. Skills are open to free. | read in the code | `packages/contracts/types/src/billing-catalog.ts:315-362,860`; `apps/web/lib/connectors/connector-capability.ts:23-31` |
 | Connector OAuth uses mandatory PKCE S256. A discovered server that does not advertise S256 is refused. | stated requirement | `docs/development/connectors-setup.md:111-118` |
 | Pending authorizations live 600 seconds and store a hash of the state and a sealed code verifier. | read in the code | `apps/web/lib/connectors/oauth-store.ts:11`; `apps/web/lib/connectors/oauth-store.ts:52-80` |
 | Access and refresh tokens are sealed with AES-256-GCM, with a purpose bound into the auth tag. The key ring is read from CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY. | read in the code | `apps/web/lib/custom-connector-crypto.ts:49`; `apps/web/lib/crypto/envelope.ts:8`; `apps/web/lib/crypto/connector-secret-reseal.ts:13-21` |
@@ -331,7 +339,7 @@ Nothing here was run. These are the commands and checks to use (inventory in doc
 - Do desktop, CLI and VS Code MCP servers work with no account and no subscription? I did not check sign-in or plan gating in the Rust and Tauri code.
 - Which plan has which customMcpServers number (0, 5, 25, unlimited or custom)? I did not map them to plan names.
 - Has any released connector ever been connected end to end on production? No document records a run.
-- When will the full launch switch leave coming_soon, and what decides which ids join the selective list (17 since 2026-12-19, when the four Google ids joined)? The code leaves that open.
+- When will the full launch switch leave coming_soon, and what decides which ids join the selective list (17 since 2026-12-19, when the four Google ids joined; the rule in the code is one recorded end-to-end connection per id, and thirteen built connectors still wait on it)? The code leaves the date open.
 - Are the owner-registered OAuth apps (37 vendors) in place and verified? The documents say these are unknown or owner-only. Google's four servers no longer need preview eligibility (read 2026-12-19); its OAuth verification for restricted scopes is still owner-only work.
 - Does the Slack assistant's channel allow-list and agent credit cap enforce what migrations 0374 and 0385 imply? I read only the plan gates.
 - Should the Chrome extension get a connector client, or stay limited to WebMCP page tools? The code does not say.
@@ -341,4 +349,4 @@ Nothing here was run. These are the commands and checks to use (inventory in doc
 ## Project documents found out of date
 
 - `docs/product/surface-feature-matrix.md (last updated 2026-09-20)`: Says plugins are absent on mobile ('canUsePlugins false for mobile'). Says MCP is absent on desktop. The code says: canUsePlugins is true in the mobile capability row. Mobile has plugin screens and installs through the marketplace-installations route. Desktop has a Tauri MCP module with its own OAuth store, and an MCP config editor. (packages/contracts/types/src/capabilities.ts:54,87,120; apps/mobile/src/features/plugins/sourcesService.ts:80-91; apps/mobile/app/(app)/plugins/index.tsx; apps/desktop/src-tauri/src/core/mcp/oauth.rs; apps/desktop/src/features/mcp/MCPConfigEditor.tsx)
-- `docs/product/surface-feature-matrix.md`: Lists Connectors as general_availability. The code says: Connector release is coming_soon, with 17 ids selectively released. (packages/contracts/types/src/connector-release.ts:14-30)
+- `docs/product/surface-feature-matrix.md`: Lists Connectors as general_availability. The code says: Connector release is coming_soon, with 17 ids selectively released. (packages/contracts/types/src/connector-release.ts:14-40)

@@ -52,7 +52,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can report a bug from the product, with enough context (build, platform) for support to act.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/HelpSection.tsx:44; apps/web/app/support/page.tsx:110; apps/web/lib/support/diagnostics/collect.ts:47; apps/web/app/api/support/tickets/route.ts:45
-- **Where to find it:** Settings > Help > Raise a ticket (in-app bug report); Settings > Help > Report a bug (public page) (labels found in the code)
+- **Where to find it:** Settings > Help > Raise a ticket (in-app bug report); Settings > Help > Report a bug (public page) (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open Settings, then Help.
@@ -90,7 +90,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can produce a diagnostic bundle, see what it contains, and choose to share it with support.
 - **Code:** done. Evidence present: apps/web/features/support/components/SupportTicketsPanel.tsx:187; apps/web/features/support/components/SupportTicketsPanel.tsx:97; apps/web/features/support/components/SupportTicketsPanel.tsx:125; apps/web/features/support/lib/ticket-client.ts:98
-- **Where to find it:** Settings > Help > Raise a ticket > Review diagnostics > Download diagnostics (labels found in the code)
+- **Where to find it:** Settings > Help > Raise a ticket > Review diagnostics > Download diagnostics (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open Settings, then Help, then click Raise a ticket.

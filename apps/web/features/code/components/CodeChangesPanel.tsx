@@ -30,9 +30,21 @@ import {
   type CloudCodeSession,
   type CloudCodeTerminalEntry,
 } from '@agiworkforce/types';
-import type { CloudCodeChanges, CloudCodePullRequestStatus } from '@agiworkforce/cloud-contracts';
+import {
+  CloudCodeApiError,
+  type CloudCodeChanges,
+  type CloudCodePullRequestStatus,
+} from '@agiworkforce/cloud-contracts';
 import type { CodeTurnRecord } from '@agiworkforce/cloud-contracts';
-import { CODE_COPY, CODE_LIMITS, changeStateLabel, continueInVsCodeHref } from '../code-surface';
+import { toUserMessage } from '@/lib/user-error-message';
+import {
+  CODE_COPY,
+  CODE_LIMITS,
+  changeStateLabel,
+  continueInVsCodeHref,
+  githubAccessAction,
+  type GitHubAccessAction,
+} from '../code-surface';
 import { agentCommands, contextReading } from '../code-panel';
 import { diffByPath } from '../code-diff';
 import { DiffBody } from './CodeDiffFile';
@@ -171,6 +183,30 @@ function pullRequestOutcome(status: CloudCodePullRequestStatus): string | null {
   return null;
 }
 
+interface ChecksFailure {
+  message: string;
+  action: GitHubAccessAction | null;
+}
+
+/**
+ * The server's own sentence for a refusal or an outage, with the GitHub access
+ * fix when it names one. A rate limit or a server error has no sentence for
+ * the reader, so it keeps the fixed line.
+ */
+function checksFailure(error: unknown): ChecksFailure {
+  if (!(error instanceof CloudCodeApiError) || !checksFailureIsWritten(error.status)) {
+    return { message: CODE_COPY.checksUnavailable, action: null };
+  }
+  return {
+    message: toUserMessage(error, CODE_COPY.checksUnavailable),
+    action: githubAccessAction(error.code),
+  };
+}
+
+function checksFailureIsWritten(status: number): boolean {
+  return status >= 400 && status !== 429 && (status < 500 || status === 503);
+}
+
 function PullRequestChecks({
   sessionId,
   load,
@@ -179,7 +215,7 @@ function PullRequestChecks({
   load: (sessionId: string) => Promise<CloudCodePullRequestStatus>;
 }) {
   const [status, setStatus] = useState<CloudCodePullRequestStatus | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<ChecksFailure | null>(null);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
@@ -190,10 +226,10 @@ function PullRequestChecks({
       .then((next) => {
         if (cancelled) return;
         setStatus(next);
-        setFailed(false);
+        setFailure(null);
       })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
+      .catch((error: unknown) => {
+        if (!cancelled) setFailure(checksFailure(error));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -216,8 +252,19 @@ function PullRequestChecks({
         <span className={styles['formHelp']}>
           <Spinner size="sm" aria-label={CODE_COPY.checksLoading} />
         </span>
-      ) : failed && !status ? (
-        <span className={styles['formHelp']}>{CODE_COPY.checksUnavailable}</span>
+      ) : failure && !status ? (
+        <>
+          <span className={styles['formHelp']}>{failure.message}</span>
+          {failure.action && (
+            <a
+              className={styles['secondaryButton']}
+              href={failure.action.href}
+              {...(failure.action.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              {failure.action.label}
+            </a>
+          )}
+        </>
       ) : status ? (
         <>
           <span

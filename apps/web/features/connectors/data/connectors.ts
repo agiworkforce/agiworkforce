@@ -46,7 +46,6 @@ export interface Connector {
   phase: Phase;
   iconBg: string;
   iconText: string;
-  iconEmoji?: string;
   exclusive?: boolean;
   riskClass: ConnectorRiskClass;
 }
@@ -87,6 +86,8 @@ export function describeConnectorActions(connectorId: string): string {
   return ACTION_SOURCE_COPY[getConnectorActionSource(connectorId)];
 }
 
+const CONNECTOR_MARK_BG = 'from-muted to-muted text-foreground';
+
 type ConnectorSeed = Omit<Connector, 'description' | 'riskClass' | 'actionCount'>;
 
 type CatalogSeed = Omit<ConnectorSeed, 'id' | 'name'> & { id: CatalogConnectorId };
@@ -122,9 +123,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-red-500 to-red-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'G',
-    iconEmoji: '📧',
   },
   {
     id: 'google-calendar',
@@ -132,9 +132,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-blue-500 to-sky-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: '31',
-    iconEmoji: '📅',
   },
   {
     id: 'google-drive',
@@ -142,9 +141,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-yellow-500 to-green-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: '▲',
-    iconEmoji: '📁',
   },
   {
     id: 'google-contacts',
@@ -152,9 +150,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-blue-500 to-blue-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'C',
-    iconEmoji: '👤',
   },
   {
     id: 'notion',
@@ -162,9 +159,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-gray-800 to-gray-900',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'N',
-    iconEmoji: '📝',
   },
   {
     id: 'slack',
@@ -172,9 +168,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-purple-500 to-purple-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'S',
-    iconEmoji: '💬',
   },
   {
     id: 'github',
@@ -182,9 +177,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-gray-700 to-gray-900',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'GH',
-    iconEmoji: '🐙',
   },
   {
     id: 'github-mcp',
@@ -192,9 +186,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-gray-700 to-gray-900',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'GH',
-    iconEmoji: '🐙',
   },
   {
     id: 'google-sheets',
@@ -202,9 +195,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-green-500 to-green-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: '▦',
-    iconEmoji: '📊',
   },
   {
     id: 'outlook',
@@ -213,9 +205,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-blue-500 to-blue-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'O',
-    iconEmoji: '📮',
   },
   {
     id: 'microsoft-365',
@@ -223,9 +214,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-blue-500 to-cyan-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'M',
-    iconEmoji: '🏢',
   },
   {
     id: 'onedrive',
@@ -233,9 +223,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-sky-400 to-blue-600',
-    iconText: '☁',
-    iconEmoji: '☁️',
+    iconBg: CONNECTOR_MARK_BG,
+    iconText: 'OD',
   },
   {
     id: 'linear',
@@ -243,9 +232,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-violet-500 to-indigo-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'L',
-    iconEmoji: '⚡',
   },
   {
     id: 'jira',
@@ -253,9 +241,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-blue-500 to-indigo-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'J',
-    iconEmoji: '🎯',
   },
 
   {
@@ -264,9 +251,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-indigo-500 to-purple-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'T',
-    iconEmoji: '👥',
   },
   {
     id: 'confluence',
@@ -274,9 +260,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-blue-600 to-indigo-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'C',
-    iconEmoji: '📚',
   },
   {
     id: 'asana',
@@ -284,9 +269,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-pink-500 to-red-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'A',
-    iconEmoji: '✅',
   },
   {
     id: 'zoom',
@@ -294,9 +278,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-blue-500 to-blue-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'Z',
-    iconEmoji: '📹',
   },
 
   {
@@ -305,9 +288,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'CRM',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-orange-500 to-orange-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'H',
-    iconEmoji: '🎯',
   },
   {
     id: 'salesforce',
@@ -315,9 +297,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'CRM',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-cyan-500 to-blue-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'SF',
-    iconEmoji: '☁️',
   },
   {
     id: 'calendly',
@@ -325,9 +306,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'CRM',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-teal-500 to-cyan-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'CL',
-    iconEmoji: '📅',
   },
   {
     id: 'intercom',
@@ -335,9 +315,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'CRM',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-blue-600 to-indigo-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'IC',
-    iconEmoji: '💬',
   },
 
   {
@@ -346,9 +325,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Marketing',
     authType: 'oauth',
     phase: 5,
-    iconBg: 'from-orange-500 to-amber-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'GA',
-    iconEmoji: '📈',
   },
   {
     id: 'mailchimp',
@@ -356,9 +334,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Marketing',
     authType: 'oauth',
     phase: 5,
-    iconBg: 'from-yellow-500 to-amber-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'MC',
-    iconEmoji: '🐒',
   },
 
   {
@@ -367,9 +344,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Finance',
     authType: 'oauth',
     phase: 6,
-    iconBg: 'from-violet-500 to-indigo-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'S',
-    iconEmoji: '💳',
   },
   {
     id: 'shopify',
@@ -377,9 +353,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Finance',
     authType: 'oauth',
     phase: 6,
-    iconBg: 'from-green-500 to-emerald-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'SH',
-    iconEmoji: '🛍️',
   },
 
   {
@@ -388,9 +363,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Social',
     authType: 'oauth',
     phase: 7,
-    iconBg: 'from-blue-600 to-blue-800',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'in',
-    iconEmoji: '💼',
   },
   {
     id: 'twitter',
@@ -398,9 +372,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Social',
     authType: 'oauth',
     phase: 7,
-    iconBg: 'from-gray-800 to-black',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'X',
-    iconEmoji: '🐦',
   },
   {
     id: 'discord',
@@ -408,9 +381,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Social',
     authType: 'oauth',
     phase: 7,
-    iconBg: 'from-indigo-500 to-violet-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'DC',
-    iconEmoji: '🎮',
   },
 
   {
@@ -419,9 +391,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'AI',
     authType: 'api_key',
     phase: 8,
-    iconBg: 'from-emerald-500 to-teal-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'AI',
-    iconEmoji: '🤖',
   },
   {
     id: 'elevenlabs',
@@ -429,9 +400,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'AI',
     authType: 'api_key',
     phase: 8,
-    iconBg: 'from-violet-500 to-purple-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: '11',
-    iconEmoji: '🎙️',
   },
 
   {
@@ -440,9 +410,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Exclusive',
     authType: 'pat',
     phase: 1,
-    iconBg: 'from-amber-500 to-orange-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'FS',
-    iconEmoji: '💾',
     exclusive: true,
   },
   {
@@ -451,9 +420,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Exclusive',
     authType: 'pat',
     phase: 1,
-    iconBg: 'from-gray-700 to-gray-900',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: '>_',
-    iconEmoji: '⚡',
     exclusive: true,
   },
   {
@@ -463,9 +431,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Exclusive',
     authType: 'pat',
     phase: 1,
-    iconBg: 'from-blue-500 to-cyan-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: '◎',
-    iconEmoji: '🌐',
     exclusive: true,
   },
   {
@@ -474,9 +441,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Exclusive',
     authType: 'pat',
     phase: 1,
-    iconBg: 'from-pink-500 to-rose-600',
-    iconText: '👁',
-    iconEmoji: '👁️',
+    iconBg: CONNECTOR_MARK_BG,
+    iconText: 'SV',
     exclusive: true,
   },
   {
@@ -485,9 +451,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Exclusive',
     authType: 'pat',
     phase: 1,
-    iconBg: 'from-teal-500 to-emerald-600',
-    iconText: '🦙',
-    iconEmoji: '🦙',
+    iconBg: CONNECTOR_MARK_BG,
+    iconText: 'OL',
     exclusive: true,
   },
 
@@ -497,9 +462,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-yellow-400 to-orange-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'AT',
-    iconEmoji: '🗂️',
   },
   {
     id: 'monday',
@@ -507,9 +471,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-rose-500 to-pink-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'M',
-    iconEmoji: '📋',
   },
   {
     id: 'clickup',
@@ -517,9 +480,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-purple-500 to-pink-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'CU',
-    iconEmoji: '✅',
   },
   {
     id: 'trello',
@@ -527,9 +489,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'api_key',
     phase: 2,
-    iconBg: 'from-info-fill to-info-fill',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'TR',
-    iconEmoji: '📌',
   },
   {
     id: 'todoist',
@@ -537,9 +498,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-red-500 to-rose-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'TD',
-    iconEmoji: '✅',
   },
   {
     id: 'basecamp',
@@ -547,9 +507,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-green-600 to-emerald-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'BC',
-    iconEmoji: '⛺',
   },
   {
     id: 'evernote',
@@ -557,9 +516,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-green-500 to-green-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'EN',
-    iconEmoji: '🐘',
   },
 
   {
@@ -568,9 +526,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-gray-700 to-black',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'VL',
-    iconEmoji: '▲',
   },
   {
     id: 'sentry',
@@ -578,9 +535,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-violet-600 to-purple-800',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'SN',
-    iconEmoji: '🐛',
   },
   {
     id: 'datadog',
@@ -588,9 +544,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-purple-500 to-violet-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'DD',
-    iconEmoji: '📊',
   },
   {
     id: 'pagerduty',
@@ -598,9 +553,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-green-500 to-emerald-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'PD',
-    iconEmoji: '🚨',
   },
   {
     id: 'circleci',
@@ -608,9 +562,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'api_key',
     phase: 3,
-    iconBg: 'from-gray-700 to-gray-900',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'CI',
-    iconEmoji: '🔄',
   },
   {
     id: 'gitlab',
@@ -618,9 +571,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'oauth',
     phase: 2,
-    iconBg: 'from-orange-500 to-red-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'GL',
-    iconEmoji: '🦊',
   },
   {
     id: 'bitbucket',
@@ -628,9 +580,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Developer',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-blue-500 to-indigo-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'BB',
-    iconEmoji: '🪣',
   },
 
   {
@@ -639,9 +590,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Communication',
     authType: 'api_key',
     phase: 3,
-    iconBg: 'from-sky-400 to-blue-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'TG',
-    iconEmoji: '✈️',
   },
   {
     id: 'whatsapp',
@@ -649,9 +599,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Communication',
     authType: 'api_key',
     phase: 4,
-    iconBg: 'from-green-500 to-emerald-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'WA',
-    iconEmoji: '💬',
   },
   {
     id: 'twilio',
@@ -659,9 +608,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Communication',
     authType: 'api_key',
     phase: 3,
-    iconBg: 'from-red-600 to-rose-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'TW',
-    iconEmoji: '📱',
   },
   {
     id: 'sendgrid',
@@ -669,9 +617,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Communication',
     authType: 'api_key',
     phase: 3,
-    iconBg: 'from-blue-500 to-cyan-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'SG',
-    iconEmoji: '📧',
   },
 
   {
@@ -680,9 +627,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Cloud',
     authType: 'api_key',
     phase: 4,
-    iconBg: 'from-orange-400 to-amber-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'AWS',
-    iconEmoji: '☁️',
   },
   {
     id: 'gcp',
@@ -690,9 +636,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Cloud',
     authType: 'oauth',
     phase: 4,
-    iconBg: 'from-blue-400 to-green-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'GCP',
-    iconEmoji: '☁️',
   },
   {
     id: 'azure',
@@ -700,9 +645,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Cloud',
     authType: 'oauth',
     phase: 4,
-    iconBg: 'from-blue-500 to-cyan-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'AZ',
-    iconEmoji: '☁️',
   },
   {
     id: 'cloudflare',
@@ -710,9 +654,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Cloud',
     authType: 'oauth',
     phase: 4,
-    iconBg: 'from-orange-500 to-amber-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'CF',
-    iconEmoji: '🔥',
   },
   {
     id: 'digitalocean',
@@ -720,9 +663,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Cloud',
     authType: 'api_key',
     phase: 4,
-    iconBg: 'from-blue-500 to-indigo-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'DO',
-    iconEmoji: '🌊',
   },
 
   {
@@ -732,9 +674,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Data',
     authType: 'oauth',
     phase: 4,
-    iconBg: 'from-sky-400 to-blue-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'SF',
-    iconEmoji: '❄️',
   },
   {
     id: 'bigquery',
@@ -742,9 +683,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Data',
     authType: 'oauth',
     phase: 4,
-    iconBg: 'from-blue-400 to-indigo-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'BQ',
-    iconEmoji: '📊',
   },
   {
     id: 'databricks',
@@ -753,9 +693,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Data',
     authType: 'oauth',
     phase: 5,
-    iconBg: 'from-red-500 to-orange-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'DB',
-    iconEmoji: '🧱',
   },
   {
     id: 'elasticsearch',
@@ -763,9 +702,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Data',
     authType: 'api_key',
     phase: 4,
-    iconBg: 'from-yellow-400 to-amber-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'ES',
-    iconEmoji: '🔍',
   },
 
   {
@@ -774,9 +712,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'CRM',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-green-500 to-teal-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'PD',
-    iconEmoji: '🎯',
   },
   {
     id: 'zendesk',
@@ -784,9 +721,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'CRM',
     authType: 'api_key',
     phase: 3,
-    iconBg: 'from-green-600 to-teal-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'ZD',
-    iconEmoji: '💬',
   },
   {
     id: 'freshdesk',
@@ -794,9 +730,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'CRM',
     authType: 'api_key',
     phase: 4,
-    iconBg: 'from-teal-500 to-cyan-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'FD',
-    iconEmoji: '🎧',
   },
 
   {
@@ -805,9 +740,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Design',
     authType: 'oauth',
     phase: 5,
-    iconBg: 'from-purple-500 to-pink-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'FG',
-    iconEmoji: '🎨',
   },
   {
     id: 'canva',
@@ -815,9 +749,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Design',
     authType: 'oauth',
     phase: 5,
-    iconBg: 'from-cyan-400 to-blue-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'CV',
-    iconEmoji: '🖼️',
   },
   {
     id: 'adobe',
@@ -825,9 +758,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Design',
     authType: 'oauth',
     phase: 5,
-    iconBg: 'from-red-600 to-rose-800',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'Ae',
-    iconEmoji: '🎨',
   },
 
   {
@@ -836,9 +768,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Finance',
     authType: 'oauth',
     phase: 6,
-    iconBg: 'from-green-600 to-emerald-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'QB',
-    iconEmoji: '💰',
   },
   {
     id: 'xero',
@@ -846,9 +777,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Finance',
     authType: 'oauth',
     phase: 6,
-    iconBg: 'from-info-fill to-info-fill',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'XR',
-    iconEmoji: '💵',
   },
   {
     id: 'paypal',
@@ -856,9 +786,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Finance',
     authType: 'oauth',
     phase: 6,
-    iconBg: 'from-blue-600 to-indigo-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'PP',
-    iconEmoji: '💳',
   },
   {
     id: 'square',
@@ -866,9 +795,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Finance',
     authType: 'oauth',
     phase: 6,
-    iconBg: 'from-gray-700 to-gray-900',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'SQ',
-    iconEmoji: '⬛',
   },
   {
     id: 'plaid',
@@ -877,9 +805,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Finance',
     authType: 'oauth',
     phase: 7,
-    iconBg: 'from-indigo-500 to-blue-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'PL',
-    iconEmoji: '🏦',
   },
   {
     id: 'bank-accounts',
@@ -888,9 +815,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Finance',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-info-fill to-info-fill',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'BA',
-    iconEmoji: '🏦',
   },
 
   {
@@ -899,9 +825,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Storage',
     authType: 'oauth',
     phase: 3,
-    iconBg: 'from-info-fill to-info-fill',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'DX',
-    iconEmoji: '📦',
   },
   {
     id: 'box',
@@ -909,9 +834,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Storage',
     authType: 'oauth',
     phase: 4,
-    iconBg: 'from-blue-600 to-blue-800',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'BX',
-    iconEmoji: '📦',
   },
   {
     id: 'docusign',
@@ -919,9 +843,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Productivity',
     authType: 'oauth',
     phase: 4,
-    iconBg: 'from-info-fill to-info-fill',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'DS',
-    iconEmoji: '✍️',
   },
   {
     id: 'sharepoint',
@@ -929,9 +852,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Storage',
     authType: 'oauth',
     phase: 4,
-    iconBg: 'from-info-fill to-info-fill',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'SP',
-    iconEmoji: '📁',
   },
 
   {
@@ -940,9 +862,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Social',
     authType: 'oauth',
     phase: 7,
-    iconBg: 'from-purple-500 to-pink-500',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'IG',
-    iconEmoji: '📸',
   },
   {
     id: 'facebook',
@@ -950,9 +871,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Social',
     authType: 'oauth',
     phase: 7,
-    iconBg: 'from-blue-600 to-blue-800',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'FB',
-    iconEmoji: '👤',
   },
   {
     id: 'youtube',
@@ -960,9 +880,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Social',
     authType: 'oauth',
     phase: 7,
-    iconBg: 'from-red-500 to-red-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'YT',
-    iconEmoji: '▶️',
   },
 
   {
@@ -971,9 +890,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Marketing',
     authType: 'oauth',
     phase: 5,
-    iconBg: 'from-orange-500 to-red-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'PH',
-    iconEmoji: '🦔',
   },
   {
     id: 'segment',
@@ -981,9 +899,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Marketing',
     authType: 'api_key',
     phase: 5,
-    iconBg: 'from-green-500 to-teal-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'SG',
-    iconEmoji: '📡',
   },
   {
     id: 'mixpanel',
@@ -991,9 +908,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Marketing',
     authType: 'api_key',
     phase: 5,
-    iconBg: 'from-purple-500 to-indigo-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'MX',
-    iconEmoji: '📊',
   },
 
   {
@@ -1002,9 +918,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'AI',
     authType: 'oauth',
     phase: 8,
-    iconBg: 'from-info-fill to-info-fill',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'HF',
-    iconEmoji: '🤗',
   },
   {
     id: 'wandb',
@@ -1012,9 +927,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'AI',
     authType: 'api_key',
     phase: 8,
-    iconBg: 'from-amber-500 to-yellow-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'WB',
-    iconEmoji: '📈',
   },
   {
     id: 'anthropic-api',
@@ -1022,9 +936,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'AI',
     authType: 'api_key',
     phase: 8,
-    iconBg: 'from-orange-400 to-amber-600',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'AN',
-    iconEmoji: '🤖',
   },
   {
     id: 'replicate',
@@ -1032,9 +945,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'AI',
     authType: 'api_key',
     phase: 8,
-    iconBg: 'from-info-fill to-info-fill',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'RC',
-    iconEmoji: '🔁',
   },
 
   {
@@ -1043,9 +955,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Healthcare',
     authType: 'oauth',
     phase: 9,
-    iconBg: 'from-red-500 to-rose-700',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'EP',
-    iconEmoji: '🏥',
   },
   {
     id: 'cerner',
@@ -1053,9 +964,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Healthcare',
     authType: 'oauth',
     phase: 9,
-    iconBg: 'from-blue-600 to-indigo-800',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'CN',
-    iconEmoji: '🏥',
   },
   {
     id: 'healthex',
@@ -1064,9 +974,8 @@ const CATALOG_SEEDS: CatalogSeed[] = [
     category: 'Healthcare',
     authType: 'oauth',
     phase: 1,
-    iconBg: 'from-info-fill to-info-fill',
+    iconBg: CONNECTOR_MARK_BG,
     iconText: 'HX',
-    iconEmoji: '🩺',
   },
 ];
 

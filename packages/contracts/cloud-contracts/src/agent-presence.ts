@@ -1,3 +1,4 @@
+import { isInAppPath } from '@agiworkforce/types';
 import type { AgentTaskState } from '@agiworkforce/types/protocol';
 import { z } from 'zod';
 import type { AgentStatus } from './agents';
@@ -180,10 +181,7 @@ export const AgentThreadCardSchema = z.object({
   title: z.string().trim().min(1).max(AGENT_THREAD_CARD_TITLE_MAX_CHARS),
   summary: z.string().trim().max(AGENT_THREAD_CARD_SUMMARY_MAX_CHARS),
   status: AgentRunLabelSchema,
-  link: z
-    .string()
-    .max(AGENT_THREAD_CARD_LINK_MAX_CHARS)
-    .regex(/^\/(?!\/)/),
+  link: z.string().max(AGENT_THREAD_CARD_LINK_MAX_CHARS).refine(isInAppPath),
 });
 export type AgentThreadCard = z.infer<typeof AgentThreadCardSchema>;
 

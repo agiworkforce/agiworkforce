@@ -11,10 +11,12 @@ import { logger } from '@/lib/logger';
 import { isOperatorMcpServer, parseQualifiedToolName } from '@/lib/mcp-tool-executor';
 import { parseLockdownEnabled } from '@shared/types/lockdownMode';
 import { readConnectorPolicy } from '@/lib/services/connector-policy-service';
+import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
 import {
   resolveConnectorToolMetadata,
   connectorToolRiskTier,
   isDestructiveConnectorTool,
+  policyAutoApprovesTool,
   type ToolAnnotations,
 } from './tool-metadata';
 import {
@@ -227,6 +229,30 @@ export interface ConnectorToolPermissions {
   permissionGenerationFor?(connectorId: string): string | undefined;
   readonly sessionGrantsAvailable?: boolean;
   readonly size: number;
+}
+
+/**
+ * What a connector tool does in a chat when the person saved no verdict for it,
+ * read the way the gate reads it with no outside content in the run: a blocked
+ * connector or a workspace rule first (ranks 1, 8 and 9), then the account's
+ * approval level (ranks 10 and 11). A critical tool never reads as allowed.
+ */
+export function unsavedConnectorToolLevel(
+  permissions: ConnectorToolPermissions,
+  policy: ToolApprovalPolicy,
+  connectorId: string,
+  toolName: string,
+): ConnectorToolPermissionLevel {
+  if (
+    permissions.isConnectorDenied(connectorId) ||
+    permissions.isConnectorToolDenied(connectorId, toolName)
+  )
+    return 'deny';
+  const ruled = permissions.levelForConnectorTool(connectorId, toolName);
+  if (ruled === 'allow')
+    return connectorToolRiskTier(connectorId, toolName) === 'critical' ? 'ask' : 'allow';
+  if (ruled === 'ask') return 'ask';
+  return policyAutoApprovesTool(policy, `mcp__${connectorId}__${toolName}`) ? 'allow' : 'ask';
 }
 
 /**

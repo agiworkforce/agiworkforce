@@ -98,7 +98,6 @@ export default function MemorySummaryScreen() {
                 fontSize: typeScale.caption,
                 fontWeight: '700',
                 paddingHorizontal: 2,
-                textTransform: 'uppercase',
               }}
             >
               {section.title}

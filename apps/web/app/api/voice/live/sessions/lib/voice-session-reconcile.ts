@@ -80,15 +80,6 @@ export interface VoiceReconcileSummary {
   pending: number;
 }
 
-/** The funded deadline of a running session, in epoch milliseconds. */
-export function voiceSessionFundedDeadlineMs(
-  record: Pick<VoiceSessionRecord, 'startedAt' | 'fundedSeconds'>,
-): number {
-  const startedAt = Date.parse(record.startedAt);
-  const funded = record.fundedSeconds ?? LIVE_VOICE_BLOCK_SECONDS;
-  return startedAt + (funded + LIVE_VOICE_CUTOFF_GRACE_SECONDS) * 1_000;
-}
-
 export const endVoiceSessionAtProvider: VoiceProviderEnder = async (record) => {
   if (!isManagedProviderId(record.provider)) {
     throw new LiveSessionEndError(`No managed provider ${record.provider} to end the session at`);

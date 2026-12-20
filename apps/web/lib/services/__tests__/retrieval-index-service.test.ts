@@ -1015,6 +1015,57 @@ describe('library_file documents of large chat files', () => {
     expect(failure?.params[1]).toBe(false);
   });
 
+  // WEB-LARGE-FILE-INDEX-CAP-RACE-01: the index runs on a connection bound to one workspace, whose
+  // row-level security hides the person's files in other workspaces from a sum read through it.
+  it('reads the per-person cap across every workspace, not only the one the index runs in', async () => {
+    const OTHER_WORKSPACE_FILE = '77777777-7777-4777-8777-777777777777';
+    const cap = CHAT_LARGE_FILE_POLICY.preparation.maxIndexedCharsPerUser;
+    const { db, prep, storage, statements } = libraryDb({ asset: LARGE_FILE });
+    await seedPreparation(prep, storage, { text: textOf(5_000) });
+    const everyWorkspace = libraryDb({ asset: LARGE_FILE });
+    await seedPreparation(everyWorkspace.prep, everyWorkspace.storage, { text: textOf(5_000) });
+    await seedPreparation(everyWorkspace.prep, everyWorkspace.storage, {
+      assetId: OTHER_WORKSPACE_FILE,
+      text: 'file in another workspace',
+      indexedChars: cap - 1_000,
+    });
+
+    await indexRetrievalDocument(db, LIBRARY_DOCUMENT.id, 'run-1', {
+      preparation: { storage, totalsDb: everyWorkspace.db },
+    });
+
+    expect(Math.max(...insertedChunks(statements).ends)).toBe(1_000);
+    expect(prep.rowForAsset(ASSET_ID)?.['indexed_chars']).toBe('1000');
+  });
+
+  it('re-checks the cap under the lock against every workspace the person has files in', async () => {
+    const OTHER_WORKSPACE_FILE = '77777777-7777-4777-8777-777777777777';
+    const cap = CHAT_LARGE_FILE_POLICY.preparation.maxIndexedCharsPerUser;
+    const everyWorkspace = libraryDb({ asset: LARGE_FILE });
+    const { db, prep, storage } = libraryDb({
+      asset: LARGE_FILE,
+      beforeStatement: (sql) => {
+        if (!sql.includes('pg_advisory_xact_lock')) return;
+        const other = everyWorkspace.prep.rowForAsset(OTHER_WORKSPACE_FILE);
+        if (other) other['indexed_chars'] = String(cap - 1_000);
+      },
+    });
+    await seedPreparation(prep, storage, { text: textOf(5_000) });
+    await seedPreparation(everyWorkspace.prep, everyWorkspace.storage, { text: textOf(5_000) });
+    await seedPreparation(everyWorkspace.prep, everyWorkspace.storage, {
+      assetId: OTHER_WORKSPACE_FILE,
+      text: 'file in another workspace',
+      indexedChars: 0,
+    });
+
+    const outcome = await indexRetrievalDocument(db, LIBRARY_DOCUMENT.id, 'run-1', {
+      preparation: { storage, totalsDb: everyWorkspace.db },
+    });
+
+    expect(outcome).toMatchObject({ kind: 'failed' });
+    expect(prep.rowForAsset(ASSET_ID)?.['indexed_chars']).toBe('0');
+  });
+
   it("still lowers a file's record when the person is already over the cap, so an excess can shrink", async () => {
     const cap = CHAT_LARGE_FILE_POLICY.preparation.maxIndexedCharsPerUser;
     const { db, prep, storage } = libraryDb({ asset: LARGE_FILE });

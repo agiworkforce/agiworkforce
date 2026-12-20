@@ -30,10 +30,15 @@ import {
   resetLastPickedModelForTest,
   selectWithoutPicking,
 } from '@features/chat/lib/last-picked-model';
-import { useModelStore } from '@shared/stores/model-store';
+import { isModelOnPlan } from '@features/chat/lib/default-model-preference';
+import { AVAILABLE_MODELS, findSelectableModel, useModelStore } from '@shared/stores/model-store';
 
 const AUTO = getDefaultAutoRoutingProfile().id;
 const FREE_MODEL = getDefaultModelFor('free', 'chat');
+const PAID_MODEL = AVAILABLE_MODELS.find((candidate) => {
+  const model = findSelectableModel(candidate.id);
+  return model !== null && isModelOnPlan(model, 'max') && !isModelOnPlan(model, 'free');
+})?.id;
 
 function select(id: string) {
   useModelStore.getState().setSelectedModelId(id);
@@ -108,5 +113,24 @@ describe('the model a new chat opens on', () => {
     rerender({ id: null });
 
     await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe(FREE_MODEL));
+  });
+
+  it('puts the pick back once the plan allows it, after a plan check replaced it', async () => {
+    expect(PAID_MODEL).toBeDefined();
+    state.tier = 'free';
+    const { rerender } = renderHook(({ id }) => useNewChatDefaultModel(id), {
+      initialProps: { id: null as string | null },
+    });
+    select(PAID_MODEL!);
+    selectWithoutPicking(() => select(FREE_MODEL));
+    rerender({ id: 'conversation-1' });
+    rerender({ id: null });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(useModelStore.getState().selectedModelId).not.toBe(PAID_MODEL);
+
+    state.tier = 'max';
+    rerender({ id: null });
+
+    await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe(PAID_MODEL));
   });
 });

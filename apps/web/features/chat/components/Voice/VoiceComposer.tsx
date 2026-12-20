@@ -100,7 +100,7 @@ export function VoiceComposer({
       aria-label={LABEL.group}
       data-testid="voice-composer"
       onKeyDown={handleKeyDown}
-      className="mx-auto flex w-full max-w-3xl flex-row items-center gap-1.5 rounded-full border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] px-2 py-1.5"
+      className="mx-auto flex w-full max-w-3xl flex-row items-center gap-1.5 rounded-full border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] px-2 py-1.5 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]"
     >
       <button
         ref={dockTriggerRef}

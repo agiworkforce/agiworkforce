@@ -78,7 +78,24 @@ vi.mock('@/lib/user-connector-tools', () => ({
   withUserConnectorMcpHandle: vi.fn(),
   getUserGithubInstallations: mocks.getUserGithubInstallations,
 }));
-vi.mock('@/lib/github-app', () => ({
+vi.mock('@/lib/github-app', async () => ({
+  ...(await vi
+    .importActual<typeof import('@/lib/github-app')>('@/lib/github-app')
+    .then(
+      ({
+        GitHubInstallationNotLinkedError,
+        GitHubTemporarilyUnavailableError,
+        describeGitHubTemporaryFailure,
+        describeGitHubTokenFailure,
+        gitHubTemporaryFailureError,
+      }) => ({
+        GitHubInstallationNotLinkedError,
+        GitHubTemporarilyUnavailableError,
+        describeGitHubTemporaryFailure,
+        describeGitHubTokenFailure,
+        gitHubTemporaryFailureError,
+      }),
+    )),
   GITHUB_WEBHOOK_SECRET: vi.fn(),
   GitHubAuthorizationRevokedError: class GitHubAuthorizationRevokedError extends Error {},
   GitHubPullRequestError: class GitHubPullRequestError extends Error {},
@@ -119,7 +136,10 @@ vi.mock('@/lib/github-app', () => ({
 }));
 
 import { createError } from '@/lib/errors';
-import { GitHubInstallationUnverifiedError } from '@/lib/github-app';
+import {
+  GitHubInstallationUnverifiedError,
+  GitHubTemporarilyUnavailableError,
+} from '@/lib/github-app';
 import {
   GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
   GITHUB_APP_ACCESS_UNAVAILABLE_REASON,
@@ -297,7 +317,7 @@ describe('GET /api/code/repositories/branches', () => {
 
   it('does not look for a public repository when GitHub no longer accepts the connection', async () => {
     mocks.getInstallationAccessToken.mockRejectedValue(
-      new GitHubInstallationAccessError(401, 'token'),
+      new GitHubInstallationAccessError(403, 'token'),
     );
 
     await GET(request(VALID));
@@ -307,7 +327,7 @@ describe('GET /api/code/repositories/branches', () => {
 
   it('answers 422 with the reconnect reason when GitHub no longer accepts the connection', async () => {
     mocks.getInstallationAccessToken.mockRejectedValue(
-      new GitHubInstallationAccessError(401, 'token'),
+      new GitHubInstallationAccessError(403, 'token'),
     );
 
     const response = await GET(request(VALID));
@@ -315,6 +335,58 @@ describe('GET /api/code/repositories/branches', () => {
 
     expect(response.status).toBe(422);
     expect(body.error.details).toEqual({ reason: GITHUB_RECONNECT_REQUIRED_REASON });
+  });
+
+  it('answers 422 with the reconnect reason, not an outage, when the installation link is gone', async () => {
+    const { GitHubInstallationNotLinkedError } = await import('@/lib/github-app');
+    mocks.getInstallationAccessToken.mockRejectedValue(new GitHubInstallationNotLinkedError(7));
+
+    const response = await GET(request(VALID));
+    const body = await response.json();
+
+    expect(response.status).toBe(422);
+    expect(body.error.details).toEqual({ reason: GITHUB_RECONNECT_REQUIRED_REASON });
+  });
+
+  it('answers 503 with retry advice when GitHub cannot mint the token right now', async () => {
+    mocks.getInstallationAccessToken.mockRejectedValue(new GitHubTemporarilyUnavailableError(502));
+
+    const response = await GET(request(VALID));
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('5');
+    expect(body.error.message).toBe('GitHub is not answering right now. Try again shortly.');
+    expect(body.error.details).toBeUndefined();
+    expect(mocks.readPublicRepositoryToken).not.toHaveBeenCalled();
+    expect(mocks.listGitHubRepositoryBranches).not.toHaveBeenCalled();
+  });
+
+  it("names GitHub's wait when a rate-limited answer gave one", async () => {
+    mocks.getInstallationAccessToken.mockRejectedValue(
+      new GitHubTemporarilyUnavailableError(429, 600),
+    );
+
+    const response = await GET(request(VALID));
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('600');
+    expect(body.error.message).toBe(
+      'GitHub is not answering right now. Try again in about 10 minutes.',
+    );
+  });
+
+  it('reports an outage during the public-repository check as an outage, not as missing access', async () => {
+    mocks.getInstallationAccessToken.mockRejectedValue(appLacksContents());
+    mocks.readPublicRepositoryToken.mockRejectedValue(new GitHubTemporarilyUnavailableError(null));
+
+    const response = await GET(request(VALID));
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body.error.message).toBe('GitHub is not answering right now. Try again shortly.');
+    expect(body.error.details).toBeUndefined();
   });
 
   it('answers 503 when GitHub does not answer', async () => {

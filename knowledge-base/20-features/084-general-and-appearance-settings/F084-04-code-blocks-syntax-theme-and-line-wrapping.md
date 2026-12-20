@@ -58,7 +58,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Appearance, row 'Wrap long code lines' (a switch) and row 'Code theme' (a drop-down) (apps/web/features/settings/sections/AppearanceSection.tsx:230-270).
+- Web and Desktop: Settings, General, Appearance, row 'Wrap long code lines' (a switch) and row 'Code theme' (a drop-down) (apps/web/features/settings/sections/AppearanceSection.tsx:230-270).
 
 **Before you start**
 
@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings, Appearance.
+1. Open Settings, General, Appearance.
 2. Pick a Code theme or flip the Wrap switch.
 3. Code blocks in chat update at once.
 4. The values are saved on the device and, when signed in, to the account.
@@ -209,7 +209,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Change code theme**
   1. Open a chat that contains a code block, in dark mode.
-  2. Settings, Appearance, Code theme, Dracula soft.
+  2. Settings, General, Appearance, Code theme, Dracula soft.
   - Expected: The block recolours without reload.
 - **Light mode**
   1. Set Theme to Light.

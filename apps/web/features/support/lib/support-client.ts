@@ -9,6 +9,7 @@ import {
   SUPPORT_ACTIONS_CONFIRM_PATH,
   type SupportActionOutcome,
 } from '@agiworkforce/cloud-contracts/support';
+import { safeLinkTarget } from '@agiworkforce/types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -143,7 +144,8 @@ export async function runPostFollowUp(path: string): Promise<{ url: string } | {
     const body = await readJson(response);
     if (!response.ok || !isRecord(body))
       return { error: 'That did not open. Try it from Settings.' };
-    const url = str(body['url']);
+    const rawUrl = str(body['url']);
+    const url = rawUrl ? safeLinkTarget(rawUrl) : null;
     if (!url) return { error: 'That did not open. Try it from Settings.' };
     return { url };
   } catch {

@@ -52,7 +52,8 @@ describe('/features page', () => {
   it('names connectors as part of the workspace only once the connector switch is released', () => {
     expect(pageSource).toContain('const CONNECTORS_RELEASED = connectorsReleased();');
     expect(pageSource).toContain("CONNECTORS_RELEASED ? 'tools and connectors' : 'tools'");
-    expect(pageSource).toContain("CONNECTORS_RELEASED ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`");
+    expect(pageSource).toContain("CONNECTORS_RELEASED ? '' : ` ${connectorsAvailabilityNote()}`");
+    expect(pageSource).not.toContain('CONNECTORS_COMING_SOON_MESSAGE');
     expect(pageSource).toContain('voice, ${TOOLS_IN_THE_WORKSPACE}, plugins, and skills.');
     expect(pageSource).toContain('with a default of asking first.${CONNECTORS_NOTE}');
     expect(pageSource).not.toContain('Connectors are coming soon');

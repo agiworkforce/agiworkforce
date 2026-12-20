@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import type Anthropic from '@anthropic-ai/sdk';
 import { getModelsForProvider, type StreamChunk } from '@agiworkforce/types';
 
-import { ANTHROPIC_FAST_MODE_BETA, createAnthropicAdapter } from '../index';
+import {
+  ANTHROPIC_FAST_MODE_BETA,
+  ANTHROPIC_THINKING_BINDING_BETA,
+  createAnthropicAdapter,
+} from '../index';
 import { translateAnthropicStream } from '../stream';
 import { translateChatRequest } from '../translate';
 
@@ -112,7 +116,11 @@ describe('Anthropic fast mode', () => {
 
     const init = fetch.mock.calls[0]![1]!;
     const beta = new Headers(init.headers).get('anthropic-beta') ?? '';
-    expect(beta.split(',')).toEqual(['context-management-2025-06-27', ANTHROPIC_FAST_MODE_BETA]);
+    expect(beta.split(',')).toEqual([
+      'context-management-2025-06-27',
+      ANTHROPIC_FAST_MODE_BETA,
+      ANTHROPIC_THINKING_BINDING_BETA,
+    ]);
     expect(JSON.parse(String(init.body))).toMatchObject({ speed: 'fast' });
   });
 });

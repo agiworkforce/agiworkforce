@@ -122,6 +122,9 @@ vi.mock('@/lib/services/cloud-code-github-task', async (importOriginal) => ({
 }));
 
 import { agiCodeMinimumPlan, planIncludesAgiCode } from '@agiworkforce/types';
+import { GitHubTemporarilyUnavailableError } from '@/lib/github-app';
+import { GitHubInstallationAccessError } from '@/lib/github-installation-access';
+import { logger } from '@/lib/logger';
 import { POST } from '@/app/api/github/webhook/route';
 
 const CODE_PLAN = agiCodeMinimumPlan() ?? 'enterprise';
@@ -220,6 +223,38 @@ beforeEach(() => {
   mocks.planTier.mockResolvedValue(CODE_PLAN);
   mocks.evaluateAccess.mockResolvedValue(ACCESS_ALLOWED);
   linkInstallation();
+});
+
+describe('a review GitHub gives no token for', () => {
+  it('logs an outage as an outage and posts nothing, since no reply can be made without a token', async () => {
+    mocks.mintToken.mockRejectedValue(new GitHubTemporarilyUnavailableError(503, 90));
+
+    await POST(request('pull_request', pullRequestEvent('MEMBER')));
+    await settleBackgroundWork();
+
+    expect(mocks.reviewPullRequestDiff).not.toHaveBeenCalled();
+    expect(mocks.postIssueComment).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ installationId: 42, failure: 'temporary', retryAfterSeconds: 90 }),
+      expect.any(String),
+    );
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('logs a removed installation as a refusal, not as a processing error', async () => {
+    mocks.mintToken.mockRejectedValue(new GitHubInstallationAccessError(404, 'token'));
+
+    await POST(request('issue_comment', REVIEW_MENTION));
+    await settleBackgroundWork();
+
+    expect(mocks.reviewPullRequestDiff).not.toHaveBeenCalled();
+    expect(mocks.postIssueComment).not.toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({ installationId: 42, failure: 'refused' }),
+      expect.any(String),
+    );
+    expect(logger.error).not.toHaveBeenCalled();
+  });
 });
 
 describe('automatic pull request review', () => {

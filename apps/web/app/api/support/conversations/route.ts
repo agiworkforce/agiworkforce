@@ -13,6 +13,7 @@ import {
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
+import { encodeKeysetCursor } from '@/lib/identity/pagination';
 import { readSurfaceHint } from '@/lib/free-chat-surface-policy';
 import { readJsonBody } from '@/lib/read-json-body';
 import { requireHumanCaller } from '@/lib/security/bot-challenge';
@@ -20,13 +21,9 @@ import { BOT_CHALLENGED_ENDPOINTS } from '@/lib/security/bot-challenge-routes';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { rethrowSupportError } from '@/lib/support/conversation/errors';
 import { resolveConversationRequester } from '@/lib/support/conversation/identity';
+import { decodeListCursor } from '@/lib/support/conversation/list-cursor';
 import { requireOwnedConversation, sendCustomerMessage } from '@/lib/support/conversation/service';
-import {
-  createConversation,
-  decodeConversationCursor,
-  encodeConversationCursor,
-  listOwnedConversations,
-} from '@/lib/support/conversation/store';
+import { createConversation, listOwnedConversations } from '@/lib/support/conversation/store';
 import { toConversationSummary, toConversationView } from '@/lib/support/conversation/views';
 
 import { limitConversation, respond, sendResponseFor } from './conversation-http';
@@ -60,7 +57,7 @@ async function handleList(request: NextRequest) {
   try {
     const rows = await listOwnedConversations(getNeonDb(), requester.ownerSessionKey, {
       limit: query.data.limit,
-      cursor: query.data.cursor ? decodeConversationCursor(query.data.cursor) : null,
+      cursor: query.data.cursor ? decodeListCursor(query.data.cursor) : null,
     });
     const page = rows.slice(0, query.data.limit);
     const last = page[page.length - 1];
@@ -68,10 +65,7 @@ async function handleList(request: NextRequest) {
       conversations: page.map(toConversationSummary),
       nextCursor:
         rows.length > query.data.limit && last
-          ? encodeConversationCursor({
-              lastActivityAt: new Date(last.last_activity_at).toISOString(),
-              id: last.id,
-            })
+          ? encodeKeysetCursor({ sortValue: last.activity_sort_key, id: last.id })
           : null,
     };
     return respond(body, requester);

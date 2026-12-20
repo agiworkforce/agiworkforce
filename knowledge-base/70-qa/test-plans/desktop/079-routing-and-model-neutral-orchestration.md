@@ -29,13 +29,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can pick a specific model and the request runs on it.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1148; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1744 (quoted code not found in the file now)
-- **Where to find it:** Composer model picker > choose a named model row (labels found in the code)
-- **Needs:** a paid account (free plans see fewer models)
+- **Where to find it:** Composer model button > More models > a model row (labels found in the code)
+- **Needs:** a paid account
 - **Steps:**
   1. Open the model picker from the chat composer.
-  2. Choose a specific model from the list (for example under Recommended).
-  3. Send a message.
-  4. Check the answer is from the chosen model: no "Moved to" line should appear.
+  2. Click More models, then click any model row, for example by typing its name in 'Search models'.
+  3. Send a message and check that the model name shown in the composer button is the one you picked.
 
 ## S79.03 Project default model.
 
@@ -53,49 +52,37 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Auto applies a task-specific routing profile (e.g. premium for coding and reasoning).
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ComposerFooter.tsx:278 (quoted code not found in the file now); packages/ai/routing/src/auto.ts:33; packages/ai/routing/src/auto.ts:1406
-- **Where to find it:** Composer model picker > Auto > Best (labels found in the code)
+- **Where to find it:** Composer model button > the "Auto" and "Fast" rows (labels found in the code)
 - **Needs:** a paid account
 - **Steps:**
   1. Open the model picker from the chat composer.
-  2. Choose the row labelled Best under the Auto section.
-  3. Send a harder coding or reasoning question.
-  4. Check the answer and the model note; it should come from the most capable model your plan includes.
+  2. Click "Fast" under the "Auto" row, or stay on "Auto".
+  3. Send a question about coding or reasoning and compare the answer's model with what the row said.
 
 ## S79.05 Speed-first profile.
 
 - **Expected:** A speed-first routing profile can be applied that prefers the fastest eligible route.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1661; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4769; apps/web/lib/hooks/useChatStream.ts:4646
-- **Where to find it:** Composer model picker > Instant (labels found in the code)
+- **Where to find it:** Composer model button > "Fast" row (under "Auto") (labels found in the code)
 - **Needs:** a paid account
 - **Steps:**
   1. Open the model picker from the chat composer.
-  2. Choose the row labelled Instant.
-  3. Send a simple question.
-  4. Check the answer comes back quickly and the model is one of your plan's fastest models.
+  2. Click the row "Fast" with the text "Quickest model on your plan".
+  3. Send a short question and check the answer arrives quickly and the composer shows a fast model.
 
 ## S79.06 Quality-first profile.
 
 - **Expected:** A quality-first routing profile can be applied that prefers the most capable eligible route.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1661; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3635
-- **Where to find it:** Composer model picker > Best (labels found in the code)
+- **Where to find it:** not found in the code. Best is no longer a row of the web picker (D-2026-12-02-25). A choice stored before still routes on the premium band and shows as Best on the model button; to test it, set it through the API routing_profile 'quality' or open a chat saved on the Best alias.
 - **Needs:** a paid account
-- **Steps:**
-  1. Open the model picker from the chat composer.
-  2. Choose the row labelled Best.
-  3. Send a hard question.
-  4. Check the answer model is the most capable one your plan includes.
 
 ## S79.07 Cost-first profile.
 
 - **Expected:** A cost-first routing profile can be applied that prefers the cheapest eligible route.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1661; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3635
-- **Where to find it:** Composer model picker > Economy (labels found in the code)
+- **Where to find it:** not found in the code. Economy is no longer a row of the web picker (D-2026-12-02-25). A choice stored before still routes on the economy band and shows as Economy on the model button; to test it, set it through the API routing_profile 'cost' or open a chat saved on the Economy alias.
 - **Needs:** a paid account
-- **Steps:**
-  1. Open the model picker from the chat composer.
-  2. Choose the row labelled Economy.
-  3. Send a simple task.
-  4. Check the answer model is a low-cost one that can handle the task.
 
 ## S79.08 Privacy-first profile.
 

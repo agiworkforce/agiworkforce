@@ -291,7 +291,14 @@ describe('the credential scan of a large text file', () => {
 
   it("reads a PDF's own bytes through ranges from its first byte, since the head reads none of them", async () => {
     const openRange = vi.fn(openPrivateObjectRange);
-    const base = intakeRow({ createdAt: START_MS, stateChangedAt: START_MS });
+    // The scan reads every byte, so the PDF is a few heads long and not the helper's default.
+    const byteCount = 4 * UPLOAD_INSPECTION_BYTES;
+    const base = intakeRow({
+      byteCount,
+      dailyBytesCharged: byteCount,
+      createdAt: START_MS,
+      stateChangedAt: START_MS,
+    });
     const staged = await putStagedFile(base);
     const row = { ...base, declaredSha256: staged.sha256 };
     const harness = createIntakeHarness({

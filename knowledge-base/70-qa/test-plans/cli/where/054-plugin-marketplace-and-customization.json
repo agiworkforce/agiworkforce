@@ -59,7 +59,7 @@
     "text": "None connected yet."
    }
   ],
-  "needs": "a paid account (the code gates connectors to paid plans; a refusal message is shown otherwise)",
+  "needs": "a signed-in account in a Managed Cloud session; connectors are on every cloud plan, Free included (D-2026-12-07-04). agi connectors refuses only when the account's cached capability check denies Connectors (apps/cli/src/lib.rs:7450-7454; apps/cli/src/tier_cache.rs:410-426), and a Local or own-key session says the account's connectors are not offered to it (apps/cli/src/claude_parity.rs:2788-2790)",
   "note": "The connectors output is plain text, not a section in a customization screen.",
   "reachable": "yes",
   "steps": [

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Sparkles } from '@agiworkforce/icons';
+import { Plug } from '@agiworkforce/icons';
 import { Popover, PopoverContent, PopoverTrigger, Spinner, Switch } from '@agiworkforce/ui';
 import type { PluginSummary, SkillSummary } from '@agiworkforce/types/protocol';
 import {
@@ -79,7 +79,7 @@ export function LocalExtensionsControl({ rootId }: { rootId: string }) {
           aria-label={LOCAL_CODE_COPY.extensions}
           title={LOCAL_CODE_COPY.extensions}
         >
-          <Sparkles size={GLYPH_SIZE} aria-hidden="true" />
+          <Plug size={GLYPH_SIZE} aria-hidden="true" />
         </button>
       </PopoverTrigger>
       <PopoverContent

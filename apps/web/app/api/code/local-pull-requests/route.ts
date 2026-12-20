@@ -4,7 +4,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
-import { isGitHubAppConfigured, isGitHubInstallationLinkingAvailable } from '@/lib/github-app';
+import {
+  GitHubTemporarilyUnavailableError,
+  gitHubTemporaryFailureError,
+  isGitHubAppConfigured,
+  isGitHubInstallationLinkingAvailable,
+} from '@/lib/github-app';
+import { githubAccessRefusalError } from '@/lib/github-installation-access';
 import { withRateLimit } from '@/lib/rate-limit';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -28,8 +34,12 @@ function assertGitHubConnectable(): void {
 
 function rethrow(error: unknown): never {
   if (error instanceof LocalPullRequestError) {
+    if (error.refusal) throw githubAccessRefusalError(error.refusal);
     if (error.reason) throw createError.validation(error.message, { reason: error.reason });
     throw createError.validation(error.message);
+  }
+  if (error instanceof GitHubTemporarilyUnavailableError) {
+    throw gitHubTemporaryFailureError(error);
   }
   throw error;
 }

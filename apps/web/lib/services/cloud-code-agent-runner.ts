@@ -2,10 +2,19 @@ import 'server-only';
 
 import type { E2BExecutor } from '@/lib/e2b/types';
 import { confineWorkspacePath, routeExecutionTool } from '@/lib/e2b/execution-tools';
+import { logger } from '@/lib/logger';
 import type { CloudCodeToolOutcome, CloudCodeToolRunner } from './cloud-code-agent-loop';
+import { loggedReason } from './cloud-code-session-service';
 
 const MAX_READ_BYTES = 200_000;
 const LIST_FILES_LIMIT = 500;
+/**
+ * What the transcript shows when the sandbox SDK throws rather than answering.
+ * Command output (stdout, stderr, the exit code) is shown as it is; an SDK or
+ * transport exception names hosts, sandbox ids and credentials, so it goes to
+ * the log only.
+ */
+const SANDBOX_TOOL_FAILURE = 'The sandbox could not run this tool. Try again in a moment.';
 
 function decodeUtf8(bytes: Uint8Array): string {
   return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
@@ -14,9 +23,22 @@ function decodeUtf8(bytes: Uint8Array): string {
 export function createCloudCodeToolRunner(
   executor: E2BExecutor,
   workspacePath: string,
+  logContext: Readonly<Record<string, unknown>> = {},
 ): CloudCodeToolRunner {
   const inWorkspace = (relative: string): string =>
     `${workspacePath.replace(/\/+$/, '')}/${relative}`;
+  const sandboxFailure = (tool: string, error: unknown): CloudCodeToolOutcome => {
+    logger.warn(
+      {
+        ...logContext,
+        tool,
+        errorName: error instanceof Error ? error.name : typeof error,
+        reason: loggedReason(error instanceof Error ? error.message : String(error)),
+      },
+      '[code] sandbox tool call threw',
+    );
+    return { output: SANDBOX_TOOL_FAILURE, isError: true };
+  };
 
   return {
     async readFile(path: string): Promise<CloudCodeToolOutcome> {
@@ -41,10 +63,7 @@ export function createCloudCodeToolRunner(
         }
         return { output: decodeUtf8(bytes), isError: false };
       } catch (error) {
-        return {
-          output: error instanceof Error ? error.message : String(error),
-          isError: true,
-        };
+        return sandboxFailure('readFile', error);
       }
     },
 
@@ -75,10 +94,7 @@ export function createCloudCodeToolRunner(
           .join('\n');
         return { output: output || '(empty)', isError: false };
       } catch (error) {
-        return {
-          output: error instanceof Error ? error.message : String(error),
-          isError: true,
-        };
+        return sandboxFailure('listFiles', error);
       }
     },
 
@@ -98,10 +114,7 @@ export function createCloudCodeToolRunner(
         parts.push(`[exit ${result.exitCode}]`);
         return { output: parts.join('\n'), isError: result.exitCode !== 0 };
       } catch (error) {
-        return {
-          output: error instanceof Error ? error.message : String(error),
-          isError: true,
-        };
+        return sandboxFailure('runCommand', error);
       }
     },
 

@@ -156,3 +156,68 @@ it('passes the request and verified workspace to connector discovery', async () 
     allowSelective: true,
   });
 });
+
+describe('GET /api/connectors/<ref>/capabilities says which tools the grant can run', () => {
+  const G = (name: string) => `https://www.googleapis.com/auth/${name}`;
+
+  async function gmailBody(grantedScopes: readonly string[] | undefined, source = 'oauth') {
+    const loaded = await mocks.loadCatalog();
+    const template = loaded.catalog.servers[CONNECTOR_REF].tools[0];
+    mocks.loadCatalog.mockResolvedValueOnce({
+      connectorId: 'gmail',
+      connectorLabel: 'Gmail',
+      source,
+      ...(grantedScopes ? { grantedScopes } : {}),
+      catalog: {
+        generatedAt: 1,
+        servers: {
+          gmail: {
+            ...loaded.catalog.servers[CONNECTOR_REF],
+            tools: ['get_message', 'create_draft', 'label_message'].map((toolName) => ({
+              ...template,
+              toolName,
+            })),
+          },
+        },
+      },
+    });
+    const body = (await (await GET(request(), context())).json()) as {
+      tools: { name: string; availability?: string }[];
+    };
+    return Object.fromEntries(body.tools.map((tool) => [tool.name, tool.availability]));
+  }
+
+  // WEB-CONNECTOR-PAGE-LISTS-WITHHELD-TOOLS-01
+  it('marks the Gmail label tools as not requested for a readonly and compose grant', async () => {
+    expect(await gmailBody([G('gmail.readonly'), G('gmail.compose')])).toEqual({
+      get_message: 'available',
+      create_draft: 'available',
+      label_message: 'not-requested',
+    });
+  });
+
+  it('marks a tool a reconnect would unlock as needing a reconnect', async () => {
+    expect(await gmailBody([G('gmail.readonly')])).toEqual({
+      get_message: 'available',
+      create_draft: 'needs-reconnect',
+      label_message: 'not-requested',
+    });
+  });
+
+  it('judges nothing when the grant reports no scopes or none were carried', async () => {
+    const allAvailable = {
+      get_message: 'available',
+      create_draft: 'available',
+      label_message: 'available',
+    };
+    expect(await gmailBody([])).toEqual(allAvailable);
+    expect(await gmailBody(undefined)).toEqual(allAvailable);
+  });
+
+  it('leaves a custom connector with no scope requirements fully available', async () => {
+    const body = (await (await GET(request(), context())).json()) as {
+      tools: { availability?: string }[];
+    };
+    expect(body.tools.map((tool) => tool.availability)).toEqual(['available']);
+  });
+});

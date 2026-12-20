@@ -18,7 +18,10 @@ type UserConnectorToolsModule = typeof import('@/lib/user-connector-tools');
 type CreationModule = typeof import('@/lib/connectors/custom-connector-creation');
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<RlsDbModule>()),
-  getUserScopedDb: async () => ({ db: { query: mocks.query }, userId: 'user-1' }),
+  getUserScopedDb: async () => ({
+    db: { query: mocks.query, execute: vi.fn() },
+    userId: 'user-1',
+  }),
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<SecurityAuditModule>()),
@@ -45,7 +48,10 @@ vi.mock('@/lib/connectors/mcp-custom-connections', async (importOriginal) => ({
 
 import type { NextRequest } from 'next/server';
 
-import { setPluginConnectorsEnabled } from '../plugin-connectors';
+import { createCustomConnector } from '@/lib/connectors/custom-connector-creation';
+import { createError } from '@/lib/errors';
+
+import { registerPluginConnectors, setPluginConnectorsEnabled } from '../plugin-connectors';
 
 const REQUEST = {} as NextRequest;
 
@@ -150,5 +156,50 @@ describe('setPluginConnectorsEnabled', () => {
     mocks.query.mockResolvedValue([]);
     await setPluginConnectorsEnabled(REQUEST, 'acme', false);
     expect(mocks.evict).not.toHaveBeenCalled();
+  });
+});
+
+// WEB-PLUGIN-CONNECTOR-NAME-CONFLICT-SILENT-01
+describe('registerPluginConnectors when the server is already a connector', () => {
+  const PLUGIN = {
+    pluginKey: 'acme',
+    pluginName: 'Acme',
+    servers: [{ name: 'Docs', transport: 'http', url: 'https://mcp.acme.test/mcp' }],
+  };
+
+  it('reports the server as not added, naming the connector the user already has', async () => {
+    vi.mocked(createCustomConnector).mockRejectedValueOnce(
+      createError.conflict('You already have a custom connector for this URL.'),
+    );
+    mocks.query.mockResolvedValueOnce([
+      { name: 'My docs', installed_by_plugin: null, sign_in_required: false },
+    ]);
+
+    const registration = await registerPluginConnectors(REQUEST, [PLUGIN]);
+
+    expect(registration).toEqual({
+      added: [],
+      failed: [
+        {
+          name: 'Acme: Docs',
+          reason:
+            'You already have a connector for this server, "My docs", so the plugin did not add a second one.',
+        },
+      ],
+    });
+  });
+
+  it('counts the server as added when this plugin added it before', async () => {
+    vi.mocked(createCustomConnector).mockRejectedValueOnce(
+      createError.conflict('You already have a custom connector for this URL.'),
+    );
+    mocks.query.mockResolvedValueOnce([
+      { name: 'Acme: Docs', installed_by_plugin: 'acme', sign_in_required: true },
+    ]);
+
+    await expect(registerPluginConnectors(REQUEST, [PLUGIN])).resolves.toEqual({
+      added: [{ name: 'Acme: Docs', signInRequired: true }],
+      failed: [],
+    });
   });
 });

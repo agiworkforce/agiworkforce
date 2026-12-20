@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F085-08 Shared links
 
-A person can list the public or workspace-only links they created for chats, see when each expires, copy or open them, and revoke any of them. Web, Desktop, Mobile and the CLI have this. VS Code and Chrome do not. Revoking deletes the share record so the link stops working.
+A person can list the public or workspace-only links they created for chats, see when each expires, copy or open them, and revoke any of them. Web, Desktop, Mobile and the CLI have this. VS Code and Chrome do not. Revoking deletes the share record, or expires it when a legal hold covers the copy, so the link stops working.
 
 Area: [85. Personalization and data settings](README.md). Requirement items: [S85.19](../../10-requirements/capabilities/085-personalization-and-data-settings.md#s8519).
 
@@ -103,7 +103,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - GET /api/share lists the owner's links, newest first, up to 200, with a 'complete' flag (apps/web/app/api/share/route.ts:64, :753-785).
-- DELETE /api/share/<token> deletes the row where token and owner match, returns 404 for anyone else, and records a share_link_revoked audit event (apps/web/app/api/share/[token]/route.ts:100-146).
+- DELETE /api/share/<token> deletes the row where token and owner match, or expires it when a legal hold covers the copy, returns 404 for anyone else, and records a share_link_revoked audit event (apps/web/app/api/share/[token]/route.ts; apps/web/lib/services/shared-session-revocation.ts: revokeShareLink).
 - Web list, copy, open, revoke with identity and workspace safety (apps/web/features/settings/sections/SharedLinksSection.tsx).
 - Mobile fetch and revoke (apps/mobile/src/features/shared-links/service.ts:68-97).
 - CLI list and revoke with sanitised terminal output and an 'incomplete' notice (apps/cli/src/cloud/shares.rs:29-80).
@@ -180,7 +180,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | App requests the list from GET /api/share with the user's session. | our servers | apps/web/app/api/share/route.ts:753-785 |
 | Person confirms revoke; the app sends DELETE /api/share/<token> with a CSRF token (Web) or bearer token (Mobile, CLI). | device and our servers | conversation-data-service.ts:283-303; apps/cli/src/cloud/shares.rs:33-42 |
-| Server deletes the shared_sessions row where token and owner match; 404 if none. | our servers | apps/web/app/api/share/[token]/route.ts:122-137 |
+| Server deletes the shared_sessions row where token and owner match, or expires it when a legal hold covers the copy; 404 if none. | our servers | apps/web/app/api/share/[token]/route.ts:122-137 |
 | Server writes an audit event share_link_revoked (failure only logged). | our servers | [token]/route.ts:139-152 |
 | The anonymous page for the token no longer finds the row and shows not found. | our servers | [token]/route.ts:55-98 (GET reads the row) [inferred] |
 
@@ -188,7 +188,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Share row (token, title, model, provider, message count, visibility, expiry) | table shared_sessions | Server only; every app reads it from the server | Deleted on revoke or when the chat is deleted; links also expire (expires_at) |
+| Share row (token, title, model, provider, message count, visibility, expiry) | table shared_sessions | Server only; every app reads it from the server | Deleted on revoke unless a legal hold keeps the copy; expired when the chat is deleted; links also expire (expires_at). The nightly sweep empties an expired copy and removes the row 30 days after expiry, skipping a copy a legal hold covers |
 | Audit event share_link_revoked | security audit log | Server only | Per audit retention (purge-security-audit-logs cron exists); exact period unknown |
 
 **Models and providers.** The row records the model and provider used by the chat for display only; no model call happens.

@@ -38,7 +38,12 @@ vi.mock('@/lib/github-app', async (importOriginal) => {
   };
 });
 
-import { GitHubAuthorizationRevokedError } from '@/lib/github-app';
+import {
+  GitHubAuthorizationRevokedError,
+  GitHubInstallationNotLinkedError,
+  GitHubTemporarilyUnavailableError,
+} from '@/lib/github-app';
+import { GitHubInstallationAccessError } from '@/lib/github-installation-access';
 import { GET, POST } from './route';
 
 function listRequest(query = 'owner=acme&repo=widgets'): NextRequest {
@@ -121,6 +126,86 @@ describe('GET /api/github/issues', () => {
     await expect(response.json()).resolves.toMatchObject({
       error: { code: 'github_reauthorization_required', installUrl: 'https://install' },
     });
+  });
+});
+
+describe('a GitHub token the issues route could not get', () => {
+  it('answers a removed installation with the reconnect reason, not a server error', async () => {
+    mockInstallationToken.mockRejectedValue(new GitHubInstallationAccessError(404, 'token'));
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(422);
+    const body = (await response.json()) as {
+      error: { message: string; details?: { reason?: string } };
+    };
+    expect(body.error.message).toBe(
+      'The AGI app is no longer installed on GitHub for widgets. Reconnect GitHub to continue.',
+    );
+    expect(body.error.details?.reason).toBe('github_reconnect_required');
+  });
+
+  it('answers a lost link on a comment with the reconnect reason', async () => {
+    mockInstallationToken.mockRejectedValue(new GitHubInstallationNotLinkedError(5));
+
+    const response = await POST(
+      commentRequest({ owner: 'acme', repo: 'widgets', issueNumber: 42, body: 'Looking.' }),
+    );
+
+    expect(response.status).toBe(422);
+    const body = (await response.json()) as { error: { details?: { reason?: string } } };
+    expect(body.error.details?.reason).toBe('github_reconnect_required');
+    expect(mockPostIssueComment).not.toHaveBeenCalled();
+  });
+
+  it('answers a GitHub outage with 503, Retry-After and retry advice', async () => {
+    mockInstallationToken.mockRejectedValue(new GitHubTemporarilyUnavailableError(503));
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('5');
+    const body = (await response.json()) as { error: { message: string } };
+    expect(body.error.message).toBe('GitHub is not answering right now. Try again shortly.');
+  });
+
+  it("carries GitHub's wait to Retry-After when the token step is rate limited", async () => {
+    mockInstallationToken.mockRejectedValue(new GitHubTemporarilyUnavailableError(429, 300));
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('300');
+    const body = (await response.json()) as { error: { message: string } };
+    expect(body.error.message).toBe(
+      'GitHub is not answering right now. Try again in about 5 minutes.',
+    );
+  });
+});
+
+describe('a GitHub outage while the issues route reads issues', () => {
+  it("answers a rate-limited list with 503 and GitHub's wait, not a server error", async () => {
+    mockListIssues.mockRejectedValue(new GitHubTemporarilyUnavailableError(403, 120));
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('120');
+    const body = (await response.json()) as { error: { message: string } };
+    expect(body.error.message).toBe(
+      'GitHub is not answering right now. Try again in about 2 minutes.',
+    );
+  });
+
+  it('answers a list GitHub did not answer with 503 and the default wait', async () => {
+    mockListIssues.mockRejectedValue(new GitHubTemporarilyUnavailableError(null));
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('5');
+    const body = (await response.json()) as { error: { message: string } };
+    expect(body.error.message).toBe('GitHub is not answering right now. Try again shortly.');
   });
 });
 

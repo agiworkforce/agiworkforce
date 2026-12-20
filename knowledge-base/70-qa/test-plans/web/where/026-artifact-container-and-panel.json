@@ -458,7 +458,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/components/artifacts/ArtifactPreview.tsx",
-    "text": "Save to project"
+    "text": "Save to project: "
    },
    {
     "file": "apps/web/features/chat/components/artifacts/ArtifactPreview.tsx",
@@ -471,11 +471,11 @@
   "steps": [
    "Make sure the account has at least one project.",
    "Open an artifact and click \"More artifact actions\".",
-   "Under \"Save to project\", click a project name.",
+   "Under \"Save\", click \"Save to project: <project name>\".",
    "Look: a bar with \"In project\" and the project link appears under the header.",
    "Open that project and check the artifact is listed."
   ],
-  "where": "Artifact viewer > click \"More artifact actions\" > under the group \"Save to project\" click a project name > look for \"In project\" under the header"
+  "where": "Artifact viewer > click \"More artifact actions\" > under the heading \"Save\" click \"Save to project: <project name>\" > look for \"In project\" under the header"
  },
  "S26.28": {
   "labels": [

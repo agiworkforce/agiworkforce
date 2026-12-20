@@ -73,7 +73,7 @@
  "S15.05": {
   "labels": [
    {
-    "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+    "file": "apps/web/features/chat/components/Composer/ModelCatalogue.tsx",
     "text": "Favourites"
    }
   ],
@@ -81,12 +81,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open the model list from the composer footer model button.",
+   "Open the model list from the composer footer model button and choose More models.",
    "Click the star button on a model row (accessible name \"Add <model name> to favourites\").",
-   "Close the list and open it again.",
-   "Compare: the starred model appears in the \"Favourites\" section at the top."
+   "Close the list and open it again, then choose More models.",
+   "Compare: the starred model appears in the \"Favourites\" rail."
   ],
-  "where": "New chat > composer footer model button > model list > star button (accessible name \"Add <model name> to favourites\"). Favourites appear under the \"Favourites\" heading."
+  "where": "New chat > composer footer model button > More models > star button (accessible name \"Add <model name> to favourites\"). Favourites appear in the \"Favourites\" rail."
  },
  "S15.06": {
   "labels": [
@@ -96,7 +96,7 @@
    }
   ],
   "needs": "none",
-  "note": "The Recent rail is in the model list; its exact position relative to the short list was not traced.",
+  "note": "The Recent rail is in the model list; the first level has no short list now; Recent is a rail inside More models.",
   "reachable": "yes",
   "steps": [
    "Use two or three different models in a few chats.",
@@ -107,21 +107,12 @@
   "where": "New chat > composer footer model button > \"Recent\" rail in the model list."
  },
  "S15.07": {
-  "labels": [
-   {
-    "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-    "text": "Recommended"
-   }
-  ],
+  "labels": [],
   "needs": "none",
-  "note": "",
-  "reachable": "yes",
-  "steps": [
-   "Open the model list from the composer footer model button.",
-   "Look at the section titled \"Recommended\".",
-   "Compare: it shows a short list of recommended models for your plan."
-  ],
-  "where": "New chat > composer footer model button > \"Recommended\" section at the top of the list."
+  "note": "The web picker has no Recommended section: its first level is Auto, Fast and More models (D-2026-12-02-25). Chrome still lists Recommended.",
+  "reachable": "unsure",
+  "steps": [],
+  "where": ""
  },
  "S15.08": {
   "labels": [

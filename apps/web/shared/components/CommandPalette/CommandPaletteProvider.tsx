@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { matchesCommandPaletteShortcut } from './command-palette-shortcut';
 
 const CommandPalette = dynamic(
   () => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })),
@@ -13,7 +14,7 @@ export function CommandPaletteProvider() {
   const [requested, setRequested] = useState(false);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    if (matchesCommandPaletteShortcut(e)) {
       e.preventDefault();
       // Capture phase + stopPropagation: the chat page registers its own
       // Cmd/Ctrl+K binding (for its conversation-search dialog) on `document`

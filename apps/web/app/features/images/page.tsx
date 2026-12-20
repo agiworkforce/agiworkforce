@@ -8,7 +8,6 @@ import { ImageScene } from '@/features/marketing/components/scenes/ImageScene';
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -63,8 +62,7 @@ export default function ImageGenerationPage() {
 
         <Section id="create" labelledBy={IDS.create} rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Create</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.create}>
                 Start from the composer, or ask in&nbsp;a&nbsp;chat.
               </h2>
@@ -72,7 +70,7 @@ export default function ImageGenerationPage() {
                 Image generation runs in Cloud chats. Describe the picture and the result appears in
                 the&nbsp;conversation.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Ways to create an image"
               rows={[
@@ -112,7 +110,6 @@ export default function ImageGenerationPage() {
         <div className="agi-lp-factline">
           <div className="agi-ds-container">
             <Stack gap="loose">
-              <Eyebrow>Checks and limits</Eyebrow>
               <h2 className="agi-ds-h3" id={IDS.bounds}>
                 Each request is checked before an image is&nbsp;made.
               </h2>
@@ -128,8 +125,7 @@ export default function ImageGenerationPage() {
 
         <Section id="revise" labelledBy={IDS.revise} rule ground="2">
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Revise</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.revise}>
                 Change the result without starting&nbsp;over.
               </h2>
@@ -137,7 +133,7 @@ export default function ImageGenerationPage() {
                 On an image made in image mode, New version opens a revision panel. What it offers
                 depends on whether the image model can edit an existing&nbsp;image.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Ways to revise and keep an image"
               rows={[
@@ -179,7 +175,7 @@ export default function ImageGenerationPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                Choose a plan <em className="agi-lp-accent">with image&nbsp;generation.</em>
+                Choose a plan with image&nbsp;generation.
               </h2>
               <p className="agi-lp-lede">
                 Image generation is included on {IMAGE_PLANS} plans. On other plans the{' '}

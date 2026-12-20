@@ -257,7 +257,13 @@ describe('GET /api/cron/sweep-chat-file-intakes', () => {
 
   it('cancels an idle upload and gives back the bytes its parts never stored', async () => {
     const store = memoryObjectStore();
-    const base = intakeRow({ state: 'awaiting_parts', createdAt: START_MS - 3 * 60 * 60_000 });
+    // The part stores 5 MiB of a larger declared file, so the cancel has bytes to give back.
+    const base = intakeRow({
+      state: 'awaiting_parts',
+      createdAt: START_MS - 3 * 60 * 60_000,
+      byteCount: 40 * MIB,
+      dailyBytesCharged: 40 * MIB,
+    });
     const upload = await store.createMultipartUpload({
       bucket: PRIVATE_BUCKET,
       key: base.stagingKey,

@@ -198,6 +198,12 @@ describe('parseCloudAgentToolResult', () => {
         },
       ],
       inputRequired: { inputRequests: { field: 'value' }, requestState: 'pending' },
+      backgroundTask: {
+        id: '0190a000-0000-4000-8000-00000000000a',
+        status: 'working',
+        statusMessage: null,
+      },
+      scriptCalls: [{ name: 'mcp__notes__search', status: 'completed', elapsedMs: 12 }],
       freeTrialSpendMicrousd: 1_250,
       untrustedContent: true,
       deviceScreenshot: { mimeType: 'image/png', base64: 'iVBORw0KGgo=' },

@@ -208,7 +208,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account in a workspace; a personal account is ungoverned (connector-policy-gate.ts:78). |
 | Permissions | policy.manage to change; any workspace member may read the policy; plugin publish needs policy.manage (plugins/route.ts:62-70). |
-| Subscription | plan:team, plan:team_premium, plan:enterprise for the console (billing-catalog.ts:362). Connectors themselves need a plan that includes them; Free gets an upgrade refusal (connector-policy-gate.ts:171-180). |
+| Subscription | plan:team, plan:team_premium, plan:enterprise for the console (billing-catalog.ts:362). Connectors themselves are on every cloud plan, Free included; a plan the catalog leaves out (own-key, local-only) gets an upgrade refusal (connector-policy-gate.ts:182-189). |
 | Limits and metering | Rate limits 'settings-org' and 'settings-org-patch' (connector-policy/route.ts:88,108). List size ceiling enforced (connector-policy/__tests__/route.test.ts:357). No credit metering. |
 | Feature flags | connectorsReleased() and per-connector release flags gate before policy (connector-policy-gate.ts:144). Feature switches skills and plugins (WorkspaceFeatureControls.tsx:40). |
 | Model compatibility | none found in the code |
@@ -234,7 +234,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/lib/services/__tests__/connector-policy-gate.test.ts`: Refuses blocked, unlisted and custom connectors; allows empty policy; refuses on unreadable policy, unconfirmed email, Free plan
+- `apps/web/lib/services/__tests__/connector-policy-gate.test.ts`: Refuses blocked, unlisted and custom connectors; allows empty policy; refuses on unreadable policy, unconfirmed email and an own-key plan; lets Free, Basic, Team and Enterprise reach the connector decision (lines 182-215)
 - `apps/web/lib/services/__tests__/connector-policy-evaluator.test.ts`: Block beats allow, empty allowlist unrestricted, custom switch, MCP host matching
 - `apps/web/lib/services/__tests__/connector-policy-coverage.test.ts`: Shared tool loader applies policy before per-turn denial
 - `apps/web/app/api/settings/organization/connector-policy/__tests__/route.test.ts`: Member read, refusal of members and viewers, overlap rejection, audit, plan check

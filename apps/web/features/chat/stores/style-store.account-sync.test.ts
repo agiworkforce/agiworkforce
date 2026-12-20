@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/app/settings/_lib/preferences-client', () => ({
   fetchStoredPreferenceNamespace: mocks.fetchStored,
+  invalidatePreferencesSnapshot: vi.fn(),
   savePreferenceNamespace: mocks.save,
 }));
 

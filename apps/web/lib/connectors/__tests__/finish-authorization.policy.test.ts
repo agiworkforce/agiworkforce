@@ -375,3 +375,78 @@ describe('connector authorization start host policy', () => {
     },
   );
 });
+
+describe('connector authorization response issuer', () => {
+  const ISSUER = 'https://accounts.example.com';
+
+  beforeEach(() => {
+    mocks.pending.mockResolvedValue({
+      userId: USER,
+      connectorId: 'linear',
+      returnPath: '/connectors',
+      requestedScopes: ['read'],
+      redirectUri: 'https://app.example.com/api/connectors/oauth/callback',
+      codeVerifier: 'verifier',
+      mcpUrl: 'https://mcp.example.com/mcp',
+      issuer: ISSUER,
+      discoveryState: {
+        authorizationServerMetadata: {
+          issuer: ISSUER,
+          authorization_response_iss_parameter_supported: true,
+        },
+      },
+    });
+  });
+
+  const finish = (response: { code: string | null; iss?: string; providerError: string | null }) =>
+    finishConnectorAuthorization({
+      request,
+      userId: USER,
+      state: 'state',
+      code: response.code,
+      iss: response.iss,
+      providerError: response.providerError,
+    });
+
+  const expectNothingExchanged = () => {
+    expect(mocks.exchange).not.toHaveBeenCalled();
+    expect(mocks.complete).not.toHaveBeenCalled();
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  };
+
+  it('reports a cancel as declined when the provider leaves iss off its error redirect', async () => {
+    await expect(finish({ code: null, providerError: 'access_denied' })).resolves.toMatchObject({
+      status: 'denied',
+      connectorId: 'linear',
+    });
+    expectNothingExchanged();
+  });
+
+  it('refuses a code that arrives without the iss the provider declares', async () => {
+    await expect(finish({ code: 'code', providerError: null })).resolves.toMatchObject({
+      status: 'failed',
+    });
+    expectNothingExchanged();
+  });
+
+  it('refuses a code that arrives beside an error and no iss', async () => {
+    await expect(finish({ code: 'code', providerError: 'access_denied' })).resolves.toMatchObject({
+      status: 'failed',
+    });
+    expectNothingExchanged();
+  });
+
+  it('refuses an error redirect that names another issuer', async () => {
+    await expect(
+      finish({ code: null, iss: 'https://attacker.example', providerError: 'access_denied' }),
+    ).resolves.toMatchObject({ status: 'failed' });
+    expectNothingExchanged();
+  });
+
+  it('completes when the response names the recorded issuer', async () => {
+    await expect(finish({ code: 'code', iss: ISSUER, providerError: null })).resolves.toMatchObject(
+      { status: 'connected' },
+    );
+    expect(mocks.complete).toHaveBeenCalledTimes(1);
+  });
+});

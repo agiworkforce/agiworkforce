@@ -241,7 +241,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-connectors-apps-and-extensions-04
 
-**Google Workspace connectors: Not released. Ledger email and calendar rows are partial on web, desktop and mobile.**
+**Google Workspace connectors: Released in the code since 2026-12-19 and seen only on a local web build with an unverified Google OAuth app; Google verification and a production run are outstanding. Ledger email and calendar rows are partial on web, desktop and mobile.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F056-01](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md), [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md), [F056-04](../../20-features/056-concrete-integration-families/F056-04-cloud-files-search-download-create-edit-folders-an.md)
@@ -286,30 +286,30 @@ revision: "f51d16e747"
 
 ## GAP-F056-01-01
 
-**Gmail and Outlook are not released, so email cannot be used on any app today.**
+**Outlook is not released, so Outlook mail cannot be used on any app today; Gmail is in the selective release list.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-01](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
 - Detail: Affects: All six apps, all users. Work needed: Owner decision to release the ids; finish Google verification and Microsoft app registration first.
-- Evidence: packages/contracts/types/src/connector-release.ts:14-30
+- Evidence: packages/contracts/types/src/connector-release.ts:14-40
 
 ## GAP-F056-01-02
 
-**Operator setup (descriptor, client pair, Google verification, security assessment) is not evidenced as done.**
+**Google has not verified the OAuth app (the recorded runs show its unverified-app page), and whether production holds the complete Gmail entry was not read.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-01](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
-- Detail: Affects: Web, desktop, mobile, chrome, CLI, VS Code. Work needed: Owner completes setup, then a live journey is recorded.
+- Detail: Affects: Web, desktop, mobile, chrome, CLI, VS Code. Work needed: Owner completes Google verification and the security assessment, then a production run is recorded.
 - Evidence: docs/runbooks/connector-oauth-apps.md (Google section)
 
 ## GAP-F056-01-03
 
-**No live verification of any mail journey is recorded in the repository.**
+**Mail has been seen working only on a local web build with an unverified Google OAuth app: a mailbox search (S55.08, 2026-12-19), a draft after approval (S56.03, 2026-12-20) and a send from the email card (S56.04, 2026-12-20). Reading a whole thread, attachments, production and the other apps are not**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-01](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
-- Detail: Affects: All. Work needed: Run the real consent, read and draft journeys on the review build.
-- Evidence: docs/development/connectors-setup.md (Gmail public-release gate); no recorded run found
+- Detail: Affects: All. Work needed: Record a thread read, an attachment read and a run on production and on another app.
+- Evidence: audit/ledger/verification-records.jsonl (S55.08, S56.03, S56.04; local web build only)
 
 ## GAP-F056-01-04
 
@@ -318,7 +318,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-01](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
 - Detail: Affects: CLI, VS Code. Work needed: Re-audit the brief or add a CLI/VS Code surface test.
-- Evidence: apps/cli/src/claude_parity.rs:2772-2774; apps/cli/src/app_server/developer_host.rs:4557
+- Evidence: apps/cli/src/claude_parity.rs:2788, availability(); apps/cli/src/app_server/developer_host.rs:4557
 
 ## GAP-F056-01-05
 
@@ -345,7 +345,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-01](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
 - Detail: Affects: All apps. Work needed: Check the connect suggestion path (mobile NewChatConnectorSuggestions) on every app.
-- Evidence: user-connector-tools.ts:2536-2540
+- Evidence: user-connector-tools.ts:2737-2741
 
 ## GAP-F056-01-NOTBUILT
 
@@ -369,21 +369,21 @@ revision: "f51d16e747"
 
 ## GAP-F056-02-01
 
-**Calendar is not released.**
+**Outlook calendar is not released (google-calendar is in the selective release list).**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
-- Detail: Affects: All apps. Work needed: Owner release decision after verification.
-- Evidence: connector-release.ts:14-30
+- Detail: Affects: All apps. Work needed: Owner release decision for outlook after verification.
+- Evidence: connector-release.ts:22-40
 
 ## GAP-F056-02-02
 
-**Calendar read tools ask for approval because no metadata is declared.**
+**Calendar reads have been seen running without asking only under Auto on a local web build; the read-only policy and 'Ask before every action' were not exercised.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
-- Detail: Affects: All apps. Work needed: Declare reads and writes for each Google Calendar tool and add tests.
-- Evidence: tool-metadata.ts:863-883
+- Detail: Affects: All apps. Work needed: Record a calendar read under the read-only policy and under 'Ask before every action'.
+- Evidence: tool-metadata.ts:882-891, 1364-1385; audit/ledger/verification-records.jsonl (S55.08)
 
 ## GAP-F056-02-03
 
@@ -410,16 +410,16 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
 - Detail: Affects: CLI, VS Code. Work needed: Re-audit.
-- Evidence: claude_parity.rs:2772-2774
+- Evidence: claude_parity.rs:2788, availability()
 
 ## GAP-F056-02-06
 
-**No recorded live run of any calendar journey.**
+**Calendar runs are recorded only on a local web build: a list_events read and an event created after approval (S55.08); no edit, cancel or invitation run is recorded, and none in production or on the other apps.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
 - Detail: Affects: All. Work needed: Record a run on a review build.
-- Evidence: none found
+- Evidence: audit/ledger/verification-records.jsonl (S55.08)
 
 ## GAP-F056-02-NOTBUILT
 
@@ -443,12 +443,12 @@ revision: "f51d16e747"
 
 ## GAP-F056-03-01
 
-**Not released.**
+**Released in the code and seen working only on a local web build with an unverified Google OAuth app (consent, callback and search_contacts reads, S55.08); not seen in production or on the other apps, and whether production has its sign-in client configured was not read.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-03](../../20-features/056-concrete-integration-families/F056-03-contacts-lookup.md)
-- Detail: Affects: All apps. Work needed: Owner release decision.
-- Evidence: connector-release.ts:14-30
+- Detail: Affects: All apps. Work needed: Confirm the client is configured in production and record a run on a review build.
+- Evidence: connector-release.ts:22-40; audit/ledger/verification-records.jsonl (S55.08)
 
 ## GAP-F056-03-02
 
@@ -470,12 +470,12 @@ revision: "f51d16e747"
 
 ## GAP-F056-03-04
 
-**No evidence of descriptor and client in production, and no live run.**
+**No evidence of descriptor and client in production, and no run in production; the recorded runs were on a local web build (S55.08).**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-03](../../20-features/056-concrete-integration-families/F056-03-contacts-lookup.md)
 - Detail: Affects: All. Work needed: Setup and recorded run.
-- Evidence: none found
+- Evidence: none found for production; audit/ledger/verification-records.jsonl (S55.08, local web build only)
 
 ## GAP-F056-03-05
 
@@ -508,12 +508,12 @@ revision: "f51d16e747"
 
 ## GAP-F056-04-01
 
-**Drive is not released and routes refuse.**
+**The Drive routes outside chat (artifact save, picker, project import) refuse while the global release state is coming soon, although google-drive is in the selective release list.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-04](../../20-features/056-concrete-integration-families/F056-04-cloud-files-search-download-create-edit-folders-an.md)
 - Detail: Affects: All apps. Work needed: Release decision.
-- Evidence: connector-capability.ts:27-29; connector-release.ts:14-30
+- Evidence: connector-capability.ts:33-35; connector-release.ts:14, 22-40
 
 ## GAP-F056-04-02
 
@@ -526,12 +526,12 @@ revision: "f51d16e747"
 
 ## GAP-F056-04-03
 
-**Drive search and read ask for approval since no metadata is declared.**
+**Drive create_file and copy_file have no declared metadata, so each asks as an unknown irreversible write; the reads are declared.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-04](../../20-features/056-concrete-integration-families/F056-04-cloud-files-search-download-create-edit-folders-an.md)
 - Detail: Affects: All apps. Work needed: Declare metadata.
-- Evidence: tool-metadata.ts:863-883
+- Evidence: tool-metadata.ts:861-875, 1025-1031
 
 ## GAP-F056-04-04
 
@@ -553,12 +553,12 @@ revision: "f51d16e747"
 
 ## GAP-F056-04-06
 
-**No live run recorded.**
+**Seen working only on a local web build with an unverified Google OAuth app: a Drive search and a file created after approval (S55.08, 2026-12-19); download, copy, production and the other apps are not recorded.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-04](../../20-features/056-concrete-integration-families/F056-04-cloud-files-search-download-create-edit-folders-an.md)
-- Detail: Affects: All. Work needed: Run on a review build.
-- Evidence: none found
+- Detail: Affects: All. Work needed: Record the other actions, then a production run.
+- Evidence: audit/ledger/verification-records.jsonl (S55.08, local web build only)
 
 ## GAP-F056-04-NOTBUILT
 
@@ -596,7 +596,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-05](../../20-features/056-concrete-integration-families/F056-05-documents-spreadsheets-presentations-and-design-fi.md)
 - Detail: Affects: All apps. Work needed: Owner setup and release.
-- Evidence: connector-release.ts:16-30; mcp-endpoints.ts:96-100
+- Evidence: connector-release.ts:22-40; mcp-endpoints.ts:96-100
 
 ## GAP-F056-05-03
 
@@ -605,7 +605,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-05](../../20-features/056-concrete-integration-families/F056-05-documents-spreadsheets-presentations-and-design-fi.md)
 - Detail: Affects: All apps. Work needed: Declare reads.
-- Evidence: tool-metadata.ts:863-883
+- Evidence: tool-metadata.ts:1010-1032
 
 ## GAP-F056-05-04
 
@@ -623,7 +623,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-05](../../20-features/056-concrete-integration-families/F056-05-documents-spreadsheets-presentations-and-design-fi.md)
 - Detail: Affects: CLI, VS Code. Work needed: Verify.
-- Evidence: claude_parity.rs:2772
+- Evidence: claude_parity.rs:2786-2795, availability()
 
 ## GAP-F056-05-NOTBUILT
 
@@ -642,7 +642,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-06](../../20-features/056-concrete-integration-families/F056-06-team-chat-and-knowledge-bases.md)
 - Detail: Affects: All apps. Work needed: Owner setup and release.
-- Evidence: connector-release.ts:16-30; mcp-endpoints.ts:113-117
+- Evidence: connector-release.ts:22-40; mcp-endpoints.ts:113-117
 
 ## GAP-F056-06-02
 
@@ -651,7 +651,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-06](../../20-features/056-concrete-integration-families/F056-06-team-chat-and-knowledge-bases.md)
 - Detail: Affects: All apps. Work needed: Declare metadata.
-- Evidence: tool-metadata.ts:863-883
+- Evidence: tool-metadata.ts:1010-1032
 
 ## GAP-F056-06-03
 
@@ -687,7 +687,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-06](../../20-features/056-concrete-integration-families/F056-06-team-chat-and-knowledge-bases.md)
 - Detail: Affects: CLI, VS Code. Work needed: Re-audit.
-- Evidence: claude_parity.rs:2772-2774
+- Evidence: claude_parity.rs:2788, availability()
 
 ## GAP-F056-06-NOTBUILT
 
@@ -716,7 +716,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-07](../../20-features/056-concrete-integration-families/F056-07-tickets-issues-boards-and-crm-records.md)
 - Detail: Affects: All apps; Jira, Linear, Monday, ClickUp, Airtable, Todoist today; HubSpot and Intercom after release.. Work needed: Declare read metadata for named vendor tools or add a vetted read-only classification.
-- Evidence: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:876-882, :1066-1083
+- Evidence: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1025-1031, :1340-1364
 
 ## GAP-F056-07-02
 
@@ -725,7 +725,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-07](../../20-features/056-concrete-integration-families/F056-07-tickets-issues-boards-and-crm-records.md)
 - Detail: Affects: Web, Desktop, Mobile, Chrome, CLI, VS Code.. Work needed: Owner completes vendor client setup, then release the ids; live-check each.
-- Evidence: packages/contracts/types/src/connector-release.ts:14-30
+- Evidence: packages/contracts/types/src/connector-release.ts:14-40
 
 ## GAP-F056-07-03
 
@@ -771,7 +771,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-08](../../20-features/056-concrete-integration-families/F056-08-code-pull-requests-ci-and-deployments.md)
 - Detail: Affects: Web, Desktop, Mobile, Chrome.. Work needed: Owner creates the GitHub App with Actions read and sets the github-mcp client; release the id; declare read metadata.
-- Evidence: first-party.json github-mcp entry lists no tools; connector-release.ts:16-30 omits github-mcp
+- Evidence: first-party.json github-mcp entry lists no tools; connector-release.ts:22-40 omits github-mcp
 
 ## GAP-F056-08-02
 
@@ -789,7 +789,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-08](../../20-features/056-concrete-integration-families/F056-08-code-pull-requests-ci-and-deployments.md)
 - Detail: Affects: Cloud turns once released.. Work needed: Declare read metadata for list and inspect tools.
-- Evidence: tool-metadata.ts:876-882
+- Evidence: tool-metadata.ts:1025-1031
 
 ## GAP-F056-08-04
 
@@ -836,7 +836,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-09](../../20-features/056-concrete-integration-families/F056-09-databases-warehouses-and-dashboards.md)
 - Detail: Affects: All apps using Cloud turns.. Work needed: Decide the rule (vendor role, tool annotation allow list, or SQL check) and implement it.
-- Evidence: tool-metadata.ts:876-882 treats the tool as a write; no SQL check found.
+- Evidence: tool-metadata.ts:1025-1031 treats the tool as a write; no SQL check found.
 
 ## GAP-F056-09-02
 
@@ -845,7 +845,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-09](../../20-features/056-concrete-integration-families/F056-09-databases-warehouses-and-dashboards.md)
 - Detail: Affects: Web, Desktop, Mobile, Chrome.. Work needed: Release state change or a selective rule for custom ids.
-- Evidence: user-connector-tools.ts:2491-2493; connector-release.test.ts
+- Evidence: user-connector-tools.ts:2692-2694; connector-release.test.ts
 
 ## GAP-F056-09-03
 
@@ -910,7 +910,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-10](../../20-features/056-concrete-integration-families/F056-10-personal-data-bank-health-and-device-notes.md)
 - Detail: Affects: All apps.. Work needed: Owner Plaid steps, legal review, release id, flip bankLinking and remove mobile exclusion.
-- Evidence: connector-release.ts:16-30; v1FeatureFlags.ts:30; plaid-config.ts:15
+- Evidence: connector-release.ts:22-40; v1FeatureFlags.ts:30; plaid-config.ts:15
 
 ## GAP-F056-10-03
 

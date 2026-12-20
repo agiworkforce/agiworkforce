@@ -69,7 +69,6 @@ export default async function ReferralWelcomePage() {
             id="agi-referral-welcome-title"
             eyebrow="Invitation"
             title="A friend invited you to AGI."
-            em="invited you"
             lede={`Create your account in this browser within ${REFERRAL_PROGRAM.attributionDays} days to accept. Your ${PRO} trial is ready as soon as paid upgrades are open to your account.`}
             ctas={[{ href: AUTH_SIGNUP_PATH, label: 'Create your account' }, terms]}
           />
@@ -78,7 +77,6 @@ export default async function ReferralWelcomePage() {
             id="agi-referral-welcome-title"
             eyebrow="Invitation"
             title="Your invite did not reach this browser."
-            em="this browser"
             lede="Open the invite link again in this browser, with cookies allowed, then create your account here."
             ctas={[terms]}
           />

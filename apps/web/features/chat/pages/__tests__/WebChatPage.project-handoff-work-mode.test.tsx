@@ -22,6 +22,14 @@ type SendMessageOptions = {
   model?: string;
   workMode?: CloudWorkModeRequest;
   onTurnCommitted?: () => void;
+  ensureConversationId?: () => Promise<string | null>;
+};
+
+type HomeComposerProps = {
+  prefillText?: string;
+  conversationId?: string | null;
+  toggleScope?: string;
+  onSend: (content: string, attachments?: File[], skillId?: string, meta?: unknown) => unknown;
 };
 
 const PROJECT_ID = '0190a000-0000-7000-8000-0000000000aa';
@@ -33,7 +41,12 @@ const mocks = vi.hoisted(() => ({
   }),
   toastError: vi.fn(),
   composerPrefill: vi.fn(),
+  composerProps: vi.fn<(props: HomeComposerProps) => void>(),
+  createConversation: vi.fn<(...args: unknown[]) => Promise<{ id: string } | undefined>>(
+    async () => undefined,
+  ),
   searchParams: new URLSearchParams(),
+  activeProjectId: null as string | null,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -96,7 +109,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
       isLoading: false,
       listError: null,
       getConversationLoadError: () => null,
-      createConversation: vi.fn(),
+      createConversation: mocks.createConversation,
       loadConversation: vi.fn(),
       deleteConversation: vi.fn(),
       updateConversation: vi.fn(async () => true),
@@ -128,8 +141,9 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
 
 vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => ({
   ...(await importOriginal()),
-  ChatComposerNew: ({ prefillText }: { prefillText?: string }) => {
-    mocks.composerPrefill(prefillText);
+  ChatComposerNew: (props: HomeComposerProps) => {
+    mocks.composerPrefill(props.prefillText);
+    mocks.composerProps(props);
     return null;
   },
   SEND_GUARD_BLOCKED: 'guard-blocked',
@@ -201,7 +215,9 @@ vi.mock('@/features/connectors/stores/tool-permissions-store', async (importOrig
 vi.mock('@features/projects', async (importOriginal) => {
   const projectState = {
     projects: [],
-    activeProjectId: null,
+    get activeProjectId() {
+      return mocks.activeProjectId;
+    },
     setActiveProject: vi.fn(),
     updateProject: vi.fn(),
     removeProject: vi.fn(),
@@ -290,8 +306,9 @@ import {
 } from '@/features/projects/lib/project-chat-handoff';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import { useBillingStore } from '@shared/stores/web-auth-store';
-import { useChatStore } from '@shared/stores/web-chat-store';
+import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
 import { AVAILABLE_MODELS, useModelStore } from '@shared/stores/model-store';
+import { startWork } from '@/features/work/launch';
 
 const FREE_TIER = normalizeBillingPlanTier(null);
 const WORK_TIER = BILLING_PLAN_CAPABILITY_TIERS.agi_work[0]!;
@@ -565,4 +582,212 @@ describe('the first message sent from a project page', () => {
 
     expect(mocks.sendMessage).not.toHaveBeenCalled();
   });
+});
+
+describe('choices made for the next new chat while a project is chosen (WEB-PROJECT-HANDOFF-ABANDONED-TOOLS-01)', () => {
+  const OTHER_PROJECT_ID = '0190a000-0000-7000-8000-0000000000bb';
+  const FIRST_CHAT = '0190a000-0000-7000-8000-0000000000d1';
+  const LATER_CHAT = '0190a000-0000-7000-8000-0000000000d2';
+
+  function shownComposer(): HomeComposerProps {
+    const props = mocks.composerProps.mock.lastCall?.[0];
+    if (!props) throw new Error('the home composer did not render');
+    return props;
+  }
+
+  /** The key the real composer reads its tools, Memory and connectors from. */
+  function shownKey(): string {
+    const props = shownComposer();
+    return props.conversationId ?? props.toggleScope ?? PENDING_CONVERSATION_KEY;
+  }
+
+  function nextSendCreates(conversationId: string) {
+    mocks.createConversation.mockResolvedValueOnce({ id: conversationId });
+    mocks.sendMessage.mockImplementationOnce(async (_content, options) => {
+      await options?.ensureConversationId?.();
+      options?.onTurnCommitted?.();
+      return true;
+    });
+  }
+
+  async function sendFromComposer(projectId: string | null) {
+    await act(async () => {
+      await shownComposer().onSend('plan the launch', undefined, undefined, {
+        workMode: 'chat',
+        ...(projectId ? { projectId } : {}),
+      });
+    });
+    await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(1));
+  }
+
+  beforeEach(() => {
+    useChatStore.getState().reset();
+    useChatStore.setState({
+      disabledConnectorIdsByConversation: {},
+      memoryDisabledByConversation: {},
+    });
+    mocks.sendMessage.mockClear();
+    mocks.toastError.mockClear();
+    mocks.composerPrefill.mockClear();
+    mocks.composerProps.mockClear();
+    mocks.createConversation.mockReset();
+    mocks.createConversation.mockResolvedValue(undefined);
+    mocks.activeProjectId = null;
+    mocks.searchParams = new URLSearchParams();
+    sessionStorage.removeItem(PROJECT_CHAT_HANDOFF_KEY);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({}), { status: 200 })),
+    );
+    signInOnPlan(WORK_TIER);
+  });
+
+  afterEach(() => {
+    mocks.activeProjectId = null;
+    vi.unstubAllGlobals();
+    useBillingStore.setState({
+      user: null,
+      subscription: null,
+      initialized: false,
+      isLoading: true,
+      unauthenticated: false,
+      error: null,
+    });
+  });
+
+  it.each([
+    ['picking a project', null, PROJECT_ID],
+    ['switching to another project', PROJECT_ID, OTHER_PROJECT_ID],
+    ['clearing the project', PROJECT_ID, null],
+  ])(
+    'keeps Memory off and a connector off on the draft after %s, and the new chat takes them',
+    async (_change, before, after) => {
+      mocks.activeProjectId = before;
+      const page = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      await waitFor(() => expect(mocks.composerProps).toHaveBeenCalled());
+      act(() => {
+        useChatStore.getState().setMemoryEnabled(false, shownKey());
+        useChatStore.getState().setConnectorEnabled('drive', false, shownKey());
+      });
+
+      mocks.activeProjectId = after;
+      page.rerender(<WebChatPage />);
+
+      const chat = useChatStore.getState();
+      expect(chat.memoryDisabledByConversation[shownKey()]).toBe(true);
+      expect(chat.disabledConnectorIdsByConversation[shownKey()]).toEqual(['drive']);
+
+      nextSendCreates(FIRST_CHAT);
+      await sendFromComposer(after);
+      expect(useChatStore.getState().memoryDisabledByConversation[FIRST_CHAT]).toBe(true);
+      expect(useChatStore.getState().disabledConnectorIdsByConversation[FIRST_CHAT]).toEqual([
+        'drive',
+      ]);
+    },
+  );
+
+  const isWork = (conversationId: string) =>
+    expect(useChatStore.getState().workModeByConversation[conversationId]).toBe('agiwork');
+  const showsWork = (key: string) =>
+    expect(useChatStore.getState().getComposerToggles(key).workMode).toBe('agiwork');
+  const primeWork = () =>
+    useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, PENDING_CONVERSATION_KEY);
+  const hasSkill = (name: string) => (key: string) =>
+    expect(useChatStore.getState().getComposerToggles(key).selectedSkillName).toBe(name);
+
+  // Each primer is the exact write its entry point makes before it opens /chat.
+  const primers: Array<[string, () => void, (key: string) => void, (chatId: string) => void]> = [
+    ['command palette New Work', primeWork, showsWork, isWork],
+    ['tasks page start Work', primeWork, showsWork, isWork],
+    [
+      'tasks page run again',
+      () => {
+        const store = useChatStore.getState();
+        store.setDraftContent('Ship the launch notes', PENDING_CONVERSATION_KEY);
+        store.setComposerToggles(
+          {
+            workMode: 'agiwork',
+            agiWorkScope: { constraints: 'Two pages', deliverable: 'Notes', excludedTools: [] },
+          },
+          PENDING_CONVERSATION_KEY,
+        );
+      },
+      (key) =>
+        expect(useChatStore.getState().getComposerToggles(key)).toMatchObject({
+          workMode: 'agiwork',
+          agiWorkScope: { constraints: 'Two pages', deliverable: 'Notes' },
+        }),
+      (chatId) => {
+        isWork(chatId);
+        expect(useChatStore.getState().getComposerToggles(chatId).agiWorkScope).toMatchObject({
+          constraints: 'Two pages',
+          deliverable: 'Notes',
+        });
+      },
+    ],
+    [
+      'directory create skill',
+      () =>
+        useChatStore.getState().setComposerToggles({ selectedSkillName: 'skill-creator' }, null),
+      hasSkill('skill-creator'),
+      hasSkill('skill-creator'),
+    ],
+    [
+      'directory try skill',
+      () => useChatStore.getState().setComposerToggles({ selectedSkillName: 'brand-voice' }, null),
+      hasSkill('brand-voice'),
+      hasSkill('brand-voice'),
+    ],
+    ['new chat link in Work', primeWork, showsWork, isWork],
+    ['library start Work from an item', primeWork, showsWork, isWork],
+    [
+      'library image remix',
+      () =>
+        useChatStore
+          .getState()
+          .setComposerToggles(
+            { workMode: 'chat', imageMode: true, videoMode: false },
+            PENDING_CONVERSATION_KEY,
+          ),
+      (key) => expect(useChatStore.getState().getComposerToggles(key).imageMode).toBe(true),
+      (chatId) => expect(useChatStore.getState().getComposerToggles(chatId).imageMode).toBe(true),
+    ],
+    [
+      'Start Work for a new chat',
+      () =>
+        startWork({
+          conversationId: null,
+          source: { entryPoint: 'file', title: 'launch-plan.pdf' },
+        }),
+      showsWork,
+      isWork,
+    ],
+  ];
+
+  it.each(primers)(
+    'shows %s on the composer, gives it to the chat sent next once and to no later chat',
+    async (_entry, prime, shows, chatHas) => {
+      mocks.activeProjectId = PROJECT_ID;
+      prime();
+
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      await waitFor(() => expect(mocks.composerProps).toHaveBeenCalled());
+      shows(shownKey());
+
+      nextSendCreates(FIRST_CHAT);
+      await act(async () => {
+        await shownComposer().onSend('plan the launch', undefined, undefined, {
+          workMode: 'chat',
+          projectId: PROJECT_ID,
+        });
+      });
+      await waitFor(() => expect(mocks.createConversation).toHaveBeenCalledTimes(1));
+      await waitFor(() => chatHas(FIRST_CHAT));
+
+      // Every later new chat outside a project adopts the home new-chat bucket.
+      useChatStore.getState().adoptPendingComposerToggles(LATER_CHAT);
+      expect(useChatStore.getState().composerTogglesByConversation[LATER_CHAT]).toBeUndefined();
+      expect(useChatStore.getState().workModeByConversation[LATER_CHAT]).toBeUndefined();
+    },
+  );
 });

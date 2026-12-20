@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import resource
 import signal
 import subprocess
 import sys
@@ -13,11 +14,82 @@ import time
 
 
 failure_stage = 'configuration'
+failure_boundary = ''
+
+# The scan of the whole tree at one worker takes 20 to 26 minutes on the hosted
+# runner and has passed 30 on the largest tree, so a 30-minute deadline killed
+# healthy scans. 45 minutes leaves 15 of the job's 60 for the setup before the
+# scan, the report upload and the findings gate, which together take about five.
+SCAN_DEADLINE_SECONDS = 2700
+STREAM_LIMIT_BYTES = 64*1024*1024
+# The report carries a time for every (rule, target) pair, because the coverage
+# gate needs time.fixpoint_timeouts and Semgrep writes that list only with
+# --time. Its size therefore grows with files times rules: 269.7 MB on
+# 2026-12-20, over the 256 MiB this limit used to be. The gate and the summary
+# read the report as one string, so the limit stays below the longest string
+# Node can hold (scripts/run-semgrep.test.mjs pins both). A report at this
+# limit parses in Node inside a 1,280 MB heap and here at 4.6 GiB resident.
+REPORT_LIMIT_BYTES = 384*1024*1024
+MEMORY_SAMPLE_SECONDS = 15
+MEMINFO = Path('/proc/meminfo')
+
+
+class ScanMemory:
+    # Memory read after the scanner has ended says nothing about the scan, so the
+    # polling loop samples it while the scanner runs. Only integers are kept, a
+    # sample that cannot be read is skipped, and nothing here can stop the scan.
+    def __init__(self):
+        self.samples = 0
+        self.lowest_available = None
+        self.highest_swap_used = None
+        self.next_sample = None
+
+    def sample(self, now):
+        if self.next_sample is not None and now < self.next_sample:
+            return
+        self.next_sample = now + MEMORY_SAMPLE_SECONDS
+        try:
+            fields = {}
+            for line in MEMINFO.read_text().splitlines():
+                key, _, rest = line.partition(':')
+                parts = rest.split()
+                if key in ('MemAvailable', 'SwapTotal', 'SwapFree') and parts and parts[0].isdigit():
+                    fields[key] = int(parts[0])
+            available = fields['MemAvailable']
+            swap_used = max(0, fields['SwapTotal'] - fields['SwapFree'])
+        except Exception:
+            return
+        self.samples += 1
+        self.lowest_available = available if self.lowest_available is None else min(self.lowest_available, available)
+        self.highest_swap_used = swap_used if self.highest_swap_used is None else max(self.highest_swap_used, swap_used)
+
+    def write(self, path):
+        try:
+            record = {'samples': self.samples}
+            if self.samples:
+                record['lowestAvailableKib'] = self.lowest_available
+                record['highestSwapUsedKib'] = self.highest_swap_used
+            # The largest process this wrapper waited for, the scanner and its
+            # engine included. Linux reports KiB, macOS bytes.
+            peak = int(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+            record['largestChildPeakKib'] = peak // 1024 if sys.platform == 'darwin' else peak
+            write_json(path, record)
+        except Exception:
+            pass
 
 
 def require(value, message):
     if not value:
         raise RuntimeError(message)
+
+
+def require_boundary(value, boundary):
+    # The boundary is a fixed label, with an integer where one exists. It reaches
+    # the job log, so it never carries a path, a message or exception contents.
+    global failure_boundary
+    if not value:
+        failure_boundary = boundary
+        raise RuntimeError(boundary)
 
 
 def digest(data):
@@ -135,8 +207,9 @@ def stop_owned(child):
 
 
 def main():
-    global failure_stage
+    global failure_stage, failure_boundary
     failure_stage = 'configuration'
+    failure_boundary = ''
     parser = argparse.ArgumentParser()
     parser.add_argument('--expected-version', required=True)
     parser.add_argument('--config', action='append', required=True)
@@ -178,38 +251,57 @@ def main():
     signal.signal(signal.SIGTERM, interrupted)
     signal.signal(signal.SIGINT, interrupted)
     failure_stage = 'scanner-execution'
+    memory = ScanMemory()
     try:
         with (state/'scanner.stdout.private').open('wb') as stdout, (state/'scanner.stderr.private').open('wb') as stderr:
             child = subprocess.Popen(['python', '-I', '-B', '-m', 'semgrep.console_scripts.entrypoint', 'scan', '--config', str(bundle), '--no-rewrite-rule-ids', '--metrics=off', f'--timeout={args.timeout}', f'--jobs={args.jobs}', '--time', '--json', '--output', str(output), '.'], executable=sys.executable, env=child_environment, cwd=cwd, stdout=stdout, stderr=stderr, start_new_session=True)
-            deadline = time.monotonic() + 1800
+            started = time.monotonic()
+            deadline = started + SCAN_DEADLINE_SECONDS
+            memory.sample(started)
             while child.poll() is None:
-                require(time.monotonic() < deadline, 'Scanner execution deadline exceeded.')
-                require(stdout.tell() + stderr.tell() <= 64*1024*1024, 'Scanner stream limit exceeded.')
+                memory.sample(time.monotonic())
+                require_boundary(time.monotonic() < deadline, f'deadline of {SCAN_DEADLINE_SECONDS} s exceeded')
+                require_boundary(stdout.tell() + stderr.tell() <= STREAM_LIMIT_BYTES, 'output stream limit exceeded')
                 time.sleep(0.1)
             code = child.returncode
-            require(stdout.tell() + stderr.tell() <= 64*1024*1024, 'Scanner stream limit exceeded.')
+            elapsed = int(time.monotonic() - started)
+            require_boundary(stdout.tell() + stderr.tell() <= STREAM_LIMIT_BYTES, 'output stream limit exceeded')
     finally:
-        stop_owned(child)
+        try:
+            stop_owned(child)
+        finally:
+            memory.write(state/'scan-memory.json')
     failure_stage = 'scanner-report'
-    require(code in (0, 1), 'Scanner execution failed. This is a broken scanner, not a clean scan.')
-    require(output.is_file() and not output.is_symlink() and output.stat().st_size <= 256*1024*1024, 'Scanner report is missing or oversized.')
+    require_boundary(code in (0, 1), f'scanner exit status {code}')
+    require_boundary(output.is_file() and not output.is_symlink(), 'report file missing')
+    require_boundary(output.stat().st_size <= REPORT_LIMIT_BYTES, 'report file over the size limit')
     output.chmod(0o600)
-    report = json.loads(output.read_bytes())
-    require(isinstance(report, dict) and report.get('version') == args.expected_version and isinstance(report.get('results'), list), 'Scanner report version or results are invalid.')
+    try:
+        report = json.loads(output.read_bytes())
+    except ValueError:
+        report = None
+        require_boundary(False, 'report is not JSON')
+    except RecursionError:
+        report = None
+        require_boundary(False, 'report nests too deeply')
+    require_boundary(isinstance(report, dict), 'report is not a JSON object')
+    require_boundary(report.get('version') == args.expected_version, 'report version differs from the engine')
+    require_boundary(isinstance(report.get('results'), list), 'report has no results list')
     failure_stage = 'binding-verification'
     require(head == git(cwd, ['rev-parse', 'HEAD']).decode().strip() and tree == git(cwd, ['rev-parse', 'HEAD^{tree}']).decode().strip(), 'Source revision changed during the scan.')
     require(before == sources(cwd, output), 'Source bytes changed during the scan.')
     require(runtime == scanner_runtime(args.expected_version), 'Installed scanner binding changed during execution.')
     failure_stage = 'coverage-context'
     write_json(state/'source-context.json', {**provenance, 'scannerBinding': runtime, 'head': head, 'tree': tree, 'sources': before, 'rulesSha256': digest(bundle.read_bytes()), 'reportSha256': digest(output.read_bytes()), 'actualScannerExit': code, 'sourceBeforeAfterEqual': True})
-    print(f'Semgrep completed with {len(report["results"])} finding(s); the report and coverage gate determine acceptance.')
+    print(f'Semgrep completed in {elapsed} s of the {SCAN_DEADLINE_SECONDS} s deadline with {len(report["results"])} finding(s); the report and coverage gate determine acceptance.')
 
 
 def cli():
     try:
         main()
     except BaseException:
-        sys.stderr.write(f'Semgrep failed at {failure_stage}. This is a broken scanner, not a clean scan.\n')
+        boundary = f' ({failure_boundary})' if failure_boundary else ''
+        sys.stderr.write(f'Semgrep failed at {failure_stage}{boundary}. This is a broken scanner, not a clean scan.\n')
         return 1
     return 0
 

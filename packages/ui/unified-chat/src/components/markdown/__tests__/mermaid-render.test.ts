@@ -277,3 +277,36 @@ describe('mind map overlap', () => {
     expect(overlappingPairs(doc, sizes)).toEqual([]);
   });
 });
+
+describe('mind map levels', () => {
+  const node = (index: number, section: string, shape = '<path class="node-bkg" d="M0 0Z"/>') =>
+    `<g class="node mindmap-node ${section}" id="m-node_${index}">${shape}</g>`;
+  const edge = (from: number, to: number) => `<path id="m-edge_${from}_${to}" d="M0,0L1,1"/>`;
+
+  it('marks the branches that leave the centre and the leaves beyond them', () => {
+    const doc = bake(
+      `<g class="edgePaths">${edge(0, 1)}${edge(0, 2)}${edge(1, 3)}${edge(3, 4)}</g>` +
+        node(0, 'section-root', '<circle r="30"/>') +
+        node(1, 'section-0') +
+        node(2, 'section-1') +
+        node(3, 'section-0') +
+        node(4, 'section-0'),
+    );
+    const classes = (index: number) =>
+      [...(doc.querySelector(`#m-node_${index}`)?.classList ?? [])].filter((name) =>
+        name.startsWith('level-'),
+      );
+
+    expect(classes(0)).toEqual([]);
+    expect(classes(1)).toEqual(['level-branch']);
+    expect(classes(2)).toEqual(['level-branch']);
+    expect(classes(3)).toEqual(['level-leaf']);
+    expect(classes(4)).toEqual(['level-leaf']);
+  });
+
+  it('marks nothing when the connectors do not say how the nodes join', () => {
+    const doc = bake(node(0, 'section-root', '<circle r="30"/>') + node(1, 'section-0'));
+
+    expect(doc.querySelector('[class*="level-"]')).toBeNull();
+  });
+});

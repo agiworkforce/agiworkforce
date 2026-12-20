@@ -3,7 +3,7 @@ import type {
   ManagedCloudPublishedArtifact,
   ManagedCloudPublishedArtifactVisibility,
 } from '@agiworkforce/cloud-contracts';
-import { accountRefusalMessage } from '../../utils/accountRefusal';
+import { accountRefusalMessage, UNEXPLAINED_REFUSAL_SENTENCE } from '../../utils/accountRefusal';
 import { formatTimestamp } from '../../utils/format';
 
 const ARTIFACT_FAILURE_REASON_MAX_LENGTH = 240;
@@ -150,7 +150,7 @@ export function describeArtifactFailure(error: unknown): string {
   if (refusal) return refusal;
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 401) return 'your AGI Cloud session expired, sign in again';
-  if (status === 403) return 'this account cannot read artifacts on its current plan';
+  if (status === 403) return UNEXPLAINED_REFUSAL_SENTENCE;
   if (status === 404) return 'the conversation that produced it no longer exists';
   if (status === 429) return 'AGI Cloud is rate limiting this account, try again shortly';
   if (status === 503) return 'artifact publishing is not configured in this environment';

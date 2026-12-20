@@ -77,7 +77,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A persistent New chat action starts a fresh conversation from anywhere in the shell.
 - **Code:** done. Evidence present: packages/ui/ui/src/sidebar/Sidebar.tsx:601; apps/web/features/chat/pages/WebChatPage.tsx:7155
-- **Where to find it:** Sidebar > New Chat button at the top of the sidebar (shortcut Shift+Cmd+O, or Shift+Ctrl+O on Windows) (labels found in the code)
+- **Where to find it:** Sidebar > New Chat button at the top of the sidebar (shortcut Shift+Cmd+O, or Shift+Ctrl+O on Windows) (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. From any page in the app, click New Chat at the top of the sidebar, or press Shift+Cmd+O.
   2. Check that a blank chat opens with an empty message box.
@@ -396,7 +396,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Routes show a loading state while resolving and a clear not-found/unavailable screen for missing or forbidden resources.
 - **Code:** done. Evidence present: apps/web/app/chat/loading.tsx:4; apps/web/features/notifications/components/ProductLinkUnavailable.tsx:18
-- **Where to find it:** Open a chat link whose chat was deleted (for example from a notification about it): the screen shows "Conversation not found"; the "Loading chat" screen appears while the chat resolves (labels found in the code)
+- **Where to find it:** Open a chat link whose chat was deleted (for example from a notification about it): the screen shows "Conversation not found"; the "Loading chat" screen appears while the chat resolves (some labels not found in the code; trust the screen)
 - **Needs:** a Free or paid account and a chat you can delete
 - **Steps:**
   1. Delete a chat you own, or pick a link to a chat that no longer exists.

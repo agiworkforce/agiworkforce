@@ -25,6 +25,14 @@ describe('isSafeCitationUrl', () => {
     expect(isSafeCitationUrl('javascript​:alert(1)')).toBe(false);
     expect(isSafeCitationUrl('/docs‮/evil')).toBe(false);
   });
+
+  it.each([
+    ['backslash', '/\\evil.example/docs'],
+    ['dot segment before //host', '/.//evil.example/docs'],
+    ['encoded dot segment before //host', '/%2e//evil.example/docs'],
+  ])('refuses a %s path, which the shared in-app path rule refuses', (_, url) => {
+    expect(isSafeCitationUrl(url)).toBe(false);
+  });
 });
 
 describe('isInternalCitationUrl', () => {

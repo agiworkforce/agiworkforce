@@ -2,12 +2,17 @@
 
 Status: Current
 Owner: Documentation manager (repository maintainers)
-Last updated: 2026-12-12
+Last updated: 2026-12-19
 
 The root documentation index. `AGENTS.md` §11 maps every kind of knowledge to exactly one home;
 this file lists the tiers under `docs/` and, for every subject the company needs documented,
 names its one home and the state of that documentation. It indexes owners; it never restates
 them.
+
+## Where to start
+
+Agents start at `agent-context/README.md`, which routes each question to its one owner; people
+start with `product/definition.md` and `decisions/README.md`.
 
 ## Tiers
 
@@ -82,7 +87,7 @@ rows 29 and 30 name the archive files without their location.
 | 31  | Release and launch                | `docs/architecture/release-architecture.md`, `docs/runbooks/` (per-store release runbooks), blockers in `audit/blockers/`; `docs/runbooks/public-launch.md`                                                                                                                                                       | complete | One Free launch plan with gates per surface, release order, store steps and rollback, 2026-12-05                                                                                                                                     |
 | 32  | Support and operations            | `docs/runbooks/support-operations.md`                                                                                                                                                                                                                                                                             | complete | Current 2026-12-04; its §8 records what support does not have                                                                                                                                                                        |
 | 33  | Roadmap and prioritization        | engineering order `audit/plan/waves.md`; strategy `PLAN.md`; `docs/product/roadmap.md`                                                                                                                                                                                                                            | complete | Roadmap for 2027 H1 with every item decided, proposed or open, 2026-12-05                                                                                                                                                            |
-| 34  | Workflow management               | `docs/standards/working-method.md`, `docs/development/agent-workflow.md`, `docs/agent-context/lanes.json`                                                                                                                                                                                                         | complete | Current 2026-12-02 and 2026-11-28                                                                                                                                                                                                    |
+| 34  | Workflow management               | `docs/standards/working-method.md`, `docs/development/agent-workflow.md`, `docs/agent-context/lanes.json`                                                                                                                                                                                                         | complete | Current 2026-12-02 and 2026-12-19                                                                                                                                                                                                    |
 | 35  | Decision records                  | `docs/decisions/` and `docs/decisions/README.md`                                                                                                                                                                                                                                                                  | complete | README reviewed 2026-12-12; open questions in `audit/decisions/open-questions.md`                                                                                                                                                    |
 | 36  | Risks and known issues            | defects `audit/registers/known-flaws.md`; capability gaps `audit/registers/capability-gaps.csv`; code risk `docs/agent-context/risk-map.json`; `audit/registers/launch-risks.md`                                                                                                                                  | complete | Business and launch risk register, 2026-12-05                                                                                                                                                                                        |
 | 37  | Contradictions between documents  | `audit/registers/contradictions.md` (CX rows, unreviewed); the retired `audit/doc-corrections/contradictions-register.md` only maps old CR IDs to CX rows (pointer)                                                                                                                                               | complete | Merged into one register (CX rows) on 2026-12-05; the older CR file is retired                                                                                                                                                       |
@@ -100,8 +105,9 @@ The 2026-12-05 documentation program wrote or reviewed every row above; what rem
 
 ## Precedence
 
-Code, guards and tests outrank every document here, see `AGENTS.md` §2 for the full order. Within
-this directory:
+Each question has one owner, settled by `AGENTS.md` §2: code answers what the
+code does, and code that contradicts an approved requirement or decision is the
+defect. Within this directory:
 
 - Research under `research/` records what was observed on a date. It never overrides code,
   current official documentation, or a locked decision.

@@ -28,6 +28,7 @@ import {
   type SupportSendMessageRequest,
   type SupportSendMessageResponse,
 } from '@agiworkforce/cloud-contracts/support';
+import { inAppPath } from '@agiworkforce/types';
 
 /**
  * Why a request did not succeed, in the terms the messenger acts on. `offline`
@@ -65,12 +66,9 @@ function controlOf(body: unknown): { label: string; href: string } | null {
   const control = (body as { control?: unknown }).control;
   if (typeof control !== 'object' || control === null) return null;
   const { label, href } = control as { label?: unknown; href?: unknown };
-  return typeof label === 'string' &&
-    typeof href === 'string' &&
-    href.startsWith('/') &&
-    !href.startsWith('//')
-    ? { label, href }
-    : null;
+  if (typeof label !== 'string' || typeof href !== 'string') return null;
+  const path = inAppPath(href);
+  return path ? { label, href: path } : null;
 }
 
 function errorParts(body: unknown): { reason: SupportErrorReason | null; message: string | null } {

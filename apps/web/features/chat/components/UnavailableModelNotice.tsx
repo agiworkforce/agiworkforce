@@ -40,7 +40,7 @@ export function UnavailableModelNotice({
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss retired model notice"
+        aria-label="Dismiss model notice"
         className="rounded-md p-1 text-warning-text transition-colors hover:bg-warning-fill/10 dark:hover:text-white"
       >
         <X className="h-4 w-4" aria-hidden="true" />

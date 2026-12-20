@@ -478,5 +478,26 @@ describe('managed-cloud conversation wire contract', () => {
         generatedAt: 'sometime today',
       }).success,
     ).toBe(false);
+    expect(
+      ManagedCloudReflectRecapSchema.safeParse({
+        ...recap,
+        insights: [{ ...recap.insights[0], href: '/chat/projects' }],
+      }).success,
+    ).toBe(true);
+    for (const href of [
+      '//example.com/x',
+      '/\\example.com/x',
+      '/\t/example.com/x',
+      '/\n/example.com/x',
+      '//in-app.invalid/x',
+      'https://example.com/x',
+    ]) {
+      expect(
+        ManagedCloudReflectRecapSchema.safeParse({
+          ...recap,
+          insights: [{ ...recap.insights[0], href }],
+        }).success,
+      ).toBe(false);
+    }
   });
 });

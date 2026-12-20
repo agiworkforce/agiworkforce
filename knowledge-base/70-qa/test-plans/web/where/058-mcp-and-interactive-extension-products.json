@@ -14,11 +14,11 @@
   "note": "The path from the first screen to Settings was not traced; only the Settings nav entry was found. Workspace-level servers are under S58.15.",
   "reachable": "yes",
   "steps": [
-   "Sign in, open Settings, then open Connectors.",
+   "Sign in, open Settings, then open Plugins, then the Connectors filter.",
    "Look at the connector list. Check the Connected tab.",
    "Compare with Expected: the connectors configured for the account appear in the list, and the Connected tab shows the ones linked to it."
   ],
-  "where": "Settings > Connectors (tabs All, Connected, Not connected)"
+  "where": "Settings > Plugins > Connectors (tabs All, Connected, Not connected)"
  },
  "S58.03": {
   "labels": [
@@ -35,12 +35,12 @@
   "note": "The submit button text was not read; the mutation is in AddCustomConnectorForm in SettingsModal.tsx.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Connectors.",
+   "Open Settings, then Plugins, then the Connectors filter.",
    "Click Add, then Add custom connector.",
    "Type a name in My connector and a remote MCP server URL in Remote MCP server URL, then click Add connector.",
    "Look for the new server in the Connectors list, and ask the assistant to use one of its tools."
   ],
-  "where": "Settings > Connectors > Add > Add custom connector"
+  "where": "Settings > Plugins > Connectors > Add > Add custom connector"
  },
  "S58.06": {
   "labels": [
@@ -66,7 +66,7 @@
    "Click Advanced settings to show OAuth Client ID and OAuth Client Secret.",
    "Check the help text: Sent only to this MCP server and never shown again. Compare with Expected."
   ],
-  "where": "Settings > Connectors > Add > Add custom connector > Advanced settings"
+  "where": "Settings > Plugins > Connectors > Add > Add custom connector > Advanced settings"
  },
  "S58.07": {
   "labels": [],
@@ -87,12 +87,12 @@
   "note": "The connector detail opening step was inferred from ConnectorDetail in SettingsModal.tsx.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Connectors, then Connected.",
+   "Open Settings, then Plugins, then the Connectors filter, then Connected.",
    "Click a connected connector.",
    "Look for the Tools group with its list of tool names.",
    "Compare with Expected: connecting shows the tools the server offers."
   ],
-  "where": "Settings > Connectors > [a connected connector] > Tools"
+  "where": "Settings > Plugins > Connectors > [a connected connector] > Tools"
  },
  "S58.09": {
   "labels": [
@@ -109,7 +109,7 @@
    "Look for the Resources group.",
    "Click a resource to attach it, then compare with Expected."
   ],
-  "where": "Settings > Connectors > [a connected connector] > Resources"
+  "where": "Settings > Plugins > Connectors > [a connected connector] > Resources"
  },
  "S58.10": {
   "labels": [
@@ -126,7 +126,7 @@
    "Look for the Prompts group.",
    "Click a prompt to run it, fill its arguments if asked, then compare with Expected."
   ],
-  "where": "Settings > Connectors > [a connected connector] > Prompts"
+  "where": "Settings > Plugins > Connectors > [a connected connector] > Prompts"
  },
  "S58.11": {
   "labels": [
@@ -147,7 +147,7 @@
    "Read the Protocol line and the Tools, Resources and Prompts groups.",
    "Open the Compatibility section and compare with Expected."
   ],
-  "where": "Settings > Connectors > [a connected connector] > Compatibility"
+  "where": "Settings > Plugins > Connectors > [a connected connector] > Compatibility"
  },
  "S58.12": {
   "labels": [
@@ -164,7 +164,7 @@
    "Find the Recent calls section at the bottom.",
    "Use a connector tool in chat, then reopen Recent calls and compare with Expected."
   ],
-  "where": "Settings > Connectors > [a connected connector] > Recent calls"
+  "where": "Settings > Plugins > Connectors > [a connected connector] > Recent calls"
  },
  "S58.13": {
   "labels": [
@@ -302,6 +302,6 @@
    "Open the Compatibility section.",
    "Read the Unavailable during discovery line if shown, and compare with Expected."
   ],
-  "where": "Settings > Connectors > [a connected connector] > Compatibility"
+  "where": "Settings > Plugins > Connectors > [a connected connector] > Compatibility"
  }
 }

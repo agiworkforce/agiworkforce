@@ -74,7 +74,7 @@ export const CONNECTOR_RISK_CLASSES = {
   'github-mcp': 'read-write',
   'google-sheets': 'read-write',
   outlook: 'read-write',
-  'microsoft-365': 'read-only',
+  'microsoft-365': 'high-impact',
   onedrive: 'read-only',
   linear: 'read-write',
   jira: 'read-write',

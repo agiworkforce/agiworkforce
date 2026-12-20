@@ -20,23 +20,23 @@ import {
   BADGE_LABELS,
   BADGE_NOTE,
   BASE_PATH,
-  CONNECT_LABEL,
   CONNECTORS_RELEASE_NOTE,
   CONNECTORS_RELEASED,
   NOT_PROVIDED,
-  SIGN_IN_HREF,
+  connectCta,
   SOURCE_LABELS,
   directoryRecordIdCandidates,
   directoryRecordPath,
   isIndexableDirectoryRecord,
   safeExternalUrl,
 } from '../directory-public';
+import { isDirectoryVisitorSignedIn } from '../directory-visitor';
 
 export const dynamic = 'force-dynamic';
 
 const CONNECT_STEPS = CONNECTORS_RELEASED
   ? 'After you sign in and choose Connect, the provider asks for its own sign-in or key where it needs one, and every tool stays behind your per-tool permission.'
-  : `${CONNECTORS_RELEASE_NOTE} When they open, you sign in and choose Connect, the provider asks for its own sign-in or key where it needs one, and every tool stays behind your per-tool permission.`;
+  : `${CONNECTORS_RELEASE_NOTE} Where a connector is open, you sign in and choose Connect, the provider asks for its own sign-in or key where it needs one, and every tool stays behind your per-tool permission.`;
 
 interface PageProps {
   params: Promise<{ id: string[] }>;
@@ -92,6 +92,11 @@ export default async function ConnectorDetailPage({ params }: PageProps) {
   const snapshot = await getSnapshotView();
   const record = findRecord(snapshot.records, id);
   if (!record) notFound();
+  // Read after the record is found: an address no record answers, such as an
+  // image path the proxy skips, is a 404 and has no session to read.
+  const cta = connectCta(
+    await isDirectoryVisitorSignedIn(BASE_PATH, directoryRecordPath(record.id)),
+  );
 
   const authorHref = safeExternalUrl(record.authorUrl);
   const author = record.authorName?.trim();
@@ -126,7 +131,7 @@ export default async function ConnectorDetailPage({ params }: PageProps) {
           title={record.name}
           lede={record.description.trim() || 'The publisher has not provided a description.'}
           ctas={[
-            { href: SIGN_IN_HREF, label: CONNECT_LABEL },
+            { href: cta.href, label: cta.label },
             { href: BASE_PATH, label: 'Back to the directory', variant: 'secondary' },
           ]}
         />

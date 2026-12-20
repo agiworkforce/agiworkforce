@@ -719,6 +719,11 @@ fn unreadable_plan_answer(
             ManagedRouteOrigin::Resumed | ManagedRouteOrigin::Chosen => None,
         });
     }
+    // A refused account is told so, ahead of a session that "ended": a new
+    // sign-in reaches the same refusal.
+    if let Some(refusal) = read.account_unavailable.clone() {
+        return Some(Some(CliError::account_unavailable(refusal)));
+    }
     read.needs_reauth.then(|| Some(rejected_session_refusal()))
 }
 
@@ -856,7 +861,7 @@ pub async fn turn_can_start(
     // The plan is read with the stored credential, so an expiring session is
     // renewed first, as the send itself does; a stale token would be refused
     // as a rejected session before the send could renew it.
-    super::streaming::renew_managed_session_before_turn(provider).await;
+    super::streaming::renew_managed_session_before_turn(provider).await?;
     let read = crate::tier_cache::ensure_plan_read().await;
     match resolve_key(config, provider) {
         Ok(_) => match managed_send_refusal_after(provider, origin, read).await {
@@ -1323,6 +1328,35 @@ mod safe_provider_url_tests {
 mod tests {
     use super::*;
     use crate::models::{OllamaMode, Provider};
+
+    /// A refused account is not a connection that dropped and not a session
+    /// that ended: a resumed or held route says so, because a new sign-in
+    /// reaches the same refusal.
+    #[test]
+    fn a_held_route_names_a_refused_account_ahead_of_an_ended_session() {
+        let refusal = crate::account_refusal::AccountRefusal::from_api_value(&serde_json::json!({
+            "error": {
+                "code": "ACCOUNT_UNAVAILABLE",
+                "message": "Your account has been suspended.",
+                "details": { "reason": "suspended", "recoveryPath": "/appeal" },
+            }
+        }))
+        .expect("an account refusal");
+        let read = crate::tier_cache::PlanRead {
+            needs_reauth: true,
+            account_unavailable: Some(refusal),
+            ..Default::default()
+        };
+        for origin in [ManagedRouteOrigin::Resumed, ManagedRouteOrigin::Unrunnable] {
+            assert!(
+                matches!(
+                    unreadable_plan_answer(&read, origin),
+                    Some(Some(CliError::AccountUnavailable(_)))
+                ),
+                "{origin:?}"
+            );
+        }
+    }
 
     fn plan_model() -> String {
         crate::model_catalog::catalog()

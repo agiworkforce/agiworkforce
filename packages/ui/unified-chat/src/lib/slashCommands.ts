@@ -11,7 +11,6 @@ export type SlashCommandIconName =
   | 'Database'
   | 'Undo2'
   | 'Minimize2'
-  | 'Sparkles'
   | 'History'
   | 'ListChecks'
   | 'CircleHelp';
@@ -81,6 +80,24 @@ export const BUILT_IN_SLASH_COMMANDS: SlashCommandDefinition[] = [
     requiredCapability: 'canUseLocalDatabase',
   },
 ];
+
+/**
+ * Bundled skills the slash menu lists first, in this order, when nothing is
+ * typed after the slash. Names only; a host drops the ones its catalog or the
+ * account's plan cannot run.
+ */
+export const SUGGESTED_SLASH_SKILL_NAMES: readonly string[] = [
+  'document-creation',
+  'presentation-creation',
+  'spreadsheet-creation',
+  'data-analysis',
+  'research-and-citations',
+  'copy-editing',
+  'code-review',
+  'draft-response',
+];
+
+export const SUGGESTED_SLASH_SKILL_LIMIT = 5;
 
 export const BUILT_IN_COMMAND_IDS = new Set(BUILT_IN_SLASH_COMMANDS.map((command) => command.id));
 

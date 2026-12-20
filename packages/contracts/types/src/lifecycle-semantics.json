@@ -636,6 +636,12 @@
       "why": "Resolves the workspace that stores a shared chat so that workspace's external sharing policy applies to the link. A soft-deleted chat keeps its workspace, so including it keeps the stricter policy; this probe returns only the organization id, never conversation content."
     },
     {
+      "file": "apps/web/lib/services/shared-session-revocation.ts",
+      "table": "web_conversations",
+      "class": "purge",
+      "why": "Every read here serves expiring or destroying a share copy. The legal-hold lookup reads the workspace of the shared chat, deleted or not, because a public link has no grant row and skipping a chat in Recently deleted would leave its copy with no workspace and no hold. The expiry sweep selects on the marker to stop the links of chats deleted before the run began from serving. Neither returns conversation content."
+    },
+    {
       "file": "apps/web/app/api/artifacts/publish/[token]/route.ts",
       "table": "web_conversations",
       "class": "ownership-check",

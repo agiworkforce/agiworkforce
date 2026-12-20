@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Sparkles } from 'lucide-react';
+import { Megaphone } from 'lucide-react';
 import { Button } from '@agiworkforce/ui';
 import { RELEASES, releasePath, type Release } from '@/lib/changelog-entries';
 import { ProductNoticeCard } from './ProductNotice';
@@ -48,7 +48,7 @@ export function ReleaseNotice() {
 
   return (
     <ProductNoticeCard
-      icon={Sparkles}
+      icon={Megaphone}
       tone="info"
       message={`What's new: ${unseen.headline}`}
       action={

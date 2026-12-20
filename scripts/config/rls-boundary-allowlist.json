@@ -126,10 +126,6 @@
       "reason": "the client-supplied device id may already be held by another account the caller's scope cannot see, so the registration runs over the schema owner in one transaction (lib/server/mobile-push-registration.ts registerMobilePushDevice): the takeover probe that answers 403 reads the row by device id, the hand-over delete names the holding account and this phone token, every other statement names the caller's user id, and the releases (DELETE) are caller-scoped"
     },
     {
-      "path": "apps/web/app/api/share/[token]/route.ts",
-      "reason": "reading a shared conversation by its unguessable token is the feature, a public share link has no viewer subject to constrain by"
-    },
-    {
       "path": "apps/web/app/api/share/route.ts",
       "reason": "shared_sessions gives app_rls no insert or delete policy, so the owner connection writes it; every statement here is bound to the authenticated owner_id, the GET list, the POST insert, the PUT refresh of the links the owner names, and the DELETE of a conversation's live links"
     },
@@ -176,6 +172,10 @@
     {
       "path": "apps/web/lib/connectors/mcp-custom-connections.ts",
       "reason": "getCustomConnectorOAuthClient serves token refresh, discovery and the authorization callback, none of which carries the request connection, so it wraps the schema-owner pool in createClaimedUserScopedDb bound to the connector's owner in the personal workspace and the read runs under RLS as that user; every other statement in the module runs on the caller's scoped db"
+    },
+    {
+      "path": "apps/web/lib/connectors/mcp-background-task-recovery.ts",
+      "reason": "the queue-drain recovery sweep for MCP background tasks and the disconnect lookup of which workspaces hold a person's tasks for one connector: each statement reads ids, owners, workspaces and schedule columns, or deletes rows past the published retention; every poll or cancel it starts runs under createClaimedUserScopedDb bound to the task's owner and workspace. One request path reaches it: a connector disconnect calls workspacesHoldingMcpTasks, which reads only the distinct workspace ids of the signed-in person's own rows for that connector (user_id is the authenticated caller), and cancels through the scoped database; the sweep itself, recoverMcpBackgroundTasks, is reached only from the cron-authenticated drain route"
     },
     {
       "path": "apps/web/lib/connectors/mcp-state-store.ts",
@@ -356,6 +356,10 @@
     {
       "path": "apps/web/lib/server/managed-cloud-routing/route-override-admin.ts",
       "reason": "operator routing control behind requireStaffCapability('model_routing.read'/'model_routing.apply'); it reads the newest routing-proposal audit record per route flag key, selected by constant event type and flag keys derived from the compiled routes, deliberately cross-user by design"
+    },
+    {
+      "path": "apps/web/lib/services/identity-events/index.ts",
+      "reason": "0255 gives app_rls only a SELECT policy on identity_risk_observations and account_compromise_responses, so this file writes their rows on the service connection; every write is bound by the user id the caller passes, which callers take from their authenticated principal, from a row their own authority already resolved (a SCIM link, a staff recovery ticket, an undo token), or, for the unauthenticated recovery form, from the profile its submitted email matches, never a raw id from a request field; the risk assessment made with each write also counts, on the service connection, how many other accounts failed from the same address digest, and uses only that count; reads returned to the user stay on the caller's handle"
     },
     {
       "path": "apps/web/lib/support/actions/subscription.ts",

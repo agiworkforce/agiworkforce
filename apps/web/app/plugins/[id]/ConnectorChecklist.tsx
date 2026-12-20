@@ -5,7 +5,8 @@ import { CheckCircle2, Circle, Lock } from 'lucide-react';
 import {
   CONNECTOR_RELEASE_STATE,
   CONNECTORS_COMING_SOON_LABEL,
-  CONNECTORS_COMING_SOON_MESSAGE,
+  connectorReleased,
+  connectorsAvailabilityNote,
   connectorsReleased,
   type ConnectorReleaseState,
 } from '@agiworkforce/types';
@@ -39,28 +40,82 @@ function ConnectorIdentity({ connectorId }: { connectorId: string }) {
   );
 }
 
-function LockedConnectorList({ connectorIds }: { connectorIds: string[] }) {
+function LockedRow({ connectorId }: { connectorId: string }) {
+  return (
+    <li className="agi-ds-ledger-row">
+      <span className="agi-ds-ledger-label" style={LABEL_STYLE}>
+        <Lock className={ICON_CLASS} aria-hidden="true" />
+        <ConnectorIdentity connectorId={connectorId} />
+      </span>
+      <span className="agi-ds-ledger-value">{CONNECTORS_COMING_SOON_LABEL}</span>
+    </li>
+  );
+}
+
+function LiveRow({
+  connectorId,
+  connected,
+  loading,
+}: {
+  connectorId: string;
+  connected: boolean;
+  loading: boolean;
+}) {
+  return (
+    <li className="agi-ds-ledger-row">
+      <span className="agi-ds-ledger-label" style={LABEL_STYLE}>
+        {connected ? (
+          <CheckCircle2 className={ICON_CLASS} aria-hidden="true" />
+        ) : (
+          <Circle className={ICON_CLASS} aria-hidden="true" />
+        )}
+        <ConnectorIdentity connectorId={connectorId} />
+      </span>
+      <span className="agi-ds-ledger-value">
+        {loading ? (
+          'Checking…'
+        ) : connected ? (
+          'Connected'
+        ) : (
+          <Link href="/connectors" className="agi-ds-link">
+            Connect
+          </Link>
+        )}
+      </span>
+    </li>
+  );
+}
+
+function ReleaseNote({ note }: { note: string }) {
+  return note ? (
+    <p className="agi-ds-prose" data-size="sm">
+      {note}
+    </p>
+  ) : null;
+}
+
+function LockedConnectorList({ connectorIds, note }: { connectorIds: string[]; note: string }) {
   return (
     <>
-      <p className="agi-ds-prose" data-size="sm">
-        {CONNECTORS_COMING_SOON_MESSAGE}
-      </p>
+      <ReleaseNote note={note} />
       <ul className="agi-ds-ledger" aria-label={LIST_LABEL}>
         {connectorIds.map((connectorId) => (
-          <li key={connectorId} className="agi-ds-ledger-row">
-            <span className="agi-ds-ledger-label" style={LABEL_STYLE}>
-              <Lock className={ICON_CLASS} aria-hidden="true" />
-              <ConnectorIdentity connectorId={connectorId} />
-            </span>
-            <span className="agi-ds-ledger-value">{CONNECTORS_COMING_SOON_LABEL}</span>
-          </li>
+          <LockedRow key={connectorId} connectorId={connectorId} />
         ))}
       </ul>
     </>
   );
 }
 
-function LiveConnectorChecklist({ connectorIds }: { connectorIds: string[] }) {
+function LiveConnectorChecklist({
+  connectorIds,
+  lockedIds,
+  note,
+}: {
+  connectorIds: string[];
+  lockedIds: ReadonlySet<string>;
+  note: string;
+}) {
   const { connectedIds, loading: connectorsLoading, error } = useConnectors();
 
   return (
@@ -70,38 +125,29 @@ function LiveConnectorChecklist({ connectorIds }: { connectorIds: string[] }) {
           {STATUS_UNREADABLE_COPY}
         </p>
       ) : null}
+      <ReleaseNote note={note} />
       <ul className="agi-ds-ledger" aria-label={LIST_LABEL}>
-        {connectorIds.map((connectorId) => {
-          const connected = !connectorsLoading && connectedIds.has(connectorId);
-          return (
-            <li key={connectorId} className="agi-ds-ledger-row">
-              <span className="agi-ds-ledger-label" style={LABEL_STYLE}>
-                {connected ? (
-                  <CheckCircle2 className={ICON_CLASS} aria-hidden="true" />
-                ) : (
-                  <Circle className={ICON_CLASS} aria-hidden="true" />
-                )}
-                <ConnectorIdentity connectorId={connectorId} />
-              </span>
-              <span className="agi-ds-ledger-value">
-                {connectorsLoading ? (
-                  'Checking…'
-                ) : connected ? (
-                  'Connected'
-                ) : (
-                  <Link href="/connectors" className="agi-ds-link">
-                    Connect
-                  </Link>
-                )}
-              </span>
-            </li>
-          );
-        })}
+        {connectorIds.map((connectorId) =>
+          lockedIds.has(connectorId) ? (
+            <LockedRow key={connectorId} connectorId={connectorId} />
+          ) : (
+            <LiveRow
+              key={connectorId}
+              connectorId={connectorId}
+              connected={!connectorsLoading && connectedIds.has(connectorId)}
+              loading={connectorsLoading}
+            />
+          ),
+        )}
       </ul>
     </>
   );
 }
 
+/**
+ * A connector the plugin needs is offered a Connect link once that connector is released, and
+ * shown as coming soon until then, so a plugin whose connectors are partly open says which.
+ */
 export function ConnectorChecklist({
   connectorIds,
   releaseState = CONNECTOR_RELEASE_STATE,
@@ -112,9 +158,15 @@ export function ConnectorChecklist({
   if (connectorIds.length === 0) {
     return <Prose>This plugin does not require any connectors.</Prose>;
   }
-  return connectorsReleased(releaseState) ? (
-    <LiveConnectorChecklist connectorIds={connectorIds} />
+  const lockedIds = new Set(
+    connectorsReleased(releaseState)
+      ? []
+      : connectorIds.filter((connectorId) => !connectorReleased(connectorId)),
+  );
+  const note = lockedIds.size > 0 ? connectorsAvailabilityNote(releaseState) : '';
+  return lockedIds.size === connectorIds.length ? (
+    <LockedConnectorList connectorIds={connectorIds} note={note} />
   ) : (
-    <LockedConnectorList connectorIds={connectorIds} />
+    <LiveConnectorChecklist connectorIds={connectorIds} lockedIds={lockedIds} note={note} />
   );
 }

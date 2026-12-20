@@ -246,7 +246,7 @@ describe('ComposerFooter · free section', () => {
     const user = userEvent.setup();
     const dialog = openPicker();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Free models' }));
-    fireEvent.click(await within(dialog).findByRole('button', { name: /More models/ }));
+    fireEvent.click(await within(dialog).findByRole('button', { name: /More free models/ }));
     const search = within(dialog).getByRole('searchbox', { name: 'Search free models' });
 
     await user.type(search, 'q');

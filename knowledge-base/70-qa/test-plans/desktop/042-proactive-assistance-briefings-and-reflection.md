@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user sets up a recurring daily briefing that is generated and delivered to them.
 - **Code:** done. Evidence present: packages/contracts/cloud-contracts/src/schedules.ts:850; apps/web/lib/services/scheduled-agent-executor.ts:926
-- **Where to find it:** Scheduled > New task (choose Frequency: Daily) (labels found in the code)
+- **Where to find it:** Scheduled > New task (choose Frequency: Daily) (some labels not found in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan (scheduled tasks are hidden on Free)
 - **Steps:**
   1. Click "Scheduled" in the left sidebar.
@@ -29,7 +29,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user sets the delivery time and timezone of the briefing.
 - **Code:** done. Evidence moved: apps/web/features/schedules/components/ScheduleForm.tsx:428 (quoted code not found in the file now); apps/web/features/schedules/components/ScheduleCard.tsx:245; apps/web/features/schedules/components/SchedulesPage.tsx:443
-- **Where to find it:** Scheduled > New task > Local Time and Time Zone (labels found in the code)
+- **Where to find it:** Scheduled > New task > Local Time and Time Zone (some labels not found in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan
 - **Steps:**
   1. Click "Scheduled" in the left sidebar.
@@ -53,7 +53,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** During quiet hours the product holds proactive notifications and nudges.
 - **Code:** done. Evidence moved: apps/web/lib/services/push-notification-service.ts:190 (quoted code not found in the file now); apps/web/lib/services/quiet-hours-service.ts:77; apps/web/lib/jobs/job-handlers.ts:93 (quoted code not found in the file now)
-- **Where to find it:** Settings > Time and focus > Quiet hours (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Time and focus > Quiet hours (labels found in the code)
 - **Needs:** a notification channel turned on (for example mobile push) to see the effect
 - **Steps:**
   1. Open "Settings" from the account menu, then click "Time and focus".
@@ -77,7 +77,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see a reflection on how they use the product.
 - **Code:** done. Evidence moved: apps/web/features/settings/components/WebSettingsModal.tsx:209 (quoted code not found in the file now); apps/web/features/settings/sections/ReflectSection.tsx:65 (quoted code not found in the file now); apps/web/app/api/reflect/route.ts:32
-- **Where to find it:** Settings > Reflect (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Reflect (labels found in the code)
 - **Needs:** some conversation history; the page may ask for memory to be on
 - **Steps:**
   1. Open "Settings" from the account menu, then click "Reflect".
@@ -89,7 +89,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see a recap of their past year.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/ReflectSection.tsx:15; apps/web/features/settings/sections/ReflectSection.tsx:65 (quoted code not found in the file now); apps/web/app/api/reflect/route.ts:32
-- **Where to find it:** Settings > Reflect > range "Past year" (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Reflect > range "Past year" (labels found in the code)
 - **Needs:** conversation history spanning the past year, ideally
 - **Steps:**
   1. Open "Settings" from the account menu, then click "Reflect".
@@ -101,7 +101,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product reminds the user to take a break after a chosen amount of use.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TimeFocusSection.tsx:187; apps/web/features/time-focus/TimeFocusReminder.tsx:197; apps/web/features/chat/pages/WebChatPage.tsx:7987
-- **Where to find it:** Settings > Time and focus > Break reminder (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Time and focus > Break reminder (labels found in the code)
 - **Needs:** a few minutes of active use
 - **Steps:**
   1. Open "Settings" from the account menu, then click "Time and focus".
@@ -113,7 +113,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A Time & focus settings page holds break reminders and quiet hours.
 - **Code:** done. Evidence present: apps/web/features/settings/components/WebSettingsModal.tsx:299; apps/web/features/settings/sections/TimeFocusSection.tsx:114
-- **Where to find it:** Settings > Time and focus (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Time and focus (labels found in the code)
 - **Steps:**
   1. Open "Settings" from the account menu, then click "Time and focus".
   2. Look for the "Break reminder" dropdown and the "Quiet hours" section with its switch.

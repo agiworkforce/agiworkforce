@@ -11,7 +11,7 @@ async function openReferrals(page: Page): Promise<{ dialog: Locator; inviteLink:
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/chat/);
-  await expect(dialog.getByRole('button', { name: 'Referrals', exact: true })).toHaveAttribute(
+  await expect(dialog.getByRole('button', { name: 'Billing', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
   );
@@ -27,7 +27,7 @@ test.describe('settings referrals', () => {
     await signIn(page);
   });
 
-  test(`${REFERRALS_PATH} opens Referrals with the invite link the API returns`, async ({
+  test(`${REFERRALS_PATH} opens Billing at Referrals with the invite link the API returns`, async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -40,7 +40,20 @@ test.describe('settings referrals', () => {
     expect(body.code).toMatch(/^[0-9A-HJKMNP-TV-Z]{8}$/);
     expect(body.link).toBe(await inviteLink.inputValue());
 
-    await expect(dialog.getByRole('heading', { name: 'Referrals', level: 1 })).toBeVisible();
+    // The section's own title is hidden in the stacked pane; its heading is the
+    // level-2 one the address scrolled to, and it has to be on screen once Billing
+    // above it has finished loading.
+    // The invite link comes from Referrals' own request, so it says nothing about
+    // Billing above it. Wait for Billing's own content and for the requests it makes
+    // to settle first; with only the skeleton on screen the old code passes too.
+    await expect(dialog.getByRole('heading', { name: 'Billing', level: 2 })).toBeVisible();
+    await expect(dialog.getByText('Loading your billing account…')).toHaveCount(0, {
+      timeout: 30_000,
+    });
+    await page.waitForLoadState('networkidle');
+    const heading = dialog.getByRole('heading', { name: 'Referrals', level: 2 });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('heading', { name: 'Referrals', level: 1 })).toBeHidden();
     await expect(dialog.getByRole('heading', { name: 'Your progress' })).toBeVisible();
     for (const label of ['Friends joined', 'Subscribed', 'Credits earned', 'Bonus credits left']) {
       await expect(dialog.getByText(label, { exact: true })).toBeVisible();

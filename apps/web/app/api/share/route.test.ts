@@ -93,7 +93,7 @@ const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
 const PAST = new Date(Date.now() - 86_400_000).toISOString();
 
 function row(overrides: Record<string, unknown> = {}) {
-  return {
+  const base = {
     token: 'tok-1',
     title: 'Planning session',
     model_id: 'model-a',
@@ -103,6 +103,8 @@ function row(overrides: Record<string, unknown> = {}) {
     created_at: '2026-07-01T00:00:00.000Z',
     ...overrides,
   };
+  // The list asks the database clock; a fixture's answer follows its expiry.
+  return { expired: base.expires_at === PAST, ...base };
 }
 
 const call = () => GET(new NextRequest('https://agiworkforce.com/api/share'));
@@ -165,6 +167,18 @@ describe('GET /api/share', () => {
 
     expect(body.shares).toHaveLength(1);
     expect(body.shares[0].expired).toBe(true);
+  });
+
+  it('marks a link expired by the database clock, which wrote the revocation, not the app clock', async () => {
+    mocks.query.mockResolvedValue([
+      row({ token: 'just-revoked', expires_at: FUTURE, expired: true }),
+    ]);
+
+    const body = await (await call()).json();
+
+    expect(body.shares[0].expired).toBe(true);
+    const [sql] = mocks.query.mock.calls[0]!;
+    expect(sql).toMatch(/expires_at <= now\(\) as expired/);
   });
 
   it('falls back to a title when the row has none', async () => {
@@ -348,7 +362,7 @@ describe('GET /api/share', () => {
     expect(sql).toContain('owner_id = $1');
     expect(sql).toContain('conversation_id = $2');
     expect(sql).toMatch(/order by created_at desc\s+limit 201\b/i);
-    expect(sql).not.toMatch(/expires_at\s*[><=]/i);
+    expect(sql.slice(sql.indexOf('from shared_sessions'))).not.toMatch(/expires_at\s*[><=]/i);
     expect(params).toEqual(['user-1', CONVERSATION_ID]);
     expect(mocks.query).toHaveBeenCalledWith(
       expect.stringContaining('from public.organization_members'),
@@ -1583,17 +1597,51 @@ describe('DELETE /api/share?conversation_id', () => {
     const where = String(sql).split('returning')[0]!;
     expect(where).toMatch(/share\.owner_id = \$1/);
     expect(where).toMatch(/share\.conversation_id = \$2/);
-    // A live link always goes; an expired copy goes unless a legal hold keeps it,
-    // asked through the same predicate the expiry sweep uses.
-    expect(where).toContain(
-      `and (share.expires_at > now() or not ${expiredShareHeldPredicate('share')})`,
-    );
+    // Every copy goes unless a legal hold keeps it, asked through the same
+    // predicate the expiry sweep uses; the held live ones are expired instead.
+    expect(where).toContain(`and not ${expiredShareHeldPredicate('share')}`);
     expect(where).toMatch(/public\.legal_hold_preserves\(/);
     const revoked = mocks.recordAuditEvent.mock.calls
       .map((call) => call[0] as { eventType: string; detail: Record<string, unknown> })
       .filter((event) => event.eventType === 'share_link_revoked')
       .map((event) => event.detail['resourceId']);
     expect(revoked).toEqual(['share-live']);
+  });
+
+  // WEB-SHARE-REVOKE-LEGAL-HOLD-01
+  it('records a live link a hold kept in the holding workspace, with the hold as its reason', async () => {
+    const holdOrg = '22222222-2222-4222-8222-222222222222';
+    mocks.query.mockImplementation(async (sql: unknown) =>
+      /delete from shared_sessions/i.test(String(sql))
+        ? [
+            { id: 'share-gone', was_live: true, kept: false, legal_hold_organization_id: null },
+            { id: 'share-held', was_live: true, kept: true, legal_hold_organization_id: holdOrg },
+          ]
+        : [],
+    );
+
+    const response = await DELETE(
+      new NextRequest(`https://agiworkforce.com/api/share?conversation_id=${CONVERSATION_ID}`, {
+        method: 'DELETE',
+      }),
+    );
+
+    expect(await response.json()).toEqual({ success: true, revoked: 2 });
+    const events = mocks.recordAuditEvent.mock.calls
+      .map((call) => call[0] as { organizationId: string | null; detail: Record<string, unknown> })
+      .filter((event) => event.detail['resourceType'] === 'share_link');
+    const held = events.find((event) => event.detail['resourceId'] === 'share-held');
+    const gone = events.find((event) => event.detail['resourceId'] === 'share-gone');
+    expect(held).toMatchObject({
+      organizationId: holdOrg,
+      detail: { reason: 'legal_hold', held: 1, conversationId: CONVERSATION_ID },
+    });
+    expect(gone?.organizationId).not.toBe(holdOrg);
+    expect(gone?.detail).toEqual({
+      resourceType: 'share_link',
+      resourceId: 'share-gone',
+      conversationId: CONVERSATION_ID,
+    });
   });
 
   it('refuses to revoke without naming the conversation', async () => {

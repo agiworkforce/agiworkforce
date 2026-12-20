@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { DeviceTokenError, DeviceTokenResponse } from '@agiworkforce/cloud-contracts';
 
 import { handleCorsPreflightRequest, withCorsAndSecurityHeaders } from '@/lib/cors';
-import { accountAccessDecision } from '@/lib/auth/account-status';
+import { accountAccessDecision, type AccountDenialReason } from '@/lib/auth/account-status';
 import { createError } from '@/lib/errors';
 import { withErrorHandler } from '@/lib/error-handler';
 import { logger } from '@/lib/logger';
@@ -83,7 +83,12 @@ type RotationResult =
       revoked: number;
       compromiseRecorded: boolean;
     }
-  | { kind: 'account_unavailable'; message: string; recoveryPath: string | null }
+  | {
+      kind: 'account_unavailable';
+      message: string;
+      reason: AccountDenialReason;
+      recoveryPath: string | null;
+    }
   | { kind: 'invalid' | 'expired' | 'erased' | 'terms_required' }
   | { kind: 'age_review_required'; state: Exclude<AdultEligibilityState, 'confirmed'> };
 
@@ -183,6 +188,7 @@ async function handleDeviceRefresh(request: NextRequest): Promise<NextResponse> 
       return {
         kind: 'account_unavailable',
         message: access.message,
+        reason: access.reason,
         recoveryPath: access.recoveryPath,
       };
     }
@@ -287,6 +293,7 @@ async function handleDeviceRefresh(request: NextRequest): Promise<NextResponse> 
       {
         error: 'account_unavailable',
         error_description: result.message,
+        reason: result.reason,
         ...(result.recoveryPath
           ? { recovery_url: new URL(result.recoveryPath, new URL(request.url).origin).toString() }
           : {}),

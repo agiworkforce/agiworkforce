@@ -47,6 +47,30 @@ describe('message format card parsers', () => {
     expect(calculation.steps.length).toBeGreaterThan(0);
   });
 
+  it('titles a calculation by the heading it opens with, not by a later section', () => {
+    expect(
+      parseCalculation('## Loan cost\n\n$$ P = 200 \\times 12 = 2400 $$\n\n## Notes\n\nRounded.')
+        .title,
+    ).toBe('Loan cost');
+    expect(
+      parseCalculation(
+        'Working it out.\n\n$$ P = 200 \\times 12 = 2400 $$\n\n## Discriminant cases\n\nNote.',
+      ).title,
+    ).toBe('Calculation');
+  });
+
+  it('takes the result from the last equation only when it ends in a number', () => {
+    const worked = parseCalculation('## Interest\n\n$$ A = 1000 \\times 1.05 = 1050 $$');
+    expect(worked.result).toBe('1050');
+    expect(worked.resultIsLatex).toBe(true);
+
+    const derived = parseCalculation(
+      '$$ x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} $$\n\n$$ x_1 + x_2 = -\\frac{b}{a} $$',
+    );
+    expect(derived.result).toBe('');
+    expect(derived.formulas).toHaveLength(2);
+  });
+
   it('reads a calculation without the code fences around it', () => {
     const calculation = parseCalculation(
       [

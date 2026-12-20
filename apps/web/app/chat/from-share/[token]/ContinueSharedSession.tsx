@@ -146,7 +146,7 @@ function messageCountLabel(count: number): string {
   return count === 1 ? '1 message' : `${count} messages`;
 }
 
-type Status = 'loading' | 'ready' | 'copying' | 'expired' | 'empty' | 'missing' | 'error';
+type Status = 'loading' | 'ready' | 'copying' | 'empty' | 'missing' | 'error';
 
 export function ContinueSharedSession() {
   const router = useRouter();
@@ -172,10 +172,6 @@ export function ContinueSharedSession() {
       try {
         const destination = await readDestination();
         const shareRes = await fetch(`/api/share/${token}`, { credentials: 'include' });
-        if (shareRes.status === 410) {
-          setStatus('expired');
-          return;
-        }
         if (shareRes.status === 404) {
           setStatus('missing');
           setError('This shared conversation could not be found.');
@@ -253,15 +249,11 @@ export function ContinueSharedSession() {
     }
   };
 
-  if (status === 'expired' || status === 'empty' || status === 'missing') {
+  if (status === 'empty' || status === 'missing') {
     const notice =
-      status === 'expired'
-        ? 'This shared conversation has expired.'
-        : status === 'empty'
-          ? 'This shared conversation has no messages to continue from.'
-          : error;
+      status === 'empty' ? 'This shared conversation has no messages to continue from.' : error;
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 text-center">
+      <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="text-lg font-medium">{notice}</p>
         <Link href="/chat" className={LINK_CLASS}>
           Start a new chat
@@ -274,7 +266,7 @@ export function ContinueSharedSession() {
     return (
       <div
         role="alert"
-        className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 text-center"
+        className="flex min-h-[60dvh] flex-col items-center justify-center gap-3 px-6 text-center"
       >
         <p className="text-lg font-medium">{error}</p>
         <Button
@@ -299,7 +291,7 @@ export function ContinueSharedSession() {
     return (
       <section
         aria-labelledby="continue-shared-title"
-        className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center"
+        className="mx-auto flex min-h-[60dvh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center"
       >
         <h1 id="continue-shared-title" className="text-lg font-medium break-words">
           {preview.title}
@@ -322,7 +314,7 @@ export function ContinueSharedSession() {
     <div
       role="status"
       aria-busy="true"
-      className="flex min-h-[60vh] items-center justify-center gap-3 px-6 text-center text-muted-foreground"
+      className="flex min-h-[60dvh] items-center justify-center gap-3 px-6 text-center text-muted-foreground"
     >
       <Spinner size="sm" role="presentation" aria-hidden="true" />
       <span>

@@ -76,21 +76,24 @@ describe('buildMeCapabilityHandshake, document identity', () => {
 });
 
 describe('buildMeCapabilityHandshake, tier-layer honesty (the required property)', () => {
-  it('free tier: grants search and voice while keeping connectors and Deep Research paid', () => {
+  it('free tier: grants search, voice and connectors while keeping Deep Research paid (D-2026-12-07-04)', () => {
     const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'free' });
     expect(document.granted).toContain('canUseWebSearch');
     expect(document.granted).not.toContain('canUseDeepResearch');
     expect(document.granted).toContain('canUseVoice');
-    expect(document.granted).not.toContain('canUseConnectors');
-    expect(document.deniedBy.canUseConnectors).toEqual(['tier']);
+    expect(document.granted).toContain('canUseConnectors');
+    expect(document.deniedBy.canUseConnectors).toBeUndefined();
     expect(document.deniedBy.canUseDeepResearch).toEqual(['tier']);
     expect(document.deniedBy.canUseImages).toEqual(['tier']);
   });
 
-  it.each(['basic', 'premium', 'team', 'enterprise'])('%s tier: grants connectors', (tier) => {
-    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier });
-    expect(document.granted).toContain('canUseConnectors');
-  });
+  it.each(['free', 'basic', 'premium', 'team', 'enterprise'])(
+    '%s tier: grants connectors',
+    (tier) => {
+      const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier });
+      expect(document.granted).toContain('canUseConnectors');
+    },
+  );
 
   it('free tier still grants universal capabilities no tier field restricts (free users can chat)', () => {
     const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'free' });
@@ -550,14 +553,16 @@ describe('selective connector capability discovery', () => {
   it('advertises subset discovery while preserving tier and operator decisions', () => {
     const paid = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
     const free = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'free' });
+    const ownKey = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'byok' });
     const closed = buildMeCapabilityHandshake({
       ...BASE_INPUT,
       tier: 'premium',
       closedCapabilities: ['canUseConnectors'],
     });
     expect(resolveCapabilityDecision(paid, 'canUseConnectors').allowed).toBe(true);
-    expect(resolveCapabilityDecision(free, 'canUseConnectors').allowed).toBe(false);
-    expect(free.deniedBy.canUseConnectors).toContain('tier');
+    expect(resolveCapabilityDecision(free, 'canUseConnectors').allowed).toBe(true);
+    expect(resolveCapabilityDecision(ownKey, 'canUseConnectors').allowed).toBe(false);
+    expect(ownKey.deniedBy.canUseConnectors).toContain('tier');
     expect(resolveCapabilityDecision(closed, 'canUseConnectors').allowed).toBe(false);
     expect(closed.deniedBy.canUseConnectors).toContain('settings');
   });

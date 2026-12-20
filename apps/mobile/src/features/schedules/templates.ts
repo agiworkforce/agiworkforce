@@ -7,7 +7,6 @@ import { DEFAULT_AUTO_MODE_ID } from '@/lib/models';
 
 export interface ScheduleTemplate {
   id: string;
-  emoji: string;
   title: string;
   description: string;
   cadenceLabel: string;
@@ -15,22 +14,10 @@ export interface ScheduleTemplate {
     Partial<Pick<Schedule, 'daysOfWeek' | 'dayOfMonth'>>;
 }
 
-const TEMPLATE_EMOJI: Readonly<Record<string, string>> = {
-  'weekly-review': '📝',
-  'meeting-prep': '🗓️',
-  'inbox-triage': '📥',
-  'content-ideas': '💡',
-  'daily-briefing': '🌅',
-  'monitor-topic': '🔎',
-};
-
-const FALLBACK_TEMPLATE_EMOJI = '📅';
-
 function toScheduleTemplate(template: ManagedCloudScheduleTemplate): ScheduleTemplate {
   const { draft } = template;
   return {
     id: template.id,
-    emoji: TEMPLATE_EMOJI[template.id] ?? FALLBACK_TEMPLATE_EMOJI,
     title: template.name,
     description: template.description,
     cadenceLabel: template.cadenceLabel,

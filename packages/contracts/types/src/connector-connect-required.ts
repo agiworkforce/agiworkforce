@@ -1,3 +1,5 @@
+import { isInAppPath } from './safe-link-target';
+
 export const CONNECTOR_AUTHORIZATION_REQUIRED_KEY = 'agi_connector_authorization_required';
 
 export const CONNECTOR_OAUTH_START_PATH = '/api/connectors/oauth/start';
@@ -35,21 +37,18 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isRelativeSameOriginPath(value: string): boolean {
-  return /^\/[^/\\]/.test(value);
-}
+const MAX_CONNECT_URL_LENGTH = 2048;
+const CONNECT_URL_PARSE_BASE = 'https://connector-connect-url.invalid';
 
-function isTrustedConnectUrl(value: string, connectorId: string): boolean {
-  if (value.length > 2048) return false;
-  if (!isRelativeSameOriginPath(value)) return false;
-  const base = 'https://connector-connect-url.invalid';
-  let url: URL;
-  try {
-    url = new URL(value, base);
-  } catch {
-    return false;
-  }
-  if (url.origin !== base) return false;
+/**
+ * A connect address the card may follow: an in-app path to the OAuth start
+ * route for exactly this connector. Every surface that renders a connect
+ * control or a connect capability checks the address here.
+ */
+export function isTrustedConnectUrl(value: string, connectorId: string): boolean {
+  if (value.length > MAX_CONNECT_URL_LENGTH) return false;
+  if (!isInAppPath(value)) return false;
+  const url = new URL(value, CONNECT_URL_PARSE_BASE);
   if (url.pathname !== CONNECTOR_OAUTH_START_PATH) return false;
   return url.searchParams.get('connectorId') === connectorId;
 }
@@ -139,7 +138,7 @@ export function readConnectorConnectRequest(params: {
 export function buildConnectHref(connectUrl: string, returnPath: string | null): string {
   if (!returnPath) return connectUrl;
   if (returnPath.length > MAX_RETURN_PATH_LENGTH) return connectUrl;
-  if (!isRelativeSameOriginPath(returnPath)) return connectUrl;
+  if (!isInAppPath(returnPath)) return connectUrl;
   const separator = connectUrl.includes('?') ? '&' : '?';
   return `${connectUrl}${separator}returnPath=${encodeURIComponent(returnPath)}`;
 }

@@ -36,8 +36,8 @@ interface Props {
 export const dynamic = 'force-dynamic';
 
 const UNBREAKABLE_TEXT = { overflowWrap: 'anywhere' } as const;
-const INSTALL_PINNED_TITLE = 'From the CLI, with the checksum pinned.';
-const INSTALL_CLI_TITLE = 'From the CLI.';
+const INSTALL_PINNED_TITLE = 'Install from the CLI, with the checksum pinned.';
+const INSTALL_CLI_TITLE = 'Install from the CLI.';
 
 function sourceLabel(source: PluginRegistryEntry['source']): string {
   if (source === 'builtin') return 'Built-in';
@@ -225,7 +225,6 @@ export default async function PluginDetailPage({ params }: Props) {
           <section className="agi-lp-section" aria-labelledby="agi-plugin-install-title">
             <div className="agi-ds-container">
               <div className="agi-lp-heading">
-                <Eyebrow>Install</Eyebrow>
                 <h2 className="agi-ds-h2" id="agi-plugin-install-title">
                   {entry.distribution ? INSTALL_PINNED_TITLE : INSTALL_CLI_TITLE}
                 </h2>
@@ -256,9 +255,8 @@ export default async function PluginDetailPage({ params }: Props) {
           <section className="agi-lp-section" aria-labelledby="agi-plugin-releases-title">
             <div className="agi-ds-container">
               <div className="agi-lp-heading">
-                <Eyebrow>Release history</Eyebrow>
                 <h2 className="agi-ds-h2" id="agi-plugin-releases-title">
-                  Every version, and what happened to it.
+                  Release history
                 </h2>
               </div>
               <Ledger
@@ -281,9 +279,8 @@ export default async function PluginDetailPage({ params }: Props) {
         <section className="agi-lp-section" aria-labelledby="agi-plugin-skills-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>Declared skills</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-plugin-skills-title">
-                What the pack teaches the agent.
+                Declared skills
               </h2>
             </div>
             {entry.declaredSkills.length === 0 ? (
@@ -313,9 +310,8 @@ export default async function PluginDetailPage({ params }: Props) {
           <section className="agi-lp-section" aria-labelledby="agi-plugin-capabilities-title">
             <div className="agi-ds-container">
               <div className="agi-lp-heading">
-                <Eyebrow>Declared capabilities</Eyebrow>
                 <h2 className="agi-ds-h2" id="agi-plugin-capabilities-title">
-                  What the pack says it needs.
+                  Declared capabilities
                 </h2>
               </div>
               <p className="agi-ds-prose" aria-label={`Capabilities for ${entry.name}`}>
@@ -339,7 +335,6 @@ export default async function PluginDetailPage({ params }: Props) {
         <section className="agi-lp-close" aria-labelledby="agi-plugin-connectors-title">
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
-              <Eyebrow>Required connectors</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-plugin-connectors-title">
                 {pluginRequiredConnectorsHeading()}
               </h2>

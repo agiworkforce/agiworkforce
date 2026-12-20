@@ -25,6 +25,7 @@ Checked 2026-12-12 against origin/main `241fadb64b` for the folders listed here 
   Merlin in Chrome; one `spec.md` with the side-by-side task and requirements R1 to R14
 - `ceo-dashboard/`: the founder console at `/admin`; one `README.md` holding spec, plan and status
   until phase 1 merges
+- `chat-home-starters/`: starters, Upgrade and the composer row on the chat home; one `README.md` until it merges
 - `cloud-computer-agent/`: a persistent agent with its own cloud computer; one `README.md`
   holding spec, plan and status; Phase 0 is merged to main with the flag off, and the split into
   three files is still to do, as the later phases are open
@@ -34,6 +35,9 @@ Checked 2026-12-12 against origin/main `241fadb64b` for the folders listed here 
 - `guardian-phase-3/`: Guardian phase 3
 - `jev-auto-routing/`: Jev-assisted Auto model selection
 - `large-file-uploads/`: large chat file uploads
+- `mcp-runtime-upgrade/`: MCP Tasks, Skills over MCP and Code Mode on the hosted runtime; one
+  `README.md` holding sources, audit, design and per-surface state; wave 1 (Tasks) built on a
+  branch, waves 2 and 3 open
 - `semantic-decisions/`: semantic decision audit and Jev evaluation
 - `web-ui-parity/`: web chat rendering
 

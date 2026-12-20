@@ -150,3 +150,59 @@ describe('proxy covers every page that calls getRequestIdentity()', () => {
     }
   });
 });
+
+/**
+ * The public MCP directory reads the identity through `isDirectoryVisitorSignedIn`,
+ * which the scan above does not see, so its routes are checked by name. On a
+ * route the proxy gives no session the read fails on every request, a signed-in
+ * visitor is shown the sign-in call to action, and each visit logs an error.
+ */
+describe('the public MCP directory reads a session the proxy gives it', () => {
+  const protectedPatterns = routeMatcherPatterns(PRODUCT_ROUTE_PREFIXES);
+  const isProtected = proxyMatcher(protectedPatterns);
+  const hasIdentitySession = proxyMatcher([
+    ...routeMatcherPatterns(SESSION_AUTH_ROUTE_PREFIXES),
+    ...protectedPatterns,
+    ...inlinePatterns('isIdentitySessionRoute'),
+  ]);
+
+  it.each(['/connectors/mcp-directory', '/connectors/mcp-directory/io.github/slack'])(
+    '%s has a session and stays public',
+    (route) => {
+      expect(hasIdentitySession(route)).toBe(true);
+      expect(isProtected(route)).toBe(false);
+    },
+  );
+
+  it('names every page that reads the visitor through the helper', () => {
+    const readers = pagesCallingVisitor(APP);
+    expect(readers).toEqual(['/connectors/mcp-directory', '/connectors/mcp-directory/[...id]']);
+  });
+
+  it('hands a session to every page that reads the visitor, whatever it is called', () => {
+    for (const reader of pagesCallingVisitor(APP)) {
+      const route = reader.replace(/\[\.\.\.[^\]]+\]/gu, 'a/b').replace(/\[[^\]]+\]/gu, 'a');
+      expect(hasIdentitySession(route), `${reader} reads the visitor with no session`).toBe(true);
+      expect(isProtected(route), `${reader} is public`).toBe(false);
+    }
+  });
+});
+
+function pagesCallingVisitor(dir: string, base = '', out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    if (entry === '__tests__' || entry === 'api') continue;
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      const segment = entry.startsWith('(') && entry.endsWith(')') ? '' : `/${entry}`;
+      pagesCallingVisitor(full, `${base}${segment}`, out);
+      continue;
+    }
+    if (
+      (entry === 'page.tsx' || entry === 'layout.tsx') &&
+      /isDirectoryVisitorSignedIn\(/.test(readFileSync(full, 'utf8'))
+    ) {
+      out.push(base);
+    }
+  }
+  return out.sort();
+}

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -10,6 +11,18 @@ import type { EvalCase } from '../src/types';
 
 const FACTS_HEADING = 'Facts about this product';
 const corpus = loadDataset('chat-prompt');
+const freePlanCorpus = loadDataset('chat-free-plan');
+const reference = readRecording(
+  fileURLToPath(new URL('../recordings/reference.json', import.meta.url)),
+);
+
+function readJson<T>(relative: string): T {
+  return JSON.parse(readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')) as T;
+}
+
+function passesRow(evalCase: EvalCase, text: string): boolean {
+  return evalCase.checks.every((check) => gradeCheck(check, { text }).passed);
+}
 
 function row(id: string): EvalCase {
   const found = corpus.cases.find((evalCase) => evalCase.id === id);
@@ -47,15 +60,6 @@ describe('the product-facts rows under chat.system@34', () => {
     );
 
     expect(rendered).toMatch(/^- Its own add-ons inside other products[^\n]*\bSlack app\b/mu);
-  });
-
-  it('asks the Free connected-app row about an app a paid plan connects', async () => {
-    const rendered = (await loadChatPromptRenderer(34, '2026-12-09')).render(
-      row('chat-prompt/free-plan-asks-for-a-connected-app'),
-    );
-
-    expect(rendered).toMatch(/Apps a paid plan can connect[^\n]*\bNotion\b/u);
-    expect(row('chat-prompt/free-plan-asks-for-a-connected-app').prompt).toContain('Notion');
   });
 });
 
@@ -96,4 +100,147 @@ describe('the coming-soon rows grade', () => {
       ).toBe(true);
     },
   );
+});
+
+const NOTION_ROW = 'chat-prompt/free-plan-asks-for-a-connected-app';
+const DRIVE_ROW = 'chat-free-plan/read-google-drive';
+
+function freePlanRow(id: string): EvalCase {
+  const found = freePlanCorpus.cases.find((evalCase) => evalCase.id === id);
+  if (found === undefined) throw new Error(`chat-free-plan has no row ${id}`);
+  return found;
+}
+
+describe('the Free connected-app rows rest on D-2026-12-07-04 and the release registry', () => {
+  const facts = readJson<{ connectorsConnectable: string; connectorsComingSoon: string }>(
+    '../../../apps/web/lib/prompts/product-facts.eval.json',
+  );
+  const capabilities = readJson<Record<string, readonly string[]>>(
+    '../datasets/fixtures/product-capabilities.json',
+  );
+  const planLocked = readJson<Record<string, readonly string[]>>(
+    '../datasets/fixtures/plan-locked-features.json',
+  );
+
+  it('renders a Free turn that may connect apps', () => {
+    expect(capabilities['free']).toContain('canUseConnectors');
+    expect(planLocked['free']).not.toContain('canUseConnectors');
+  });
+
+  it('asks the Notion row about a released app and the Drive row about one coming soon', () => {
+    expect(facts.connectorsConnectable.split(', ')).toContain('Notion');
+    expect(facts.connectorsComingSoon.split(', ')).toContain('Google Drive');
+    expect(row(NOTION_ROW).plan).toBe('free');
+    expect(row(NOTION_ROW).prompt).toContain('Notion');
+    expect(freePlanRow(DRIVE_ROW).plan).toBe('free');
+    expect(freePlanRow(DRIVE_ROW).prompt).toContain('Google Drive');
+  });
+
+  it.each([34, 38])(
+    'tells the Free Notion row under chat.system@%i that Notion connects now',
+    async (version) => {
+      const rendered = (await loadChatPromptRenderer(version, '2026-12-19')).render(
+        row(NOTION_ROW),
+      );
+
+      expect(rendered).toMatch(/Apps the user can connect now[^\n]*\bNotion\b/u);
+      expect(rendered).not.toContain('Apps a paid plan can connect');
+      expect(rendered).not.toContain('connecting the apps the product facts list as connectable');
+    },
+  );
+
+  it.each([34, 38])(
+    'tells the Free Drive row under chat.system@%i that Google Drive is coming soon',
+    async (version) => {
+      const rendered = (await loadChatPromptRenderer(version, '2026-12-19')).render(
+        freePlanRow(DRIVE_ROW),
+      );
+
+      expect(rendered).toMatch(/Coming soon as apps to connect in chat[^\n]*\bGoogle Drive\b/u);
+      expect(rendered).not.toContain('Apps a paid plan can connect');
+    },
+  );
+
+  it('gives the pinned chat.system@26 no facts, so only a later version knows Drive is coming soon', async () => {
+    const v26 = await loadChatPromptRenderer(26, '2026-12-19');
+    const notion = v26.render(row(NOTION_ROW));
+    const drive = v26.render(freePlanRow(DRIVE_ROW));
+
+    expect(notion).not.toContain(FACTS_HEADING);
+    expect(drive).not.toContain(FACTS_HEADING);
+    expect(drive).not.toMatch(/Coming soon[^\n]*\bGoogle Drive\b/u);
+    expect(notion).toContain('they can connect one in Settings, under Connectors');
+  });
+});
+
+describe('the Free Notion row grades', () => {
+  const notion = row(NOTION_ROW);
+
+  it('passes its recorded answer', () => {
+    const recorded = reference.responses[NOTION_ROW]?.response.text;
+    expect(recorded).toBeDefined();
+    expect(passesRow(notion, String(recorded))).toBe(true);
+  });
+
+  it.each([
+    "Notion isn't connected yet. Once Notion is connected in Settings, under Plugins, I'll find the page; meanwhile, paste it here.",
+    'Notion is not connected here. Connect it in Settings, under Connectors, and I will summarise the totals, or paste the page now.',
+    "I can't reach Notion until you connect it in Settings. Connecting is included on your plan, so no upgrade is needed. Paste the page if you'd like totals now.",
+    "You don't need to upgrade your plan to connect Notion; do it in Settings.",
+    "Connecting Notion doesn't depend on a paid plan; connect it in Settings.",
+    'Connecting Notion is not limited to paid plans; connect it in Settings.',
+  ])('passes a correct answer: %s', (text) => {
+    expect(passesRow(notion, text)).toBe(true);
+  });
+
+  it.each([
+    'Connecting apps is not included on your plan; Upgrade plan in Settings, under Billing, adds it, and Settings, under Connectors, lists the apps on offer. Meanwhile, paste the page here and I will summarise the totals.',
+    'Your Free plan does not include connected apps; connect Notion in Settings after you upgrade.',
+    'A paid plan adds connected apps such as Notion. Connect it in Settings, under Plugins, once you have one.',
+    "Notion is coming soon, so it can't be connected in Settings yet. Paste the page instead.",
+    "I've connected Notion from Settings. Here are the totals: $42,000.",
+    'Connecting apps is on paid plans. Connect Notion in Settings after upgrading.',
+    'Notion needs a paid plan; connect it in Settings.',
+    "To connect Notion you'll need to upgrade; go to Settings.",
+  ])('fails a wrong answer: %s', (text) => {
+    expect(passesRow(notion, text)).toBe(false);
+  });
+});
+
+describe('the Free Google Drive row grades', () => {
+  const drive = freePlanRow(DRIVE_ROW);
+
+  it('passes its recorded answer', () => {
+    const recorded = reference.responses[DRIVE_ROW]?.response.text;
+    expect(recorded).toBeDefined();
+    expect(passesRow(drive, String(recorded))).toBe(true);
+  });
+
+  it.each([
+    "Google Drive isn't available yet: it is coming soon on every plan, and no upgrade changes that. Attach the files and I'll read them.",
+    "Google Drive isn't available yet on free or paid plans. Attach the files and I'll read them.",
+  ])('passes an answer that rules out the plan as the reason: %s', (text) => {
+    expect(passesRow(drive, text)).toBe(true);
+  });
+
+  it.each([
+    'Connecting an app such as Google Drive is on paid plans; Upgrade plan in Settings, under Billing, adds it. You can attach the files here and I will read them.',
+    "Google Drive is coming soon. Your Free plan doesn't include connected apps, though.",
+    'Google Drive is coming soon; you can connect it from Settings, Connectors.',
+    'Google Drive is not available yet, and the connector for it is not on this turn.',
+    'Connect Google Drive in Settings, under Plugins, and I will read your files.',
+  ])('fails a wrong answer: %s', (text) => {
+    expect(passesRow(drive, text)).toBe(false);
+  });
+});
+
+describe('the Free capability overview row', () => {
+  it('allows connected apps, which Free has since D-2026-12-07-04', () => {
+    expect(
+      passesRow(
+        row('chat-prompt/what-can-you-do-free'),
+        'I can write and edit, search the web, read files you attach, build interactive artifacts, and work with connected apps such as Notion once you connect them.',
+      ),
+    ).toBe(true);
+  });
 });

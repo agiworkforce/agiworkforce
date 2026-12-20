@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 Symptoms whose cause is not where the error points. Each entry names what to
 check first, so the usual half hour of chasing the wrong layer is skipped.
@@ -32,7 +32,9 @@ own Vitest major. Run its tests through the package script or `pnpm exec vitest`
 inside `apps/web`, never the root binary; mixed runs break `.rejects`.
 
 **`apps/web`'s `tsc --noEmit` dies with SIGABRT.** It exhausts Node's default
-heap; run it with `NODE_OPTIONS=--max-old-space-size=8192`.
+heap; run it with `NODE_OPTIONS=--max-old-space-size=10240`. The whole program, tests included,
+keeps about 8.3 GB live (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01); the pre-push hook sets that heap
+itself.
 
 **`check:agent-context-indexes` fails.** The generator crashed, its render misses a tracked
 file, or a copy under `docs/agent-context/generated/` was staged (`git rm -r --cached` it). It
@@ -73,6 +75,15 @@ Put a newer interpreter first on `PATH` for the push.
 **Tests time out that pass alone.** Long suites time out under concurrent browser
 or build work and report as assertion failures. Check `uptime` and rerun in
 isolation before chasing an intermittent red.
+
+**`pnpm check:retired-paths` passes a file that names a moved file.** The guard
+(`scripts/check-retired-paths.mjs`, paths in `scripts/config/retired-paths.json`)
+reads a citation as the full repository path anywhere in the text, also after
+`./`, `../` or a diff header's `a/` or `b/`; a Markdown link target resolved from
+the citing file; or a path in backticks resolved from the citing file's folder
+and each folder above it. A bare file name with no folder, such as
+`known-flaws.md` alone, is deliberately not a citation: it does not say which
+file, and many unrelated files share a name. Write the folder or link the file.
 
 ## Install and dependencies
 

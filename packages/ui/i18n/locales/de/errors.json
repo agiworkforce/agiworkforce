@@ -379,5 +379,8 @@
       "message": "Ihre Sitzung ist abgelaufen. Ihre gespeicherte Arbeit ist davon nicht betroffen.",
       "suggestion": "Melden Sie sich erneut an, um fortzufahren."
     }
+  },
+  "account": {
+    "changedBeforeSave": "Sie haben das Konto gewechselt, bevor diese Änderung gespeichert wurde."
   }
 }

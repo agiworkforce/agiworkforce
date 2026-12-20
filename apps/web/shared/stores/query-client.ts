@@ -1,6 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryCache,
+  MutationCache,
+  type MutationFunctionContext,
+  type MutationOptions,
+} from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { translateUi } from '@agiworkforce/ui/translate';
+import { clerkSessionSubject } from '@/lib/clerk-session';
 import { toUserMessage } from '@/lib/user-error-message';
 import { logger } from '@shared/lib/logger';
 
@@ -30,8 +39,96 @@ const queryCache = new QueryCache({
   },
 });
 
+/**
+ * Moves on when the signed-in account changes. A mutation keeps the epoch and
+ * the session account it started under: once either has moved, it sends no new
+ * attempt, and the callbacks in its options (useMutation and the defaults) are
+ * skipped. Not fenced: callbacks passed to a single mutate call, and code after
+ * an awaited mutateAsync, which still run for a request already sent. The
+ * session account catches a switch the auth store has not noticed yet.
+ */
+let accountEpoch = 0;
+const mutationAccounts = new WeakMap<
+  MutationFunctionContext,
+  { epoch: number; subject: string | null }
+>();
+
+export function retireAccountMutations(): void {
+  accountEpoch += 1;
+}
+
+function belongsToRetiredAccount(context: MutationFunctionContext | undefined): boolean {
+  const startedUnder = context ? mutationAccounts.get(context) : undefined;
+  if (!startedUnder) return false;
+  if (startedUnder.epoch !== accountEpoch) return true;
+  const subject = clerkSessionSubject();
+  return startedUnder.subject !== null && subject !== null && subject !== startedUnder.subject;
+}
+
+class AccountChangedError extends Error {
+  constructor() {
+    super(
+      translateUi(
+        'errors',
+        'account.changedBeforeSave',
+        'You switched accounts before this change was saved.',
+      ),
+    );
+    this.name = 'AccountChangedError';
+  }
+}
+
+type AnyFunction = (...args: any[]) => unknown;
+
+const fencedWrappers = new WeakMap<AnyFunction, AnyFunction>();
+const fencedFunctions = new WeakSet<AnyFunction>();
+
+/** Memoised by the original, so options that did not change stay equal and wrapping twice is a no-op. */
+function fenced<F extends AnyFunction>(
+  original: F | undefined,
+  contextIndex: number,
+  whenRetired: () => unknown,
+): F | undefined {
+  if (!original || fencedFunctions.has(original)) return original;
+  const known = fencedWrappers.get(original);
+  if (known) return known as F;
+  const wrapper = ((...args: unknown[]) =>
+    belongsToRetiredAccount(args[contextIndex] as MutationFunctionContext | undefined)
+      ? whenRetired()
+      : original(...args)) as F;
+  fencedWrappers.set(original, wrapper);
+  fencedFunctions.add(wrapper);
+  return wrapper;
+}
+
+function fenceMutationOptions<T extends MutationOptions<any, any, any, any>>(options: T): T {
+  return {
+    ...options,
+    mutationFn: fenced(options.mutationFn, 1, () => Promise.reject(new AccountChangedError())),
+    onSuccess: fenced(options.onSuccess, 3, () => undefined),
+    onError: fenced(options.onError, 3, () => undefined),
+    onSettled: fenced(options.onSettled, 4, () => undefined),
+  };
+}
+
+class AccountFencedQueryClient extends QueryClient {
+  override defaultMutationOptions<T extends MutationOptions<any, any, any, any>>(options?: T): T {
+    const defaulted = super.defaultMutationOptions(options);
+    return defaulted === options ? defaulted : fenceMutationOptions(defaulted);
+  }
+}
+
 const mutationCache = new MutationCache({
-  onError: (error, _variables, _context, mutation) => {
+  onMutate: (_variables, _mutation, context) => {
+    mutationAccounts.set(context, { epoch: accountEpoch, subject: clerkSessionSubject() });
+  },
+  onError: (error, _variables, _context, mutation, mutationContext) => {
+    if (belongsToRetiredAccount(mutationContext)) {
+      logger.debug(
+        `[MutationError] ${mutation.options.mutationKey?.join('/') || 'unknown'} dropped after an account change`,
+      );
+      return;
+    }
     logger.error(`[MutationError] ${mutation.options.mutationKey?.join('/') || 'unknown'}:`, error);
 
     const errorMessage = (mutation.meta?.['errorMessage'] as string) || getErrorMessage(error);
@@ -45,7 +142,7 @@ const mutationCache = new MutationCache({
   },
 });
 
-export const queryClient = new QueryClient({
+export const queryClient: QueryClient = new AccountFencedQueryClient({
   queryCache,
   mutationCache,
   defaultOptions: {
@@ -82,6 +179,18 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+/**
+ * Empties the cache once no account is signed in. Active queries go back to
+ * pending without fetching, so nothing is asked for as a visitor; each one
+ * reads again when its screen mounts or its key changes. A read in flight is
+ * cancelled, so its answer never lands.
+ */
+export async function forgetAccountQueries(): Promise<void> {
+  await queryClient.cancelQueries();
+  queryClient.removeQueries({ type: 'inactive' });
+  for (const query of queryClient.getQueryCache().getAll()) query.reset();
+}
 
 interface QueryProviderProps {
   children: React.ReactNode;

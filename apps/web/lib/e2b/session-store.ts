@@ -50,6 +50,18 @@ export interface E2BSessionScope {
   explicitCredential?: { envVar: string; value: string } | null;
   /** Extra hostnames allowed on top of the networkAccess preset. */
   extraHosts?: readonly string[];
+  /**
+   * A sandbox with no egress at all and no harness credential: not even the
+   * provider-proxy host the presets add. Code Mode runs each script in one,
+   * because a script talks to the host only through files.
+   */
+  isolated?: true;
+  /**
+   * For an isolated sandbox: the most it may live. It is killed, never paused,
+   * when this runs out, and it never takes a slot from the person's own
+   * sandboxes: with the plan's count full it is refused.
+   */
+  isolatedLifetimeMs?: number;
   /** The Free chat turn whose window hold a new sandbox lifetime is taken from. */
   freeTurnHold?: FreeTurnSandboxHold;
   /** The paid chat turn this sandbox runs inside, whose own hold its admission leaves out. */
@@ -60,6 +72,12 @@ export interface E2BSessionScope {
    * funded and timed out to that moment rather than to the plan's longest run.
    */
   releaseByMs?: number;
+  /**
+   * Set only by the call that provisions a Code session. That sandbox holds the
+   * session's clone, so every later call attaches to it or is refused: an empty
+   * sandbox in its place would hold none of the session's work.
+   */
+  provisionsCodeSession?: boolean;
 }
 
 export const MANAGED_CLOUD_E2B_TENANT_ID = 'managed-cloud';
@@ -160,19 +178,26 @@ function scopeLog(scope: E2BSessionScope): Record<string, string | undefined> {
   };
 }
 
-export async function getE2BSession(scope: E2BSessionScope): Promise<E2BSession | null> {
+export type E2BSessionLookup =
+  { status: 'found'; session: E2BSession } | { status: 'missing' } | { status: 'unreadable' };
+
+/** The scope's mapping, telling one that is not there apart from a store that could not answer. */
+export async function lookupE2BSession(scope: E2BSessionScope): Promise<E2BSessionLookup> {
   const store = getKeyValueStore();
-  if (!store) return null;
+  if (!store) return { status: 'unreadable' };
   try {
     const value = await store.get<E2BSession>(sessionKey(scope));
-    return value ?? null;
+    return value ? { status: 'found', session: value } : { status: 'missing' };
   } catch (err) {
-    logger.warn(
-      { err, ...scopeLog(scope) },
-      '[e2b] session-store get failed; treating as no session',
-    );
-    return null;
+    logger.warn({ err, ...scopeLog(scope) }, '[e2b] session-store get failed');
+    return { status: 'unreadable' };
   }
+}
+
+/** The scope's mapping, or null when there is none or the store could not answer. */
+export async function getE2BSession(scope: E2BSessionScope): Promise<E2BSession | null> {
+  const found = await lookupE2BSession(scope);
+  return found.status === 'found' ? found.session : null;
 }
 
 export async function saveE2BSession(scope: E2BSessionScope, session: E2BSession): Promise<void> {

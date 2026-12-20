@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: a stored artifact that is the latest version, not PDF, Word or image, to see the edit control (ArtifactPreview.tsx:1041-1042)
 - Office files: a streaming chat request and a model the catalog marks as tool capable, else the request is refused (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5460-5494)
 - Mobile: AGI Cloud mode, signed in, tool capable model, cloud code execution granted (AddToChatSheet.tsx:343-352)
-- Free plan chat is a restricted text-only mode where the Output control is disabled (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1502, 1643-1645)
+- A chat on a provider-funded free chat model is a restricted text-only mode where the Output control is disabled; the Free plan itself makes office files (D-2026-12-07-04) (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1710, 1900-1902; packages/contracts/cloud-contracts/src/free-quota.ts:194)
 
 **Screens and controls**
 
@@ -158,7 +158,7 @@ From reading the code. Not a test result.
 4. Reloading during an edit offers the kept draft and the toast 'Restored your unsaved edits to this artifact'.
 5. Choosing Output > Presentation and asking for a deck returns a .pptx card with no more than 40 slides.
 6. Attaching a .docx and asking for a wording change returns a new .docx and leaves the original attachment untouched.
-7. On a Free plan chat the Output row is disabled.
+7. On a chat with a provider-funded free chat model the Output row is disabled; a Free-plan account is not refused office files for its plan.
 8. On mobile in Local mode the 'Create file' row is not shown.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
@@ -190,7 +190,7 @@ From reading the code. Not a test result.
 | service | request-processor office gating | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | office_creation flag, intent detection, streaming and tool-capable checks, tool injection |
 | service | tool-loop office branch | `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` | Runs the tool, stores bytes, returns the generated file |
 | component | ComposerPlusMenu OutputRows | `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx` | Output choice Document, Presentation, Spreadsheet |
-| config | free-quota request schema | `packages/contracts/cloud-contracts/src/free-quota.ts` | Free managed chat accepts only office_creation false |
+| config | free-quota request schema | `packages/contracts/cloud-contracts/src/free-quota.ts` | Provider-funded free chat accepts only office_creation false |
 | component | ArtifactFullScreen (mobile) | `apps/mobile/src/features/chat/components/ArtifactFullScreen.tsx` | Full-screen viewer, source edit, drafts, stale warning, publish |
 | service | generatedFileArtifacts (mobile) | `apps/mobile/src/features/chat/utils/generatedFileArtifacts.ts` | Maps generated file records to artifact cards |
 | component | GeneratedFileCard (mobile) | `apps/mobile/src/features/chat/components/GeneratedFileCard.tsx` | File card with kind icon and status |
@@ -233,7 +233,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Web, Desktop, Mobile office creation needs a signed-in account because the tool needs an authenticated owner ('An authenticated file owner is required.' tool-loop.ts:2566-2568). Editing a stored artifact on web needs no server call [inferred]. |
 | Permissions | Edit shows only for a stored, latest-version artifact that is not PDF, Word or image (ArtifactPreview.tsx:1041-1042). Mobile edit needs a stored artifact with no generated-file manifest and the latest version (ArtifactFullScreen.tsx:880-884). |
-| Subscription | Free managed chat accepts only office_creation false (packages/contracts/cloud-contracts/src/free-quota.ts:126) and the composer disables Output in restricted free chat (ChatComposerNew.tsx:1502, 1643-1645). The capability table has no 'office' capability; chat_tools applies to all cloud chat plans (packages/contracts/types/src/billing-catalog.ts:313, 351). A plan rule for office files on other plans: none found in the code. |
+| Subscription | The provider-funded free chat routes accept only office_creation false (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194) and the composer disables Output in that restricted chat (restrictedFreeChat and modelSupportsOfficeCreation, ChatComposerNew.tsx:1710, 1900-1902). The Free plan itself makes Word, Excel, PowerPoint and PDF files (D-2026-12-07-04). The capability table has no 'office' capability; chat_tools applies to all cloud chat plans (packages/contracts/types/src/billing-catalog.ts:347, CLOUD_CHAT_TIERS at 315-324). A plan rule for office files on other plans: none found in the code. |
 | Limits and metering | Slides 1 to 40, bullets 1 to 12 each; docx and pdf content up to 100,000 characters; csv rows up to 20,000; xlsx sheets up to 20 (managed-office-file-service.ts:76-190). Usage accounting for the tool call itself: none found in the code read. |
 | Feature flags | Mobile: FEATURES.codeExecution (apps/mobile/lib/v1FeatureFlags.ts:34). Web upload: UPLOAD_SCAN_WEBHOOK_URL and UPLOAD_SCAN_REQUIRED settings (upload-scan.ts:408-418). Sandbox render check needs the cloud sandbox gate (see F110-02). |
 | Model compatibility | A model the catalog marks without tools is refused with code office_creation_model_unsupported (request-processor.ts:5478-5490). The composer hides the choice when the selected model lacks tools unless Auto is selected (ChatComposerNew.tsx:1643-1645). |

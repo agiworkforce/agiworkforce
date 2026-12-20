@@ -39,6 +39,7 @@ import {
   GMAIL_CONNECTOR_ID,
   GMAIL_SEND_COMPOSED_EMAIL_ACTION,
 } from '@/lib/connectors/gmail-actions';
+import { gmailDraftIdForCard } from '@/lib/connectors/mail-card-draft';
 import { OUTLOOK_CONNECTOR_ID, OUTLOOK_SEND_MAIL_ACTION } from '@/lib/connectors/microsoft-graph';
 import { listConnectorAccounts } from '@/lib/connectors/oauth-store';
 import {
@@ -128,7 +129,13 @@ function refused(status: number, code: MailSendErrorCode, message: string): Mail
   return { kind: 'refused', status, code, message };
 }
 
-export async function conversationIsManagedCloud(scope: MailScope): Promise<boolean> {
+/**
+ * A saved, non-temporary conversation whose origin is managed cloud. The mail
+ * card and the inline Connect card both ask this before offering anything.
+ */
+export async function conversationIsManagedCloud(
+  scope: Pick<MailScope, 'db' | 'userId' | 'organizationId' | 'conversationId'>,
+): Promise<boolean> {
   const [conversation] = await scope.db.query<{ is_temporary: boolean | null }>(
     `select is_temporary
        from public.web_conversations
@@ -182,15 +189,18 @@ async function resolveCapability(
   permissions: ConnectorToolPermissions,
 ): Promise<MailCapability | null> {
   let connectable: MailCapability | null = null;
+  let comingSoon: MailCapability | null = null;
   for (const connector of MAIL_SEND_CONNECTORS) {
     const { connectorId } = connector;
     const provider = getConnectorOAuthProvider(connectorId);
-    if (!connectorReleased(connectorId) || !provider || !isConnectorOAuthSupported(connectorId)) {
+    const connectorName = provider?.displayName ?? CONNECTOR_DISPLAY_NAMES[connectorId];
+    if (decisionLevel(permissions, connector) === 'deny') continue;
+    if (!connectorReleased(connectorId)) {
+      comingSoon ??= { state: 'coming_soon', connectorName };
       continue;
     }
-    if (decisionLevel(permissions, connector) === 'deny') continue;
+    if (!provider || !isConnectorOAuthSupported(connectorId)) continue;
     if (!(await workspaceAllows(scope, connectorId))) continue;
-    const connectorName = provider.displayName ?? CONNECTOR_DISPLAY_NAMES[connectorId];
     const accounts = await listConnectorAccounts(scope.userId, connectorId);
     const account = accounts.find((candidate) => candidate.isDefault) ?? accounts[0];
     if (account && !account.needsReauthorization) {
@@ -208,7 +218,7 @@ async function resolveCapability(
       connectUrl: buildConnectorOAuthStartPath(connectorId),
     };
   }
-  return connectable;
+  return connectable ?? comingSoon;
 }
 
 export async function resolveMailCapability(scope: MailScope): Promise<MailCapability | null> {
@@ -370,7 +380,7 @@ async function replaceRecord(
 }
 
 type ClaimResult =
-  | { kind: 'claimed' }
+  | { kind: 'claimed'; metadata: StoredMetadata }
   | { kind: 'existing'; record: MailSendRecord }
   | { kind: 'missing' }
   | { kind: 'contended' };
@@ -386,7 +396,9 @@ async function claimSend(
     if (metadata === undefined) return { kind: 'missing' };
     const existing = storedRecord(metadata, key);
     if (existing) return { kind: 'existing', record: existing };
-    if (await replaceRecord(scope, card, metadata, key, pending)) return { kind: 'claimed' };
+    if (await replaceRecord(scope, card, metadata, key, pending)) {
+      return { kind: 'claimed', metadata };
+    }
   }
   return { kind: 'contended' };
 }
@@ -493,6 +505,10 @@ export async function sendConversationMail(
 
   await auditApproval(scope, connector, gate.reason);
 
+  const gmailDraftId =
+    connector.connectorId === GMAIL_CONNECTOR_ID
+      ? (card.gmailDraftId ?? gmailDraftIdForCard(claim.metadata, draft))
+      : null;
   const execute = makeUserConnectorExecutor(scope.userId, scope.organizationId);
   let executed = false;
   let result: { content: string; isError: boolean; unavailable?: boolean };
@@ -507,7 +523,7 @@ export async function sendConversationMail(
         const outcome = await execute(
           connector.connectorId,
           connector.toolName,
-          { ...draft },
+          { ...draft, ...(gmailDraftId ? { draft_id: gmailDraftId } : {}) },
           { refuseRedactedContent: true },
         );
         return { content: outcome.content, isError: outcome.isError || !outcome.handled };

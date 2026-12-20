@@ -2502,7 +2502,7 @@
               "who_uses_it": "Prospective users and signed-in users creating artifacts.",
               "problems_solved": [
                 "See which skills ship with every account before signing in (apps/web/app/skills/SignedOutSkills.tsx:21-26)",
-                "Skill descriptions written for the model are shortened into one buyer-readable line (apps/web/app/skills/public-skill-summary.ts:24-35)",
+                "Skill descriptions written for the model are shortened into one buyer-readable line (apps/web/features/skills/lib/public-skill-summary.ts:24-35)",
                 "Start from an example without a blank page"
               ],
               "use_cases": [
@@ -2516,7 +2516,7 @@
               "where_to_find_it": [
                 "Web: /skills and /gallery (listed in the sitemap; /gallery on the site map page apps/web/app/sitemap-page/page.tsx:35)",
                 "Web: /gallery/<template id> (ten ids, apps/web/app/gallery/inspiration.ts)",
-                "Signed in: /skills opens Settings, Skills; the gallery is also used inside the app shell",
+                "Signed in: /skills opens Settings, Plugins, Skills; the gallery is also used inside the app shell",
                 "Other apps: not applicable; custom assistants have no page anywhere in the web code"
               ],
               "prerequisites": [
@@ -2623,7 +2623,7 @@
               {
                 "kind": "service",
                 "name": "publicSkillSummary",
-                "path": "apps/web/app/skills/public-skill-summary.ts",
+                "path": "apps/web/features/skills/lib/public-skill-summary.ts",
                 "role": "Shortens skill descriptions to one line of at most 160 characters"
               },
               {
@@ -2836,7 +2836,7 @@
                   "covers": "Signed-out explanation in the first response, sign-up beside sign-in, built-in list, outage, empty list, signed-in redirect to the skills section, server component"
                 },
                 {
-                  "path": "apps/web/app/skills/__tests__/public-skill-summary.test.ts",
+                  "path": "apps/web/features/skills/lib/public-skill-summary.test.ts",
                   "covers": "Summary shortening (contents not opened)"
                 },
                 {
@@ -8362,7 +8362,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web sign-in and sign-up screen: buttons Continue with <provider> above the email field (apps/web/features/auth/AuthProviderButtons.tsx:15-64; apps/web/features/auth/AuthEmailStep.tsx:98-106).",
-                "Web Settings, Security: section headed Sign-in methods with Connect, Disconnect and Remove (apps/web/features/settings/sections/SecuritySection.tsx:241-244; SignInMethodsPanel.tsx:513-532).",
+                "Web Settings, Account, Security: section headed Sign-in methods with Connect, Disconnect and Remove (apps/web/features/settings/sections/SecuritySection.tsx:241-244; SignInMethodsPanel.tsx:513-532).",
                 "Desktop: Continue in browser then the same web screen in the browser (apps/desktop/electron/browserSignIn.ts:44-47); Settings in the Desktop window is a web page the window policy allows [inferred from apps/desktop/electron/windowPolicy.ts:102-110].",
                 "Mobile sign-in screen: provider buttons labelled Continue with <provider>, Apple button on iOS (apps/mobile/src/features/auth/components/MobileSignIn.tsx:67-71, 325-362); Mobile Settings: Sign-in methods group listing linked methods and Add or remove a sign-in method (Web) (apps/mobile/src/features/settings/account-security/index.tsx:600-640).",
                 "CLI, VS Code, Chrome: the provider runs on the web page the app opens (doc: area brief)."
@@ -8385,7 +8385,7 @@
                 "If the provider account has no AGI account yet, the callback turns it into a sign-up that finishes on /signup/complete (IdentityAuthAdapter.tsx:650-652).",
                 "Enterprise: type the work email, Continue; the page asks the identity service which first factors exist, finds enterprise sign-on and redirects to the organization login (IdentityAuthAdapter.tsx:286-306, 393-395).",
                 "Desktop: provider or enterprise choice opens the system browser and waits for the handoff (IdentityAuthAdapter.tsx:286-295, 640-647).",
-                "Settings link: open Settings, Security, press Connect beside a provider, finish the provider page, return (SignInMethodsPanel.tsx:427-448).",
+                "Settings link: open Settings, Account, Security, press Connect beside a provider, finish the provider page, return (SignInMethodsPanel.tsx:427-448).",
                 "Settings unlink: press Remove, read the consequence, confirm, pass the step-up check; the row disappears (SignInMethodsPanel.tsx:480-513; apps/web/app/api/settings/identities/route.ts:64-114).",
                 "Mobile: tap a provider, finish in the in-app browser; Apple uses the native sheet (MobileSignIn.tsx:325-362)."
               ],
@@ -8762,14 +8762,14 @@
                 {
                   "name": "Remove last method",
                   "steps": [
-                    "With one sign-in method, open Settings, Security, press Remove on it."
+                    "With one sign-in method, open Settings, Account, Security, press Remove on it."
                   ],
                   "expected": "Confirmation, then a refusal that it is the only way left to sign in."
                 },
                 {
                   "name": "Link a provider",
                   "steps": [
-                    "Settings, Security, press Connect beside GitHub, finish."
+                    "Settings, Account, Security, press Connect beside GitHub, finish."
                   ],
                   "expected": "Row shows Connected as <email> and the identity appears in the list."
                 },
@@ -8926,7 +8926,7 @@
               "S3.11",
               "S3.12"
             ],
-            "summary": "A passkey is a device-held login key. On Web a signed-in person can add, rename and remove passkeys in Settings, Security, and sign in with one from the first screen when the deployment turns it on. Mobile lists and removes passkeys but adds them on the web and has no passkey sign-in.",
+            "summary": "A passkey is a device-held login key. On Web a signed-in person can add, rename and remove passkeys in Settings, Account, Security, and sign in with one from the first screen when the deployment turns it on. Mobile lists and removes passkeys but adds them on the web and has no passkey sign-in.",
             "purpose": {
               "what_it_does": "Registers passkeys and security keys on an account, lists them, renames and removes them, and lets a person sign in with a stored passkey instead of a password or code (apps/web/lib/identity/client.ts:149-176, 253-270; apps/web/features/auth/IdentityAuthAdapter.tsx:620-626).",
               "why_it_exists": "Passkeys resist phishing better than passwords, and the Mobile settings footnote says so (apps/mobile/src/features/settings/account-security/PasskeysSection.tsx:23-24).",
@@ -8937,7 +8937,7 @@
                 "Sign-in on a device that holds the passkey without the inbox."
               ],
               "use_cases": [
-                "A user adds a passkey in Settings, Security, Passkeys.",
+                "A user adds a passkey in Settings, Account, Security, Passkeys.",
                 "A user presses Sign in with a passkey or security key on the first screen.",
                 "A user removes a lost-device passkey after confirming the warning.",
                 "A Mobile user views passkeys and removes one after a step-up check."
@@ -8945,7 +8945,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web Settings, Security: panel headed Passkeys with Add a passkey, Rename and Remove (apps/web/features/settings/components/Settings/PasskeysPanel.tsx:361-495; apps/web/features/settings/sections/SecuritySection.tsx:246).",
+                "Web Settings, Account, Security: panel headed Passkeys with Add a passkey, Rename and Remove (apps/web/features/settings/components/Settings/PasskeysPanel.tsx:361-495; apps/web/features/settings/sections/SecuritySection.tsx:246).",
                 "Web sign-in: button Sign in with a passkey or security key on the first screen, and Use a passkey or security key in the Try another way to sign in picker (apps/web/features/auth/AuthEmailStep.tsx:124; apps/web/features/auth/AuthMethodPicker.tsx:18, 67).",
                 "Mobile: Settings, Account security, row Passkeys and security keys; inside, Add a passkey or security key opens the web (apps/mobile/src/features/settings/account-security/PasskeysSection.tsx:25, 258-269).",
                 "Desktop: the Settings page is the web Security section shown in the Desktop window [inferred]; passkey enrolment there is unverified.",
@@ -8963,7 +8963,7 @@
                 "Mobile list: Passkeys and security keys, rows with Remove or Web, text No passkeys or security keys yet, dialog Remove <name>? It can no longer sign in to your account. (PasskeysSection.tsx:160-166, 225-232)."
               ],
               "journey": [
-                "Web enrol: Settings, Security, Passkeys, Add a passkey; the browser or device asks to create a passkey; the new row appears (apps/web/lib/identity/client.ts:263; PasskeysPanel.tsx:385).",
+                "Web enrol: Settings, Account, Security, Passkeys, Add a passkey; the browser or device asks to create a passkey; the new row appears (apps/web/lib/identity/client.ts:263; PasskeysPanel.tsx:385).",
                 "Web sign-in: press Sign in with a passkey or security key; the device asks for the passkey; the session is finalized; the browser goes to /login/complete (IdentityAuthAdapter.tsx:620-626).",
                 "Web remove: press Remove, read the warning, press Remove passkey (PasskeysPanel.tsx:302-316).",
                 "Mobile remove: tap Remove, confirm the dialog, pass the step-up check, the list refreshes (PasskeysSection.tsx:114-170).",
@@ -9262,7 +9262,7 @@
                 {
                   "name": "Add and remove on Web",
                   "steps": [
-                    "Settings, Security, Passkeys, Add a passkey and finish the device prompt.",
+                    "Settings, Account, Security, Passkeys, Add a passkey and finish the device prompt.",
                     "Rename it.",
                     "Press Remove and confirm."
                   ],
@@ -9294,7 +9294,7 @@
                 {
                   "name": "Desktop",
                   "steps": [
-                    "Desktop, Settings, Security, Add a passkey."
+                    "Desktop, Settings, Account, Security, Add a passkey."
                   ],
                   "expected": "Unknown; record what happens (not verified in this repo)."
                 }
@@ -9455,7 +9455,7 @@
             "purpose": {
               "what_it_does": "Lets a signed-in person enrol an authenticator app (QR code or typed setup key, confirmed with a six-digit code), receive one-time backup codes, regenerate them, and turn the factor off. At sign-in the identity provider asks for a second factor and the web sign-in screen offers the factors the account has. People who lost a password, an email address or their second factor can file an account-recovery request that a support person completes. [inferred from the files cited below]",
               "why_it_exists": "A password or email code alone can be stolen. A second factor protects the account, and organizations can require it (workspace MFA policy). Recovery exists so a person who loses the factor is not locked out forever, without letting an attacker talk their way in: a human checks the account is theirs (apps/web/app/recover/page.tsx:25-33).",
-              "who_uses_it": "Any signed-in account holder (Settings > Security); workspace members whose organization requires MFA; support staff who complete recovery tickets.",
+              "who_uses_it": "Any signed-in account holder (Settings > Account > Security); workspace members whose organization requires MFA; support staff who complete recovery tickets.",
               "problems_solved": [
                 "Stolen or guessed passwords alone cannot open the account.",
                 "Losing a phone does not permanently lock the account (backup codes, then human recovery).",
@@ -9463,7 +9463,7 @@
                 "Enrolment never half-applies: if the identity provider refuses, nothing changes (apps/web/app/api/settings/2fa/verify/route.ts:21-37)."
               ],
               "use_cases": [
-                "A user opens Settings > Security, presses Set up authenticator app, scans the QR code, types the six-digit code, then copies or downloads the backup codes.",
+                "A user opens Settings > Account > Security, presses Set up authenticator app, scans the QR code, types the six-digit code, then copies or downloads the backup codes.",
                 "A user with 2FA signs in with email and password, is asked 'Confirm it is you', and enters the authenticator code; if the phone is gone they pick 'Use a backup code'.",
                 "A user lost both device and backup codes, opens /recover?lost=factor, fills the form, and a support person later removes the second factor.",
                 "A member of a workspace that requires MFA is refused until they enrol."
@@ -9471,7 +9471,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Security page (heading 'Security', 'Sign-in methods, two-factor, passkeys, password and sessions.') with an 'Authenticator app' card (apps/web/features/settings/sections/SecuritySection.tsx:231-250; TwoFactorEnrollment.tsx:485).",
+                "Web: Settings > Account > Security page (heading 'Security', 'Sign-in methods, two-factor, passkeys, password and sessions.') with an 'Authenticator app' card (apps/web/features/settings/sections/SecuritySection.tsx:231-250; TwoFactorEnrollment.tsx:485).",
                 "Desktop: the same Security page, because the public Desktop window shows the hosted web app (doc: AGENTS.md section 5).",
                 "Mobile: Settings account security, section titled 'Two-factor sign-in' (apps/mobile/src/features/settings/account-security/TwoFactorSection.tsx:245).",
                 "Recovery: web page /recover titled 'Recover your account' (apps/web/app/recover/page.tsx:25); mobile reset-password screen buttons 'Open Web Account' and 'Lost Your Email or Two-Factor Device?' (apps/mobile/app/(auth)/reset-password.tsx).",
@@ -9491,7 +9491,7 @@
                 "Recovery form: three choices 'My password, and the reset email did not help', 'Access to the email address on the account', 'My two-factor device and backup codes', plus account email, reply email and details fields (AccountRecoveryForm.tsx:18-24)."
               ],
               "journey": [
-                "Enrol: open Settings > Security and press 'Set up authenticator app'; the app may ask you to confirm it is you (step-up).",
+                "Enrol: open Settings > Account > Security and press 'Set up authenticator app'; the app may ask you to confirm it is you (step-up).",
                 "Scan the QR code or copy the setup key into the authenticator app.",
                 "Type the six-digit code and press 'Verify and enable'.",
                 "Read and save the backup codes (copy, download or print), tick the acknowledgement box and dismiss. The codes are not shown again.",
@@ -9506,7 +9506,7 @@
                 "Recovery submit: always the same quiet confirmation 'If that address belongs to an account, your request is recorded and a receipt is on its way...' (AccountRecoveryForm.tsx:44-51); a receipt email and a security notice to the account owner follow when a ticket is opened."
               ],
               "settings": [
-                "Settings > Security > Authenticator app on/off and backup codes.",
+                "Settings > Account > Security > Authenticator app on/off and backup codes.",
                 "Workspace policy 'require MFA' (organization policy; read by GET /api/settings/2fa/requirement).",
                 "Server environment: AGI_AUTHENTICATOR_ENROLLMENT, AGI_AUTH_MFA_EMAIL_FALLBACK, AGI_AUTH_PROVIDERS (names only; values not read)."
               ]
@@ -9587,7 +9587,7 @@
                 "kind": "screen",
                 "name": "SecuritySection",
                 "path": "apps/web/features/settings/sections/SecuritySection.tsx",
-                "role": "Settings > Security page hosting the authenticator card (web and desktop)."
+                "role": "Settings > Account > Security page hosting the authenticator card (web and desktop)."
               },
               {
                 "kind": "component",
@@ -9944,7 +9944,7 @@
                   "name": "Enrol and save codes (web)",
                   "steps": [
                     "Set AGI_AUTHENTICATOR_ENROLLMENT to 1 on a test server.",
-                    "Sign in, open Settings > Security, press 'Set up authenticator app'.",
+                    "Sign in, open Settings > Account > Security, press 'Set up authenticator app'.",
                     "Scan the QR, enter the code, press 'Verify and enable'.",
                     "Copy, download and print the codes; tick the box and dismiss."
                   ],
@@ -10093,7 +10093,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:web",
-                "evidence": "Settings > Security panel and sign-in step."
+                "evidence": "Settings > Account > Security panel and sign-in step."
               },
               {
                 "rel": "available_on",
@@ -19758,7 +19758,7 @@
               ],
               "prerequisites": [
                 "Signed in for the panes; signed-out visitors see a public skills list at /skills and a sign-in prompt at /settings/connections.",
-                "Connectors need a paid plan and a released connector; plugins and skills are on all cloud-chat plans (packages/contracts/types/src/billing-catalog.ts:350)."
+                "Connectors need a cloud plan (every cloud plan, Free included) and a released connector; plugins and skills are on all cloud-chat plans (packages/contracts/types/src/billing-catalog.ts:350-351)."
               ],
               "screens_and_controls": [
                 "Settings panes 'Skills', 'Plugins', 'Connectors' with directory lists, search, install and connect buttons.",
@@ -19767,7 +19767,7 @@
                 "Signed-out /settings/connections: heading 'Your connections live in settings', button 'Sign in to see your connections', link 'Browse the MCP directory' (apps/web/app/settings/connections/page.tsx:17)."
               ],
               "journey": [
-                "Open Customize, Skills, Plugins or Connectors from settings, or follow a deep link.",
+                "Open Settings, then Plugins (web), and pick All, Connectors or Skills, or follow a deep link; Browse plugins opens the directory. Desktop's cloud settings modal still lists Customize with Skills, Connectors and Plugins.",
                 "Browse and search the directory.",
                 "Press install or Connect; a connector opens the provider's authorization and returns to the settings window.",
                 "After a GitHub connect, a toast reads 'GitHub connected.' or an error message.",
@@ -19799,7 +19799,7 @@
               "disconnected_or_disabled": [
                 "Skill authoring returns not found when AGI_USER_SKILL_AUTHORING is 0 (apps/web/lib/services/user-skill-authoring.ts:9).",
                 "Mobile FEATURES.pluginMarketplaceAdmin false (apps/mobile/lib/v1FeatureFlags.ts:23); bank linking false hides the bank-accounts connector (apps/mobile/app/(app)/connectors/[id].tsx:11).",
-                "Connectors directory plan-locked for non-paid plans (apps/web/features/directory/services/connectors-directory.ts:1019)."
+                "Connectors directory plan-locked for plans without the connectors capability (own-key, local-only); Free is not locked (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:455-456, 1305; apps/web/features/directory/services/connectors-directory.ts:1041)."
               ],
               "not_available": [
                 "Chrome extension: no skills, plugins or connectors manager found.",
@@ -19834,7 +19834,7 @@
                 "Signed-out /settings/connections shows the sign-in prompt, not data.",
                 "Signed-out /skills shows the public skills list.",
                 "After GitHub callback with status connected a success toast shows; with an error status an error toast shows.",
-                "A free account sees connectors locked with an upgrade message.",
+                "A free account sees released connectors with Connect and unreleased ones as Coming soon.",
                 "A connector not on the released list shows 'Coming soon' and cannot connect.",
                 "Disconnect asks first and removes saved sign-in and tool permissions.",
                 "Installing a plugin lists its dependencies and results in an installation row."
@@ -20027,7 +20027,7 @@
             "access_and_usage": {
               "account": "Signed in for manage actions; signed-out gets public skills and sign-in prompt.",
               "permissions": "Workspace policy can gate skills (feature gate 'skills') (apps/web/app/api/skills/route.ts:215); connectors may be blocked by organization connector policy [inferred from route name connector-policy].",
-              "subscription": "Skills: all cloud-chat plans; connectors: paid plans (basic and up); canUseConnectors, canUsePlugins, canUseSkills are true on web, desktop and mobile rows (packages/contracts/types/src/billing-catalog.ts:350) (packages/contracts/types/src/capabilities.ts:53). CLI refuses connectors by tier cache (apps/cli/src/lib.rs:7378).",
+              "subscription": "Skills and connectors: all cloud-chat plans, Free included; canUseConnectors, canUsePlugins, canUseSkills are true on web, desktop and mobile rows (packages/contracts/types/src/billing-catalog.ts:350-351) (packages/contracts/types/src/capabilities.ts:53). CLI refuses connectors when the cached capability document denies canUseConnectors (apps/cli/src/lib.rs:7449-7454; tier_cache::capability_refusal, apps/cli/src/tier_cache.rs:410).",
               "limits_and_metering": "Connector tool capacity per plan (apps/web/app/api/connectors/route.ts:480); skill upload size ceiling (apps/web/features/directory/constants.ts:301).",
               "flags": "Connector release state 'coming_soon' with a list of released ids (packages/contracts/types/src/connector-release.ts:11); AGI_USER_SKILL_AUTHORING; mobile FEATURES.connectors and skills true.",
               "model_compatibility": "none found in the code",
@@ -20165,11 +20165,11 @@
                   "expected": "Success toast; error toast."
                 },
                 {
-                  "name": "Free plan connectors",
+                  "name": "Connectors on Free",
                   "steps": [
                     "Sign in on Free, open Connectors."
                   ],
-                  "expected": "Locked with an upgrade message."
+                  "expected": "Released connectors show Connect; unreleased ones say Coming soon."
                 },
                 {
                   "name": "Plugin install",
@@ -20233,7 +20233,14 @@
               "api:POST /api/plugins/installations",
               "api:GET /api/connectors",
               "table:user_skills",
+              "plan:free",
               "plan:basic",
+              "plan:premium",
+              "plan:max",
+              "plan:ultra",
+              "plan:team",
+              "plan:team_premium",
+              "plan:enterprise",
               "SYS-connectors-plugins-and-skills",
               "SYS-authorization-and-workspaces",
               "SYS-subscriptions-entitlements-and-usage"
@@ -20271,8 +20278,8 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
-                "evidence": "connectors capability needs paid tiers (packages/contracts/types/src/billing-catalog.ts:351)"
+                "to": "plan:free",
+                "evidence": "connectors capability on every cloud tier, Free included (packages/contracts/types/src/billing-catalog.ts:351)"
               },
               {
                 "rel": "blocked_by",
@@ -27953,7 +27960,7 @@
                 "A theme choice that dies when the app restarts"
               ],
               "use_cases": [
-                "A person on web switches Theme from System to Dark in Settings > Appearance and the page repaints at once.",
+                "A person on web switches Theme from System to Dark in Settings > General > Appearance and the page repaints at once.",
                 "A person on mobile picks Violet in Settings > Accent Color.",
                 "A CLI user runs /theme high-contrast-dark on a dim terminal.",
                 "A Chrome extension user forces Light in Options > Appearance while the OS is dark."
@@ -27961,8 +27968,8 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Appearance, rows 'Theme' (System, Light, Dark), 'Accent colour' (AGI amber, Green, Blue, Violet, Rose) and 'Contrast' (System, High) (apps/web/features/settings/sections/AppearanceSection.tsx:44,75-76; apps/web/shared/stores/web-settings-store.ts:13-19).",
-                "Desktop: the same hosted web Settings > Appearance, because the public desktop shows the hosted web app (doc: AGENTS.md section 5).",
+                "Web: Settings > General > Appearance, rows 'Theme' (System, Light, Dark), 'Accent colour' (AGI amber, Green, Blue, Violet, Rose) and 'Contrast' (System, High) (apps/web/features/settings/sections/AppearanceSection.tsx:44,75-76; apps/web/shared/stores/web-settings-store.ts:13-19).",
+                "Desktop: the same hosted web Settings > General > Appearance, because the public desktop shows the hosted web app (doc: AGENTS.md section 5).",
                 "Mobile: Settings > Appearance (System, Light, Dark) and Settings > Accent Color (Neutral, Blue, Cyan, Green, Lime, Yellow, Orange, Rose, Magenta, Violet) (apps/mobile/src/features/settings/index.tsx:673-683 region; apps/mobile/src/features/settings/appearance/index.tsx:14-18; apps/mobile/src/features/settings/accent-color/index.tsx:14-25).",
                 "CLI: type /theme for a picker or /theme <name> (apps/cli/src/tui/tui_app.rs:6372-6395); choices Auto, Dark, Light, Ansi, High Contrast Dark, High Contrast Light, Colorblind (apps/cli/src/tui/widgets/theme_picker.rs:1-20).",
                 "Chrome extension: Options page > Appearance > Theme (System, Light, Dark) (apps/extension/src/features/options/appearance-section.ts; apps/extension/src/features/appearance/themePreference.ts:5-9).",
@@ -28231,7 +28238,7 @@
             "execution_and_data_flow": {
               "steps": [
                 {
-                  "what_happens": "Person picks a theme in web Settings > Appearance; next-themes sets the class on the page and stores the key 'theme'.",
+                  "what_happens": "Person picks a theme in web Settings > General > Appearance; next-themes sets the class on the page and stores the key 'theme'.",
                   "runs_on": "device",
                   "evidence": "apps/web/features/settings/sections/AppearanceSection.tsx:53; apps/web/shared/components/ThemeProvider.tsx; ThemeConstants.ts:3"
                 },
@@ -28394,7 +28401,7 @@
                 {
                   "name": "Web theme persists",
                   "steps": [
-                    "Open web Settings > Appearance",
+                    "Open web Settings > General > Appearance",
                     "Choose Light",
                     "Reload the page"
                   ],
@@ -28624,7 +28631,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Appearance > 'Chat font' (Default, Sans, Serif, Dyslexic friendly) and 'Chat text size' (Small, Default, Large) (apps/web/features/settings/sections/AppearanceSection.tsx:190-225 region, :215).",
+                "Web: Settings > General > Appearance > 'Chat font' (Default, Sans, Serif, Dyslexic friendly) and 'Chat text size' (Small, Default, Large) (apps/web/features/settings/sections/AppearanceSection.tsx:190-225 region, :215).",
                 "Desktop: the same hosted web page (doc: AGENTS.md section 5).",
                 "Mobile: the app follows the phone's text size (apps/mobile/src/shared/components/TextScaleBoundary.tsx); the code settings screen has 'Code font' and 'Transcript font' rows (apps/mobile/src/features/settings/code/index.tsx:203,216). Which menu row opens that screen is unknown.",
                 "CLI: no text-size control; the terminal's own font applies (none found in the code).",
@@ -28641,7 +28648,7 @@
                 "Web hint copy and options come straight from AppearanceSection.tsx."
               ],
               "journey": [
-                "Open Settings > Appearance on web.",
+                "Open Settings > General > Appearance on web.",
                 "Pick a Chat font and/or Chat text size.",
                 "Message text in chats changes at once; code blocks keep the monospace font but follow the size step.",
                 "Reload; the choice is kept."
@@ -28959,7 +28966,7 @@
                 {
                   "name": "Serif chat font",
                   "steps": [
-                    "Settings > Appearance > Chat font > Serif",
+                    "Settings > General > Appearance > Chat font > Serif",
                     "Open a chat with a code block"
                   ],
                   "expected": "Prose is serif, code stays monospace"
@@ -29145,7 +29152,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and desktop: any reply in chat; the only control is Settings > Appearance > 'Wrap long code lines' switch (AppearanceSection.tsx:235-240).",
+                "Web and desktop: any reply in chat; the only control is Settings > General > Appearance > 'Wrap long code lines' switch (AppearanceSection.tsx:235-240).",
                 "Mobile: replies in chat (apps/mobile/src/features/chat/components/MessageContentRenderer.tsx).",
                 "CLI: replies in the terminal (apps/cli/src/tui/markdown_renderer.rs).",
                 "VS Code: replies in the sidebar (webviewContent.ts:1412-1438).",
@@ -31417,7 +31424,7 @@
                 "A frozen spinner that looks like a hung screen (design intent: slow it instead). (globals.css:1929-1938)"
               ],
               "use_cases": [
-                "A Web user chooses Reduced in Settings, Appearance, Motion and the sidebar mark stops shining.",
+                "A Web user chooses Reduced in Settings, General, Appearance, Motion and the sidebar mark stops shining.",
                 "A phone user turns on Reduce Motion in iOS and the AGI mark stays still.",
                 "A CLI user sets ui.reduced_motion true and the spinner becomes a dot.",
                 "A screen-reader or script user runs the CLI with --plain and the spinner is a still dot."
@@ -31425,7 +31432,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web (and Desktop, which shows the hosted web app): Settings > Appearance > Motion, two buttons System and Reduced. (apps/web/features/settings/sections/AppearanceSection.tsx:116-145)",
+                "Web (and Desktop, which shows the hosted web app): Settings > General > Appearance > Motion, two buttons System and Reduced. (apps/web/features/settings/sections/AppearanceSection.tsx:116-145)",
                 "Mobile: no in-app control; follows the device setting. (apps/mobile/src/ui/theme/useReduceMotion.ts:60-85)",
                 "CLI: config key reduced-motion (also ui.reduced-motion, ui.reduced_motion), or plain output. (apps/cli/src/config.rs:1464-1465,1572-1577; apps/cli/src/lib.rs:5949-5950)",
                 "VS Code: follows the OS setting only. (webviewContent.ts:2774-2781)",
@@ -31784,7 +31791,7 @@
                 {
                   "name": "Web Reduced setting",
                   "steps": [
-                    "Open Web, Settings, Appearance.",
+                    "Open Web, Settings, General, Appearance.",
                     "Press Reduced under Motion.",
                     "Inspect the html element."
                   ],
@@ -31984,7 +31991,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web (and Desktop): Settings > Appearance > Theme, buttons System, Light, Dark (aria-labels 'System theme', 'Light theme', 'Dark theme'). (AppearanceSection.tsx:23-27,44-67)",
+                "Web (and Desktop): Settings > General > Appearance > Theme, buttons System, Light, Dark (aria-labels 'System theme', 'Light theme', 'Dark theme'). (AppearanceSection.tsx:23-27,44-67)",
                 "Web: also a theme action in the command palette. (CommandPalette.tsx:143-161 per brief; not opened)",
                 "Mobile: Settings > Appearance, rows System ('Match this device.'), Light ('Bright neutral interface.'), Dark ('Dark neutral interface.'). (apps/mobile/src/features/settings/appearance/index.tsx:13-17)",
                 "CLI: /theme opens a picker titled Theme; /theme <name> sets directly; list: Auto, Dark, Light, Ansi, High Contrast Dark, High Contrast Light, Colorblind. (apps/cli/src/tui/tui_app.rs:6371-6392; tui/widgets/theme_picker.rs:41-71)",
@@ -32355,7 +32362,7 @@
                 {
                   "name": "Web persist",
                   "steps": [
-                    "Open Settings, Appearance, press Dark.",
+                    "Open Settings, General, Appearance, press Dark.",
                     "Reload."
                   ],
                   "expected": "Page stays dark; localStorage theme is dark."
@@ -32556,7 +32563,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web (and Desktop): Settings > Appearance > Contrast, a dropdown with System and High; hint 'System follows your device setting.' (AppearanceSection.tsx:155-173)",
+                "Web (and Desktop): Settings > General > Appearance > Contrast, a dropdown with System and High; hint 'System follows your device setting.' (AppearanceSection.tsx:155-173)",
                 "Mobile: device accessibility setting (iOS darker system colours; Android high text contrast). No in-app toggle. (apps/mobile/src/ui/theme/useSystemHighContrast.ts:36-50)",
                 "Chrome: OS forced-colours. No in-app toggle. (apps/extension/src/tokens.ts:36-60)",
                 "CLI: /theme then High Contrast Dark or High Contrast Light. (theme_picker.rs:41-70)",
@@ -32569,7 +32576,7 @@
                 "Web: select labelled Contrast with options System and High."
               ],
               "journey": [
-                "Web: open Settings, Appearance, choose High under Contrast.",
+                "Web: open Settings, General, Appearance, choose High under Contrast.",
                 "Muted text and borders darken (or lighten in dark mode) and focus outlines thicken.",
                 "Choose System to follow the device again."
               ],
@@ -32820,7 +32827,7 @@
                 {
                   "name": "Web High",
                   "steps": [
-                    "Settings, Appearance, Contrast, High.",
+                    "Settings, General, Appearance, Contrast, High.",
                     "Tab through controls."
                   ],
                   "expected": "data-contrast=more is set and focus outline is thicker."
@@ -50875,7 +50882,7 @@
                 "Web bell: top of the sidebar beside the wordmark (apps/web/shared/components/layout/SidebarBrandRow.tsx:4-10).",
                 "Web palette: Ctrl+K or Cmd+K on any page (CommandPaletteProvider.tsx:16), mounted in apps/web/app/AppRuntimeMounts.tsx:19.",
                 "Activity: Settings, Account, panel 'Recent activity' under sessions (apps/web/features/settings/sections/AccountSection.tsx:883).",
-                "Connectors: Settings, Connectors, or the connector directory detail view (packages/ui/ui/src/settings-modal/SettingsModal.tsx:1967 per brief; ConnectorDetailView.tsx).",
+                "Connectors: Settings, Plugins, Connectors, or the connector directory detail view (packages/ui/ui/src/settings-modal/SettingsModal.tsx:1967 per brief; ConnectorDetailView.tsx).",
                 "Mobile: Notifications screen (apps/mobile/app/(app)/notifications/index.tsx); Account security activity list (apps/mobile/src/features/settings/account-security/index.tsx:790-830); Cloud connectors screen (apps/mobile/src/features/settings/cloud-connectors/index.tsx).",
                 "CLI: palette opened by the OpenPalette key (apps/cli/src/tui/tui_app.rs:2449); connectors list command (apps/cli/src/lib.rs:7387).",
                 "Chrome: side panel palette with sections Go and Chats (apps/extension/src/features/side-panel/commandPalette.ts:9-17)."
@@ -54847,7 +54854,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Electron Desktop: Settings, Connectors; and the directory panel with Connectors, Plugins and Skills sections (packages/ui/ui/src/directory/DirectoryPanel.tsx:394). Desktop shows the hosted web app per AGENTS.md section 5 [inferred for this feature].",
+                "Web and Electron Desktop: Settings, Plugins, Connectors; and the directory panel with Connectors, Plugins and Skills sections (packages/ui/ui/src/directory/DirectoryPanel.tsx:394). Desktop shows the hosted web app per AGENTS.md section 5 [inferred for this feature].",
                 "Retained Tauri desktop code has its own Connectors settings in DesktopCloudSettingsModal (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:731)",
                 "Mobile: Settings, Connectors screen (apps/mobile/src/features/settings/cloud-connectors/index.tsx:507)",
                 "CLI: `agi connectors` lists and disconnects; `agi plugin ...`; `/skills import <path>` in the terminal (apps/cli/src/lib.rs:1275, apps/cli/src/lib.rs:2017, apps/cli/src/tui/tui_app.rs:6169)",
@@ -60269,7 +60276,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Chat text size' with options Small, Default, Large (apps/web/features/settings/sections/AppearanceSection.tsx:211-229).",
+                "Web and Desktop: Settings, General, Appearance, row 'Chat text size' with options Small, Default, Large (apps/web/features/settings/sections/AppearanceSection.tsx:211-229).",
                 "Browser zoom: browser feature; layout tiers in apps/web/shared/components/layout/app-shell-layout.ts:20-40.",
                 "Mobile: no in-app text size setting; follows the device Text Size (doc: docs/decisions/2026-11-13-founder-decisions.md:80-82).",
                 "VS Code: text follows the editor font size (webviewContent.ts:230-236).",
@@ -60285,7 +60292,7 @@
                 "Compact shell: 'Open navigation' control opens a drawer under 768 px width (app-shell-layout.ts:6-7,24-26; WebAppShell.tsx:685-695)."
               ],
               "journey": [
-                "Open Settings, Appearance.",
+                "Open Settings, General, Appearance.",
                 "Choose Large.",
                 "The root element gets data-chat-text-size='large' and prose grows to 17px (AppearancePreferences.tsx:19-22; globals.css:935-937).",
                 "For zoom: press the browser zoom shortcut up to 400 percent; viewport width in CSS pixels falls below 768 and the drawer layout appears [inferred from the breakpoints]."
@@ -60565,7 +60572,7 @@
                 {
                   "name": "In-app size",
                   "steps": [
-                    "Open Settings, Appearance, set Chat text size to Large.",
+                    "Open Settings, General, Appearance, set Chat text size to Large.",
                     "Open a conversation with prose and code."
                   ],
                   "expected": "Prose is 17px and code scales; Small gives 13.5px."
@@ -60732,14 +60739,14 @@
               ],
               "use_cases": [
                 "Turn on OS Reduce Motion and open web chat.",
-                "Set Settings, Appearance, Motion to Reduced without changing the OS.",
+                "Set Settings, General, Appearance, Motion to Reduced without changing the OS.",
                 "On the phone, toggle Reduce Motion and see toasts stop animating.",
                 "Run the CLI with plain mode to remove spinners."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Motion' with buttons 'System' and 'Reduced' and hint 'Less animation in replies and the interface. System follows your device.' (apps/web/features/settings/sections/AppearanceSection.tsx:115-140).",
+                "Web and Desktop: Settings, General, Appearance, row 'Motion' with buttons 'System' and 'Reduced' and hint 'Less animation in replies and the interface. System follows your device.' (apps/web/features/settings/sections/AppearanceSection.tsx:115-140).",
                 "Mobile: device Settings, Accessibility, Reduce Motion (no in-app control; doc: docs/decisions/2026-11-13-founder-decisions.md:80-82).",
                 "CLI: --plain flag, AGI_PLAIN, or ui.reduced_motion in config (apps/cli/src/lib.rs:439-440; apps/cli/src/config.rs:155).",
                 "VS Code and Chrome: OS setting only."
@@ -61091,7 +61098,7 @@
                 {
                   "name": "In-app Reduced",
                   "steps": [
-                    "Settings, Appearance, Motion: Reduced.",
+                    "Settings, General, Appearance, Motion: Reduced.",
                     "Inspect html."
                   ],
                   "expected": "data-motion='reduced' present; transitions 0.01ms."
@@ -65103,7 +65110,7 @@
               ],
               "use_cases": [
                 "Finish web onboarding, pick a starter prompt and land in /chat with the composer prefilled.",
-                "See 'Connect your apps (optional)' under the web composer and open Settings, Connectors.",
+                "Choose the 'Connect your apps' starter on the empty web chat home and land in Settings, Plugins, Connectors.",
                 "On mobile Cloud, tap a connector chip to open its page, or the close control to hide the card for good.",
                 "In VS Code tap a skill row to prefill 'Use the <skill> skill to '."
               ]
@@ -65117,7 +65124,7 @@
                 "CLI and Chrome: none found."
               ],
               "prerequisites": [
-                "Web connector link: signed in, connectors endpoint loaded, fewer than 3 apps connected, at least one connectable non-device, non-high-impact app, no earlier dismissal, and the account has no conversations (NewChatConnectorSuggestions.tsx:54; WebChatPage.tsx:6682-6684).",
+                "Web Connect your apps starter: signed in, connectors endpoint loaded, fewer than 3 apps connected, at least one connectable non-device, non-high-impact app, no earlier dismissal, and the plan does not need an upgrade for connectors; accounts with history see it too (use-home-starter-eligibility.ts).",
                 "Mobile: Cloud mode, Clerk signed in, connectors flag on, canUseConnectors granted, connector discovery on (ChatEmptyState.tsx:34-40).",
                 "VS Code: signed in to see projects and connectors; connectors also need the canUseConnectors decision to be not denied (ChatStateManager.ts:2468-2471)."
               ],
@@ -65130,7 +65137,7 @@
                 "Open a new chat.",
                 "Suggestions load in the background.",
                 "Tap a row or chip.",
-                "Web link opens Settings > Connectors; mobile chip opens the connector page; VS Code project opens the project, skill or connector rows prefill the composer.",
+                "Web starter opens Settings > Plugins > Connectors; mobile chip opens the connector page; VS Code project opens the project, skill or connector rows prefill the composer.",
                 "Dismiss to hide the card (Web and Mobile remember it)."
               ],
               "feedback_and_outputs": [
@@ -65147,7 +65154,7 @@
             "current_implementation": {
               "working": [
                 "Web onboarding starter prompt hand-off consumed once and stripped from the URL (WebChatPage.tsx:1319-1327).",
-                "Web connector link with hide rules (NewChatConnectorSuggestions.tsx:54-60) and dismissal in browser storage (lines 15-33).",
+                "Web Connect your apps starter with hide rules and the earlier dismissal read from browser storage (use-home-starter-eligibility.ts); the dismiss control is gone.",
                 "Mobile connector chips: up to 3, skip connected apps, featured first, hidden once 3 are connected (NewChatConnectorSuggestions.tsx:18-39).",
                 "VS Code start suggestions: limit 3 each, skills must be enabled and consented, connectors must be connected (startSuggestions.ts:9-40).",
                 "Tauri desktop starter cards write an editable draft (EmptyChat.tsx:15-27,89-97)."
@@ -65213,9 +65220,15 @@
             "implementation_map": [
               {
                 "kind": "component",
-                "name": "Web NewChatConnectorSuggestions",
-                "path": "apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx",
-                "role": "Optional 'Connect your apps' link and dismissal."
+                "name": "Web HomeStarters",
+                "path": "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx",
+                "role": "Three starters from the shared registry (packages/ui/unified-chat/src/lib/homeStarterDefinitions.ts), including the Connect your apps row; rows above the composer on a phone, pills under it on wide screens."
+              },
+              {
+                "kind": "hook",
+                "name": "useHomeStarterEligibility (web)",
+                "path": "apps/web/features/chat/hooks/use-home-starter-eligibility.ts",
+                "role": "Which starters the account is offered: image generation, connectable apps and the earlier dismissal key."
               },
               {
                 "kind": "hook",
@@ -65396,12 +65409,16 @@
             "verification": {
               "existing_tests": [
                 {
-                  "path": "apps/web/features/chat/components/NewChat/__tests__/NewChatConnectorSuggestions.test.tsx",
-                  "covers": "Link and dismiss control, hidden when ineligible, dismissed, loading, errored, three connected, none available; opens Settings > Connectors; storage failures."
+                  "path": "apps/web/features/chat/hooks/__tests__/useHomeStarterEligibility.test.tsx",
+                  "covers": "Image and Connect eligibility; hidden when dismissed, loading, errored, three connected, none available or the plan must upgrade; storage failures."
+                },
+                {
+                  "path": "apps/web/features/chat/components/HomeStarters/__tests__/HomeStarters.test.tsx",
+                  "covers": "The three starters per account shape, the layout per width, what each starter does, and that none sends."
                 },
                 {
                   "path": "apps/web/features/chat/pages/__tests__/WebChatPage.emptyStateOrder.test.tsx",
-                  "covers": "Connector link position on phone and wide screens."
+                  "covers": "Starter position on phone and wide screens, shown with history, hidden while typing and in Work mode."
                 },
                 {
                   "path": "apps/mobile/__tests__/ChatEmptyStateConnectorDiscovery.test.tsx",
@@ -65515,7 +65532,7 @@
               },
               {
                 "rel": "implemented_by",
-                "to": "file:apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx",
+                "to": "file:apps/web/features/chat/components/HomeStarters/HomeStarters.tsx",
                 "evidence": "web file:40"
               },
               {
@@ -65560,7 +65577,7 @@
               },
               {
                 "rel": "tested_by",
-                "to": "test:apps/web/features/chat/components/NewChat/__tests__/NewChatConnectorSuggestions.test.tsx",
+                "to": "test:apps/web/features/chat/components/HomeStarters/__tests__/HomeStarters.test.tsx",
                 "evidence": "file exists"
               },
               {
@@ -71413,7 +71430,7 @@
               "Up arrow recall",
               "Follow-up suggestions",
               "Related questions",
-              "Show follow-up suggestions in chats",
+              "Suggest follow-ups after web searches",
               "Suggested follow-ups"
             ],
             "summary": "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 30 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel.",
@@ -71436,7 +71453,7 @@
               "where_to_find_it": [
                 "CLI: the TUI composer, keys Up and Down (apps/cli/src/tui/tui_app.rs:4184,4196); the line REPL also uses history.txt (apps/cli/src/repl/mod.rs:236).",
                 "Web and Desktop: pills under the last reply, group named 'Follow-up suggestions' with a 'Hide' button (apps/web/features/chat/components/FollowUpSuggestions.tsx).",
-                "Web and Desktop setting: 'Show follow-up suggestions in chats' (apps/web/features/settings/sections/GeneralSection.tsx:631).",
+                "Web and Desktop setting: 'Suggest follow-ups after web searches' (apps/web/features/settings/sections/GeneralSection.tsx:631).",
                 "Mobile: chips under the last Cloud answer (apps/mobile/app/(app)/chat/[id].tsx:2597).",
                 "VS Code: follow-up buttons in the native chat panel: Explain the selected code, Fix issues in the selection, Generate tests (apps/extension-vscode/src/features/chat-participant/chatParticipant.ts:685)."
               ],
@@ -71580,7 +71597,7 @@
                 "kind": "component",
                 "name": "FollowUpSuggestionsRow setting",
                 "path": "apps/web/features/settings/sections/GeneralSection.tsx",
-                "role": "The switch labelled 'Show follow-up suggestions in chats'."
+                "role": "The switch labelled 'Suggest follow-ups after web searches'."
               },
               {
                 "kind": "component",
@@ -73640,7 +73657,7 @@
               "subscription": "Free plan has a monthly dictation allowance in seconds; paid plans use a voice_minutes unit allowance; refusals show 'Upgrade' when upgradable (free-voice-allowance.ts:47; transcriptions/route.ts:594-600; use-dictation.ts:55-62).",
               "limits_and_metering": "Reservation and settlement per request, rate limit 'audio-transcription' (transcriptions/route.ts:294); CLI recording max 120 seconds (voice.rs MAX_RECORDING_SECS).",
               "flags": "Dictation kill switch capability (kill-switches DICTATION_CAPABILITY) with reason text; per-version disable (route.kill-switch.test.ts).",
-              "model_compatibility": "Output needs a tools-capable model (ChatComposerNew.tsx:1643-1645); Free restricted chats disable it.",
+              "model_compatibility": "Output needs a tools-capable model (ChatComposerNew.tsx:1900-1902); a provider-funded free chat model (the restricted text-only chat, not the Free plan) disables it (ChatComposerNew.tsx:1710). The Free plan itself makes office files (D-2026-12-07-04).",
               "provider_restrictions": "Transcription provider must pass the privacy rule: a privacy setting can refuse a provider that may train on content (transcriptions/route.ts:506-512).",
               "local_mode": "Web: dictation and voice are unavailable when an on-device or own-key model is selected (ChatComposerNew.tsx:2052-2054; WebChatPage.tsx:5907). Mobile: dictation is on-device and live voice is refused in Local mode with a stated reason (liveVoiceAvailability.ts:25). CLI: Local privacy mode blocks cloud speech unless explicitly allowed (voice.rs:131-135)."
             },
@@ -81392,7 +81409,7 @@
               "Select Model quick pick and model popover (VS Code)",
               "All models dropdown (Chrome)"
             ],
-            "summary": "Opens a list of models from the model label. Each row shows who makes the model and, on most apps, a short purpose line. Models of one line sit together. A search field narrows the list. Web and Desktop show a short list first and a full catalogue behind 'All models'.",
+            "summary": "Opens a list of models from the model label. Each row shows who makes the model and, on most apps, a short purpose line. Models of one line sit together. A search field narrows the list. Web and Desktop show Auto, Fast and More models first, and the full catalogue behind 'More models'.",
             "purpose": {
               "what_it_does": "Lets a person open the model list, see the provider mark or name beside each model, read a short purpose phrase where the app has one, and type to narrow the list.",
               "why_it_exists": "A catalogue with many models and providers is unusable without grouping, labels and search. The founder wants provider logos on rows (doc: docs/decisions/2026-11-12-founder-decisions.md, D-2026-11-12-06) and fewer descriptions on Mobile (D-2026-11-12-05).",
@@ -81412,7 +81429,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: click the model trigger in the composer footer. The short list opens; the row 'All models' (with a count) opens the catalogue (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1731-1750).",
+                "Web and Desktop: click the model trigger in the composer footer. The picker opens on Auto, Fast and More models; the row 'More models' opens the catalogue (apps/web/features/chat/components/Composer/ComposerFooter.tsx).",
                 "Mobile: tap the model button above the input; a bottom sheet opens with the search field 'Search models…' (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:791-819).",
                 "CLI: run /model (or /m); the overlay titled 'Models' opens (apps/cli/src/tui/tui_app.rs:5553-5560; apps/cli/src/tui/widgets/model_picker.rs:369-380).",
                 "VS Code: command 'Code: Select Model' opens a quick pick titled '<product>, Select Model' (apps/extension-vscode/package.json:187-190; apps/extension-vscode/src/core/commandSetup.ts:1321-1326); the sidebar pill opens a model popover (webviewContent.ts:3288).",
@@ -81424,7 +81441,7 @@
                 "CLI Cloud rows are listed for everyone but marked when the plan cannot use them (apps/cli/src/tui/widgets/model_picker.rs:196-214)."
               ],
               "screens_and_controls": [
-                "Web and Desktop short list: section labels 'Recommended' and 'Favourites', 'On this device' (local), 'All models' row (ComposerFooter.tsx:1693-1750).",
+                "Web and Desktop first level: the rows 'Auto', 'Fast' and 'More models' (D-2026-12-02-25). 'On this device' (local models) and the free models section sit under More models (ComposerFooter.tsx).",
                 "Web and Desktop catalogue: back button 'Back to the short list'; search field 'Search models'; left rail of developers with counts, plus 'Favourites' and 'Recent' rails; capability chips Vision, Reasoning, Tools, Search, Code execution and further image, video and audio chips; an 'Open weight' chip; a star control and an 'About <model>' button per row (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:21-45, 585-608, 625-710).",
                 "Web and Desktop rows show a provider logo, the name, and the developer label under it (ModelCatalogue.tsx:507-518). Short-list rows show a one-line purpose phrase from the shared guidance map: 'For your hardest problems', 'For the most demanding work', 'For everyday work', 'For quick answers' (packages/ai/routing/src/model-picker.ts:55-60, 162-164).",
                 "Mobile: search field with a clear control, a filter chip row for cloud models, sections Recent, Favorites, On device, then lines of cloud models with a 'More <line> models' disclosure (ModelPickerSheet.tsx:893-966).",
@@ -81434,8 +81451,8 @@
               ],
               "journey": [
                 "Open the picker from the label.",
-                "Read the sections: Auto and routing profiles first (F015-04), then the current model, Recommended and Favourites on paid Web plans.",
-                "To search on Web, click 'All models' or just type a letter: the catalogue opens with the typed text in 'Search models'.",
+                "Read the rows: Auto and Fast first (F015-04); More models names the current model when it is not Auto or Fast.",
+                "To search on Web, click 'More models' or just type a letter: the catalogue opens with the typed text in 'Search models'.",
                 "Move with arrow keys (Web, CLI), swipe or scroll (Mobile).",
                 "Open 'About <model>' on Web for a card with facts and capabilities.",
                 "Choose a row (F015-05) or close with Escape, swipe down (Mobile) or the back control."
@@ -81443,7 +81460,7 @@
               "feedback_and_outputs": [
                 "Web short list while the plan is loading: 'Loading your plan's models…'; if it fails: 'Could not load your plan's models. Try again' (ComposerFooter.tsx:173-174).",
                 "Web catalogue: 'Loading models…', 'The model list could not be loaded.' with 'Try again', and 'No models match' for an empty result (ModelCatalogue.tsx:32-35, 713-736).",
-                "Web short-list search branch also shows 'No models match' (ComposerFooter.tsx:1601-1612).",
+                "Web catalogue search shows 'No models match' when nothing fits (ModelCatalogue.tsx).",
                 "Mobile: 'Loading models…', 'No models matching “<text>”', 'No models match these filters.', 'No models are available right now.' (ModelPickerSheet.tsx:879-884, 989, 1010-1012).",
                 "Chrome: 'no match' note from the localised key spModelsNoMatch (side_panel.ts:11343-11345).",
                 "CLI: no message; see gaps."
@@ -81535,7 +81552,7 @@
                 "kind": "component",
                 "name": "ComposerFooter picker",
                 "path": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-                "role": "Short list, type-ahead (971-992), search branch (1260-1270, 1601-1612), All models row (1731-1750)."
+                "role": "First level (Auto, Fast, More models), type-ahead into the catalogue, the extras under More models."
               },
               {
                 "kind": "component",
@@ -81690,7 +81707,7 @@
             "access_and_usage": {
               "account": "Browsing needs no account. The catalogue endpoint serves signed-out visitors an anonymous plan view (apps/web/app/api/models/catalogue/route.ts: resolveViewer falls back to an anonymous tier).",
               "permissions": "Training opt-out hides models whose provider keeps inputs for training, except Auto (route.ts:80-90).",
-              "subscription": "Rows the plan cannot use are shown with the plan that unlocks them (see F015-05 for selection). Web Recommended, Favourites and Auto rows appear for paid plans only (ComposerFooter.tsx:1635, 1693, 1705).",
+              "subscription": "Rows the plan cannot use are shown with the plan that unlocks them (see F015-05 for selection). On Web the Fast row appears for paid plans only; Auto appears once the plan is known (ComposerFooter.tsx).",
               "limits_and_metering": "The catalogue endpoint is rate limited under the name model-catalog (route.ts:80-84 region). The per-row price band and credit estimates come from shared helpers (ModelCatalogue.tsx:14-17).",
               "flags": "CLI environment gate hides environment-bound models (model_picker.rs:41-44). Web promotion and event flags add a free tag (ModelCatalogue.tsx:555-563).",
               "model_compatibility": "Rows tagged Coming soon, Beta (environment), Temporarily unavailable or Not available in this app are disabled (ModelCatalogue.tsx:449-458).",
@@ -81738,7 +81755,7 @@
               "existing_tests": [
                 {
                   "path": "apps/web/features/chat/components/Composer/__tests__/ComposerFooter.picker-parity.test.tsx",
-                  "covers": "Row layout, new badge dates, plan label, All models opening, typed query opening the catalogue, one guidance phrase per profile."
+                  "covers": "Auto, Fast and More models as the only first-level rows, More models opening, typed query opening the catalogue."
                 },
                 {
                   "path": "apps/web/features/chat/components/Composer/__tests__/ComposerFooter.keyboard-contract.test.tsx",
@@ -81799,7 +81816,7 @@
                   "name": "Catalogue error retry (Web)",
                   "steps": [
                     "Block /api/models/catalogue in dev tools.",
-                    "Open All models.",
+                    "Open More models.",
                     "Unblock and press Try again."
                   ],
                   "expected": "Error text first, list after retry."
@@ -81945,7 +81962,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:free",
-                "evidence": "Free plan hides Recommended, Favourites, Auto and local section on Web (ComposerFooter.tsx:1635-1721)"
+                "evidence": "Free plan shows Auto and More models on Web, with no Fast row (ComposerFooter.tsx)"
               },
               {
                 "rel": "tested_by",
@@ -81959,7 +81976,7 @@
               }
             ],
             "unknowns": [
-              "Whether the Free-plan Web user can open the All models catalogue (the row is not plan-gated in the code read, but an effect closes the catalogue when the plan becomes Free).",
+              "Whether the Free-plan Web user can open the More models catalogue (the row is not plan-gated in the code read, but an effect closes the catalogue when the plan becomes Free).",
               "Exact labels of the image, video and audio capability chips on Web.",
               "Whether Chrome and VS Code show family grouping (Chrome keeps families together in the 'more' list only: managedModelPicker.ts:113-124).",
               "How the Tauri Desktop picker behaves."
@@ -81972,9 +81989,9 @@
               "Favorite models, Recently used models, Recommended models (brief S15.05, S15.06, S15.07)",
               "Favourites rail and Recent rail (Web catalogue)",
               "Recent and Favorites sections (Mobile)",
-              "Recommended section (Web, Chrome)"
+              "Recommended section (Chrome)"
             ],
-            "summary": "Lets a person star models, see recently used models, and see a short recommended list, so they need not search each time. Web and Mobile have favourites and recents; Web and Chrome have recommended. The CLI and VS Code have none of these.",
+            "summary": "Lets a person star models, see recently used models, and see a short recommended list, so they need not search each time. Web and Mobile have favourites and recents; Chrome has recommended (the web picker has none, D-2026-12-02-25). The CLI and VS Code have none of these.",
             "purpose": {
               "what_it_does": "Keeps starred models and the last used models close to the top of the picker and adds a short curated list of recommended models.",
               "why_it_exists": "Most people use a few models; a short top section avoids scanning a long catalogue. The founder decision keeps Recent and Favorites above provider rows on Mobile (doc: docs/decisions/2026-11-12-founder-decisions.md, D-2026-11-12-05).",
@@ -81985,7 +82002,7 @@
                 "Losing favourites when switching device."
               ],
               "use_cases": [
-                "Web user stars a model in the catalogue and finds it under Favourites in the short list.",
+                "Web user stars a model in More models and finds it again in the Favourites rail there.",
                 "Mobile user long-presses a row to favourite it and sees it under Favorites.",
                 "Chrome user reads the Recommended heading in the model menu.",
                 "Web user opens the Recent rail to return to last week's model."
@@ -81993,32 +82010,32 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings are not needed. In the catalogue, each row has a star button 'Add <model> to favourites' or 'Remove <model> from favourites'; rails 'Favourites' and 'Recent' sit above the developer rails (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:437-445, 585-600). In the short list the section labels are 'Recommended' and 'Favourites' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1693-1715).",
+                "Web and Desktop: Settings are not needed. In the catalogue, each row has a star button 'Add <model> to favourites' or 'Remove <model> from favourites'; rails 'Favourites' and 'Recent' sit above the developer rails (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:437-445, 585-600). The first level of the picker has no such sections; it offers Auto, Fast and More models (apps/web/features/chat/components/Composer/ComposerFooter.tsx).",
                 "Mobile: long-press a model row to toggle a favourite (apps/mobile/src/features/model-picker/components/ModelRow.tsx:111-115, 168-169); sections 'Recent' and 'Favorites' in the sheet (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:923-929).",
                 "Chrome: the 'Recommended' heading in the model menu (apps/extension/src/side_panel.ts:11228-11233)."
               ],
               "prerequisites": [
-                "Web short list: paid plan for Recommended and Favourites (ComposerFooter.tsx:1693, 1705).",
+                "Web: the first level has no Recommended or Favourites list (D-2026-12-02-25); favourites and recents are rails in More models.",
                 "Favourites sync to the account only when signed in; on Web a failed save is undone with a message.",
                 "Mobile: favourites sync only in Cloud mode and when signed in (apps/mobile/src/features/model-picker/useFavouritesSync.ts:62-67)."
               ],
               "screens_and_controls": [
-                "Web star toggle with aria-pressed (ModelCatalogue.tsx:585-600).",
+                "Web star toggle with aria-pressed (ModelCatalogue.tsx:619-625).",
                 "Web rails: Favourites with a count, Recent with a count (ModelCatalogue.tsx:437-445).",
                 "Mobile star icon shown on a favourite row (ModelRow.tsx:287-289).",
-                "Web short list shows at most 3 favourites and 4 recommended rows (packages/ai/routing/src/model-picker.ts:26-27, 332-334, 363)."
+                "Web: More models lists every favourite and recent in its rails; the short-list caps of 3 favourites and 4 recommended rows (packages/ai/routing/src/model-picker.ts:26-27) are no longer shown on web."
               ],
               "journey": [
                 "Open the picker.",
-                "Web: open All models, press the star on a model.",
-                "Close and reopen: the model appears under Favourites in the short list, up to 3.",
+                "Web: open More models, press the star on a model.",
+                "Close and reopen: the model appears in the Favourites rail of More models.",
                 "Pick a model; it is added to recents and moves first in the Recent rail.",
                 "Mobile: long-press a row; a haptic tap fires and the row moves into Favorites."
               ],
               "feedback_and_outputs": [
                 "Web error toast 'Your favourite models could not be saved. Try again.' and the star reverts (apps/web/features/chat/lib/use-model-favourites.ts:10, 119-124).",
                 "Mobile star icon on favourite rows and the accessibility text ', favorite' (ModelRow.tsx:148).",
-                "Web favourites beyond three stay in the Favourites rail of the catalogue but do not show in the short list (packages/ai/routing/src/model-picker.ts:363-364)."
+                "Web shows every favourite in the Favourites rail of More models (ModelCatalogue.tsx)."
               ],
               "settings": [
                 "None found in the code for turning favourites off.",
@@ -82029,13 +82046,13 @@
               "working": [
                 "Web favourites: device copy in browser storage key agi-model-picker-favourites, loaded first, then replaced by the saved account copy unless the person edited meanwhile (use-model-favourites.ts:9, 96-108); saved with PUT /api/settings/preferences (lines 31-47).",
                 "Web recents: last 5 distinct models in the unified-chat store, saved in browser storage under chat-model-store; shown as the Recent rail (packages/ui/unified-chat/src/stores/modelStore.ts:183-187, 217-223; ModelCatalogue.tsx:384-385, 398-401).",
-                "Web recommended: curated ids from the registry first, then one model per family ranked by the router order, capped at 4, excluding shown favourites (packages/ai/routing/src/model-picker.ts:312-334).",
+                "Web recommended: not shown. The first level offers Auto, Fast and More models (D-2026-12-02-25); Chrome still builds its Recommended list from the shared short-list function (packages/ai/routing/src/model-picker.ts:312-334).",
                 "Mobile favourites and recents: persisted in MMKV; recents capped at 5 (store.ts:121-123); favourites toggled by long press; Cloud favourites synced to the account preferences (useFavouritesSync.ts:40-67; store.ts:240-257).",
                 "Mobile recents list only on-device models (ModelPickerSheet.tsx:396-404).",
                 "Chrome recommended list built from the shared short-list function (managedModelPicker.ts:199-247)."
               ],
               "incomplete": [
-                "Stored favourites have no cap; only the short list is capped at 3 (model-picker.ts:363-364) [inferred from the missing cap in use-model-favourites.ts:110-127].",
+                "Stored favourites have no cap; Chrome's short list is capped at 3 (model-picker.ts:363-364) [inferred from the missing cap in use-model-favourites.ts:110-127].",
                 "Web recents are not account-synced (browser storage only) [inferred from modelStore.ts:217-223].",
                 "The brief item for VS Code favourites says missing; the draft claim that the brief marks it done is wrong. No favourites code was found in apps/extension-vscode/src/features/model-picker."
               ],
@@ -82073,9 +82090,9 @@
                 }
               ],
               "acceptance_criteria": [
-                "On Web, starring a model adds it to the Favourites rail and the short-list Favourites section; reload keeps it.",
+                "On Web, starring a model adds it to the Favourites rail of More models; reload keeps it.",
                 "If the favourites save request fails, the star reverts and the toast appears.",
-                "Starring four models shows three in the short list and all four in the Favourites rail.",
+                "Starring four models shows all four in the Favourites rail of More models.",
                 "Picking six different models leaves five in the Recent rail, newest first.",
                 "On Mobile, a favourite made in Cloud mode appears on another surface after a sync.",
                 "On Mobile in Local mode, a favourite never leaves the device.",
@@ -82135,9 +82152,9 @@
               },
               {
                 "kind": "component",
-                "name": "ComposerFooter short list sections",
+                "name": "ComposerFooter first level",
                 "path": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-                "role": "Renders Recommended and Favourites; records recents on commit (lines 1141-1168, 1693-1715)."
+                "role": "Renders the first level (Auto, Fast, More models) and records recents on commit."
               },
               {
                 "kind": "store",
@@ -82240,8 +82257,8 @@
             "access_and_usage": {
               "account": "Favourites work signed out on Web with the device copy; the account copy needs sign-in (the PUT fails otherwise and the star reverts) [inferred from use-model-favourites.ts:31-47].",
               "permissions": "Saving uses a CSRF token and same-origin cookies (use-model-favourites.ts:33-37).",
-              "subscription": "Web short-list Recommended and Favourites render only for paid plans (ComposerFooter.tsx:1693, 1705). A locked model can still be starred in the catalogue (ModelCatalogue.tsx:585-600).",
-              "limits_and_metering": "3 favourites and 4 recommended rows in the short list (model-picker.ts:26-27); 5 recents (modelStore.ts:185; store.ts:121-123). The preference route is rate limited (route.ts imports withRateLimit).",
+              "subscription": "Web has no short-list Recommended or Favourites (D-2026-12-02-25). A locked model can still be starred in the catalogue (ModelCatalogue.tsx:619-625).",
+              "limits_and_metering": "Chrome's short list shows 3 favourites and 4 recommended rows (model-picker.ts:26-27); 5 recents (modelStore.ts:185; store.ts:121-123). The preference route is rate limited (route.ts imports withRateLimit).",
               "flags": "none found in the code.",
               "model_compatibility": "Mobile drops favourites that are no longer selectable for the plan or mode (store.ts:363-364).",
               "provider_restrictions": "none found in the code.",
@@ -82265,8 +82282,8 @@
               },
               {
                 "state": "No favourites or recents yet",
-                "behaviour": "Web rails show 0 counts and an empty list; short-list sections are omitted. Mobile omits empty groups.",
-                "evidence": "ModelCatalogue.tsx:437-439; ComposerFooter.tsx:1705; ModelPickerSheet.tsx:115-118"
+                "behaviour": "Web rails show 0 counts and an empty list; the first level carries no favourites. Mobile omits empty groups.",
+                "evidence": "ModelCatalogue.tsx:437-439; ModelPickerSheet.tsx:115-118"
               },
               {
                 "state": "Offline (Mobile)",
@@ -82307,7 +82324,7 @@
                   "name": "Star and persist (Web)",
                   "steps": [
                     "Sign in on a paid plan.",
-                    "Open All models and star two models.",
+                    "Open More models and star two models.",
                     "Reload and open the picker."
                   ],
                   "expected": "Both appear under Favourites; the Favourites rail shows count 2."
@@ -82378,7 +82395,7 @@
               },
               {
                 "gap": "The three-favourite short-list cap hides the rest from the quick list.",
-                "affects": "Web and Desktop heavy users",
+                "affects": "Chrome heavy users",
                 "evidence": "model-picker.ts:363-364 (favouritesOverflow is computed)",
                 "work_needed": "Show an 'N more' hint using favouritesOverflow."
               }
@@ -82453,7 +82470,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:free",
-                "evidence": "Short-list Recommended and Favourites hidden on Free, ComposerFooter.tsx:1693, 1705"
+                "evidence": "Web has no short-list Recommended or Favourites (D-2026-12-02-25)"
               },
               {
                 "rel": "depends_on",
@@ -82474,7 +82491,6 @@
             "unknowns": [
               "Whether Desktop (Electron) uses the same browser storage as Web for favourites and recents (it loads the hosted web app, doc: AGENTS.md section 5).",
               "What happens on Web when a favourite model is retired.",
-              "Whether the Web Recommended list on the free plan is intentionally hidden or only an effect of the paid-plan gate.",
               "Whether VS Code has any favourites setting outside the model-picker folder."
             ]
           },
@@ -82547,7 +82563,7 @@
             "current_implementation": {
               "working": [
                 "Web: Auto is an id in the model list; the chosen routing profile is stored with the model store and defaults to auto (apps/web/shared/stores/model-store.ts:325-329, 364-366).",
-                "Web: new chats apply the saved default when it is on the plan, once, and not over a choice already made in that new chat (apps/web/features/chat/hooks/use-new-chat-default-model.ts:22-38).",
+                "Web: a new chat opens on the person's last choice (model and routing choice) when it is on the plan, else a running promotion, else the saved default, else Auto; a choice made in that chat is kept (apps/web/features/chat/hooks/use-new-chat-default-model.ts).",
                 "Web: the default is saved server side under the preference name default-model (default-model-preference.ts:92-102).",
                 "Web: a project can carry its own default model that applies on a new chat in that project (apps/web/features/chat/pages/WebChatPage.tsx:2127-2142).",
                 "Mobile: Auto rows exist; local scope offers them on every plan (ModelPickerSheet.tsx:316-326); new chats remember the last choice per mode, local and cloud (apps/mobile/src/features/model-picker/store.ts:107-119, 205-234).",
@@ -82726,7 +82742,7 @@
                   "evidence": "apps/web/features/chat/lib/default-model-preference.ts:92-102"
                 },
                 {
-                  "what_happens": "New chat: the hook reads the saved id, checks the plan, and sets the model store unless the person already changed it.",
+                  "what_happens": "New chat: the hook resolves the model and routing choice once (last choice, else a running promotion, else the saved default, else Auto) and keeps what the person then chooses in that chat.",
                   "runs_on": "device",
                   "evidence": "apps/web/features/chat/hooks/use-new-chat-default-model.ts:22-38"
                 },
@@ -82775,7 +82791,7 @@
               "subscription": "Web Auto row only on a paid plan (ComposerFooter.tsx:1635); profile access is capped by plan through the router (packages/ai/routing/src/model-picker.ts:302). Mobile Cloud Auto uses canAccessAutoRoutingProfileForTier (ModelPickerSheet.tsx:322-324). VS Code Auto is locked when unreachable (modelConstants.ts:213).",
               "limits_and_metering": "Metering for turns is outside this feature (SYS-subscriptions-entitlements-and-usage).",
               "flags": "none found in the code for the Auto row.",
-              "model_compatibility": "A saved default is skipped when the model is not on the plan (default-model-preference.ts:47-50; use-new-chat-default-model.ts:33).",
+              "model_compatibility": "A saved default is skipped when the model is not on the plan (default-model-preference.ts; use-new-chat-default-model.ts resolveNewChatModelId).",
               "provider_restrictions": "CLI --auto conflicts with --model and --provider (apps/cli/src/lib.rs:477).",
               "local_mode": "Mobile local picker offers Auto on every plan because on-device routing costs nothing (ModelPickerSheet.tsx:316-326). CLI Local and BYOK need an explicit model. Web Desktop: Auto is a cloud choice; a local model overrides the label (ComposerFooter.tsx:1459)."
             },
@@ -84071,7 +84087,7 @@
               "High usage-rate hint",
               "Input/output modality badges (brief S15.12-S15.15, S15.17)"
             ],
-            "summary": "Shows what each model can do and how heavy it is. Web and Desktop list capabilities as filter chips and in a model detail card, with context and output limits and credit estimates there. Short-list rows show a price band and a high-usage hint. Mobile offers four filters; CLI, VS Code and Chrome show text details.",
+            "summary": "Shows what each model can do and how heavy it is. Web and Desktop list capabilities as filter chips and in a model detail card, with context and output limits and credit estimates there. More models rows show a price band and a high-usage tag. Mobile offers four filters; CLI, VS Code and Chrome show text details.",
             "purpose": {
               "what_it_does": "Lets a person compare models before choosing one: which inputs and outputs a model handles, whether it can use tools, how much text it can hold, and how fast it uses up the plan allowance. The data comes from the shared model catalogue, never from a per-app list.",
               "why_it_exists": "A person should not pick a model that cannot read their image, cannot use tools, or burns their allowance quickly, and then find out after a failed or costly turn. The product contract says the selector shows 'Context/tool/multimodal support where useful' (doc: docs/product/experience-contract.md, section 7.3) and that unsupported capabilities are visible (doc: docs/product/requirements.md, M-MODEL-005).",
@@ -84083,7 +84099,7 @@
                 "Guessing which models are fast or heavy."
               ],
               "use_cases": [
-                "On Web, open the model menu, choose 'All models', press the 'Vision' filter chip, and see only models that read images.",
+                "On Web, open the model menu, choose 'More models', press the 'Vision' filter chip, and see only models that read images.",
                 "On Web, press the question-mark button beside a row to open the About card and read 'Context ceiling', 'Output ceiling' and 'Credits per 1M tokens'.",
                 "On the CLI, run /models to list models with T/V/R/P/A flags, context and output size.",
                 "A developer calls the public models endpoint to read context_window, max_output and capabilities."
@@ -84091,8 +84107,8 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (Desktop shows the hosted web app, AGENTS.md section 5): composer footer model button, then the 'All models' row opens the catalogue with the chip group 'Filter by capability' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1738; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:677). Row button 'About <model name>' opens the About card (ModelCatalogue.tsx:601-608).",
-                "Web and Desktop short list: each row can show a price band and a tooltip 'consumes usage limits faster than other models' (ComposerFooter.tsx:697-701).",
+                "Web and Desktop (Desktop shows the hosted web app, AGENTS.md section 5): composer footer model button, then the 'More models' row opens the catalogue with the chip group 'Filter by capability' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1738; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:677). Row button 'About <model name>' opens the About card (ModelCatalogue.tsx:601-608).",
+                "Web and Desktop More models rows can show a price band and a 'Higher usage' tag described as 'Can use plan limits faster than other models.' (ModelCatalogue.tsx).",
                 "Mobile: model sheet filter chips 'Instant', 'Economy', 'Images', 'Files' (apps/mobile/src/features/model-picker/modelFilters.ts:12-38; components/ModelFilterChips.tsx:34-63). Shown only when the sheet scope is not local (components/ModelPickerSheet.tsx:327,825).",
                 "CLI: /model picker row ends with a tier word and 'NNNK ctx' (apps/cli/src/tui/widgets/model_picker.rs:511-594,637-662); /models lists T V R P A flags with context and output (apps/cli/src/provider.rs:165-215); '/models <name>' prints Context window, Max output, Pricing, Tool use, Vision, Reasoning, Audio in/out, PDF (provider.rs:126-160; tui/tui_app.rs:5842-5846).",
                 "VS Code: 'Select Model' quick pick, command agi-workforce.selectModel; row description and detail lines (apps/extension-vscode/src/core/commandSetup.ts:1302; features/model-picker/modelConstants.ts:276-300).",
@@ -84106,13 +84122,13 @@
               "screens_and_controls": [
                 "Web catalogue: search field 'Search models'; developer rail; chip group 'Filter by capability' with Vision, Reasoning, Tools, Search, Code execution, Image out, Video out, Audio in, Audio out, plus 'Open weight' (ModelCatalogue.tsx:124-160,677-710).",
                 "Web row tags: 'New', 'Router', stage label, price band or 'Free', and lock tags (ModelCatalogue.tsx:520-583). No capability badge is drawn on the row.",
-                "Web short-list row: capability names are placed in a screen-reader-only description, not drawn (ComposerFooter.tsx:660,695); a test asserts this (apps/web/features/chat/components/Composer/__tests__/ComposerFooter.picker-parity.test.tsx:294).",
+                "Web: the picker's first level has no model rows, so it carries no capability badges (D-2026-12-02-25); the More models catalogue lists capabilities as filter chips.",
                 "Web About card facts: Family, Typical message, Credits per 1M tokens, Context ceiling, Output ceiling, Released; then 'Capabilities' chips or 'Text only', plus 'Open weight' (ModelCatalogue.tsx:233-340).",
                 "Mobile: four toggle chips with accessibility label '<name> models only' (ModelFilterChips.tsx:45)."
               ],
               "journey": [
                 "Open the model menu from the composer.",
-                "Web: choose 'All models' to open the catalogue. Mobile: the sheet opens with filter chips above the list. CLI: type /model. VS Code: run Select Model. Chrome: open the model menu and choose the capability dropdown.",
+                "Web: choose 'More models' to open the catalogue. Mobile: the sheet opens with filter chips above the list. CLI: type /model. VS Code: run Select Model. Chrome: open the model menu and choose the capability dropdown.",
                 "Press a capability filter (or read the row text).",
                 "Optional on Web: press the question-mark button to read the About card with context, output and credit figures.",
                 "Pick the model; the choice itself is covered by the explicit-selection feature, not here."
@@ -84130,7 +84146,7 @@
               "working": [
                 "Web and Desktop catalogue: 9 capability filter chips from catalogue data plus 'Open weight' (ModelCatalogue.tsx:124-160,697-709). The server projects capability flags per model (apps/web/lib/server/model-catalogue.ts, function projectCapabilities and the CatalogueEntry.capabilities field).",
                 "Web About card shows context and output limits, formatted as K or M (ModelCatalogue.tsx:183-190,233-262), and credit estimates for models that are not free (ModelCatalogue.tsx:233-262).",
-                "Web short list: price band mark and high-usage tooltip for models whose picker tier is 'premium' (ComposerFooter.tsx:307-309,697-701; packages/ai/routing/src/model-picker.ts:136).",
+                "Web More models catalogue: price band mark and the 'Higher usage' tag for models whose picker tier is 'premium' (ModelCatalogue.tsx; packages/ai/routing/src/model-picker.ts:136).",
                 "Public models endpoint publishes context_window, max_output, capabilities (image_input, audio_input, video_input, structured_output, function_calling, reasoning), deprecation_date and request_parameters (apps/web/app/api/llm/v1/models/route.ts:41-82,89-122).",
                 "Mobile filters Instant, Economy, Images, Files (modelFilters.ts:12-38).",
                 "CLI /models and '/models <name>' show tools, vision, reasoning, pdf, audio flags, context and output (provider.rs:126-215); the picker row shows a context column (model_picker.rs:637-662).",
@@ -84140,7 +84156,7 @@
               "incomplete": [
                 "Web/Desktop: the brief says input, output and tool badges appear on each row, but rows only carry capability names for screen readers; the visible form is the filter chips and the About card (ComposerFooter.tsx:695; ModelCatalogue.tsx:520-583).",
                 "Web catalogue has no chip for video input or document input, although the brief lists them; chips cover vision, audio in and out, image out, video out (ModelCatalogue.tsx:124-160).",
-                "Usage-rate hint exists only on short-list rows; catalogue rows and the About card do not carry it (ModelCatalogue.tsx has no usage-rate text).",
+                "The usage-rate hint is a tag on More models catalogue rows (ModelCatalogue.tsx); the About card does not carry it.",
                 "CLI picker rows show no input or tool badge; those appear only in /models (model_picker.rs:511-594 vs provider.rs:184-188). The brief's cite tui_app.rs:3454-3458 is not that code.",
                 "VS Code shows context and output size but no input, output or tool badge (modelConstants.ts:276-300).",
                 "Chrome has only the capability filter; no context or cost information was found in the picker code read (side_panel.ts:10967-11046)."
@@ -84185,9 +84201,9 @@
                 }
               ],
               "acceptance_criteria": [
-                "On Web, 'All models' then pressing 'Vision' leaves only models whose catalogue capability imageInput is true; pressing it again clears the filter.",
+                "On Web, 'More models' then pressing 'Vision' leaves only models whose catalogue capability imageInput is true; pressing it again clears the filter.",
                 "On Web, the About card for a priced model shows 'Context ceiling' and 'Output ceiling' in K or M, and for a free-pool model shows 'Free, uses no credits' in place of credit figures.",
-                "On Web, a short-list row of a top-tier model shows a tooltip saying it consumes usage limits faster; a mid-tier row shows none.",
+                "On Web, a More models row of a top-tier model shows a 'Higher usage' tag described as using plan limits faster; a mid-tier row shows none.",
                 "On Mobile, pressing 'Images' leaves only models with vision, and pressing 'Files' leaves models with document or pdf input; the chips do not appear in the local-only sheet.",
                 "On the CLI, '/models <name>' prints Context window, Max output, Tool use, Vision and PDF values equal to the shared catalogue entry.",
                 "The public models endpoint returns context_window greater than 0 for every model it lists, and omits models without a context size (route.ts:92-99).",
@@ -84215,7 +84231,7 @@
                 "kind": "component",
                 "name": "ComposerFooter (ModelRow, rowGuidance, tooltip)",
                 "path": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-                "role": "Short-list rows, price band, high-usage tooltip (697-701), screen-reader capability text (695)."
+                "role": "Catalogue rows: price band and the 'Higher usage' tag (ModelCatalogue.tsx)."
               },
               {
                 "kind": "service",
@@ -84439,7 +84455,7 @@
                   "name": "Web capability filter",
                   "steps": [
                     "Sign in on a paid plan.",
-                    "Open the model menu, choose 'All models'.",
+                    "Open the model menu, choose 'More models'.",
                     "Press 'Vision', then 'Tools'.",
                     "Press 'Vision' again."
                   ],
@@ -84448,7 +84464,7 @@
                 {
                   "name": "About card limits",
                   "steps": [
-                    "Open 'All models'.",
+                    "Open 'More models'.",
                     "Press the question-mark button on a priced model.",
                     "Compare Context ceiling and Output ceiling with the catalogue entry."
                   ],
@@ -84457,10 +84473,10 @@
                 {
                   "name": "High-usage hint",
                   "steps": [
-                    "Open the short list on a plan that admits a top-tier model.",
+                    "Open More models on a plan that admits a top-tier model.",
                     "Hover or focus its row."
                   ],
-                  "expected": "Tooltip says the model consumes usage limits faster; a mid-tier row shows no tooltip."
+                  "expected": "The row shows a 'Higher usage' tag described as using plan limits faster; a mid-tier row shows none."
                 },
                 {
                   "name": "Mobile filters",
@@ -84486,12 +84502,6 @@
               ]
             },
             "gaps": [
-              {
-                "gap": "Short-list rows carry no visible capability badges; capabilities are screen-reader text only.",
-                "affects": "Web and Desktop users scanning the short list",
-                "evidence": "ComposerFooter.tsx:660,695; ComposerFooter.picker-parity.test.tsx:294",
-                "work_needed": "Decide the visible form, draw the existing glyphs, update the test."
-              },
               {
                 "gap": "No video-input or document-input chips, though the brief lists them.",
                 "affects": "Web and Desktop",
@@ -84523,9 +84533,9 @@
                 "work_needed": "Add context and cost text from the shared metadata."
               },
               {
-                "gap": "The usage-rate hint exists only on the Web short list.",
-                "affects": "Web catalogue, Mobile, CLI, VS Code, Chrome",
-                "evidence": "ComposerFooter.tsx:697-701; no equivalent found in the other files read",
+                "gap": "The usage-rate hint exists only on the Web More models catalogue.",
+                "affects": "Mobile, CLI, VS Code, Chrome",
+                "evidence": "ModelCatalogue.tsx (the Higher usage tag); no equivalent found in the other files read",
                 "work_needed": "Expose the shared tier function and show the hint in each picker."
               },
               {
@@ -84652,7 +84662,7 @@
                 "Choosing a model whose provider is down."
               ],
               "use_cases": [
-                "A Free user opens the Web menu and sees a locked row marked with the plan name and 'and above', and clicks it to reach the upgrade page.",
+                "A Free user opens More models, sees a locked row marked 'Upgrade to use' with the plan name, and clicks it to reach the upgrade flow.",
                 "A model retires in 12 days; its Web row says 'Leaving <date>' and Mobile says 'Retires <date>'.",
                 "A provider degrades; the Mobile row greys out with 'Unavailable' and the reason.",
                 "A CLI user on Free sees 'needs <plan>' beside a cloud model."
@@ -84660,7 +84670,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop short list: lock badge text '<plan> and above' (ComposerFooter.tsx:214,637-641,780-790); catalogue: 'Upgrade to use · <plan>' (ModelCatalogue.tsx:574-579); footer link 'What each plan includes' (ComposerFooter.tsx:204,1789).",
+                "Web and Desktop: More models lists a model above the plan as 'Upgrade to use · <plan>' (ModelCatalogue.tsx); the first level has no lock badges or plan link (D-2026-12-02-25).",
                 "Web labels 'New', top-plan name, stage ('Preview', 'Experimental', 'Beta', 'Alpha'), 'Coming soon', 'Beta' for environment (ComposerFooter.tsx:676-690,730-790; packages/ai/routing/src/model-picker.ts:166-205).",
                 "Web 'Leaving <short date>' in the row text and 'Leaving on <full date>' in the accessibility label (ComposerFooter.tsx:323-355,346-353,684-691).",
                 "Mobile row badges 'Sign in', 'Upgrade' or 'Not included', lock icon, 'Unavailable', and a 'Retires <date>' line (apps/mobile/src/features/model-picker/components/ModelRow.tsx:241-285).",
@@ -84686,7 +84696,7 @@
                 "If a provider is down, pick another model; Mobile will not let you tap the row."
               ],
               "feedback_and_outputs": [
-                "Web short-list outage row shows 'Unavailable right now' and a tooltip with the provider reason (ComposerFooter.tsx:346-353,697-699).",
+                "Web: the Free fallback row shows 'Unavailable right now' and a tooltip with the provider reason; More models rows say 'Temporarily unavailable' (ComposerFooter.tsx; ModelCatalogue.tsx).",
                 "Mobile outage adds text 'Unavailable right now: <reason>' (ModelRow.tsx:295-305).",
                 "Mobile chat whose model was retired shows a notice naming the replacement or telling the user to pick another model (apps/mobile/src/features/model-picker/retirement.ts:30-39; app/(app)/chat/[id].tsx:1362)."
               ],
@@ -84696,10 +84706,10 @@
             },
             "current_implementation": {
               "working": [
-                "Web plan lock label from resolvePlanLockLabel, formatted '<plan> and above' (ComposerFooter.tsx:214,1212-1227; model-picker.ts:247-251).",
+                "Web plan lock label on More models rows: 'Upgrade to use · <plan>' (ModelCatalogue.tsx).",
                 "Web coming-soon and environment locks come from modelLock (apps/web/features/chat/lib/model-plan-admission.ts:32-51).",
                 "Web catalogue marks a model temporarily unavailable when every route is degraded and refuses the click (apps/web/lib/server/model-catalogue.ts toCatalogueEntry; ModelCatalogue.tsx:554-568; test ModelCatalogue.supply-and-event.test.tsx).",
-                "Web short-list provider outage text from GET /api/models (ComposerFooter.tsx:223-232).",
+                "Web provider outage text for the Free fallback row comes from GET /api/models (ComposerFooter.tsx).",
                 "Web deprecation window of 30 days (ComposerFooter.tsx:317-340); retired models are dropped by isCurrentModel (packages/contracts/types/src/model-catalog.ts:2009-2013).",
                 "Release stage label from model id or name words preview, exp, experimental, beta, alpha (model-picker.ts:166-205).",
                 "Mobile outage disables the row and shows a badge (ModelRow.tsx:79-80,270,295-305; providerAvailabilityStore.ts:20-60, 60 second cache).",
@@ -84710,7 +84720,7 @@
                 "Chrome lock label and pricing link; speed label (side_panel.ts:10967-11046)."
               ],
               "incomplete": [
-                "Web short list: a degraded provider's row shows text but is not disabled; only the catalogue row is refused (ComposerFooter.tsx:629-770 isHardDisabled covers env and coming soon only).",
+                "Web: a degraded provider's Free fallback row shows text but is not disabled; the More models catalogue row is refused (ComposerFooter.tsx; ModelCatalogue.tsx).",
                 "Web catalogue does not show the leaving date although the server sends deprecatedOn (apps/web/lib/server/model-catalogue.ts toCatalogueEntry; ModelCatalogue.tsx has no use of it).",
                 "Web has no per-row speed label; the closest text is a guidance line such as 'For quick answers' that comes from quality tier, not speed (model-picker.ts:151-164).",
                 "CLI 'speed' is the quality tier word, not the catalogue speed field (design_system.rs:361-385).",
@@ -84758,7 +84768,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "On Free, a model the plan cannot run shows its unlocking plan on Web as '<plan> and above' and clicking it opens the upgrade flow.",
+                "On Free, a model the plan cannot run shows 'Upgrade to use · <plan>' under More models and clicking it opens the upgrade flow.",
                 "A coming-soon model is disabled on Web with the label 'Coming soon' and cannot be selected by keyboard Enter.",
                 "A model whose retirement date is 31 or more days away shows no leaving label; at 30 days or fewer it shows 'Leaving <date>' on Web and 'Retires <date>' on Mobile; after the date it is gone from the list.",
                 "When the degraded-provider signal is present, Mobile disables the row and shows 'Unavailable', and the Web catalogue marks it 'Temporarily unavailable' and refuses the click.",
@@ -84781,7 +84791,7 @@
                 "kind": "component",
                 "name": "ComposerFooter ModelRow and rowGuidance",
                 "path": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-                "role": "Short-list lock, stage, New, top-plan, outage and deprecation labels (214,223,323,346,629)."
+                "role": "Catalogue lock, stage, New, plan and outage labels (ModelCatalogue.tsx); the first level shows the leaving-date notice."
               },
               {
                 "kind": "component",
@@ -84899,7 +84909,7 @@
                   "evidence": "ComposerFooter.tsx:922-928; apps/web/app/api/models/route.ts:127-185"
                 },
                 {
-                  "what_happens": "Browser computes locks for the short list from the known plan and the catalogue, then renders labels.",
+                  "what_happens": "Browser computes locks for the first level and More models from the known plan and the catalogue, then renders labels.",
                   "runs_on": "device",
                   "evidence": "ComposerFooter.tsx:1212-1272"
                 },
@@ -84953,7 +84963,7 @@
               },
               {
                 "state": "Outage",
-                "behaviour": "Web short list text only; Web catalogue and Mobile disable the row.",
+                "behaviour": "Web Free fallback row shows text only; the Web catalogue and Mobile disable the row.",
                 "evidence": "ComposerFooter.tsx:346-353; ModelCatalogue.tsx:554-568; ModelRow.tsx:80"
               },
               {
@@ -85029,7 +85039,7 @@
                     "Open the menu and find a locked model.",
                     "Click it."
                   ],
-                  "expected": "Row shows '<plan> and above'; click opens the upgrade flow; the model is not selected."
+                  "expected": "Row shows 'Upgrade to use · <plan>'; click opens the upgrade flow; the model is not selected."
                 },
                 {
                   "name": "Retirement window",
@@ -85043,9 +85053,9 @@
                   "name": "Provider outage",
                   "steps": [
                     "Make /api/models report a degraded provider.",
-                    "Open Mobile sheet; open Web short list and catalogue."
+                    "Open Mobile sheet; open Web More models."
                   ],
-                  "expected": "Mobile row disabled with 'Unavailable'; Web short list shows 'Unavailable right now'; Web catalogue row says 'Temporarily unavailable' and ignores clicks."
+                  "expected": "Mobile row disabled with 'Unavailable'; the Web catalogue row says 'Temporarily unavailable' and ignores clicks."
                 },
                 {
                   "name": "Instant filter",
@@ -85072,7 +85082,7 @@
             },
             "gaps": [
               {
-                "gap": "Web short-list rows of a degraded provider stay selectable.",
+                "gap": "Web fallback row of a degraded provider stays selectable.",
                 "affects": "Web and Desktop",
                 "evidence": "ComposerFooter.tsx:629-770 (isHardDisabled excludes outage)",
                 "work_needed": "Treat outage as a soft lock or add a confirmation; add a test."
@@ -94161,7 +94171,7 @@
               "Follow-up suggestions",
               "Suggested follow-ups",
               "Related questions",
-              "Show follow-up suggestions in chats",
+              "Suggest follow-ups after web searches",
               "S17.14"
             ],
             "summary": "After a finished answer the app can offer up to three short next questions. On web they are written by a model on our servers and saved on the message, but they show only for turns that searched, because a code default is off. Mobile shows them in Cloud chats. CLI has none.",
@@ -94181,7 +94191,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: a row of pill buttons under the last answer, group label Follow-up suggestions (apps/web/features/chat/components/FollowUpSuggestions.tsx; ChatMessageList.tsx:2013-2028). Setting: General, Show follow-up suggestions in chats (apps/web/features/settings/sections/GeneralSection.tsx:626-638).",
+                "Web and Desktop: a row of pill buttons under the last answer, group label Follow-up suggestions (apps/web/features/chat/components/FollowUpSuggestions.tsx; ChatMessageList.tsx:2013-2028). Setting: General, Suggest follow-ups after web searches (apps/web/features/settings/sections/GeneralSection.tsx:626-638).",
                 "Mobile: list labelled Suggested follow-ups, each button labelled Ask: <text> (apps/mobile/src/features/chat/components/FollowUpSuggestions.tsx, near lines 128-140).",
                 "CLI, Chrome, VS Code: no follow-up chip row found."
               ],
@@ -94204,7 +94214,7 @@
                 "On mobile, the same fallback applies once the fetch settles (mobile FollowUpSuggestions.tsx)."
               ],
               "settings": [
-                "Web General setting Show follow-up suggestions in chats; stored in web-settings-store.ts:80,135 and synced by CloudSettingsSync.tsx.",
+                "Web General setting Suggest follow-ups after web searches; stored in web-settings-store.ts:80,135 and synced by CloudSettingsSync.tsx.",
                 "Mobile: no follow-up toggle found."
               ]
             },
@@ -94294,7 +94304,7 @@
                 "kind": "component",
                 "name": "General settings row",
                 "path": "apps/web/features/settings/sections/GeneralSection.tsx",
-                "role": "Switch labelled Show follow-up suggestions in chats."
+                "role": "Switch labelled Suggest follow-ups after web searches."
               },
               {
                 "kind": "service",
@@ -94465,7 +94475,7 @@
                 {
                   "name": "Setting off",
                   "steps": [
-                    "Turn off Show follow-up suggestions in chats."
+                    "Turn off Suggest follow-ups after web searches."
                   ],
                   "expected": "No pills."
                 },
@@ -107692,7 +107702,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web (and Desktop, which shows the hosted web chat per AGENTS.md section 5): the header bar of every fenced code block in an assistant message. Label text comes from the fence (packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx:178).",
-                "Web theme choice: Settings, Appearance section, a code theme select listing GitHub, GitHub dimmed, GitHub high contrast, Catppuccin, Dracula soft, Everforest (apps/web/features/settings/sections/AppearanceSection.tsx:246-264; labels at packages/ui/unified-chat/src/components/markdown/shikiHighlighter.ts:58-73).",
+                "Web theme choice: Settings, General, Appearance section, a code theme select listing GitHub, GitHub dimmed, GitHub high contrast, Catppuccin, Dracula soft, Everforest (apps/web/features/settings/sections/AppearanceSection.tsx:246-264; labels at packages/ui/unified-chat/src/components/markdown/shikiHighlighter.ts:58-73).",
                 "Mobile: header row of the code card, language name in lower case or 'Plain text' (apps/mobile/src/features/chat/components/CodeCard.tsx:385).",
                 "CLI: header line '┌─ <language> ─' above the block, '┌─ code ─' when no language (apps/cli/src/tui/markdown_renderer.rs:185-193).",
                 "Chrome side panel: small bar above the block with the language and a copy button (apps/extension/src/features/side-panel/markdown.ts:314-347).",
@@ -107711,7 +107721,7 @@
                 "Ask a question whose answer has code.",
                 "While the reply streams, the last open block shows plain uncoloured text on web.",
                 "When the closing fence arrives, the block is coloured (web).",
-                "Optional: open Settings, Appearance, and pick another code theme; blocks recolour."
+                "Optional: open Settings, General, Appearance, and pick another code theme; blocks recolour."
               ],
               "feedback_and_outputs": [
                 "Language word in the header (lower-cased by CSS on web: codeBlock.css .code-block-lang-label text-transform lowercase).",
@@ -108052,7 +108062,7 @@
                 {
                   "name": "Theme switch",
                   "steps": [
-                    "Open web Settings, Appearance.",
+                    "Open web Settings, General, Appearance.",
                     "Choose Catppuccin.",
                     "Return to a chat with code."
                   ],
@@ -138251,7 +138261,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web viewer 'more' menu (accessible name 'More artifact actions'), group 'Keep': 'Rename', 'Duplicate', 'Start Work', 'Save to Library'; group 'Save to project' lists each project name (ArtifactPreview.tsx:2494-2559).",
+                "Web viewer 'more' menu (accessible name 'More artifact actions'), group 'Organize': 'Rename', 'Duplicate', 'Start Work'; group 'Save': 'Save to Library' and one 'Save to project: <project name>' per project (ArtifactPreview.tsx:2494-2559).",
                 "Web title: click the artifact title to rename inline (accessible name '<title>. Rename'; input 'Artifact name') (apps/web/features/chat/components/artifacts/ArtifactTitleField.tsx:10,72-97; ArtifactPreview.tsx:2633).",
                 "Web Library: item menu 'Actions for <file>' with 'Add to chat', 'Add to Work', 'Add to project', 'Open chat', 'Share link' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1776-1864).",
                 "Web gallery detail panel: 'Open chat' link when the artifact has a conversation id (apps/web/app/gallery/GalleryClient.tsx:931-946).",
@@ -138277,7 +138287,7 @@
                 "Duplicate: open the more menu, choose 'Duplicate'. A copy named from the original opens selected; toast 'Duplicated. Edits here no longer touch the original.'",
                 "Rename: click the title, type, press Enter. The title changes in the panel and wherever the store lists it; no new version is added.",
                 "Save to Library: choose 'Save to Library'; toast 'Saved to your Library'. Find it in Library with the other files.",
-                "Project: choose a project name under 'Save to project'; toast 'Saved to <project>'.",
+                "Project: choose 'Save to project: <project name>' under 'Save'; toast 'Saved to <project>'.",
                 "Continue elsewhere: from Library choose 'Add to chat' (opens a new chat with the file attached) or 'Open chat' (opens the source chat when known).",
                 "Start Work: choose 'Start Work'; the composer of the current chat switches to Work with an objective drafted from the artifact (apps/web/features/work/launch.ts:66-73)."
               ],
@@ -138362,7 +138372,7 @@
                 "Duplicate should be available wherever a stored artifact is editable (mobile). [inferred from brief]"
               ],
               "proposed": [
-                "[proposed] Rename the 'Save to project' group to match the brief wording or record the change as a decision.",
+                "[proposed] Rename the 'Save to project: <project name>' items to match the brief wording or record the change as a decision.",
                 "[proposed] Send conversationId when saving to the Library.",
                 "[proposed] Add a 'Continue in new chat' action that opens a new chat with the artifact attached."
               ]
@@ -138370,7 +138380,7 @@
             "implementation_map": [
               {
                 "kind": "component",
-                "name": "ArtifactPreview more menu (Keep, Save to project)",
+                "name": "ArtifactPreview more menu (Organize, Save)",
                 "path": "apps/web/features/chat/components/artifacts/ArtifactPreview.tsx",
                 "role": "Menu items Rename, Duplicate, Start Work, Save to Library, project items (:2490-2559)."
               },
@@ -138586,7 +138596,7 @@
               },
               {
                 "state": "No projects",
-                "behaviour": "'Save to project' group absent.",
+                "behaviour": "No 'Save to project: <project name>' items.",
                 "evidence": "ArtifactPreview.tsx:2549-2551"
               },
               {
@@ -139501,7 +139511,7 @@
               "where_to_find_it": [
                 "Web viewer: when an artifact is live, a strip under the toolbar shows a 'Live' pill (link to the Live artifacts page), text 'Updated <relative time>' or 'Not refreshed yet' or 'Connect <apps> to refresh', a 'Refresh data' button and a 'Live options' menu with 'Refresh when opened' or 'Refresh only when I ask' and 'Stop live updates' (apps/web/app/chat/live-artifacts/LiveArtifactControls.tsx:27-125; ArtifactPreview.tsx:3105).",
                 "Web page 'Live artifacts' (sidebar item 'Live artifacts', route /chat/live-artifacts) lists live artifacts with 'Artifacts that refresh with data from your connected apps.' and 'New live artifact' (apps/web/shared/components/layout/app-nav-items.ts:162-169; apps/web/app/chat/live-artifacts/LiveArtifactsView.tsx:205-264).",
-                "Consent card 'AI permission' (on a published app and on a live artifact): per connected app, checkboxes for each tool, notes 'Not connected. Connect it in Settings, Connectors, to use this part of the app.', 'Blocked in your settings.', buttons 'Allow' and \"Don't allow\" (apps/web/app/shared-artifact/[token]/ArtifactConnectorConsent.tsx).",
+                "Consent card 'AI permission' (on a published app and on a live artifact): per connected app, checkboxes for each tool, notes 'Not connected. Connect it in Settings, Plugins, Connectors, to use this part of the app.', 'Blocked in your settings.', buttons 'Allow' and \"Don't allow\" (apps/web/app/shared-artifact/[token]/ArtifactConnectorConsent.tsx).",
                 "Usage: no per-artifact usage screen on any app [searched apps/web, apps/mobile, apps/cli for artifact_subject and artifact usage display; only the server migration, a policy function and tests matched].",
                 "Desktop (Electron) follows web [inferred]. Matrix doc says desktop, mobile, CLI, VS Code and Chrome do not render published apps (doc: docs/product/surface-feature-matrix.md:402-410)."
               ],
@@ -139531,7 +139541,7 @@
               "settings": [
                 "Refresh policy per artifact: 'on_open' or 'manual' (live-artifact-contract.ts:14-15).",
                 "Connector tool allow list per artifact.",
-                "Settings, Connectors (to connect apps)."
+                "Settings, Plugins, Connectors (to connect apps)."
               ]
             },
             "current_implementation": {
@@ -139926,7 +139936,7 @@
                 {
                   "name": "Disconnected app",
                   "steps": [
-                    "Disconnect the app in Settings, Connectors.",
+                    "Disconnect the app in Settings, Plugins, Connectors.",
                     "Open the live artifact."
                   ],
                   "expected": "Strip says 'Connect <app> to refresh'."
@@ -144270,8 +144280,8 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web (and the Electron window): side panel header button 'New from template' (apps/web/features/chat/components/artifacts/templates/NewArtifactMenu.tsx:14, mounted at ArtifactsPanel.tsx:728). Menu groups: 'Documents', 'Presentations', 'Your templates', 'Saved' (item 'Templates and brands') and 'Designs' (item 'Design from a brief') (NewArtifactMenu.tsx:61-95).",
-                "Web More menu: 'Save as template' under the group 'Keep' (markdown documents and decks only) and, under the group 'Apply brand voice', one item per saved brand name (ArtifactPreview.tsx:2437-2495).",
+                "Web (and the Electron window): 'New from template' in the artifact list header and, while an artifact is open, an item in the More menu group 'All artifacts' (apps/web/features/chat/components/artifacts/templates/NewArtifactMenu.tsx:14, mounted at ArtifactsPanel.tsx:728). Menu groups: 'Documents', 'Presentations', 'Your templates', 'Saved' (item 'Templates and brands') and 'Designs' (item 'Design from a brief') (NewArtifactMenu.tsx:61-95).",
+                "Web More menu: 'Save as template' under the group 'Save' (markdown documents and decks only) and, under the group 'Edit', one item 'Apply brand voice: <brand name>' per saved brand name (ArtifactPreview.tsx:2437-2495).",
                 "Mobile, CLI, VS Code: none found. Chrome: unknown (brief says partial; nothing found). Tauri desktop: the 'New from template' menu is a web component; not found in the Tauri code searched."
               ],
               "prerequisites": [
@@ -144287,7 +144297,7 @@
               "journey": [
                 "1. Create: press 'New from template', pick an item; the new artifact opens in the panel.",
                 "2. Keep: choose 'Save as template' in More, name it, save; it appears under 'Your templates'.",
-                "3. Brand: open 'Templates and brands', save a brand; in a document More menu pick the brand name under 'Apply brand voice'.",
+                "3. Brand: open 'Templates and brands', save a brand; in a document More menu pick 'Apply brand voice: <brand name>'.",
                 "4. The brand request is sent to chat; the assistant's rewrite arrives as a new version."
               ],
               "feedback_and_outputs": [
@@ -144344,7 +144354,7 @@
                 "Choosing a template creates a new artifact in the open conversation and selects it; {{date}} is replaced.",
                 "The menu is hidden when there is no open conversation.",
                 "'Save as template' adds an entry under 'Your templates'.",
-                "A saved brand appears under 'Apply brand voice' for text documents on the latest version and sends a rewrite request using the brand voice.",
+                "A saved brand appears as 'Apply brand voice: <brand name>' for text documents on the latest version and sends a rewrite request using the brand voice.",
                 "Another account does not see the template (row-level security)."
               ],
               "inferred": [
@@ -144557,7 +144567,7 @@
                   "name": "Brand voice",
                   "steps": [
                     "Save a brand with a voice.",
-                    "Open a text document on its latest version, More then the brand name under 'Apply brand voice'."
+                    "Open a text document on its latest version, More then 'Apply brand voice: <brand name>'."
                   ],
                   "expected": "A chat message asking for a rewrite in that house style is sent; no change until the reply."
                 },
@@ -144716,7 +144726,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and the Electron window (hosted web app): header button 'Download artifact' (title 'Download', test id artifact-download); with more than one choice it opens a menu (apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:2782-2830). For text documents the entries are 'Download as HTML', 'Download source (.<language>)', 'Download as Markdown', 'Download as Word (.docx)', 'Download as PDF'; decks have 'Download as PDF'; tables 'Download as CSV'; diagrams 'Download as SVG'; PDF, Word and images 'Download file' / 'Download image' (ArtifactPreview.tsx:2366-2425). The brief and first draft said the More menu; the code puts downloads in the Download button. A second dropdown with the same names exists at ArtifactPreview.tsx:3486-3508; which variant uses it: unknown.",
-                "Web More menu, group 'Keep' (only when connectors are released): 'Save to Google Docs', 'Save to Google Drive', 'Save to OneDrive' (ArtifactPreview.tsx:2448-2470).",
+                "Web More menu, group 'Save' (only when connectors are released): 'Save to Google Docs', 'Save to Google Drive', 'Save to OneDrive' (ArtifactPreview.tsx:2448-2470).",
                 "Mobile: Download action in the full-screen artifact; with several formats a sheet titled 'Download as' lists them (apps/mobile/src/features/chat/components/ArtifactExportSheet.tsx; ArtifactFullScreen.tsx:685-725).",
                 "CLI: 'agi artifacts show <id> --out <path>' (apps/cli/src/lib.rs:1372-1388).",
                 "VS Code: command 'Code: Save Artifact into Workspace' in the Artifacts view (apps/extension-vscode/package.json:713-714, 1198).",

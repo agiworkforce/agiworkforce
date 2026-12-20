@@ -10,7 +10,10 @@ import {
 } from '@agiworkforce/types';
 import type { SettingsNavGroupResolved } from '@agiworkforce/ui/settings-nav';
 
-import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
+import {
+  WEB_SETTINGS_NAV_GROUPS,
+  webSettingsEntryHeldLabels,
+} from '@/features/settings/components/web-settings-navigation';
 import { caseTokens } from '@/lib/connectors/directory/display-name';
 import firstPartyTargets from '@/lib/connectors/directory/sources/first-party.json';
 import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
@@ -36,6 +39,8 @@ interface FirstPartyTarget {
 
 export interface ProductFactSources {
   readonly navGroups?: readonly SettingsNavGroupResolved[];
+  /** What each entry of `navGroups` holds inside its pane; nothing, unless the caller says. */
+  readonly heldLabels?: (entryKey: string) => readonly string[];
   readonly connectors?: readonly FirstPartyTarget[];
   readonly releasedConnectorIds?: readonly string[];
   readonly isReleased?: (connectorId: string) => boolean;
@@ -51,6 +56,13 @@ export interface ProductFactInput {
    * reply), so no line claims what the account can or cannot connect.
    */
   readonly connectorAccess: ProductConnectorAccess;
+  /**
+   * The connectors this account could connect on this turn, from
+   * `connectableConnectorIdsForUser`: the workspace allow and block list, an unconfirmed
+   * email and the kill switch. A connector the deployment offers but the account may not
+   * connect is then neither connectable nor coming soon. Absent, the deployment's offer is used.
+   */
+  readonly connectableConnectorIds?: ReadonlySet<string>;
 }
 
 /** Each app is the product name of one surface the release registry tracks. */
@@ -76,11 +88,29 @@ function listed(names: readonly string[]): string {
   return names.join(', ');
 }
 
-function settingsSectionsOf(groups: readonly SettingsNavGroupResolved[]): string {
+type HeldLabelsOf = (entryKey: string) => readonly string[];
+
+/**
+ * The Settings list as the person sees it, and beside each entry the sections its pane holds,
+ * so a section that is no longer an entry of its own (Security, Connectors) is still sent to
+ * the right place.
+ */
+function settingsSectionsOf(
+  groups: readonly SettingsNavGroupResolved[],
+  heldLabelsOf: HeldLabelsOf,
+): string {
   return groups
-    .map((group) => `${group.label}: ${listed(group.items.map((item) => item.label))}`)
+    .map((group) => {
+      const entries = group.items.map((item) => {
+        const held = heldLabelsOf(item.key);
+        return held.length > 0 ? `${item.label} (holds ${listed(held)})` : item.label;
+      });
+      return `${group.label}: ${listed(entries)}`;
+    })
     .join('; ');
 }
+
+const NOTHING_HELD: HeldLabelsOf = () => [];
 
 function connectorsPaneOf(groups: readonly SettingsNavGroupResolved[]): string {
   const items = groups.flatMap((group) => group.items);
@@ -125,6 +155,8 @@ export function productFactValues(
   sources: ProductFactSources = {},
 ): ProductFactValues {
   const groups = sources.navGroups ?? WEB_SETTINGS_NAV_GROUPS;
+  const heldLabelsOf =
+    sources.heldLabels ?? (sources.navGroups ? NOTHING_HELD : webSettingsEntryHeldLabels);
   const targets = sources.connectors ?? (firstPartyTargets as readonly FirstPartyTarget[]);
   const isConnectorReleased = sources.isReleased ?? offeredConnector();
   const allReleased = sources.allReleased ?? connectorsReleased();
@@ -133,13 +165,20 @@ export function productFactValues(
 
   const nameOf = (id: string): string =>
     targets.find((target) => target.connectorId === id)?.name ?? caseTokens(id);
-  const connectable = allReleased
-    ? []
-    : uniqueSorted(
-        [...targets.map((target) => target.connectorId), ...releasedIds]
-          .filter((id) => isConnectorReleased(id))
-          .map(nameOf),
-      );
+  const accountAllows = (id: string): boolean =>
+    input.connectableConnectorIds === undefined || input.connectableConnectorIds.has(id);
+  const connectable =
+    allReleased && input.connectableConnectorIds === undefined
+      ? []
+      : uniqueSorted(
+          [
+            ...targets.map((target) => target.connectorId),
+            ...releasedIds,
+            ...(allReleased ? [...(input.connectableConnectorIds ?? [])] : []),
+          ]
+            .filter((id) => (allReleased || isConnectorReleased(id)) && accountAllows(id))
+            .map(nameOf),
+        );
   const comingSoon = uniqueSorted(
     targets
       .filter((target) => !isConnectorReleased(target.connectorId))
@@ -158,11 +197,12 @@ export function productFactValues(
       ['free', ...SELF_SERVE_PAID_PLAN_TIERS].map((tier) => getBillingPlanPricing(tier).label),
     ),
   ];
-  const connectableLine = allReleased
-    ? `every app listed in ${connectorsPaneOf(groups)}`
-    : connectable.length > 0
-      ? listed(connectable)
-      : undefined;
+  const connectableLine =
+    allReleased && input.connectableConnectorIds === undefined
+      ? `every app listed in ${connectorsPaneOf(groups)}`
+      : connectable.length > 0
+        ? listed(connectable)
+        : undefined;
 
   return {
     productNames: listed(appsNow),
@@ -170,7 +210,7 @@ export function productFactValues(
     // The phone app lays its Settings out differently, so it gets no web pane names.
     ...(input.settingsGuidance === 'mobile'
       ? {}
-      : { settingsSections: settingsSectionsOf(groups) }),
+      : { settingsSections: settingsSectionsOf(groups, heldLabelsOf) }),
     connectorsPane: connectorsPaneOf(groups),
     connectorAccess: !connectableLine ? 'unavailable' : input.connectorAccess,
     ...(connectableLine ? { connectorsConnectable: connectableLine } : {}),

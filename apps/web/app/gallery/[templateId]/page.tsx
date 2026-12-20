@@ -2,14 +2,7 @@ import { notFound } from 'next/navigation';
 
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Eyebrow,
-  Prose,
-  Section,
-  Stack,
-} from '@/features/marketing/components/system';
+import { Button, ButtonRow, Prose, Section, Stack } from '@/features/marketing/components/system';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { INSPIRATION, findInspiration, inspirationPath } from '../inspiration';
 import { TemplatePreview } from './TemplatePreview';
@@ -45,7 +38,6 @@ export default async function GalleryTemplatePage({ params }: PageProps) {
         <Section id="template" labelledBy="agi-template-title">
           <Stack gap="loose">
             <div>
-              <Eyebrow>Gallery example</Eyebrow>
               <h1 className="agi-ds-h1" id="agi-template-title">
                 {template.title}
               </h1>

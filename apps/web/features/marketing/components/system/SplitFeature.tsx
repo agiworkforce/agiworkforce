@@ -4,7 +4,7 @@ import { Eyebrow } from './Eyebrow';
 
 export interface SplitFeatureProps {
   id: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   body: ReactNode;
   points?: readonly string[];
@@ -26,7 +26,7 @@ export function SplitFeature({
   return (
     <article className="agi-ds-split" data-flip={flip ? 'true' : undefined} aria-labelledby={id}>
       <div className="agi-ds-split-copy">
-        <Eyebrow>{eyebrow}</Eyebrow>
+        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
         <h3 className="agi-ds-split-title" id={id}>
           {title}
         </h3>

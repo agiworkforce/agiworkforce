@@ -291,7 +291,6 @@ function ArtifactSummaryCard({ artifact, onExpand }: InlineArtifactCardProps) {
             style={{
               fontSize: typeScale.caption,
               color: colors.textMuted,
-              textTransform: 'uppercase',
             }}
           >
             {artifact.language ?? config.label}

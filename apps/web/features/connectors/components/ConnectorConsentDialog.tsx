@@ -15,6 +15,7 @@ import {
   CONNECTOR_CONSENT_ALLOW,
   CONNECTOR_CONSENT_DENY,
   connectorConsentTitle,
+  type ConnectorGrantedPermission,
 } from '@agiworkforce/cloud-contracts';
 
 import { ConnectorConsentSummary } from './ConnectorConsentSummary';
@@ -23,6 +24,8 @@ import { ConnectorScopeList } from './ConnectorScopeList';
 export interface ConnectorConsentTarget {
   id: string;
   name: string;
+  /** What the authorize request will carry; absent when the server has not said. */
+  requestedPermissions?: readonly ConnectorGrantedPermission[] | null;
 }
 
 export function ConnectorConsentDialog({
@@ -44,7 +47,10 @@ export function ConnectorConsentDialog({
           <AlertDialogTitle>{connectorConsentTitle(connector.name)}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div>
-              <ConnectorScopeList connectorId={connector.id} />
+              <ConnectorScopeList
+                connectorId={connector.id}
+                requested={connector.requestedPermissions ?? null}
+              />
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>

@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Signed in on the web; the tool needs an authenticated owner (tool-loop.ts:2565-2567).
 - A model that can call tools, or Auto (ChatComposerNew.tsx:1643-1645).
-- Not on the restricted Free chat (ChatComposerNew.tsx:1643-1644; free-quota.ts:126).
+- Not on a provider-funded free chat model, the restricted text-only chat (ChatComposerNew.tsx:1710, 1900-1902; packages/contracts/cloud-contracts/src/free-quota.ts:194). The Free plan itself makes office files (D-2026-12-07-04).
 
 **Screens and controls**
 
@@ -204,7 +204,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Creating a file needs an authenticated owner (tool-loop.ts:2565-2567). Reading a workbook in the viewer needs access to the file only. |
 | Permissions | Organization policy for this tool: none found in the code read. |
-| Subscription | The restricted Free chat has office creation switched off (free-quota.ts:126; ChatComposerNew.tsx:1643-1644). Per-plan entitlement for paid plans: not found in the files read. |
+| Subscription | The provider-funded free chat (a free-quota model, not the Free plan) has office creation switched off (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194; ChatComposerNew.tsx:1900-1902); the Free plan itself makes office files (D-2026-12-07-04). Per-plan entitlement for paid plans: not found in the files read. |
 | Limits and metering | 20 sheets, 20,000 rows, 200 cells per row, 2,000 characters per cell (managed-office-file-service.ts:79,103,158); generated file cap 20 MB (generated-file-persist.ts:17). Viewer limits: 50 sheets, 500 shown rows (workbook-sheets.ts:13; tabular.ts:78). |
 | Feature flags | Mobile also needs the code-execution feature flag, entitlement and capability before it asks for a file (chatExecutionStore.ts:3273-3287). |
 | Model compatibility | Needs a tool-calling model or Auto; otherwise the Output row is disabled (ChatComposerNew.tsx:1643-1645,6123-6128). |

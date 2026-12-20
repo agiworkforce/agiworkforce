@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type GitHubAppModule = typeof import('@/lib/github-app');
 type TypesModule = typeof import('@agiworkforce/types');
@@ -63,10 +63,6 @@ vi.mock('@/lib/github-app', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => ({
   ...(await importOriginal<CloudCodeSessionServiceModule>()),
-  CloudCodeConflictError: class extends Error {},
-  CloudCodeLimitError: class extends Error {},
-  CloudCodeUnavailableError: class extends Error {},
-  CloudCodeValidationError: class extends Error {},
   commitAndPushCloudCodeSession: (...args: unknown[]) => mocks.commitAndPush(...args),
   createCloudCodeSession: (...args: unknown[]) => mocks.createCloudCodeSession(...args),
   openCloudCodeSessionPullRequest: (...args: unknown[]) => mocks.openPullRequest(...args),
@@ -85,10 +81,16 @@ vi.mock('@/lib/services/cloud-code-turn-transport', () => ({
 import { runGitHubCodeTask, type GitHubCodeTaskRequest } from '../cloud-code-github-task';
 import {
   CloudCodeConflictError,
+  CloudCodeGithubAccessError,
+  CloudCodeGithubUnavailableError,
   CloudCodeLimitError,
   CloudCodeUnavailableError,
   CloudCodeValidationError,
 } from '@/lib/services/cloud-code-session-service';
+import { GitHubTemporarilyUnavailableError } from '@/lib/github-app';
+import { gitStepFailure } from '@/lib/services/cloud-code-session-service';
+import { GitHubInstallationAccessError } from '@/lib/github-installation-access';
+import { logger } from '@/lib/logger';
 import { CloudCodeModelMayTrainError } from '@/lib/services/cloud-code-agent-service';
 type LoggerModule = typeof import('@/lib/logger');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
@@ -325,6 +327,192 @@ describe('runGitHubCodeTask access gate (WEB-CODE-GITHUB-TASK-ACCESS-01)', () =>
 // name an incident, a lockdown or an account limit: none of it is for a thread.
 const LOCKDOWN =
   'This workspace is locked down while an incident is investigated. Contact support.';
+
+describe('runGitHubCodeTask when GitHub gives no token', () => {
+  beforeEach(() => {
+    mocks.actorCanWrite.mockResolvedValue(true);
+  });
+
+  it('skips quietly with the outage logged when GitHub cannot answer for the first token', async () => {
+    mocks.mintToken.mockRejectedValue(new GitHubTemporarilyUnavailableError(503, 120));
+
+    await expect(runGitHubCodeTask(TASK)).resolves.toBeUndefined();
+
+    expect(mocks.createCloudCodeSession).not.toHaveBeenCalled();
+    expect(mocks.postIssueComment).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ installationId: 42, failure: 'temporary', retryAfterSeconds: 120 }),
+      expect.any(String),
+    );
+  });
+
+  it('skips quietly with the refusal logged when the installation was removed', async () => {
+    mocks.mintToken.mockRejectedValue(new GitHubInstallationAccessError(404, 'token'));
+
+    await expect(runGitHubCodeTask(TASK)).resolves.toBeUndefined();
+
+    expect(mocks.createCloudCodeSession).not.toHaveBeenCalled();
+    expect(mocks.postIssueComment).not.toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({ installationId: 42, failure: 'refused' }),
+      expect.any(String),
+    );
+  });
+
+  it('points the thread at reconnecting when the repository credential is refused', async () => {
+    mocks.createCloudCodeSession.mockRejectedValue(
+      new CloudCodeGithubAccessError({
+        message:
+          'The AGI app is no longer installed on GitHub for Api. Reconnect GitHub to continue.',
+        reason: 'github_reconnect_required',
+      }),
+    );
+
+    await runGitHubCodeTask(TASK);
+
+    expect(replies()).toHaveLength(1);
+    expect(replies()[0]).toMatch(/reconnect GitHub/);
+  });
+
+  it('points the thread at trying again when GitHub was not answering', async () => {
+    mocks.createCloudCodeSession.mockRejectedValue(
+      new CloudCodeGithubUnavailableError(
+        'GitHub is not answering right now. Try again shortly.',
+        null,
+      ),
+    );
+
+    await runGitHubCodeTask(TASK);
+
+    expect(replies()).toHaveLength(1);
+    expect(replies()[0]).toMatch(/GitHub was not answering/);
+    expect(replies()[0]).not.toMatch(/reconnect/i);
+  });
+
+  it('carries the wait GitHub gave when the repository credential could not be minted', async () => {
+    mocks.createCloudCodeSession.mockRejectedValue(
+      new CloudCodeGithubUnavailableError(
+        'GitHub is not answering right now. Try again in about 5 minutes.',
+        300,
+      ),
+    );
+
+    await runGitHubCodeTask(TASK);
+
+    expect(replies()).toEqual([
+      expect.stringMatching(/ GitHub was not answering\. Ask again in about 5 minutes\.$/),
+    ]);
+  });
+});
+
+// GH-04: the reads of the issue and the pull request answer an outage or a
+// rate limit with GitHub's own typed failure, which the thread hears as such.
+describe('runGitHubCodeTask when GitHub cannot answer a read', () => {
+  beforeEach(() => {
+    mocks.actorCanWrite.mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function githubAnswers(status: number, headers: Record<string, string> = {}): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ message: 'API rate limit exceeded for installation' }), {
+            status,
+            headers: { 'Content-Type': 'application/json', ...headers },
+          }),
+      ),
+    );
+  }
+
+  it('tells the thread how long to wait when reading the pull request is rate limited', async () => {
+    githubAnswers(429, { 'retry-after': '600' });
+
+    await runGitHubCodeTask({ ...TASK, isPullRequest: true });
+
+    expect(mocks.createCloudCodeSession).not.toHaveBeenCalled();
+    expect(replies()).toEqual([
+      expect.stringMatching(/ GitHub was not answering\. Ask again in about 10 minutes\.$/),
+    ]);
+    expect(replies()[0]).not.toContain('rate limit exceeded');
+  });
+
+  it('tells the thread to ask again when reading the issue hits an outage', async () => {
+    const actual = await vi.importActual<GitHubAppModule>('@/lib/github-app');
+    mocks.getGitHubIssue.mockImplementation(actual.getGitHubIssue);
+    githubAnswers(503);
+
+    await runGitHubCodeTask(TASK);
+
+    expect(mocks.createCloudCodeSession).not.toHaveBeenCalled();
+    expect(replies()).toEqual([
+      expect.stringMatching(/ GitHub was not answering\. Ask again in a few minutes\.$/),
+    ]);
+  });
+});
+
+// CON-02: a push GitHub refused leaves the session open, and the thread hears
+// the git step's own fixed sentence, never git's or GitHub's text.
+describe('runGitHubCodeTask when GitHub refuses the push', () => {
+  const REJECTED = [
+    'To https://github.com/acme/api.git',
+    ' ! [rejected]        agi/fix -> agi/fix (fetch first)',
+    "error: failed to push some refs to 'https://github.com/acme/api.git'",
+  ].join('\n');
+
+  beforeEach(() => {
+    mocks.actorCanWrite.mockResolvedValue(true);
+    mocks.runCloudCodeTurn.mockResolvedValue({ stopReason: 'done', finalMessage: 'Added it.' });
+  });
+
+  it('names the refusal and its fix, not an outage', async () => {
+    mocks.commitAndPush.mockRejectedValue(
+      gitStepFailure('Push failed', { stderr: REJECTED, error: 'exit status 1' }, {}),
+    );
+
+    await runGitHubCodeTask(TASK);
+
+    const last = replies().at(-1) ?? '';
+    expect(last).toContain(
+      ' Push failed. The remote branch has commits this session does not have. Ask the agent to pull them in, then push again.',
+    );
+    expect(last).toContain('session-1');
+    expect(last).not.toContain('was not available');
+    expect(last).not.toContain('rejected');
+    expect(last).not.toContain('github.com/acme');
+    expect(mocks.openPullRequest).not.toHaveBeenCalled();
+  });
+
+  it('reports an outage, not a git refusal, when the sandbox stopped the push', async () => {
+    mocks.commitAndPush.mockRejectedValue(
+      gitStepFailure(
+        'Push failed',
+        { stderr: '', error: 'The sandbox could not complete this step.' },
+        {},
+      ),
+    );
+
+    await runGitHubCodeTask(TASK);
+
+    const last = replies().at(-1) ?? '';
+    expect(last).toContain(' Managed Code was not available to run it.');
+    expect(last).not.toContain('Push failed');
+  });
+
+  it('posts none of the text of an error that only reads like a git step', async () => {
+    mocks.commitAndPush.mockRejectedValue(
+      new CloudCodeUnavailableError(`Push failed. ${LOCKDOWN}`, true),
+    );
+
+    await runGitHubCodeTask(TASK);
+
+    for (const body of replies()) expect(body).not.toContain('locked down');
+  });
+});
 
 describe('runGitHubCodeTask replies carry no error text (WEB-CODE-GITHUB-TASK-ACCESS-01)', () => {
   beforeEach(() => {

@@ -65,3 +65,15 @@ export type {
   McpConnectionRuntimeOptions,
   BuildMcpCatalogOptions,
 } from './connect';
+export {
+  MCP_SKILL_MAX_RESOURCES,
+  MCP_SKILLS_CATALOG_LIMIT,
+  MCP_SKILLS_EXTENSION_ID,
+  getMcpSkill,
+  listMcpSkills,
+  mcpSkillDigest,
+  parseMcpSkill,
+  serverSupportsSkills,
+  verifyMcpSkillFile,
+} from './skills';
+export type { McpSkill, McpSkillOperations, McpSkillResource } from './skills';

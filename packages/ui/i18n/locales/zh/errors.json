@@ -312,5 +312,8 @@
       "message": "您的会话已过期。已保存的内容不受影响。",
       "suggestion": "请重新登录以继续。"
     }
+  },
+  "account": {
+    "changedBeforeSave": "您在此更改保存前切换了账户。"
   }
 }

@@ -278,5 +278,14 @@
   "faqSeatsQuestion": "Come funzionano le postazioni {{team}}?",
   "faqSeatsAnswer": "Un piano {{team}} richiede almeno {{seats}} postazioni. Lo stesso team può combinare postazioni Standard e Premium, e un proprietario o amministratore assegna la postazione di ogni membro.",
   "faqTrainingQuestion": "Addestrate i modelli sui miei contenuti?",
-  "faqTrainingAnswer": "No. AGI non addestra i propri modelli sui tuoi contenuti. Il fornitore di ogni modello segue le proprie condizioni; per usare solo fornitori che non addestrano sulle chat, attiva l’opzione in Impostazioni, Privacy."
+  "faqTrainingAnswer": "No. AGI non addestra i propri modelli sui tuoi contenuti. Il fornitore di ogni modello segue le proprie condizioni; per usare solo fornitori che non addestrano sulle chat, attiva l’opzione in Impostazioni, Privacy.",
+  "cardFreeMemory": "Memoria che resta tra le tue chat",
+  "cardFreeVoice": "Conversazioni vocali",
+  "cardFreeSkillsAndFiles": "Skill e file Word, Excel, PowerPoint, PDF e di testo",
+  "cardFreeConnectors": "Connettori per le app già disponibili",
+  "cardFreeSandbox": "Codice eseguito in una sandbox",
+  "compareRowOfficeFiles": "File Word, Excel, PowerPoint, PDF e di testo",
+  "compareRowVoice": "Conversazioni vocali",
+  "compareVoiceMinutes": "{{minutes}} min al mese",
+  "compareConnectorsSomeApps": "Per le app già disponibili"
 }

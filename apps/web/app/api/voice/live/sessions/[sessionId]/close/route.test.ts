@@ -97,6 +97,8 @@ interface StoredSession {
   closed_at: string | null;
   status: 'active' | 'closed';
   backend_price_model_id?: string;
+  /** What a settlement stored; absent until one has run. */
+  billed_seconds?: number;
 }
 
 function sessionRow(session: StoredSession): Record<string, unknown> {
@@ -121,6 +123,8 @@ function sessionRow(session: StoredSession): Record<string, unknown> {
     closed_at: session.closed_at,
     backend_model_id: session.backend_price_model_id ?? null,
     backend_price_model_id: session.backend_price_model_id ?? null,
+    billed_seconds: session.billed_seconds ?? null,
+    settled_at: session.billed_seconds === undefined ? null : session.closed_at,
   };
 }
 
@@ -272,8 +276,24 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
     );
   });
 
-  it('answers a repeat close from the closed record and settles nothing twice', async () => {
-    // One clock read: two would bill 61 seconds whenever a millisecond passed between them.
+  it('answers a repeat close with the seconds its settlement billed and settles nothing twice', async () => {
+    // The span is 60 seconds; the settlement billed 45, as a Free allowance that ran out does.
+    const now = Date.now();
+    scopeWith({
+      started_at: new Date(now - 120_000).toISOString(),
+      closed_at: new Date(now - 60_000).toISOString(),
+      status: 'closed',
+      billed_seconds: 45,
+    });
+
+    const response = await close({ seconds: 60 });
+
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { billedSeconds: number }).billedSeconds).toBe(45);
+    expect(mocks.finalize).not.toHaveBeenCalled();
+  });
+
+  it('answers no figure for a session another path closed and has not settled yet', async () => {
     const now = Date.now();
     scopeWith({
       started_at: new Date(now - 120_000).toISOString(),
@@ -284,7 +304,63 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
     const response = await close({ seconds: 60 });
 
     expect(response.status).toBe(200);
-    expect(((await response.json()) as { billedSeconds: number }).billedSeconds).toBe(60);
+    expect(await response.json()).toEqual({ billedSeconds: null });
+    expect(mocks.finalize).not.toHaveBeenCalled();
+  });
+
+  it('answers what was settled when another path closed the session between its read and its close', async () => {
+    // Read open, then the lease sweep closed it at its last check-in ten minutes back and billed 30.
+    const now = Date.now();
+    const started = new Date(now - 15 * 60_000).toISOString();
+    const reads = [
+      sessionRow({ started_at: started, closed_at: null, status: 'active' }),
+      sessionRow({
+        started_at: started,
+        closed_at: new Date(now - 10 * 60_000 - 30_000).toISOString(),
+        status: 'closed',
+        billed_seconds: 30,
+      }),
+    ];
+    const db = {
+      query: async (sql: string) => {
+        if (sql.trimStart().startsWith('select')) return [reads.shift() ?? reads.at(-1)];
+        return [];
+      },
+    };
+    mocks.userScopedDb.mockResolvedValue({ db, userId: 'user-1', organizationId: null });
+
+    const response = await close({ seconds: 900 });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ billedSeconds: 30 });
+    expect(reads).toHaveLength(0);
+    expect(mocks.finalize).not.toHaveBeenCalled();
+  });
+
+  it('answers no figure when the second read of a session another path closed fails', async () => {
+    const now = Date.now();
+    let selects = 0;
+    const db = {
+      query: async (sql: string) => {
+        if (!sql.trimStart().startsWith('select')) return [];
+        selects += 1;
+        if (selects > 1) throw new Error('read failed');
+        return [
+          sessionRow({
+            started_at: new Date(now - 60_000).toISOString(),
+            closed_at: null,
+            status: 'active',
+          }),
+        ];
+      },
+    };
+    mocks.userScopedDb.mockResolvedValue({ db, userId: 'user-1', organizationId: null });
+
+    const response = await close({ seconds: 60 });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ billedSeconds: null });
+    expect(selects).toBe(2);
     expect(mocks.finalize).not.toHaveBeenCalled();
   });
 

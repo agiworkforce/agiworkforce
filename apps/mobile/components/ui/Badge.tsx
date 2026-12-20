@@ -63,7 +63,7 @@ export function Badge({ label, color = 'gray' }: BadgeProps) {
       }}
     >
       <Text
-        className="text-sm font-medium uppercase tracking-wide"
+        className="text-sm font-medium"
         numberOfLines={2}
         maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
         style={{ color: tone.color }}

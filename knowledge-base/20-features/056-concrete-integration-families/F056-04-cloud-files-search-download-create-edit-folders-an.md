@@ -6,7 +6,7 @@ aliases: ["Cloud files", "Google Drive connector", "OneDrive connector", "Dropbo
 area: "56 Concrete integration families"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "built", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
+verification: {web: "partly seen (2 of 5)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S56.13", "S56.14", "S56.15", "S56.16", "S56.17"]
 depends_on: ["SYS-connectors-plugins-and-skills", "SYS-files-artifacts-and-storage", "SYS-security-and-privacy", "SYS-subscriptions-entitlements-and-usage", "SYS-execution-boundaries", "mode:cloud", "surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "table:connector_oauth_grants", "table:project_knowledge_files"]
 basis: "code inspection"
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F056-04 Cloud files (search, download, create, edit, folders and sharing)
 
-Lets the assistant search a connected cloud drive, read files and create a file. Google Drive offers search, read, download, create and copy; it has no tool to edit a file, make a folder or change sharing. Not released, and all Drive calls currently ask for approval.
+Lets the assistant search a connected cloud drive, read files and create a file. Google Drive offers search, read, download, create and copy; it has no tool to edit a file, make a folder or change sharing. google-drive is in the selective release list; its reads are declared and run without asking under the read-only and autonomous policies, while create_file and copy_file are undeclared and ask.
 
 Area: [56. Concrete integration families](README.md). Requirement items: [S56.13](../../10-requirements/capabilities/056-concrete-integration-families.md#s5613), [S56.14](../../10-requirements/capabilities/056-concrete-integration-families.md#s5614), [S56.15](../../10-requirements/capabilities/056-concrete-integration-families.md#s5615), [S56.16](../../10-requirements/capabilities/056-concrete-integration-families.md#s5616), [S56.17](../../10-requirements/capabilities/056-concrete-integration-families.md#s5617).
 
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built | partly built | not seen by a person |
+| Web | partly built | partly built | partly seen (2 of 5) |
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** The leaders let the assistant find and read the user's Drive files. [doc: docs/runbooks/connector-oauth-apps.md]
 
-**Who uses it.** Paid-plan users with files in a cloud drive.
+**Who uses it.** Cloud-plan users, Free included, with files in a cloud drive.
 
 **Problems it solves**
 
@@ -62,14 +62,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: Settings 'Connectors'; also the project source picker for Google Drive and artifact 'save to Drive' and 'export to Google Docs' endpoints. [code] (apps/web/app/api/connectors/google-drive/picker/route.ts; apps/web/app/api/artifacts/save-to-drive/route.ts; apps/web/app/api/artifacts/export/google-docs/route.ts)
 - Desktop: the hosted web app. [doc: AGENTS.md section 5]
-- Mobile: Settings 'Connectors'. [code] (index.tsx:832)
+- Mobile: Settings 'Connectors'. [code] (index.tsx:864)
 - CLI/VS Code: account connector list; tools come from the account. [code] (cloud/connectors.rs:176)
 - Chrome: 'Connectors' attach menu item. [code] (side_panel.ts:14811)
 
 **Before you start**
 
-- Signed-in, paid plan, Cloud mode.
-- google-drive released (not today), descriptor and client pair added by the operator. [doc: docs/runbooks/connector-oauth-apps.md]
+- Signed-in, a cloud plan (Free included), Cloud mode.
+- google-drive released (it is in the selective release list), descriptor and client pair added by the operator. [doc: docs/runbooks/connector-oauth-apps.md]
 - Scopes drive.file, drive.readonly (drive.metadata.readonly allowed for older grants). [code] (connector-scopes.ts:46-49)
 
 **Screens and controls**
@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 1. Connect Google Drive.
 2. Ask 'find the Q3 plan'.
-3. Assistant calls search_files; today an approval prompt appears because the tools are undeclared. [code] (tool-metadata.ts:863-883)
+3. Assistant calls search_files, a declared read, so it runs without asking under the read-only and autonomous policies. [code] (tool-metadata.ts:861-875, 1364-1385)
 4. Ask to read the file; read_file_content returns text.
 5. Ask to create a file; review the prompt; Allow.
 6. The new file appears in Drive (drive.file only sees files this app created or the user opened with it). [code] (scope-description in connector-scopes.ts:'drive.file')
@@ -109,18 +109,18 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - No Google Drive tool edits an existing file, creates a folder or changes sharing; get_file_permissions only reads. The brief's 'done' for editing and folders/sharing is not supported by the tool list. [code] (first-party.json:3-15)
-- Drive tools have no declared metadata: search and read ask for approval like writes. [code] (tool-metadata.ts:863-883)
+- Drive reads are declared (search_files, list_recent_files, read_file_content, download_file_content, get_file_metadata, get_file_permissions and three more); create_file and copy_file are not, so each asks as an unknown irreversible write. [code] (tool-metadata.ts:861-875, 1025-1031)
 - Box folders and shared links need root_readwrite, which the ceiling refuses. [doc: docs/development/connectors-setup.md]
 
 **Present but disconnected or switched off**
 
-- google-drive, onedrive, sharepoint, dropbox and box are not released. [code] (connector-release.ts:14-30)
-- Artifact save, picker and project import routes call assertConnectorsReleased, which needs the full-launch switch, so they refuse today. [code] (app/api/artifacts/save-to-drive/route.ts:43; app/api/connectors/google-drive/picker/route.ts:22; apps/web/lib/connectors/connector-capability.ts:27-29)
+- onedrive, sharepoint, dropbox and box are not released; google-drive is in the selective release list. [code] (connector-release.ts:14, 22-40)
+- Artifact save, picker and project import routes call assertConnectorsReleased, which needs the full-launch switch, so they refuse today. [code] (app/api/artifacts/save-to-drive/route.ts:44; app/api/connectors/google-drive/picker/route.ts:23; apps/web/lib/connectors/connector-capability.ts:33-35)
 - Drive creation is available only when the operator adds the google-drive entry (brief S56.15). [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]
 
 **Not available**
 
-- Local and own-key modes; free plan. [code] (claude_parity.rs:2775-2779; billing-catalog.ts:332-351)
+- Local and own-key modes. [code] (claude_parity.rs:2789-2792, availability(); billing-catalog.ts:315-324, 351)
 
 ## 4. Required behaviour
 
@@ -149,7 +149,7 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Declare metadata: reads for search, list, metadata, permissions, read and download; write for create and copy.
+- [proposed] Declare create_file and copy_file as writes; the reads are declared already (tool-metadata.ts:861-875).
 - [proposed] Decide whether edit and sharing are in scope and which scope they need.
 
 ## 5. Implementation map
@@ -165,8 +165,8 @@ From reading the code. Not a test result.
 | endpoint | Export to Google Docs | `apps/web/app/api/artifacts/export/google-docs/route.ts` | Converts an artifact into a Google Doc. |
 | service | Graph adapter | `apps/web/lib/connectors/microsoft-graph.ts` | OneDrive and SharePoint search and read. |
 | config | MCP endpoints | `apps/web/lib/connectors/mcp-endpoints.ts` | Dropbox and Box server addresses (pre-registered). |
-| config | Release gate | `packages/contracts/types/src/connector-release.ts` | Drive not released. |
-| config | Tool metadata | `apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts` | No Drive entry; OneDrive and SharePoint reads declared. |
+| config | Release gate | `packages/contracts/types/src/connector-release.ts` | coming_soon state and the selective release list, which holds google-drive. |
+| config | Tool metadata | `apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts` | Drive reads declared and Drive writes undeclared; OneDrive and SharePoint reads declared. |
 | service | Tool catalog builder | `apps/web/lib/user-connector-tools.ts` | Offers Drive tools for a connected grant. |
 | service | Google data rules | `apps/web/lib/connectors/google-user-data.ts` | Drive and Drive-imported project sources mark Google data. |
 | screen | Mobile Connectors | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Mobile list. |
@@ -177,8 +177,8 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | Person asks in chat; turn goes to our servers. | device | route.ts:792-800 |
-| Server checks release, plan, kill switch and the Google data rule. | our servers | connector-capability.ts:44-67; user-connector-tools.ts:2500-2515 |
-| Gate asks (undeclared tools); person approves in the app. | device and our servers | tool-metadata.ts:876-883 |
+| Server checks release, plan, kill switch and the Google data rule. | our servers | connector-capability.ts:44-67; user-connector-tools.ts:2701-2716 |
+| Declared reads run without asking under the read-only and autonomous policies; the gate asks for create_file and copy_file, which are undeclared, and the person approves in the app. | device and our servers | tool-metadata.ts:861-875, 1025-1031, 1364-1385 |
 | Our server calls Google's Drive MCP server with the token. | outside service | first-party.json:3-15 |
 | Content returns to the model; created files live in the user's Drive. | outside service | google-docs-export.ts:22-60 |
 
@@ -198,12 +198,12 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | drive.file, drive.readonly, drive.metadata.readonly. [code] (connector-scopes.ts:46-49) |
-| Subscription | Paid plans; artifact connectors need pro or higher. [code] (billing-catalog.ts:351, 361) |
+| Subscription | Every cloud plan, Free included; artifact connectors need Premium or higher. [code] (billing-catalog.ts:351, 361) |
 | Limits and metering | OneDrive read limit 10 MB; artifact cloud save size limit ARTIFACT_CLOUD_SAVE_MAX_BYTES. [code] (app/api/artifacts/save-to-drive/route.ts:51; doc: docs/development/connectors-setup.md) |
 | Feature flags | Release state, kill switch, workspace policy, per-chat switch. |
 | Model compatibility | Tool support; no-training provider. |
 | Provider restrictions | Google data only to no-training providers. |
-| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2775-2779) |
+| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2789-2792, availability()) |
 
 ## 8. States and edge cases
 
@@ -266,12 +266,12 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Drive is not released and routes refuse.** Affects: All apps. Evidence: connector-capability.ts:27-29; connector-release.ts:14-30. Work needed: Release decision.
+- **The Drive routes outside chat (artifact save, picker, project import) refuse while the global release state is coming soon, although google-drive is in the selective release list.** Affects: All apps. Evidence: connector-capability.ts:33-35; connector-release.ts:14, 22-40. Work needed: Release decision.
 - **No tool edits files, creates folders or manages sharing on Google Drive.** Affects: All apps (brief S56.16, S56.17 'done'). Evidence: first-party.json:3-15. Work needed: Add tools or accept scope limits; fix brief.
-- **Drive search and read ask for approval since no metadata is declared.** Affects: All apps. Evidence: tool-metadata.ts:863-883. Work needed: Declare metadata.
+- **Drive create_file and copy_file have no declared metadata, so each asks as an unknown irreversible write; the reads are declared.** Affects: All apps. Evidence: tool-metadata.ts:861-875, 1025-1031. Work needed: Declare metadata.
 - **Dropbox and Box need pre-registered clients and are not released; Box folders and sharing need a scope that is refused.** Affects: Dropbox and Box users. Evidence: mcp-endpoints.ts:118-126; docs/development/connectors-setup.md. Work needed: Owner setup and decisions.
 - **OneDrive and SharePoint are read-only.** Affects: Microsoft users. Evidence: catalog.ts:187-188. Work needed: New adapter tools.
-- **No live run recorded.** Affects: All. Evidence: none found. Work needed: Run on a review build.
+- **Seen working only on a local web build with an unverified Google OAuth app: a Drive search and a file created after approval (S55.08, 2026-12-19); download, copy, production and the other apps are not recorded.** Affects: All. Evidence: audit/ledger/verification-records.jsonl (S55.08, local web build only). Work needed: Record the other actions, then a production run.
 
 **Depends on**
 

@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SupportWidgetMount } from '../components/SupportWidgetMount';
-import { openSupportMessenger, resetMessengerStateForTests } from '../lib/messenger-store';
+import {
+  forgetSupportMessengerAccount,
+  onBeforeMessengerAccountForgotten,
+  openSupportMessenger,
+  resetMessengerStateForTests,
+} from '../lib/messenger-store';
 import { SUPPORT_WIDGET_ROUTE_PREFIXES, isSupportWidgetVisible } from '../lib/route-visibility';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
@@ -91,6 +96,8 @@ describe('SupportWidgetMount', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    // A case that fails before its own last line would otherwise leave its address behind.
+    window.history.pushState({}, '', '/');
   });
 
   it('exposes a labelled launcher with dialog semantics', () => {
@@ -184,6 +191,107 @@ describe('SupportWidgetMount', () => {
     mockPathname.mockReturnValue('/pricing');
     render(<SupportWidgetMount launcher />);
     expect(await screen.findByRole('textbox', { name: 'Message support' })).toBeInTheDocument();
+  });
+
+  it('shows nothing of the previous account once the account changes, and asks again who is signed in', async () => {
+    let conversations: unknown[] = [SUMMARY];
+    let signedIn = false;
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/support/account/context')) {
+        return Promise.resolve(
+          signedIn ? jsonResponse({}) : jsonResponse({ error: 'unauthorized' }, 401),
+        );
+      }
+      if (url.startsWith('/api/support/conversations') && !url.includes('/conversations/')) {
+        return Promise.resolve(jsonResponse({ conversations, nextCursor: null }));
+      }
+      return Promise.resolve(jsonResponse({}, 404));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const signedInReads = () =>
+      fetchMock.mock.calls.filter(([input]) =>
+        String(input).includes('/api/support/account/context'),
+      ).length;
+    // Only a signed-in visitor is offered the conversations this browser started signed out.
+    const claimableReads = () =>
+      fetchMock.mock.calls.filter(([input]) => String(input).includes('/conversations/claimable'))
+        .length;
+    const user = userEvent.setup();
+    render(<SupportWidgetMount launcher />);
+    await user.click(screen.getByRole('button', { name: /open product support/i }));
+    await user.click(await screen.findByRole('button', { name: /refund for a duplicate charge/i }));
+    expect(await screen.findByRole('button', { name: /back to support home/i })).toBeVisible();
+    expect(signedInReads()).toBe(1);
+    expect(claimableReads()).toBe(0);
+
+    conversations = [{ ...SUMMARY, id: 'conv-2', title: 'A question about an invoice' }];
+    signedIn = true;
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /open product support/i }));
+    expect(
+      await screen.findByRole('button', { name: /a question about an invoice/i }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: /back to support home/i })).not.toBeInTheDocument();
+    expect(signedInReads()).toBe(2);
+    await waitFor(() => {
+      expect(claimableReads()).toBe(1);
+    });
+  });
+
+  it("stops sending an email link's token once the account changes", async () => {
+    const calls: { url: string; headers: Record<string, string> }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        calls.push({ url, headers: (init?.headers ?? {}) as Record<string, string> });
+        if (url.includes('/api/support/account/context')) {
+          return Promise.resolve(jsonResponse({ error: 'unauthorized' }, 401));
+        }
+        if (url.startsWith('/api/support/conversations/conv-1')) {
+          return Promise.resolve(
+            jsonResponse({
+              conversation: { ...SUMMARY, handler: 'ai', case: null },
+              messages: [],
+              nextAfter: 6,
+              hasMore: false,
+              pollIntervalMs: 60_000,
+            }),
+          );
+        }
+        return Promise.resolve(jsonResponse({}, 404));
+      }),
+    );
+    const readsOfTheConversation = () =>
+      calls.filter((call) => call.url.startsWith('/api/support/conversations/conv-1'));
+    window.history.pushState({}, '', '/support?conversation=conv-1#access=link-token-123');
+
+    render(<SupportWidgetMount launcher />);
+    await screen.findByText(/opened from an email link/i);
+    expect(readsOfTheConversation()[0]?.headers['x-support-access']).toBe('link-token-123');
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    calls.length = 0;
+    act(() => {
+      openSupportMessenger({ conversationId: 'conv-1' });
+    });
+
+    await waitFor(() => {
+      expect(readsOfTheConversation().length).toBeGreaterThan(0);
+    });
+    await screen.findByRole('textbox', { name: 'Message support' });
+    for (const read of readsOfTheConversation()) {
+      expect(read.headers['x-support-access']).toBeUndefined();
+    }
+    expect(screen.queryByText(/opened from an email link/i)).not.toBeInTheDocument();
   });
 
   it('opens an email link from the fragment, sends its token only as a header, clears the address and allows only reading and replying', async () => {
@@ -289,6 +397,92 @@ describe('SupportWidgetMount', () => {
       await screen.findByRole('heading', { name: 'Report an accessibility barrier' }),
     ).toBeVisible();
     expect(screen.getByLabelText('What is it about?')).toHaveValue('accessibility');
+  });
+
+  it('keeps keyboard focus on the launcher when the account changes', () => {
+    render(<SupportWidgetMount launcher />);
+    screen.getByRole('button', { name: /open product support/i }).focus();
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /open product support/i }),
+    );
+  });
+
+  it('returns focus to the launcher when the account changes while the messenger is open', async () => {
+    const user = userEvent.setup();
+    render(<SupportWidgetMount launcher />);
+    await user.click(screen.getByRole('button', { name: /open product support/i }));
+    const dialog = await screen.findByRole('dialog', { name: 'Product support' });
+    screen.getByRole('button', { name: 'Close support' }).focus();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /open product support/i }),
+    );
+  });
+
+  it('returns focus to the control that opened the messenger when the account changes where no launcher is shown', async () => {
+    mockPathname.mockReturnValue('/chat');
+    const opener = document.createElement('button');
+    opener.textContent = 'Get help';
+    document.body.append(opener);
+    opener.focus();
+    render(<SupportWidgetMount launcher={false} />);
+    act(() => {
+      openSupportMessenger();
+    });
+    const dialog = await screen.findByRole('dialog', { name: 'Product support' });
+    screen.getByRole('button', { name: 'Close support' }).focus();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it('leaves focus where it is when the account changes and focus is outside the widget', () => {
+    const elsewhere = document.createElement('button');
+    elsewhere.textContent = 'Elsewhere';
+    document.body.append(elsewhere);
+    render(<SupportWidgetMount launcher />);
+    elsewhere.focus();
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
+  });
+
+  it('still forgets the account when noting where focus sat fails', async () => {
+    const user = userEvent.setup();
+    render(<SupportWidgetMount launcher />);
+    await user.click(screen.getByRole('button', { name: /open product support/i }));
+    await screen.findByRole('dialog', { name: 'Product support' });
+    const stop = onBeforeMessengerAccountForgotten(() => {
+      throw new Error('a holder that fails');
+    });
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+    stop();
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('carries the public page palette', () => {

@@ -363,6 +363,26 @@ describe('documented scope ceilings on the discovered path', () => {
     expect(new URL(start.authorizationUrl).searchParams.get('scope')).toBe('read write');
   });
 
+  // CONNECTOR-NO-SCOPE-CEILING-NOT-ENFORCED-01: with no scope given, the MCP SDK falls back to
+  // the resource's scopes_supported, so an empty ceiling still sent a scope parameter.
+  it('sends no scope parameter for a connector whose ceiling is no scope at all', async () => {
+    registrationMethod = 'dynamic';
+    resourceScopes = ['default'];
+
+    const start = await beginMcpAuthorization({
+      userId: 'user-1',
+      connectorId: 'notion',
+      mcpUrl: MCP_URL,
+      returnPath: '/connectors',
+    });
+
+    expect(start.status).toBe('redirect');
+    if (start.status !== 'redirect') throw new Error(JSON.stringify(start));
+    expect(new URL(start.authorizationUrl).searchParams.has('scope')).toBe(false);
+    const pending = mocks.savePending.mock.calls[0]?.[0] as PendingAuthorization;
+    expect(pending.requestedScopes).toEqual([]);
+  });
+
   it('refuses rather than asking for everything when the ceiling matches nothing', async () => {
     registrationMethod = 'dynamic';
     resourceScopes = ['admin:destroy'];

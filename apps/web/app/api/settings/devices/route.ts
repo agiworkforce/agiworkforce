@@ -44,6 +44,7 @@ interface RegistrationRow {
   last_seen_at: string;
   created_at: string;
   live_credential: boolean | null;
+  identity_session_id: string | null;
 }
 
 export interface ListedDevice {
@@ -61,6 +62,8 @@ export interface ListedDevice {
   workspaceId: string | null;
   presence: DevicePresence | null;
   capabilities: DeviceCapabilities | null;
+  /** The listed device is the one this request's own session signed in through. */
+  isCurrent: boolean;
 }
 
 const REGISTRY = `
@@ -68,6 +71,7 @@ const REGISTRY = `
          r.app_version, r.shell, r.organization_id::text as organization_id,
          r.browser_available, r.computer_use_available, r.local_models_available,
          r.local_mcp_available, r.remote_enabled, r.last_seen_at, r.created_at,
+         r.identity_session_id,
          case
            when r.credential_family_id is null then null
            else exists (
@@ -91,7 +95,11 @@ async function readRegistry(
   return db.query<RegistrationRow>(REGISTRY, [userId]);
 }
 
-function fromRegistration(row: RegistrationRow, now: number): ListedDevice {
+function fromRegistration(
+  row: RegistrationRow,
+  now: number,
+  currentSessionId: string | null,
+): ListedDevice {
   return {
     id: row.device_id,
     kind: row.surface,
@@ -113,9 +121,14 @@ function fromRegistration(row: RegistrationRow, now: number): ListedDevice {
       localMcp: row.local_mcp_available,
       remoteControl: row.remote_enabled,
     },
+    isCurrent: currentSessionId !== null && row.identity_session_id === currentSessionId,
   };
 }
 
+// A phone that registers is one device in two tables: the heartbeat's
+// registration and the push-token row, which carry the same install id. The
+// registration is listed, and unlinking it deletes the push-token row too, so
+// listing both showed one phone twice and made the second row answer 404.
 const REGISTRATIONS = `
   select d.id::text as device_id, 'desktop' as kind, d.name, d.platform, d.version,
          d.last_seen_at, d.registered_at, %LIVE_DESKTOP% as live_credentials
@@ -126,6 +139,10 @@ const REGISTRATIONS = `
          null as last_seen_at, m.created_at as registered_at, %LIVE_MOBILE% as live_credentials
     from mobile_devices m %JOIN_MOBILE%
    where m.user_id = $1
+     and not exists (
+       select 1 from device_registrations r
+        where r.user_id = $1 and r.surface = 'mobile' and r.install_id = m.id::text
+     )
    order by registered_at desc nulls last
    limit ${MAX_DEVICES}`;
 
@@ -190,7 +207,7 @@ async function handleList(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'settings-sessions-list');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { db, userId } = await resolveSessionsPrincipal(request);
+  const { db, userId, currentSessionId } = await resolveSessionsPrincipal(request);
 
   const rows = await db.query<DeviceRow>(WITH_CREDENTIALS, [userId]);
 
@@ -198,7 +215,7 @@ async function handleList(request: NextRequest) {
   const registry = await readRegistry(db, userId);
   const grants = await db.query<SignInGrantRow>(SIGN_IN_GRANTS, [userId]);
   const devices: ListedDevice[] = [
-    ...registry.map((row) => fromRegistration(row, now)),
+    ...registry.map((row) => fromRegistration(row, now, currentSessionId ?? null)),
     ...grants.map((row) => ({
       id: row.device_id,
       kind: grantKind(row.kind),
@@ -214,6 +231,7 @@ async function handleList(request: NextRequest) {
       workspaceId: null,
       presence: null,
       capabilities: null,
+      isCurrent: false,
     })),
     ...rows.map((row) => ({
       id: row.device_id,
@@ -230,6 +248,7 @@ async function handleList(request: NextRequest) {
       workspaceId: null,
       presence: row.last_seen_at ? devicePresence(row.last_seen_at, now, row.kind) : null,
       capabilities: null,
+      isCurrent: false,
     })),
   ].slice(0, MAX_DEVICES);
 

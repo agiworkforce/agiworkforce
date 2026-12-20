@@ -90,6 +90,7 @@
     "notifications": "알림",
     "reflect": "Reflect",
     "time-focus": "시간과 집중",
+    "wellbeing": "웰빙",
     "help": "도움말",
     "skills": "스킬",
     "connectors": "커넥터",
@@ -104,7 +105,12 @@
     "storage": "저장 공간",
     "groupSettings": "설정",
     "groupCustomize": "맞춤 설정",
-    "groupDesktop": "데스크톱 앱"
+    "groupDesktop": "데스크톱 앱",
+    "groupAccount": "계정 및 결제",
+    "groupAddons": "워크스페이스 및 추가 기능"
+  },
+  "stacked": {
+    "show": "{{name}} 표시"
   },
   "counts": {
     "customCommands_one": "사용자 지정 명령 {{count}}개",

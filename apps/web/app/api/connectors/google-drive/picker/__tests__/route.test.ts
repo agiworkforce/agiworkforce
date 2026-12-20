@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const connectorRelease = vi.hoisted(() => ({ released: true }));
+const memberPolicy = vi.hoisted(() => ({ assert: vi.fn(async (): Promise<void> => undefined) }));
+vi.mock('@/lib/connectors/member-connector-policy', () => ({
+  assertMemberConnectorAllowed: memberPolicy.assert,
+}));
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
   ...(await importOriginal<TypesModule>()),
   connectorsReleased: () => connectorRelease.released,

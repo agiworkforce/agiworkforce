@@ -90,6 +90,7 @@
     "notifications": "الإشعارات",
     "reflect": "Reflect",
     "time-focus": "الوقت والتركيز",
+    "wellbeing": "الرفاهية",
     "help": "المساعدة",
     "skills": "المهارات",
     "connectors": "الموصلات",
@@ -104,7 +105,12 @@
     "storage": "التخزين",
     "groupSettings": "الإعدادات",
     "groupCustomize": "تخصيص",
-    "groupDesktop": "تطبيق سطح المكتب"
+    "groupDesktop": "تطبيق سطح المكتب",
+    "groupAccount": "الحساب والفوترة",
+    "groupAddons": "مساحة العمل والإضافات"
+  },
+  "stacked": {
+    "show": "عرض {{name}}"
   },
   "counts": {
     "customCommands_zero": "لا أوامر مخصصة",

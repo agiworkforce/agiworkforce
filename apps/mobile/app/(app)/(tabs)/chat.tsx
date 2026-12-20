@@ -150,7 +150,15 @@ import { runImageGenerationTurn } from '@/src/features/chat/actions/runImageGene
 import { runVideoGenerationTurn } from '@/src/features/chat/actions/runVideoGenerationTurn';
 import { resolveMobileVideoGenerationRequest } from '@/src/features/chat/actions/resolveMobileVideoGenerationRequest';
 import { useAuthStore } from '@/src/features/auth/store';
-import { resolveMobileImageGenerationRequest } from '@/src/features/chat/actions/resolveMobileImageGenerationRequest';
+import {
+  isTypedPictureRequest,
+  resolveMobileImageGenerationRequest,
+} from '@/src/features/chat/actions/resolveMobileImageGenerationRequest';
+import {
+  planForTypedPictureRequest,
+  type LoadedPlan,
+} from '@/src/features/chat/actions/typedPicturePlan';
+import { isPlanKnown } from '@/src/features/model-picker/planLoad';
 import { alertBlockedImageRequest } from '@/src/features/chat/actions/alertBlockedImageRequest';
 import {
   freeImageOfferFor,
@@ -159,6 +167,7 @@ import {
 import {
   captureCloudAccountEpoch,
   isCloudAccountEpochCurrent,
+  type CloudAccountEpoch,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { resolveLocalModelRef } from '@/src/features/model-picker/localModelRuntime';
 import { ComposerApprovalModeControl } from '@/src/features/chat/components/ComposerApprovalModeControl';
@@ -633,24 +642,60 @@ export default function ChatTabScreen() {
           return true;
         }
 
-        const imageRequest = skillNameForTurn
-          ? ({ status: 'not_requested' } as const)
-          : resolveMobileImageGenerationRequest({
-              executionMode: activeMode,
-              text: trimmed,
-              mediaMode,
-              selection: modelForSend ?? selectedModel,
-              subscriptionTier,
-              attachments: attachments ?? [],
-              globalImageGenerationEnabled: FEATURES.imageGen,
-              imageGenerationEnabled,
-              isClerkSignedIn,
-              ownerId: clerkUserId,
-              grantedCapabilities,
-              isOnline,
-              aspectRatio: imageAspectRatio,
-              transparentBackground: imageTransparentBackground,
-            });
+        const draftCurrentFor = (account: CloudAccountEpoch) => {
+          const projectId = useCloudProjectStore.getState().activeProjectId;
+          const focusGeneration = composerFocusGenerationRef.current;
+          const imageModel = useChatViewStore.getState().selectedMediaModel.image;
+          return () =>
+            isCloudAccountEpochCurrent(account) &&
+            composerFocusedRef.current &&
+            composerFocusGenerationRef.current === focusGeneration &&
+            useChatAppModeStore.getState().appMode === activeMode &&
+            useCloudProjectStore.getState().activeProjectId === projectId &&
+            useChatViewStore.getState().mediaMode === mediaMode &&
+            useChatViewStore.getState().selectedMediaModel.image === imageModel;
+        };
+        const requestCurrentFor = (account: CloudAccountEpoch) => {
+          const draftCurrent = draftCurrentFor(account);
+          const selection = useModelStore.getState().selectedModel;
+          return () => draftCurrent() && useModelStore.getState().selectedModel === selection;
+        };
+        const imageRequestInput = {
+          executionMode: activeMode,
+          text: trimmed,
+          mediaMode,
+          selection: modelForSend ?? selectedModel,
+          attachments: attachments ?? [],
+          globalImageGenerationEnabled: FEATURES.imageGen,
+          imageGenerationEnabled,
+          isClerkSignedIn,
+          ownerId: clerkUserId,
+          isOnline,
+          aspectRatio: imageAspectRatio,
+          transparentBackground: imageTransparentBackground,
+        };
+        let plan: LoadedPlan | null = skillNameForTurn
+          ? null
+          : { subscriptionTier, grantedCapabilities };
+        let planNotLoaded = false;
+        if (
+          plan &&
+          entryAccount &&
+          isClerkSignedIn &&
+          isOnline &&
+          !isPlanKnown(useTierStore.getState()) &&
+          isTypedPictureRequest({ ...imageRequestInput, subscriptionTier })
+        ) {
+          // The plan's arrival can restore the new-chat model, and until then this
+          // send goes to Auto, so a changed selection does not end the request.
+          const waitCurrent = draftCurrentFor(entryAccount);
+          plan = await planForTypedPictureRequest();
+          if (!waitCurrent()) return false;
+          planNotLoaded = plan === null;
+        }
+        const imageRequest = plan
+          ? resolveMobileImageGenerationRequest({ ...imageRequestInput, ...plan })
+          : ({ status: 'not_requested' } as const);
 
         if (imageRequest.status === 'blocked') {
           if (imageRequest.code !== 'plan_required' || !imageRequest.prompt) {
@@ -665,22 +710,36 @@ export default function ChatTabScreen() {
             );
             return false;
           }
-          const selection = useModelStore.getState().selectedModel;
           const projectId = useCloudProjectStore.getState().activeProjectId;
-          const focusGeneration = composerFocusGenerationRef.current;
-          const imageModel = useChatViewStore.getState().selectedMediaModel.image;
-          const isRequestCurrent = () =>
-            isCloudAccountEpochCurrent(account) &&
-            composerFocusedRef.current &&
-            composerFocusGenerationRef.current === focusGeneration &&
-            useChatAppModeStore.getState().appMode === activeMode &&
-            useModelStore.getState().selectedModel === selection &&
-            useCloudProjectStore.getState().activeProjectId === projectId &&
-            useChatViewStore.getState().mediaMode === mediaMode &&
-            useChatViewStore.getState().selectedMediaModel.image === imageModel;
+          const isRequestCurrent = requestCurrentFor(account);
           const offer = await freeImageOfferFor(imageRequest, account);
           if (!isRequestCurrent()) return false;
-          if (offer.status !== 'offered') {
+          if (offer.status === 'offered') {
+            const title = clientProvisionalTitle(offer.prompt) || offer.prompt;
+            if (!(await sharingAllowedWhile(isRequestCurrent, dispatchOptions?.onConsentDeclined)))
+              return false;
+            const conversationId = await createConversation(title, projectId ?? undefined);
+            if (!isRequestCurrent()) return false;
+            const accepted = dispatchOptions?.awaitCompletion
+              ? await sendMessage(conversationId, offer.prompt, offer.model)
+              : await resolveOnAcceptedSend(
+                  (onAccepted) =>
+                    sendMessage(conversationId, offer.prompt, offer.model, undefined, {
+                      onAccepted,
+                    }),
+                  () => {
+                    if (isRequestCurrent())
+                      setSendError('Image request could not be sent. Please try again.');
+                  },
+                );
+            if (accepted && isRequestCurrent()) {
+              openCreatedConversation(conversationId);
+              useChatViewStore.getState().resetMediaChoice('image');
+            }
+            return accepted;
+          }
+          // No free image model: a typed request goes on below as an ordinary chat turn.
+          if (offer.status !== 'chat') {
             if (offer.status === 'unknown') {
               Alert.alert(
                 FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
@@ -691,26 +750,6 @@ export default function ChatTabScreen() {
             }
             return false;
           }
-          const title = clientProvisionalTitle(offer.prompt) || offer.prompt;
-          if (!(await sharingAllowedWhile(isRequestCurrent, dispatchOptions?.onConsentDeclined)))
-            return false;
-          const conversationId = await createConversation(title, projectId ?? undefined);
-          if (!isRequestCurrent()) return false;
-          const accepted = dispatchOptions?.awaitCompletion
-            ? await sendMessage(conversationId, offer.prompt, offer.model)
-            : await resolveOnAcceptedSend(
-                (onAccepted) =>
-                  sendMessage(conversationId, offer.prompt, offer.model, undefined, { onAccepted }),
-                () => {
-                  if (isRequestCurrent())
-                    setSendError('Image request could not be sent. Please try again.');
-                },
-              );
-          if (accepted && isRequestCurrent()) {
-            openCreatedConversation(conversationId);
-            useChatViewStore.getState().resetMediaChoice('image');
-          }
-          return accepted;
         }
         if (imageRequest.status === 'ready') {
           const title = clientProvisionalTitle(imageRequest.prompt) || imageRequest.prompt;
@@ -836,6 +875,7 @@ export default function ChatTabScreen() {
             ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
             : {}),
           ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
+          ...(planNotLoaded ? { planNotLoaded: true as const } : {}),
         };
         if (dispatchOptions?.awaitCompletion) {
           const accepted = await sendMessage(conversationId, trimmed, modelForSend, attachments, {

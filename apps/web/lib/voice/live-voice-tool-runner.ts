@@ -66,6 +66,11 @@ import {
   loadUserConnectorToolCatalog,
   makeUserConnectorExecutor,
 } from '@/lib/user-connector-tools';
+import { trackMcpBackgroundTask } from '@/lib/connectors/mcp-background-task-jobs';
+import {
+  MCP_BACKGROUND_TASK_LIMIT_NOTICE,
+  mcpBackgroundTaskStartedNotice,
+} from '@/lib/connectors/mcp-background-tasks';
 
 const VOICE_TOOL_SURFACE = 'voice';
 const MAX_VOICE_TOOL_OUTPUT_CHARS = 32_000;
@@ -98,8 +103,6 @@ export interface LiveVoiceToolCallInput {
   conversationId: string;
   modelId: string;
   offeredTools: readonly string[];
-  /** The caller's plan allows only text files, as `liveVoiceTextFilesOnly` decides. */
-  textFilesOnly: boolean;
   call: LiveVoiceToolCallRequest;
   /** Who the operator switches are read for: the request this call came in on. */
   killSwitchSubject: FlagSubject;
@@ -167,16 +170,11 @@ async function runOfficeFile(
   input: LiveVoiceToolCallInput,
   args: Record<string, unknown>,
 ): Promise<ToolRunResult> {
-  const generated = await generateManagedOfficeFile(args, {
-    textFilesOnly: input.textFilesOnly,
-    ...(input.signal ? { signal: input.signal } : {}),
-  });
-  if (!generated.ok) {
-    return {
-      content: generated.message,
-      isError: generated.code !== 'office_format_needs_paid_plan',
-    };
-  }
+  const generated = await generateManagedOfficeFile(
+    args,
+    input.signal ? { signal: input.signal } : {},
+  );
+  if (!generated.ok) return { content: generated.message, isError: true };
   const persisted = await persistGeneratedFileBytes({
     userId: input.userId,
     organizationId: input.organizationId,
@@ -233,6 +231,31 @@ async function runMcpTool(
     args,
     input.signal ? { signal: input.signal } : {},
   );
+  if (connector.handled && connector.task) {
+    // The result reaches the conversation's next chat turn; a voice session has
+    // no later step of its own to hand it to.
+    const tracked = await trackMcpBackgroundTask({
+      userId: input.userId,
+      organizationId: input.organizationId,
+      conversationId: input.conversationId,
+      runId: null,
+      turnId: `voice:${input.call.callId}`,
+      toolCallId: input.call.callId,
+      connectorId: serverId,
+      toolName,
+      googleUserData: readsGoogleUserData(serverId, toolName),
+      task: connector.task,
+    }).catch(() => null);
+    if (tracked === 'over_limit')
+      return { content: MCP_BACKGROUND_TASK_LIMIT_NOTICE, isError: true };
+    if (!tracked) {
+      return {
+        content: 'The connector started a background task, but it could not be tracked.',
+        isError: true,
+      };
+    }
+    return { content: mcpBackgroundTaskStartedNotice(tracked), isError: false };
+  }
   if (connector.handled) {
     return { content: capOutput(connector.content), isError: connector.isError };
   }

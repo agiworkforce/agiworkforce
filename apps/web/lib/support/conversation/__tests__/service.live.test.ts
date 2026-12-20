@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { EMPTY_SUPPORT_ASSISTANT_PAYLOAD } from '@agiworkforce/cloud-contracts/support';
 
+import { supportLiveDatabaseUrl } from '../../__tests__/live-database';
+
 type AgentModule = typeof import('@/lib/support/agent');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 type TurnModule = typeof import('@/lib/support/agent/turn');
@@ -16,16 +18,7 @@ type TurnModule = typeof import('@/lib/support/agent/turn');
  * specialist reply, an assistant escalation with and without a way to reach the
  * customer, and the link's limits. Same database rules as the store fixture.
  */
-const connectionString = process.env['AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL'];
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (
-    !['localhost', '127.0.0.1', '[::1]'].includes(address.hostname) ||
-    !/_test$/.test(address.pathname)
-  ) {
-    throw new Error('The service fixture runs only against a local database ending in _test.');
-  }
-}
+const connectionString = supportLiveDatabaseUrl();
 
 let db: DatabaseAdapter;
 const turnResult = vi.hoisted(() => ({ current: null as unknown }));
@@ -70,7 +63,8 @@ afterAll(async () => {
     `delete from public.support_handoff_sessions where owner_session_key = any($1::text[])`,
     [owners],
   );
-  await db.execute(`delete from public.profiles where id = $1`, [STAFF]);
+  // A signed-in customer in these cases has a profile, and so does the specialist.
+  await db.execute(`delete from public.profiles where id = any($1::text[])`, [[STAFF, ...owners]]);
   await db.dispose();
 });
 
@@ -122,7 +116,7 @@ async function thread(id: string) {
   return store.listMessageRows(db, id, { after: 0, limit: 200 });
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
 describe.skipIf(!connectionString)(
   'support conversation service (live PostgreSQL)',
   { timeout: 60_000 },

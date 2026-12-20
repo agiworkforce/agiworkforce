@@ -8228,7 +8228,7 @@
               "Return to the side panel, start a new chat and ask a question about content in a connected source.",
               "Look for an answer that cites the connected source, shown as a \"sources\" line under the answer."
             ],
-            "needs": "an outside account (Google, Slack or Notion) and a paid or entitled account where connectors are available",
+            "needs": "an outside account (Google, Slack or Notion) and a signed-in cloud account (connectors are on every cloud plan, Free included, D-2026-12-07-04) with that connector released",
             "labels": [
               {
                 "text": "Connectors",
@@ -15651,7 +15651,7 @@
           {
             "id": "S86.26",
             "reachable": "yes",
-            "where": "Web app Settings > Security > Advanced Account Security > Turn on Advanced Account Security",
+            "where": "Web app Settings > Account > Security > Advanced Account Security > Turn on Advanced Account Security",
             "steps": [
               "In the web app (not the Chrome side panel), open Settings and open the Security section.",
               "Find the Advanced Account Security panel and read its text.",

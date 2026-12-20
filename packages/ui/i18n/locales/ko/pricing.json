@@ -274,5 +274,14 @@
   "faqSeatsQuestion": "{{team}} 좌석은 어떻게 운영되나요?",
   "faqSeatsAnswer": "{{team}} 요금제는 최소 {{seats}}석이 필요합니다. 한 팀에서 Standard 좌석과 Premium 좌석을 함께 사용할 수 있으며, 소유자나 관리자가 구성원별 좌석을 지정합니다.",
   "faqTrainingQuestion": "제 콘텐츠로 모델을 학습시키나요?",
-  "faqTrainingAnswer": "아니요. AGI는 고객의 콘텐츠로 자체 모델을 학습시키지 않습니다. 각 모델 제공업체는 자체 약관을 따릅니다. 채팅을 학습에 사용하지 않는 제공업체만 이용하려면 설정의 개인정보 보호에서 해당 옵션을 켜세요."
+  "faqTrainingAnswer": "아니요. AGI는 고객의 콘텐츠로 자체 모델을 학습시키지 않습니다. 각 모델 제공업체는 자체 약관을 따릅니다. 채팅을 학습에 사용하지 않는 제공업체만 이용하려면 설정의 개인정보 보호에서 해당 옵션을 켜세요.",
+  "cardFreeMemory": "채팅 간에 이어지는 메모리",
+  "cardFreeVoice": "음성 대화",
+  "cardFreeSkillsAndFiles": "스킬과 Word, Excel, PowerPoint, PDF, 텍스트 파일",
+  "cardFreeConnectors": "지금 사용할 수 있는 앱용 커넥터",
+  "cardFreeSandbox": "샌드박스에서 실행되는 코드",
+  "compareRowOfficeFiles": "Word, Excel, PowerPoint, PDF, 텍스트 파일",
+  "compareRowVoice": "음성 대화",
+  "compareVoiceMinutes": "월 {{minutes}}분",
+  "compareConnectorsSomeApps": "지금 사용할 수 있는 앱용"
 }

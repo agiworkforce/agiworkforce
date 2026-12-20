@@ -4,7 +4,8 @@ import { AppError, ErrorCode } from '@/lib/errors';
  * Why GitHub refused to mint an installation token, as far as its own answer
  * tells.
  *
- * - `credential_refused` (401, 403): GitHub no longer accepts the connection.
+ * - `credential_refused` (403 on a mint, 401 or 403 on a read with an
+ *   installation token): GitHub no longer accepts the connection.
  * - `installation_gone` (404): the installation was removed.
  * - `app_permission_missing` (422): the App itself does not declare a
  *   permission the token asked for, so no installation can be given it. Ours to
@@ -41,8 +42,8 @@ const ACCESS_WORDING = /not accessible|not found|does not exist|repositor/i;
 /**
  * GitHub refused to mint or use an installation token.
  *
- * 401 and 403 mean the credential is no longer accepted. 404 means the
- * installation is gone. A scoped mint answered 422 means the installation
+ * 403 means the credential is no longer accepted, as does a 401 answered to
+ * an installation token. 404 means the installation is gone. A scoped mint answered 422 means the installation
  * cannot give the token the scope asked for. None of these are a transient
  * outage, and the message carries only the status, never the token.
  */
@@ -105,13 +106,15 @@ export function gitHubInstallationAccessDenied(status: number): boolean {
 /**
  * Whether a refused mint is a statement about this installation rather than an
  * outage. A 422 is one only when it is not GitHub saying the endpoint was
- * hit too often.
+ * hit too often. A 401 is never one: the mint is signed with the App's own
+ * JWT, so a 401 rejects that signature, which reconnecting cannot change, and
+ * the mint answers it as a temporary failure.
  */
 export function gitHubInstallationTokenRefused(
   status: number,
   detailMessage: string | null,
 ): boolean {
-  if (gitHubInstallationAccessDenied(status)) return true;
+  if (status === 403 || status === 404) return true;
   return status === 422 && !/spam|rate limit/i.test(detailMessage ?? '');
 }
 

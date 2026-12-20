@@ -1,3 +1,5 @@
+import { isInAppPath } from '@agiworkforce/types';
+
 /**
  * Link safety for citations the messenger renders. The server validates every
  * stored citation; this is the client's own check before an href is drawn.
@@ -32,10 +34,8 @@ export function isSafeCitationUrl(url: string): boolean {
   if (hasUnsafeCitationCharacter(trimmed)) {
     return false;
   }
-  const cleaned = trimmed;
-  if (cleaned.startsWith('//')) return false;
-  if (cleaned.startsWith('/')) return true;
-  return /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(cleaned);
+  if (trimmed.startsWith('/')) return isInAppPath(trimmed);
+  return /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(trimmed);
 }
 
 export function isInternalCitationUrl(url: string): boolean {

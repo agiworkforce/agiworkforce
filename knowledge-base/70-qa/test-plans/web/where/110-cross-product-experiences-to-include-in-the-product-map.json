@@ -162,7 +162,7 @@
    }
   ],
   "needs": "a project",
-  "note": "Artifacts also have a 'Save to project' group in apps/web/features/chat/components/artifacts/ArtifactPreview.tsx. The project list in the project was not confirmed.",
+  "note": "Artifacts also have 'Save to project: <project name>' items in apps/web/features/chat/components/artifacts/ArtifactPreview.tsx. The project list in the project was not confirmed.",
   "reachable": "yes",
   "steps": [
    "Open a chat with a finished answer.",

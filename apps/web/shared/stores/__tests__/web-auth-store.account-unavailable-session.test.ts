@@ -6,7 +6,10 @@ const session = vi.hoisted(() => ({
   requestMe: vi.fn(),
 }));
 
-vi.mock('@/lib/clerk-session', () => ({
+type ClerkSessionModule = typeof import('@/lib/clerk-session');
+
+vi.mock('@/lib/clerk-session', async (importOriginal) => ({
+  clerkSessionSubject: (await importOriginal<ClerkSessionModule>()).clerkSessionSubject,
   hasClerkSessionCookie: () => session.cookie,
   hasUsableClerkSessionToken: () => session.cookie,
   subscribeToClerkSessionChange: (callback: () => void) => {

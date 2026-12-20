@@ -182,6 +182,42 @@ describe('/trust DPDP rows say what the consent centre and the subprocessor list
     expect(text).not.toContain('Withdrawal is one click at /privacy/requests');
   });
 
+  it('calls withdrawal self-serve on the rights row only for consent held against an account, as the notices do', () => {
+    const centre = repoText('apps/web/app/privacy/requests/ConsentCentre.tsx').replace(
+      /\s+/gu,
+      ' ',
+    );
+    expect(centre).toContain('Use the request form below and we will act on it.');
+    expect(repoText('apps/web/app/privacy/requests/page.tsx').replace(/\s+/gu, ' ')).toContain(
+      'withdrawal of consent given without an account',
+    );
+
+    const text = row(TRUST, 'DPDP (India): data principal rights (ss.11–14)');
+    expect(text).toContain(
+      'Consent held against an account is withdrawn self-serve at /privacy/requests',
+    );
+    expect(text).toContain(
+      'consent given without an account is withdrawn by a request on the form there',
+    );
+    expect(text).not.toContain('consent withdrawal is self-serve at /privacy/requests');
+
+    const without =
+      'Consent you gave without an account, as on an early-access form, is withdrawn by a request on the form on that page.';
+    const india = repoText('apps/web/app/privacy/india/page.tsx').replace(/\s+/gu, ' ');
+    expect(india).toContain('without contacting anyone, for consent held against your account.');
+    expect(india).toContain(
+      'For consent held against your account, withdrawing is as easy as giving',
+    );
+    expect(india.split(without).length - 1).toBe(2);
+    const privacy = repoText('apps/web/app/privacy/page.tsx').replace(/\s+/gu, ' ');
+    expect(privacy).toContain(
+      'For consent held against your account: per purpose, one click, immediate.',
+    );
+    expect(privacy).toContain(
+      'Consent you gave without an account, as on an early-access form, is withdrawn by a request on the form on that page.',
+    );
+  });
+
   it('states only the regions /subprocessors lists, and no Indian residency', () => {
     const subprocessors = repoText('apps/web/app/subprocessors/page.tsx');
     const entry = (name: string) => {

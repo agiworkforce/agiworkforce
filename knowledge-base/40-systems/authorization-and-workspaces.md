@@ -95,7 +95,7 @@ Workspace admin API keys have the prefix `agiadm_` and carry permission scopes. 
 
 A project is readable if the caller owns it in the active workspace, or it is shared into the active org and the caller's effective access (`coalesce(grant, default_access)`) is `read` or `write`. That rule is written once as `READABLE_PROJECT_SCOPE_SQL` for statements on the privileged connection. [code] (apps/web/lib/server/project-read-access.ts:7-46)
 
-Reading a shared session: `GET /api/share/{token}` tries the public row first on the privileged connection (needs `visibility = 'public'`), then falls back to the signed-in cookie user's RLS connection for organization-only shares. Expired shares answer 410. [code] (apps/web/app/api/share/[token]/route.ts:46-100)
+Reading a shared session: `GET /api/share/{token}` tries the public row first on the privileged connection (needs `visibility = 'public'`), then falls back to the signed-in cookie user's RLS connection for organization-only shares. Expired or revoked shares answer 404, the same as a missing token, and the reads skip a row the database clock counts as expired. [code] (apps/web/app/api/share/[token]/route.ts:46-100; apps/web/lib/services/org-shared-session-service.ts:272,297)
 
 ### 9. Platform admin (operators) is separate
 Platform operators are user ids listed in the environment variable named `AGI_PLATFORM_ADMIN_USER_IDS`. An organization `owner` or `admin` never qualifies. A non-operator, or a device token, gets 404, not 403. An unset list denies everyone. [code] (apps/web/lib/auth-guards.ts:26-52, apps/web/features/admin/lib/platform-admin-access.ts:6-24). Routes under `/api/admin/*` are checked by `check:admin-route-guards`. Operator access to a customer's content goes through time-limited support access grants with scopes (conversations, files, projects, connectors, billing, audit_logs, workspace_settings, background_jobs) and a hash-chained trail. [code] (apps/web/lib/server/support-access-service.ts:11-30)
@@ -215,7 +215,7 @@ The shared client for the cloud chat API sends the organization header on every 
 | Caller has no membership at all | refused before the decision function, because the decision function treats an absent workspace as Personal and allows | [code] organization-permission-service.ts:60-63 |
 | Deprovision step fails | other steps still run; errors returned and logged as an error | [code] deprovision-service.ts:176-291 |
 | Provider session listing fails during deprovision | no sessions revoked, error recorded; the membership delete is what cuts the workspace off | [code] deprovision-service.ts:60-100 |
-| Shared link expired | 410 `SHARE_EXPIRED` | [code] apps/web/app/api/share/[token]/route.ts:60-72 |
+| Shared link expired or revoked | 404 `NOT_FOUND` (`Not found`), the same as a missing token | [code] apps/web/app/api/share/[token]/route.ts:70-76 |
 | A guard finds an unscoped statement | CI check exits 1 with the file and table | [code] scripts/check-rls-boundary.mjs:99-130 |
 | Operator allowlist unset | every platform-admin route answers 404 and an error is logged | [code] auth-guards.ts:29-35 |
 

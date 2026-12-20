@@ -1,7 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { useState } from 'react';
-import { Check, ChevronDown, Sparkles } from 'lucide-react';
+import { Brain, Check, ChevronDown } from 'lucide-react';
 import { ConfirmDialog, Slider } from '@agiworkforce/ui';
 import {
   AGENT_MODE_LABEL,
@@ -119,8 +119,8 @@ function ModeChip({ conversationId, projectId }: ModeChipProps) {
             )}
           >
             <div className="border-b border-[var(--chat-border)] px-3 py-2">
-              <span className="text-caption font-semibold uppercase tracking-wider text-[var(--chat-text-muted)]">
-                Agent Mode
+              <span className="text-caption font-semibold text-[var(--chat-text-muted)]">
+                Agent mode
               </span>
             </div>
             <div className="p-1">
@@ -144,8 +144,8 @@ function ModeChip({ conversationId, projectId }: ModeChipProps) {
                         <div className="flex items-center gap-1.5">
                           <span className="text-sm font-medium">{AGENT_MODE_LABEL[mode]}</span>
                           {mode === 'bypass' && (
-                            <span className="rounded-compact px-1 py-0.5 text-caption font-semibold uppercase tracking-wide bg-danger-fill/10 text-danger-text">
-                              danger
+                            <span className="rounded-compact px-1 py-0.5 text-caption font-semibold bg-danger-fill/10 text-danger-text">
+                              Danger
                             </span>
                           )}
                         </div>
@@ -213,7 +213,7 @@ function EffortChip({ conversationId, projectId, ladder }: EffortChipProps) {
           className={chipClass()}
         >
           <OverrideDot show={isOverride} />
-          <Sparkles aria-hidden="true" size={11} className="shrink-0" />
+          <Brain aria-hidden="true" size={11} className="shrink-0" />
           <span className="max-w-[8rem] truncate">{EFFORT_LABEL[effectiveEffort]}</span>
           <ChevronDown aria-hidden="true" size={10} className="opacity-60 shrink-0" />
         </button>

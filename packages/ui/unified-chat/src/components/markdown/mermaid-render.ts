@@ -75,10 +75,12 @@ export function bakeDiagramPresentation(svg: string): string {
   }
 
   markFlowchartRoles(doc);
+  markFlowchartTones(doc);
   padEdgeLabels(doc);
   centerMindmapLabels(doc);
   padMindmapNodes(doc);
   separateMindmapNodes(doc);
+  markMindmapLevels(doc);
   fitToNaturalSize(doc.documentElement);
   return new XMLSerializer().serializeToString(doc.documentElement);
 }
@@ -125,6 +127,60 @@ function markFlowchartRoles(doc: Document): void {
     if (outgoing && !incoming) node.classList.add('node-start');
     else if (incoming && !outgoing) node.classList.add('node-end');
   }
+}
+
+/**
+ * The sanitiser drops the colours a diagram's own `classDef` sets, but a class a model gives a
+ * node survives as a class name. These names read as one of three tones the theme colours, so a
+ * branch the model marks as an escalation, an error or a resolution looks different from the
+ * main path in either theme.
+ */
+export type FlowchartTone = 'caution' | 'danger' | 'success';
+
+const TONE_BY_CLASS: Readonly<Record<string, FlowchartTone>> = {
+  escalation: 'caution',
+  escalate: 'caution',
+  escalated: 'caution',
+  exception: 'caution',
+  warning: 'caution',
+  warn: 'caution',
+  error: 'danger',
+  failure: 'danger',
+  fail: 'danger',
+  danger: 'danger',
+  critical: 'danger',
+  blocked: 'danger',
+  success: 'success',
+  resolved: 'success',
+  done: 'success',
+};
+
+function toneOf(el: Element): FlowchartTone | null {
+  for (const name of el.classList) {
+    const tone = TONE_BY_CLASS[name.toLowerCase()];
+    if (tone) return tone;
+  }
+  return null;
+}
+
+function markFlowchartTones(doc: Document): void {
+  const toned = new Map<string, FlowchartTone>();
+  for (const el of doc.querySelectorAll('g.node, g.cluster')) {
+    const tone = toneOf(el);
+    if (!tone) continue;
+    el.classList.add(`tone-${tone}`);
+    const id = FLOWCHART_NODE_ID.exec(el.getAttribute('id') ?? '')?.[1];
+    if (id) toned.set(id, tone);
+  }
+  if (toned.size < 2) return;
+  doc.querySelectorAll('g.edgePaths > path[id]').forEach((edge) => {
+    const ends = EDGE_ENDS.exec(edge.getAttribute('id') ?? '')?.[1];
+    if (!ends) return;
+    for (const [from, tone] of toned) {
+      if (!ends.startsWith(`${from}_`)) continue;
+      if (toned.get(ends.slice(from.length + 1)) === tone) edge.classList.add(`tone-${tone}`);
+    }
+  });
 }
 
 function padEdgeLabels(doc: Document): void {
@@ -547,6 +603,39 @@ function separateMindmapNodes(doc: Document): void {
     Math.max(...boxes.map((box) => box.x + box.maxX)),
     Math.max(...boxes.map((box) => box.y + box.maxY)),
   );
+}
+
+/**
+ * A mind map reads by level: the centre, the branches that leave it and the leaves beyond. The
+ * levels are found from the connectors, which name the two nodes they join, so the theme can
+ * colour each level without the colours of a branch depending on how many branches there are.
+ */
+function markMindmapLevels(doc: Document): void {
+  const nodes = [...doc.querySelectorAll('g.mindmap-node')];
+  const root = nodes.find((node) => node.classList.contains('section-root'));
+  const rootIndex = root ? MINDMAP_NODE_ID.exec(root.getAttribute('id') ?? '')?.[1] : undefined;
+  if (rootIndex === undefined) return;
+  const next = new Map<string, string[]>();
+  doc.querySelectorAll('g.edgePaths > path[id]').forEach((edge) => {
+    const ends = MINDMAP_EDGE_ENDS.exec(edge.getAttribute('id') ?? '');
+    if (!ends?.[1] || !ends[2]) return;
+    next.set(ends[1], [...(next.get(ends[1]) ?? []), ends[2]]);
+  });
+  const level = new Map<string, number>([[rootIndex, 0]]);
+  const queue = [rootIndex];
+  for (let head = 0; head < queue.length; head += 1) {
+    const from = queue[head] as string;
+    for (const to of next.get(from) ?? []) {
+      if (level.has(to)) continue;
+      level.set(to, (level.get(from) as number) + 1);
+      queue.push(to);
+    }
+  }
+  for (const node of nodes) {
+    const depth = level.get(MINDMAP_NODE_ID.exec(node.getAttribute('id') ?? '')?.[1] ?? '');
+    if (depth === 1) node.classList.add('level-branch');
+    else if (depth !== undefined && depth > 1) node.classList.add('level-leaf');
+  }
 }
 
 function growViewBoxToInclude(

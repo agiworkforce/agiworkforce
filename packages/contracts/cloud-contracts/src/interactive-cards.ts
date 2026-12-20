@@ -266,6 +266,10 @@ export const PlaceIdentitySchema = z.discriminatedUnion('status', [
         'not_permitted_in_this_chat',
         'not_looked_up',
       ]),
+      approximate: z
+        .object({ lat: z.number().gte(-90).lte(90), lng: z.number().gte(-180).lte(180) })
+        .strict()
+        .optional(),
     })
     .strict(),
 ]);
@@ -405,6 +409,17 @@ export const ItineraryCardBodySchema = z
       body.route.unresolvedStopCount !== unresolved
     ) {
       ctx.addIssue({ code: 'custom', path: ['route'], message: 'unresolved count mismatch' });
+    }
+    // A position the model gave is kept only for a place nobody looked up: a looked-up place that
+    // failed has no position, and a provider's position is never stored.
+    for (const [index, place] of body.places.entries()) {
+      if (place.status === 'unresolved' && place.approximate && place.reason !== 'not_looked_up') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['places', index, 'approximate'],
+          message: 'an approximate position belongs only to a place that was not looked up',
+        });
+      }
     }
     // A plan drawn without a places provider looked nothing up, so it cannot also carry a checked
     // place or a route built from one.

@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Connectors; row button 'Reconnect' (packages/ui/ui/src/settings-modal/SettingsModal.tsx:232-244); detail primary button 'Reconnect' (ConnectorDetailView.tsx:304-307); panel 'Connector health' with Refresh (ConnectorHealthDashboard.tsx:20-27).
+- Web and Desktop: Settings, Plugins, Connectors; row button 'Reconnect' (packages/ui/ui/src/settings-modal/SettingsModal.tsx:232-244); detail primary button 'Reconnect' (ConnectorDetailView.tsx:304-307); panel 'Connector health' with Refresh (ConnectorHealthDashboard.tsx:20-27).
 - Mobile: connector detail, card 'Connection health' with 'Check again', banner 'Not responding', button 'Reauthorize' (ConnectorTrustSections.tsx; ConnectorDetailScreen.tsx:808-995).
 - CLI: `agi connectors` prints state per connector (cloud/connectors.rs:176-215); REPL `/mcp info <server>` reports responding or not responding (registry.rs:1686-1710).
 - VS Code: tree item description 'Connected', 'Needs reauthorization' or 'Not responding'; command Code: Refresh Connectors (connectorPresentation.ts:8-26; package.json:728-731).
@@ -123,7 +123,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Reconnect needs a released connector; unreleased ones refuse at the gate. (connector-policy-gate.ts:146-153)
+- Reconnect needs a released connector; unreleased ones refuse at the gate. (connector-policy-gate.ts:148-155)
 
 **Not available**
 
@@ -263,7 +263,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Reconnect expired grant on Web**
   1. Use an OAuth connector whose access token expired with no refresh token.
-  2. Open Settings, Connectors.
+  2. Open Settings, Plugins, Connectors.
   3. Press Reconnect, Allow, sign in.
   - Expected: Row shows Needs reconnecting first; after return it shows Connected; check that per-tool permissions still exist.
 - **Dropped grant**

@@ -2,6 +2,7 @@ import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useSettingsStore } from '@shared/stores/web-settings-store';
+import { languageRequests } from './i18n-language-requests';
 
 const session = { isLoaded: true, isSignedIn: false, userId: 'user-1' };
 const themeState = {
@@ -29,11 +30,17 @@ vi.mock('@shared/hooks/useAppTheme', () => ({
   useAppTheme: () => themeState,
 }));
 
+const languageRequested = languageRequests();
 const i18nInstance = {
   get language() {
     return language.code;
   },
-  changeLanguage: async (code: string) => language.changeLanguage(code),
+  changeLanguage: async (code: string) => {
+    languageRequested.announce(code);
+    return language.changeLanguage(code);
+  },
+  on: languageRequested.on,
+  off: languageRequested.off,
 };
 
 vi.mock('react-i18next', () => ({
@@ -43,6 +50,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/app/i18n/index', () => ({
   SUPPORTED_LANGUAGES: [{ code: 'en' }, { code: 'fr' }, { code: 'es' }],
   selectableLanguageOrDefault: (code: string) => (['en', 'es'].includes(code) ? code : 'en'),
+  startupLanguageSettled: Promise.resolve(),
 }));
 
 vi.mock('@/app/settings/_lib/preferences-client', () => ({
@@ -171,6 +179,7 @@ describe('signing in', () => {
 
   it('falls back to English when the account holds a language that is not offered', async () => {
     session.isSignedIn = true;
+    language.code = 'es';
     preferences.fetchStoredPreferenceNamespace.mockImplementation(async (namespace: string) =>
       namespace === 'appearance' ? {} : { locale: 'fr' },
     );

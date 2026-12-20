@@ -8,6 +8,11 @@ type KeyValueModule = typeof import('@/lib/server/key-value');
 type InfrastructureCostModule = typeof import('@/lib/services/infrastructure-cost');
 type ModerationModule = typeof import('@/lib/moderation');
 type HashDenylistModule = typeof import('@/lib/moderation/hash-denylist');
+type FileStorageModule = typeof import('@/lib/server/file-storage');
+
+const { resolveFileStorageAllowance } = vi.hoisted(() => ({
+  resolveFileStorageAllowance: vi.fn(),
+}));
 
 vi.mock('@/lib/server/key-value', async (importOriginal) => ({
   ...(await importOriginal<KeyValueModule>()),
@@ -20,6 +25,10 @@ vi.mock('@/lib/services/infrastructure-cost', async (importOriginal) => ({
 vi.mock('@/lib/moderation', async (importOriginal) => ({
   ...(await importOriginal<ModerationModule>()),
   recordModerationEvent: vi.fn(),
+}));
+vi.mock('@/lib/server/file-storage', async (importOriginal) => ({
+  ...(await importOriginal<FileStorageModule>()),
+  resolveFileStorageAllowance,
 }));
 vi.mock('@/lib/moderation/hash-denylist', async (importOriginal) => {
   const actual = await importOriginal<HashDenylistModule>();
@@ -55,6 +64,8 @@ beforeEach(() => {
   stubMemoryObjectStorage();
   vi.mocked(getKeyValueStore).mockReturnValue(createMemoryKeyValueStore());
   vi.mocked(recordGeneratedArtifactBytes).mockClear();
+  resolveFileStorageAllowance.mockReset();
+  resolveFileStorageAllowance.mockResolvedValue({ planTier: 'ultra', limitBytes: null });
 });
 
 async function sealingRow(overrides: Partial<ChatFileIntakeRow> = {}) {
@@ -263,6 +274,25 @@ describe('sealChatFile', () => {
     second.seal.storageFull = true;
     await expect(seal(second, temporary.row)).resolves.toEqual({ next: 'end', reason: 'rejected' });
     expect(second.store.row(temporary.row.id).refusalCode).toBe('storage_full');
+  });
+
+  it('refuses storage_full and deletes its sealed copy when the count under the lock is full', async () => {
+    const { row, staged } = await sealingRow();
+    const harness = createIntakeHarness({
+      scanner: scannerAnswering(cleanReply(row, staged)),
+      rows: [row],
+    });
+    harness.seal.storageFullAtCommit = true;
+
+    await expect(seal(harness, row)).resolves.toEqual({ next: 'end', reason: 'rejected' });
+
+    expect(harness.store.row(row.id)).toMatchObject({
+      state: 'rejected',
+      refusalCode: 'storage_full',
+    });
+    expect(harness.seal.media).toEqual([]);
+    expect(await objectExists(sealedChatAttachmentPathname(row.stagingKey))).toBe(false);
+    expect(await objectExists(row.stagingKey)).toBe(false);
   });
 
   it('deletes its sealed copy when the intake row is gone by the time it commits', async () => {
@@ -544,13 +574,15 @@ describe('the sealing copy', () => {
 });
 
 describe('defaultSealDeps', () => {
-  function fakeTransactionDb(completeRows: Record<string, unknown>[]) {
+  function fakeTransactionDb(completeRows: Record<string, unknown>[], usedBytes = 0) {
     const statements: Array<{ sql: string; params: unknown[] }> = [];
     let rolledBack = false;
     let committed = false;
     const tx = {
       async query(sql: string, params: unknown[] = []) {
         statements.push({ sql, params });
+        if (sql.includes('pg_advisory_xact_lock')) return [{}];
+        if (sql.includes('from public.media_assets m')) return [{ total: String(usedBytes) }];
         if (sql.includes('insert into public.media_assets')) {
           return [{ id: '22222222-2222-4222-8222-222222222222' }];
         }
@@ -610,7 +642,13 @@ describe('defaultSealDeps', () => {
   });
 
   it('inserts the scanned media row and seals the intake in one transaction', async () => {
-    const row = intakeRow({ state: 'sealing', workflowRunId: RUN });
+    // The verdict and the row describe one file, so the row carries the verdict's size.
+    const row = intakeRow({
+      state: 'sealing',
+      workflowRunId: RUN,
+      byteCount: verdict.bytes,
+      dailyBytesCharged: verdict.bytes,
+    });
     const fake = fakeTransactionDb([{ ...snake(row), state: 'sealed' }]);
 
     await expect(
@@ -658,8 +696,86 @@ describe('defaultSealDeps', () => {
     expect(fake.statements[0]!.params).toContain(row.userId);
   });
 
+  it('takes the storage lock, then reads usage, then inserts and seals, on the one transaction', async () => {
+    const limitBytes = 1024 * 1024 * 1024;
+    resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes });
+    // The verdict and the row describe one file, so the row carries the verdict's size.
+    const row = intakeRow({
+      state: 'sealing',
+      workflowRunId: RUN,
+      byteCount: verdict.bytes,
+      dailyBytesCharged: verdict.bytes,
+    });
+    const fake = fakeTransactionDb(
+      [{ ...snake(row), state: 'sealed' }],
+      limitBytes - row.byteCount,
+    );
+
+    await expect(
+      defaultSealDeps(fake.db).commit({
+        row,
+        runId: RUN,
+        verdict,
+        sealedKey: `${row.stagingKey}.scanned`,
+        nowMs: START_MS,
+      }),
+    ).resolves.toBe('sealed');
+
+    expect(resolveFileStorageAllowance).toHaveBeenCalledTimes(1);
+    const kinds = fake.statements.map(({ sql }) =>
+      sql.includes('pg_advisory_xact_lock')
+        ? 'lock'
+        : sql.includes('from public.media_assets m')
+          ? 'usage'
+          : sql.includes('insert into public.media_assets')
+            ? 'insert'
+            : 'seal',
+    );
+    expect(kinds).toEqual(['lock', 'usage', 'insert', 'seal']);
+    expect(fake.statements[0]!.params).toEqual([
+      `agi:file-storage:${row.userId}:${row.organizationId ?? 'personal'}`,
+    ]);
+    expect(fake.outcome()).toEqual({ rolledBack: false, committed: true });
+  });
+
+  it('answers storage_full and inserts nothing when the count under the lock has no room', async () => {
+    const limitBytes = 1024 * 1024 * 1024;
+    resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes });
+    // The verdict and the row describe one file, so the row carries the verdict's size.
+    const row = intakeRow({
+      state: 'sealing',
+      workflowRunId: RUN,
+      byteCount: verdict.bytes,
+      dailyBytesCharged: verdict.bytes,
+    });
+    const fake = fakeTransactionDb(
+      [{ ...snake(row), state: 'sealed' }],
+      limitBytes - row.byteCount + 1,
+    );
+
+    await expect(
+      defaultSealDeps(fake.db).commit({
+        row,
+        runId: RUN,
+        verdict,
+        sealedKey: `${row.stagingKey}.scanned`,
+        nowMs: START_MS,
+      }),
+    ).resolves.toBe('storage_full');
+
+    expect(fake.statements.some(({ sql }) => sql.includes('insert into'))).toBe(false);
+    expect(fake.outcome()).toEqual({ rolledBack: true, committed: false });
+    expect(recordGeneratedArtifactBytes).not.toHaveBeenCalled();
+  });
+
   it('rolls the media insert back when the intake is no longer held', async () => {
-    const row = intakeRow({ state: 'sealing', workflowRunId: RUN });
+    // The verdict and the row describe one file, so the row carries the verdict's size.
+    const row = intakeRow({
+      state: 'sealing',
+      workflowRunId: RUN,
+      byteCount: verdict.bytes,
+      dailyBytesCharged: verdict.bytes,
+    });
     const fake = fakeTransactionDb([]);
 
     await expect(

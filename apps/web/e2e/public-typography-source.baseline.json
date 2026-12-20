@@ -14,8 +14,8 @@
   "features/marketing/components/app-preview/work-scene-preview.css": 2,
   "features/marketing/components/landing/LandingPage.tsx": 3,
   "features/marketing/components/landing/landing.css": 3,
-  "features/marketing/components/legacy-landing.css": 120,
-  "features/marketing/components/legacy-pages.css": 228,
+  "features/marketing/components/legacy-landing.css": 110,
+  "features/marketing/components/legacy-pages.css": 217,
   "features/marketing/components/motion/DrawOnView.tsx": 1,
   "features/marketing/components/motion/Stage.tsx": 1,
   "features/marketing/components/pricing/pricing.css": 1,
@@ -29,5 +29,5 @@
   "features/marketing/components/system/Stack.tsx": 1,
   "features/marketing/components/system/ThemeToggle.tsx": 2,
   "features/marketing/components/system/Transcript.tsx": 1,
-  "features/marketing/components/system/system.css": 32
+  "features/marketing/components/system/system.css": 22
 }

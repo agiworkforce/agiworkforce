@@ -9,6 +9,7 @@
     "canUseCloudModels",
     "canUseCloudExecution",
     "canUseWebSearch",
+    "canUseConnectors",
     "canUsePlugins",
     "canUseSkills",
     "canUseCamera"

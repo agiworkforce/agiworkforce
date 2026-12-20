@@ -25,7 +25,6 @@ export default async function ConnectorsRoute() {
 
   return (
     <SignedOutSurface
-      eyebrow="Connectors"
       heading="Connectors bring your own tools into a thread"
       redirectTo="/connectors"
       signInLabel={SIGN_IN_LABEL}

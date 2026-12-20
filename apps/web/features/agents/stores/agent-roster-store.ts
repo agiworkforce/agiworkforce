@@ -1,10 +1,15 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import type { AgentPresence, ManagedCloudAgent } from '@agiworkforce/cloud-contracts';
 
 import { useChatStore } from '@shared/stores/web-chat-store';
+import {
+  clerkSessionEnded,
+  hasClerkSessionCookie,
+  subscribeToClerkSessionChange,
+} from '@/lib/clerk-session';
 
 import { agentsApi, type AgentsApi } from '../services/agents-client';
 
@@ -33,7 +38,73 @@ interface AgentRosterState {
   forgetThreads: (conversationIds: ReadonlySet<string>) => void;
   /** Shows a turn of the agent's thread as work at once, before the next roster read. */
   markWorking: (agentId: string) => void;
+  /** Forgets the account's roster; a read still in flight for it publishes nothing. */
+  reset: () => void;
 }
+
+/** Carries no message, so a caller shows its own wording for a read that did not land. */
+class RosterAccountChangedError extends Error {
+  override name = 'AbortError';
+}
+
+/** Whoever is signed in now; nothing is read for a visitor. */
+function readForCurrentAccount(api: AgentsApi): Promise<ManagedCloudAgent[]> {
+  if (!hasClerkSessionCookie()) return Promise.reject(new RosterAccountChangedError());
+  return useAgentRosterStore.getState().refresh(api);
+}
+
+/** Moves on at every reset: a read keeps the one it started under and lands only while it holds. */
+let rosterAccountEpoch = 0;
+
+/**
+ * The account the roster belongs to now, as a token: an action that awaits the
+ * network takes it first and writes into the roster afterwards only while it
+ * still matches, so a reply for the previous account never lands in the next.
+ */
+export function currentRosterAccount(): number {
+  return rosterAccountEpoch;
+}
+
+function subscribeToRosterAccount(listener: () => void): () => void {
+  return useAgentRosterStore.subscribe(listener);
+}
+
+/** The roster's account token, re-rendering the caller at every reset so it can drop the previous account's state. */
+export function useRosterAccount(): number {
+  return useSyncExternalStore(subscribeToRosterAccount, currentRosterAccount, currentRosterAccount);
+}
+
+/**
+ * Whether a roster can be read now: `signed-in` once the session cookie is
+ * there, `signed-out` only in the state Clerk treats as signed out, and
+ * `unknown` before hydration and while a handshake is still resolving.
+ */
+export type RosterSession = 'signed-in' | 'signed-out' | 'unknown';
+
+function rosterSession(): RosterSession {
+  if (hasClerkSessionCookie()) return 'signed-in';
+  return clerkSessionEnded() ? 'signed-out' : 'unknown';
+}
+
+function unknownRosterSession(): RosterSession {
+  return 'unknown';
+}
+
+/** The session as the roster sees it, kept current by the shared session watcher. */
+export function useRosterSession(): RosterSession {
+  return useSyncExternalStore(subscribeToClerkSessionChange, rosterSession, unknownRosterSession);
+}
+
+const EMPTY_ROSTER: Pick<
+  AgentRosterState,
+  'agents' | 'cloudComputerAvailable' | 'error' | 'loadedAt' | 'inFlight'
+> = {
+  agents: null,
+  cloudComputerAvailable: false,
+  error: null,
+  loadedAt: 0,
+  inFlight: null,
+};
 
 /**
  * The person's agents with their presence and thread, read once and shared by
@@ -42,24 +113,23 @@ interface AgentRosterState {
  * once per screen rather than once per consumer.
  */
 export const useAgentRosterStore = create<AgentRosterState>((set, get) => ({
-  agents: null,
-  cloudComputerAvailable: false,
-  error: null,
-  loadedAt: 0,
-  inFlight: null,
+  ...EMPTY_ROSTER,
   refresh: (api = agentsApi) => {
     const running = get().inFlight;
     if (running) return running;
-    const request = api
-      .roster()
-      .then(({ agents, cloudComputerAvailable }) => {
+    const epoch = rosterAccountEpoch;
+    const request = api.roster().then(
+      ({ agents, cloudComputerAvailable }) => {
+        if (epoch !== rosterAccountEpoch) return readForCurrentAccount(api);
         set({ agents, cloudComputerAvailable, error: null, loadedAt: Date.now(), inFlight: null });
         return agents;
-      })
-      .catch((error: unknown) => {
+      },
+      (error: unknown) => {
+        if (epoch !== rosterAccountEpoch) return readForCurrentAccount(api);
         set({ error, loadedAt: Date.now(), inFlight: null });
         throw error;
-      });
+      },
+    );
     set({ inFlight: request });
     return request;
   },
@@ -100,6 +170,10 @@ export const useAgentRosterStore = create<AgentRosterState>((set, get) => ({
           )
         : state.agents,
     })),
+  reset: () => {
+    rosterAccountEpoch += 1;
+    set(EMPTY_ROSTER);
+  },
 }));
 
 function refreshQuietly(api?: AgentsApi): void {
@@ -123,6 +197,12 @@ export function useAgentRoster(enabled = true): ManagedCloudAgent[] | null {
   const busy = useAgentRosterStore((state) =>
     (state.agents ?? []).some((agent) => agent.presence && BUSY_PRESENCES.has(agent.presence)),
   );
+  const forgotten = useAgentRosterStore((state) => state.loadedAt === 0 && !state.inFlight);
+  const session = useRosterSession();
+
+  useEffect(() => {
+    if (enabled && forgotten && session === 'signed-in') refreshQuietly();
+  }, [enabled, forgotten, session]);
 
   useEffect(() => {
     if (!enabled) return;

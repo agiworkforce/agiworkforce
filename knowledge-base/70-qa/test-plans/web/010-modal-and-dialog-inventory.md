@@ -76,7 +76,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Deleting asks for confirmation that names the item before anything is removed.
 - **Code:** done. Evidence present: packages/ui/ui/src/sidebar/SessionItem.tsx:397; apps/web/shared/components/layout/WebAppShell.tsx:337; apps/web/features/chat/components/ConversationTitleMenu.tsx:227
-- **Where to find it:** Chat header > Conversation options > Delete (also sidebar row > More options > Delete) (labels found in the code)
+- **Where to find it:** Chat header > Conversation options > Delete (also sidebar row > More options > Delete) (some labels not found in the code; trust the screen)
 - **Needs:** a test chat you can delete
 - **Steps:**
   1. Open a chat or use the sidebar row menu.
@@ -220,10 +220,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A connect dialog starts the service's real authorization (OAuth or key) and ends with the account connected.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/ConnectorDetailView.tsx:292 (quoted code not found in the file now); apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:757; apps/web/app/api/connectors/route.ts:690
-- **Where to find it:** Settings > Connectors > pick a service > Connect (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > pick a service > Connect (labels found in the code)
 - **Needs:** an outside account (for example Google) to sign in with
 - **Steps:**
-  1. Open Settings and click Connectors.
+  1. Open Settings and click Plugins, then the Connectors filter.
   2. Click a service that is not connected yet.
   3. Click Connect.
   4. Complete the sign-in page of the service in the browser.
@@ -286,10 +286,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An import dialog takes a skill file or package and adds a usable skill.
 - **Code:** done. Evidence present: apps/web/lib/services/user-skill-authoring.ts:11
-- **Where to find it:** Settings > Skills > New skill > Import a SKILL.md (labels found in the code)
+- **Where to find it:** Settings > Plugins > Skills > New skill > Import a SKILL.md (labels found in the code)
 - **Needs:** a SKILL.md file
 - **Steps:**
-  1. Open Settings and click Skills.
+  1. Open Settings and click Plugins, then the Skills filter.
   2. Click New skill.
   3. Click Import a SKILL.md and choose a SKILL.md file.
   4. Check that Name, Description and Instructions fill in.
@@ -299,10 +299,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An edit dialog changes a skill's name, description and instructions and saves them.
 - **Code:** done. Evidence present: apps/web/lib/services/user-skill-authoring.ts:11
-- **Where to find it:** Settings > Skills > pick a skill > Edit (labels found in the code)
+- **Where to find it:** Settings > Plugins > Skills > pick a skill > Edit (labels found in the code)
 - **Needs:** a skill you created
 - **Steps:**
-  1. Open Settings and click Skills.
+  1. Open Settings and click Plugins, then the Skills filter.
   2. Click Edit on a skill you made.
   3. In the Edit skill dialog, change Name, Description or Instructions.
   4. Click Save changes.
@@ -391,10 +391,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Before a sensitive account action, a dialog asks the user to prove it is them (code or passkey) and only then proceeds.
 - **Code:** done. Evidence moved: apps/web/features/auth/StepUpDialog.tsx:434; apps/web/features/auth/StepUpDialog.tsx:43 (quoted code not found in the file now); apps/web/features/settings/hooks/useStepUp.tsx:158; apps/web/features/settings/hooks/use-settings-queries.ts:307
-- **Where to find it:** Settings > Security > (a sensitive action in the advanced account security panel) (labels found in the code)
+- **Where to find it:** Settings > Account > Security > (a sensitive action in the advanced account security panel) (labels found in the code)
 - **Needs:** a second factor or passkey set up on the account
 - **Steps:**
-  1. Open Settings, then Security
+  1. Open Settings, then Account, then scroll to Security
   2. Start a sensitive action in the advanced account security panel
   3. When asked, read the dialog titled 'Confirm it is you'
   4. Choose a sign-in method (code, passkey or password) and check that the action only continues after the check passes
@@ -467,7 +467,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An export dialog lets the user pick a format and exports the conversation or item to a file.
 - **Code:** done. Evidence present: apps/web/features/chat/components/ConversationTitleMenu.tsx:198; apps/web/features/chat/pages/WebChatPage.tsx:7938
-- **Where to find it:** Conversation title menu > Export…, then the 'Export Chat History' dialog (labels found in the code)
+- **Where to find it:** Conversation title menu > Export…, then the 'Export Chat History' dialog (some labels not found in the code; trust the screen)
 - **Needs:** a conversation with messages
 - **Steps:**
   1. Open a conversation that has messages

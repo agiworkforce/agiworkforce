@@ -86,7 +86,7 @@ export default function VoiceFeaturePage() {
                     The microphone button in the composer starts a recording and shows its waveform.
                     Stop transcribes the recording into the composer so you can edit it. Send
                     transcribes and sends it in one step. The close button or Escape discards the
-                    recording. Dictation and its language are set in Settings, Voice.
+                    recording. Dictation and its language are set in Settings, Capabilities, Voice.
                   </Prose>
                 </div>
                 <VoiceScenePreview view="dictation" />

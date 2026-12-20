@@ -323,6 +323,8 @@ export {
   ConnectorDetailView,
   PluginDetailView,
   AddMarketplaceDialog,
+  UploadFileDialog,
+  CreatePluginDialog,
   DirectoryActionConfirmation,
   DirectoryActionNotice,
   isDirectoryActionConfirmation,

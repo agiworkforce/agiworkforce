@@ -162,7 +162,7 @@ describe('ModelSelector execution-boundary admission', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Select model' }));
 
-    expect(screen.getByText('Local')).toBeTruthy();
+    expect(screen.getAllByText('Local').length).toBeGreaterThan(0);
     expect(screen.getAllByText(localModel.name).length).toBeGreaterThan(0);
     expect(screen.queryByText('Direct Provider Fixture')).toBeNull();
     expect(screen.queryByText('Auto Balanced')).toBeNull();
@@ -400,7 +400,7 @@ describe('ModelSelector execution-boundary admission', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Select model' }));
 
     expect(screen.queryByRole('button', { name: /thinking mode/i })).toBeNull();
-    expect(screen.getByText('always')).toBeTruthy();
+    expect(screen.getByText('Always')).toBeTruthy();
   });
 });
 

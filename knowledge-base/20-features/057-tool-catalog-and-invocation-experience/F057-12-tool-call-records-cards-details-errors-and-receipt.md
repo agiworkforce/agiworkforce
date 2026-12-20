@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Chrome: agent activity cards in the side panel (apps/extension/src/features/side-panel/bubbles.ts).
 - VS Code: tool cards in the webview and a session receipt list (apps/extension-vscode/src/features/sidebar-webview/sessionReceipt.ts:41).
 - CLI: tool cells in the TUI.
-- Recent calls: Settings, Connectors, a connector's tool permissions dialog (apps/web/features/connectors/components/ConnectorCallLog.tsx:36).
+- Recent calls: Settings, Plugins, Connectors, a connector's tool permissions dialog (apps/web/features/connectors/components/ConnectorCallLog.tsx:36).
 
 **Before you start**
 

@@ -31,11 +31,17 @@ const PURGE_TABLES = [
   { table: 'ad_turn_facts', key: 'message_id' },
 ] as const;
 
+type PurgeTable = (typeof PURGE_TABLES)[number]['table'];
+
+/** A step of the run that threw and was carried past, so the rest still ran. */
+export type AdsRetentionFailure =
+  'rollup' | 'cohorts' | `purge:${PurgeTable}` | 'backlog_count' | 'backlog_record';
+
 export interface AdsRetentionResult {
   rolledUpRows: number;
   /** Cohort retention and upgrade rows added, per arm and window. */
   cohortRows: number;
-  purged: Readonly<Record<(typeof PURGE_TABLES)[number]['table'], number>>;
+  purged: Readonly<Record<PurgeTable, number>>;
   /** Rows past the window remain, because the time budget ran out or a purge failed. */
   remaining: boolean;
   /**
@@ -43,6 +49,11 @@ export interface AdsRetentionResult {
    * zero when the purge finished. It is also written as the day's `purge_backlog_rows` total.
    */
   backlog: number;
+  /**
+   * The steps that failed, in the order they ran; empty for a clean run. Absent ads tables are a
+   * clean skip, not a failure. A run that only ran out of time has `remaining` set and no failure.
+   */
+  failures: readonly AdsRetentionFailure[];
 }
 
 /** Days are closed two days after they end, so a late event still lands in its decision's day. */
@@ -155,8 +166,9 @@ async function purgeBatch(
  * Rows past the window across the three tables, each counted up to a limit. A count that cannot be
  * read is reported as the limit: an unknown backlog is not a clean one.
  */
-async function countBacklog(db: DatabaseAdapter): Promise<number> {
+async function countBacklog(db: DatabaseAdapter): Promise<{ total: number; failed: boolean }> {
   let total = 0;
+  let failed = false;
   for (const target of PURGE_TABLES) {
     try {
       const [row] = await db.query<{ count: number }>(
@@ -170,18 +182,27 @@ async function countBacklog(db: DatabaseAdapter): Promise<number> {
         [ADS_RETENTION_DAYS, BACKLOG_COUNT_LIMIT],
       );
       total += Number(row?.count ?? 0);
-    } catch {
+    } catch (error) {
       total += BACKLOG_COUNT_LIMIT;
+      failed = true;
+      logger.error(
+        {
+          event: 'ads_backlog_uncounted',
+          table: target.table,
+          errorKind: error instanceof Error ? error.name : 'unknown',
+        },
+        '[ads] the purge backlog could not be counted; it is reported as full',
+      );
     }
   }
-  return total;
+  return { total, failed };
 }
 
 /**
  * The day's backlog as a total, for the admin panel. The last run of the day wins. It belongs to no
- * arm and holds no user: a failure to write it is logged and never changes the purge.
+ * arm and holds no user: a failure to write it is reported and never changes the purge.
  */
-async function recordBacklog(db: DatabaseAdapter, backlog: number): Promise<void> {
+async function recordBacklog(db: DatabaseAdapter, backlog: number): Promise<boolean> {
   try {
     await db.query(
       `insert into public.ad_metrics_daily (day, arm, metric, value)
@@ -189,6 +210,7 @@ async function recordBacklog(db: DatabaseAdapter, backlog: number): Promise<void
        on conflict (day, arm, metric) do update set value = excluded.value`,
       [AD_METRIC_ARM_ALL, AD_PURGE_BACKLOG_METRIC, backlog],
     );
+    return true;
   } catch (error) {
     logger.error(
       {
@@ -197,6 +219,7 @@ async function recordBacklog(db: DatabaseAdapter, backlog: number): Promise<void
       },
       '[ads] the purge backlog total could not be written',
     );
+    return false;
   }
 }
 
@@ -211,8 +234,8 @@ function tablesAreAbsent(error: unknown): boolean {
  * Rolls completed days and the holdout cohorts up, then deletes every per-user row past the window.
  * The purge is unconditional: a rollup that fails is logged and the purge still
  * runs, so a defect in the totals can never extend how long a person's rows
- * are kept. Each step has its own failure handling and the whole run its own
- * time budget.
+ * are kept. Each step has its own failure handling, reported in `failures`,
+ * and the whole run its own time budget.
  */
 export async function runAdsRetention(
   db: DatabaseAdapter,
@@ -224,6 +247,7 @@ export async function runAdsRetention(
   let rolledUpRows = 0;
   let cohortRows = 0;
   let remaining = false;
+  const failures: AdsRetentionFailure[] = [];
 
   try {
     rolledUpRows = await rollUpAdMetrics(db);
@@ -233,8 +257,9 @@ export async function runAdsRetention(
         { event: 'ads_retention_skipped' },
         '[ads] ads tables are not present; nothing to age out',
       );
-      return { rolledUpRows, cohortRows, purged, remaining, backlog: 0 };
+      return { rolledUpRows, cohortRows, purged, remaining, backlog: 0, failures };
     }
+    failures.push('rollup');
     logger.error(
       { event: 'ads_rollup_failed', errorKind: error instanceof Error ? error.name : 'unknown' },
       '[ads] the daily totals could not be rolled up; the purge still runs',
@@ -245,6 +270,7 @@ export async function runAdsRetention(
   try {
     cohortRows = await rollUpAdCohorts(db, now);
   } catch (error) {
+    failures.push('cohorts');
     logger.error(
       { event: 'ads_cohorts_failed', errorKind: error instanceof Error ? error.name : 'unknown' },
       '[ads] the cohort totals could not be rolled up; the purge still runs',
@@ -268,6 +294,7 @@ export async function runAdsRetention(
         if (count >= PURGE_BATCH) next.push(target);
       } catch (error) {
         remaining = true;
+        failures.push(`purge:${target.table}`);
         logger.error(
           {
             event: 'ads_purge_failed',
@@ -282,8 +309,13 @@ export async function runAdsRetention(
     rotation = next;
   }
 
-  const backlog = remaining || rotation.length > 0 ? await countBacklog(db) : 0;
+  let backlog = 0;
+  if (remaining || rotation.length > 0) {
+    const counted = await countBacklog(db);
+    backlog = counted.total;
+    if (counted.failed) failures.push('backlog_count');
+  }
   if (backlog > 0) remaining = true;
-  await recordBacklog(db, backlog);
-  return { rolledUpRows, cohortRows, purged, remaining, backlog };
+  if (!(await recordBacklog(db, backlog))) failures.push('backlog_record');
+  return { rolledUpRows, cohortRows, purged, remaining, backlog, failures };
 }

@@ -12,6 +12,7 @@ import {
 
 import { ComposerPlusMenu, type ComposerPlusMenuProps } from './ComposerPlusMenu';
 import { invalidatePalettePlugins } from '@features/chat/services/palette-plugin-catalog';
+import { useStyleStore } from '@features/chat/stores/style-store';
 
 type TypesModule = typeof import('@agiworkforce/types');
 
@@ -871,9 +872,9 @@ describe('ComposerPlusMenu with selective release', () => {
   });
   const withUnreleased = [
     {
-      id: 'slack',
-      label: 'Slack',
-      name: 'Slack',
+      id: 'box',
+      label: 'Box',
+      name: 'Box',
       iconBg: 'from-neutral-500 to-neutral-600',
       iconText: 'S',
       description: 'message posting and channel reads',
@@ -889,7 +890,7 @@ describe('ComposerPlusMenu with selective release', () => {
   ];
   it('offers only the released connector while keeping custom setup locked', () => {
     const { props } = renderMenu({ connectorsSubmenuOpen: true, connectors: withUnreleased });
-    expect(screen.queryByRole('menuitemcheckbox', { name: 'Slack' })).toBeNull();
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Box' })).toBeNull();
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Notion' }));
     expect(props.onSetConnectorEnabled).toHaveBeenCalledWith('notion', false);
     expect(screen.getByRole('menuitem', { name: 'Manage connectors' })).toBeTruthy();
@@ -897,8 +898,55 @@ describe('ComposerPlusMenu with selective release', () => {
   });
   it('filters unreleased connectors out of the work palette', () => {
     renderMenu({ workPalette: true, connectors: withUnreleased });
-    expect(screen.queryByTestId('composer-palette-connector-slack')).toBeNull();
+    expect(screen.queryByTestId('composer-palette-connector-box')).toBeNull();
     expect(screen.getByTestId('composer-palette-connector-notion')).toBeTruthy();
     expect(within(palette()).getByRole('menuitem', { name: 'Manage in Settings' })).toBeTruthy();
+  });
+});
+
+describe('ComposerPlusMenu, Style row', () => {
+  beforeEach(() => {
+    useStyleStore.setState({
+      style: 'default',
+      length: 'brief',
+      activeCustomStyleId: null,
+      customStyles: [],
+    });
+  });
+
+  it('sits in More between Study and Output, and opens the style list', () => {
+    const onOpenStyle = vi.fn();
+    renderMenu({ onOpenStyle });
+
+    const group = screen.getByRole('group', { name: 'More' });
+    const style = within(group).getByRole('button', { name: 'Style' });
+    const study = within(group).getByRole('link', { name: 'Study' });
+    const output = within(group).getByRole('button', { name: 'Output' });
+    expect(study.compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(style.compareDocumentPosition(output) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(style);
+    expect(onOpenStyle).toHaveBeenCalledOnce();
+  });
+
+  it('is absent where a response style does not apply, so no control is dead', () => {
+    renderMenu();
+
+    expect(screen.queryByRole('button', { name: /^Style/ })).toBeNull();
+  });
+
+  it('names the active style on the row', () => {
+    useStyleStore.getState().setStyle('concise');
+    renderMenu({ onOpenStyle: vi.fn() });
+
+    expect(screen.getByRole('button', { name: 'Style: Concise' })).toBeInTheDocument();
+  });
+
+  it(`is reachable from the ${PRODUCT_NAMES.work} palette and by searching for it`, () => {
+    const onOpenStyle = vi.fn();
+    renderMenu({ workPalette: true, onOpenStyle });
+
+    fireEvent.click(within(palette()).getByRole('menuitem', { name: 'Style' }));
+    expect(onOpenStyle).toHaveBeenCalledOnce();
   });
 });

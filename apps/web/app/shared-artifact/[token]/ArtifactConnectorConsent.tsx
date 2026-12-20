@@ -117,7 +117,7 @@ export function ArtifactConnectorConsent({
             <p className="text-xs text-muted-foreground">
               {t(
                 'artifactPublish.runtimeConnectorNotConnected',
-                'Not connected. Connect it in Settings, Connectors, to use this part of the app.',
+                'Not connected. Connect it in Settings, Plugins, Connectors, to use this part of the app.',
               )}
             </p>
           )}

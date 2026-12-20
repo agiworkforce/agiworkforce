@@ -7,6 +7,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AccountSection } from './AccountSection';
+import { ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS } from '@/lib/account-deletion-window';
 
 const { mockRouterReplace, mockSignOut, mockLogout, mockAddCsrfHeaders } = vi.hoisted(() => ({
   mockRouterReplace: vi.fn(),
@@ -140,6 +141,37 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
     expect(mockLogout).toHaveBeenCalledWith({ sessionId: 'session-1' });
     expect(mockSignOut).toHaveBeenCalledWith({ sessionId: 'session-1', redirectUrl: '/' });
     await waitFor(() => expect(mockRouterReplace).toHaveBeenCalledWith('/'));
+  });
+
+  it('says how long the person has to cancel and what a workspace they solely own does, before they confirm', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === '/api/settings/sessions' && init?.method === 'GET') {
+        return jsonResponse({ sessions: [], totalCount: 0 });
+      }
+      if (url === '/api/user/delete-account' && init?.method === 'GET') {
+        return jsonResponse({
+          pending: false,
+          canCancel: false,
+          requestedAt: null,
+          scheduledFor: null,
+        });
+      }
+      throw new Error(`Unexpected request: ${url} ${init?.method ?? 'GET'}`);
+    });
+
+    renderAccountSection();
+    await waitFor(() => expect(screen.getByTestId('delete-account-trigger')).toBeEnabled());
+    fireEvent.click(screen.getByTestId('delete-account-trigger'));
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent(
+      `You have ${ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS} hours to cancel`,
+    );
+    expect(dialog).not.toHaveTextContent('shown after scheduling');
+    expect(screen.getByTestId('delete-account-workspace-note')).toHaveTextContent(
+      'only owner of a workspace, deletion is blocked until you make someone else an owner or delete the workspace in Settings > Workspace',
+    );
   });
 
   it('links to the store subscription page when a store plan keeps billing', async () => {

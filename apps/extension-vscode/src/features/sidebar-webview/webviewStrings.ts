@@ -39,6 +39,8 @@ export function webviewStrings() {
     localStillAvailable: t('webview.localStillAvailable'),
     signInAgain: t('webview.signInAgain'),
     accountNeedsAttention: t('webview.accountNeedsAttention'),
+    accountNoticeSignOut: t('webview.accountNotice.signOut'),
+    accountNoticeDismiss: t('webview.accountNotice.dismiss'),
     sessionExpired: t('webview.sessionExpired'),
     tryAgain: t('webview.tryAgain'),
     checking: t('webview.checking'),

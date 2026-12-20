@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: Settings, Memory section, card titled "What AGI knows about you" (apps/web/features/settings/components/MemorySummaryCard.tsx:153; hosted at apps/web/features/settings/sections/MemorySection.tsx:493).
-- Web: Settings, Reflect section, heading "Work in progress" (apps/web/features/settings/sections/ReflectSection.tsx:296; the section is registered in apps/web/features/settings/components/WebSettingsModal.tsx:298).
+- Web: Settings, Wellbeing, Reflect section, heading "Work in progress" (apps/web/features/settings/sections/ReflectSection.tsx:296; the section is registered in apps/web/features/settings/components/WebSettingsModal.tsx:298).
 - Mobile: Settings, Reflect row, screen with heading "Work in progress" (apps/mobile/app/(app)/settings/reflect.tsx:498; row at apps/mobile/src/features/settings/index.tsx:838).
 - Mobile: Settings, Memory, row "Memory summary" (apps/mobile/app/(app)/settings/memory.tsx:558), screen title "Memory summary" (apps/mobile/app/(app)/settings/memory-summary.tsx:44).
 - Desktop (Tauri code in apps/desktop/src): Settings, Reflect tab renders the recap but no ongoing-work list was found in it (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:1241; apps/desktop/src/features/settings/cloud/CloudReflectSection.tsx has no ongoingWork reference). The Electron desktop shows the hosted web app (doc: AGENTS.md section 5), so it gets the web screens [inferred].

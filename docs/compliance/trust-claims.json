@@ -4,7 +4,7 @@
   "owners": ["Founder", "Legal/compliance", "Security", "Platform lead", "Release engineering"],
   "pages": ["apps/web/app/trust/page.tsx"],
   "jurisdictionRequired": ["apps/web/app/trust/page.tsx#COMPLIANCE"],
-  "unprovenCeiling": 5,
+  "unprovenCeiling": 2,
   "claims": [
     {
       "page": "apps/web/app/trust/page.tsx",
@@ -436,11 +436,15 @@
       "label": "DPDP (India): data principal rights (ss.11–14)",
       "owner": "Legal/compliance",
       "reviewedOn": "2026-12-19",
-      "asOf": "2026-08-14",
-      "digest": "db45645e6d73f2f1",
+      "asOf": "2026-12-19",
+      "digest": "f4cb0b3d01225583",
       "jurisdiction": "India (Digital Personal Data Protection Act, 2023)",
       "scope": "Data principals in India, with or without an account",
-      "implementation": ["apps/web/app/api/privacy/requests/route.ts"],
+      "implementation": [
+        "apps/web/app/api/privacy/requests/route.ts",
+        "apps/web/app/privacy/requests/ConsentCentre.tsx",
+        "apps/web/app/privacy/requests/RightsRequestForm.tsx"
+      ],
       "proof": [
         {
           "kind": "test",
@@ -456,6 +460,11 @@
           "kind": "test",
           "file": "apps/web/app/api/privacy/requests/route.test.ts",
           "name": "does not lose a recorded request when the alert throws"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/trust/posture-claims.test.ts",
+          "name": "calls withdrawal self-serve on the rights row only for consent held against an account, as the notices do"
         }
       ]
     },
@@ -570,6 +579,11 @@
           "kind": "test",
           "file": "apps/web/app/trust/posture-claims.test.ts",
           "name": "states only the regions /subprocessors lists, and no Indian residency"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/__tests__/legal-policy-set.test.ts",
+          "name": "says no page hosts everything in the United States while /subprocessors lists a provider outside it"
         }
       ],
       "external": "The regions of the Neon database, the Clerk instance, the Vercel functions, the Cloudflare R2 buckets and the Upstash database are project configuration outside the repository; the row states only what /subprocessors lists, and where R2 and Upstash are pinned is an open founder question in audit/decisions/founder-actions.md."

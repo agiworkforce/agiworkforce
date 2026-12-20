@@ -60,7 +60,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A conversation can be deleted, with confirmation, and it disappears everywhere.
 - **Code:** done. Evidence present: apps/web/app/api/chat/conversations/[id]/route.ts:501; apps/web/app/api/chat/conversations/[id]/restore/route.ts:27; apps/web/app/api/chat/conversations/bulk/route.ts:63
-- **Where to find it:** Sidebar > a row's More options button > Delete, or chat screen > conversation title > Delete (labels found in the code)
+- **Where to find it:** Sidebar > a row's More options button > Delete, or chat screen > conversation title > Delete (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Hover a conversation row, click its three-dot More options button and click Delete.
   2. Read the dialog title Delete conversation? and its text; click Cancel first and check the chat is still there.
@@ -162,7 +162,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The whole conversation can be exported to a file (e.g. Markdown, PDF, JSON).
 - **Code:** done. Evidence present: apps/web/features/chat/components/ConversationTitleMenu.tsx:198; apps/web/features/chat/pages/WebChatPage.tsx:7938
-- **Where to find it:** Chat screen > conversation title at the top > Export… (labels found in the code)
+- **Where to find it:** Chat screen > conversation title at the top > Export… (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Open a conversation and click the conversation title at the top.
   2. Click Export….
@@ -173,7 +173,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can share a conversation (e.g. a read-only link) from the conversation.
 - **Code:** done. Evidence moved: apps/web/features/chat/pages/WebChatPage.tsx:7502; apps/web/features/chat/components/share/ShareConversationDialog.tsx:444; apps/web/features/chat/hooks/use-share-conversation.ts:177 (quoted code not found in the file now)
-- **Where to find it:** Chat screen > conversation title at the top > Share…, or the header button Share conversation (labels found in the code)
+- **Where to find it:** Chat screen > conversation title at the top > Share…, or the header button Share conversation (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Open a conversation and click the conversation title, then Share….
   2. In the Share conversation dialog, choose Anyone with the link and create the link using the dialog's button.
@@ -184,7 +184,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see and revoke links they have shared.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/share/ShareConversationDialog.tsx:223; apps/web/features/chat/hooks/use-share-conversation.ts:212 (quoted code not found in the file now)
-- **Where to find it:** Share conversation dialog (open it again from Share…) > Revoke share (labels found in the code)
+- **Where to find it:** Share conversation dialog (open it again from Share…) > Revoke share (some labels not found in the code; trust the screen)
 - **Needs:** a shared conversation
 - **Steps:**
   1. Create a share link for a conversation (see S18.19) and reopen the Share conversation dialog.
@@ -208,7 +208,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can inspect what context and sources the conversation is using (files, instructions, memory, token budget).
 - **Code:** done. Evidence present: apps/web/features/chat/components/work-session/WorkSessionPanel.tsx:1113; apps/web/features/chat/components/work-session/WorkSessionPanel.tsx:1023; apps/web/features/chat/pages/WebChatPage.tsx:6614
-- **Where to find it:** Panels button (top right of the chat) > Open Chat details > Context and Sources sections (labels found in the code)
+- **Where to find it:** Panels button (top right of the chat) > Open Chat details > Context and Sources sections (some labels not found in the code; trust the screen)
 - **Needs:** a conversation that used files or web search
 - **Steps:**
   1. Open a conversation and click Panels, then Open Chat details.

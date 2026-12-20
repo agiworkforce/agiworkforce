@@ -179,3 +179,89 @@ it('refreshes account state once when live discovery fails', () => {
   );
   expect(onUnavailable).toHaveBeenCalledTimes(1);
 });
+
+// WEB-CONNECTOR-PAGE-LISTS-WITHHELD-TOOLS-01
+describe('ConnectorCapabilitiesPanel with tools the connection cannot run', () => {
+  const WITHHELD_REGION = { name: 'Not available with this connection' };
+
+  function gmail(tools: { name: string; availability?: string; visibility?: string }[]) {
+    capabilities.result = {
+      catalog: {
+        ...EMPTY_CATALOG,
+        connectorId: 'gmail',
+        connectorLabel: 'gmail',
+        tools: tools.map((tool) => ({ visibility: 'model', ...tool })),
+      },
+      loading: false,
+      error: null,
+      retry: vi.fn(),
+    };
+  }
+
+  it('keeps withheld tools out of the Tools grid and names them below it', async () => {
+    gmail([
+      { name: 'get_message' },
+      { name: 'create_draft', availability: 'needs-reconnect' },
+      { name: 'label_message', availability: 'not-requested' },
+    ]);
+    const onReconnect = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConnectorCapabilitiesPanel
+        connectorRef="gmail"
+        connected
+        connectorName="Gmail"
+        onReconnect={onReconnect}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: /^Tools/ })).toHaveTextContent('Tools (1)');
+    expect(screen.getByRole('button', { name: 'get_message' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'label_message' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'create_draft' })).toBeNull();
+    expect(
+      screen.getByText(
+        'AGI does not ask Gmail for the permission this tool needs, so it is not available.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText('This tool needs a permission that reconnecting Gmail adds.'),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Reconnect Gmail' }));
+    expect(onReconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call a connector whose every tool is withheld empty', () => {
+    gmail([{ name: 'label_message', availability: 'not-requested' }]);
+    render(<ConnectorCapabilitiesPanel connectorRef="gmail" connected connectorName="Gmail" />);
+
+    expect(screen.queryByText(/offers no tools, resources or prompts yet/)).toBeNull();
+    expect(screen.getByRole('region', WITHHELD_REGION)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Reconnect Gmail' })).toBeNull();
+  });
+
+  it('adds no group when every tool can run, as for a custom connector', () => {
+    gmail([{ name: 'search' }]);
+    render(<ConnectorCapabilitiesPanel connectorRef="custom-abc123" connected />);
+
+    expect(screen.queryByRole('region', WITHHELD_REGION)).toBeNull();
+  });
+
+  it('adds no group while discovering or after discovery failed', () => {
+    capabilities.result = { catalog: null, loading: true, error: null, retry: vi.fn() };
+    const view = render(<ConnectorCapabilitiesPanel connectorRef="gmail" connected />);
+    expect(screen.queryByRole('region', WITHHELD_REGION)).toBeNull();
+
+    capabilities.result = { catalog: null, loading: false, error: 'boom', retry: vi.fn() };
+    view.rerender(<ConnectorCapabilitiesPanel connectorRef="gmail" connected />);
+    expect(screen.getByText('Live capabilities could not be loaded.')).toBeVisible();
+    expect(screen.queryByRole('region', WITHHELD_REGION)).toBeNull();
+  });
+
+  it('falls back to the catalog label for the connector name', () => {
+    gmail([{ name: 'label_message', availability: 'not-requested' }]);
+    render(<ConnectorCapabilitiesPanel connectorRef="gmail" connected />);
+
+    expect(screen.getByText(/does not ask gmail for the permission/)).toBeVisible();
+  });
+});

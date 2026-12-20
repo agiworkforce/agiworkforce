@@ -88,6 +88,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     description:
       'Executes model-authored code in an isolated cloud sandbox belonging to that conversation, not on your device. Classified as an irreversible execute action that creates an egress path.',
   },
+  run_tool_script: {
+    label: 'Combine connector reads in a script',
+    description:
+      'Runs one model-written script in a cloud sandbox of its own with network access turned off, and passes back what the script returns or prints. Each read call it makes to your connected apps is run outside the sandbox through the same permission and approval checks as a direct call, and a call that needs your approval, or that would change, send or delete something, is refused and can run only as its own request.',
+  },
   run_command: {
     label: 'Run a shell command',
     description:
@@ -129,7 +134,7 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
   create_office_file: {
     label: 'Create a document file',
     description:
-      'Generates a Word document (.docx), a PowerPoint deck (.pptx), an Excel workbook (.xlsx), a PDF (.pdf) or a CSV (.csv) on our servers and attaches it to the conversation for you to download. Those five formats are the whole of it. It can also edit a Word document (text replacements) or an Excel workbook (cell edits) you attached, saving the result as a new file; PowerPoint and PDF files cannot be edited. Reversible, no egress path.',
+      'Generates a Word document (.docx), a PowerPoint deck (.pptx), an Excel workbook (.xlsx), a PDF (.pdf), a CSV (.csv), a plain text file (.txt) or a Markdown file (.md) on our servers and attaches it to the conversation for you to download. It makes no other format. It can also edit a Word document (text replacements) or an Excel workbook (cell edits) that you attached or that it made earlier in the same conversation (not in a temporary chat), saving the result as a new file and leaving the original unchanged. PowerPoint and PDF files cannot be edited, and neither can CSV, plain text or Markdown files; to change one it made earlier, it writes the whole file again as a new version and keeps the earlier one. Reversible, no egress path.',
   },
   generate_image: {
     label: 'Create an image',
@@ -332,7 +337,7 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
   agi_reconnect: {
     label: 'Offer to reconnect an app',
     description:
-      'Shows you a button to reconnect a connected app whose sign-in expired or was revoked. None of its tools run until you reconnect it.',
+      'Shows you a button to reconnect a connected app whose sign-in expired, was revoked or lacks a permission an action needs, or explains that this app does not ask for that permission.',
   },
   browser_list_tabs: {
     label: 'List your Chrome tabs',

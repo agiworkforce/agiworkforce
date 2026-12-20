@@ -12,7 +12,7 @@ import {
 } from '@agiworkforce/types';
 import type { NextRequest } from 'next/server';
 import { randomUUID } from 'node:crypto';
-import { createError, isAppError } from '@/lib/errors';
+import { createError, isAppError, type AppError } from '@/lib/errors';
 import {
   deletePrivateObject,
   putPrivateObject,
@@ -21,7 +21,7 @@ import {
   StoredObjectTooLargeError,
   type BoundedStoredObject,
 } from '@/lib/server/object-storage';
-import { extendUploadScan } from '@/lib/security/inline-upload-scan';
+import { scanWholeUpload } from '@/lib/security/upload-scan-whole';
 import {
   UPLOAD_INSPECTION_BYTES,
   scanUploadBytes,
@@ -42,7 +42,11 @@ import {
   type MediaAssetForServing,
 } from '@/lib/server/media-assets';
 import { sealedChatAttachmentPathname } from '@/lib/server/media-storage';
-import { assertFileStorageAvailable } from '@/lib/server/file-storage';
+import {
+  admitUnderFileStorageLock,
+  assertFileStorageAvailable,
+  resolveFileStorageAllowance,
+} from '@/lib/server/file-storage';
 import {
   chatAttachmentSizeRefusal,
   isChatImageMimeType,
@@ -86,6 +90,11 @@ export function resolveUploadSourceSurface(request: NextRequest): SyncedAppSurfa
     ? (declared as SyncedAppSurface)
     : 'web';
 }
+
+type LockedAdmission =
+  | { outcome: 'stored'; id: string | null }
+  | { outcome: 'held'; asset: MediaAssetForServing }
+  | { outcome: 'refused'; refusal: AppError };
 
 export interface UploadConversation {
   temporary: boolean;
@@ -410,10 +419,19 @@ export async function completeChatAttachmentUpload(
       repairTarget = { asset: duplicate, pathname };
   }
 
-  // A repair adds no row, so it adds nothing to the stored total the quota counts.
-  if (!temporaryChat && !repairTarget) {
+  // A file in a temporary chat is not counted toward storage, and a repair adds no row, so
+  // neither takes an allowance or the storage lock.
+  const storageAllowance =
+    temporaryChat || repairTarget
+      ? null
+      : await resolveFileStorageAllowance({ db, userId, organizationId });
+  if (storageAllowance) {
     try {
-      await assertFileStorageAvailable({ db, userId, organizationId }, object.data.byteLength);
+      await assertFileStorageAvailable(
+        { db, userId, organizationId },
+        object.data.byteLength,
+        storageAllowance,
+      );
     } catch (error) {
       if (isAppError(error) && error.statusCode < 500) {
         await purgeChatAttachmentUpload(userId, storageKey);
@@ -422,7 +440,7 @@ export async function completeChatAttachmentUpload(
     }
   }
 
-  const scan = await extendUploadScan(
+  const scan = await scanWholeUpload(
     await scanUploadBytes(object.data, mimeType, {
       leadsObject: true,
       filename: fileName,
@@ -517,29 +535,59 @@ export async function completeChatAttachmentUpload(
     );
     return attachmentFrom(repairTarget.asset, fileName, object.data.byteLength);
   }
-  const id = await insertMediaAsset(
-    {
-      userId,
-      organizationId,
-      kind: isChatImageMimeType(mimeType) ? 'image' : 'file',
-      mimeType,
-      byteSize: object.data.byteLength,
-      storageUrl: scannedKey,
-      storagePathname: scannedKey,
-      contentSha256: hashMatch.sha256,
-      sourceSurface: input.sourceSurface,
-      temporaryChat,
-      ...(conversation.conversationId ? { conversationId: conversation.conversationId } : {}),
-      metadata: {
-        filename: fileName,
-        origin: 'upload',
-        surface: 'file',
-        source: 'chat-attachment',
-        previewable: isChatImageMimeType(mimeType) || mimeType === 'application/pdf',
-      },
+  const mediaAsset: Parameters<typeof insertMediaAsset>[0] = {
+    userId,
+    organizationId,
+    kind: isChatImageMimeType(mimeType) ? 'image' : 'file',
+    mimeType,
+    byteSize: object.data.byteLength,
+    storageUrl: scannedKey,
+    storagePathname: scannedKey,
+    contentSha256: hashMatch.sha256,
+    sourceSurface: input.sourceSurface,
+    temporaryChat,
+    ...(conversation.conversationId ? { conversationId: conversation.conversationId } : {}),
+    metadata: {
+      filename: fileName,
+      origin: 'upload',
+      surface: 'file',
+      source: 'chat-attachment',
+      previewable: isChatImageMimeType(mimeType) || mimeType === 'application/pdf',
     },
-    db,
-  );
+  };
+  const storedBytes = object.data.byteLength;
+  const admitted: LockedAdmission = storageAllowance
+    ? await db.transaction(async (tx): Promise<LockedAdmission> => {
+        let held: MediaAssetForServing | null;
+        try {
+          held = await admitUnderFileStorageLock(
+            tx,
+            { userId, organizationId },
+            storedBytes,
+            storageAllowance,
+            () =>
+              getMediaAssetByStoragePathname(userId, scannedKey, organizationId, tx, temporaryChat),
+          );
+        } catch (refusal) {
+          if (!isAppError(refusal) || refusal.statusCode >= 500) throw refusal;
+          return { outcome: 'refused', refusal };
+        }
+        if (held) return { outcome: 'held', asset: held };
+        return { outcome: 'stored', id: await insertMediaAsset(mediaAsset, tx) };
+      })
+    : { outcome: 'stored', id: await insertMediaAsset(mediaAsset, db) };
+  if (admitted.outcome === 'held') {
+    await purgeChatAttachmentUpload(userId, storageKey);
+    return attachmentFrom(admitted.asset, fileName, storedBytes);
+  }
+  if (admitted.outcome === 'refused') {
+    // The sealed key is derived from the upload key, so a row the lookup above
+    // cannot see (a temporary chat, the trash, another workspace) may point at
+    // it: a refusal removes only the staging upload, never the sealed copy.
+    await purgeChatAttachmentUpload(userId, storageKey);
+    throw admitted.refusal;
+  }
+  const { id } = admitted;
   if (!id) {
     throw createError.internal('Chat attachment storage is not provisioned');
   }

@@ -5,6 +5,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
   verifyGitHubWebhookSignature,
+  describeGitHubTokenFailure,
   getPrHeadSha,
   getPrReviewSnapshot,
   listPrReviewCommentBodies,
@@ -470,6 +471,9 @@ function diffAttemptsPromptInjection(diff: string): boolean {
   return found.length >= 2 || jailbreakPair;
 }
 
+/** The review ended before it began; the reason is already logged. */
+const REVIEW_SKIPPED = Symbol('review skipped');
+
 async function runAutomatedReview(target: ReviewTarget): Promise<void> {
   const { installationId, owner, repo, prNumber } = target;
   const db = getNeonDb();
@@ -521,8 +525,29 @@ async function runAutomatedReview(target: ReviewTarget): Promise<void> {
       'review',
     ).catch((error: unknown) => {
       if (error instanceof GitHubWriteAccessError) return null;
-      throw error;
+      // A review answers only through this token, so one GitHub will not give
+      // ends the review unanswered, logged by what kept it.
+      const failure = describeGitHubTokenFailure(error, repo, 'write');
+      if (!failure) throw error;
+      const context = { installationId, owner, repo, prNumber, failure: failure.kind };
+      if (failure.kind === 'temporary') {
+        logger.warn(
+          {
+            ...context,
+            status: failure.error.status,
+            retryAfterSeconds: failure.error.retryAfterSeconds,
+          },
+          'GitHub PR review skipped: GitHub could not answer for the installation token',
+        );
+      } else {
+        logger.info(
+          { ...context, reason: failure.refusal.reason },
+          'GitHub PR review skipped: GitHub refused the installation token',
+        );
+      }
+      return REVIEW_SKIPPED;
     });
+    if (resolved === REVIEW_SKIPPED) return;
     if (!resolved) {
       logger.info(
         { installationId, owner, repo, prNumber },

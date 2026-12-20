@@ -49,14 +49,14 @@
           "ordinal": 1,
           "heading": "Second factors",
           "headingPath": "Passkeys, two-factor and active sessions › Second factors",
-          "text": "Settings, Security manages passkeys and two-factor authentication. Passkeys sign\nyou in. Setting up an authenticator app (TOTP) and replacing backup codes can be\nswitched off for a time: while it is, Settings, Security on the web shows\n**Temporarily unavailable** where you would set one up or replace your backup\ncodes, the AGI Mobile app leaves out those options, and a workspace cannot start\nrequiring multi-factor authentication until they return.\nSMS MFA is not part of the\ncurrent account contract, so it is not offered rather than silently ignored.\nHardware security keys work with Advanced Account Security. An account with an\nauthenticator app already set up keeps it, and the parts of this page about\nauthenticator codes and backup codes apply to those accounts.\n\nNo device skips the sign-in checks. Devices you linked, such as the CLI, VS\nCode, the Chrome extension or the desktop app, are listed in Settings, Account\nunder **Linked devices**, where you can unlink each one.\n{{AVAILABILITY.summary}}"
+          "text": "Settings, Account, Security manages passkeys and two-factor authentication. Passkeys sign\nyou in. Setting up an authenticator app (TOTP) and replacing backup codes can be\nswitched off for a time: while it is, Settings, Account, Security on the web shows\n**Temporarily unavailable** where you would set one up or replace your backup\ncodes, the AGI Mobile app leaves out those options, and a workspace cannot start\nrequiring multi-factor authentication until they return.\nSMS MFA is not part of the\ncurrent account contract, so it is not offered rather than silently ignored.\nHardware security keys work with Advanced Account Security. An account with an\nauthenticator app already set up keeps it, and the parts of this page about\nauthenticator codes and backup codes apply to those accounts.\n\nNo device skips the sign-in checks. Devices you linked, such as the CLI, VS\nCode, the Chrome extension or the desktop app, are listed in Settings, Account\nunder **Linked devices**, where you can unlink each one.\n{{AVAILABILITY.summary}}"
         },
         {
           "id": "account-security#2",
           "ordinal": 2,
           "heading": "Advanced Account Security",
           "headingPath": "Passkeys, two-factor and active sessions › Advanced Account Security",
-          "text": "Advanced Account Security is an optional setting in Settings, Security for\naccounts at higher risk of targeted attacks. Signing in needs one of your\npasskeys or security keys. A password or an email code alone no longer gets in.\nTo turn it on, add at least two passkeys or security keys, including one that\nworks across devices, such as a passkey synced by your password manager or a\nhardware security key, then save your recovery keys. Turning it on requires a\ncode we email to the address on your account and one of the passkeys or security\nkeys you added. It cannot be turned on within 7 days of the email address on\nyour account being set or changed. Every other device is signed out when you turn it\non. We also email the address that got the code a link that turns it off\nwithout a passkey, for 48 hours after it was turned on, in case it was not you.\nThe link signs everyone out, resets your password and removes the passkeys,\nsecurity keys and recovery keys added when it was turned on.\n\nEmail account recovery no longer restores access. A recovery key starts\nrecovery, and the account unlocks 48 hours later. Each recovery key works once,\nand replacing your recovery keys stops the old ones from working. Every new\nsign-in is emailed to you, and each session has to be confirmed with your\npasskey or security key again every 7 days. Your API keys keep working; review\nthem under **API keys** when you turn it on.\n\nTurning it off asks you to confirm with one of your passkeys or security keys.\nYour passkeys and security keys stay on the account, and your recovery keys are\nremoved. Advanced Account Security is not available for an account your\norganization manages or for an account on a domain an organization has\nverified."
+          "text": "Advanced Account Security is an optional setting in Settings, Account, Security for\naccounts at higher risk of targeted attacks. Signing in needs one of your\npasskeys or security keys. A password or an email code alone no longer gets in.\nTo turn it on, add at least two passkeys or security keys, including one that\nworks across devices, such as a passkey synced by your password manager or a\nhardware security key, then save your recovery keys. Turning it on requires a\ncode we email to the address on your account and one of the passkeys or security\nkeys you added. It cannot be turned on within 7 days of the email address on\nyour account being set or changed. Every other device is signed out when you turn it\non. We also email the address that got the code a link that turns it off\nwithout a passkey, for 48 hours after it was turned on, in case it was not you.\nThe link signs everyone out, resets your password and removes the passkeys,\nsecurity keys and recovery keys added when it was turned on.\n\nEmail account recovery no longer restores access. A recovery key starts\nrecovery, and the account unlocks 48 hours later. Each recovery key works once,\nand replacing your recovery keys stops the old ones from working. Every new\nsign-in is emailed to you, and each session has to be confirmed with your\npasskey or security key again every 7 days. Your API keys keep working; review\nthem under **API keys** when you turn it on.\n\nTurning it off asks you to confirm with one of your passkeys or security keys.\nYour passkeys and security keys stay on the account, and your recovery keys are\nremoved. Advanced Account Security is not available for an account your\norganization manages or for an account on a domain an organization has\nverified."
         },
         {
           "id": "account-security#3",
@@ -98,7 +98,7 @@
           "ordinal": 8,
           "heading": "Active sessions",
           "headingPath": "Passkeys, two-factor and active sessions › Active sessions",
-          "text": "Settings, Account lists every signed-in session with its device, browser,\nlocation, when it was created and when it was last active, and marks the one\nyou are using. **Revoke** signs that device out immediately; it has to sign in\nagain to regain access. If the list is truncated it says how many of the total\nit is showing.\n\n**Log out of all devices**, in Settings, Security, ends every session including\nthis one, so you will need to sign in again. It asks first and names that consequence.\n\nA session also ends on its own once it reaches its maximum age, counted from\nwhen you signed in rather than from your last request, so a session that is in\nconstant use still ends and asks you to sign in again. The maximum is 30 days.\n\nSessions are reported by your account provider across devices. Revoke anything\nyou do not recognise."
+          "text": "Settings, Account lists every signed-in session with its device, browser,\nlocation, when it was created and when it was last active, and marks the one\nyou are using. **Revoke** signs that device out immediately; it has to sign in\nagain to regain access. If the list is truncated it says how many of the total\nit is showing.\n\n**Log out of all devices**, in Settings, Account, Security, ends every session including\nthis one, so you will need to sign in again. It asks first and names that consequence.\n\nA session also ends on its own once it reaches its maximum age, counted from\nwhen you signed in rather than from your last request, so a session that is in\nconstant use still ends and asks you to sign in again. The maximum is 30 days.\n\nSessions are reported by your account provider across devices. Revoke anything\nyou do not recognise."
         },
         {
           "id": "account-security#9",
@@ -342,7 +342,7 @@
           "ordinal": 1,
           "heading": "What Free includes",
           "headingPath": "Plans, upgrading, and cancelling › What Free includes",
-          "text": "{{PLAN.free}} is open to every account, with no waitlist and no invite code.\n\nIt includes cloud chat, chat tools, projects, memory, skills and voice. On\n{{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.\n\nDeep Research is available on {{PLANS.deep_research}}. Image generation is\navailable on {{PLANS.image_generation}}. Cloud access from the CLI and VS Code is\navailable on {{PLANS.developer_surfaces}}.\n\nA {{PLAN.free}} account also has its own limits: usage over a day, a week and\na month, a daily and weekly count of file uploads and of web searches, and a\ncap on projects and stored knowledge. A refusal at one of them names when it\nresets. The pricing page carries the current numbers, so this article states\nnone."
+          "text": "{{PLAN.free}} is open to every account, with no waitlist and no invite code.\n\nIt includes cloud chat, chat tools, projects, memory, skills, Word, Excel,\nPowerPoint, PDF and text files, connectors for the apps available now, and voice. On\n{{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.\n\nDeep Research is available on {{PLANS.deep_research}}. Image generation is\navailable on {{PLANS.image_generation}}. Cloud access from the CLI and VS Code is\navailable on {{PLANS.developer_surfaces}}.\n\nA {{PLAN.free}} account also has its own limits: usage over a day, a week and\na month, a daily and weekly count of file uploads and of web searches, and a\ncap on projects and stored knowledge. A refusal at one of them names when it\nresets. The pricing page carries the current numbers, so this article states\nnone."
         },
         {
           "id": "billing-and-plans#2",
@@ -588,7 +588,7 @@
           "ordinal": 6,
           "heading": "Change the theme and appearance",
           "headingPath": "Start, steer and manage a chat › Change the theme and appearance",
-          "text": "Open Settings and choose **Appearance**. The **Theme** row sets the theme:\nSystem follows your device, while Light and Dark stay as you chose. To switch to\ndark theme, choose Dark there.\n\nThe rows beneath it change how the app looks. **Accent colour** offers AGI\namber, Green, Blue, Violet and Rose. **Contrast** offers System, which follows your device setting, and High. **Motion**\noffers System, which follows your device setting, and Reduced, which turns down\nanimation in streaming responses and other interface elements. **Chat font**\nchanges the typeface of message text to Sans, Serif or Dyslexic friendly, and\ncode stays monospace. **Chat text size** runs from Small to Large.\n\n**Display Language**, in General, translates marketing pages, device sign-in, and\nthe app's navigation: the sidebar, menus, and the composer's own labels.\nSettings field labels and your conversations are unaffected."
+          "text": "Open Settings, choose **General**, and find **Appearance**. The **Theme** row sets the theme:\nSystem follows your device, while Light and Dark stay as you chose. To switch to\ndark theme, choose Dark there.\n\nThe rows beneath it change how the app looks. **Accent colour** offers AGI\namber, Green, Blue, Violet and Rose. **Contrast** offers System, which follows your device setting, and High. **Motion**\noffers System, which follows your device setting, and Reduced, which turns down\nanimation in streaming responses and other interface elements. **Chat font**\nchanges the typeface of message text to Sans, Serif or Dyslexic friendly, and\ncode stays monospace. **Chat text size** runs from Small to Large.\n\n**Display Language**, in General, translates marketing pages, device sign-in, and\nthe app's navigation: the sidebar, menus, and the composer's own labels.\nSettings field labels and your conversations are unaffected."
         },
         {
           "id": "chat-basics#7",
@@ -1129,7 +1129,7 @@
         "evaluation"
       ],
       "description": "What to evaluate before you sign: what is claimed, administrator controls, audit evidence and data residency.",
-      "updated": "2026-10-12",
+      "updated": "2026-12-19",
       "source": "content/support/enterprise-security.md",
       "onPhone": true,
       "chunks": [
@@ -1166,7 +1166,7 @@
           "ordinal": 4,
           "heading": "Data residency",
           "headingPath": "Security review of AGI for an enterprise › Data residency",
-          "text": "Hosted data lives in the United States. EU and UK residency hosting is on the\nroadmap and is not available today. Local conversations never leave the device\nin the first place, which is the residency answer for the strictest cases.\n\nLocal mode runs in the CLI, which is {{STATUS.cli}}."
+          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave the device\nin the first place, which is the residency answer for the strictest cases.\n\nLocal mode runs in the CLI, which is {{STATUS.cli}}."
         }
       ]
     },
@@ -1795,7 +1795,7 @@
         "limit"
       ],
       "description": "How AGI managed cloud works: access, usage, running out of capacity, where data is hosted and training.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-19",
       "source": "content/support/managed-cloud.md",
       "onPhone": true,
       "chunks": [
@@ -1827,7 +1827,7 @@
           "ordinal": 3,
           "heading": "Where AGI managed cloud data is hosted",
           "headingPath": "AGI managed cloud › Where AGI managed cloud data is hosted",
-          "text": "Hosted data lives in the United States. EU and UK residency hosting is on the\nroadmap and is not available today. Local conversations never leave your device in\nthe first place."
+          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave your device in\nthe first place."
         },
         {
           "id": "managed-cloud#4",
@@ -2218,7 +2218,7 @@
         "anonymized usage"
       ],
       "description": "What is stored where, how diagnostics and temporary chats work and how to manage your data and sessions.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-19",
       "source": "content/support/privacy-controls.md",
       "onPhone": true,
       "chunks": [
@@ -2255,7 +2255,7 @@
           "ordinal": 4,
           "heading": "Where managed cloud data is hosted",
           "headingPath": "Privacy controls in Settings › Where managed cloud data is hosted",
-          "text": "Hosted data lives in the United States. EU and UK residency hosting is on the\nroadmap and is not available today. Local conversations never leave your device\nin the first place."
+          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave your device\nin the first place."
         },
         {
           "id": "privacy-controls#5",
@@ -2720,7 +2720,7 @@
           "ordinal": 0,
           "heading": "Pick a skill for a message",
           "headingPath": "Use a skill in a chat › Pick a skill for a message",
-          "text": "A skill is a saved set of instructions the assistant can load for a task. On the\nweb and in AGI Desktop, type `/` or `@` in the message box and choose a skill\nfrom the list. The `/` list groups your own skills under **Your skills** and the\nbuilt-in ones under **Skills**. The plus menu has a **Skills** row too, and\n**Manage skills** opens your skill settings.\n\nChoosing a skill adds a chip with its name to your message. Use the chip's remove\nbutton if you change your mind, then send the message as usual.\n\nSkills are included with a {{PLAN.free}} account. On {{PLAN.free}}, the skills\nthat make Word, PowerPoint, Excel or PDF files are not offered; skills that make\ntext files still are. A workspace administrator can switch Skills off for the\nworkspace; see [Workspace policy](https://agiworkforce.com/help/workspace-policy)."
+          "text": "A skill is a saved set of instructions the assistant can load for a task. On the\nweb and in AGI Desktop, type `/` or `@` in the message box and choose a skill\nfrom the list. The `/` list groups your own skills under **Your skills** and the\nbuilt-in ones under **Skills**. The plus menu has a **Skills** row too, and\n**Manage skills** opens your skill settings.\n\nChoosing a skill adds a chip with its name to your message. Use the chip's remove\nbutton if you change your mind, then send the message as usual.\n\nSkills are included with a {{PLAN.free}} account. On {{PLAN.free}}, the skills\nthat make Word, PowerPoint, Excel or PDF files are offered as on every other plan.\nA workspace administrator can switch Skills off for the\nworkspace; see [Workspace policy](https://agiworkforce.com/help/workspace-policy)."
         },
         {
           "id": "skills#1",
@@ -3286,7 +3286,7 @@
           "ordinal": 1,
           "heading": "Dictation",
           "headingPath": "Talk to AGI: voice mode and dictation › Dictation",
-          "text": "Turn it on in Settings, Voice: \"Turn speech into composer text with the\nmicrophone button. Review the transcript before sending.\" The same page sets the\nlanguage dictation transcribes into. Turning dictation off disables its microphone\nbutton and language control, and discards any recording still in progress."
+          "text": "Turn it on in Settings, Capabilities, Voice: \"Turn speech into composer text with the\nmicrophone button. Review the transcript before sending.\" The same page sets the\nlanguage dictation transcribes into. Turning dictation off disables its microphone\nbutton and language control, and discards any recording still in progress."
         },
         {
           "id": "voice#2",

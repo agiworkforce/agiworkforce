@@ -65,7 +65,6 @@ function readFile(
     conversationId: CONVERSATION_ID,
     modelId: 'voice-backend',
     offeredTools: [READ_FILE],
-    textFilesOnly: false,
     killSwitchSubject: VOICE_SUBJECT,
     call: {
       callId: 'call-1',

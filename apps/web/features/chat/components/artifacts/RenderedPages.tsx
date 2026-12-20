@@ -346,7 +346,7 @@ function SlideShow({
         stageRef.current?.focus();
       }}
       onKeyDown={onKeyDown}
-      className="inset-0 flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background p-0 shadow-none backdrop-blur-none outline-none"
+      className="inset-0 flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background p-0 shadow-none outline-none"
       data-testid="rendered-deck-presenting"
     >
       <DialogTitle className="sr-only">Presenting {title}</DialogTitle>

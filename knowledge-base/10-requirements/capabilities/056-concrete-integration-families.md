@@ -16,6 +16,7 @@ revision: "f51d16e747"
 **Email search.** With an email account connected, the assistant can search the mailbox (e.g. by sender or subject) and return matching messages.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI done, VS Code done, Chrome partial
+- Seen in a real run: Web PASS
 - Feature: [F056-01 Email (search, read, draft, attach, send)](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-04, CAP-connectors-apps-and-extensions-05
 
@@ -31,6 +32,7 @@ revision: "f51d16e747"
 **Email drafting.** The assistant can create a draft email (new or reply) in the connected mailbox for the user to review.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI done, VS Code done, Chrome partial
+- Seen in a real run: Web PASS
 - Feature: [F056-01 Email (search, read, draft, attach, send)](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-04
 
@@ -39,6 +41,7 @@ revision: "f51d16e747"
 **Email sending.** The assistant can send an email from the connected account, after approval.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI done, VS Code missing, Chrome partial
+- Seen in a real run: Web PASS
 - Feature: [F056-01 Email (search, read, draft, attach, send)](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-04
 
@@ -76,6 +79,7 @@ revision: "f51d16e747"
 **Event creation.** The assistant can create a calendar event on the connected calendar, after approval.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI done, VS Code missing, Chrome partial
+- Seen in a real run: Web PASS
 - Feature: [F056-02 Calendar (search, free/busy, create, edit, invitations)](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-04
 
@@ -98,6 +102,7 @@ revision: "f51d16e747"
 **Contacts and recipient lookup.** The assistant can look up people in the user's address book to find a recipient's email or details.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile done, CLI missing, VS Code missing, Chrome partial
+- Seen in a real run: Web PASS
 - Feature: [F056-03 Contacts lookup](../../20-features/056-concrete-integration-families/F056-03-contacts-lookup.md)
 
 ## S56.13
@@ -105,6 +110,7 @@ revision: "f51d16e747"
 **Cloud-file search.** The assistant can search files in a connected cloud drive.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
+- Seen in a real run: Web PASS
 - Feature: [F056-04 Cloud files (search, download, create, edit, folders and sharing)](../../20-features/056-concrete-integration-families/F056-04-cloud-files-search-download-create-edit-folders-an.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-04
 
@@ -120,6 +126,7 @@ revision: "f51d16e747"
 **Cloud-file creation.** The assistant can create a new file in a connected cloud drive, after approval.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI done, VS Code done, Chrome partial
+- Seen in a real run: Web PASS
 - Feature: [F056-04 Cloud files (search, download, create, edit, folders and sharing)](../../20-features/056-concrete-integration-families/F056-04-cloud-files-search-download-create-edit-folders-an.md)
 
 ## S56.16

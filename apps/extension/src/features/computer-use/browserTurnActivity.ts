@@ -55,6 +55,22 @@ export function redactBrowserTypingActivity(event: AgentEvent): AgentEvent {
   return event;
 }
 
+/**
+ * One printable character pressed as a key reaches the page as typed text, so a
+ * model that types a value key by key must not leave it in the step detail.
+ * Named keys and shortcut chords carry no typed text.
+ */
+function pressesTypedCharacter(args: Record<string, unknown> | undefined): boolean {
+  const key = args?.['key'];
+  const modifiers = args?.['modifiers'];
+  return (
+    typeof key === 'string' &&
+    [...key].length === 1 &&
+    (modifiers == null ||
+      (Array.isArray(modifiers) && modifiers.every((modifier) => modifier === 'Shift')))
+  );
+}
+
 export function browserActivityTurnId(messageId: string): string {
   return `browser:${messageId}`;
 }
@@ -102,6 +118,7 @@ export function describeBrowserStep(toolName: string, args: Record<string, unkno
     case 'select_option':
       return t('spBrowserStepChoosing');
     case 'press_key':
+      if (pressesTypedCharacter(args)) return t('spBrowserStepTyping');
       return t('spBrowserStepPressing', [String(args['key'] ?? '').slice(0, 30)]);
     case 'scroll':
       return t('spBrowserStepScrolling');
@@ -149,6 +166,8 @@ export class BrowserRunActivityTranslator {
   private callCount = 0;
   lastScreenshotCallId?: string;
   private readonly pending = new Map<string, string[]>();
+  private readonly typedCalls = new Set<string>();
+  private tookOverRun = false;
 
   constructor(private readonly runId: string) {}
 
@@ -158,6 +177,7 @@ export class BrowserRunActivityTranslator {
    */
   static resuming(runId: string, events: readonly AgentEvent[]): BrowserRunActivityTranslator {
     const translator = new BrowserRunActivityTranslator(runId);
+    translator.tookOverRun = true;
     const prefix = `${runId}:`;
     for (const event of events) {
       if (event.type !== 'tool-execution-start' && event.type !== 'tool-execution-end') continue;
@@ -167,9 +187,11 @@ export class BrowserRunActivityTranslator {
       const open = translator.pending.get(event.name) ?? [];
       translator.pending.set(
         event.name,
-        event.type === 'tool-execution-start'
-          ? [...open, event.toolCallId]
-          : open.filter((id) => id !== event.toolCallId),
+        event.type === 'tool-execution-end'
+          ? open.filter((id) => id !== event.toolCallId)
+          : open.includes(event.toolCallId)
+            ? open
+            : [...open, event.toolCallId],
       );
     }
     return translator;
@@ -180,6 +202,8 @@ export class BrowserRunActivityTranslator {
     if (step.kind === 'tool_call') {
       const toolCallId = `${this.runId}:${(this.callCount += 1)}`;
       this.pending.set(name, [...(this.pending.get(name) ?? []), toolCallId]);
+      if (name === 'press_key' && pressesTypedCharacter(step.toolArgs))
+        this.typedCalls.add(toolCallId);
       return [
         {
           type: 'tool-execution-start',
@@ -205,8 +229,11 @@ export class BrowserRunActivityTranslator {
       step.kind !== 'tool_result' ||
       (outcome === 'refused' && step.leftToPerson !== true) ||
       outcome === 'failed';
+    // After a takeover a result can pair with another press's start, so no key press keeps its output.
+    const typedKey = this.typedCalls.has(toolCallId) || (this.tookOverRun && name === 'press_key');
+    this.typedCalls.delete(toolCallId);
     const output =
-      name === 'type'
+      name === 'type' || typedKey
         ? null
         : step.kind === 'injection_blocked'
           ? t('spBrowserStepInjectionBlocked')

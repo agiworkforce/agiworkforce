@@ -1,4 +1,8 @@
-import { stripTrailingSlashes } from '@agiworkforce/types';
+import {
+  TRACKING_QUERY_PARAM_PATTERN,
+  safeLinkTarget,
+  stripTrailingSlashes,
+} from '@agiworkforce/types';
 
 import { forwardBoundary } from '../../lib/forward-boundary';
 
@@ -38,15 +42,13 @@ export function citationGroupHref(oneBasedIndices: readonly number[]): string {
   return `#chat-citations-${oneBasedIndices.join(',')}`;
 }
 
-const TRACKING_PARAM_PATTERN = /^(utm_[a-z_]+|fbclid|gclid|mc_[ce]id)$/i;
-
 export function normalizeCitationUrl(url: string): string | null {
   try {
     const parsed = new URL(url);
     const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
     const path = stripTrailingSlashes(parsed.pathname);
     const params = Array.from(parsed.searchParams.entries())
-      .filter(([key]) => !TRACKING_PARAM_PATTERN.test(key))
+      .filter(([key]) => !TRACKING_QUERY_PARAM_PATTERN.test(key))
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     const query = params.map(([key, value]) => `${key}=${value}`).join('&');
     return `${host}${path}${query ? `?${query}` : ''}`;
@@ -308,22 +310,7 @@ export function isCitationOnlyLinkText(text: string, href: string): boolean {
   return domain !== null && shape === domain;
 }
 
-export function stripTrackingParams(url: string): string {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return url;
-  }
-  const trackingKeys = Array.from(new Set(parsed.searchParams.keys())).filter((key) =>
-    TRACKING_PARAM_PATTERN.test(key),
-  );
-  if (trackingKeys.length === 0) return url;
-  trackingKeys.forEach((key) => parsed.searchParams.delete(key));
-  return parsed.toString();
-}
-
-const SAFE_EXTERNAL_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
+export { stripTrackingParams } from '@agiworkforce/types';
 
 /**
  * An answer's link to the outside web: an absolute http or https address with
@@ -332,14 +319,8 @@ const SAFE_EXTERNAL_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']
  * renderer's own URL transform and must come through here.
  */
 export function safeExternalHref(raw: string): string | null {
-  const trimmed = raw.trim();
-  let parsed: URL;
-  try {
-    parsed = new URL(trimmed);
-  } catch {
-    return null;
-  }
-  return SAFE_EXTERNAL_PROTOCOLS.has(parsed.protocol) ? stripTrackingParams(trimmed) : null;
+  const target = safeLinkTarget(raw);
+  return target === null || target.startsWith('/') ? null : target;
 }
 
 function splitInlineCode(segment: string): string[] {

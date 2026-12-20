@@ -135,6 +135,28 @@ describe('getGitHubIssue', () => {
     await expect(getGitHubIssue('token', 'acme', 'widgets', 0)).rejects.toThrow(/issue number/i);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it.each([-3, 1.5, Number.NaN, 2 ** 53])('refuses the issue number %s', async (issueNumber) => {
+    const fetchMock = vi.fn(async () => jsonResponse({}));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getGitHubIssue('token', 'acme', 'widgets', issueNumber)).rejects.toThrow(
+      /issue number/i,
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('asks GitHub for the issue by its number as one path segment', async () => {
+    const fetchMock = vi.fn(async (_url: string) => jsonResponse({}));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getGitHubIssue('token', 'acme', 'widgets', 42)).rejects.toThrow(
+      'GitHub issue response was invalid',
+    );
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      'https://api.github.com/repos/acme/widgets/issues/42',
+    ]);
+  });
 });
 
 describe('getGitHubPullRequestStatus', () => {

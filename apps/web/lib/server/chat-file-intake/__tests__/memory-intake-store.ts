@@ -10,6 +10,18 @@ import {
 
 const TERMINAL = new Set<ChatFileIntakeState>(['sealed', 'rejected', 'failed', 'cancelled']);
 
+/**
+ * The default file size. The PDF it stands for is staged and credential-scanned byte by byte, so it
+ * is kept small, but it must stay above the 256,000-byte inspection head (`UPLOAD_INSPECTION_BYTES`),
+ * so a scan continues past the head, a whole number of pdf.js range chunks (`PDF_RANGE_CHUNK_BYTES`)
+ * with chunks between the first and the last, so pdf.js reads the same ranges from the start and
+ * from the end, and below a text step (`kinds.text.bytesPerStep`), so the scan takes one step. A
+ * case that needs more declares it. It equals the relay and preparation segment sizes
+ * (`relaySegmentBytes`, `preparation.segmentBytes`), which production compares with `>`, so a case
+ * that hands a default row to the upload relay or to real preparation declares its own size.
+ */
+const DEFAULT_BYTE_COUNT = 4 * 1024 * 1024;
+
 export interface MemoryIntakeStore extends ChatFileIntakeStore {
   rows: Map<string, ChatFileIntakeRow>;
   put(row: ChatFileIntakeRow): void;
@@ -27,7 +39,7 @@ export function intakeRow(overrides: Partial<ChatFileIntakeRow> = {}): ChatFileI
     temporaryChat: false,
     fileName: 'report.pdf',
     mimeType: 'application/pdf',
-    byteCount: 40 * 1024 * 1024,
+    byteCount: DEFAULT_BYTE_COUNT,
     declaredSha256: 'a'.repeat(64),
     stagingKey: 'chat-attachments/user-owner/1731000000000_abc123defgh45.pdf',
     multipartUploadId: 'upload-1',
@@ -44,7 +56,7 @@ export function intakeRow(overrides: Partial<ChatFileIntakeRow> = {}): ChatFileI
     workflowRunId: null,
     etag: null,
     mediaAssetId: null,
-    dailyBytesCharged: 40 * 1024 * 1024,
+    dailyBytesCharged: DEFAULT_BYTE_COUNT,
     bytesRefundedAt: null,
     leaseUntil: null,
     lastPartRequestAt: null,

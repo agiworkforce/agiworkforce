@@ -376,5 +376,8 @@
       "message": "Your session has expired. Your saved work is unaffected.",
       "suggestion": "Sign in again to continue."
     }
+  },
+  "account": {
+    "changedBeforeSave": "You switched accounts before this change was saved."
   }
 }

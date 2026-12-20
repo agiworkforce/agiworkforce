@@ -580,7 +580,7 @@
               "how_people_use_it": [
                 "Click a provider button on the sign-in or sign-up page (AuthProviderButtons.tsx).",
                 "Type a work email; the page checks the domain and, if the organization uses single sign-on, the user is sent to its sign-in.",
-                "In Settings > Security, use Sign-in methods to link another provider or unlink one."
+                "In Settings > Account > Security, use Sign-in methods to link another provider or unlink one."
               ],
               "how_it_should_work": [
                 "Provider sign-in completes and returns to the surface. Enterprise connections outrank personal sign-in on the same address (IdentityAuthAdapter.tsx comment near ENTERPRISE_SSO_STRATEGY).",
@@ -598,7 +598,7 @@
               ],
               "use": "Lets a person register a passkey (a device-bound login key) and sign in with it instead of a password or code.",
               "how_people_use_it": [
-                "Settings > Security > Passkeys: add a passkey, see it in the list, rename or remove it.",
+                "Settings > Account > Security > Passkeys: add a passkey, see it in the list, rename or remove it.",
                 "On the sign-in method picker, choose passkey (AuthMethodPicker.tsx:15)."
               ],
               "how_it_should_work": [
@@ -617,7 +617,7 @@
               ],
               "use": "Lets a person turn on an authenticator app as a second factor, be challenged for it at sign-in, get one-time recovery codes, and recover an account that lost its password, email or second factor.",
               "how_people_use_it": [
-                "Settings > Security > Two-factor: scan the QR code or type the setup key, enter the six-digit code to confirm, then save the backup codes (copy, print or download).",
+                "Settings > Account > Security > Two-factor: scan the QR code or type the setup key, enter the six-digit code to confirm, then save the backup codes (copy, print or download).",
                 "At sign-in, after the password or code, enter the authenticator code or pick an alternative such as a backup code.",
                 "Lost access: open the recovery page (apps/web/app/recover/page.tsx) and follow the recovery steps; a support ticket may be opened."
               ],
@@ -1523,8 +1523,8 @@
               ],
               "use": "Paints the page, panels, raised surfaces, text, borders, accent (selection and focus colour) and status messages (success, warning, error, info) from named role tokens, separately for light and dark.",
               "how_people_use_it": [
-                "Pick Light, Dark or System under Theme (web Settings > Appearance, mobile Settings > Appearance, Chrome Options > Appearance, CLI /theme). Colours change at once.",
-                "Pick an accent colour on web (Settings > Appearance > Accent colour: default, green, blue, violet, rose) or on mobile (Settings > accent colour row).",
+                "Pick Light, Dark or System under Theme (web Settings > General > Appearance, mobile Settings > Appearance, Chrome Options > Appearance, CLI /theme). Colours change at once.",
+                "Pick an accent colour on web (Settings > General > Appearance > Accent colour: default, green, blue, violet, rose) or on mobile (Settings > accent colour row).",
                 "VS Code: no AGI colour control; the sidebar follows the editor's own colours."
               ],
               "how_it_should_work": [
@@ -1549,7 +1549,7 @@
               ],
               "use": "Declares the sans, serif and monospace families once, one heading scale, a body size, a 12px floor for captions, a monospace size for code, and one line-height per text role.",
               "how_people_use_it": [
-                "Web: Settings > Appearance > Chat font (Default, Sans, Serif, Dyslexic friendly) and Chat text size (Small, Default, Large).",
+                "Web: Settings > General > Appearance > Chat font (Default, Sans, Serif, Dyslexic friendly) and Chat text size (Small, Default, Large).",
                 "Mobile: no text-size or font control found in the Appearance screen (see things_that_look_wrong).",
                 "VS Code and CLI: text size follows the host or terminal font; there is no AGI text-size control in those apps as far as the code I read shows."
               ],
@@ -1677,7 +1677,7 @@
               ],
               "use": "Named durations and easing curves for every animation, and a way to stop looping or travelling motion for people who asked for less.",
               "how_people_use_it": [
-                "Web: Settings > Appearance > Motion: System or Reduced (AppearanceSection.tsx:118-140).",
+                "Web: Settings > General > Appearance > Motion: System or Reduced (AppearanceSection.tsx:118-140).",
                 "Mobile: follows the device setting only (no in-app control found).",
                 "CLI: set ui.reduced_motion (config key reduced-motion, config.rs:1464-1465 and 1572-1577); plain (non-TTY) output also turns it on (tui_app.rs:7122-7124).",
                 "VS Code and Chrome: follow the OS setting only."
@@ -1699,7 +1699,7 @@
               ],
               "use": "Lets the user pick light, dark or follow the device, and makes the whole surface follow, including code.",
               "how_people_use_it": [
-                "Web: Settings > Appearance > Theme, buttons System, Light, Dark (AppearanceSection.tsx:24-26, 44-67). Also the command palette theme action (CommandPalette.tsx:143-161).",
+                "Web: Settings > General > Appearance > Theme, buttons System, Light, Dark (AppearanceSection.tsx:24-26, 44-67). Also the command palette theme action (CommandPalette.tsx:143-161).",
                 "Mobile: Settings > Appearance, rows System, Light, Dark (appearance/index.tsx:13-16).",
                 "CLI: /theme or the theme picker (slash_commands.rs:575; tui_app.rs:6372); the theme list is Auto, Dark, Light, ANSI, High Contrast Dark, High Contrast Light, Colorblind (theme_picker.rs:41-58).",
                 "Chrome: Options > Appearance, System, Light, Dark (themePreference.ts:3-12; options appearance-section.ts:76-78).",
@@ -1722,7 +1722,7 @@
               ],
               "use": "A stronger treatment of text, borders and focus for people who need it.",
               "how_people_use_it": [
-                "Web: Settings > Appearance > Contrast, System or High (AppearanceSection.tsx:152-170).",
+                "Web: Settings > General > Appearance > Contrast, System or High (AppearanceSection.tsx:152-170).",
                 "Mobile and Chrome: follow the OS high-contrast setting (useSystemHighContrast.ts; Chrome forced-colors block in tokens.ts:36).",
                 "CLI: pick High Contrast Dark or High Contrast Light as the theme.",
                 "VS Code: follows the host high-contrast theme."
@@ -5300,7 +5300,7 @@
               "use": "After an answer, offers up to three short next questions the person can tap to send as the next message.",
               "how_people_use_it": [
                 "Tap one of the suggested questions under the latest answer; it is sent as the next turn.",
-                "Turn the feature off or on in General settings under Show follow-up suggestions in chats."
+                "Turn the feature off or on in General settings under Suggest follow-ups after web searches."
               ],
               "how_it_should_work": [
                 "After an answer, relevant follow-up prompts are offered and can be picked.",
@@ -5610,7 +5610,7 @@
               "where": "A background usage lease reserved by reserveBackgroundUsage with the feature name follow_up_suggestions (generate-follow-ups.ts:160-180, 230)."
             },
             {
-              "what": "Web settings toggle for follow-up suggestions (Show follow-up suggestions in chats), synced to the account",
+              "what": "Web settings toggle for follow-up suggestions (Suggest follow-ups after web searches), synced to the account",
               "where": "Web settings store (apps/web/shared/stores/web-settings-store.ts:80, 135) and CloudSettingsSync.tsx:75-289. Whether the local store is persisted in the browser was not checked."
             },
             {
@@ -13425,7 +13425,7 @@
               "code": [
                 "apps/web/features/projects/components/AddSourcesModal.tsx:295",
                 "apps/web/features/projects/components/AddSourcesModal.tsx:298-320",
-                "apps/web/features/projects/components/AddSourcesModal.tsx:34",
+                "apps/web/features/projects/components/AddSourcesModal.tsx:33",
                 "packages/contracts/types/src/chat.ts:121"
               ]
             },
@@ -13591,7 +13591,7 @@
             {
               "name": "Connector release state",
               "effect": "Set to coming_soon, so the Google Drive card in the Add sources modal shows Coming soon. Only connectors listed as selectively released (none of them is Google Drive) are allowed.",
-              "where": "packages/contracts/types/src/connector-release.ts:14 and :16; read by apps/web/features/projects/components/AddSourcesModal.tsx:34"
+              "where": "packages/contracts/types/src/connector-release.ts:14 and :22-40; read by apps/web/features/projects/components/AddSourcesModal.tsx:33"
             },
             {
               "name": "GOOGLE_PICKER_API_KEY and GOOGLE_PICKER_APP_ID",
@@ -13644,8 +13644,8 @@
               "where": "apps/web/features/projects/components/SourcesPanel.tsx:637-643, :667-668"
             },
             {
-              "what": "Brief says Google Drive is partial on web because of the picker, but the Drive card is hard-coded to Coming soon because the connector is not released and Google is not in the released list.",
-              "where": "apps/web/features/projects/components/AddSourcesModal.tsx:34, :298-313, :527; packages/contracts/types/src/connector-release.ts:14"
+              "what": "Brief says Google Drive is partial on web because of the picker, but the Drive card shows Coming soon: it follows the global connector release state, which is coming soon, so google-drive being in the selective release list does not open it.",
+              "where": "apps/web/features/projects/components/AddSourcesModal.tsx:33, :280-285, :524; packages/contracts/types/src/connector-release.ts:14"
             },
             {
               "what": "Brief points the grounded-chat code at request-processor.ts:2550, which is the provider web-search budget, not project grounding. Project grounding loads in the turn-context service.",
@@ -15747,7 +15747,7 @@
               ],
               "use": "Shows the person a summary of how they used the product over a past period (30 days, 3 months, 6 months or a year): topics, daily activity and ongoing work. Periodic recaps are marked not applicable.",
               "how_people_use_it": [
-                "Web: Settings > Reflect, pick a range (past 30 days to past year).",
+                "Web: Settings > Wellbeing > Reflect, pick a range (past 30 days to past year).",
                 "Mobile: Settings > Reflect, pick a range (30 days to 1 year).",
                 "The page loads the summary when opened and can be refreshed."
               ],
@@ -15767,7 +15767,7 @@
               ],
               "use": "Reminds the person to take a break after a chosen amount of active use, and gives one page to hold break reminders and quiet hours.",
               "how_people_use_it": [
-                "Web: Settings > Time and focus. Pick a break reminder length from a list, set quiet hours, then save.",
+                "Web: Settings > Wellbeing > Time and focus. Pick a break reminder length from a list, set quiet hours, then save.",
                 "Mobile: Settings > Notifications > Time focus, with a break-length menu.",
                 "Desktop: cloud Time and focus section (apps/desktop/src/features/settings/cloud/CloudTimeFocusSection.tsx:160-167)."
               ],
@@ -18923,7 +18923,7 @@
               ],
               "use": "Sets the language the recognizer listens for, so speech in another language is transcribed correctly.",
               "how_people_use_it": [
-                "Web: Settings > Voice; the language follows the browser language by default.",
+                "Web: Settings > Capabilities > Voice; the language follows the browser language by default.",
                 "Phone: Voice language screen; there are separate settings for the cloud and local chat modes.",
                 "Command line: a language argument is checked against a supported list (apps/cli/src/voice.rs:88-96).",
                 "Chrome extension: choice stored in the browser profile; VS Code: stored in editor settings."
@@ -21505,9 +21505,10 @@
           "how_it_works": [
             {
               "step": "Find the area in settings",
-              "detail": "The Customize group in the settings navigation lists Skills, Connectors and Plugins. The chat customize route only redirects to the matching settings section.",
+              "detail": "Web Settings has one Plugins entry (no Customize group) that lists connectors, skills and plugins together, with an All, Connectors, Skills filter and a Browse plugins directory. The old Skills and Connectors addresses open it on their kind, and the chat customize route redirects to them. Desktop's cloud settings modal still shows the Customize group.",
               "code": [
-                "packages/ui/ui/src/settings-nav.ts:376-378",
+                "apps/web/features/settings/components/web-settings-navigation.ts",
+                "apps/web/features/directory/components/PluginsPane.tsx",
                 "apps/web/app/chat/customize/page.tsx:5"
               ]
             },
@@ -21589,7 +21590,7 @@
           "key_files": [
             {
               "path": "packages/ui/ui/src/settings-nav.ts",
-              "role": "Defines the Customize group and the Tools group where Skills, Connectors and Plugins appear."
+              "role": "Defines the Customize group the desktop renderer still shows; web folds it into one Plugins entry in `web-settings-navigation.ts`."
             },
             {
               "path": "packages/ui/ui/src/directory/PluginDetailView.tsx",
@@ -21712,7 +21713,7 @@
             {
               "name": "Settings group placement",
               "effect": "Decides where Skills, Connectors and Plugins appear in the settings menu.",
-              "where": "packages/ui/ui/src/settings-nav.ts:251-254 (Tools group), :376-378 (Customize group)"
+              "where": "web: one Plugins entry from apps/web/features/settings/components/web-settings-navigation.ts; desktop renderer: packages/ui/ui/src/settings-nav.ts Customize group"
             }
           ],
           "shared_code": "Shared by web and desktop: the directory and plugin detail UI in packages/ui/ui/src/directory (PluginDetailView.tsx, DirectoryPanel.tsx, DirectoryToolbar.tsx) and the settings navigation in packages/ui/ui/src/settings-nav.ts. The web client hook apps/web/features/directory/hooks/useDirectoryAdapter.ts is the one used by web; whether desktop uses the same hook was not checked. Shared API contracts for plugin wire shapes come from @agiworkforce/cloud-contracts, used by web and by mobile (apps/mobile/src/features/plugins/service.ts). Separate per app: CLI plugin and marketplace code is Rust (apps/cli/src/lib.rs, apps/cli/src/features/plugins/plugins.rs, apps/cli/src/cloud/marketplaces.rs). VS Code has its own surface file apps/extension-vscode/src/features/surfaces/capabilityManagement.ts. Mobile plugin screens are in apps/mobile/src/features/plugins/. The Chrome extension (apps/extension/src) has no plugin code found.",
@@ -22213,8 +22214,8 @@
           "shared_code": "[{\"what\":\"Directory, connector detail view and settings modal UI\",\"shared_or_separate\":\"Shared between web and desktop (packages/ui/ui/src/directory, packages/ui/ui/src/settings-modal).\"},{\"what\":\"Unified chat connector card\",\"shared_or_separate\":\"Shared across surfaces (packages/ui/unified-chat/src/components/ConnectorConnectCard.tsx).\"},{\"what\":\"Connector contracts and consent copy\",\"shared_or_separate\":\"Shared (packages/contracts/cloud-contracts, packages/contracts/types).\"},{\"what\":\"Connector client runtime\",\"shared_or_separate\":\"Shared client code (packages/client/client-runtime/src/connectors/runtime.ts), used by the apps that call it.\"},{\"what\":\"OAuth flow for Rust surfaces\",\"shared_or_separate\":\"Shared Rust crate (crates/agiworkforce-mcp/src/oauth/flow.rs) used by the CLI.\"},{\"what\":\"Web connector API and server logic\",\"shared_or_separate\":\"Web only (apps/web/app/api/connectors, apps/web/lib/connectors); desktop calls the same web API.\"},{\"what\":\"Mobile connector screens and service\",\"shared_or_separate\":\"Separate per app (apps/mobile/src/features/settings/cloud-connectors, apps/mobile/services/connectors.ts).\"},{\"what\":\"CLI connector commands and TUI\",\"shared_or_separate\":\"Separate per app (apps/cli/src/lib.rs, apps/cli/src/tui/tui_app.rs).\"},{\"what\":\"VS Code connector presentation and client\",\"shared_or_separate\":\"Separate per app (apps/extension-vscode/src/features/connectors).\"}]",
           "things_that_look_wrong": [
             {
-              "what": "Connectors are gated: the release state defaults to coming_soon and only 13 IDs are released, enforced at connect finish and capability checks. The brief marks catalogue and connect as done without noting this gate.",
-              "where": "packages/contracts/types/src/connector-release.ts:14-32; apps/web/lib/connectors/finish-authorization.ts:65"
+              "what": "Connectors are gated: the release state defaults to coming_soon and only the seventeen ids in the selective release list are released, enforced at connect finish and capability checks. The brief marks catalogue and connect as done without noting this gate.",
+              "where": "packages/contracts/types/src/connector-release.ts:14-40; apps/web/lib/connectors/finish-authorization.ts:65"
             },
             {
               "what": "Brief citations that do not match the code: accounts.ts:134 does not exist (file has 31 lines); callback route:153 does not exist (file has 82 lines); route.ts:684 is inside the connect handler, not disconnect (disconnect is DELETE at :880).",
@@ -22263,7 +22264,7 @@
         "guide": {
           "area": "Concrete integration families (connectors to outside apps such as Gmail, Calendar, Drive, Slack, GitHub, CRM, banks)",
           "what_it_is_for": "This area lets the assistant work inside the apps a person already uses: search and read email, draft or send mail, look at calendars, edit cloud files, post to team chat, update tickets and CRM records, and read bank or health data. Writes (sending, creating events, posting) are meant to wait for the user's approval. It matters because it moves real work out of the chat window and into the user's own accounts. In the code as it stands, most of these connectors are switched off by a release gate, so the brief's \"done\" and \"partial\" statuses are not reachable for most users yet (see things_that_look_wrong).",
-          "who_uses_it": "Signed-in users who connect an outside account (web/connector code takes a userId and an organization id: apps/web/lib/user-connector-tools.ts:2268-2285). Workspace admins can limit tool approvals through organization policy (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:1-25). Operators (the people who run the servers) add each connector's OAuth client through CONNECTOR_OAUTH_PROVIDERS_JSON (apps/web/lib/connectors/oauth-registry.ts:22). Paid-plan limits: not established from the code read.",
+          "who_uses_it": "Signed-in users who connect an outside account (web/connector code takes a userId and an organization id: apps/web/lib/user-connector-tools.ts:2469-2486). Workspace admins can limit tool approvals through organization policy (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:1-25). Operators (the people who run the servers) add each connector's OAuth client through CONNECTOR_OAUTH_PROVIDERS_JSON (apps/web/lib/connectors/oauth-registry.ts:22). Paid-plan limits: not established from the code read.",
           "features": [
             {
               "name": "Email (search, read, draft, attach, send)",
@@ -22325,7 +22326,7 @@
               "how_it_should_work": [
                 "Lookup is read-only.",
                 "If no match or no connection, the assistant says so and asks for the exact name or email.",
-                "Contacts are not released on web or desktop by the current release gate (see things_that_look_wrong)."
+                "Contacts pass the current release gate: google-contacts is in the selective release list (packages/contracts/types/src/connector-release.ts:22-40); production setup is not confirmed; one run is recorded, on a local web build with an unverified Google OAuth app: consent, callback and one read (audit/ledger/verification-records.jsonl S55.08; docs/work/connectors-readiness/README.md:58-64)."
               ],
               "on_each_app": "Web: partial. Desktop: partial. Mobile: done (apps/mobile/src/features/settings/cloud-connectors/index.tsx:44 lists the connector). CLI: missing. VS Code: missing. Chrome: partial, read-only through the People API MCP server according to the brief."
             },
@@ -22515,9 +22516,9 @@
               "detail": "A single constant sets the whole family to coming soon. Only a short list of connectors is released by name. A connector outside that list is refused before any MCP connection is opened.",
               "code": [
                 "packages/contracts/types/src/connector-release.ts:14",
-                "packages/contracts/types/src/connector-release.ts:16-31",
-                "packages/contracts/types/src/connector-release.ts:52",
-                "apps/web/lib/user-connector-tools.ts:2276"
+                "packages/contracts/types/src/connector-release.ts:22-40",
+                "packages/contracts/types/src/connector-release.ts:79-85",
+                "apps/web/lib/user-connector-tools.ts:2477"
               ]
             },
             {
@@ -22532,7 +22533,7 @@
               "step": "A request-scoped MCP client is opened",
               "detail": "For an allowed connector, the server opens a client to the connector's hosted MCP server for this one request, runs the operation, and closes it before returning. Discovery is also checked against the user's policy first.",
               "code": [
-                "apps/web/lib/user-connector-tools.ts:2268-2285"
+                "apps/web/lib/user-connector-tools.ts:2469-2486"
               ]
             },
             {
@@ -22634,7 +22635,7 @@
             {
               "name": "Connector release state",
               "effect": "When not released, every connector outside the short list is refused before use. Currently set to coming soon, so only the listed connectors work.",
-              "where": "packages/contracts/types/src/connector-release.ts:14 (state), :16-31 (released list), :52 (check); read at apps/web/lib/user-connector-tools.ts:2083 and :2276"
+              "where": "packages/contracts/types/src/connector-release.ts:14 (state), :22-40 (released list), :79-85 (check); read at apps/web/lib/user-connector-tools.ts:2283 and :2477"
             },
             {
               "name": "Connector provider list",
@@ -22680,12 +22681,12 @@
           "shared_code": "[{\"name\":\"Connector release gate, scope ceilings and cloud contracts\",\"shared\":\"Yes: packages/contracts/types and packages/contracts/cloud-contracts, used by the web server and other surfaces.\"},{\"name\":\"Connector catalog and OAuth registry\",\"shared\":\"Server-side shared code in apps/web/lib/connectors; the web server is the one owner. Mobile reads the start path through contracts.\"},{\"name\":\"Chat UI and settings modal\",\"shared\":\"packages/ui/ui/src/settings-modal/SettingsModal.tsx and the tool timeline are shared UI; web, desktop and Chrome use them.\"},{\"name\":\"LLM stream crate\",\"shared\":\"crates/agiworkforce-llm is a Rust crate shared by desktop and CLI.\"},{\"name\":\"Per-app code\",\"shared\":\"Separate: mobile (apps/mobile/src/features/settings/cloud-connectors, LinkedBanks.tsx, AgentActivityTimeline.tsx), CLI (apps/cli/src/models/managed_approvals.rs, apps/cli/src/models/streaming.rs), VS Code (apps/extension-vscode/...), Chrome (apps/extension/src/features/side-panel/bubbles.ts), web finance (apps/web/features/finance/components/LinkedBanks.tsx).\"}]",
           "things_that_look_wrong": [
             {
-              "what": "The release state is coming soon and the released list does not include gmail, google-calendar, google-drive, google-contacts, slack, github-mcp, outlook, or healthex. The gate refuses any connector outside the list. The brief marks many of these as partial or done, so those statuses are not reachable as written. The coming-soon text also names Gmail, Google Drive and Calendar.",
-              "where": "packages/contracts/types/src/connector-release.ts:14, :16-31, :43-44; apps/web/lib/user-connector-tools.ts:2083, :2276"
+              "what": "The release state is coming soon, so only the seventeen ids in the selective release list pass the gate. Gmail, Google Calendar, Google Drive and Google Contacts are in that list; Slack, GitHub MCP, Outlook and HealthEx are not, and the gate refuses them before use, so the brief's partial or done statuses for those are not reachable as written. The list describes the code: a deployment offers a released connector only where it holds what that connector needs, and whether production does was not read.",
+              "where": "packages/contracts/types/src/connector-release.ts:14, :22-40, :79-85; apps/web/lib/user-connector-tools.ts:2283, :2477; apps/web/lib/connectors/offered-connectors.ts:28-48"
             },
             {
-              "what": "Brief statuses for cloud files (S56.13 to S56.20) say done on every app, but the Google Drive entry is not released and the brief itself says create needs the Drive entry to be added.",
-              "where": "packages/contracts/types/src/connector-release.ts:16-31; brief S56.15"
+              "what": "Brief statuses for cloud files (S56.13 to S56.20) say done on every app. Google Drive is in the selective release list, but its create and copy tools carry no declared metadata and ask as unknown writes, and the Drive routes outside chat (artifact save, picker, project import) still refuse while the global release state is coming soon.",
+              "where": "packages/contracts/types/src/connector-release.ts:22-40; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:861-875; apps/web/lib/connectors/connector-capability.ts:33-35; brief S56.15"
             },
             {
               "what": "Brief cites apps/web/app/api/llm/v1/chat/completions/route.ts:735 for connector tool execution, but that line is in the research-agent branch. The mapping from item to tool path is not confirmed.",
@@ -27707,8 +27708,8 @@
               "where": "apps/web/features/chat/components/messages/MessageBubble.tsx:2273-2282 (compare the share fallback at 2284-2304)"
             },
             {
-              "what": "An expired shared conversation returns the global not-found page. The published-artifact page avoids the global not-found page for the same reason, because it misdescribes the cause to the recipient.",
-              "where": "apps/web/app/share/[token]/page.tsx:107-111 versus apps/web/app/shared-artifact/[token]/page.tsx:64-70 (comment and UnavailableArtifact)"
+              "what": "An expired, revoked or missing shared conversation shows the share route's own not-found page ('Shared conversation unavailable'), not the global one, as the published-artifact page does with its own unavailable page.",
+              "where": "apps/web/app/share/[token]/not-found.tsx and apps/web/features/chat/components/share/ExpiredShareBanner.tsx; compare apps/web/app/shared-artifact/[token]/page.tsx (UnavailableArtifact)"
             },
             {
               "what": "Brief citations drifted from the code. Examples: request-processor.ts:4439 is image URL validation, not code execution (the execution gate is at 2292-2312, 5196-5236 and 6417-6421); WebChatPage.tsx:888 is message delete; ArtifactsPanel.tsx:383 is the popstate listener's neighbour (the listener is at 638); layout.tsx:154/163/164 are the banner, script and noscript at 144-157.",
@@ -31796,7 +31797,7 @@
                 "Sign in on any app and see the same plan"
               ],
               "how_it_should_work": [
-                "Capabilities are listed per plan (for example Connectors from Basic up, Deep Research and image generation from Premium up, video generation only on Ultra and Enterprise)",
+                "Capabilities are listed per plan (for example Remote Control, Deep Research and image generation from Basic up, video generation only on Ultra and Enterprise)",
                 "A locked capability says which plans include it, in plain words",
                 "Each surface (web, desktop, mobile, Chrome, CLI, VS Code, API) is checked server-side; the app only hides or shows controls",
                 "Surface rules are separate from plan rules: for example a surface may not run managed cloud chat at all"
@@ -32649,7 +32650,7 @@
               ],
               "use": "Lets the person pick the colour used for selected controls and highlights.",
               "how_people_use_it": [
-                "Web or desktop: Settings, Appearance, then press a colour swatch under Accent colour.",
+                "Web or desktop: Settings, General, Appearance, then press a colour swatch under Accent colour.",
                 "Mobile: Settings, then Accent Color, then tap a colour in the list."
               ],
               "how_it_should_work": [
@@ -32670,8 +32671,8 @@
               ],
               "use": "Lets the person make message text bigger or smaller and reduce animation. Density (compact or comfortable spacing) is listed in the brief but has no control anywhere.",
               "how_people_use_it": [
-                "Web or desktop: Settings, Appearance, then choose Small, Default or Large under Chat text size.",
-                "Web or desktop: Settings, Appearance, then choose System or Reduced under Motion.",
+                "Web or desktop: Settings, General, Appearance, then choose Small, Default or Large under Chat text size.",
+                "Web or desktop: Settings, General, Appearance, then choose System or Reduced under Motion.",
                 "CLI: set the reduced-motion option in the config (ui.reduced-motion true or false), or run in plain mode."
               ],
               "how_it_should_work": [
@@ -32692,7 +32693,7 @@
               ],
               "use": "Lets the person pick the colour scheme for code blocks and choose whether long code lines wrap or scroll sideways.",
               "how_people_use_it": [
-                "Web or desktop: Settings, Appearance, then pick a theme under Code theme, or switch Wrap long code lines on or off."
+                "Web or desktop: Settings, General, Appearance, then pick a theme under Code theme, or switch Wrap long code lines on or off."
               ],
               "how_it_should_work": [
                 "The code theme colours code blocks in dark mode. Light mode keeps high contrast (AppearanceSection.tsx:251-252).",
@@ -32795,7 +32796,7 @@
               "use": "Lets the person choose how each kind of notification reaches them, and set quiet hours when reminders are held. Timezone is not a choice the person can make.",
               "how_people_use_it": [
                 "Web or desktop: Settings, Notifications. For each event, pick Off or one or more channels in its list.",
-                "Web or desktop: Settings, Time and focus. Turn on Enable quiet hours, pick days, set start and end times, then press Save changes.",
+                "Web or desktop: Settings, Wellbeing, Time and focus. Turn on Enable quiet hours, pick days, set start and end times, then press Save changes.",
                 "Mobile: Settings, Notifications, then tap Quiet hours."
               ],
               "how_it_should_work": [
@@ -33750,7 +33751,7 @@
               ],
               "use": "Shows every way the account can be signed in to, lets the person remove one, and lets them change the password.",
               "how_people_use_it": [
-                "Web: open Settings, Security, then the Sign-in methods panel (SecuritySection.tsx:241-244). Remove a method with its button, then confirm.",
+                "Web: open Settings, Account, Security, then the Sign-in methods panel (SecuritySection.tsx:241-244). Remove a method with its button, then confirm.",
                 "Web: Change password opens a form. Type the current password (if one is set) and the new one, at least 8 characters.",
                 "Phone: Account security lists the methods. The row Add or remove a sign-in method opens the web Security page in the browser."
               ],
@@ -33771,7 +33772,7 @@
               ],
               "use": "A passkey lets the person sign in without a password, using the device's own unlock.",
               "how_people_use_it": [
-                "Web: Settings, Security, Passkeys panel (SecuritySection.tsx:246). Add a passkey, rename it or remove it.",
+                "Web: Settings, Account, Security, Passkeys panel (SecuritySection.tsx:246). Add a passkey, rename it or remove it.",
                 "Phone: in cloud mode, the Account security screen shows a Passkeys section that opens a list of passkeys; changes ask for a re-check first (account-security/index.tsx:495-509, 637-650; PasskeysSection.tsx:143)."
               ],
               "how_it_should_work": [
@@ -33810,7 +33811,7 @@
               ],
               "use": "An optional stricter mode for people at higher risk. Sign-in needs a passkey or security key, and email recovery stops working.",
               "how_people_use_it": [
-                "Web: Settings, Security, Advanced Account Security panel (SecuritySection.tsx:248; panel in apps/web/features/account-security/components/AdvancedAccountSecurityPanel.tsx).",
+                "Web: Settings, Account, Security, Advanced Account Security panel (SecuritySection.tsx:248; panel in apps/web/features/account-security/components/AdvancedAccountSecurityPanel.tsx).",
                 "Turn on: add at least two passkeys or security keys, save recovery keys, then enter a code emailed to the account address and confirm with a passkey.",
                 "Turn off: confirm with a passkey. The emailed link to undo within 48 hours works without a passkey."
               ],
@@ -33832,7 +33833,7 @@
               ],
               "use": "Shows signed-in sessions with device, place and last activity, ends one, ends all, and signs out this device.",
               "how_people_use_it": [
-                "Web: Settings, Security or Account. Each session has an end button. The current session is listed first.",
+                "Web: Settings, Account, Security or Account. Each session has an end button. The current session is listed first.",
                 "Web: Log out of all devices (SecuritySection.tsx:120-135), then Log out everywhere in the confirm dialog.",
                 "Phone: Account security lists sessions; revoke one or all, with a confirm (account-security/index.tsx:315, 358). Profile has Log Out behind an Alert (profile/index.tsx:117-125).",
                 "CLI and extensions: sign out of this device (see code in the notes below)."
@@ -43737,7 +43738,7 @@
               ],
               "how_it_should_work": [
                 "An invalid token, a missing or non-public share, or a share that is not found returns not-found.",
-                "An expired share shows an expired notice, and the copy step is refused with a 410 response.",
+                "An expired or revoked share shows the not-found page and the copy step is refused with a 404 response, the same as a missing link, so a link a legal hold keeps cannot be told from a deleted one.",
                 "Copy step: a new conversation is created with the shared title and model. If the model is rejected, it retries without the model. Messages are copied in batches of 200. Messages longer than 100,000 characters are refused.",
                 "If copying fails part way, the new conversation is deleted; if the delete fails, the user is told a partial copy may remain.",
                 "Organisation-visible shares are read through the signed-in, row-security path, and show Shared by <name>.",
@@ -43864,7 +43865,7 @@
             },
             {
               "step": "Fetch the share as JSON for the copy step",
-              "detail": "The API returns the share with a 410 response when the link has expired, a 404 when it is missing, and a rate limit on the share-view bucket.",
+              "detail": "The API returns the share, answers 404 for an expired or revoked link exactly as for a missing one, and applies a rate limit on the share-view bucket.",
               "code": [
                 "apps/web/app/api/share/[token]/route.ts:60-80"
               ]
@@ -43927,7 +43928,7 @@
             },
             {
               "path": "apps/web/app/api/share/[token]/route.ts",
-              "role": "JSON API for a share; returns 410 when expired and a rate limit on share-view."
+              "role": "JSON API for a share; answers 404 for an expired or revoked link, the same as a missing one, and applies a rate limit on share-view."
             },
             {
               "path": "apps/web/app/gallery/GalleryClient.tsx",
@@ -43996,7 +43997,7 @@
             },
             {
               "name": "Share expiry",
-              "effect": "Expired shares show an expired notice and return 410.",
+              "effect": "An expired or revoked share shows the not-found page and answers 404, the same as a missing link; no reader shows an expired notice.",
               "where": "apps/web/app/api/share/[token]/route.ts:70-80; apps/web/app/share/[token]/page.tsx:78-80"
             },
             {
@@ -44080,7 +44081,7 @@
         "guide": {
           "area": "Specialist workspaces (area 108): finance, health, legal, research, study, business and shopping/travel workspaces",
           "what_it_is_for": "Specialist workspaces give a person focused tools for one field of life or work: money, health records, legal and contract work, research with cited sources, study, sales, support, HR, marketing, shopping and travel. Most of the brief's 35 items are not built yet. Built today: the bank-accounts dashboard (web), the Health space (web, partly), deep research with cited reports (all apps), Study mode (web and mobile), and skill-driven business workflows. Each area is a separate feature, and some of them carry legal limits (US only, not in organisation workspaces, owner sign-offs still pending) that the product must enforce.",
-          "who_uses_it": "Every signed-in person for Study mode (no plan check found in apps/web/app/api/study/sessions/route.ts). Paid plans only for linked bank accounts (connectors capability: PAID_TIERS, packages/contracts/types/src/billing-catalog.ts:351). Deep research only on Pro and higher plans (PRO_TIERS, billing-catalog.ts:354-355) and never on a free-trial turn (apps/web/app/api/llm/v1/chat/completions/route.ts:567). The Health space only for an individual, in the United States, not inside an organisation workspace (apps/web/lib/services/health-space-service.ts:23-29). Workspace admins: no admin-only control for these features was found. Developers: the skill files under .agents/skills define the business workflows.",
+          "who_uses_it": "Every signed-in person for Study mode (no plan check found in apps/web/app/api/study/sessions/route.ts). Linked bank accounts need a cloud plan with the connectors capability, Free included (connectors: CLOUD_CHAT_TIERS, packages/contracts/types/src/billing-catalog.ts:351), and the bank connector released. Deep research on Basic and higher plans (deep_research: PAID_TIERS, packages/contracts/types/src/billing-catalog.ts:355) and never on a free-trial turn (apps/web/app/api/llm/v1/chat/completions/route.ts:625). The Health space only for an individual, in the United States, not inside an organisation workspace (apps/web/lib/services/health-space-service.ts:23-29). Workspace admins: no admin-only control for these features was found. Developers: the skill files under .agents/skills define the business workflows.",
           "features": [
             {
               "name": "Bank accounts and spending dashboard",
@@ -44102,7 +44103,7 @@
                 "Waiting state: 'Your bank is still preparing transactions. Check back in a few minutes.' (FinanceDashboard.tsx:109).",
                 "Failure: if the Plaid link is not finished, the server answers 'not_finished' (apps/web/lib/connectors/bank-accounts.ts:226).",
                 "Setup missing: the link endpoint refuses with the setup message from describeConnectorSetup (bank-accounts.ts:575-577) when PLAID_CLIENT_ID, PLAID_SECRET or PLAID_ENV is absent.",
-                "Limits: paid plans only (connectors capability), United States only (apps/web/lib/connectors/sensitive-data-connectors.ts:22-24), and only read-class bank tools are offered in chat (sensitive-data-connectors.ts:26-40)."
+                "Limits: a cloud plan with the connectors capability (every cloud plan, Free included), United States only (apps/web/lib/connectors/sensitive-data-connectors.ts:22-24), and only read-class bank tools are offered in chat (sensitive-data-connectors.ts:26-40)."
               ],
               "on_each_app": "Web: the page and the chat tools exist (partial: owner must finish Plaid steps before it works in production). Desktop: the public desktop shows the hosted web app, so it has the same page (brief status partial). Mobile: not offered. The bank tools are blocked on mobile turns (apps/web/lib/connectors/plaid-config.ts:15-18) and the mobile flag bankLinking is false (apps/mobile/lib/v1FeatureFlags.ts:30). Chrome: missing per brief; no extension code checked."
             },
@@ -44517,13 +44518,13 @@
             },
             {
               "name": "Plan tier for connectors",
-              "effect": "Connectors (including bank accounts) need a paid plan: basic, pro, max, max_15x, team, team_premium, enterprise.",
-              "where": "packages/contracts/types/src/billing-catalog.ts:351 (connectors: PAID_TIERS)."
+              "effect": "Connectors (including bank accounts) need a cloud plan: free, basic, premium, max, ultra, team, team_premium, enterprise.",
+              "where": "packages/contracts/types/src/billing-catalog.ts:351 (connectors: CLOUD_CHAT_TIERS)."
             },
             {
               "name": "Plan tier for deep research",
-              "effect": "Deep research needs pro or higher.",
-              "where": "packages/contracts/types/src/billing-catalog.ts:355 (deep_research: PRO_TIERS); refusal text at apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1508-1518."
+              "effect": "Deep research needs Basic or higher.",
+              "where": "packages/contracts/types/src/billing-catalog.ts:355 (deep_research: PAID_TIERS); refusal text at apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2229-2239."
             },
             {
               "name": "Free trial",
