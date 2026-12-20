@@ -214,10 +214,10 @@ Read 2026-12-19; these pages are the only authority.
   started automatically (that would spend money without the person; it needs a product decision).
 - With a five-minute drain, background polls after a turn ends happen at most every five minutes.
 - `notifications/tasks` subscriptions are not used; the spec makes polling sufficient.
-- The poll round and the cancel bound stop the host waiting, not the connection: opening a
-  connector (`withUserConnectorMcpHandle`) takes no signal, so a connect and discovery the host
-  stopped waiting for runs on until the SDK's own timeouts and then closes without sending its
-  request. Passing the signal into that open would end it at once.
+- The poll round and the cancel bound reach the connection itself: `withUserConnectorMcpHandle`
+  passes the signal to `connectMcpServer`, which closes the client when it aborts, ending a
+  connect or discovery request at once, and returns no handle. Only those task paths pass a signal;
+  other connector opens keep the SDK's own timeouts.
 - The delivered text is not stored with the conversation, so a later turn cannot read it again.
 - The per-surface rows above are read from code, not seen working on any surface.
 - `mcp-background-tasks-migration.live.test.ts` needs a `_test` Postgres; CI runs it in the web

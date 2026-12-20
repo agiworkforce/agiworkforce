@@ -449,6 +449,11 @@ export interface ConnectMcpServerParams {
   /** Registers SDK request handlers (elicitation, sampling, roots) before connect. */
   configureClient?: (client: Client) => void | Promise<void>;
   interactive?: boolean;
+  /**
+   * Bounds connect and discovery: an abort closes the client, which ends the
+   * pending request, and no handle is returned. It does not reach the handle.
+   */
+  signal?: AbortSignal;
 }
 
 export type McpConnectionRuntimeOptions = Omit<
@@ -522,6 +527,10 @@ export function resolveEgressPolicy(policy: McpEgressOptions | undefined): McpEg
   return { ...rest, fetch: allowPrivateNetwork === true ? localPinnedFetch : publicPinnedFetch };
 }
 
+function abortReason(signal: AbortSignal): unknown {
+  return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError');
+}
+
 export async function connectMcpServer(params: ConnectMcpServerParams): Promise<McpServerHandle> {
   const { serverName, config } = params;
   const safeServerName = toSafeServerName(serverName);
@@ -548,6 +557,21 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
     },
   );
 
+  const { signal } = params;
+  const stopOnAbort = () => {
+    void transport.close().catch(() => undefined);
+    void client.close().catch(() => undefined);
+  };
+  const abandon = (reason: unknown) => {
+    signal?.removeEventListener('abort', stopOnAbort);
+    return reason;
+  };
+  if (signal?.aborted) {
+    await transport.close().catch(() => undefined);
+    throw abortReason(signal);
+  }
+  signal?.addEventListener('abort', stopOnAbort, { once: true });
+
   if (params.interactive) {
     client.setRequestHandler('elicitation/create', () => ({ action: 'cancel' }));
   }
@@ -567,7 +591,8 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
     // Discovery probes run before the SDK attaches the transport to the client.
     await transport.close().catch(() => undefined);
     await client.close().catch(() => undefined);
-    throw fenceThrownMcpError(err, serverName, 'connect');
+    if (signal?.aborted) throw abandon(abortReason(signal));
+    throw abandon(fenceThrownMcpError(err, serverName, 'connect'));
   }
 
   const discover = client.getDiscoverResult();
@@ -593,7 +618,8 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
     listed = await client.listTools();
   } catch (err) {
     await client.close().catch(() => undefined);
-    throw fenceThrownMcpError(err, serverName, 'list_tools');
+    if (signal?.aborted) throw abandon(abortReason(signal));
+    throw abandon(fenceThrownMcpError(err, serverName, 'list_tools'));
   }
   const tools: McpCatalogTool[] = [];
   const rejectedTools: McpRejectedTool[] = [];
@@ -849,6 +875,14 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
           cancelTask(client, taskId, options?.signal ? { signal: options.signal } : undefined),
       }
     : undefined;
+
+  // Optional listings record their failures and go on, so an abort during them
+  // ends here: the client is already closed and no handle leaves.
+  signal?.removeEventListener('abort', stopOnAbort);
+  if (signal?.aborted) {
+    await client.close().catch(() => undefined);
+    throw abortReason(signal);
+  }
 
   return {
     serverName,

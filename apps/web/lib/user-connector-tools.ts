@@ -2508,6 +2508,8 @@ export async function withUserConnectorMcpHandle<T>(
   options: Pick<LoadUserConnectorToolOptions, 'organizationId' | 'request' | 'allowSelective'> & {
     /** Throw ConnectorUnreachableError instead of answering null when a refresh failed transiently. */
     reportUnreachable?: boolean;
+    /** Bounds connect and discovery; an abort ends the dial and runs no operation. */
+    signal?: AbortSignal;
   } = {},
 ): Promise<T | null> {
   if (
@@ -2662,6 +2664,7 @@ export async function withUserConnectorMcpHandle<T>(
     serverName: descriptor.connectorId,
     config: descriptor.config,
     ...(await getMcpStatelessRuntime(descriptor.url, descriptor.authorizationContext)),
+    ...(options.signal ? { signal: options.signal } : {}),
   });
   try {
     return await operation({
