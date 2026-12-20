@@ -3,6 +3,15 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 vi.mock('server-only', () => ({}));
 
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type UserConnectorToolsModule = typeof import('@/lib/user-connector-tools');
+type ConnectorToolPermissionsModule =
+  typeof import('@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions');
+type SecretPolicyModule = typeof import('@/lib/security/tool-result-secret-policy');
+type JobServiceModule = typeof import('@/lib/jobs/job-service');
+type OAuthStoreModule = typeof import('@/lib/connectors/oauth-store');
+type OAuthRegistryModule = typeof import('@/lib/connectors/oauth-registry');
+
 // A slow or hostile MCP server against the real task runtime: the real claimed
 // scope (which refuses every statement once its signal aborted), the real poll
 // rules over an in-memory table, and only the connector handle replaced.
@@ -15,19 +24,17 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => state.db,
 }));
 vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/user-connector-tools')>()),
+  ...(await importOriginal<UserConnectorToolsModule>()),
   withUserConnectorMcpHandle: state.openHandle,
 }));
 vi.mock(
   '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions',
   async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import('@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions')
-    >()),
+    ...(await importOriginal<ConnectorToolPermissionsModule>()),
     loadConnectorToolPermissions: async () => ({
       isConnectorDenied: () => false,
       isConnectorToolDenied: () => false,
@@ -35,22 +42,22 @@ vi.mock(
   }),
 );
 vi.mock('@/lib/security/tool-result-secret-policy', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security/tool-result-secret-policy')>()),
+  ...(await importOriginal<SecretPolicyModule>()),
   evaluateToolResultSecretPolicy: async (_userId: string, _tool: string, content: string) => ({
     content,
   }),
 }));
 vi.mock('@/lib/jobs/job-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/jobs/job-service')>()),
+  ...(await importOriginal<JobServiceModule>()),
   enqueueJob: state.enqueue,
 }));
 vi.mock('@/lib/connectors/oauth-store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/connectors/oauth-store')>()),
+  ...(await importOriginal<OAuthStoreModule>()),
   captureAndRevokeConnectorOAuthGrants: state.capture,
   cancelPendingConnectorAuthorizations: state.cancelPending,
 }));
 vi.mock('@/lib/connectors/oauth-registry', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/connectors/oauth-registry')>()),
+  ...(await importOriginal<OAuthRegistryModule>()),
   getConnectorOAuthProvider: () => ({ connectorId: 'linear', displayName: 'Linear' }),
   connectorsSharingOAuthClient: () => [],
 }));
