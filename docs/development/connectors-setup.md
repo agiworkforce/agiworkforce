@@ -142,7 +142,9 @@ Descriptor fields, validated by `apps/web/lib/connectors/oauth-registry.ts`:
 `connectorId`, `displayName`, `issuer`, `authorizationUrl`, `tokenUrl`,
 `revocationUrl`, `mcpUrl`, `transport`, `scopes`, `tokenAuthMethod`,
 `authorizationParams`, `codeChallengeMethodsSupported`, `resourceIndicator`,
-`mcpHeaders`, `enabled`. `mcpHeaders` names at most four `X-MCP-*` option
+`mcpHeaders`, `sharedGrantGroup`, `enabled`. `sharedGrantGroup` names connectors
+whose provider-side grant one revocation ends even though their client ids
+differ (see the Google disconnect note below). `mcpHeaders` names at most four `X-MCP-*` option
 headers sent with every call to the MCP server beside the grant's
 `Authorization`, which it cannot replace. `issuer` names the authorization server the app was registered with:
 when the server's protected resource metadata no longer lists it, and lists no
@@ -167,6 +169,17 @@ and similar) is `FORBIDDEN_CONNECTOR_OAUTH_SCOPES` in the same file.
 Every row: create the app at the console, register the redirect URI above, then
 set the named variables in production and locally.
 
+Thirteen connectors below are built and covered by tests but have never been
+connected end to end, so they are held back from
+`SELECTIVELY_RELEASED_CONNECTOR_IDS`: `asana`, `docusign`, `dropbox`, `github`,
+`github-mcp`, `hubspot`, `microsoft-365`, `onedrive`, `outlook`, `sharepoint`,
+`slack`, `stripe` and `teams`. Setting their variables does not offer them to
+users. To release one, connect it once (authorization, callback, stored token,
+one tool call), record that run with `pnpm evidence:record`, add its id to the
+list, and move it out of the held-back list in
+`packages/contracts/types/src/__tests__/connector-release.test.ts`. Seventeen ids
+are released: the four Google ids and the thirteen that were released before.
+
 ### GitHub (GitHub App)
 
 - Console: https://github.com/settings/apps, New GitHub App.
@@ -187,6 +200,9 @@ set the named variables in production and locally.
   by production environment validation (`apps/web/lib/validate-env.ts`) and by
   `apps/web/app/api/github/webhook/route.ts`.
 - No scope allowlist applies; the App's own permission set is the ceiling.
+- `github` is held back from the release list until it has been connected once,
+  so setting these variables does not offer it yet. The same GitHub App can
+  also serve `github-mcp` (below) by adding that callback.
 
 ### Gmail, Google Drive, Google Calendar (one Google Cloud project)
 
@@ -202,12 +218,12 @@ The preview-membership and no-public-app restrictions recorded here on
 
 What the servers themselves report, read without signing in on 2026-12-19:
 
-| Server   | `mcpUrl`                                    | Tools | Scopes it accepts that AGI requests                                      |
-| -------- | ------------------------------------------- | ----- | ------------------------------------------------------------------------ |
-| Gmail    | `https://gmailmcp.googleapis.com/mcp/v1`    | 30    | `gmail.readonly`, `gmail.compose` (`gmail.send` also accepted)           |
-| Drive    | `https://drivemcp.googleapis.com/mcp/v1`    | 18    | `drive.readonly`, `drive.file` (`drive.metadata.readonly` not listed)    |
-| Calendar | `https://calendarmcp.googleapis.com/mcp/v1` | 9     | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events` |
-| People   | `https://people.googleapis.com/mcp/v1`      | 3     | `contacts.readonly`, `directory.readonly`, `userinfo.profile`            |
+| Server   | `mcpUrl`                                    | Tools | Scopes it accepts that AGI requests                                           |
+| -------- | ------------------------------------------- | ----- | ----------------------------------------------------------------------------- |
+| Gmail    | `https://gmailmcp.googleapis.com/mcp/v1`    | 30    | `gmail.readonly`, `gmail.compose` (`gmail.send` also accepted, not requested) |
+| Drive    | `https://drivemcp.googleapis.com/mcp/v1`    | 18    | `drive.readonly`, `drive.file`                                                |
+| Calendar | `https://calendarmcp.googleapis.com/mcp/v1` | 9     | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events`      |
+| People   | `https://people.googleapis.com/mcp/v1`      | 3     | `contacts.readonly`, `directory.readonly`, `userinfo.profile`                 |
 
 Each answers `initialize` and the tool list request (tools/list) unauthenticated and publishes its
 accepted scopes at `/.well-known/oauth-protected-resource/mcp/v1`; rerun those
@@ -257,7 +273,7 @@ sign-in have not been seen.
 5. Set the descriptor and credential variables below in the target environment,
    together with the shared redirect base and persistent token encryption key.
    Review the current scope limits before declaring scopes in Data Access.
-   `gmail.readonly` and `drive.metadata.readonly` are restricted scopes;
+   `gmail.readonly`, `gmail.compose` and `drive.readonly` are restricted scopes;
    public server access may require restricted-scope verification and a security
    assessment unless a documented exception applies.
    [Gmail scope classification](https://developers.google.com/workspace/gmail/api/auth/scopes),
@@ -281,11 +297,16 @@ sign-in have not been seen.
   `https://drivemcp.googleapis.com/mcp/v1`, Calendar
   `https://calendarmcp.googleapis.com/mcp/v1`.
 - Scopes the allowlist permits (each prefixed `https://www.googleapis.com/auth/`
-  unless bare): `openid`, `profile`, `email`, `userinfo.email`,
-  `userinfo.profile`, then per connector Gmail `gmail.readonly`, `gmail.compose`
-  (drafts), `gmail.send`;
-  Drive `drive.file`, `drive.readonly` (whole-Drive search, as Claude and
-  ChatGPT; `drive.metadata.readonly` stays allowed for older grants); Calendar `calendar.readonly`,
+  unless bare): `openid`, `email` and `userinfo.email` for every Google connector
+  (the broker adds `openid` and `userinfo.email` itself, so a descriptor need not
+  list them), `profile` and `userinfo.profile` for Contacts only, whose own-profile
+  tool reads them; then per connector Gmail `gmail.readonly` and
+  `gmail.compose` (drafts and sending: `messages.send` and `drafts.send` both
+  accept it, so no flow requests `gmail.send` and the ceiling no longer admits it);
+  Drive `drive.file` and `drive.readonly` (whole-Drive search, as Claude and
+  ChatGPT; the ceiling still admits `drive.metadata.readonly` so grants made
+  when it was requested keep loading, but no flow requests it and Google's Drive
+  server does not list it); Calendar `calendar.readonly`,
   `calendar.calendarlist.readonly` (`list_calendars`), `calendar.events`.
   AGI adds two Gmail tools beside Google's server, both
   calling the Gmail API with the same grant: `send_draft` sends a draft the
@@ -302,6 +323,11 @@ sign-in have not been seen.
   full-drive and full-calendar scopes are
   forbidden and dropped. `gmail.modify`, which Gmail's label tools need, is left
   out like Microsoft's `Mail.ReadWrite`; admitting it is an owner decision.
+  A chat turn offers only the tools the connection's granted scopes can run
+  (`CONNECTOR_TOOL_SCOPE_REQUIREMENTS` in `connector-scopes.ts`, applied in
+  `apps/web/lib/user-connector-tools.ts`), so Gmail's 18 label, trash, spam and
+  filter tools are withheld; the reconnect tool takes their place and tells the
+  model they need a permission this app does not request.
 - Variables: `CONNECTOR_OAUTH_GMAIL_CLIENT_ID`,
   `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET`, `CONNECTOR_OAUTH_GOOGLE_DRIVE_CLIENT_ID`,
   `CONNECTOR_OAUTH_GOOGLE_DRIVE_CLIENT_SECRET`,
@@ -320,15 +346,18 @@ the intended review build first.
 [Google Workspace user-data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy).
 
 For the verification demo, use a consenting test account and harmless sample
-mail. Record only after the intended review build passes the real consent,
+mail. The full shooting script for the 2026-12-19 submission, every shot with its
+screen, action and narration for all four connectors, is
+`docs/work/connectors-readiness/google-verification-demo-video.md`; the steps
+below are the Gmail outline it grew from. Record only after the intended review build passes the real consent,
 read and draft journeys; an offline test run is not footage of a working app.
 
 1. On macOS, press Shift-Command-5, select the browser recording area and start
    recording. Keep the app and Google consent interface in English.
 2. Show the app homepage, privacy/terms links, signed-in app and Gmail Connect
    control. Narrate what the build under review does with Gmail.
-3. Connect Gmail and show the full Google consent screen, AGI Workforce branding
-   and requested permissions. Never display passwords, client secrets, tokens or
+3. Connect Gmail and show the full Google consent screen, the AGIWORKFORCE name
+   and logo and the requested permissions. Never display passwords, client secrets, tokens or
    authorization codes. The scopes must match the review submission.
 4. Search for a harmless message titled `AGI Gmail Connector Demo`, read its
    body/thread, and show that the answer matches the actual message. Use only
@@ -353,12 +382,24 @@ that Google account. Sharing a project therefore means disconnecting Gmail can
 also invalidate Drive and Calendar access; separate client IDs in that project
 do not isolate revocation.
 [Google token revocation](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke).
-The current `apps/web/lib/connectors/oauth-access.ts` attempts provider revocation
-and then deletes the selected connector's local grant whatever the result; it
-does not update sibling Google connectors. Provider revocation is best effort, so
-successful local disconnect does not prove successful upstream revocation. Test
-sibling status and reauthorization explicitly before claiming independent Google
-disconnects.
+`apps/web/lib/connectors/oauth-access.ts` therefore deletes the selected
+connector's local grant and revokes at the provider only when no other connector
+this person still has connected shares the provider-side grant on the same
+provider account: the same client id at the same token endpoint, or the same
+`sharedGrantGroup` there (`connectorsSharingOAuthClient` in `oauth-registry.ts`),
+and the same account as the provider named it at sign-in (`account_label`; a grant
+whose account was never named counts as the same account). Otherwise the
+disconnect notice says which connectors keep that access, and revoking the last
+of them ends the whole grant, the skipped tokens included. One Google client for
+all four connectors needs nothing more; separate client ids in one Google Cloud
+project must declare the same `sharedGrantGroup` in their descriptors. A
+discovered grant (Jira, Confluence and other self-registered servers) is revoked
+token by token as RFC 7009 describes, because its authorization server is not
+known to end the whole grant. If a provider-side revocation does end a sibling's
+access (revoked at the provider's own account page, for example), its next refresh
+fails with `invalid_grant` and the grant stays listed as needing reauthorization
+instead of being deleted. Provider revocation is best effort, so a successful
+local disconnect does not prove upstream revocation.
 
 ### Google Contacts (`google-contacts`, hosted, read-only)
 
@@ -384,24 +425,35 @@ available as read on 2026-12-19; the server listed these three tools that day).
 ### GitHub MCP server (`github-mcp`, hosted, pre-registered)
 
 GitHub's official remote server, separate from the GitHub App integration above,
-which keeps the `github` id and its three declared tools. GitHub's server needs
-a client the host registers itself
-(https://github.com/github/github-mcp-server).
+which keeps the `github` id and its three declared tools. Both ids are held back
+from the release list until each has been connected once, so neither is offered
+when its variables are set. GitHub's server needs a
+client the host registers itself: its authorization server,
+`https://github.com/login/oauth`, publishes no registration endpoint (metadata
+read without signing in on 2026-12-19;
+https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md).
 
-- Console: https://github.com/settings/apps/new, a GitHub App. Callback URL
-  `<origin>/api/connectors/oauth/callback`. Turn on "Expire user authorization
-  tokens" so the app issues refresh tokens.
+- One GitHub App can serve both ids, because a GitHub App accepts several
+  callback URLs. Console: https://github.com/settings/apps/new, a GitHub App.
+  Callback URLs `https://agiworkforce.com/api/connectors/oauth/callback` and
+  `https://agiworkforce.com/api/github/oauth/callback`, plus
+  `http://localhost:3000/api/connectors/oauth/callback` for local work. Turn on
+  "Expire user authorization tokens" so the app issues refresh tokens.
 - Repository permissions for the server's default toolsets plus Actions:
   Metadata read, Contents read and write, Issues read and write, Pull requests
   read and write, Actions read. A GitHub App's permissions are its ceiling; it
-  ignores the `scope` parameter.
+  ignores the `scope` parameter, which is why the descriptor asks only for
+  `offline_access`.
 - The remote server enables only its default toolsets unless the request names
   others, by path (`/x/<toolset>`, one at a time) or by the `X-MCP-Toolsets`
   header (a comma-separated list), so the descriptor's `mcpHeaders` names the
-  five default toolsets and `actions`, which reads workflow runs and job logs
-  (https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md).
+  five default toolsets and `actions`, which reads workflow runs and job logs.
   `/x/all` is not used: it would exceed the per-account connector tool cap.
-- Descriptor, from the server's own metadata (fetched 2026-09-27):
+- Descriptor, from the server's own metadata (re-read 2026-12-19). The
+  descriptors in this section and those below are loaded verbatim by
+  `apps/web/lib/connectors/__tests__/preregistered-descriptors.test.ts`, which
+  fails when one no longer passes the scope ceiling or the broker's issuer and
+  PKCE checks:
 
   ```json
   {
@@ -420,37 +472,143 @@ a client the host registers itself
   ```
 
 - Variables: `CONNECTOR_OAUTH_GITHUB_MCP_CLIENT_ID`,
-  `CONNECTOR_OAUTH_GITHUB_MCP_CLIENT_SECRET`.
+  `CONNECTOR_OAUTH_GITHUB_MCP_CLIENT_SECRET` (the same App's client id and a
+  client secret generated on it).
 
-### Microsoft 365 (`microsoft-365`, Microsoft MCP Server for Enterprise)
+### Slack (`slack`, Slack MCP server, pre-registered)
 
-Read-only Microsoft Entra directory queries (users, groups, devices, licenses)
-through `https://mcp.svc.cloud.microsoft/enterprise`, not mail or files
-(https://learn.microsoft.com/en-us/graph/mcp-server/overview).
+Slack hosts its MCP server at `https://mcp.slack.com/mcp` and says it does "not
+support SSE-based connections or Dynamic Client Registration"; a client must be
+backed by a registered Slack app, and "only Marketplace apps and internal apps
+can use the Slack MCP server" (https://docs.slack.dev/ai/slack-mcp-server/, read
+2026-12-19). Its metadata, read without signing in the same day, names
+`https://mcp.slack.com` as the authorization server, with authorization at
+`https://slack.com/oauth/v2_user/authorize`, tokens at
+`https://slack.com/api/oauth.v2.user.access`, `client_secret_post` and PKCE
+`S256`. Tokens are user tokens: every tool acts as the person who connected.
+Slack's token endpoint reports a refused exchange as HTTP 200 with `ok: false`
+and lists granted scopes comma-separated; `apps/web/lib/connectors/oauth-client.ts`
+reads both.
 
-Microsoft has deprecated this server (page read 2026-12-19): it is now
-Microsoft MCP Server for IT Admins at `https://mcp.svc.cloud.microsoft/admin`,
-the `/enterprise` endpoint "keeps working for a few months", and the new server
-adds write tools (`microsoft_graph_post`, `_put`, `_patch`, `_delete`) that
-confirm through MCP elicitation. The descriptor below and
-`first-party.json` still name `/enterprise`; the move is
-`CONNECTOR-M365-DEPRECATED-ENDPOINT-01` in `audit/registers/known-flaws.md`.
-Mail, files, SharePoint and Teams do not use this server: they use the Graph
-adapter below.
+Consequence for distribution: the app works at once for the workspace it was
+created in (an internal app). Any other workspace can connect only after the app
+is listed in the Slack Marketplace, which goes through Slack's review; turning on
+public distribution without a listing is not enough.
+
+1. At https://api.slack.com/apps, Create New App, From scratch, in the company
+   workspace. The app the Slack assistant already uses (runbook
+   `docs/runbooks/connector-oauth-apps.md`, section 3) may be reused; Slack allows
+   one app for both.
+2. OAuth and Permissions, Redirect URLs: add
+   `https://agiworkforce.com/api/connectors/oauth/callback`. Slack requires HTTPS,
+   so a local trial needs `CONNECTOR_OAUTH_REDIRECT_BASE_URL` set to an HTTPS
+   origin that reaches the local server, with that origin's callback added here.
+3. OAuth and Permissions, User Token Scopes (not Bot Token Scopes), exactly
+   these, each needed by a read tool the server lists, plus sending:
+   - `search:read.public`, `search:read.private`, `search:read.im`,
+     `search:read.mpim`: search messages and channels.
+   - `search:read.files`: search files. `search:read.users`: search people.
+   - `files:read`: read a file the person can open.
+   - `channels:history`, `groups:history`, `im:history`, `mpim:history`: read a
+     channel, direct message or thread.
+   - `channels:read`, `groups:read`, `im:read`, `mpim:read`: list the person's
+     channels and their members.
+   - `users:read`, `users:read.email`: read a profile and its email address.
+   - `chat:write`: send or schedule a message as the person.
+     Canvas, list, to-do, pin, reaction, upload and channel-creation scopes are
+     left out of the ceiling; admitting one is an owner decision.
+4. Install the app to the company workspace once, so it exists there as an
+   internal app. For other workspaces, submit the app to the Slack Marketplace
+   (https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide).
+5. Basic Information: copy the client id and client secret into the variables
+   below.
+
+- Descriptor:
+
+  ```json
+  {
+    "connectorId": "slack",
+    "displayName": "Slack",
+    "issuer": "https://mcp.slack.com",
+    "authorizationUrl": "https://slack.com/oauth/v2_user/authorize",
+    "tokenUrl": "https://slack.com/api/oauth.v2.user.access",
+    "mcpUrl": "https://mcp.slack.com/mcp",
+    "transport": "streamable-http",
+    "tokenAuthMethod": "client_secret_post",
+    "scopes": [
+      "search:read.public",
+      "search:read.private",
+      "search:read.im",
+      "search:read.mpim",
+      "search:read.files",
+      "search:read.users",
+      "files:read",
+      "channels:history",
+      "groups:history",
+      "im:history",
+      "mpim:history",
+      "channels:read",
+      "groups:read",
+      "im:read",
+      "mpim:read",
+      "users:read",
+      "users:read.email",
+      "chat:write"
+    ]
+  }
+  ```
+
+- Variables: `CONNECTOR_OAUTH_SLACK_CLIENT_ID`, `CONNECTOR_OAUTH_SLACK_CLIENT_SECRET`.
+- Not verified: whether Slack's token endpoint accepts the `resource` parameter
+  the broker sends (its method page does not list it; its metadata follows the
+  MCP authorization specification, which requires clients to send it), and the
+  shape of a refreshed token. Slack's tool names are not declared in
+  `CONNECTOR_TOOL_METADATA`, so every Slack tool asks before it runs.
+
+### Microsoft 365 (`microsoft-365`, Microsoft MCP Server for IT Admins)
+
+Microsoft Entra directory work through `https://mcp.svc.cloud.microsoft/admin`,
+not mail or files. Microsoft deprecated the `/enterprise` endpoint this connector
+used to name ("keeps working for a few months"), so the directory entry and the
+scope ceiling now name `/admin` (overview page updated 2026-12-11,
+https://learn.microsoft.com/en-us/graph/mcp-server/overview). The server has
+eight tools: three reads (`microsoft_graph_suggest_queries`,
+`microsoft_graph_get`, `microsoft_graph_list_properties`); four writes
+(`microsoft_graph_post`, `_put`, `_patch`, `_delete`), which the server runs only
+after the user confirms through MCP elicitation on protocol version 2026-07-28 and
+otherwise denies; and `request_access`, which starts step-up consent. Its risk
+class is high-impact.
+
+Its metadata, read without signing in on 2026-12-19, names the authorization
+server `https://login.microsoftonline.com/organizations/v2.0` and exactly two
+scopes, `https://mcp.svc.cloud.microsoft/admin/MCP.Server.Access` and
+`https://mcp.svc.cloud.microsoft/admin/User.Read`. Entra publishes no
+registration endpoint and does not advertise client metadata documents. Microsoft
+documents metadata-document sign-in for some clients, but this broker uses a
+metadata document only where the authorization server advertises it, so the
+connector uses a registered app.
+
+Not known until tried: Microsoft's guide registers one public-client app per
+customer tenant (https://learn.microsoft.com/en-us/graph/mcp-server/get-started).
+Whether one multitenant Web (confidential) app owned by AGI Workforce is
+accepted, as the server-hosted Web registrations of Copilot Studio and Foundry
+are, has not been tried. Every customer tenant's administrator must grant admin
+consent for `MCP.Server.Access` and the Graph permissions their questions need.
 
 - Console: https://entra.microsoft.com, App registrations, New registration,
-  "Accounts in any organizational directory" (multitenant), Web redirect URI
-  `<origin>/api/connectors/oauth/callback`, then a client secret.
-- API permissions: Microsoft MCP Server for Enterprise
-  (`e8c77dc2-69b3-43f4-bc51-3213c9d915b4`), delegated `MCP.User.Read.All`,
-  `MCP.Group.Read.All`, `MCP.GroupMember.Read.All`, `MCP.Device.Read.All`,
-  `MCP.Organization.Read.All`. Each customer tenant must first provision the
-  server once (`Grant-EntraBetaMCPServerPermission`) and an administrator must
-  consent to these scopes
-  (https://learn.microsoft.com/en-us/graph/mcp-server/get-started).
-- Descriptor, from the server's own metadata (fetched 2026-09-27). Entra's
-  metadata omits `code_challenge_methods_supported` and its v2 endpoints refuse
-  the `resource` parameter, hence the last two fields:
+  "Accounts in any organizational directory" (multitenant), platform **Web**,
+  redirect URIs `https://agiworkforce.com/api/connectors/oauth/callback` and
+  `http://localhost:3000/api/connectors/oauth/callback`, then Certificates and
+  secrets, New client secret.
+- API permissions, Microsoft Graph, Delegated: `MCP.Server.Access` (admin
+  consent required) and `User.Read`, the two the client requests; then only the
+  Graph read permissions the directory questions need, such as `User.Read.All`,
+  `Group.Read.All` and `Device.Read.All`. The server calls Graph with the
+  permissions consented on the app, so leave write permissions off unless a
+  tenant wants changes made. Entra metadata omits
+  `code_challenge_methods_supported` and its v2 endpoints refuse the `resource`
+  parameter, hence the last two descriptor fields.
+- Descriptor:
 
   ```json
   {
@@ -459,18 +617,15 @@ adapter below.
     "issuer": "https://login.microsoftonline.com/{tenantid}/v2.0",
     "authorizationUrl": "https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize",
     "tokenUrl": "https://login.microsoftonline.com/organizations/oauth2/v2.0/token",
-    "mcpUrl": "https://mcp.svc.cloud.microsoft/enterprise",
+    "mcpUrl": "https://mcp.svc.cloud.microsoft/admin",
     "transport": "streamable-http",
     "scopes": [
       "openid",
       "profile",
       "email",
       "offline_access",
-      "api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.User.Read.All",
-      "api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Group.Read.All",
-      "api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.GroupMember.Read.All",
-      "api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Device.Read.All",
-      "api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Organization.Read.All"
+      "https://mcp.svc.cloud.microsoft/admin/MCP.Server.Access",
+      "https://mcp.svc.cloud.microsoft/admin/User.Read"
     ],
     "codeChallengeMethodsSupported": ["S256"],
     "resourceIndicator": false
@@ -479,19 +634,32 @@ adapter below.
 
 - Variables: `CONNECTOR_OAUTH_MICROSOFT_365_CLIENT_ID`,
   `CONNECTOR_OAUTH_MICROSOFT_365_CLIENT_SECRET`.
+- A tenant that granted the old `/enterprise` server's `MCP.*` scopes removes
+  those grants afterwards, following Microsoft's migration steps on the same page.
 
 ### Outlook, OneDrive, SharePoint and Teams (built-in Microsoft Graph adapter)
 
-Microsoft hosts no MCP server for mail, files or chat, so these four connectors
-call Microsoft Graph v1.0 directly through the adapter in
-`apps/web/lib/connectors/microsoft-graph.ts` (S98.07). They stay unavailable
-until the owner registers an Entra app and adds the descriptors.
+These four connectors call Microsoft Graph v1.0 directly through the adapter in
+`apps/web/lib/connectors/microsoft-graph.ts` (S98.07). All four are held back
+from the release list until each has been connected once; after that they
+read Needs setup until the owner registers an Entra app and adds the
+descriptors. Microsoft now also hosts Work IQ MCP
+(`https://workiq.svc.cloud.microsoft/mcp`) for mail, calendar, Teams and files,
+but every customer tenant must first enable Work IQ, and all its scopes need an
+administrator's consent
+(https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/permissions,
+updated 2026-10-30). The Graph adapter needs only a person's own consent for
+Outlook and OneDrive, so it stays the transport and Work IQ is not used.
 
 - Console: https://entra.microsoft.com, App registrations, New registration,
   "Accounts in any organizational directory and personal Microsoft accounts",
-  Web redirect URI `<origin>/api/connectors/oauth/callback`, then a client
-  secret. One app can serve all four descriptors; the variable names stay
-  separate.
+  platform Web, redirect URIs
+  `https://agiworkforce.com/api/connectors/oauth/callback` and
+  `http://localhost:3000/api/connectors/oauth/callback`, then a client secret.
+  One app serves all four descriptors (and may also be the `microsoft-365` app
+  above if it is multitenant); the variable names stay separate, so the same
+  client id and secret go into each pair. Add the delegated Graph permissions
+  listed below under API permissions.
 - Descriptor for each connector id: `authorizationUrl`
   `https://login.microsoftonline.com/common/oauth2/v2.0/authorize`, `tokenUrl`
   `https://login.microsoftonline.com/common/oauth2/v2.0/token`, `mcpUrl`
@@ -514,9 +682,90 @@ until the owner registers an Entra app and adds the descriptors.
     `read_file`.
   - `teams`: `User.Read`, `Chat.Read`, `Team.ReadBasic.All`,
     `Channel.ReadBasic.All`, work or school accounts only. Tools `list_chats`,
-    `read_chat_messages`, `list_teams`, `list_channels`. The ceiling also lists
-    `ChatMessage.Send`, but no code in `apps/web` requests it or sends a Teams
-    message, so do not add it to the descriptor.
+    `read_chat_messages`, `list_teams`, `list_channels`. No code in `apps/web`
+    sends a Teams message, so the ceiling no longer admits `ChatMessage.Send`.
+- The four descriptors, ready for `CONNECTOR_OAUTH_PROVIDERS_JSON`:
+
+  ```json
+  {
+    "connectorId": "outlook",
+    "displayName": "Outlook",
+    "authorizationUrl": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "tokenUrl": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "mcpUrl": "https://graph.microsoft.com/v1.0",
+    "scopes": [
+      "openid",
+      "profile",
+      "email",
+      "offline_access",
+      "https://graph.microsoft.com/User.Read",
+      "https://graph.microsoft.com/Mail.Read",
+      "https://graph.microsoft.com/Mail.Send",
+      "https://graph.microsoft.com/Calendars.ReadWrite"
+    ],
+    "resourceIndicator": false
+  }
+  ```
+
+  ```json
+  {
+    "connectorId": "onedrive",
+    "displayName": "OneDrive",
+    "authorizationUrl": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "tokenUrl": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "mcpUrl": "https://graph.microsoft.com/v1.0",
+    "scopes": [
+      "openid",
+      "profile",
+      "email",
+      "offline_access",
+      "https://graph.microsoft.com/User.Read",
+      "https://graph.microsoft.com/Files.Read"
+    ],
+    "resourceIndicator": false
+  }
+  ```
+
+  ```json
+  {
+    "connectorId": "sharepoint",
+    "displayName": "SharePoint",
+    "authorizationUrl": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "tokenUrl": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "mcpUrl": "https://graph.microsoft.com/v1.0",
+    "scopes": [
+      "openid",
+      "profile",
+      "email",
+      "offline_access",
+      "https://graph.microsoft.com/User.Read",
+      "https://graph.microsoft.com/Sites.Read.All"
+    ],
+    "resourceIndicator": false
+  }
+  ```
+
+  ```json
+  {
+    "connectorId": "teams",
+    "displayName": "Microsoft Teams",
+    "authorizationUrl": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "tokenUrl": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "mcpUrl": "https://graph.microsoft.com/v1.0",
+    "scopes": [
+      "openid",
+      "profile",
+      "email",
+      "offline_access",
+      "https://graph.microsoft.com/User.Read",
+      "https://graph.microsoft.com/Chat.Read",
+      "https://graph.microsoft.com/Team.ReadBasic.All",
+      "https://graph.microsoft.com/Channel.ReadBasic.All"
+    ],
+    "resourceIndicator": false
+  }
+  ```
+
 - Approvals: every read is declared a read of content other people can write,
   and results are fenced as untrusted data. `send_mail` and `create_event` are
   declared external sends, because Outlook mails an invitation to every
@@ -695,68 +944,179 @@ reference (https://plaid.com/docs/api/, https://plaid.com/docs/link/web/, read
 - Variables: `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` (`sandbox` or
   `production`). Set all three or none; a partial set fails production boot.
 
-### Vendors whose official server needs a pre-registered client
+### Asana (`asana`, Asana MCP server v2, pre-registered)
 
-These ids are marked `preregistered` in `apps/web/lib/connectors/mcp-endpoints.ts`
-and stay "Needs setup" until a descriptor and its pair exist. Take
-`authorizationUrl` and `tokenUrl` from the vendor's current OAuth
-documentation; the console is where the pair is issued.
+`https://mcp.asana.com/v2/mcp` takes no dynamic registration, so clients
+pre-register an MCP app; an MCP app needs no scopes, and a `scope` parameter is
+refused as an invalid scope (https://developers.asana.com/docs/integrating-with-asanas-mcp-server,
+updated 2026-12-04). The ceiling is therefore no scope parameter.
 
-| Connector id | Console                                           | Scopes permitted by the allowlist                                                                                                                                                                                | Variables                                                                        |
-| ------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `slack`      | https://api.slack.com/apps                        | `channels:read`, `channels:history`, `groups:read`, `chat:write`, `users:read`, `users:read.email`, `team:read`, `files:read`, `search:read.public`, `search:read.private`, `search:read.im`, `search:read.mpim` | `CONNECTOR_OAUTH_SLACK_CLIENT_ID`, `CONNECTOR_OAUTH_SLACK_CLIENT_SECRET`         |
-| `asana`      | https://app.asana.com/0/my-apps, an MCP app       | `openid`, `profile`, `email`, `tasks:read`, `tasks:write`, `projects:read`, `sections:read`, `stories:read`, `stories:write`, `teams:read`, `users:read`, `workspaces:read`                                      | `CONNECTOR_OAUTH_ASANA_CLIENT_ID`, `CONNECTOR_OAUTH_ASANA_CLIENT_SECRET`         |
-| `box`        | https://app.box.com/developers/console            | `root_readonly`, `item_preview`, `item_download`, `item_upload`                                                                                                                                                  | `CONNECTOR_OAUTH_BOX_CLIENT_ID`, `CONNECTOR_OAUTH_BOX_CLIENT_SECRET`             |
-| `docusign`   | https://admin.docusign.com/apps-and-keys          | `signature`, `adm_store_unified_repo_read`, `aow_manage`                                                                                                                                                         | `CONNECTOR_OAUTH_DOCUSIGN_CLIENT_ID`, `CONNECTOR_OAUTH_DOCUSIGN_CLIENT_SECRET`   |
-| `dropbox`    | https://www.dropbox.com/developers/apps           | `account_info.read`, `files.metadata.read`, `files.content.read`, `files.content.write`                                                                                                                          | `CONNECTOR_OAUTH_DROPBOX_CLIENT_ID`, `CONNECTOR_OAUTH_DROPBOX_CLIENT_SECRET`     |
-| `figma`      | https://www.figma.com/developers/apps             | `current_user:read`, `files:read`, `projects:read`, `file_comments:write`, `file_dev_resources:read`                                                                                                             | `CONNECTOR_OAUTH_FIGMA_CLIENT_ID`, `CONNECTOR_OAUTH_FIGMA_CLIENT_SECRET`         |
-| `hubspot`    | HubSpot developer account, Apps                   | `oauth`, `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.objects.companies.read`, `crm.objects.deals.read`, `crm.objects.deals.write`                                                            | `CONNECTOR_OAUTH_HUBSPOT_CLIENT_ID`, `CONNECTOR_OAUTH_HUBSPOT_CLIENT_SECRET`     |
-| `intercom`   | Intercom app, Developer Hub                       | None; Intercom has no scope parameter                                                                                                                                                                            | `CONNECTOR_OAUTH_INTERCOM_CLIENT_ID`, `CONNECTOR_OAUTH_INTERCOM_CLIENT_SECRET`   |
-| `pagerduty`  | PagerDuty web app, Integrations, App Registration | `needs-vendor-specific-review`; descriptor scopes pass through                                                                                                                                                   | `CONNECTOR_OAUTH_PAGERDUTY_CLIENT_ID`, `CONNECTOR_OAUTH_PAGERDUTY_CLIENT_SECRET` |
-| `square`     | https://developer.squareup.com/apps               | `needs-vendor-specific-review`; descriptor scopes pass through                                                                                                                                                   | `CONNECTOR_OAUTH_SQUARE_CLIENT_ID`, `CONNECTOR_OAUTH_SQUARE_CLIENT_SECRET`       |
-| `vercel`     | https://vercel.com/dashboard/integrations/console | `needs-vendor-specific-review`; descriptor scopes pass through                                                                                                                                                   | `CONNECTOR_OAUTH_VERCEL_CLIENT_ID`, `CONNECTOR_OAUTH_VERCEL_CLIENT_SECRET`       |
+1. https://app.asana.com/0/my-apps, Create new app, app type **MCP app**.
+2. OAuth: redirect URLs `https://agiworkforce.com/api/connectors/oauth/callback`
+   and `http://localhost:3000/api/connectors/oauth/callback` (exact match).
+3. Manage distribution: **Any workspace**, or users outside the listed
+   workspaces get an access error.
+4. Copy the client id and secret into the variables below.
 
-`slack` admits the user-token message search scopes that Slack lists for
-`assistant.search.context` (https://docs.slack.dev/reference/methods/assistant.search.context).
-`box` admits `root_readonly` and `item_upload` only: its folder and shared-link
-tools need `root_readwrite`, which reads and writes every file in the account
-(https://developer.box.com/guides/api-calls/permissions-and-errors/scopes/), so
-it stays out like the full-Drive scope; admitting it is an owner decision.
+- Descriptor (endpoints from `https://app.asana.com/.well-known/oauth-authorization-server`,
+  read 2026-12-19):
 
-`docusign` uses Docusign's production server `https://mcp.docusign.com/mcp`,
-the endpoint Claude's Docusign connector lists (https://claude.com/connectors/docusign);
+  ```json
+  {
+    "connectorId": "asana",
+    "displayName": "Asana",
+    "issuer": "https://app.asana.com",
+    "authorizationUrl": "https://app.asana.com/-/oauth_authorize",
+    "tokenUrl": "https://app.asana.com/-/oauth_token",
+    "revocationUrl": "https://app.asana.com/-/oauth_revoke",
+    "mcpUrl": "https://mcp.asana.com/v2/mcp",
+    "scopes": []
+  }
+  ```
+
+- Variables: `CONNECTOR_OAUTH_ASANA_CLIENT_ID`, `CONNECTOR_OAUTH_ASANA_CLIENT_SECRET`.
+
+### HubSpot (`hubspot`, HubSpot remote MCP server, pre-registered)
+
+`https://mcp.hubspot.com` publishes no registration endpoint; a client uses the
+id and secret of an MCP connector created in a HubSpot account. The connector's
+scopes are not chosen: they follow the tools and what the user grants at install,
+and PKCE is required
+(https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-a-custom-mcp-connector).
+The ceiling is therefore no scope parameter. Whether a connector created in AGI
+Workforce's HubSpot account can be installed by people in other HubSpot accounts
+is not stated there and has not been tried.
+
+1. In HubSpot, Development, MCP Connectors, Create MCP connector.
+2. Redirect URLs: `https://agiworkforce.com/api/connectors/oauth/callback` first
+   (HubSpot uses the first as the default), then
+   `http://localhost:3000/api/connectors/oauth/callback`.
+3. Copy the client id and secret from the connector's details page.
+
+- Descriptor (endpoints from `https://mcp.hubspot.com/.well-known/oauth-authorization-server`,
+  read 2026-12-19):
+
+  ```json
+  {
+    "connectorId": "hubspot",
+    "displayName": "HubSpot",
+    "issuer": "https://mcp.hubspot.com",
+    "authorizationUrl": "https://mcp.hubspot.com/oauth/authorize/user",
+    "tokenUrl": "https://mcp.hubspot.com/oauth/v3/token",
+    "mcpUrl": "https://mcp.hubspot.com",
+    "scopes": []
+  }
+  ```
+
+- Variables: `CONNECTOR_OAUTH_HUBSPOT_CLIENT_ID`, `CONNECTOR_OAUTH_HUBSPOT_CLIENT_SECRET`.
+
+### Dropbox (`dropbox`, Dropbox MCP server, pre-registered)
+
+Dropbox registers dynamically only "for a trusted set of MCP Clients"; any other
+client uses a Dropbox app's key and secret
+(https://help.dropbox.com/integrations/connect-dropbox-mcp-server, read
+2026-12-19), and a registration attempt on 2026-08-14 was refused for this
+deployment.
+
+1. https://www.dropbox.com/developers/apps, Create app, Scoped access, Full
+   Dropbox.
+2. Permissions: `account_info.read`, `files.metadata.read`,
+   `files.content.read` (read and search files) and `files.content.write`
+   (save a file the user asked for), the four the ceiling admits.
+3. Settings, OAuth 2, Redirect URIs:
+   `https://agiworkforce.com/api/connectors/oauth/callback` and
+   `http://localhost:3000/api/connectors/oauth/callback`.
+4. Copy the App key and App secret into the variables below. Check the app's
+   development-status user limit in the App Console before a public release.
+
+- Descriptor (endpoints from `https://www.dropbox.com/.well-known/oauth-authorization-server`,
+  read 2026-12-19; `token_access_type` `offline` asks Dropbox for a refresh token):
+
+  ```json
+  {
+    "connectorId": "dropbox",
+    "displayName": "Dropbox",
+    "issuer": "https://www.dropbox.com",
+    "authorizationUrl": "https://www.dropbox.com/oauth2/authorize",
+    "tokenUrl": "https://api.dropboxapi.com/oauth2/token",
+    "mcpUrl": "https://mcp.dropbox.com/mcp",
+    "scopes": [
+      "account_info.read",
+      "files.metadata.read",
+      "files.content.read",
+      "files.content.write"
+    ],
+    "authorizationParams": { "token_access_type": "offline" }
+  }
+  ```
+
+- Variables: `CONNECTOR_OAUTH_DROPBOX_CLIENT_ID`, `CONNECTOR_OAUTH_DROPBOX_CLIENT_SECRET`.
+
+### Docusign (`docusign`, Docusign MCP server, pre-registered)
+
+`docusign` uses Docusign's production server `https://mcp.docusign.com/mcp`, the
+endpoint Claude's Docusign connector lists (https://claude.com/connectors/docusign);
 the demo environment is `https://mcp-d.docusign.com/mcp`
 (https://developers.docusign.com/platform/mcp-server/). Its authorization server
 publishes no registration endpoint and accepts only the confidential
 authorization code grant, so the pair is an app's integration key and secret
-from Apps and Keys, with our redirect URL added there. The descriptor takes
-`authorizationUrl` `https://account.docusign.com/oauth/auth`, `tokenUrl`
-`https://account.docusign.com/oauth/token`, `issuer`
-`https://account.docusign.com` and `tokenAuthMethod` `client_secret_basic`.
-Docusign refuses the whole grant when the account lacks one requested product,
-so request only the scopes the accounts are entitled to, `signature` alone for
-eSignature. The CLM `spring_read` and `spring_write` scopes the server also lists
-stay out of the ceiling because no Docusign MCP tool uses them.
+from Apps and Keys (https://admin.docusign.com/apps-and-keys), with both redirect
+URIs above added there. The server's metadata, read 2026-12-19, names
+`https://mcp.docusign.com` as its authorization server and issuer, with
+authorization and tokens on `account.docusign.com`; the descriptor's `issuer`
+must be `https://mcp.docusign.com`, or the broker refuses the connection because
+the server no longer names the issuer the app belongs to. Docusign refuses the
+whole grant when the account lacks one requested product, so the descriptor asks
+for `signature` alone; add `adm_store_unified_repo_read` (Navigator) or
+`aow_manage` (Maestro) only for accounts entitled to them. The CLM `spring_read`
+and `spring_write` scopes the server also lists stay out of the ceiling because
+no Docusign MCP tool uses them.
 
-`asana` uses `https://mcp.asana.com/v2/mcp`; Asana shut the v1 SSE server down on
-2026-08-05 and its v2 server takes no dynamic registration
-(https://developers.asana.com/docs/integrating-with-asanas-mcp-server).
+- Descriptor:
 
-#### Six vendors that advertise registration and refuse it
+  ```json
+  {
+    "connectorId": "docusign",
+    "displayName": "Docusign",
+    "issuer": "https://mcp.docusign.com",
+    "authorizationUrl": "https://account.docusign.com/oauth/auth",
+    "tokenUrl": "https://account.docusign.com/oauth/token",
+    "mcpUrl": "https://mcp.docusign.com/mcp",
+    "tokenAuthMethod": "client_secret_basic",
+    "scopes": ["signature"]
+  }
+  ```
 
-The servers of `asana`, `dropbox`, `figma`, `intercom`, `square` and `vercel`
-publish a `registration_endpoint`, but a live registration attempt on
-2026-08-14 was refused by every one of them, so they stay pre-registered rather
-than being switched to dynamic registration from their metadata:
+- Variables: `CONNECTOR_OAUTH_DOCUSIGN_CLIENT_ID`, `CONNECTOR_OAUTH_DOCUSIGN_CLIENT_SECRET`.
 
-| Connector id | Refusal on 2026-08-14                                                        | What the owner does                                                                                                                                                                                                          |
-| ------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asana`      | 400 `invalid_redirect_uri`                                                   | Create an MCP app in the Asana developer console with our redirect URI (https://developers.asana.com/docs/integrating-with-asanas-mcp-server)                                                                                |
-| `dropbox`    | 403 `registration_not_supported`, "Only pre-registered MCP trusted partners" | Register a Dropbox app with our redirect URI (https://www.dropbox.com/developers/apps), or ask Dropbox Support to add this client to dynamic registration (https://help.dropbox.com/integrations/connect-dropbox-mcp-server) |
-| `figma`      | 403                                                                          | Join the waitlist for new MCP clients; only clients in Figma's MCP Catalog can connect (https://developers.figma.com/docs/figma-mcp-server/)                                                                                 |
-| `intercom`   | 400 `invalid_redirect_uri`, "not in the allowlist"                           | Ask Intercom developer support to allowlist our redirect URI (https://developers.intercom.com/docs/guides/mcp); the server also accepts an Intercom access token                                                             |
-| `square`     | 400 `invalid_redirect_uri`, "domain not in allowlist"                        | Request an allowlist addition in the Square developer forum's MCP category (https://developer.squareup.com/forums/c/mcp/14)                                                                                                  |
-| `vercel`     | 400 `invalid_redirect_uri`                                                   | Ask Vercel to review and approve this client; Vercel MCP accepts only approved clients (https://vercel.com/docs/agent-resources/vercel-mcp)                                                                                  |
+### Intercom (`intercom`, dynamic registration behind a redirect allowlist)
+
+Intercom registers clients automatically, but checks every redirect URI against
+an allowlist: localhost callbacks are allowed on any port, and any other callback
+"needs an allowlist entry before the flow will complete", requested through
+Intercom Customer Support (https://developers.intercom.com/docs/guides/mcp, read
+2026-12-19). `intercom` is therefore a dynamic-registration record in
+`mcp-endpoints.ts`, which connects from a local build with no console step, and it
+stays out of `SELECTIVELY_RELEASED_CONNECTOR_IDS` until Intercom confirms
+`https://agiworkforce.com/api/connectors/oauth/callback` is allowlisted; then add
+the id there. Every connection requests `mcp` and `operator`; the Fin Operator
+tools work only in workspaces that have Fin Operator. Only the US server
+(`https://mcp.intercom.com/mcp`) is recorded; EU workspaces use
+`https://mcp.eu.intercom.com/mcp` and AU workspaces are not supported by Intercom.
+
+### Vendors not connectable with an app of our own
+
+| Connector id | Why not                                                                                                                                                                                                                                                                                                                | What would change it                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `box`        | Box issues the client id and secret per customer enterprise, from that enterprise's Admin Console, with scopes its administrator picks (`root_readwrite`, `ai.readwrite`, `docgen.readwrite`) (https://developer.box.com/guides/box-mcp/remote/). One AGI Workforce app cannot serve every Box customer.               | A Box customer adds `https://mcp.box.com` as a custom connector with their own client id and secret |
+| `salesforce` | Each Salesforce org activates its hosted MCP servers and creates its own External Client App with the `mcp_api` scope; after 2027-12-08 only registered agents connect (https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/create-external-client-app.html).                                      | The custom connector path, per org                                                                  |
+| `figma`      | Its registration endpoint answered 403 on 2026-08-14; only clients in Figma's MCP Catalog connect (https://developers.figma.com/docs/figma-mcp-server/). Its authorization server offers the one scope `mcp:connect`, which the ceiling now names.                                                                     | Figma admits this client to its catalog (founder action, applied for first)                         |
+| `square`     | Registration refused on 2026-08-14 with "domain not in allowlist"                                                                                                                                                                                                                                                      | An allowlist entry from Square (https://developer.squareup.com/forums/c/mcp/14)                     |
+| `vercel`     | Registration refused on 2026-08-14; Vercel accepts only clients it approves (https://vercel.com/docs/agent-resources/vercel-mcp). Its metadata now advertises client metadata documents (2026-12-19); whether it accepts this deployment's document is untried and can only be tried from the HTTPS production origin. | Vercel's approval, or a successful production trial                                                 |
+| `pagerduty`  | Its metadata now advertises client metadata documents and no registration endpoint (2026-12-19); untried, and only the HTTPS production origin can present a metadata document.                                                                                                                                        | A successful production trial, then a `cimd` record                                                 |
+
+Microsoft's Work IQ server (above) and the Snowflake and Databricks per-account
+servers (BigQuery section) are in the same position.
 
 ### Self-service servers with no vendor console step
 
@@ -764,12 +1124,36 @@ These ids are in `apps/web/lib/connectors/mcp-endpoints.ts` with
 `clientRegistration` `cimd` or `dynamic`, so they need only the shared variables
 above: `airtable`, `canva`, `cloudflare`, `confluence`, `huggingface`, `jira`,
 `linear`, `notion`, `posthog`, `sentry`, `todoist` (client metadata document) and
-`clickup`, `datadog`, `monday`, `paypal`, `plaid`, `stripe` (dynamic
-registration). Which scopes each may carry is the ceiling table above; `airtable`,
-`clickup`, `cloudflare`, `datadog`, `huggingface`, `monday`, `plaid`, `posthog`,
-`sentry`, `stripe` and `todoist` are `needs-vendor-specific-review`. Whether each
-vendor's server accepts this deployment's client today was not re-tested for
-this page and is unknown.
+`clickup`, `datadog`, `intercom`, `monday`, `paypal`, `plaid`, `stripe` (dynamic
+registration). A local build always registers dynamically, because a client
+metadata document needs the HTTPS origin, so a local trial does not exercise the
+production path of the first group.
+
+Released among them: every id above except `huggingface`, `intercom`, `paypal`,
+`plaid` and `stripe`. Stripe's documentation tells any MCP client to sign in
+with OAuth (https://docs.stripe.com/mcp), but `stripe` has not been connected
+from this deployment, so it is held back until one connection succeeds. Stripe
+asks for a confirmation in its Dashboard before money-moving actions such as a
+refund or a Treasury transfer. `paypal` and `huggingface` advertise
+self-registration in their metadata, but their documentation does not say any
+client may use it, so they stay unreleased until one connection succeeds.
+
+Three more servers take any client by their vendors' documentation, but are not
+wired yet, because a connector id needs a card in the settings catalog
+(`apps/web/features/connectors/data/connectors.ts`) before its capability record,
+endpoint record and release entry can exist: Neon at
+`https://mcp.neon.tech/mcp` (client metadata documents, otherwise dynamic
+registration; https://neon.com/docs/ai/neon-mcp-server), Supabase at
+`https://mcp.supabase.com/mcp` (dynamic registration by default;
+https://supabase.com/docs/guides/getting-started/mcp) and Zapier at
+`https://mcp.zapier.com/api/v1/connect` (every client uses that endpoint;
+https://docs.zapier.com/mcp/overview/how-connections-work). Neon and Supabase both
+advise against connecting production databases. Until then their directory cards
+read Coming soon.
+
+Which scopes each may carry is the ceiling table above; `airtable`, `clickup`,
+`cloudflare`, `datadog`, `huggingface`, `monday`, `plaid`, `posthog`, `sentry`,
+`stripe` and `todoist` are `needs-vendor-specific-review`.
 
 ### Other OAuth connectors without a server in the repository
 
@@ -778,12 +1162,12 @@ sign-in, but `mcp-endpoints.ts` and the first-party directory source name no ser
 them, so each stays "Needs setup" until the owner adds a descriptor in
 `CONNECTOR_OAUTH_PROVIDERS_JSON` with the vendor's `mcpUrl` and the client pair:
 `google-sheets`, `google-analytics`, `youtube`, `gcp`, `azure`, `zoom`,
-`salesforce`, `calendly`, `mailchimp`, `shopify`, `linkedin`, `twitter`,
+`calendly`, `mailchimp`, `shopify`, `linkedin`, `twitter`,
 `discord`, `basecamp`, `evernote`, `gitlab`, `bitbucket`, `pipedrive`, `adobe`,
 `quickbooks`, `xero`, `instagram`, `facebook`, `epic-fhir` and `cerner`. Their
 ceilings are in `connector-scopes.ts`, except `calendly` and `adobe`, which are
 `needs-vendor-specific-review` and so have no enforced ceiling yet
-(`packages/contracts/cloud-contracts/src/connector-scopes.ts:174-175`). Whether each vendor hosts an MCP server a
+(`packages/contracts/cloud-contracts/src/connector-scopes.ts`). Whether each vendor hosts an MCP server a
 descriptor could name was not checked and is unknown; this repository holds no
 vendor console steps for them.
 

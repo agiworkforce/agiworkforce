@@ -21,9 +21,7 @@ export function ComparisonCard({ content }: ComparisonCardProps) {
     <Card className="comparison-card overflow-hidden border-[var(--chat-border)]">
       <CardHeader className="border-b border-[var(--chat-border-subtle)] bg-[var(--chat-surface-hover)] pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--chat-surface-elevated)]">
-            <Scale className="h-5 w-5 text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
-          </div>
+          <Scale className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div>
             <h3 className="text-h3">
               {items[0].name} vs {items[1].name}

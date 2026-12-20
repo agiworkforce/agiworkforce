@@ -366,6 +366,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** an account that has bought credits (a top-up). The Credit purchases section appears only when Stripe billing exists for the account.
 - **Steps:**
   1. Sign in with an account that has bought credits (a top-up). Open Settings, then Billing.
-  2. Scroll to the Credit history card and read the rows; a credit purchase appears with the description Top-up purchase.
+  2. Scroll to the Credit history card and read the rows; a credit purchase appears with the description Credits purchased.
   3. Scroll further to the Credit purchases section and read each purchase row, including its receipt link.
   4. Compare with Expected: every credit purchase is listed, newest first. A Free account with no purchases sees No credit activity yet... or No credit purchases yet.

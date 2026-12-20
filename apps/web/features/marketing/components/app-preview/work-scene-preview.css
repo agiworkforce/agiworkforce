@@ -164,8 +164,6 @@
   display: block;
   margin-block-end: calc(var(--u) * 4);
   margin-inline-start: calc(var(--u) * 2);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--chat-text-muted);
 }
 

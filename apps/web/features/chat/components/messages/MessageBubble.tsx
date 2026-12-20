@@ -105,9 +105,11 @@ import {
   cardLeadsProse,
   describeAppliedEffort,
   hasKnownMediaFrame,
+  inAppPath,
   isAutoModeModelId,
   placeWebImageRows,
   providerModeToPrivacyMode,
+  safeLinkTarget,
   type ArtifactManifest,
   type ComputeSession,
   type GeneratedFile,
@@ -165,7 +167,9 @@ import {
   WebImageStrip,
   webImageRowMatches,
   finishedAnswerFor,
+  ConnectorConnectProvider,
   type BranchItem,
+  type ConnectorConnectHandler,
 } from '@agiworkforce/unified-chat';
 import {
   hasUnavailableWebSearch,
@@ -305,7 +309,8 @@ import {
 } from '../../lib/turn-error-notice';
 import { hasNewsIntent, selectNewsStories } from '../../utils/news-stories';
 import { NewsStoriesCard } from './cards/NewsStoriesCard';
-import { ConnectorSuggestionCard } from './cards/ConnectorSuggestionCard';
+import { ConnectorOfferBlock } from './cards/ConnectorOfferBlock';
+import { replyConnectHandler } from '@/features/connectors/hooks/use-connectors';
 import {
   reconcileCitationMarkersFromSourceList,
   stripTrailingCitationOnlyBlock,
@@ -451,6 +456,18 @@ const STEP_PREVIEW_PAGES = 2;
 const TURN_FAILED_LEAD = 'Response failed';
 const USER_MESSAGE_COLLAPSE_HEIGHT_PX = 320;
 const VIDEO_MAX_RETRIES = 2;
+const GENERATED_FILE_NOT_IN_APP = 'Generated file address is not a path of this app';
+
+/**
+ * Where an attachment or generated video may load or link: a path of this app,
+ * an http(s) address, or a blob: object URL this page minted (composer previews
+ * and inline generated media).
+ */
+function messageMediaTarget(raw: string): string | null {
+  return typeof window === 'undefined'
+    ? safeLinkTarget(raw)
+    : safeLinkTarget(raw, { pageOrigin: window.location.origin });
+}
 
 const CONNECTOR_STEP_MARK_CLASS =
   'h-5 w-5 rounded-md shadow-none [&>img]:max-h-3.5 [&>img]:max-w-3.5 [&>svg]:h-3.5 [&>svg]:w-3.5';
@@ -657,6 +674,8 @@ interface Message {
     /** True while the thinking content is still streaming */
     isThinkingStreaming?: boolean;
     researchOffer?: boolean;
+    /** The apps this reply offers to connect; read through `readConnectorOffer`. */
+    connectorOffer?: unknown;
     /** ISO timestamp when thinking started */
     thinkingStartedAt?: string;
     /** ISO timestamp when thinking completed */
@@ -846,8 +865,6 @@ interface MessageBubbleProps {
    * total of one, nothing is rendered.
    */
   variantInfo?: VariantInfo;
-  /** Connectors that would answer the question this reply answers, offered when not connected. */
-  connectorSuggestions?: readonly string[];
   /**
    * Page to another sibling. The page owns which leaf that implies, so this only
    * has to name the sibling the reader asked for.
@@ -901,7 +918,6 @@ const MessageBubbleComponent = function MessageBubble({
   regenerateModelOptions,
   hasBranches,
   variantInfo,
-  connectorSuggestions,
   onSelectVariant,
   isConversationStreaming = false,
   animationIndex = 0,
@@ -1435,6 +1451,18 @@ const MessageBubbleComponent = function MessageBubble({
   );
 
   const artifactConversationId = message.sessionId ?? activeConversationId ?? undefined;
+  // A Connect or Reconnect press on a tool step's card goes through the same
+  // consent dialog as Settings, and names this reply as the one to continue.
+  const connectConversationId = artifactConversationId;
+  const connectHandler = useMemo<ConnectorConnectHandler>(
+    () =>
+      replyConnectHandler({
+        conversationId: connectConversationId,
+        messageId: message.id,
+        isLatestTurn,
+      }),
+    [connectConversationId, isLatestTurn, message.id],
+  );
 
   // Artifact handling
   const existingArtifacts = getMessageArtifacts(message.id);
@@ -1678,8 +1706,13 @@ const MessageBubbleComponent = function MessageBubble({
     if (pending.length === 0) return;
     let cancelled = false;
     for (const file of pending) {
-      fetch(file.uri, { credentials: 'same-origin' })
-        .then((res) => (res.ok ? res.text() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      const path = inAppPath(file.uri);
+      (path
+        ? fetch(path, { credentials: 'same-origin' }).then((res) =>
+            res.ok ? res.text() : Promise.reject(new Error(`HTTP ${res.status}`)),
+          )
+        : Promise.reject(new Error(GENERATED_FILE_NOT_IN_APP))
+      )
         .then((text) => {
           if (!cancelled) setGeneratedTextContent((prev) => ({ ...prev, [file.id]: text }));
         })
@@ -1706,13 +1739,16 @@ const MessageBubbleComponent = function MessageBubble({
     if (pending.length === 0) return;
     let cancelled = false;
     for (const file of pending) {
-      (file.kind === 'pptx'
-        ? fetch(file.uri, { credentials: 'same-origin' })
-            .then((res) =>
-              res.ok ? res.arrayBuffer() : Promise.reject(new Error(`HTTP ${res.status}`)),
-            )
-            .then(pptxToSlidesMarkdown)
-        : loadWorkbookSheets(file.uri).then((sheets) => sheets[0]?.csv ?? '')
+      const path = inAppPath(file.uri);
+      (!path
+        ? Promise.reject(new Error(GENERATED_FILE_NOT_IN_APP))
+        : file.kind === 'pptx'
+          ? fetch(path, { credentials: 'same-origin' })
+              .then((res) =>
+                res.ok ? res.arrayBuffer() : Promise.reject(new Error(`HTTP ${res.status}`)),
+              )
+              .then(pptxToSlidesMarkdown)
+          : loadWorkbookSheets(path).then((sheets) => sheets[0]?.csv ?? '')
       )
         .then((preview) => {
           if (!cancelled) setOfficePreviews((prev) => ({ ...prev, [file.id]: preview }));
@@ -1824,6 +1860,10 @@ const MessageBubbleComponent = function MessageBubble({
         });
       } else if (f.kind === 'pptx') {
         const preview = officePreviews[f.id];
+        // Added once the slides are read (or reading failed, so rendered page
+        // previews can still show): the artifact store keeps the first content
+        // it is given, and an empty deck saved while the bytes load stays empty.
+        if (preview === undefined && f.byteCount <= MAX_INLINE_GENERATED_TEXT_BYTES) continue;
         out.push({
           id: generatedFileArtifactId(f.id),
           type: 'presentation',
@@ -2051,19 +2091,24 @@ const MessageBubbleComponent = function MessageBubble({
   // be located without depending on position in `displayAttachments`.
   const lightboxImages = useMemo(
     () =>
-      displayAttachments
-        .filter(
-          (attachment) =>
-            attachment.type.startsWith('image/') && !brokenAttachmentIds.has(attachment.id),
-        )
-        .map((attachment) => ({
-          id: attachment.id,
-          src: attachment.url,
-          alt: attachment.name,
-          downloadFilename: attachment.name,
-        })),
+      displayAttachments.flatMap((attachment) => {
+        const src = messageMediaTarget(attachment.url);
+        if (
+          !src ||
+          !attachment.type.startsWith('image/') ||
+          brokenAttachmentIds.has(attachment.id)
+        ) {
+          return [];
+        }
+        return [
+          { id: attachment.id, src, alt: attachment.name, downloadFilename: attachment.name },
+        ];
+      }),
     [displayAttachments, brokenAttachmentIds],
   );
+  const videoTarget = message.metadata?.videoUrl
+    ? messageMediaTarget(message.metadata.videoUrl)
+    : null;
   // Generated images already have a purpose-built transcript card/thumbnail.
   // Keep their artifact projection panel-only so the message does not render a
   // second, visually redundant "Open artifact" card beneath the same image.
@@ -3389,11 +3434,13 @@ const MessageBubbleComponent = function MessageBubble({
             />
           ) : null}
 
-          {!isUser &&
-          !message.isStreaming &&
-          connectorSuggestions &&
-          connectorSuggestions.length > 0 ? (
-            <ConnectorSuggestionCard connectorIds={connectorSuggestions} />
+          {!isUser && !message.isStreaming && message.metadata?.connectorOffer ? (
+            <ConnectorOfferBlock
+              messageId={message.id}
+              conversationId={connectConversationId}
+              offer={message.metadata.connectorOffer}
+              privacyMode={trustBoundary.privacyMode}
+            />
           ) : null}
 
           {!isUser && !streamingBlock && createdArtifacts.length > 0 && (
@@ -3443,11 +3490,12 @@ const MessageBubbleComponent = function MessageBubble({
                   attachment.type.includes('word') ||
                   attachment.type.includes('document');
                 const shouldPreview = attachment.type === 'application/pdf';
+                const target = messageMediaTarget(attachment.url);
 
                 if (isImage) {
                   // Broken-image fallback: never leave a torn-image glyph, show
                   // a labelled chip so the user still sees which file failed.
-                  if (brokenAttachmentIds.has(attachment.id)) {
+                  if (brokenAttachmentIds.has(attachment.id) || !target) {
                     return (
                       <div
                         key={attachment.id}
@@ -3475,7 +3523,7 @@ const MessageBubbleComponent = function MessageBubble({
                         title={attachment.name}
                       >
                         <img
-                          src={attachment.url}
+                          src={target}
                           alt={attachment.name}
                           loading="lazy"
                           onError={() => markAttachmentBroken(attachment.id)}
@@ -3494,7 +3542,11 @@ const MessageBubbleComponent = function MessageBubble({
                       title={attachment.name}
                     >
                       <img
-                        src={attachment.thumbnailUrl ?? attachment.url}
+                        src={
+                          (attachment.thumbnailUrl &&
+                            messageMediaTarget(attachment.thumbnailUrl)) ||
+                          target
+                        }
                         alt={attachment.name}
                         loading="lazy"
                         onError={() => markAttachmentBroken(attachment.id)}
@@ -3513,16 +3565,21 @@ const MessageBubbleComponent = function MessageBubble({
                 return (
                   <a
                     key={attachment.id}
-                    href={attachment.url}
-                    target={shouldPreview ? '_blank' : undefined}
-                    rel={shouldPreview ? 'noopener noreferrer' : undefined}
-                    download={shouldPreview ? undefined : attachment.name}
+                    href={target ?? undefined}
+                    target={target && shouldPreview ? '_blank' : undefined}
+                    rel={target && shouldPreview ? 'noopener noreferrer' : undefined}
+                    download={target && !shouldPreview ? attachment.name : undefined}
                     className={cn(
                       'flex items-center gap-2 rounded-lg border border-border/50 overflow-hidden',
-                      'bg-muted/40 hover:bg-muted/70 transition-colors text-start no-underline',
+                      'bg-muted/40 transition-colors text-start no-underline',
+                      target && 'hover:bg-muted/70',
                       'px-2.5 py-1.5',
                     )}
-                    title={`${shouldPreview ? 'Preview' : 'Download'} ${attachment.name}`}
+                    title={
+                      target
+                        ? `${shouldPreview ? 'Preview' : 'Download'} ${attachment.name}`
+                        : attachment.name
+                    }
                   >
                     {isDoc ? (
                       <FileText
@@ -3837,14 +3894,14 @@ const MessageBubbleComponent = function MessageBubble({
             message.metadata?.toolType === 'video-generation' &&
             message.metadata?.videoUrl && (
               <div className="mt-4 flex flex-col gap-2">
-                {videoError ? (
+                {videoError || !videoTarget ? (
                   <div
                     className="flex flex-col items-center justify-center gap-3 p-8 bg-muted/50 text-muted-foreground rounded-xl"
                     role="status"
                     aria-live="polite"
                   >
                     <span className="text-sm">Video failed to load</span>
-                    {videoAttempt < VIDEO_MAX_RETRIES ? (
+                    {videoTarget && videoAttempt < VIDEO_MAX_RETRIES ? (
                       <Button
                         type="button"
                         variant="outline"
@@ -3857,13 +3914,15 @@ const MessageBubbleComponent = function MessageBubble({
                         Retry
                       </Button>
                     ) : null}
-                    <a
-                      href={message.metadata.videoUrl}
-                      download
-                      className="text-sm text-primary hover:underline"
-                    >
-                      Download video
-                    </a>
+                    {videoTarget ? (
+                      <a
+                        href={videoTarget}
+                        download
+                        className="text-sm text-primary hover:underline"
+                      >
+                        Download video
+                      </a>
+                    ) : null}
                   </div>
                 ) : (
                   <>
@@ -3879,7 +3938,7 @@ const MessageBubbleComponent = function MessageBubble({
                           itself otherwise reads as a bare "video". */}
                       <video
                         key={videoAttempt}
-                        src={message.metadata.videoUrl}
+                        src={videoTarget}
                         controls
                         playsInline
                         preload="metadata"
@@ -3894,7 +3953,7 @@ const MessageBubbleComponent = function MessageBubble({
                           visible for users who get no transition cue. A touch
                           device has no hover, so it stays visible there too. */}
                       <a
-                        href={message.metadata.videoUrl}
+                        href={videoTarget}
                         download
                         aria-label="Download video"
                         className={cn(
@@ -4623,9 +4682,11 @@ const MessageBubbleComponent = function MessageBubble({
   return isUser ? (
     bubble
   ) : (
-    <MessageMailSendScope messageId={message.id} metadata={message.metadata}>
-      {bubble}
-    </MessageMailSendScope>
+    <ConnectorConnectProvider value={connectHandler}>
+      <MessageMailSendScope messageId={message.id} metadata={message.metadata}>
+        {bubble}
+      </MessageMailSendScope>
+    </ConnectorConnectProvider>
   );
 };
 
@@ -4731,6 +4792,7 @@ function metadataEqual(prev: Message['metadata'], next: Message['metadata']): bo
     prev?.citations === next?.citations &&
     prev?.paywall === next?.paywall &&
     prev?.interactiveCards === next?.interactiveCards &&
+    prev?.connectorOffer === next?.connectorOffer &&
     prev?.imageUrl === next?.imageUrl &&
     prev?.imageData === next?.imageData &&
     prev?.imageGenPrompt === next?.imageGenPrompt &&
@@ -4846,7 +4908,6 @@ export const MessageBubble = React.memo(MessageBubbleComponent, (prev, next) => 
   // update to it. Regenerating turns a 1/1 into a 2/2 without touching the
   // message, so the pager would keep reporting the count it first rendered.
   if (prev.variantInfo !== next.variantInfo) return false;
-  if (prev.connectorSuggestions !== next.connectorSuggestions) return false;
   if (prev.isConversationStreaming !== next.isConversationStreaming) return false;
   if (prev.isReadingAloud !== next.isReadingAloud) return false;
   if (prev.isReadAloudSupported !== next.isReadAloudSupported) return false;

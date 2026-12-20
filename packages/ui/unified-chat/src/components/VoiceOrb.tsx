@@ -176,7 +176,7 @@ export function VoiceOrbCanvas({
     canvas.height = canvasSize * ratio;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-    if (reducedMotion) {
+    if (reducedMotion || orbState === ORB_STATE.muted) {
       paintOrb(context, colours, canvasSize, restingDiameter, 0);
       return undefined;
     }
@@ -195,7 +195,7 @@ export function VoiceOrbCanvas({
     };
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, [colours, growIn, reducedMotion, restingDiameter, canvasSize, level]);
+  }, [colours, growIn, reducedMotion, orbState, restingDiameter, canvasSize, level]);
 
   return (
     <canvas

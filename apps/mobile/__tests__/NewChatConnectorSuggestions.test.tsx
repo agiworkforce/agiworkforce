@@ -25,7 +25,7 @@ jest.mock('@/services/connectors', () => ({
 import { NewChatConnectorSuggestions } from '../src/features/chat/components/NewChatConnectorSuggestions';
 
 const RELEASED = ['notion', 'linear', 'jira', 'sentry'];
-const UNRELEASED = ['slack', 'outlook'];
+const UNRELEASED = ['box', 'figma'];
 
 function listing(id: string, featured = false) {
   return { id, name: id.toUpperCase(), featured };
@@ -44,12 +44,12 @@ describe('new chat connector suggestions', () => {
   it('suggests only released connectors the server says are available', async () => {
     mockFetchDirectory.mockResolvedValue({
       connectors: [{ connectorId: 'jira' }],
-      available: ['slack', 'outlook', 'notion', 'linear', 'jira'],
+      available: ['box', 'figma', 'notion', 'linear', 'jira'],
     });
     mockBrowseListings.mockResolvedValue({
       entries: [
-        listing('slack', true),
-        listing('outlook', true),
+        listing('box', true),
+        listing('figma', true),
         listing('jira', true),
         listing('linear'),
         listing('notion'),
@@ -90,7 +90,7 @@ describe('new chat connector suggestions', () => {
   it('suggests nothing when the server lists no available connector', async () => {
     mockFetchDirectory.mockResolvedValue({ connectors: [], available: [] });
     mockBrowseListings.mockResolvedValue({
-      entries: [listing('notion', true), listing('slack', true)],
+      entries: [listing('notion', true), listing('box', true)],
     });
 
     const screen = render(<NewChatConnectorSuggestions />);

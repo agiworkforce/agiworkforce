@@ -18,7 +18,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can download the deck as a .pptx file.
 - **Code:** done. Evidence moved: apps/web/lib/services/managed-office-file-service.ts:162 (quoted code not found in the file now)
 - **Where to find it:** New chat > ask the assistant for a PowerPoint deck (for example "Make a 3-slide PowerPoint deck about our release plan") > on the generated file card under the reply, click Download (labels found in the code)
-- **Needs:** a Free account or a paid account (plan gating for office file creation not confirmed in code)
+- **Needs:** a Free account or a paid account (office files are on every cloud plan, Free included, D-2026-12-07-04)
 - **Steps:**
   1. Click New chat (or press the command palette and choose New chat) to open an empty conversation.
   2. Type a request that asks for a PowerPoint presentation with a few slide titles and bullets, then send it.

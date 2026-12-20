@@ -6,28 +6,47 @@ export function hasClerkSessionCookie(): boolean {
   return Number.isFinite(value) && value > 0;
 }
 
-export function hasUsableClerkSessionToken(): boolean {
-  if (typeof document === 'undefined') return false;
-  const match = document.cookie.match(/(?:^|;\s*)__session=([^;]*)/);
-  const token = match?.[1];
-  if (!token) return false;
-  const payload = token.split('.')[1];
-  if (!payload) return false;
+/** The claims of the `__session` token, read without verification: a change signal, never an authority. */
+function sessionTokenClaims(): { readable: boolean; claims: unknown } {
+  if (typeof document === 'undefined') return { readable: false, claims: null };
+  const token = document.cookie.match(/(?:^|;\s*)__session=([^;]*)/)?.[1];
+  const payload = token?.split('.')[1];
+  if (!payload) return { readable: false, claims: null };
   try {
-    const claims: unknown = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-    const exp = (claims as { exp?: unknown })?.exp;
-    if (typeof exp !== 'number') return true;
-    return exp * 1000 > Date.now();
+    return {
+      readable: true,
+      claims: JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as unknown,
+    };
   } catch {
-    return false;
+    return { readable: false, claims: null };
   }
 }
 
+export function hasUsableClerkSessionToken(): boolean {
+  const { readable, claims } = sessionTokenClaims();
+  if (!readable) return false;
+  const exp = (claims as { exp?: unknown } | null)?.exp;
+  if (typeof exp !== 'number') return true;
+  return exp * 1000 > Date.now();
+}
+
+/**
+ * The account the session cookie names: the `sub` claim of `__session`, which is
+ * what every cookie-authenticated request is answered for. Null when there is no
+ * readable session token.
+ */
+export function clerkSessionSubject(): string | null {
+  const { claims } = sessionTokenClaims();
+  const subject = (claims as { sub?: unknown } | null)?.sub;
+  return typeof subject === 'string' && subject !== '' ? subject : null;
+}
+
+/** Changes when the session is renewed, becomes usable, or names another account. */
 export function clerkSessionCookieValue(): string | null {
   if (typeof document === 'undefined') return null;
   const uat = document.cookie.match(/(?:^|;\s*)__client_uat=([^;]*)/)?.[1] ?? '';
   const ready = hasUsableClerkSessionToken() ? '1' : '0';
-  return uat || ready === '1' ? `${uat}.${ready}` : null;
+  return uat || ready === '1' ? `${uat}.${ready}.${clerkSessionSubject() ?? ''}` : null;
 }
 
 type ClerkSessionListener = () => void;

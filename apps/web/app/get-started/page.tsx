@@ -6,7 +6,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -24,7 +23,7 @@ import {
   SURFACE_STATUS,
   surfaceAvailabilitySummary,
 } from '@/lib/marketing-constants';
-import { joinSurfaceNames } from '@/lib/surface-status';
+import { isReleased, joinSurfaceNames, surfaceCta } from '@/lib/surface-status';
 
 const LIVE_PATH_STEPS = [
   {
@@ -51,19 +50,28 @@ const NOTIFY_LIST_SURFACES = [
   { id: 'vscode', detail: 'The agent inside the editor.' },
 ] as const;
 
-const NOTIFY_LIST_ROWS = NOTIFY_LIST_SURFACES.map((surface) => ({
-  label: SURFACE_NAMES[surface.id],
-  value: (
-    <Stack gap="tight">
-      <span>
-        <strong>{SURFACE_STATUS[surface.id]}.</strong> {surface.detail}
-      </span>
-      <Link href={NOTIFY_CTA.href} className="agi-ds-link">
-        {NOTIFY_CTA.label}
-      </Link>
-    </Stack>
-  ),
-}));
+const NOTIFY_LIST_ROWS = NOTIFY_LIST_SURFACES.map((surface) => {
+  const action = isReleased(surface.id) ? surfaceCta(surface.id) : NOTIFY_CTA;
+  return {
+    label: SURFACE_NAMES[surface.id],
+    value: (
+      <Stack gap="tight">
+        <span>
+          <strong>{SURFACE_STATUS[surface.id]}.</strong> {surface.detail}
+        </span>
+        <Link href={action.href} className="agi-ds-link">
+          {action.label}
+        </Link>
+      </Stack>
+    ),
+  };
+});
+
+const CLI_RELEASED = isReleased('cli');
+const CLI_CTA = surfaceCta('cli');
+const CLI_STATUS_DETAIL =
+  'The release job builds and signs agi for macOS, Linux, and Windows. The CLI page checks the release channel and shows the install command only once a signed release is published. The CLI hosts the local and BYOK modes below.';
+const CLI_SECTION_TITLE = CLI_RELEASED ? 'Start in the CLI.' : 'What the CLI will look like.';
 
 export const metadata = buildMetadata({
   title: 'Get started: from zero to a working chat',
@@ -74,6 +82,7 @@ export const metadata = buildMetadata({
 export default function GetStartedPage() {
   const localLabel = formatPrivacyModeLabel('local');
   const byokLabel = formatPrivacyModeLabel('byok');
+  const cloudLabel = formatPrivacyModeLabel('managed');
 
   return (
     <div data-design="agi" className="agi-ds-page">
@@ -84,7 +93,6 @@ export default function GetStartedPage() {
           id="agi-get-started-title"
           eyebrow="Get started"
           title="Get started."
-          em="started."
           lede={`Open ${PRODUCT_NAMES.chat}, sign in, and send your first message. It runs in your browser, with nothing to install.`}
           ctas={[
             { href: WEB_ENTRY_HREF, label: 'Try chat' },
@@ -106,7 +114,6 @@ export default function GetStartedPage() {
 
         <Section id="install" labelledBy="agi-get-started-install-title" rule>
           <Stack gap="loose">
-            <Eyebrow>Availability</Eyebrow>
             <h2 className="agi-ds-h2" id="agi-get-started-install-title">
               Choose your surface.
             </h2>
@@ -120,26 +127,30 @@ export default function GetStartedPage() {
                 detail="Hosted chat, projects, and artifacts in the browser, with nothing to install."
                 action={{ label: 'Try chat', href: WEB_ENTRY_HREF }}
               />
-              <SurfaceStatus
-                state="pending"
-                name="CLI"
-                blockedOn="The release job builds and signs agi for macOS, Linux, and Windows. The CLI page checks the release channel and shows the install command only once a signed release is published. The CLI hosts the local and BYOK modes below."
-              />
+              {CLI_RELEASED ? (
+                <SurfaceStatus
+                  state="live"
+                  name="CLI"
+                  detail={CLI_STATUS_DETAIL}
+                  action={{ label: CLI_CTA.label, href: CLI_CTA.href }}
+                />
+              ) : (
+                <SurfaceStatus state="pending" name="CLI" blockedOn={CLI_STATUS_DETAIL} />
+              )}
               <SurfaceStatus
                 state="pending"
                 name="Desktop"
                 blockedOn="The macOS app is signed and notarized by the release job, and each download opens only once the release API verifies that platform's signature. The download page checks that live and shows whether an installer is available for your Mac. Windows installers have not been published."
               />
-              <Ledger caption="Surfaces on the notify list" rows={NOTIFY_LIST_ROWS} />
+              <Ledger caption="Other surfaces" rows={NOTIFY_LIST_ROWS} />
             </Stack>
           </Stack>
         </Section>
 
         <Section id="cli-preview" labelledBy="agi-get-started-cli-title" rule>
           <Stack gap="loose">
-            <Eyebrow>CLI preview</Eyebrow>
             <h2 className="agi-ds-h2" id="agi-get-started-cli-title">
-              What the CLI will look like.
+              {CLI_SECTION_TITLE}
             </h2>
             <div className="agi-ds-grid-2 agi-ds-full">
               <Stack gap="base">
@@ -165,27 +176,24 @@ export default function GetStartedPage() {
 
         <Section id="pick-mode" labelledBy="agi-get-started-mode-title" rule ground="2">
           <Stack gap="loose">
-            <Eyebrow>Pick a mode</Eyebrow>
             <h2 className="agi-ds-h2" id="agi-get-started-mode-title">
               Pick a mode.
             </h2>
             <FactGrid
               items={[
                 {
-                  meta: localLabel,
-                  title: 'Free forever, fully offline',
+                  title: `${localLabel}: free forever, fully offline`,
                   body: (
                     <>
                       Run <code>agi models scan</code>, then{' '}
                       <code>agi --provider ollama --model &lt;model&gt;</code> after installing
                       Ollama, or <code>agi --provider lmstudio --model &lt;model&gt;</code> for LM
-                      Studio. No keys, no quotas, fully offline.
+                      Studio. It needs no keys, has no quotas and runs fully offline.
                     </>
                   ),
                 },
                 {
-                  meta: byokLabel,
-                  title: 'Free forever, your own key',
+                  title: `${byokLabel}: free forever, your own key`,
                   body: (
                     <>
                       <code>agi login &lt;provider&gt;</code>, naming the provider whose key you
@@ -197,8 +205,7 @@ export default function GetStartedPage() {
                   ),
                 },
                 {
-                  meta: 'Managed cloud',
-                  title: 'Open by default',
+                  title: `${cloudLabel}: open by default`,
                   body: 'Sign in to use AGI-hosted compute today, open by default with a small free cap. The Local Mode and BYOK plans carry no AGI charge; you pay your own provider or use your own hardware.',
                 },
               ]}
@@ -208,7 +215,6 @@ export default function GetStartedPage() {
 
         <Section id="whats-next" labelledBy="agi-get-started-next-title" rule>
           <Stack gap="loose">
-            <Eyebrow>What&rsquo;s next</Eyebrow>
             <h2 className="agi-ds-h2" id="agi-get-started-next-title">
               What&rsquo;s next.
             </h2>

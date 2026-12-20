@@ -472,7 +472,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/components/artifacts/ArtifactPreview.tsx",
-    "text": "Save to project"
+    "text": "Save to project: "
    },
    {
     "file": "apps/web/features/chat/components/artifacts/ArtifactPreview.tsx",
@@ -485,11 +485,11 @@
   "steps": [
    "Make sure you have at least one project (Chat > Projects).",
    "Open an artifact and click \"More artifact actions\".",
-   "Find the group \"Save to project\" and click a project name.",
+   "Find \"Save to project: <project name>\" under \"Save\" and click it.",
    "Compare: the artifact is added as a source of that project.",
    "Open that project and check the file is listed."
   ],
-  "where": "Chat > open an artifact > More artifact actions > group \"Save to project\" > pick the project name"
+  "where": "Chat > open an artifact > More artifact actions > heading \"Save\" > pick \"Save to project: <project name>\""
  },
  "S26.28": {
   "labels": [],

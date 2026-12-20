@@ -1394,7 +1394,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F079-01](079-routing-and-model-neutral-orchestration/F079-01-auto-picks-the-model.md) | Auto picks the model | built | built | built | built | built | built |
-| [F079-02](079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md) | Instant, Best and Economy choices | built | built | n/a | built | built | built |
+| [F079-02](079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md) | Fast, Best and Economy choices | built | built | no | built | built | built |
 | [F079-03](079-routing-and-model-neutral-orchestration/F079-03-understanding-the-request.md) | Understanding the request | built | built | built | built | built | built |
 | [F079-04](079-routing-and-model-neutral-orchestration/F079-04-pick-a-model-yourself-and-locks.md) | Pick a model yourself, and locks | built | built | partly | built | partly | partly |
 | [F079-05](079-routing-and-model-neutral-orchestration/F079-05-project-default-model.md) | Project default model | built | built | built | no | built | no |
@@ -1931,5 +1931,5 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F110-08](110-cross-product-experiences-to-include-in-the-product-map/F110-08-email-and-github-mentions-start-tracked-work.md) | Email and GitHub mentions start tracked work | partly | partly | no | partly | no | no |
 | [F110-09](110-cross-product-experiences-to-include-in-the-product-map/F110-09-cloud-coding-sessions.md) | Cloud coding sessions | partly | partly | partly | partly | partly | no |
 | [F110-10](110-cross-product-experiences-to-include-in-the-product-map/F110-10-moving-work-between-devices.md) | Moving work between devices | built | built | built | partly | built | n/a |
-| [F110-11](110-cross-product-experiences-to-include-in-the-product-map/F110-11-usage-limit-recovery-and-reconnecting-a-connected.md) | Usage limit recovery and reconnecting a connected account | built | built | built | built | built | built |
+| [F110-11](110-cross-product-experiences-to-include-in-the-product-map/F110-11-usage-limit-recovery-and-reconnecting-a-connected.md) | Usage limit recovery and reconnecting a connected account | partly | partly | partly | partly | built | built |
 | [F110-12](110-cross-product-experiences-to-include-in-the-product-map/F110-12-sharing-forking-and-publishing.md) | Sharing, forking and publishing | partly | partly | partly | no | no | no |

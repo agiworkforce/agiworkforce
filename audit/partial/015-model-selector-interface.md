@@ -44,7 +44,7 @@ nothing is left.
 
 - Done when: The selector highlights a short list of recommended models for the user.
 - Wave: 3
-- Already works on: web, desktop, chrome
+- Already works on: chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |

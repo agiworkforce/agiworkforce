@@ -122,8 +122,8 @@ export default function GovernmentRequestsPage() {
               .
             </Prose>
             <Prose>
-              {LEGAL_ENTITY} is {LEGAL_ENTITY_DESCRIPTOR}. Our hosting is in the United States, and
-              United States law governs what we may disclose and when.
+              {LEGAL_ENTITY} is {LEGAL_ENTITY_DESCRIPTOR}. Our primary database and sign-in service
+              are in the United States, and United States law governs what we may disclose and when.
             </Prose>
           </Stack>
         </Section>

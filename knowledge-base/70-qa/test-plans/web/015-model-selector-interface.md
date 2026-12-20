@@ -62,13 +62,13 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S15.05 Favorite models.
 
 - **Expected:** The user can mark models as favourites and see them together at the top.
-- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:587; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1707; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1210
-- **Where to find it:** New chat > composer footer model button > model list > star button (accessible name "Add <model name> to favourites"). Favourites appear under the "Favourites" heading. (labels found in the code)
+- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:619; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1284; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:24
+- **Where to find it:** New chat > composer footer model button > More models > star button (accessible name "Add <model name> to favourites"). Favourites appear in the "Favourites" rail. (labels found in the code)
 - **Steps:**
-  1. Open the model list from the composer footer model button.
+  1. Open the model list from the composer footer model button and choose More models.
   2. Click the star button on a model row (accessible name "Add <model name> to favourites").
-  3. Close the list and open it again.
-  4. Compare: the starred model appears in the "Favourites" section at the top.
+  3. Close the list and open it again, then choose More models.
+  4. Compare: the starred model appears in the "Favourites" rail.
 
 ## S15.06 Recently used models.
 
@@ -84,19 +84,16 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S15.07 Recommended models.
 
 - **Expected:** The selector highlights a short list of recommended models for the user.
-- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1695; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1231; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6734
-- **Where to find it:** New chat > composer footer model button > "Recommended" section at the top of the list. (labels found in the code)
-- **Steps:**
-  1. Open the model list from the composer footer model button.
-  2. Look at the section titled "Recommended".
-  3. Compare: it shows a short list of recommended models for your plan.
+- **Code:** not applicable on Web. D-2026-12-02-25: the first level is Auto, Fast and More models, so there is no Recommended list.
+- **Where to find it:** not found in the code. The web picker has no Recommended section: its first level is Auto, Fast and More models (D-2026-12-02-25). Chrome still lists Recommended.
+- **Needs:** none
 
 ## S15.08 Automatic-selection option.
 
 - **Expected:** The user can choose Auto so the product picks a model per message.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1636; apps/web/features/chat/components/Composer/ComposerFooter.tsx:205; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1171
 - **Earlier check in the running app:** UI_ONLY: E035 [UI_ONLY; labels and badges]: Picker shows OpenRouter Free Auto and free-pool models; unavailable routes disabled with explanation, available routes show quota expiration. No claim those routes generate successfully.
-- **Where to find it:** New chat > composer footer model button > first row "Auto" in the list (guidance text "Picks the best model for each message"). (labels found in the code)
+- **Where to find it:** New chat > composer footer model button > first row "Auto" in the list (guidance text "Picks the best model for each message"). (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. Open the model list from the composer footer model button.
   2. Click the first row, the Auto row.
@@ -278,7 +275,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set a preferred response length (shorter or longer answers).
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/StyleSelector.tsx:258; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3923; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1433
-- **Where to find it:** New chat > composer footer "Style" button > "Response Length" row (Brief, Default, Thorough). Also Settings > Personalization > "Response length". (labels found in the code)
+- **Where to find it:** New chat > composer footer "Style" button > "Response Length" row (Brief, Default, Thorough). Also Settings > Personalization > "Response length". (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. Click the "Style" button in the composer footer.
   2. Find the "Response Length" row.

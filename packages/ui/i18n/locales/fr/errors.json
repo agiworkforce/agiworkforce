@@ -379,5 +379,8 @@
       "message": "Votre session a expiré. Votre travail enregistré n'est pas affecté.",
       "suggestion": "Reconnectez-vous pour continuer."
     }
+  },
+  "account": {
+    "changedBeforeSave": "Vous avez changé de compte avant que cette modification soit enregistrée."
   }
 }

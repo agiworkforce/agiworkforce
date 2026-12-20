@@ -4,7 +4,6 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   canUseBillingPlanCapability,
   getTierPolicy,
-  isFreeBillingPlanTier,
   normalizeBillingPlanTier,
   type ModelMetadata,
 } from '@agiworkforce/types';
@@ -32,10 +31,7 @@ import { e2bProvisioningReady } from '@/lib/e2b/gate';
 import { e2bChatTemplate } from '@/lib/e2b/chat-template';
 import { parseQualifiedToolName } from '@/lib/mcp-tool-executor';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
-import {
-  createManagedOfficeFileToolDefinition,
-  createTextFileToolDefinition,
-} from '@/lib/services/managed-office-file-service';
+import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 import { URL_FETCH_TOOL, urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
 import { loadUserConnectorToolCatalog } from '@/lib/user-connector-tools';
 import { WEB_SEARCH_TOOL } from '@/lib/web-search/web-search-tool';
@@ -369,14 +365,6 @@ function liveVoiceWorkTaskToolDef(): ChatFunctionTool {
   };
 }
 
-/**
- * Whether a voice session may make only text files, as chat holds the Free
- * plan to. An unknown plan resolves to Free, so it never gets Office files.
- */
-export function liveVoiceTextFilesOnly(planTier: string | null | undefined): boolean {
-  return isFreeBillingPlanTier(normalizeBillingPlanTier(planTier));
-}
-
 export async function resolveLiveVoiceFunctionTools(input: {
   db: DatabaseAdapter;
   userId: string;
@@ -408,9 +396,7 @@ export async function resolveLiveVoiceFunctionTools(input: {
       ]);
   const productTools: ChatFunctionTool[] = [
     ...(tierPolicy.allowSearch ? [urlFetchToolDef()] : []),
-    liveVoiceTextFilesOnly(input.planTier)
-      ? createTextFileToolDefinition()
-      : createManagedOfficeFileToolDefinition(),
+    createManagedOfficeFileToolDefinition(),
     ...(input.clientHandoffs.includes(LIVE_VOICE_WORK_TASK_TOOL) &&
     canUseBillingPlanCapability(normalizeBillingPlanTier(input.planTier), 'agi_work')
       ? [liveVoiceWorkTaskToolDef()]

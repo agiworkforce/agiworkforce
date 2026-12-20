@@ -14,7 +14,6 @@ import {
   ImageIcon,
   MoreHorizontal,
   Share2,
-  Sparkles,
   TriangleAlert,
   X,
 } from 'lucide-react-native';
@@ -33,6 +32,7 @@ import {
   viewerArtifactFor,
 } from './store';
 import type { MobileArtifact, MobileArtifactKind } from './types';
+import { artifactKindLabel } from './kindLabel';
 import { GeneratedImage } from '@/src/features/chat/components/GeneratedImage';
 import { useGeneratedImageSource } from '@/src/features/image/hooks/useGeneratedImageSource';
 import {
@@ -90,14 +90,9 @@ function artifactAgeLabel(artifact: MobileArtifact): string {
   return (madeOrEditedAt && formatAgeLabel(madeOrEditedAt)) || artifact.ageLabel;
 }
 
-function kindLabel(artifact: MobileArtifact): string {
-  if (artifact.language) return artifact.language;
-  return artifact.kind.charAt(0).toUpperCase() + artifact.kind.slice(1);
-}
-
 /** The name under a glyph tile: "HTML", "SVG", "Mermaid", "Chart". */
 function glyphLabel(artifact: MobileArtifact): string {
-  const name = kindLabel(artifact);
+  const name = artifactKindLabel(artifact);
   return name.length <= 4 ? name.toUpperCase() : name.charAt(0).toUpperCase() + name.slice(1);
 }
 
@@ -276,7 +271,7 @@ function ArtifactsEmptyState() {
         className="w-16 h-16 rounded-full items-center justify-center mb-5"
         style={{ backgroundColor: c.surfaceHover }}
       >
-        <Sparkles size={28} color={c.textSecondary} />
+        <FileText size={28} color={c.textSecondary} />
       </View>
       <Text className="text-[18px] font-semibold text-center mb-2" style={{ color: c.textPrimary }}>
         No artifacts yet
@@ -365,7 +360,7 @@ function ArtifactCard({ artifact, width, onPress, style }: ArtifactCardProps) {
     >
       <View
         testID={`artifact-tile-${artifact.id}`}
-        className="rounded-2xl border overflow-hidden"
+        className="rounded-xl border overflow-hidden"
         style={{
           height: previewHeight,
           backgroundColor: isImage ? c.surfaceElevated : c.surfaceHover,
@@ -410,7 +405,7 @@ function ArtifactCard({ artifact, width, onPress, style }: ArtifactCardProps) {
                     color: c.textSecondary,
                   }}
                 >
-                  {kindLabel(artifact)}
+                  {artifactKindLabel(artifact)}
                 </Text>
               )}
             </View>
@@ -470,7 +465,7 @@ function ArtifactsSkeletonGrid({ cardWidth, columns }: { cardWidth: number; colu
       {placeholders.map((item) => (
         <View key={item} style={{ width: cardWidth, marginBottom: 18 }}>
           <View
-            className="rounded-2xl border"
+            className="rounded-xl border"
             style={{
               height: Math.max(120, Math.round(cardWidth * 0.72)),
               backgroundColor: c.surfaceElevated,

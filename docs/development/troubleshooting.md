@@ -74,6 +74,15 @@ Put a newer interpreter first on `PATH` for the push.
 or build work and report as assertion failures. Check `uptime` and rerun in
 isolation before chasing an intermittent red.
 
+**`pnpm check:retired-paths` passes a file that names a moved file.** The guard
+(`scripts/check-retired-paths.mjs`, paths in `scripts/config/retired-paths.json`)
+reads a citation as the full repository path anywhere in the text, also after
+`./`, `../` or a diff header's `a/` or `b/`; a Markdown link target resolved from
+the citing file; or a path in backticks resolved from the citing file's folder
+and each folder above it. A bare file name with no folder, such as
+`known-flaws.md` alone, is deliberately not a citation: it does not say which
+file, and many unrelated files share a name. Write the folder or link the file.
+
 ## Install and dependencies
 
 **`pnpm install --frozen-lockfile` fails right after a dependency merge.** A

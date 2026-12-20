@@ -5,7 +5,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -47,17 +46,14 @@ const INSTALL_TRANSCRIPT: TranscriptLine[] = [
 
 const FOLDER_CONTENTS = [
   {
-    meta: 'Markdown',
     title: 'Commands, agents, skills',
     body: 'The manifest points at markdown files. Slash commands wait until you invoke them; declared skill folders join the skill list as soon as the plugin loads.',
   },
   {
-    meta: 'Shell',
     title: 'Lifecycle hooks',
     body: 'A plugin can declare hooks that fire on session events, and a hook is a shell command. They merge in only from plugins that live in your home directory.',
   },
   {
-    meta: 'Processes',
     title: 'MCP servers',
     body: 'A declared server connects over stdio by default, which spawns a child process. A manifest can name sse or http with a url instead.',
   },
@@ -76,8 +72,7 @@ export default async function FeaturesPluginsPage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">Features &middot; Plugins</p>
               <h1 className="sr-only" id={IDS.hero}>
-                <span className="agi-lp-line">A plugin ships code</span>{' '}
-                <em className="agi-lp-accent">that runs as you.</em>
+                A plugin ships code that runs as you.
               </h1>
               <ButtonRow>
                 <Button href="/plugins">Browse the catalogue</Button>
@@ -98,7 +93,6 @@ export default async function FeaturesPluginsPage() {
         <Section id="inside-the-folder" labelledBy={IDS.folder} rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>Inside the folder</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.folder}>
                 Some of what a plugin carries is inert, and some of it executes.
               </h2>
@@ -108,8 +102,7 @@ export default async function FeaturesPluginsPage() {
             </Prose>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {FOLDER_CONTENTS.map((item) => (
-                <div key={item.meta} className="agi-ds-card">
-                  <Eyebrow>{item.meta}</Eyebrow>
+                <div key={item.title} className="agi-ds-card">
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                 </div>
@@ -121,7 +114,6 @@ export default async function FeaturesPluginsPage() {
         <Section id="supply-chain" labelledBy={IDS.supply} rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>Supply chain</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.supply}>
                 An install is treated as a supply-chain event.
               </h2>
@@ -162,13 +154,12 @@ export default async function FeaturesPluginsPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                Read the folder <em className="agi-lp-accent">before you trust it.</em>
+                Read the folder before you trust it.
               </h2>
               <p className="agi-lp-lede">
-                Once a plugin is loaded, what its tools may actually do is governed by the same
-                per-tool permissions as every other tool in the workspace. Every command above is in
-                the agi binary source today; public CLI downloads are{' '}
-                {SURFACE_STATUS.cli.toLowerCase()}.
+                Once a plugin is loaded, what its tools may do is governed by the same per-tool
+                permissions as every other tool in the workspace. Every command above is in the agi
+                binary source today; public CLI downloads are {SURFACE_STATUS.cli.toLowerCase()}.
               </p>
               <ButtonRow>
                 <Button href={CLI_CTA.href}>{CLI_CTA.label}</Button>

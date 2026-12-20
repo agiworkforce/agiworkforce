@@ -274,5 +274,14 @@
   "faqSeatsQuestion": "How do {{team}} seats work?",
   "faqSeatsAnswer": "A {{team}} plan needs at least {{seats}} seats. One team can mix Standard and Premium seats, and an owner or admin sets each member's seat.",
   "faqTrainingQuestion": "Do you train on my content?",
-  "faqTrainingAnswer": "No. AGI does not train its models on your content. A model's provider follows its own terms; to use only providers that don't train on chats, turn it on in Settings, Privacy."
+  "faqTrainingAnswer": "No. AGI does not train its models on your content. A model's provider follows its own terms; to use only providers that don't train on chats, turn it on in Settings, Privacy.",
+  "cardFreeMemory": "Memory that carries across your chats",
+  "cardFreeVoice": "Voice conversations",
+  "cardFreeSkillsAndFiles": "Skills, and Word, Excel, PowerPoint, PDF and text files",
+  "cardFreeConnectors": "Connectors for the apps available now",
+  "cardFreeSandbox": "Code that runs in a sandbox",
+  "compareRowOfficeFiles": "Word, Excel, PowerPoint, PDF and text files",
+  "compareRowVoice": "Voice conversations",
+  "compareVoiceMinutes": "{{minutes}} min a month",
+  "compareConnectorsSomeApps": "For the apps available now"
 }

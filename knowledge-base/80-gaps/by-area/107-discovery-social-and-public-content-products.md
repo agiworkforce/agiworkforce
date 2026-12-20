@@ -413,12 +413,12 @@ revision: "f51d16e747"
 
 ## GAP-F107-07-03
 
-**No expired notice on /share itself.**
+**/share shows one not-found page for an expired, revoked or missing link.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F107-07](../../20-features/107-discovery-social-and-public-content-products/F107-07-shared-chats-read-copy-into-my-account-and-attribu.md)
-- Detail: Affects: Web readers. Work needed: Optional expired-specific page.
-- Evidence: page.tsx:112-114
+- Detail: Affects: Web readers. Work needed: None by design: an expired notice would tell a link a legal hold keeps from a deleted one.
+- Evidence: apps/web/app/share/[token]/page.tsx answers notFound() for all three
 
 ## GAP-F107-07-04
 

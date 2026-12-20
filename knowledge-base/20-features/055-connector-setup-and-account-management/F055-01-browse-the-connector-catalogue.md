@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F055-01 Browse the connector catalogue
 
-Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector shows as coming soon except 13 named ones.
+Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector except the selectively released ones shows as coming soon on web and desktop; mobile does not list those unless already connected.
 
 Area: [55. Connector setup and account management](README.md). Requirement items: [S55.01](../../10-requirements/capabilities/055-connector-setup-and-account-management.md#s5501), [S55.02](../../10-requirements/capabilities/055-connector-setup-and-account-management.md#s5502), [S55.03](../../10-requirements/capabilities/055-connector-setup-and-account-management.md#s5503).
 
@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: Settings modal, Connectors section (apps/web/features/settings/components/WebSettingsModal.tsx:226-233,332); also the page /connectors (apps/web/app/connectors/page.tsx) and the public page /connectors/mcp-directory (apps/web/app/connectors/mcp-directory/page.tsx).
-- Desktop (Electron): the same hosted web Settings, Connectors section (doc: AGENTS.md section 5). A separate Tauri desktop gallery exists in apps/desktop/src/features/connectors/ConnectorGallery.tsx but AGENTS.md says Tauri is retained internal code, so it is not the public Desktop.
+- Desktop (Electron): the same hosted web Settings, Plugins, Connectors section (doc: AGENTS.md section 5). A separate Tauri desktop gallery exists in apps/desktop/src/features/connectors/ConnectorGallery.tsx but AGENTS.md says Tauri is retained internal code, so it is not the public Desktop.
 - Mobile: Settings, Connectors screen titled Connectors (apps/mobile/src/features/settings/cloud-connectors/index.tsx:832; routes apps/mobile/app/(app)/connectors/index.tsx).
 - CLI: no catalogue. agi connectors lists connected connectors and the ids 'Available to connect' (apps/cli/src/cloud/connectors.rs:176-215; apps/cli/src/lib.rs:1029-1032).
 - VS Code: tree view of connected connectors only, no catalogue (apps/extension-vscode/src/features/connectors/connectorsTree.ts). Chrome: not covered.
@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connector release state is the constant coming_soon, so on every app all connectors except 13 (airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry, todoist) show as coming soon. (packages/contracts/types/src/connector-release.ts:14-30)
+- Connector release state is the constant coming_soon, so on web and desktop all connectors except the selectively released ids show as coming soon, and mobile leaves them out unless already connected (apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710). (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34)
 - Mobile shows a waitlist placeholder when the connectors feature flag is off; the flag is currently true. (apps/mobile/src/features/settings/cloud-connectors/index.tsx:859; apps/mobile/lib/v1FeatureFlags.ts:18)
 
 **Not available**
@@ -141,7 +141,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With the release state unchanged, searching for a connector not on the 13-id list shows it with Coming soon and no Connect action.
+1. With the release state unchanged, searching for a connector not on the selective release list shows it with Coming soon and no Connect action.
 2. Searching for a tool name of a listed connector returns that connector.
 3. Selecting a category chip returns only entries that carry that category and the chip list shows only categories that have entries.
 4. With the directory call failing, the list shows an error notice with a retry, not an empty list (Mobile; Web needs a check, see unknowns).
@@ -208,9 +208,9 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Directory route reads no session (apps/web/app/api/connectors/directory/route.ts:115-157). Connected state needs a signed-in account (apps/web/app/api/connectors/route.ts:233-245). Mobile needs Clerk sign-in (index.tsx:519). |
 | Permissions | None for browsing. Workspace connector policy applies at connect time, not at browse (F055-03). |
-| Subscription | Connectors capability is allowed for tiers basic, pro, max, max_15x, team, team_premium and enterprise; other tiers get the plan lock (packages/contracts/types/src/billing-catalog.ts:332-351). Capability handshake removes canUseConnectors when the tier lacks it (apps/web/lib/services/capability-handshake-service.ts:114-120). |
+| Subscription | Connectors capability is on every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); own-key (byok) and local-only plans get the plan lock. Capability handshake removes canUseConnectors when the tier lacks it (buildTierLayerGrant, apps/web/lib/services/capability-handshake-service.ts:110). |
 | Limits and metering | Directory route uses rate-limit bucket chat-conversation (route.ts:116). No usage metering found for browsing. |
-| Feature flags | CONNECTOR_RELEASE_STATE = coming_soon and the 13-id selective list (connector-release.ts:14-30); mobile FEATURES.connectors; kill-switch capability canUseConnectors (apps/web/lib/connectors/connector-capability.ts:35-40). |
+| Feature flags | CONNECTOR_RELEASE_STATE = coming_soon and the selective release list (connector-release.ts:14, 16-34); mobile FEATURES.connectors; kill-switch capability canUseConnectors (connectorSwitchOpen, apps/web/lib/connectors/connector-capability.ts:37-48). |
 | Model compatibility | none found in the code; browsing is independent of the chat model. |
 | Provider restrictions | none found in the code for browsing. Sensitive-data connectors are region restricted at connect time and removed from the available list (apps/web/app/api/connectors/route.ts:203-221). |
 | Local mode | Web and Electron Desktop show the hosted cloud list; there is no local catalogue. Mobile shows a CloudSyncBlockedBanner in Local app mode and does not load the list (index.tsx:519,861-863). CLI agi connectors requires the capability and a cloud sign-in (lib.rs:7377-7388). Browsing needs the network [inferred]. |
@@ -250,7 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Search by tool name**
-  1. Sign in on Web, open Settings, Connectors.
+  1. Sign in on Web, open Settings, Plugins, Connectors.
   2. Type a tool name of a listed connector.
   3. Wait 250 ms.
   - Expected: List narrows to connectors whose tool names, name, publisher or description match; best matches first.
@@ -259,7 +259,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Pick a category chip.
   - Expected: Only entries with that category show; chips list only categories with entries.
 - **Unreleased connector**
-  1. Search a connector not in the 13-id list.
+  1. Search a connector not in the selective release list.
   2. Open it.
   - Expected: Coming soon shown; no Connect or Add API key action.
 - **Plan lock**
@@ -288,7 +288,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **All connectors except 13 are coming soon because the release state constant is coming_soon.** Affects: Web, Desktop, Mobile users. Evidence: packages/contracts/types/src/connector-release.ts:14-30. Work needed: Owner decision to change the release state; then verify live per connector.
+- **All connectors except the selectively released ones are coming soon because the release state constant is coming_soon.** Affects: Web, Desktop, Mobile users. Evidence: packages/contracts/types/src/connector-release.ts:14-30. Work needed: Owner decision to change the release state; then verify live per connector.
 - **Directory API reads no session while the brief says signed-in only.** Affects: Security reviewers; public visitors. Evidence: apps/web/app/api/connectors/directory/route.ts:115-157. Work needed: Decide whether public directory data is intended (a public page exists) and record it.
 - **No catalogue on CLI, VS Code or Chrome.** Affects: CLI and VS Code users. Evidence: apps/cli/src/lib.rs:1275-1284; connectorsTree.ts:123-135. Work needed: Add a catalogue or document that these apps hand off to the web.
 - **Brief names a Developer category; code has Code.** Affects: Testers following the brief. Evidence: packages/contracts/cloud-contracts/src/connector-directory.ts:19-31. Work needed: Correct the brief wording.

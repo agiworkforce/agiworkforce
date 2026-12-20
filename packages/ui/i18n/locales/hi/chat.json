@@ -77,7 +77,7 @@
     "runtimeAllow": "अनुमति दें",
     "runtimeDecline": "अनुमति न दें",
     "runtimeConnectorsLoading": "आपके कनेक्टेड ऐप्स जाँचे जा रहे हैं",
-    "runtimeConnectorNotConnected": "कनेक्ट नहीं है। ऐप के इस हिस्से का उपयोग करने के लिए इसे सेटिंग्स, कनेक्टर्स में कनेक्ट करें।",
+    "runtimeConnectorNotConnected": "कनेक्ट नहीं है। ऐप के इस हिस्से का उपयोग करने के लिए इसे सेटिंग्स, प्लगइन, कनेक्टर में कनेक्ट करें।",
     "runtimeToolNeedsApproval": "हर उपयोग से पहले पूछता है, इसलिए यह ऐप इसका उपयोग नहीं कर सकता।",
     "runtimeToolBlocked": "आपकी सेटिंग्स में ब्लॉक है।",
     "runtimeManageConnectors": "कनेक्टेड ऐप्स",
@@ -198,6 +198,7 @@
     "stopCurrentResponse": "मौजूदा प्रतिक्रिया रोकें",
     "stopGeneration": "उत्पन्न करना रोकें",
     "suggestedSkills": "सुझाई गई स्किल्स",
+    "allSkills": "सभी स्किल्स",
     "voiceAwaitingApproval": "वॉइस एक्शन स्वीकृति की प्रतीक्षा में",
     "voiceExecuting": "वॉइस एक्शन चल रहा है",
     "voiceIdle": "वॉइस इनपुट",
@@ -524,7 +525,31 @@
     "openImage": "छवि को नए टैब में खोलें",
     "openImageLabel": "छवि को नए टैब में खोलें: {{alt}}",
     "retryImage": "फिर से कोशिश करें",
-    "downloadImage": "छवि डाउनलोड करें"
+    "downloadImage": "छवि डाउनलोड करें",
+    "diagramTitle": "आरेख",
+    "copyDiagramSource": "आरेख का स्रोत कॉपी करें",
+    "diagramCopied": "स्रोत कॉपी हो गया",
+    "diagramCopyFailed": "कॉपी नहीं हो सका",
+    "showDiagramSource": "स्रोत दिखाएँ",
+    "hideDiagramSource": "स्रोत छिपाएँ",
+    "expandDiagram": "आरेख बड़ा करें",
+    "closeExpandedDiagram": "बड़ा किया गया आरेख बंद करें",
+    "closeDiagram": "बंद करें",
+    "diagramActualSize": "वास्तविक आकार",
+    "diagramFitWindow": "विंडो में फ़िट करें"
+  },
+  "answerSurface": {
+    "map": "मानचित्र",
+    "mapImage": "सूचीबद्ध स्थानों का मानचित्र",
+    "openInMaps": "Maps में खोलें",
+    "openStopInMaps": "{{name}} को Maps में खोलें",
+    "mapAllDays": "सभी दिन",
+    "mapDays": "दिन",
+    "openRoute": "रूट खोलें",
+    "openRouteFor": "रूट खोलें, {{part}}",
+    "routeStops": "पड़ाव {{from}} से {{to}}",
+    "highlightStop": "मानचित्र पर पड़ाव {{number}}, {{name}} दिखाएँ",
+    "opensInNewTab": "(नए टैब में खुलता है)"
   },
   "richBlock": {
     "email": "ईमेल",
@@ -542,6 +567,8 @@
     "writingCopied": "टेक्स्ट कॉपी हो गया",
     "copyFailed": "कॉपी नहीं हो सका, क्लिपबोर्ड उपलब्ध नहीं है",
     "openInMail": "मेल ऐप में खोलें",
+    "connect": "कनेक्ट करें",
+    "connectMailComingSoon": "{{connector}} को कनेक्ट करना जल्द आ रहा है।",
     "bodyCopiedForMail": "यह संदेश मेल लिंक के लिए बहुत लंबा है, इसलिए इसे कॉपी कर लिया गया। इसे नए ईमेल में पेस्ट करें।",
     "mailCopyFailed": "यह संदेश मेल लिंक के लिए बहुत लंबा है और कॉपी नहीं हो सका, इसलिए मेल ऐप नहीं खुला। फिर से कोशिश करें.",
     "expandWriting": "पढ़ने और संपादित करने के लिए बड़ा खोलें",
@@ -600,6 +627,38 @@
     "earlier": "पिछली चैट से जारी",
     "summary": "सारांश"
   },
+  "connectorOffer": {
+    "needsApp": "जारी रखने के लिए {{app}} चाहिए",
+    "needsOneOf": "जारी रखने के लिए इनमें से एक ऐप चाहिए",
+    "notNow": "अभी नहीं",
+    "connect": "कनेक्ट करें",
+    "connecting": "कनेक्ट हो रहा है…",
+    "upgrade": "अपग्रेड करें",
+    "comingSoon": "जल्द आ रहा है",
+    "continuesWhenConnected": "{{app}} कनेक्ट होते ही यह जवाब जारी रहेगा, जब तक इसने पहले से कोई बदलाव न किया हो।",
+    "retryAfterConnect": "कनेक्ट करने के बाद, यह अनुरोध फिर से चलाएँ।"
+  },
+  "homeStarters": {
+    "label": "सुझाव",
+    "image": {
+      "label": "इमेज बनाएँ"
+    },
+    "write": {
+      "label": "लिखने में मदद पाएँ",
+      "prompt": "लिखने में मेरी मदद करें: "
+    },
+    "connect": {
+      "label": "अपने ऐप कनेक्ट करें"
+    },
+    "summarize": {
+      "label": "फ़ाइल का सारांश बनाएँ",
+      "prompt": "इस फ़ाइल का सारांश बनाएँ।"
+    },
+    "explain": {
+      "label": "कोई विषय समझाएँ",
+      "prompt": "मुझे यह समझाएँ: "
+    }
+  },
   "shareAudience": {
     "label": "इसे कौन खोल सकता है",
     "public": "लिंक वाला कोई भी व्यक्ति",
@@ -644,6 +703,10 @@
     "textOnlyModel": "यह मॉडल केवल टेक्स्ट लेता है। इसे फ़ाइल के रूप में अटैच करने के लिए Free Auto चुनें।",
     "attach": "फ़ाइल के रूप में अटैच करें",
     "discard": "यह पेस्ट हटाएं",
-    "noRoom": "इस संदेश में एक और फ़ाइल की जगह नहीं है। एक फ़ाइल हटाएं, फिर इसे अटैच करें।"
+    "noRoom": "इस संदेश में एक और फ़ाइल की जगह नहीं है। एक फ़ाइल हटाएं, फिर इसे अटैच करें।",
+    "keptAsTextWithReason": "{{reason}} पेस्ट आपके संदेश में टेक्स्ट के रूप में रखा गया है।"
+  },
+  "library": {
+    "unsafeFileAddress": "यह फ़ाइल ऐसे पते पर सहेजी गई है जिसे लाइब्रेरी नहीं खोल सकती।"
   }
 }

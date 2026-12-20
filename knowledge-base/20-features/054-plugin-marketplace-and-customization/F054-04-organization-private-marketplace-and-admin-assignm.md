@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Admin: web route /workspace/plugins, nav label 'Plugins' with hint 'Plugins this workspace publishes, and who gets them' (apps/web/app/workspace/plugins/page.tsx:10-17; apps/web/features/workspace-console/components/WorkspaceConsoleNav.tsx:108-110). Page title 'Plugins', description 'Choose whether each plugin is required, installed, available or hidden.'
-- Member (web and Desktop): Settings, Customize, Plugins, group 'From <workspace name>' (apps/web/features/directory/constants.ts:35-43).
+- Member (web and Desktop): Settings, Plugins, group 'From <workspace name>' (apps/web/features/directory/constants.ts:35-43).
 - Member (mobile): Plugins, then 'Sources', section 'From <workspace>' with the preference and version (apps/mobile/src/features/plugins/PluginSourcesScreen.tsx:215-262).
 - CLI, VS Code, Chrome: not available.
 

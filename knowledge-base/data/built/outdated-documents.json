@@ -108,7 +108,7 @@
   "found_by": "SYS-execution-boundaries",
   "document": "docs/architecture/trust-boundaries.md",
   "what_is_outdated": "The policy table (lines 36-45) presents Local, own key and Cloud as uniform capabilities per app.",
-  "what_the_code_says": "Mobile and desktop Local and CLI Local are partial. The Electron shell refuses local inference outright, and CLI and VS Code Cloud chat need PRO_TIERS while other apps need only managed_chat. The policy's VS Code Local and own-key entries match the code.",
+  "what_the_code_says": "Mobile and desktop Local and CLI Local are partial. The Electron shell refuses local inference outright, and CLI and VS Code Cloud chat need developer_surfaces (PREMIUM_AND_ABOVE_TIERS) while other apps need only managed_chat. The policy's VS Code Local and own-key entries match the code.",
   "evidence": "apps/desktop/electron/runtime/dispatcher.ts:3235-3244; apps/web/lib/free-chat-surface-policy.ts:96-113; apps/extension-vscode/README.md:~35-38"
  },
  {
@@ -463,13 +463,6 @@
  },
  {
   "found_by": "SYS-repository-and-guards",
-  "document": "docs/development/agent-operability.md (Hook Rules)",
-  "what_is_outdated": "Says pre-push runs check:llm-operability and whitespace checks",
-  "what_the_code_says": "pre-push runs the chain inside a clean detached worktree, then turbo lint and typecheck for affected packages, then git diff --check; it has an on-tree mode",
-  "evidence": ".husky/pre-push; scripts/prepush-clean-worktree.sh"
- },
- {
-  "found_by": "SYS-repository-and-guards",
   "document": "docs/agent-context/risk-map.json",
   "what_is_outdated": "lastUpdated 2026-08-13, older than lanes.json (2026-11-08) and commands.json (2026-11-09); may not reflect later changes",
   "what_the_code_says": "Not re-verified path by path",
@@ -670,13 +663,6 @@
   "what_is_outdated": "Inventory (lastUpdated 2026-11-09) omits scripts that exist, such as check:script-tests, check:readme-facts, mobile test:local and test:handles, desktop test:smoke and test:gpui:search, and VS Code test:integration:vsix.",
   "what_the_code_says": "These scripts are defined in package.json and the app manifests.",
   "evidence": "package.json:363, 436; apps/mobile/package.json:46-47; apps/desktop/package.json:37, 57; apps/extension-vscode/package.json:1577"
- },
- {
-  "found_by": "ENG-build-and-test",
-  "document": "docs/development/agent-workflow.md",
-  "what_is_outdated": "Last updated 2026-09-19; the verification ladder does not mention the clean-worktree pre-push, the heavy-job wrappers or the guard chain's run-alone and re-run rules.",
-  "what_the_code_says": "Pre-push uses scripts/prepush-clean-worktree.sh, and the guard chain re-runs failed guards alone.",
-  "evidence": ".husky/pre-push; scripts/run-guard-chain.mjs:150-190"
  },
  {
   "found_by": "ENG-deployment",

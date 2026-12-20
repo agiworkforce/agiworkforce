@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { Attachment } from '@/src/features/chat/components/AttachmentPreview';
 
 const mockReplace = jest.fn();
@@ -137,7 +137,9 @@ jest.mock('@/src/features/chat/actions/resolveMobileImageGenerationRequest', () 
   return {
     ...actual,
     resolveMobileImageGenerationRequest: (...args: unknown[]) =>
-      mockImageRequest ?? actual.resolveMobileImageGenerationRequest(...args),
+      typeof mockImageRequest === 'function'
+        ? mockImageRequest(...args)
+        : (mockImageRequest ?? actual.resolveMobileImageGenerationRequest(...args)),
   };
 });
 
@@ -159,6 +161,12 @@ jest.mock('@/src/features/chat/actions/runVideoGenerationTurn', () => ({
   runVideoGenerationTurn: (...args: unknown[]) => mockRunVideoGenerationTurn(...args),
 }));
 
+const mockFreeImageOfferFor = jest.fn();
+jest.mock('@/src/features/chat/actions/freeImageOffer', () => ({
+  ...jest.requireActual('@/src/features/chat/actions/freeImageOffer'),
+  freeImageOfferFor: (...args: unknown[]) => mockFreeImageOfferFor(...args),
+}));
+
 const mockEnsureCloudSendConsent = jest.fn();
 jest.mock('@/services/llmGate', () => ({
   ...jest.requireActual('@/services/llmGate'),
@@ -177,9 +185,15 @@ import ChatScreen from '../app/(app)/chat/[id]';
 import { REDUCED_SENSITIVE_CONTENT_REFUSAL } from '../lib/contentFilter';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useChatExecutionStore, useChatStore } from '../stores/chatStore';
+import { PLAN_NOT_LOADED_MESSAGE } from '../stores/chat/chatExecutionStore';
+import { useChatViewStore } from '../stores/chat/chatViewStore';
 import { useProjectStore } from '../src/features/projects/store';
 import { useTierStore } from '../src/features/billing/store';
-import { getShortDisplayName, UNKNOWN_MODEL_LABEL } from '../src/features/model-picker/service';
+import {
+  canAccessCloudModelForTier,
+  getShortDisplayName,
+  UNKNOWN_MODEL_LABEL,
+} from '../src/features/model-picker/service';
 import { quotedReplyAuthor, quotedReplyText } from '../src/features/chat/components/QuotedReplyBar';
 import { requireMobileCloudModel } from '../test-utils/modelFixtures';
 import { useModelStore } from '../src/features/model-picker/store';
@@ -341,6 +355,460 @@ describe('the send error banner of a conversation', () => {
     act(() => mockComposerProps.onRefusedSendChange(true));
 
     expect(screen.queryByLabelText('Retry sending message')).toBeNull();
+  });
+});
+
+describe('a typed picture request on Free inside a Cloud chat', () => {
+  const PICTURE = 'Generate an image of a red bicycle';
+  let alertSpy: jest.SpyInstance;
+  let restore: () => void;
+
+  beforeEach(() => {
+    alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { selectedModel, selectedProvider } = useModelStore.getState();
+    const { appMode } = useChatAppModeStore.getState();
+    const { cloudUnlocked } = useWaitlistStore.getState();
+    const { isClerkLoaded, isClerkSignedIn, clerkUserId } = useAuthStore.getState();
+    __resetCloudAccountSessionForTests();
+    activateCloudAccount('send-owner');
+    useAuthStore.setState({
+      isClerkLoaded: true,
+      isClerkSignedIn: true,
+      clerkUserId: 'send-owner',
+    });
+    useWaitlistStore.setState({ cloudUnlocked: true });
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    useTierStore.setState({ tier: 'free', capabilityHandshakeReceived: true });
+    useModelStore.getState().setModel(requireMobileCloudModel().id);
+    seedThread([QUESTION], 'cloud');
+    mockImageRequest = {
+      status: 'blocked',
+      code: 'plan_required',
+      prompt: PICTURE,
+      sendAsChat: true,
+      alert: { title: 'Image generation is not included', message: 'Not in your plan.' },
+    };
+    restore = () => {
+      mockImageRequest = null;
+      useTierStore.setState({ capabilityHandshakeReceived: false });
+      useAuthStore.setState({ isClerkLoaded, isClerkSignedIn, clerkUserId });
+      useWaitlistStore.setState({ cloudUnlocked });
+      useChatAppModeStore.setState({ appMode });
+      useModelStore.setState({ selectedModel, selectedProvider });
+      __resetCloudAccountSessionForTests();
+    };
+  });
+
+  afterEach(() => {
+    restore();
+    alertSpy.mockRestore();
+  });
+
+  it('is sent as a chat turn with the chosen model when no free image model is offered', async () => {
+    mockFreeImageOfferFor.mockResolvedValue({ status: 'chat' });
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    useChatExecutionStore.setState({ sendMessage });
+    render(<ChatScreen />);
+
+    let accepted: unknown;
+    await act(async () => {
+      accepted = await mockComposerProps.onSend(PICTURE);
+    });
+
+    expect(accepted).toBe(true);
+    expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      'thread-1',
+      PICTURE,
+      useModelStore.getState().selectedModel,
+      undefined,
+      expect.anything(),
+    );
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('keeps the alert and sends nothing when the request was not a typed one', async () => {
+    const { sendAsChat: _sendAsChat, ...explicit } = mockImageRequest as Record<string, unknown>;
+    mockImageRequest = explicit;
+    mockFreeImageOfferFor.mockResolvedValue({ status: 'not_offered' });
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    useChatExecutionStore.setState({ sendMessage });
+    render(<ChatScreen />);
+
+    let accepted: unknown;
+    await act(async () => {
+      accepted = await mockComposerProps.onSend('a red bicycle');
+    });
+
+    expect(accepted).toBe(false);
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(alertSpy).toHaveBeenCalledWith('Image generation is not included', 'Not in your plan.');
+  });
+});
+
+describe('a typed picture request inside a Cloud chat before the plan is known', () => {
+  const PICTURE = 'Generate an image of a red bicycle';
+  const { refreshTier } = useTierStore.getState();
+  const refreshPlan = jest.fn<Promise<boolean>, []>();
+  const resolveImageRequest = jest.fn();
+  const { mediaMode } = useChatViewStore.getState();
+  let answerPlan: (tier: 'free' | 'max', grantedCapabilities: string[]) => void;
+  let alertSpy: jest.SpyInstance;
+  let restore: () => void;
+
+  beforeEach(() => {
+    alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { selectedModel, selectedProvider, newChatModels, newChatModelOwner } =
+      useModelStore.getState();
+    const { appMode } = useChatAppModeStore.getState();
+    const { cloudUnlocked } = useWaitlistStore.getState();
+    const { isClerkLoaded, isClerkSignedIn, clerkUserId } = useAuthStore.getState();
+    __resetCloudAccountSessionForTests();
+    activateCloudAccount('send-owner');
+    useAuthStore.setState({
+      isClerkLoaded: true,
+      isClerkSignedIn: true,
+      clerkUserId: 'send-owner',
+    });
+    useWaitlistStore.setState({ cloudUnlocked: true });
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    refreshPlan.mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          answerPlan = (tier, grantedCapabilities) => {
+            useTierStore.setState({
+              tier,
+              grantedCapabilities,
+              lastRefreshedAt: '2026-12-20T00:00:00.000Z',
+            });
+            resolve(true);
+          };
+        }),
+    );
+    useTierStore.setState({
+      tier: 'free',
+      grantedCapabilities: [],
+      capabilityHandshakeReceived: false,
+      lastRefreshedAt: null,
+      isRefreshing: false,
+      refreshTier: refreshPlan,
+    });
+    useModelStore.getState().setModel(requireMobileCloudModel().id);
+    seedThread([QUESTION], 'cloud');
+    resolveImageRequest.mockImplementation((input: { subscriptionTier: string }) =>
+      input.subscriptionTier === 'free'
+        ? {
+            status: 'blocked',
+            code: 'plan_required',
+            prompt: PICTURE,
+            sendAsChat: true,
+            alert: { title: 'Image generation is not included', message: 'Not in your plan.' },
+          }
+        : { status: 'ready', prompt: PICTURE, model: 'fixture-image-model', ownerId: 'send-owner' },
+    );
+    mockImageRequest = resolveImageRequest;
+    restore = () => {
+      mockImageRequest = null;
+      useTierStore.setState({ refreshTier, lastRefreshedAt: null, grantedCapabilities: [] });
+      useChatExecutionStore.setState({ planWait: null });
+      useChatViewStore.setState({ mediaMode });
+      useAuthStore.setState({ isClerkLoaded, isClerkSignedIn, clerkUserId });
+      useWaitlistStore.setState({ cloudUnlocked });
+      useChatAppModeStore.setState({ appMode });
+      useModelStore.setState({
+        selectedModel,
+        selectedProvider,
+        newChatModels,
+        newChatModelOwner,
+        conversationModelShown: false,
+      });
+      __resetCloudAccountSessionForTests();
+    };
+  });
+
+  afterEach(() => {
+    restore();
+    alertSpy.mockRestore();
+  });
+
+  async function sendBeforePlan(sendMessage: jest.Mock) {
+    useChatExecutionStore.setState({ sendMessage });
+    const screen = render(<ChatScreen />);
+    let accepted: unknown;
+    const sending = (async () => {
+      accepted = await mockComposerProps.onSend(PICTURE);
+    })();
+    await waitFor(() => expect(refreshPlan).toHaveBeenCalledTimes(1));
+    expect(useChatExecutionStore.getState().planWait).toEqual({
+      conversationId: 'thread-1',
+      content: PICTURE,
+    });
+    expect(screen.getByTestId('chat-plan-wait')).toBeTruthy();
+    expect(mockFreeImageOfferFor).not.toHaveBeenCalled();
+    expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
+    return async (
+      tier: 'free' | 'max',
+      grantedCapabilities: string[],
+      beforeAnswer?: () => void,
+    ) => {
+      // Rendering and effects settle before the send resumes, as they do on a device.
+      act(() => {
+        beforeAnswer?.();
+        answerPlan(tier, grantedCapabilities);
+      });
+      await act(async () => {
+        await sending;
+      });
+      expect(useChatExecutionStore.getState().planWait).toBeNull();
+      return accepted;
+    };
+  }
+
+  it('shows the plan wait, then goes to the image flow, not to chat, when a paid plan arrives', async () => {
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    const answer = await sendBeforePlan(sendMessage);
+    await answer('max', ['canUseImages']);
+
+    expect(mockRunImageGenerationTurn).toHaveBeenCalledTimes(1);
+    expect(mockRunImageGenerationTurn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conversationId: 'thread-1',
+        prompt: PICTURE,
+        model: 'fixture-image-model',
+      }),
+    );
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('starts one picture when a picture follow-up is tapped twice while the plan loads', async () => {
+    let loading: Promise<boolean> | null = null;
+    refreshPlan.mockImplementation(() => {
+      loading ??= new Promise<boolean>((resolve) => {
+        answerPlan = (tier, grantedCapabilities) => {
+          useTierStore.setState({
+            tier,
+            grantedCapabilities,
+            lastRefreshedAt: '2026-12-20T00:00:00.000Z',
+          });
+          resolve(true);
+        };
+      });
+      return loading;
+    });
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    useChatExecutionStore.setState({ sendMessage });
+    render(<ChatScreen />);
+
+    act(() => mockMessageListProps.onFollowUp?.(PICTURE));
+    await waitFor(() => expect(refreshPlan).toHaveBeenCalledTimes(1));
+    act(() => mockMessageListProps.onFollowUp?.(PICTURE));
+    await act(async () => {
+      answerPlan('max', ['canUseImages']);
+    });
+    await act(async () => {});
+
+    expect(mockRunImageGenerationTurn).toHaveBeenCalledTimes(1);
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(useChatExecutionStore.getState().planWait).toBeNull();
+  });
+
+  it('goes out as chat when Free arrives with no free image model', async () => {
+    mockFreeImageOfferFor.mockResolvedValue({ status: 'chat' });
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    const answer = await sendBeforePlan(sendMessage);
+    const accepted = await answer('free', []);
+
+    expect(accepted).toBe(true);
+    expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      'thread-1',
+      PICTURE,
+      useModelStore.getState().selectedModel,
+      undefined,
+      expect.anything(),
+    );
+  });
+
+  it('is offered the free image model when Free arrives with one', async () => {
+    mockFreeImageOfferFor.mockResolvedValue({
+      status: 'offered',
+      model: 'fixture-free-image-model',
+      prompt: PICTURE,
+    });
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    const answer = await sendBeforePlan(sendMessage);
+    await answer('free', []);
+
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      'thread-1',
+      PICTURE,
+      'fixture-free-image-model',
+      undefined,
+      expect.anything(),
+    );
+    expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+  });
+
+  it('goes to the image flow when the paid plan brings back another new-chat model', async () => {
+    const shown = useModelStore.getState().selectedModel;
+    const remembered = requireMobileCloudModel(
+      (model) => model.id !== shown && canAccessCloudModelForTier(model.id, 'free'),
+    ).id;
+    useModelStore.setState({
+      newChatModels: { ...useModelStore.getState().newChatModels, cloud: remembered },
+    });
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    const answer = await sendBeforePlan(sendMessage);
+    await answer('max', ['canUseImages']);
+
+    expect(useModelStore.getState().selectedModel).toBe(remembered);
+    expect(mockRunImageGenerationTurn).toHaveBeenCalledTimes(1);
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('goes to the image flow when the paid plan lets the thread show its own model', async () => {
+    const paidOnly = requireMobileCloudModel(
+      (model) => !canAccessCloudModelForTier(model.id, 'free'),
+      'Mobile Cloud model outside Free',
+    ).id;
+    useChatStore.setState((state) => ({
+      conversations: state.conversations.map((conversation) => ({
+        ...conversation,
+        model: paidOnly,
+      })),
+    }));
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    const answer = await sendBeforePlan(sendMessage);
+    const shown = useModelStore.getState().selectedModel;
+    expect(shown).not.toBe(paidOnly);
+    await answer('max', ['canUseImages']);
+
+    expect(useModelStore.getState().selectedModel).toBe(paidOnly);
+    expect(mockRunImageGenerationTurn).toHaveBeenCalledTimes(1);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when the account changes while the plan loads', async () => {
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    const answer = await sendBeforePlan(sendMessage);
+    const accepted = await answer('max', ['canUseImages'], () => {
+      activateCloudAccount('another-owner');
+    });
+
+    expect(accepted).toBe(false);
+    expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+    expect(mockFreeImageOfferFor).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(useChatExecutionStore.getState().error).toBeNull();
+  });
+
+  it('ends with the plan message, not the media one, when the plan request fails and a later one would succeed', async () => {
+    refreshPlan.mockRejectedValueOnce(new Error('plan request timed out'));
+    refreshPlan.mockImplementation(async () => {
+      useTierStore.setState({
+        tier: 'max',
+        grantedCapabilities: ['canUseImages'],
+        lastRefreshedAt: '2026-12-20T00:00:00.000Z',
+      });
+      return true;
+    });
+    render(<ChatScreen />);
+
+    let accepted: unknown;
+    await act(async () => {
+      accepted = await mockComposerProps.onSend(PICTURE);
+    });
+
+    expect(accepted).toBe(false);
+    expect(refreshPlan).toHaveBeenCalledTimes(1);
+    expect(mockFreeImageOfferFor).not.toHaveBeenCalled();
+    expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+    expect(useChatExecutionStore.getState().error).toBe(PLAN_NOT_LOADED_MESSAGE);
+    expect(useChatExecutionStore.getState().errorRetry).toBeNull();
+    expect(useChatExecutionStore.getState().errorConversationId).toBe('thread-1');
+    expect(useChatExecutionStore.getState().planWait).toBeNull();
+  });
+
+  it.each([
+    ['an /image request', '/image a red bicycle', 'text'],
+    ['the Image mode', PICTURE, 'image'],
+  ] as const)('does not wait for the plan for %s', async (_label, text, mode) => {
+    useChatViewStore.setState({ mediaMode: mode });
+    mockFreeImageOfferFor.mockResolvedValue({ status: 'not_offered' });
+    useChatExecutionStore.setState({ sendMessage: jest.fn().mockResolvedValue(true) });
+    render(<ChatScreen />);
+
+    let sending: unknown;
+    act(() => {
+      sending = mockComposerProps.onSend(text);
+    });
+    expect(resolveImageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ text: text.trim(), subscriptionTier: 'free' }),
+    );
+    await act(async () => {
+      await sending;
+    });
+
+    expect(refreshPlan).not.toHaveBeenCalled();
+    expect(useChatExecutionStore.getState().planWait).toBeNull();
+  });
+
+  it('answers at once when the plan is already known', async () => {
+    useTierStore.setState({ tier: 'max', lastRefreshedAt: '2026-12-20T00:00:00.000Z' });
+    mockEnsureCloudSendConsent.mockResolvedValue(undefined);
+    useChatExecutionStore.setState({ sendMessage: jest.fn().mockResolvedValue(true) });
+    render(<ChatScreen />);
+
+    let sending: unknown;
+    act(() => {
+      sending = mockComposerProps.onSend(PICTURE);
+    });
+    expect(resolveImageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ subscriptionTier: 'max' }),
+    );
+    await act(async () => {
+      await sending;
+    });
+
+    expect(refreshPlan).not.toHaveBeenCalled();
+    expect(mockRunImageGenerationTurn).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the free image offer when Free arrives after a paid tier was assumed and the shown model changes', async () => {
+    const shown = useModelStore.getState().selectedModel;
+    const remembered = requireMobileCloudModel(
+      (model) => model.id !== shown && canAccessCloudModelForTier(model.id, 'free'),
+    ).id;
+    useModelStore.setState({
+      newChatModels: { ...useModelStore.getState().newChatModels, cloud: remembered },
+    });
+    useTierStore.setState({ tier: 'max' });
+    mockFreeImageOfferFor.mockResolvedValue({
+      status: 'offered',
+      model: 'fixture-free-image-model',
+      prompt: PICTURE,
+    });
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    const answer = await sendBeforePlan(sendMessage);
+    await answer('free', []);
+
+    expect(useModelStore.getState().selectedModel).toBe(remembered);
+    expect(mockFreeImageOfferFor).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      'thread-1',
+      PICTURE,
+      'fixture-free-image-model',
+      undefined,
+      expect.anything(),
+    );
+    expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
   });
 });
 

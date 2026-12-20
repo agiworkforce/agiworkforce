@@ -336,7 +336,7 @@
   "labels": [
    {
     "file": "apps/web/features/settings/sections/GeneralSection.tsx",
-    "text": "Show follow-up suggestions in chats"
+    "text": "Suggest follow-ups after web searches"
    },
    {
     "file": "packages/ui/unified-chat/src/components/CommandPalette.tsx",
@@ -348,11 +348,11 @@
   "reachable": "yes",
   "steps": [
    "Open Settings (command palette entry \"Settings\", shortcut Cmd+,) and open General.",
-   "Turn on the switch \"Show follow-up suggestions in chats\".",
-   "Go back to a chat, ask a question and wait for the reply to finish.",
+   "Turn on the switch \"Suggest follow-ups after web searches\".",
+   "Go back to a chat, ask a question that needs a web search (for example today's headlines) and wait for the reply to finish.",
    "Look under the reply for suggested follow-up questions; click one and check that it fills or sends the next message. Compare with Expected."
   ],
-  "where": "Settings > General > \"Show follow-up suggestions in chats\" switch; suggestions then appear under a chat reply"
+  "where": "Settings > General > \"Suggest follow-ups after web searches\" switch; suggestions then appear under a chat reply"
  },
  "S13.21": {
   "labels": [
@@ -659,7 +659,7 @@
    }
   ],
   "needs": "a microphone",
-  "note": "The button is disabled when Settings > Voice > Dictation is off (VoiceSection in apps/web/features/settings/sections/VoiceSection.tsx). The stop behaviour was not traced.",
+  "note": "The button is disabled when Settings > Capabilities > Voice > Dictation is off (VoiceSection in apps/web/features/settings/sections/VoiceSection.tsx). The stop behaviour was not traced.",
   "reachable": "yes",
   "steps": [
    "Click the microphone button beside the message box.",

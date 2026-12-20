@@ -51,7 +51,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- A Web user chooses Reduced in Settings, Appearance, Motion and the sidebar mark stops shining.
+- A Web user chooses Reduced in Settings, General, Appearance, Motion and the sidebar mark stops shining.
 - A phone user turns on Reduce Motion in iOS and the AGI mark stays still.
 - A CLI user sets ui.reduced_motion true and the spinner becomes a dot.
 - A screen-reader or script user runs the CLI with --plain and the spinner is a still dot.
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web (and Desktop, which shows the hosted web app): Settings > Appearance > Motion, two buttons System and Reduced. (apps/web/features/settings/sections/AppearanceSection.tsx:116-145)
+- Web (and Desktop, which shows the hosted web app): Settings > General > Appearance > Motion, two buttons System and Reduced. (apps/web/features/settings/sections/AppearanceSection.tsx:116-145)
 - Mobile: no in-app control; follows the device setting. (apps/mobile/src/ui/theme/useReduceMotion.ts:60-85)
 - CLI: config key reduced-motion (also ui.reduced-motion, ui.reduced_motion), or plain output. (apps/cli/src/config.rs:1464-1465,1572-1577; apps/cli/src/lib.rs:5949-5950)
 - VS Code: follows the OS setting only. (webviewContent.ts:2774-2781)
@@ -245,7 +245,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Web Reduced setting**
-  1. Open Web, Settings, Appearance.
+  1. Open Web, Settings, General, Appearance.
   2. Press Reduced under Motion.
   3. Inspect the html element.
   - Expected: data-motion=reduced is present and the sidebar mark does not shine.

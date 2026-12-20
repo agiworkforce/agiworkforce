@@ -23,7 +23,7 @@ Turns a ranked backlog into the next few small waves: each task owned by one rol
 
 - The ranking the brief names (normally from product-prioritization-specialist), `audit/plan/waves.md` (generated; never hand-edited), `audit/blockers/`
 - `audit/registers/known-flaws.md` (search by ID only), `audit/registers/capability-gaps.csv`, `audit/registers/ui-gaps.csv`, `audit/registers/release-classification.csv`
-- `docs/agent-context/lanes.json`, `docs/agent-context/agent-task-templates.md`, `docs/agent-context/task-manifest.schema.json`, `docs/agent-context/commands.json`
+- `docs/agent-context/lanes.json`, `docs/development/agent-workflow.md` (Task Templates), `docs/agent-context/task-manifest.schema.json`, `docs/agent-context/commands.json`
 - `.agents/skills/agent-workforce/references/roster.md` (write-scope precedence and handoffs), `.agents/skills/orchestrator/SKILL.md` section 4 (brief shape)
 - `docs/product/demo-journeys.md`, `docs/product/definition.md` (Launch Lock)
 

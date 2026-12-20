@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import type { AgentThreadCard as AgentThreadCardData } from '@agiworkforce/cloud-contracts';
+import { inAppPath } from '@agiworkforce/types';
 import { useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '../../lib/utils';
 import { AgentStatusPill } from './AgentStatusPill';
@@ -29,6 +30,7 @@ export function AgentThreadCard({ card, ageLabel, onOpen, className }: AgentThre
     question: t('agent.card.question', 'Question'),
     delegated: t('agent.card.delegated', 'Delegated task'),
   }[card.kind];
+  const link = inAppPath(card.link);
 
   return (
     <article
@@ -45,22 +47,24 @@ export function AgentThreadCard({ card, ageLabel, onOpen, className }: AgentThre
       {card.summary ? (
         <p className="line-clamp-4 break-words text-sm text-muted-foreground">{card.summary}</p>
       ) : null}
-      <a
-        href={card.link}
-        aria-label={`${t('agent.card.view', 'View details')}: ${card.title}`}
-        onClick={(event) => {
-          if (!onOpen || !isPlainClick(event)) return;
-          event.preventDefault();
-          onOpen(card.link);
-        }}
-        className={cn(
-          'inline-flex h-9 w-fit items-center rounded-md px-1 text-sm font-medium text-foreground underline underline-offset-4',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          'pointer-coarse:min-h-11',
-        )}
-      >
-        {t('agent.card.view', 'View details')}
-      </a>
+      {link ? (
+        <a
+          href={link}
+          aria-label={`${t('agent.card.view', 'View details')}: ${card.title}`}
+          onClick={(event) => {
+            if (!onOpen || !isPlainClick(event)) return;
+            event.preventDefault();
+            onOpen(link);
+          }}
+          className={cn(
+            'inline-flex h-9 w-fit items-center rounded-md px-1 text-sm font-medium text-foreground underline underline-offset-4',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'pointer-coarse:min-h-11',
+          )}
+        >
+          {t('agent.card.view', 'View details')}
+        </a>
+      ) : null}
     </article>
   );
 }

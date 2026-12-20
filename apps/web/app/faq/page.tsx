@@ -88,7 +88,7 @@ const QA: { title: string; body: string }[] = [
   },
   {
     title: 'Where do you host data?',
-    body: 'Hosted data lives in the United States. We do not offer data residency in the EU, the UK or India, and we are not publishing a date for one: if residency is a requirement for you, we do not meet it today. Local conversations never leave your device in the first place, and BYOK requests go from your client straight to your provider.',
+    body: 'Our primary database and sign-in service are in the United States. The other providers that handle your hosted data, and the region each one gives, are listed at /subprocessors; several are listed as Global edge. We do not offer data residency in the EU, the UK or India, and we are not publishing a date for one: if residency is a requirement for you, we do not meet it today. Local conversations never leave your device in the first place, and BYOK requests go from your client straight to your provider.',
   },
 ];
 
@@ -101,15 +101,15 @@ export default function FaqPage() {
           id="agi-faq-title"
           eyebrow="FAQ"
           title="Common questions."
-          lede={`The questions we get most often, answered the way we'd want them answered. If something below is wrong or out of date, email ${CONTACT_EMAIL} and we'll fix it.`}
+          lede={`The questions we get most often. If something below is wrong or out of date, email ${CONTACT_EMAIL} and we'll fix it.`}
           ctas={[]}
         />
 
         <Section id="qa" labelledBy="agi-faq-qa-title" rule>
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-faq-qa-title">
-                {QA.length} questions, {QA.length} straight answers.
+                {QA.length} questions and answers.
               </h2>
               <Prose>
                 Providers, trust modes, cloud, billing, and what happens to your data. The short
@@ -124,7 +124,7 @@ export default function FaqPage() {
                 </Link>
                 .
               </Prose>
-            </div>
+            </Stack>
             <NoteList items={QA} />
           </Stack>
         </Section>

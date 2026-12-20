@@ -102,7 +102,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F108-01](../../20-features/108-specialist-workspaces/F108-01-bank-accounts-and-spending-dashboard.md)
 - Detail: Affects: Web and Desktop, all users. Work needed: Owner steps (Plaid agreement, production access, compliance, legal review, env) then add bank-accounts to the released list or release connectors
-- Evidence: connector-release.ts:14-30; connector-policy-gate.ts:147-154; user-connector-tools.ts:2478-2485
+- Evidence: connector-release.ts:14-30; connector-policy-gate.ts:148-155; user-connector-tools.ts:2478-2485
 
 ## GAP-F108-01-02
 

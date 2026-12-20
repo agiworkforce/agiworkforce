@@ -274,5 +274,14 @@
   "faqSeatsQuestion": "{{team}} 席位如何使用？",
   "faqSeatsAnswer": "{{team}} 套餐至少需要 {{seats}} 个席位。同一团队可以混合使用 Standard 和 Premium 席位，由所有者或管理员为每位成员设置席位。",
   "faqTrainingQuestion": "你们会用我的内容训练模型吗？",
-  "faqTrainingAnswer": "不会。AGI 不会用你的内容训练自己的模型。各模型提供商遵循其自身条款；如需仅使用不以对话进行训练的提供商，请在“设置”的“隐私”中开启。"
+  "faqTrainingAnswer": "不会。AGI 不会用你的内容训练自己的模型。各模型提供商遵循其自身条款；如需仅使用不以对话进行训练的提供商，请在“设置”的“隐私”中开启。",
+  "cardFreeMemory": "在各个对话之间保留的记忆",
+  "cardFreeVoice": "语音对话",
+  "cardFreeSkillsAndFiles": "技能，以及 Word、Excel、PowerPoint、PDF 和文本文件",
+  "cardFreeConnectors": "适用于现已上线应用的连接器",
+  "cardFreeSandbox": "在沙盒中运行的代码",
+  "compareRowOfficeFiles": "Word、Excel、PowerPoint、PDF 和文本文件",
+  "compareRowVoice": "语音对话",
+  "compareVoiceMinutes": "每月 {{minutes}} 分钟",
+  "compareConnectorsSomeApps": "适用于现已上线的应用"
 }

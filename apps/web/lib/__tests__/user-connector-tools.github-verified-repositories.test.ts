@@ -250,3 +250,46 @@ describe('GitHub installations carry the set the linking account can push to', (
 });
 
 type ImportedModule0 = typeof import('@/lib/github-app');
+
+describe('GitHub connector tools when GitHub gives no token', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    linkInstallations([ACME_INSTALLATION]);
+  });
+
+  it('tells the model to try again later when GitHub is not answering', async () => {
+    const { GitHubTemporarilyUnavailableError } = await import('@/lib/github-app');
+    mocks.getInstallationAccessToken.mockRejectedValueOnce(
+      new GitHubTemporarilyUnavailableError(503),
+    );
+
+    const result = await makeUserConnectorExecutor('user-1')('github', 'get_pull_request_diff', {
+      owner: 'acme',
+      repo: 'docs',
+      pull_number: 12,
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toBe(
+      'GitHub tool error: GitHub is not answering right now. Try again shortly.',
+    );
+  });
+
+  it('tells the model the user has to reconnect when the installation was removed', async () => {
+    const { GitHubInstallationAccessError } = await import('@/lib/github-installation-access');
+    mocks.getInstallationAccessToken.mockRejectedValueOnce(
+      new GitHubInstallationAccessError(404, 'token'),
+    );
+
+    const result = await makeUserConnectorExecutor('user-1')('github', 'get_pull_request_diff', {
+      owner: 'acme',
+      repo: 'docs',
+      pull_number: 12,
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toBe(
+      'GitHub tool error: The AGI app is no longer installed on GitHub for docs. Reconnect GitHub to continue.',
+    );
+  });
+});

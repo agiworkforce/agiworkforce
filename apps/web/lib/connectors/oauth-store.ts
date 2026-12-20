@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { ConnectorAccount, ConnectorAccountScope } from '@agiworkforce/cloud-contracts';
+import { connectIntentOfReturnPath } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { logger } from '@/lib/logger';
@@ -106,6 +107,58 @@ export async function markAppReturn(userId: string, state: string): Promise<bool
     [hashOAuthState(state), userId],
   );
   return rows.length > 0;
+}
+
+/**
+ * Whether this user's own authorization for `connectorId` that carried the
+ * continuation nonce `nonce` in its return path was consumed, and a grant for
+ * the connector was written no earlier than that. A yes spends the nonce: the
+ * consumed row is deleted in the same step, so a nonce answers completed once
+ * and a second ask, or a concurrent one, is told no. Starting any other
+ * authorization for the same connector deletes this row too
+ * (`createPendingAuthorization`), so a connection made elsewhere never answers
+ * for the card that minted the nonce.
+ */
+export async function spendCompletedConnectIntent(
+  userId: string,
+  connectorId: string,
+  nonce: string,
+): Promise<boolean> {
+  const db = getNeonDb();
+  const rows = await db.query<{ id: string; return_path: string; consumed_at: string | Date }>(
+    `select id, return_path, consumed_at
+       from public.connector_oauth_authorizations
+      where user_id = $1
+        and connector_id = $2
+        and consumed_at is not null
+        and consumed_at > now() - interval '1 hour'
+      order by consumed_at desc
+      limit 5`,
+    [userId, connectorId],
+  );
+  const consumed = rows.find((row) => connectIntentOfReturnPath(row.return_path) === nonce);
+  if (!consumed) return false;
+  const grants = await db.query<{ id: string }>(
+    `select id
+       from public.connector_oauth_grants
+      where user_id = $1
+        and connector_id = $2
+        and revoked_at is null
+        and connected_at >= $3
+      limit 1`,
+    [userId, connectorId, consumed.consumed_at],
+  );
+  if (grants.length === 0) return false;
+  const spent = await db.query<{ id: string }>(
+    `delete from public.connector_oauth_authorizations
+      where id = $1
+        and user_id = $2
+        and connector_id = $3
+        and consumed_at is not null
+      returning id`,
+    [consumed.id, userId, connectorId],
+  );
+  return spent.length === 1;
 }
 
 export async function appReturnOwner(state: string): Promise<string | null> {
@@ -466,6 +519,7 @@ export interface LockedConnectorOAuthGrant {
   grant: ConnectorOAuthGrant | null;
   saveTokens(tokens: Omit<StoredGrantTokens, 'tokenEndpoint'>): Promise<void>;
   revoke(): Promise<boolean>;
+  markReauthorizationRequired(): Promise<boolean>;
 }
 
 export async function withLockedConnectorOAuthGrant<T>(
@@ -496,6 +550,8 @@ export async function withLockedConnectorOAuthGrant<T>(
       grant: row?.access_token_enc ? decodeGrantRow(row) : null,
       saveTokens: (tokens) => updateConnectorOAuthGrantTokens(userId, connectorId, tokens, key, tx),
       revoke: () => revokeConnectorOAuthGrant(userId, connectorId, key, tx),
+      markReauthorizationRequired: () =>
+        markConnectorOAuthGrantReauthorizationRequired(userId, connectorId, key, tx),
     });
   });
 }
@@ -647,11 +703,13 @@ export interface RevocableConnectorToken {
   companionAccessToken: string | null;
   issuer: string | null;
   mcpUrl: string | null;
+  /** The provider account the grant signs in as, when the provider named it. */
+  accountLabel: string | null;
 }
 
 type RevocableGrantRow = Pick<
   GrantRow,
-  'access_token_enc' | 'refresh_token_enc' | 'account_key' | 'issuer' | 'mcp_url'
+  'access_token_enc' | 'refresh_token_enc' | 'account_key' | 'account_label' | 'issuer' | 'mcp_url'
 >;
 
 function openRevocable(sealed: string, purpose: 'oauth-access-token' | 'oauth-refresh-token') {
@@ -670,7 +728,7 @@ export async function listRevocableConnectorTokens(
 ): Promise<RevocableConnectorToken[]> {
   const scoped = accountKey !== undefined && accountKey !== null;
   const rows = await getNeonDb().query<RevocableGrantRow>(
-    `select access_token_enc, refresh_token_enc, issuer, mcp_url, account_key
+    `select access_token_enc, refresh_token_enc, issuer, mcp_url, account_key, account_label
        from public.connector_oauth_grants
       where user_id = $1 and connector_id = $2 and revoked_at is null${
         scoped ? ' and account_key = $3' : ''
@@ -718,6 +776,7 @@ function decodeRevocableRows(rows: RevocableGrantRow[], connectorId: string) {
       companionAccessToken: refreshToken !== null ? accessToken : null,
       issuer: row.issuer ?? null,
       mcpUrl: row.mcp_url ?? null,
+      accountLabel: row.account_label ?? null,
     });
   }
   return { tokens, incomplete };
@@ -740,6 +799,7 @@ export async function revokeConnectorOAuthGrant(
         set revoked_at = now(),
             access_token_enc = null,
             refresh_token_enc = null,
+            account_label = null,
             is_default = false,
             updated_at = now()
       where user_id = $1 and connector_id = $2 and revoked_at is null${
@@ -753,6 +813,59 @@ export async function revokeConnectorOAuthGrant(
   if (rows.length === 0) return false;
   await promoteConnectorOAuthDefault(userId, connectorId, db);
   return true;
+}
+
+/**
+ * A grant the provider will no longer refresh stays listed, so the person sees it ask to be
+ * reconnected instead of watching it vanish. Its refresh token is dropped and its access token
+ * is dated expired, which is what `needsReauthorization` reads; disconnecting still removes it.
+ */
+export async function markConnectorOAuthGrantReauthorizationRequired(
+  userId: string,
+  connectorId: string,
+  accountKey: string,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<boolean> {
+  const rows = await db.query<{ connector_id: string }>(
+    `update public.connector_oauth_grants
+        set refresh_token_enc = null,
+            access_token_expires_at = least(coalesce(access_token_expires_at, now()), now()),
+            updated_at = now()
+      where user_id = $1 and connector_id = $2 and account_key = $3 and revoked_at is null
+        and (refresh_token_enc is not null
+             or access_token_expires_at is null
+             or access_token_expires_at > now())
+      returning connector_id`,
+    [userId, connectorId, normalizeConnectorAccountKey(accountKey)],
+  );
+  return rows.length > 0;
+}
+
+/**
+ * The other connectors this user still has connected through the same OAuth client and on the
+ * same provider account, so one revocation would end their access too. A grant whose account
+ * the provider never named counts as the same account, the safe side; when any captured grant
+ * has no account name, every sibling counts.
+ */
+export async function listOtherLiveConnectorOAuthGrants(
+  userId: string,
+  connectorId: string,
+  sharing: { connectorIds: readonly string[]; accountLabels: readonly (string | null)[] },
+): Promise<string[]> {
+  if (sharing.connectorIds.length === 0) return [];
+  const labels = sharing.accountLabels.some((label) => label === null)
+    ? null
+    : [...new Set(sharing.accountLabels.map((label) => (label as string).toLowerCase()))];
+  const rows = await getNeonDb().query<{ connector_id: string }>(
+    `select distinct connector_id
+       from public.connector_oauth_grants
+      where user_id = $1 and connector_id <> $2 and revoked_at is null
+        and connector_id = any($3::text[])
+        and ($4::text[] is null or account_label is null or lower(account_label) = any($4::text[]))
+      order by connector_id`,
+    [userId, connectorId, [...sharing.connectorIds], labels],
+  );
+  return rows.map((row) => row.connector_id);
 }
 
 async function promoteConnectorOAuthDefault(
@@ -786,7 +899,7 @@ export async function captureAndRevokeConnectorOAuthGrants(
   const scoped = accountKey !== undefined && accountKey !== null;
   return getNeonDb().transaction(async (tx) => {
     const rows = await tx.query<RevocableGrantRow & { id: string }>(
-      `select id, access_token_enc, refresh_token_enc, issuer, mcp_url, account_key
+      `select id, access_token_enc, refresh_token_enc, issuer, mcp_url, account_key, account_label
          from public.connector_oauth_grants
         where user_id = $1 and connector_id = $2 and revoked_at is null${
           scoped ? ' and account_key = $3' : ''
@@ -803,7 +916,7 @@ export async function captureAndRevokeConnectorOAuthGrants(
     const revoked = await tx.query<{ id: string }>(
       `update public.connector_oauth_grants
           set revoked_at = now(), access_token_enc = null, refresh_token_enc = null,
-              is_default = false, updated_at = now()
+              account_label = null, is_default = false, updated_at = now()
         where user_id = $1 and connector_id = $2 and revoked_at is null
           and id = any($3::uuid[])
         returning id`,
@@ -822,4 +935,87 @@ export async function captureAndRevokeConnectorOAuthGrants(
     await promoteConnectorOAuthDefault(userId, connectorId, tx);
     return { disconnected: true, ...captured };
   });
+}
+
+/** One row per connector and account, with how many grants carry it. */
+export interface ConnectorAccountGrantTally {
+  connectorId: string;
+  /**
+   * A digest of the lower-cased account label, the same for one account on every connector, or
+   * null when the provider never named the account. The label itself is not read.
+   */
+  account: string | null;
+  grants: number;
+}
+
+/**
+ * Every live grant for these connectors across all accounts, grouped by account, plus the
+ * people holding an unfinished authorization for one of them while holding no live grant.
+ * Returns label digests and counts only, never a label, a token or a user id. Revoked rows stay
+ * out, as in every read of this table (check:connector-scopes), although the provider may still
+ * count them.
+ */
+export async function tallyConnectorAccountGrants(connectorIds: readonly string[]): Promise<{
+  grants: ConnectorAccountGrantTally[];
+  pendingPeople: number;
+}> {
+  if (connectorIds.length === 0) return { grants: [], pendingPeople: 0 };
+  const db = getNeonDb();
+  const ids = [...connectorIds];
+  const [grants, pending] = await Promise.all([
+    db.query<{ connector_id: string; account: string | null; grants: number | string }>(
+      `select connector_id, md5(lower(nullif(btrim(account_label), ''))) as account,
+              count(*) as grants
+         from public.connector_oauth_grants
+        where connector_id = any($1::text[]) and revoked_at is null
+        group by connector_id, md5(lower(nullif(btrim(account_label), '')))`,
+      [ids],
+    ),
+    db.query<{ people: number | string }>(
+      `select count(distinct pending.user_id) as people
+         from public.connector_oauth_authorizations pending
+        where pending.connector_id = any($1::text[])
+          and pending.consumed_at is null
+          and pending.expires_at > now()
+          and not exists (
+            select 1 from public.connector_oauth_grants held
+             where held.user_id = pending.user_id
+               and held.connector_id = any($1::text[])
+               and held.revoked_at is null
+          )`,
+      [ids],
+    ),
+  ]);
+  return {
+    grants: grants.map((row) => ({
+      connectorId: row.connector_id,
+      account: row.account,
+      grants: Number(row.grants),
+    })),
+    pendingPeople: Number(pending[0]?.people ?? 0),
+  };
+}
+
+/**
+ * Whether this person holds a live grant for one of these connectors, or an unfinished
+ * authorization for one.
+ */
+export async function userHoldsConnectorGrantOrAuthorization(
+  userId: string,
+  connectorIds: readonly string[],
+): Promise<boolean> {
+  if (connectorIds.length === 0) return false;
+  const rows = await getNeonDb().query<{ held: boolean }>(
+    `select exists (
+              select 1 from public.connector_oauth_grants
+               where user_id = $1 and connector_id = any($2::text[]) and revoked_at is null
+            )
+         or exists (
+              select 1 from public.connector_oauth_authorizations
+               where user_id = $1 and connector_id = any($2::text[])
+                 and consumed_at is null and expires_at > now()
+            ) as held`,
+    [userId, [...connectorIds]],
+  );
+  return rows[0]?.held === true;
 }

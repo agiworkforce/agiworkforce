@@ -11,7 +11,6 @@ import {
   toConsentDecisions,
 } from './ConsentCheckboxes';
 import { ENTERPRISE_ENQUIRY_SUBMIT_LABEL, WAITLIST_SUBMITTING_LABEL } from './PublicWaitlistForm';
-import { Eyebrow } from './system';
 import type { WaitlistModalSource } from './WaitlistModal';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -112,14 +111,13 @@ export function WaitlistDialog({
         ) : (
           <>
             <div className="agi-ds-waitlist-head">
-              <Eyebrow>Enterprise · contract access</Eyebrow>
               <DialogTitle className="agi-ds-h3">Discuss Enterprise access</DialogTitle>
             </div>
             <div className="agi-ds-waitlist-body">
               <DialogDescription className="agi-ds-prose">
                 Cloud is open by default. Team pricing and current checkout availability are shown
                 on Pricing. This list is for contract-scoped Enterprise requirements such as SSO,
-                custom retention, and governance controls · no account required.
+                custom retention, and governance controls. No account is required.
               </DialogDescription>
 
               <form onSubmit={handleSubmit} noValidate className="agi-ds-form">

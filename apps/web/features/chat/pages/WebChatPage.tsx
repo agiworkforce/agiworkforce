@@ -24,6 +24,7 @@ import {
   openNewChatUrl,
 } from '@/features/chat/lib/conversation-path';
 import { useWindowEdgeOffset } from '@/features/chat/hooks/use-window-edge-offset';
+import { useConnectIntentContinuation } from '@/features/chat/hooks/useConnectIntentContinuation';
 import { useUsageWarningDismissals } from '@/features/chat/hooks/use-usage-warning-dismissals';
 import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { isKeepableChatMessage } from '@/lib/chat-kept-messages';
@@ -103,7 +104,12 @@ import {
   readManagedUsageBuckets,
   useManagedUsageSummary,
 } from '@/lib/hooks/useManagedUsageSummary';
-import { selectWithoutPicking } from '@features/chat/lib/last-picked-model';
+import {
+  effectiveRoutingProfile,
+  routingPlanOf,
+} from '@features/chat/lib/effective-routing-profile';
+import { applyRoutingChoice, savedModelForNewChat } from '@features/chat/lib/routing-choice';
+import { recordPickedModel, selectWithoutPicking } from '@features/chat/lib/last-picked-model';
 import {
   extraUsageCreditsOf,
   isAutoModeModelId,
@@ -207,11 +213,14 @@ import {
   canAccessAutoRoutingProfileForTier,
   getBillingPlanPricing,
   getDefaultAutoRoutingProfile,
+  conversationModelForRoutingChoice,
+  routingProfileChoiceForAlias,
   summarizeSendPreview,
   type BillingPlanTier,
   CLOUD_WORK_MODE_AUTO,
   type CloudWorkModeRequest,
   type ProviderMode,
+  type RoutingProfileChoice,
   type SendPreviewPresentation,
   canUseBillingPlanCapability,
   hasSelfServeUpgradePath,
@@ -225,7 +234,6 @@ import {
 import {
   Menu,
   Share2,
-  Sparkles,
   PanelsTopLeft,
   Bell,
   CircleAlert,
@@ -314,12 +322,15 @@ import {
   SEND_GUARD_BLOCKED,
   type ComposerAttachmentUploadAttempt,
   type ComposerSendResult,
+  type ComposerStarterRequest,
   type ComposerWorkMode,
 } from '../components/Composer/ChatComposerNew';
 import { GreetingBanner } from '../components/GreetingBanner/GreetingBanner';
 import { HomeActiveTasks } from '../components/HomeActiveTasks';
-import { NewChatConnectorSuggestions } from '../components/NewChat/NewChatConnectorSuggestions';
+import { HeaderUpgradeButton } from '../components/HeaderUpgradeButton';
+import { HomeStarters } from '../components/HomeStarters/HomeStarters';
 import { useNewChatDefaultModel } from '../hooks/use-new-chat-default-model';
+import { usePlanReplacedModelNotice } from '../hooks/use-plan-replaced-model-notice';
 import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { APP_NAV_DESTINATIONS, buildAppNavItems } from '@shared/components/layout/app-nav-items';
@@ -477,6 +488,7 @@ import { useFreeModelPromotion } from '../hooks/use-free-model-promotion';
 import { UnavailableModelNotice } from '../components/UnavailableModelNotice';
 import { LocalByokHandoffDialog, type ChatMessage } from '@agiworkforce/unified-chat';
 import { useFreeTrialStore } from '../stores/freeTrialStore';
+import { useFreeLimitHydration } from '../hooks/use-free-limit-hydration';
 import { cn } from '@shared/lib/utils';
 import {
   useManagedCloudProjects,
@@ -1403,6 +1415,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const billingSubscription = useBillingStore((s) => s.subscription);
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
   const subscriptionTier = billingSubscription?.tier ?? 'free';
+  const knownPlanTier = billingPolicyReady ? subscriptionTier : null;
   // Never temporarily downgrade a signed-in paid user while /api/me is still
   // hydrating, or a persisted Auto/paid selection would be replaced with the
   // Free workhorse after reload.
@@ -1445,7 +1458,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       !FREE_TRIAL_MODELS.includes(selectedModelId) &&
       selectedModelId !== freeModelPromotion?.modelId
     ) {
-      setSelectedModelId(freeTrialModelId);
+      selectWithoutPicking(() => setSelectedModelId(freeTrialModelId));
     }
   }, [
     freeModelPromotion?.modelId,
@@ -1458,6 +1471,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   const [composerPrefill, setComposerPrefill] = useState<string | undefined>(undefined);
   const handleComposerPrefillConsumed = useCallback(() => setComposerPrefill(undefined), []);
+  const [starterRequest, setStarterRequest] = useState<ComposerStarterRequest | undefined>(
+    undefined,
+  );
+  const handleStarterRequest = useCallback(
+    (kind: ComposerStarterRequest['kind']) =>
+      setStarterRequest((previous) => ({ id: (previous?.id ?? 0) + 1, kind })),
+    [],
+  );
 
   // /welcome hands off the chosen starter prompt through this query param
   // rather than component state, since the wizard and the composer live on
@@ -2008,8 +2029,19 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     };
   }, [accountUsageBlock, handleOpenUpgradeDialog, openSettings, openSupport, subscription?.tier]);
 
-  const { usage: managedUsageSummary, refresh: refreshManagedUsageSummary } =
-    useManagedUsageSummary();
+  const {
+    usage: managedUsageSummary,
+    error: managedUsageError,
+    refresh: refreshManagedUsageSummary,
+  } = useManagedUsageSummary();
+  const managedUsageRead = managedUsageSummary !== null || Boolean(managedUsageError);
+  useFreeLimitHydration(managedUsageSummary, {
+    enabled:
+      isWebsiteFreeTrial &&
+      localModelSelection === null &&
+      !freeQuotaSelection(activeModelId) &&
+      activeModelId !== freeModelPromotion?.modelId,
+  });
   /*
    * The one limit worth warning about, named in prose above the composer, so
    * the first signal a user gets is not a refused message mid-task.
@@ -2064,13 +2096,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   );
   const usageBanner = useMemo(() => renderUsageBanner(false), [renderUsageBanner]);
   const [modelSubstitution, setModelSubstitution] = useState<ModelSubstitution | null>(null);
-  const unavailableModelNotice = (
-    <UnavailableModelNotice
-      substitution={modelSubstitution}
-      onUseSuccessor={(modelId) => void handleConversationModelChange(modelId)}
-      onDismiss={() => setModelSubstitution(null)}
-    />
-  );
   const managedBudget = useMemo(() => {
     const worst = getWorstUsageWindow(managedUsageSummary);
     return worst
@@ -2312,24 +2337,65 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   // prevents the Free-tier correction effect from fighting this on every
   // render after a downgrade, and keeps a refresh that carries a model another
   // tab picked from rewriting this tab's composer.
+  const routingResetForRef = useRef<string | null>(null);
   useEffect(() => {
     const persistedModel = displayedConversation?.model;
+    if (!displayedConversationId) {
+      // Leaving a chat for New chat: coming back to it must hydrate it again.
+      hydratedConversationModelRef.current = null;
+      routingResetForRef.current = null;
+    }
     if (!displayedConversationId || !persistedModel) {
       setModelSubstitution(null);
+      // A chat saved with no model (synced, scheduled or an agent thread) runs on
+      // Auto. Wait while it is still loading or this page's own send is creating it.
+      if (
+        displayedConversationId &&
+        displayedConversation &&
+        !sendingConversationsRef.current.has(displayedConversationId) &&
+        routingResetForRef.current !== displayedConversationId
+      ) {
+        routingResetForRef.current = displayedConversationId;
+        selectWithoutPicking(() => useModelStore.getState().setRoutingProfile('auto'));
+      }
       return;
     }
-    const hydrationKey = displayedConversationId;
+    // Keyed on the known plan too, so a chat's model replaced while the plan
+    // still read Free is put back once the real plan arrives.
+    const hydrationKey = `${displayedConversationId}:${knownPlanTier ?? ''}`;
     if (hydratedConversationModelRef.current === hydrationKey) return;
     hydratedConversationModelRef.current = hydrationKey;
-    selectWithoutPicking(() => setSelectedModelId(resolveSelectableModelId(persistedModel)));
+    // The routing choice is saved with the chat as its model (Best is
+    // auto-premium, Fast auto-economy); plain Auto and any named model run on
+    // Auto. Restoring it is not a choice the person makes now.
+    const chatChoice = routingProfileChoiceForAlias(persistedModel) ?? 'auto';
+    selectWithoutPicking(() => {
+      setSelectedModelId(resolveSelectableModelId(persistedModel));
+      useModelStore.getState().setRoutingProfile(chatChoice);
+    });
     setModelSubstitution(describeModelSubstitution(persistedModel, subscriptionTier));
-  }, [displayedConversation?.model, displayedConversationId, setSelectedModelId, subscriptionTier]);
-  useNewChatDefaultModel(displayedConversationId ?? null);
+  }, [
+    displayedConversation,
+    displayedConversation?.model,
+    displayedConversationId,
+    knownPlanTier,
+    setSelectedModelId,
+    subscriptionTier,
+  ]);
 
   const projectDefaultModelAppliedRef = useRef<string | null>(null);
   const activeProjectDefaultModelId = activeProjectId
     ? (storeProjects.find((project) => project.id === activeProjectId)?.defaultModelId ?? null)
     : null;
+  useNewChatDefaultModel(displayedConversationId ?? null, {
+    projectOwnsModel:
+      activeProjectDefaultModelId !== null && isSelectableModelId(activeProjectDefaultModelId),
+  });
+  const planReplacedModel = usePlanReplacedModelNotice(
+    displayedConversationId ?? null,
+    displayedConversation?.model,
+    localModelSelection !== null,
+  );
   useEffect(() => {
     if (displayedConversationId) {
       projectDefaultModelAppliedRef.current = null;
@@ -2340,7 +2406,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     if (projectDefaultModelAppliedRef.current === key) return;
     projectDefaultModelAppliedRef.current = key;
     if (isSelectableModelId(activeProjectDefaultModelId)) {
-      setSelectedModelId(resolveSelectableModelId(activeProjectDefaultModelId));
+      selectWithoutPicking(() =>
+        setSelectedModelId(resolveSelectableModelId(activeProjectDefaultModelId)),
+      );
     }
   }, [activeProjectDefaultModelId, activeProjectId, displayedConversationId, setSelectedModelId]);
 
@@ -2355,6 +2423,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const handleConversationModelChange = useCallback(
     async (nextModelId: string): Promise<boolean> => {
       const modelId = resolveSelectableModelId(nextModelId);
+      // A tier alias is saved as it is: it is how a chat keeps its routing choice.
+      const savedModelId = isAutoModeModelId(nextModelId) ? nextModelId : modelId;
       const targetConversationId = displayedConversationId;
       if (!targetConversationId) {
         setSelectedModelId(modelId);
@@ -2362,15 +2432,30 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         return true;
       }
 
-      const saved = await updateConversation(targetConversationId, { model: modelId });
-      if (!saved) return false;
+      if (displayedConversation?.model !== savedModelId) {
+        const saved = await updateConversation(targetConversationId, { model: savedModelId });
+        if (!saved) return false;
+      }
       if (displayedConversationIdRef.current === targetConversationId) {
         setSelectedModelId(modelId);
         setModelSubstitution(null);
+      } else {
+        // The person moved on while the save ran; the choice is still theirs.
+        recordPickedModel(modelId);
       }
       return true;
     },
-    [displayedConversationId, setSelectedModelId, updateConversation],
+    [displayedConversation?.model, displayedConversationId, setSelectedModelId, updateConversation],
+  );
+  const unavailableModelNotice = (
+    <UnavailableModelNotice
+      substitution={modelSubstitution ?? planReplacedModel.notice}
+      onUseSuccessor={(modelId) => void handleConversationModelChange(modelId)}
+      onDismiss={() => {
+        setModelSubstitution(null);
+        planReplacedModel.dismiss();
+      }}
+    />
   );
   const setAccountUsageBlock = useChatStore((s) => s.setAccountUsageBlock);
   const usageBlockCatalogue = useModelCatalogue(accountUsageBlock !== null);
@@ -2900,12 +2985,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
         const ensureConversationId = clientConvId
           ? async (): Promise<string | null> => {
-              const c = await createConversation(NEW_CHAT_TITLE, cloudModelId, sendProjectId, {
-                isTemporary: temporaryIntent,
-                authority,
-                shouldActivate,
-                deferActivation: true,
-              });
+              const c = await createConversation(
+                NEW_CHAT_TITLE,
+                savedModelForNewChat(cloudModelId),
+                sendProjectId,
+                {
+                  isTemporary: temporaryIntent,
+                  authority,
+                  shouldActivate,
+                  deferActivation: true,
+                },
+              );
               authority?.assertCurrent();
               if (!c) return null;
               resolvedFreshConvId = c.id;
@@ -3022,7 +3112,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             disabledConnectorIds: options.meta?.disabledConnectorIds,
             connectorToolsEnabled: options.meta?.connectorToolsEnabled,
             memoryEnabled: options.meta?.memoryEnabled,
-            routingProfile: useModelStore.getState().routingProfile,
+            routingProfile: effectiveRoutingProfile(
+              useModelStore.getState().routingProfile,
+              routingPlanOf(useBillingStore.getState()),
+            ),
             ...(memoryCommand ? { memoryCommand } : {}),
           });
         };
@@ -3281,7 +3374,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           selectedModelId !== snapshotModelId
         ) {
           projectHandoffModelRestoredRef.current = handoff.id;
-          setSelectedModelId(snapshotModelId);
+          selectWithoutPicking(() => setSelectedModelId(snapshotModelId));
           return undefined;
         }
       }
@@ -3651,7 +3744,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           if (!convId) {
             const fresh = await createConversation(
               IMAGE_GENERATION_TITLE,
-              activeModelId,
+              savedModelForNewChat(activeModelId),
               activeProjectId,
               { authority },
             );
@@ -4271,7 +4364,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           if (!convId) {
             const fresh = await createConversation(
               VIDEO_GENERATION_TITLE,
-              activeModelId,
+              savedModelForNewChat(activeModelId),
               activeProjectId,
               { authority },
             );
@@ -4792,6 +4885,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           (getProviderModeForModel(targetModelId) === 'ManagedGateway' ||
             getProviderModeForModel(targetModelId) === 'ManagedNative') &&
           !freeQuotaSelection(targetModelId) &&
+          // A plan without image generation sends the turn as chat, where the
+          // reply says where it starts and offers what the plan can do.
+          canUseBillingPlanCapability(subscriptionTier, 'image_generation') &&
           IMAGE_MODELS.length > 0
         ) {
           // No model is named: the server runs the account's Settings choice,
@@ -4944,15 +5040,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           (isCurrent && !isCurrent())
         )
           return false;
-        if (lookup.status === 'unknown') {
-          toast.error(
-            'Free image availability could not be checked. Your draft is unchanged; please retry.',
-          );
-          return false;
-        }
-        if (lookup.status === 'not_offered') {
-          handleOpenUpgradeDialog();
-          return false;
+        // No free image model for this turn: it is sent as an ordinary chat
+        // turn, and the server's reply says where image generation starts and
+        // offers what this plan can do, as ChatGPT and Claude answer it.
+        if (lookup.status !== 'offered') {
+          return currentHandleSendRef.current(content, attachments, skillId, meta);
         }
         return currentHandleSendRef.current(content, attachments, skillId, {
           ...meta,
@@ -4972,7 +5064,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       localModelSelection,
       subscriptionTier,
       handleSend,
-      handleOpenUpgradeDialog,
       captureSessionSnapshot,
       userId,
     ],
@@ -6218,7 +6309,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           ensureConversationId: async () => {
             const created = await createConversation(
               NEW_CHAT_TITLE,
-              targetModelId,
+              savedModelForNewChat(targetModelId),
               activeProjectId,
             );
             if (!created) return null;
@@ -6336,6 +6427,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     if (!lastAssistantMessage) return;
     void handleRegenerateMessage(lastAssistantMessage.id);
   }, [lastAssistantMessage, handleRegenerateMessage]);
+
+  const continueAfterConnect = useCallback(
+    (messageId: string) => void handleRegenerateMessage(messageId),
+    [handleRegenerateMessage],
+  );
+  useConnectIntentContinuation({
+    conversationId: displayedConversationId ?? null,
+    messages: displayedMessages,
+    isStreaming,
+    regenerate: continueAfterConnect,
+  });
 
   const canUseVoice = useCapability('canUseVoice');
   const canUseAgiWorkHome = useCapability('canUseAgiWork');
@@ -7222,17 +7324,35 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   const voiceModeActive = useVoiceModeActive();
   useEffect(() => () => releaseVoiceSessionOnPageExit(), []);
+  const showHomeStarters =
+    !threadAgent &&
+    !temporaryChatActive &&
+    composerToggles?.workMode !== AGI_WORK_MODE &&
+    !isUserTyping &&
+    !cloudUsageBlock;
+  const homeStarters = showHomeStarters ? (
+    <HomeStarters
+      layout={isNarrowViewport ? 'list' : 'pills'}
+      isFreeTrial={isWebsiteFreeTrial}
+      hostCanGenerateImage
+      onPrefill={setComposerPrefill}
+      onRequest={handleStarterRequest}
+      composerNoticesSettled={!isNarrowViewport || managedUsageRead}
+    />
+  ) : null;
+  // On a phone the rows sit directly on the composer block, so the active list goes above them.
   const emptyStateExtras =
-    !compact && !voiceModeActive ? (
+    compact || voiceModeActive ? null : isNarrowViewport ? (
       <>
-        {canUseAgiWorkHome && <HomeActiveTasks />}
-        <NewChatConnectorSuggestions
-          show={
-            !isConversationSidebarPending && conversations.length === 0 && !conversationListError
-          }
-        />
+        {canUseAgiWorkHome && <HomeActiveTasks className="mt-0" />}
+        {homeStarters}
       </>
-    ) : null;
+    ) : (
+      <>
+        {homeStarters}
+        {canUseAgiWorkHome && <HomeActiveTasks />}
+      </>
+    );
   const voiceFocusMode = useVoiceSessionStore((state) => state.focusMode);
   const voiceActivityMessageId = useVoiceSessionStore((state) => state.activityMessageId);
   const setVoiceActivityMessageId = useVoiceSessionStore((state) => state.setActivityMessageId);
@@ -7245,10 +7365,15 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       if (displayedConversationId && conversations.some((c) => c.id === displayedConversationId)) {
         return displayedConversationId;
       }
-      const created = await createConversation(NEW_CHAT_TITLE, activeModelId, activeProjectId, {
-        authority,
-        shouldActivate: () => false,
-      });
+      const created = await createConversation(
+        NEW_CHAT_TITLE,
+        savedModelForNewChat(activeModelId),
+        activeProjectId,
+        {
+          authority,
+          shouldActivate: () => false,
+        },
+      );
       authority.assertCurrent();
       if (!created) return null;
       bindConversation(created.id);
@@ -7390,14 +7515,23 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   }, [openSettings]);
 
   const routingProfile = useModelStore((s) => s.routingProfile);
-  const setRoutingProfile = useModelStore((s) => s.setRoutingProfile);
   const autoModelId = getDefaultAutoRoutingProfile().id;
   const voiceChatIntelligence =
     billingPolicyReady &&
     localModelSelection === null &&
     cloudModelId === autoModelId &&
     canAccessAutoRoutingProfileForTier(autoModelId, subscriptionTier)
-      ? { choice: routingProfile, onChange: setRoutingProfile }
+      ? {
+          choice: routingProfile,
+          onChange: (choice: RoutingProfileChoice) => {
+            void handleConversationModelChange(conversationModelForRoutingChoice(choice)).then(
+              (saved) => {
+                if (saved) applyRoutingChoice(choice);
+                else toast.error('Could not save the model for this conversation.');
+              },
+            );
+          },
+        }
       : undefined;
 
   // The reply a typed voice turn waits for: the newest chat answer, never a
@@ -8112,6 +8246,12 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     onToggle={() => toggleSecondaryPanel('agent')}
                   />
                 ) : null}
+                {isWebsiteFreeTrial && !hasMessages && !voiceModeActive && (
+                  <HeaderUpgradeButton
+                    onClick={() => handleOpenUpgradeDialog()}
+                    testId="header-upgrade-pill-narrow"
+                  />
+                )}
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -8197,15 +8337,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                   />
                 )}
                 {isWebsiteFreeTrial && (
-                  <button
-                    type="button"
+                  <HeaderUpgradeButton
                     onClick={() => handleOpenUpgradeDialog()}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    data-testid="header-upgrade-pill"
-                  >
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    Upgrade
-                  </button>
+                    testId="header-upgrade-pill"
+                  />
                 )}
               </div>
             </header>
@@ -8414,7 +8549,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 >
                   <div className="mx-auto w-full max-w-3xl px-gutter-compact">
                     {isEmptyChat && isNarrowViewport && (
-                      <div className="mb-3 empty:hidden">{emptyStateExtras}</div>
+                      <div className="mb-3 flex flex-col gap-6 empty:hidden">
+                        {emptyStateExtras}
+                      </div>
                     )}
                     {unavailableModelNotice}
                     <AgiWorkAutonomyNotice
@@ -8456,6 +8593,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                         onEditLastMessage={isEmptyChat ? undefined : editLastUserMessage}
                         prefillText={composerPrefill}
                         onPrefillConsumed={handleComposerPrefillConsumed}
+                        starterRequest={starterRequest}
                         draftReplacement={draftConflict.replacement}
                         onDraftReplacementApplied={draftConflict.consumeReplacement}
                         onTypingChange={handleTypingChange}

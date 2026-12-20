@@ -222,8 +222,8 @@ describe('generated workbooks are delivered without a sandbox recalculation', ()
           {
             name: 'Fruit list',
             rows: [
-              ['Fruit', 'Price', 'Rounded'],
-              ['apple', '1.20', '=ROUND(B2,0)'],
+              ['Fruit', 'Price', 'Doubled'],
+              ['apple', '1.20', '=PRODUCT(B2,2)'],
             ],
           },
           { name: 'Notes', rows: [['Plain text only']] },
@@ -247,10 +247,10 @@ describe('generated workbooks are delivered without a sandbox recalculation', ()
           {
             name: 'Fruit',
             rows: [
-              ['Fruit', 'Price', 'Rounded'],
-              ['apple', '1.20', '=ROUND(B2,0)'],
-              ['banana', '0.50', '=ROUND(B3,0)'],
-              ['cherry', '3.00', '=ROUND(B4,0)'],
+              ['Fruit', 'Price', 'Doubled'],
+              ['apple', '1.20', '=PRODUCT(B2,2)'],
+              ['banana', '0.50', '=PRODUCT(B3,2)'],
+              ['cherry', '3.00', '=PRODUCT(B4,2)'],
               ['Total', '=SUM(B2:B4)', ''],
             ],
           },
@@ -266,7 +266,7 @@ describe('generated workbooks are delivered without a sandbox recalculation', ()
     expect(result.notice).toMatch(/C2, C3, C4/);
     expect(result.notice).not.toMatch(/fail|error|unavailable/i);
     const xml = await sheetXml(result.data);
-    expect(xml).toMatch(/<f>ROUND\(B2,0\)<\/f><\/c>/);
+    expect(xml).toMatch(/<f>PRODUCT\(B2,2\)<\/f><\/c>/);
     expect(xml).toMatch(/<f>SUM\(B2:B4\)<\/f><v>4\.7<\/v>/);
     const workbook = await sheetXml(result.data, 'xl/workbook.xml');
     expect(workbook).toContain('fullCalcOnLoad="1"');

@@ -263,7 +263,11 @@ import {
 } from '@/src/features/tasks/service';
 import { managedCloudChat } from '@/services/managedCloudChat';
 import { ManagedCloudChatHttpError } from '@agiworkforce/cloud-contracts';
-import { classifyManagedQuotaErrorCode, getProviderOffering } from '@agiworkforce/types';
+import {
+  canUseBillingPlanCapability,
+  classifyManagedQuotaErrorCode,
+  getProviderOffering,
+} from '@agiworkforce/types';
 import {
   PROJECT_FILE_CITATIONS_METADATA_KEY,
   WEB_SEARCH_CITATION_DELTA_KEY,
@@ -385,6 +389,11 @@ export interface SendMessageOptions {
   researchSources?: ResearchSourceRequest;
   research?: boolean;
   retryOfMessageId?: string;
+  /**
+   * The caller already waited for the plan and it did not load: the send ends as an
+   * Auto send with no plan does, without a second plan request.
+   */
+  planNotLoaded?: true;
 }
 
 export type SendErrorRetry =
@@ -453,6 +462,8 @@ interface ExecutionState {
     newContent: string,
     attachments?: MessageAttachment[],
   ) => boolean;
+  /** Shows `content` in its chat as waiting for the plan; the returned call ends only this hold. */
+  holdForPlan: (conversationId: string, content: string) => () => void;
   clearError: () => void;
   clearErrorFor: (conversationId: string) => void;
   /** Clears a failure only when no conversation owns it, for the new-chat screen. */
@@ -2177,6 +2188,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
   retryAttempts: {},
   isEditing: false,
 
+  holdForPlan: (conversationId, content) => {
+    const hold = { conversationId, content };
+    set({ planWait: hold });
+    return () => {
+      if (get().planWait === hold) set({ planWait: null });
+    };
+  },
   clearError: () =>
     set((state) => ({
       error: null,
@@ -2236,6 +2254,10 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     if (refuseFilteredSend(content)) return false;
 
     set({ providerConsentError: null, freeCapacityError: null });
+    if (options?.planNotLoaded) {
+      set({ error: PLAN_NOT_LOADED_MESSAGE, paywallError: null, ...streamingFlags() });
+      return false;
+    }
 
     if (abortControllers.has(conversationId)) {
       const refuseFullDeferral = () => {
@@ -2431,7 +2453,29 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       }
       set(releasedPlanWait());
 
+      const routedTurn = {
+        selection: requestedModel,
+        message: content,
+        history: historyMessagesForConversation(conversationId, executionMode).map((message) => ({
+          role: message.role,
+          content: message.content,
+        })),
+        attachments: attachments?.map((attachment) => ({
+          mime: attachment.mimeType,
+          type: attachment.mimeType.startsWith('image/')
+            ? ('image' as const)
+            : ('document' as const),
+        })),
+      };
       if (isFreeQuotaChat) {
+        if (
+          !cloudPlanKnown() &&
+          !attachments?.length &&
+          resolveMobileCloudDispatch(routedTurn).taskType === 'image_generation'
+        ) {
+          set({ error: PLAN_NOT_LOADED_MESSAGE, paywallError: null, ...streamingFlags() });
+          return false;
+        }
         const freeOffering = await ensureReadyFreeQuotaOffering(requestedModel);
         if (!isTurnAccountCurrent()) return false;
         if (!freeOffering) {
@@ -2458,24 +2502,29 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         }
         executionModel = requestedModel;
       } else {
+        const planTier = useTierStore.getState().tier;
+        const planKnown = cloudPlanKnown();
         const route = resolveMobileCloudDispatch({
-          selection: requestedModel,
-          message: content,
-          subscriptionTier: useTierStore.getState().tier,
-          history: historyMessagesForConversation(conversationId, executionMode).map((message) => ({
-            role: message.role,
-            content: message.content,
-          })),
-          attachments: attachments?.map((attachment) => ({
-            mime: attachment.mimeType,
-            type: attachment.mimeType.startsWith('image/') ? 'image' : 'document',
-          })),
+          ...routedTurn,
+          subscriptionTier: planTier,
+          pictureRequestAsChat:
+            planKnown && !canUseBillingPlanCapability(planTier, 'image_generation'),
           currentModelKey:
             conversation?.model && !isAutoModeModelId(conversation.model)
               ? conversation.model
               : undefined,
         });
 
+        // Whether a picture request is a chat turn or an image job depends on the
+        // plan, so with the plan unknown it waits for a retry, as Auto does.
+        if (!planKnown && route.taskType === 'image_generation') {
+          set({
+            error: PLAN_NOT_LOADED_MESSAGE,
+            paywallError: null,
+            ...streamingFlags(),
+          });
+          return false;
+        }
         if (route.status === 'unavailable') {
           set({
             error: describeUnavailableAutoRoute(route),

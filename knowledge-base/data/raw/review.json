@@ -2655,7 +2655,7 @@
               "verdict": "partly wrong",
               "what_the_code_shows": "connectable.ts:9-14 returns 'desktop-and-cli', 'connect', 'unavailable' or 'needs-setup'. It never reads the release gate, so a catalog entry with an endpoint returns 'connect' whether released or not. Lines 16-30 return 'desktop-and-cli', 'connect', 'needs-setup' or 'api-key-form'. 'Coming soon' is applied client-side from connectorReleased (mobile index.tsx:162).",
               "evidence": "apps/web/lib/connectors/directory/connectable.ts:9-30; apps/mobile/src/features/settings/cloud-connectors/index.tsx:162",
-              "correction": "The server computes only the connectable mode and ignores the release gate. The Coming soon label is applied on the client from connectorReleased."
+              "correction": "The server computes only the connectable mode and ignores the release gate. The Coming soon label is applied on the client from connectorReleased. Note (2026-12-20): since this check the mobile screen stopped drawing the label: an unreleased listing is not drawn unless already connected (listingShown, apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710, applied at 715 and 816)."
             },
             {
               "section": "8",
@@ -2663,7 +2663,7 @@
               "verdict": "partly wrong",
               "what_the_code_shows": "index.tsx:162 sets comingSoon = !row.connection && !connectorReleased(row.routeId); 163 uses it only for the detail text, and the accessibility label at ~168-170. The row still has onPress. These lines do not show that connecting is blocked.",
               "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:155-170",
-              "correction": "Unreleased, unconnected rows show the Coming soon label (index.tsx:162-163). Blocking of connect is not shown at these lines; check the onPress handler."
+              "correction": "Unreleased, unconnected rows show the Coming soon label (index.tsx:162-163). Blocking of connect is not shown at these lines; check the onPress handler. Note (2026-12-20): since this check the mobile screen stopped drawing the label: an unreleased listing is not drawn unless already connected (listingShown, apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710, applied at 715 and 816)."
             },
             {
               "section": "7",

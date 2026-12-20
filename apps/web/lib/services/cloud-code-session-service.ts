@@ -58,8 +58,12 @@ import {
   CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS,
 } from './cloud-code-turn-budget';
 import {
+  GitHubInstallationUnverifiedError,
   GitHubPullRequestError,
+  GitHubTemporarilyUnavailableError,
   createGitHubPullRequest,
+  describeGitHubTemporaryFailure,
+  describeGitHubTokenFailure,
   findOpenGitHubPullRequest,
   getGitHubRepositoryDefaultBranch,
   assertRepositoryIsVerified,
@@ -81,6 +85,7 @@ import {
   CLOUD_CODE_PROVISIONING_FAILED_MESSAGE,
 } from '@/lib/cloud-code-provisioning';
 import {
+  GITHUB_RECONNECT_REQUIRED_REASON,
   GitHubInstallationAccessError,
   describeGitHubInstallationRefusal,
   isGitHubPermissionGap,
@@ -290,6 +295,17 @@ export class CloudCodeUnavailableError extends Error {
   }
 }
 
+/** GitHub could not answer right now: the reader waits and tries again, nothing to reconnect. */
+export class CloudCodeGithubUnavailableError extends CloudCodeUnavailableError {
+  constructor(
+    message: string,
+    readonly retryAfterSeconds: number | null,
+  ) {
+    super(message, true);
+    this.name = 'CloudCodeGithubUnavailableError';
+  }
+}
+
 export type GitFailureKind =
   | 'credentials'
   | 'repository_not_found'
@@ -337,6 +353,31 @@ export function classifyGitFailure(output: string): GitFailureKind {
 }
 
 const URL_USERINFO = /(\bhttps?:\/\/)[^\s/@]+@/gi;
+const LOGGED_REASON_LENGTH = 500;
+
+/** Failure text as it may be logged: URL userinfo and audited secret shapes removed, then capped. */
+export function loggedReason(text: string): string {
+  return redactAuditedSecrets(text.replace(URL_USERINFO, '$1')).slice(0, LOGGED_REASON_LENGTH);
+}
+
+const GIT_STEPS = [
+  'Repository setup failed',
+  'Working branch could not be created',
+  'Workspace status could not be read',
+  'Workspace diff could not be read',
+  'Staging changes failed',
+  'Commit failed',
+  'Push failed',
+  'Unpushed commits could not be listed',
+  'Discarding new files failed',
+  'Restoring files failed',
+  'Deleting untracked files failed',
+] as const;
+type GitStep = (typeof GIT_STEPS)[number];
+
+function gitStepFailureMessage(step: GitStep, kind: GitFailureKind): string {
+  return `${step}. ${GIT_FAILURE_NEXT_MOVE[kind]}`;
+}
 
 /**
  * A git step that failed is reported as the step and the one move that fixes
@@ -344,29 +385,76 @@ const URL_USERINFO = /(\bhttps?:\/\/)[^\s/@]+@/gi;
  * to the log only, with credentials and URL userinfo removed first.
  */
 function gitStepFailure(
-  step: string,
+  step: GitStep,
   outcome: { error?: string; stderr?: string },
   context: Readonly<Record<string, unknown>>,
 ): CloudCodeUnavailableError {
   const output = outcome.error || outcome.stderr || '';
   const kind = classifyGitFailure(output);
-  logger.warn(
-    {
-      ...context,
-      step,
-      kind,
-      reason: redactAuditedSecrets(output.replace(URL_USERINFO, '$1')).slice(0, 500),
-    },
-    '[code] git step failed',
-  );
-  return new CloudCodeUnavailableError(`${step}. ${GIT_FAILURE_NEXT_MOVE[kind]}`, true);
+  logger.warn({ ...context, step, kind, reason: loggedReason(output) }, '[code] git step failed');
+  return new CloudCodeUnavailableError(gitStepFailureMessage(step, kind), true);
 }
 
-function provisioningFailureMessage(error: unknown): string {
-  const written =
-    (error instanceof CloudCodeUnavailableError && error.userSafe) ||
-    error instanceof CloudCodeValidationError;
-  return written && error.message ? error.message : CLOUD_CODE_PROVISIONING_FAILED_MESSAGE;
+/**
+ * The closed set of sentences a session's `last_error` may hold. A write takes
+ * only a {@link SessionFailureSentence} (a constant of this set, or what
+ * {@link storedSessionFailure} returns), so raw text does not type-check, and
+ * every read goes through {@link displayedSessionFailure}. Provider, sandbox,
+ * database and stack text stays in the log. Rows written before this set
+ * existed can hold such text; a read shows `unknown` for anything outside it.
+ */
+export const CLOUD_CODE_SESSION_FAILURES = {
+  environmentNotProvisioned: CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE,
+  provisioningFailed: CLOUD_CODE_PROVISIONING_FAILED_MESSAGE,
+  agentProxyNotConfigured: 'Coding agent proxy is not configured',
+  agentProxyConfigurationFailed: 'Coding agent proxy configuration failed',
+  environmentCannotClone: 'Managed Code environment cannot clone repositories',
+  environmentNotAttached: 'Managed Code environment could not be attached',
+  commandFailed:
+    'The command could not be completed, so this session stopped. Start a new session to keep working.',
+  cellFailed:
+    'The code cell could not be run, so this session stopped. Start a new session to keep working.',
+  fileUploadFailed:
+    'The file could not be saved, so this session stopped. Start a new session to keep working.',
+  fileListFailed:
+    'The session files could not be listed, so this session stopped. Start a new session to keep working.',
+  fileReadFailed:
+    'The file could not be read, so this session stopped. Start a new session to keep working.',
+  pushFailed:
+    'The changes could not be committed and pushed, so this session stopped. Start a new session to keep working.',
+  unknown: 'This session stopped because of an error. Start a new session to keep working.',
+} as const;
+export type CloudCodeSessionFailure = keyof typeof CLOUD_CODE_SESSION_FAILURES;
+
+/** A sentence {@link storedSessionFailure} checked against the set, such as a git step's. */
+type CheckedSessionFailure = string & { readonly __checkedSessionFailure: true };
+type SessionFailureSentence =
+  (typeof CLOUD_CODE_SESSION_FAILURES)[CloudCodeSessionFailure] | CheckedSessionFailure;
+
+const RECOGNISED_SESSION_FAILURES: ReadonlySet<string> = new Set<string>([
+  ...Object.values(CLOUD_CODE_SESSION_FAILURES),
+  ...GIT_STEPS.flatMap((step) =>
+    (Object.keys(GIT_FAILURE_NEXT_MOVE) as GitFailureKind[]).map((kind) =>
+      gitStepFailureMessage(step, kind),
+    ),
+  ),
+]);
+
+/** The error's own sentence when it is one of the set, otherwise the fallback's. */
+function storedSessionFailure(
+  error: unknown,
+  fallback: CloudCodeSessionFailure,
+): SessionFailureSentence {
+  const message = error instanceof Error ? error.message : '';
+  return RECOGNISED_SESSION_FAILURES.has(message)
+    ? (message as CheckedSessionFailure)
+    : CLOUD_CODE_SESSION_FAILURES[fallback];
+}
+
+/** What a reader may see of a stored `last_error`: a sentence of the set, or `unknown`. */
+export function displayedSessionFailure(stored: string | null): string | null {
+  if (!stored) return null;
+  return RECOGNISED_SESSION_FAILURES.has(stored) ? stored : CLOUD_CODE_SESSION_FAILURES.unknown;
 }
 
 interface SessionRow extends Record<string, unknown> {
@@ -511,7 +599,7 @@ export function mapCloudCodeSession(row: SessionRow): CloudCodeSession {
     archivedAt: row.archived_at ? iso(row.archived_at) : null,
     contextInputTokens: countValue(row.context_input_tokens),
     contextOutputTokens: countValue(row.context_output_tokens),
-    lastError: row.last_error,
+    lastError: displayedSessionFailure(row.last_error),
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
     closedAt: row.closed_at ? iso(row.closed_at) : null,
@@ -1012,7 +1100,7 @@ async function updateSessionState(
   owner: CloudCodeOwner,
   sessionId: string,
   state: CloudCodeSession['state'],
-  lastError: string | null,
+  lastError: SessionFailureSentence | null,
 ): Promise<CloudCodeSession> {
   const scoped = ownerSql(owner, 4);
   const rows = await db.query<SessionRow>(
@@ -1047,7 +1135,7 @@ async function transitionSessionState(
   sessionId: string,
   expectedStates: CloudCodeSession['state'][],
   state: CloudCodeSession['state'],
-  lastError: string | null,
+  lastError: SessionFailureSentence | null,
   leaseToken?: string,
 ): Promise<CloudCodeSession | null> {
   const scoped = ownerSql(owner, 5);
@@ -1078,7 +1166,7 @@ async function failSessionIfOpen(
   db: DatabaseAdapter,
   owner: CloudCodeOwner,
   sessionId: string,
-  message: string,
+  message: SessionFailureSentence,
   leaseToken?: string,
 ): Promise<void> {
   await transitionSessionState(
@@ -1090,6 +1178,31 @@ async function failSessionIfOpen(
     message,
     leaseToken,
   );
+}
+
+/**
+ * Fails the session on an error a run hit. The error's text reaches the log
+ * with the session id; the session stores only a sentence of the closed set.
+ */
+async function failSessionAfterError(
+  db: DatabaseAdapter,
+  owner: CloudCodeOwner,
+  sessionId: string,
+  error: unknown,
+  fallback: CloudCodeSessionFailure,
+  leaseToken?: string,
+): Promise<void> {
+  logger.warn(
+    {
+      userId: owner.userId,
+      sessionId,
+      failure: fallback,
+      errorName: error instanceof Error ? error.name : typeof error,
+      reason: loggedReason(error instanceof Error ? error.message : String(error)),
+    },
+    '[code] session failed',
+  );
+  await failSessionIfOpen(db, owner, sessionId, storedSessionFailure(error, fallback), leaseToken);
 }
 
 async function findByRequestId(
@@ -1213,9 +1326,17 @@ async function assertRepositoryIsClonable(
     preferredInstallationId,
   );
   if (!match) return;
+  assertMatchIsVerified(match);
+}
+
+/** A repository the link never proved is a refusal the reader can act on, not a server fault. */
+function assertMatchIsVerified(match: GithubRepositoryInstallation): void {
   try {
     assertRepositoryIsVerified(match.installationId, match.verifiedRepositories, match.fullName);
   } catch (error) {
+    if (error instanceof GitHubInstallationUnverifiedError) {
+      throw new CloudCodeValidationError(error.message, GITHUB_RECONNECT_REQUIRED_REASON);
+    }
     throw new CloudCodeValidationError(
       error instanceof Error ? error.message : 'That repository is not one this account proved',
     );
@@ -1251,7 +1372,7 @@ async function resolveGithubCloneCredential(
     preferredInstallationId,
   );
   if (!match) return null;
-  assertRepositoryIsVerified(match.installationId, match.verifiedRepositories, match.fullName);
+  assertMatchIsVerified(match);
   if (Object.values(permissions).includes('write')) {
     try {
       assertRepositoryIsWritable(match.installationId, match.writableRepositories, match.fullName);
@@ -1290,7 +1411,9 @@ async function resolveGithubCloneCredential(
           match.installationId,
           match.fullName.split('/')[0] ?? '',
           match.repo,
-        ))
+        ).catch((visibilityError: unknown) => {
+          throw gitHubOutageOrSelf(visibilityError, userId, match);
+        }))
       ) {
         return PUBLIC_REPOSITORY_CLONE;
       }
@@ -1302,16 +1425,59 @@ async function resolveGithubCloneCredential(
         ),
       );
     }
-    logger.warn(
+    const outage = gitHubOutageOrSelf(error, userId, match);
+    if (outage !== error) throw outage;
+    const failure = describeGitHubTokenFailure(
+      error,
+      match.repo,
+      Object.values(permissions).includes('write') ? 'write' : 'read',
+    );
+    if (failure?.kind === 'refused') {
+      logger.warn(
+        { userId, installationId: match.installationId, repository: match.fullName },
+        '[code] the GitHub link for the repository credential is gone',
+      );
+      throw new CloudCodeGithubAccessError(failure.refusal);
+    }
+    // Neither a refusal nor an outage (a database or signing failure inside the
+    // token helper): reconnecting would not fix it, so the reader is not told to.
+    logger.error(
       { err: error, userId, installationId: match.installationId, repository: match.fullName },
       '[code] the repository credential could not be minted',
     );
     throw new CloudCodeUnavailableError(
-      `GitHub did not answer with access to ${match.repo}. Try again in a moment.`,
+      `Access to ${match.repo} on GitHub could not be set up. Try again in a moment.`,
       true,
     );
   }
   return { username: GITHUB_INSTALLATION_TOKEN_USERNAME, password };
+}
+
+/**
+ * A temporary GitHub failure becomes the reader's "try again shortly", with
+ * GitHub's wait when it gave one. Anything else is returned unchanged, so a
+ * refused or removed installation is never reported as something to wait out.
+ */
+function gitHubOutageOrSelf(
+  error: unknown,
+  userId: string,
+  match: GithubRepositoryInstallation,
+): unknown {
+  if (!(error instanceof GitHubTemporarilyUnavailableError)) return error;
+  logger.warn(
+    {
+      userId,
+      installationId: match.installationId,
+      repository: match.fullName,
+      status: error.status,
+      retryAfterSeconds: error.retryAfterSeconds,
+    },
+    '[code] GitHub could not answer for the repository credential',
+  );
+  return new CloudCodeGithubUnavailableError(
+    describeGitHubTemporaryFailure(error),
+    error.retryAfterSeconds,
+  );
 }
 
 /**
@@ -1529,7 +1695,12 @@ export const createCloudCodeSession = tracedCodeAction(
     );
     const executor = await getE2BExecutor(scope);
     if (!executor?.runCommand) {
-      await failSessionIfOpen(db, owner, sessionId, CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE);
+      await failSessionIfOpen(
+        db,
+        owner,
+        sessionId,
+        CLOUD_CODE_SESSION_FAILURES.environmentNotProvisioned,
+      );
       await killE2BSession(scope);
       throw new CloudCodeUnavailableError();
     }
@@ -1546,7 +1717,10 @@ export const createCloudCodeSession = tracedCodeAction(
         if (configFile && spec) {
           const baseUrl = providerProxyBaseUrl(sessionId);
           if (!baseUrl) {
-            throw new CloudCodeUnavailableError('Coding agent proxy is not configured', true);
+            throw new CloudCodeUnavailableError(
+              CLOUD_CODE_SESSION_FAILURES.agentProxyNotConfigured,
+              true,
+            );
           }
           const write = await executor.writeFile({
             path: configFile.path,
@@ -1557,14 +1731,17 @@ export const createCloudCodeSession = tracedCodeAction(
               { userId: owner.userId, sessionId, reason: write.error },
               '[code] the coding agent proxy configuration could not be written',
             );
-            throw new CloudCodeUnavailableError('Coding agent proxy configuration failed', true);
+            throw new CloudCodeUnavailableError(
+              CLOUD_CODE_SESSION_FAILURES.agentProxyConfigurationFailed,
+              true,
+            );
           }
         }
       }
       if (validated.repositoryUrl) {
         if (!executor.git) {
           throw new CloudCodeUnavailableError(
-            'Managed Code environment cannot clone repositories',
+            CLOUD_CODE_SESSION_FAILURES.environmentCannotClone,
             true,
           );
         }
@@ -1613,7 +1790,7 @@ export const createCloudCodeSession = tracedCodeAction(
     } catch (error) {
       // Only text written for the reader is stored and shown. Anything else
       // (a driver message, a sandbox's output) stays in the log.
-      const cause = provisioningFailureMessage(error);
+      const cause = storedSessionFailure(error, 'provisioningFailed');
       try {
         await executor.pause?.();
       } finally {
@@ -1852,10 +2029,10 @@ export const runCloudCodeCommand = tracedCodeAction(
         db,
         owner,
         sessionId,
-        'Managed Code environment could not be attached',
+        CLOUD_CODE_SESSION_FAILURES.environmentNotAttached,
         claim.leaseToken,
       );
-      throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+      throw new CloudCodeUnavailableError(CLOUD_CODE_SESSION_FAILURES.environmentNotAttached);
     }
 
     try {
@@ -1908,13 +2085,7 @@ export const runCloudCodeCommand = tracedCodeAction(
         session: mapCloudCodeSession(rows.session),
       };
     } catch (error) {
-      await failSessionIfOpen(
-        db,
-        owner,
-        sessionId,
-        error instanceof Error ? error.message : String(error),
-        claim.leaseToken,
-      );
+      await failSessionAfterError(db, owner, sessionId, error, 'commandFailed', claim.leaseToken);
       throw error;
     } finally {
       await executor.pause?.();
@@ -2005,10 +2176,10 @@ export const runCloudCodeNotebookCell = tracedCodeAction(
         db,
         owner,
         sessionId,
-        'Managed Code environment could not be attached',
+        CLOUD_CODE_SESSION_FAILURES.environmentNotAttached,
         claim.leaseToken,
       );
-      throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+      throw new CloudCodeUnavailableError(CLOUD_CODE_SESSION_FAILURES.environmentNotAttached);
     }
 
     try {
@@ -2027,13 +2198,7 @@ export const runCloudCodeNotebookCell = tracedCodeAction(
         ...(result.error ? { error: result.error } : {}),
       };
     } catch (error) {
-      await failSessionIfOpen(
-        db,
-        owner,
-        sessionId,
-        error instanceof Error ? error.message : String(error),
-        claim.leaseToken,
-      );
+      await failSessionAfterError(db, owner, sessionId, error, 'cellFailed', claim.leaseToken);
       throw error;
     } finally {
       await executor.pause?.();
@@ -2089,10 +2254,10 @@ export async function writeCloudCodeNotebookFile(
       db,
       owner,
       sessionId,
-      'Managed Code environment could not be attached',
+      CLOUD_CODE_SESSION_FAILURES.environmentNotAttached,
       claim.leaseToken,
     );
-    throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+    throw new CloudCodeUnavailableError(CLOUD_CODE_SESSION_FAILURES.environmentNotAttached);
   }
 
   try {
@@ -2108,13 +2273,7 @@ export async function writeCloudCodeNotebookFile(
     if (!released) throw new CloudCodeNotFoundError();
     return { session: released, file: notebookFileEntry(relativePath, decoded.length) };
   } catch (error) {
-    await failSessionIfOpen(
-      db,
-      owner,
-      sessionId,
-      error instanceof Error ? error.message : String(error),
-      claim.leaseToken,
-    );
+    await failSessionAfterError(db, owner, sessionId, error, 'fileUploadFailed', claim.leaseToken);
     throw error;
   } finally {
     await executor.pause?.();
@@ -2158,10 +2317,10 @@ export async function listCloudCodeNotebookFiles(
       db,
       owner,
       sessionId,
-      'Managed Code environment could not be attached',
+      CLOUD_CODE_SESSION_FAILURES.environmentNotAttached,
       claim.leaseToken,
     );
-    throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+    throw new CloudCodeUnavailableError(CLOUD_CODE_SESSION_FAILURES.environmentNotAttached);
   }
 
   try {
@@ -2182,13 +2341,7 @@ export async function listCloudCodeNotebookFiles(
       }));
     return { session: released, files };
   } catch (error) {
-    await failSessionIfOpen(
-      db,
-      owner,
-      sessionId,
-      error instanceof Error ? error.message : String(error),
-      claim.leaseToken,
-    );
+    await failSessionAfterError(db, owner, sessionId, error, 'fileListFailed', claim.leaseToken);
     throw error;
   } finally {
     await executor.pause?.();
@@ -2235,10 +2388,10 @@ export async function readCloudCodeNotebookFile(
       db,
       owner,
       sessionId,
-      'Managed Code environment could not be attached',
+      CLOUD_CODE_SESSION_FAILURES.environmentNotAttached,
       claim.leaseToken,
     );
-    throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+    throw new CloudCodeUnavailableError(CLOUD_CODE_SESSION_FAILURES.environmentNotAttached);
   }
 
   try {
@@ -2249,13 +2402,7 @@ export async function readCloudCodeNotebookFile(
     return { session: released, bytes };
   } catch (error) {
     if (error instanceof CloudCodeNotFoundError) throw error;
-    await failSessionIfOpen(
-      db,
-      owner,
-      sessionId,
-      error instanceof Error ? error.message : String(error),
-      claim.leaseToken,
-    );
+    await failSessionAfterError(db, owner, sessionId, error, 'fileReadFailed', claim.leaseToken);
     throw error;
   } finally {
     await executor.pause?.();
@@ -2340,10 +2487,10 @@ export const commitAndPushCloudCodeSession = tracedCodeAction(
         db,
         owner,
         sessionId,
-        'Managed Code environment could not be attached',
+        CLOUD_CODE_SESSION_FAILURES.environmentNotAttached,
         claim.leaseToken,
       );
-      throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+      throw new CloudCodeUnavailableError(CLOUD_CODE_SESSION_FAILURES.environmentNotAttached);
     }
 
     try {
@@ -2383,13 +2530,7 @@ export const commitAndPushCloudCodeSession = tracedCodeAction(
       if (!released) throw new CloudCodeNotFoundError();
       return { session: released, push };
     } catch (error) {
-      await failSessionIfOpen(
-        db,
-        owner,
-        sessionId,
-        error instanceof Error ? error.message : String(error),
-        claim.leaseToken,
-      );
+      await failSessionAfterError(db, owner, sessionId, error, 'pushFailed', claim.leaseToken);
       throw error;
     } finally {
       await executor.pause?.();
@@ -2447,7 +2588,7 @@ export const commitFileAndPushCloudCodeSession = tracedCodeAction(
         ),
       );
       if (!executor?.git || !executor.runCommand) {
-        throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+        throw new CloudCodeUnavailableError(CLOUD_CODE_SESSION_FAILURES.environmentNotAttached);
       }
       const unpushed = await executor.runCommand({
         command: CLOUD_CODE_UNPUSHED_COMMITS_COMMAND,
@@ -2535,7 +2676,7 @@ export const discardCloudCodeSessionChanges = tracedCodeAction(
     const executor = await getE2BExecutor(scope);
     if (!executor?.git) {
       await releaseCloudCodeSessionAfterRun(db, owner, sessionId, claim.leaseToken);
-      throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+      throw new CloudCodeUnavailableError(CLOUD_CODE_SESSION_FAILURES.environmentNotAttached);
     }
 
     const context = { userId: owner.userId, sessionId };
@@ -2677,7 +2818,7 @@ export const undoCloudCodeTurnFiles = tracedCodeAction(
     );
     if (!executor) {
       await releaseCloudCodeSessionAfterRun(db, owner, sessionId, claim.leaseToken);
-      throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+      throw new CloudCodeUnavailableError(CLOUD_CODE_SESSION_FAILURES.environmentNotAttached);
     }
 
     try {
@@ -2900,10 +3041,10 @@ export const readCloudCodeSessionChanges = tracedCodeAction(
         db,
         owner,
         sessionId,
-        'Managed Code environment could not be attached',
+        CLOUD_CODE_SESSION_FAILURES.environmentNotAttached,
         claim.leaseToken,
       );
-      throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+      throw new CloudCodeUnavailableError(CLOUD_CODE_SESSION_FAILURES.environmentNotAttached);
     }
 
     try {
@@ -3024,19 +3165,15 @@ export async function readCloudCodeSessionPullRequestStatus(
   if (!parsed) {
     throw new CloudCodeValidationError('Code session repository is not a GitHub repository');
   }
+  // A refused or removed installation and a GitHub outage each reach the
+  // reader as themselves; only no matching installation is "not connected".
   const credential = await resolveGithubCloneCredential(
     owner.userId,
     session.repositoryUrl,
     GITHUB_PULL_REQUEST_STATUS_PERMISSIONS,
-  ).catch((error: unknown) => {
-    logger.warn(
-      { error, sessionId },
-      'GitHub credential for pull request checks could not be resolved',
-    );
-    return null;
-  });
+  );
   if (!credential) {
-    throw new CloudCodeUnavailableError(
+    throw new CloudCodeValidationError(
       'No connected GitHub installation can read the checks on this pull request',
     );
   }

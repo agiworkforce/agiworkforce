@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  authorizationRequestScopes,
   buildConnectorOAuthStartPath,
   getConnectorOAuthProvider,
   isConnectorOAuthSupported,
@@ -19,6 +20,11 @@ export interface ConnectorAuthorizationRequiredPayload {
   toolName: string;
   reason: ConnectorAuthorizationReason;
   connectUrl: string | null;
+  /**
+   * What the authorize request behind `connectUrl` carries, and nothing else. A scope a
+   * provider's challenge names is provider text: the start route never requests it, so it is
+   * never listed here as what connecting will ask for.
+   */
   scopes: string[];
   message: string;
 }
@@ -48,7 +54,6 @@ export function buildConnectorAuthorizationRequiredPayload(params: {
   connectorLabel?: string;
   toolName: string;
   reason: ConnectorAuthorizationReason;
-  additionalScopes?: string[];
   returnPath?: string;
   /** Overrides the registry check for connectors whose authorization is discovered at connect time. */
   connectable?: boolean;
@@ -56,7 +61,6 @@ export function buildConnectorAuthorizationRequiredPayload(params: {
   const provider = getConnectorOAuthProvider(params.connectorId);
   const connectable = params.connectable ?? isConnectorOAuthSupported(params.connectorId);
   const connectorName = params.connectorLabel ?? provider?.displayName ?? params.connectorId;
-  const scopes = [...new Set([...(provider?.scopes ?? []), ...(params.additionalScopes ?? [])])];
   return {
     [CONNECTOR_AUTHORIZATION_REQUIRED_KEY]: true,
     connectorId: params.connectorId,
@@ -66,7 +70,7 @@ export function buildConnectorAuthorizationRequiredPayload(params: {
     connectUrl: connectable
       ? buildConnectorOAuthStartPath(params.connectorId, params.returnPath)
       : null,
-    scopes,
+    scopes: provider ? authorizationRequestScopes(provider) : [],
     message: messageFor(params.reason, connectorName, connectable),
   };
 }

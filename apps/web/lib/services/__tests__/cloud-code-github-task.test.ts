@@ -85,10 +85,15 @@ vi.mock('@/lib/services/cloud-code-turn-transport', () => ({
 import { runGitHubCodeTask, type GitHubCodeTaskRequest } from '../cloud-code-github-task';
 import {
   CloudCodeConflictError,
+  CloudCodeGithubAccessError,
+  CloudCodeGithubUnavailableError,
   CloudCodeLimitError,
   CloudCodeUnavailableError,
   CloudCodeValidationError,
 } from '@/lib/services/cloud-code-session-service';
+import { GitHubTemporarilyUnavailableError } from '@/lib/github-app';
+import { GitHubInstallationAccessError } from '@/lib/github-installation-access';
+import { logger } from '@/lib/logger';
 import { CloudCodeModelMayTrainError } from '@/lib/services/cloud-code-agent-service';
 type LoggerModule = typeof import('@/lib/logger');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
@@ -325,6 +330,68 @@ describe('runGitHubCodeTask access gate (WEB-CODE-GITHUB-TASK-ACCESS-01)', () =>
 // name an incident, a lockdown or an account limit: none of it is for a thread.
 const LOCKDOWN =
   'This workspace is locked down while an incident is investigated. Contact support.';
+
+describe('runGitHubCodeTask when GitHub gives no token', () => {
+  beforeEach(() => {
+    mocks.actorCanWrite.mockResolvedValue(true);
+  });
+
+  it('skips quietly with the outage logged when GitHub cannot answer for the first token', async () => {
+    mocks.mintToken.mockRejectedValue(new GitHubTemporarilyUnavailableError(503, 120));
+
+    await expect(runGitHubCodeTask(TASK)).resolves.toBeUndefined();
+
+    expect(mocks.createCloudCodeSession).not.toHaveBeenCalled();
+    expect(mocks.postIssueComment).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ installationId: 42, failure: 'temporary', retryAfterSeconds: 120 }),
+      expect.any(String),
+    );
+  });
+
+  it('skips quietly with the refusal logged when the installation was removed', async () => {
+    mocks.mintToken.mockRejectedValue(new GitHubInstallationAccessError(404, 'token'));
+
+    await expect(runGitHubCodeTask(TASK)).resolves.toBeUndefined();
+
+    expect(mocks.createCloudCodeSession).not.toHaveBeenCalled();
+    expect(mocks.postIssueComment).not.toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({ installationId: 42, failure: 'refused' }),
+      expect.any(String),
+    );
+  });
+
+  it('points the thread at reconnecting when the repository credential is refused', async () => {
+    mocks.createCloudCodeSession.mockRejectedValue(
+      new CloudCodeGithubAccessError({
+        message:
+          'The AGI app is no longer installed on GitHub for Api. Reconnect GitHub to continue.',
+        reason: 'github_reconnect_required',
+      }),
+    );
+
+    await runGitHubCodeTask(TASK);
+
+    expect(replies()).toHaveLength(1);
+    expect(replies()[0]).toMatch(/reconnect GitHub/);
+  });
+
+  it('points the thread at trying again when GitHub was not answering', async () => {
+    mocks.createCloudCodeSession.mockRejectedValue(
+      new CloudCodeGithubUnavailableError(
+        'GitHub is not answering right now. Try again shortly.',
+        null,
+      ),
+    );
+
+    await runGitHubCodeTask(TASK);
+
+    expect(replies()).toHaveLength(1);
+    expect(replies()[0]).toMatch(/GitHub was not answering/);
+    expect(replies()[0]).not.toMatch(/reconnect/i);
+  });
+});
 
 describe('runGitHubCodeTask replies carry no error text (WEB-CODE-GITHUB-TASK-ACCESS-01)', () => {
   beforeEach(() => {

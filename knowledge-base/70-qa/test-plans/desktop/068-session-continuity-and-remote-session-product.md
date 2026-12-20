@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** One session identifier names the same coding session on every supported client.
 - **Code:** done. Evidence present: packages/contracts/types/src/product-routes.ts:21; apps/web/app/code/[sessionId]/page.tsx:16; apps/desktop/electron/runtime/developerSessionService.ts:2586
-- **Where to find it:** Sidebar > Code > Cloud sessions > open a session (labels found in the code)
+- **Where to find it:** Sidebar > Code > Cloud sessions > open a session (some labels not found in the code; trust the screen)
 - **Needs:** an account that has a cloud session, and the Desktop app
 - **Steps:**
   1. Sign in, then click Code in the sidebar.
@@ -30,7 +30,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Opening the session on any client shows the same conversation history.
 - **Code:** done. Evidence present: packages/contracts/types/src/product-routes.ts:21; apps/web/features/code/CloudCodePage.tsx:828; apps/desktop/electron/runtime/developerSessionService.ts:2586
-- **Where to find it:** Sidebar > Code > Cloud sessions > open a session (labels found in the code)
+- **Where to find it:** Sidebar > Code > Cloud sessions > open a session (path not confirmed in the code; trust the screen)
 - **Needs:** an account with a cloud session that has several messages, and the Desktop app
 - **Steps:**
   1. Sign in, click Code in the sidebar, and click a session under Cloud sessions.
@@ -125,7 +125,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each remote machine appears as a card with its name, platform and status.
 - **Code:** done. Evidence present: apps/web/features/settings/components/LinkedDevicesPanel.tsx:50; apps/web/features/settings/components/LinkedDevicesPanel.tsx:107
-- **Where to find it:** Settings > Account > Linked devices (labels found in the code)
+- **Where to find it:** Settings > Account > Linked devices (some labels not found in the code; trust the screen)
 - **Needs:** a Desktop app linked to the account
 - **Steps:**
   1. Click Settings, then Account.
