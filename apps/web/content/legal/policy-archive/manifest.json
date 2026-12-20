@@ -17,7 +17,8 @@
     "2026-12-02",
     "2026-12-04",
     "2026-12-04",
-    "2026-12-06"
+    "2026-12-06",
+    "2026-12-19"
   ],
   "policies": {
     "terms": {
@@ -96,7 +97,7 @@
           "date": "2026-12-08",
           "summary": "Product analytics events now also carry two coarse labels our server works out from each request: the kind of device (desktop, mobile or tablet) and the operating system family. No version number is kept and the raw user-agent is not stored with the event. They are used only to count how the product is used, and never decide what your plan includes, what you pay, your limits or any security check. A new purpose says the server may read the same two labels from a request, without storing them, to offer a new feature to some devices before others, on the basis of legitimate interests and whatever your analytics choice. The policy now states how long analytics events are kept: until they are older than a retention period we set, 180 days unless we set another and never more than about ten years.",
           "status": "archived",
-          "published": null
+          "published": true
         },
         {
           "date": "2026-12-04",
