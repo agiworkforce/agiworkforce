@@ -15,11 +15,13 @@ import {
   type SupportStaffMessageView,
 } from '@agiworkforce/cloud-contracts/support';
 
+import type { KeysetCursor } from '@/lib/identity/pagination';
 import { generateReferenceId } from '@/lib/support/handoff/reference-id';
 import { redactTranscriptText } from '@/lib/support/handoff/transcript';
 
 import { SUPPORT_ASSISTANT_TURN_BOUND_SECONDS } from './config';
 import { SupportConversationError } from './errors';
+import { listSortKey } from './list-cursor';
 import { recordReviewItem } from './review';
 import {
   MESSAGE_COLUMNS,
@@ -97,49 +99,23 @@ export async function lockConversation(
   return rows[0] ?? null;
 }
 
-export interface ConversationCursor {
-  lastActivityAt: string;
-  id: string;
-}
-
-export function encodeConversationCursor(cursor: ConversationCursor): string {
-  return Buffer.from(JSON.stringify([cursor.lastActivityAt, cursor.id]), 'utf8').toString(
-    'base64url',
-  );
-}
-
-export function decodeConversationCursor(raw: string): ConversationCursor {
-  try {
-    const parsed: unknown = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
-    if (
-      Array.isArray(parsed) &&
-      parsed.length === 2 &&
-      typeof parsed[0] === 'string' &&
-      !Number.isNaN(Date.parse(parsed[0])) &&
-      typeof parsed[1] === 'string' &&
-      /^[0-9a-f-]{36}$/i.test(parsed[1])
-    ) {
-      return { lastActivityAt: parsed[0], id: parsed[1] };
-    }
-  } catch {
-    // fall through
-  }
-  throw new SupportConversationError('invalid_cursor', 'That page link is not valid.');
-}
+/** A listed conversation, with `last_activity_at` at the database's precision for the page cursor. */
+export type ListedConversationRow = ConversationSummaryRow & { activity_sort_key: string };
 
 export async function listOwnedConversations(
   db: Tx,
   ownerSessionKey: string,
-  options: { limit: number; cursor: ConversationCursor | null },
-): Promise<ConversationSummaryRow[]> {
+  options: { limit: number; cursor: KeysetCursor | null },
+): Promise<ListedConversationRow[]> {
   const params: unknown[] = [ownerSessionKey, BOUND, options.limit + 1];
   let after = '';
   if (options.cursor) {
-    params.push(options.cursor.lastActivityAt, options.cursor.id);
+    params.push(options.cursor.sortValue, options.cursor.id);
     after = `and (s.last_activity_at, s.id) < ($4::timestamptz, $5::uuid)`;
   }
-  return db.query<ConversationSummaryRow>(
-    `select c.*, lm.author as last_message_author, lm.body as last_message_body
+  return db.query<ListedConversationRow>(
+    `select c.*, ${listSortKey('c.last_activity_at')} as activity_sort_key,
+            lm.author as last_message_author, lm.body as last_message_body
        from (${conversationSelect('$2')}
               where s.owner_session_key = $1 ${after}
               order by s.last_activity_at desc, s.id desc

@@ -1,22 +1,39 @@
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/dynamic', () => ({
-  default: () =>
-    function SettingsStub({
-      initialSection,
-      sectionRequest,
-    }: {
-      initialSection: string;
-      sectionRequest: number;
-    }) {
-      return (
-        <div role="dialog" data-request={sectionRequest}>
-          {initialSection}
-        </div>
-      );
-    },
-}));
+// Stands in for the dialog the way the real one behaves: it shows the requested
+// section when a request arrives, the user can move to another entry, and it
+// reports the section on screen.
+vi.mock('next/dynamic', async () => {
+  const { useEffect, useState } = await import('react');
+  return {
+    default: () =>
+      function SettingsStub({
+        initialSection,
+        sectionRequest,
+        onSectionShown,
+      }: {
+        initialSection: string;
+        sectionRequest: number;
+        onSectionShown?: (section: string | null) => void;
+      }) {
+        const [shown, setShown] = useState(initialSection);
+        useEffect(() => setShown(initialSection), [initialSection, sectionRequest]);
+        useEffect(() => onSectionShown?.(shown), [onSectionShown, shown]);
+        useEffect(() => () => onSectionShown?.(null), [onSectionShown]);
+        return (
+          <div role="dialog" data-request={sectionRequest}>
+            <span data-testid="shown">{shown}</span>
+            <button type="button" onClick={() => setShown('account')}>
+              move to account
+            </button>
+          </div>
+        );
+      },
+  };
+});
+
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { SettingsModalProvider, useSettingsModal } from '../SettingsModalProvider';
 
@@ -32,6 +49,19 @@ function Opener({ section }: { section: string }) {
       </button>
     </>
   );
+}
+
+const requests: { open: ((section: string) => void) | null } = { open: null };
+function Requests() {
+  requests.open = useSettingsModal().openSettings;
+  return null;
+}
+
+const later: { show: (() => void) | null } = { show: null };
+function Later({ children }: { children: ReactNode }) {
+  const [shown, setShown] = useState(false);
+  later.show = () => setShown(true);
+  return shown ? children : null;
 }
 
 beforeEach(() => {
@@ -69,7 +99,7 @@ describe('SettingsModalProvider', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('billing');
   });
 
-  it('counts a repeated request for the same section as a new request', () => {
+  it('follows a repeated request for a section once the user has moved to another entry', () => {
     render(
       <SettingsModalProvider>
         <Opener section="usage" />
@@ -78,17 +108,185 @@ describe('SettingsModalProvider', () => {
     const requestCount = () => Number(screen.getByRole('dialog').getAttribute('data-request'));
 
     act(() => screen.getByRole('button', { name: 'open' }).click());
+    expect(screen.getByTestId('shown')).toHaveTextContent('usage');
     const first = requestCount();
 
+    act(() => screen.getByRole('button', { name: 'move to account' }).click());
+    expect(screen.getByTestId('shown')).toHaveTextContent('account');
+
     act(() => screen.getByRole('button', { name: 'open' }).click());
-    expect(screen.getByRole('dialog')).toHaveTextContent('usage');
+    expect(screen.getByTestId('shown')).toHaveTextContent('usage');
     expect(requestCount()).toBeGreaterThan(first);
 
+    act(() => screen.getByRole('button', { name: 'move to account' }).click());
     const beforeAddress = requestCount();
     act(() => {
       window.history.replaceState(null, '', '/chat#settings/usage');
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
+    expect(screen.getByTestId('shown')).toHaveTextContent('usage');
     expect(requestCount()).toBeGreaterThan(beforeAddress);
+  });
+
+  it('does not count a request or a hashchange naming the section already shown', () => {
+    render(
+      <SettingsModalProvider>
+        <Opener section="usage" />
+      </SettingsModalProvider>,
+    );
+    const requestCount = () => Number(screen.getByRole('dialog').getAttribute('data-request'));
+
+    act(() => screen.getByRole('button', { name: 'open' }).click());
+    const shownOnce = requestCount();
+
+    act(() => screen.getByRole('button', { name: 'open' }).click());
+    act(() => {
+      window.history.replaceState(null, '', '/chat#settings/usage');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(requestCount()).toBe(shownOnce);
+    expect(screen.getByTestId('shown')).toHaveTextContent('usage');
+  });
+
+  it('ends on the last of two requests made at once, even when it names the section shown', () => {
+    render(
+      <SettingsModalProvider>
+        <Requests />
+      </SettingsModalProvider>,
+    );
+
+    act(() => requests.open!('usage'));
+    expect(screen.getByTestId('shown')).toHaveTextContent('usage');
+
+    act(() => {
+      requests.open!('billing');
+      requests.open!('usage');
+    });
+
+    expect(screen.getByTestId('shown')).toHaveTextContent('usage');
+    expect(window.location.hash).toBe('#settings/usage');
+  });
+
+  it('ends on the last of two requests one effect makes, even when it names the section shown', () => {
+    function RequestsTwice() {
+      const { openSettings } = useSettingsModal();
+      useEffect(() => {
+        openSettings('billing');
+        openSettings('usage');
+      }, [openSettings]);
+      return null;
+    }
+
+    render(
+      <SettingsModalProvider>
+        <Requests />
+        <Later>
+          <RequestsTwice />
+        </Later>
+      </SettingsModalProvider>,
+    );
+
+    act(() => requests.open!('usage'));
+    expect(screen.getByTestId('shown')).toHaveTextContent('usage');
+
+    act(() => later.show!());
+
+    expect(screen.getByTestId('shown')).toHaveTextContent('usage');
+    expect(window.location.hash).toBe('#settings/usage');
+  });
+
+  it('follows a request for the section shown that arrives after another request was rendered but before the dialog showed it', () => {
+    const seen: { shown?: string | null; request?: string | null } = {};
+    // Mounted in the same render that hands the dialog the request for billing,
+    // and placed before it, so its effect runs while the dialog still shows usage.
+    function RequestsUsage() {
+      const { openSettings } = useSettingsModal();
+      useEffect(() => {
+        seen.shown = screen.getByTestId('shown').textContent;
+        seen.request = screen.getByRole('dialog').getAttribute('data-request');
+        openSettings('usage');
+      }, [openSettings]);
+      return null;
+    }
+
+    render(
+      <SettingsModalProvider>
+        <Requests />
+        <Later>
+          <RequestsUsage />
+        </Later>
+      </SettingsModalProvider>,
+    );
+
+    act(() => requests.open!('usage'));
+    const usageRequest = screen.getByRole('dialog').getAttribute('data-request');
+
+    act(() => {
+      requests.open!('billing');
+      later.show!();
+    });
+
+    expect(seen.shown).toBe('usage');
+    expect(seen.request).not.toBe(usageRequest);
+    expect(screen.getByTestId('shown')).toHaveTextContent('usage');
+    expect(window.location.hash).toBe('#settings/usage');
+  });
+
+  it('settles when a caller opens Settings from an effect that runs on every render', () => {
+    const renders = { count: 0 };
+    // The chat page opens a section named in its query from an effect; with a
+    // router whose values change on every render, that effect runs each time
+    // the provider renders. A request that re-rendered for the section already
+    // shown looped here; the cap fails the test at once instead of exhausting
+    // memory.
+    function EveryRenderOpener() {
+      const { openSettings } = useSettingsModal();
+      renders.count += 1;
+      if (renders.count > 50) throw new Error('Settings re-rendered without end');
+      useEffect(() => {
+        openSettings('appearance');
+      });
+      return null;
+    }
+
+    render(
+      <SettingsModalProvider>
+        <EveryRenderOpener />
+      </SettingsModalProvider>,
+    );
+
+    expect(screen.getByTestId('shown')).toHaveTextContent('appearance');
+    expect(renders.count).toBeLessThan(10);
+  });
+
+  it('settles when a caller opens the entry the user moved to from an effect that runs on every render', () => {
+    const renders = { count: 0 };
+    function EveryRenderOpener() {
+      const { openSettings } = useSettingsModal();
+      renders.count += 1;
+      if (renders.count > 50) throw new Error('Settings re-rendered without end');
+      useEffect(() => {
+        openSettings('account');
+      });
+      return null;
+    }
+
+    render(
+      <SettingsModalProvider>
+        <Requests />
+        <Later>
+          <EveryRenderOpener />
+        </Later>
+      </SettingsModalProvider>,
+    );
+    act(() => requests.open!('usage'));
+    act(() => screen.getByRole('button', { name: 'move to account' }).click());
+    const before = Number(screen.getByRole('dialog').getAttribute('data-request'));
+
+    act(() => later.show!());
+
+    expect(screen.getByTestId('shown')).toHaveTextContent('account');
+    expect(Number(screen.getByRole('dialog').getAttribute('data-request'))).toBe(before + 1);
+    expect(renders.count).toBeLessThan(10);
   });
 });

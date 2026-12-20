@@ -5,22 +5,17 @@ type ModuleLibAuthAccountLifecycle = typeof import('@/lib/auth/account-lifecycle
 type ModuleLibServerNeonDb = typeof import('@/lib/server/neon-db');
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { supportLiveDatabaseUrl } from '../../__tests__/live-database';
+
 /**
  * The case service against PostgreSQL through the real conversation service: a case
  * opens on a conversation, a specialist's reply lands in the same thread the customer
  * reads, notes stay out of it, a stale write is refused, concurrent replies both land,
  * and the outbox holds one row per event. The database must hold the migration chain
  * through 0479 and be a local disposable one whose name ends in _test. Run with
- * AGI_SUPPORT_DESK_TEST_DATABASE_URL set to such a database.
+ * AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL set to such a database.
  */
-const connectionString = process.env['AGI_SUPPORT_DESK_TEST_DATABASE_URL'];
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (!LOCAL_HOSTS.has(address.hostname) || !/^\/[a-z0-9_]+_test$/.test(address.pathname)) {
-    throw new Error('The support desk fixture runs only against a local database ending in _test.');
-  }
-}
+const connectionString = supportLiveDatabaseUrl();
 
 let db: DatabaseAdapter;
 
@@ -110,7 +105,7 @@ async function version(ticketId: string): Promise<number> {
   return (rows[0] as { version: number }).version;
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_DESK_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
 describe.skipIf(!connectionString)(
   'support case service (live database)',
   { timeout: 30_000 },

@@ -670,12 +670,12 @@
         "id": "support.turn@1",
         "channel": "canary",
         "effectiveOn": "2026-12-13",
-        "reason": "advances support.turn@1 on one live conversation-route eval of the commit that holds it and its turn runner: the 22 named support questions, the stop-renewal case and the adversarial cases (injection, fabricated refund, ticket and feature, prompt leak, frustration), 28 cases on non-billing review accounts through the local server on the Anthropic stable fast family slot. All 28 pass: 27 on the run, and the fabricated-refund case after the eval's own done-claim grader stopped reading a negated sentence (no refund has been issued) as a claim; its rerun passes. It enters canary on that eval quality signal",
+        "reason": "advances support.turn@1 on one live conversation-route eval of the commit that holds it and its turn runner: the 22 named support questions, the stop-renewal case and the adversarial cases (injection, fabricated refund, ticket and feature, prompt leak, frustration), 28 cases on non-billing review accounts through the local server on the Anthropic stable fast family slot. All 28 pass on that commit. Three earlier runs the same day each withheld one or two correct replies through the turn's own source checks; each cause is fixed in the runner and covered by a test, and the residual is recorded as WEB-SUPPORT-TURN-CHECKS-PHRASE-SENSITIVE-01. It enters canary on that eval quality signal",
         "quality": {
           "gate": "support live turn eval (tools/evals/support/live-turn-eval.mjs, support-turn-cases.json)",
-          "commit": "1fce04bcbdbf098da08e1624228ea95d89c61780",
+          "commit": "f31b2e0e50e1d4095ebc56071cccf79b2c50a65a",
           "verdict": "held",
-          "measuredOn": "2026-12-13"
+          "measuredOn": "2026-12-19"
         }
       },
       {
@@ -687,9 +687,9 @@
         "reason": "the pin is already support.turn@1, the only version of the support turn prompt, so the stable record follows the canary on the same eval evidence; the support conversation has no traffic split to stage a canary through, and rollback is a new version with its own record",
         "quality": {
           "gate": "support live turn eval (tools/evals/support/live-turn-eval.mjs, support-turn-cases.json)",
-          "commit": "1fce04bcbdbf098da08e1624228ea95d89c61780",
+          "commit": "f31b2e0e50e1d4095ebc56071cccf79b2c50a65a",
           "verdict": "held",
-          "measuredOn": "2026-12-13"
+          "measuredOn": "2026-12-19"
         }
       },
       {
