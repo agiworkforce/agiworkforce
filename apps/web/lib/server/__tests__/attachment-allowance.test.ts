@@ -344,6 +344,7 @@ interface StorageState {
 
 function largeFileDb(state: StorageState) {
   return createQueryDb(async (sql) => {
+    if (/pg_advisory_xact_lock/.test(sql)) return [{}];
     if (/to_regclass/.test(sql)) {
       return [{ intakes_table: true, preparations_table: true, scanned_sha256_column: true }];
     }
@@ -716,6 +717,32 @@ describe('large chat files', () => {
           });
         },
       );
+
+      it('reads storage only after taking the file storage lock for the account and workspace', async () => {
+        const { db, query } = largeFileDb(NONE);
+
+        await confirmChatLargeFileAdmission({
+          db: db as never,
+          userId: 'user-1',
+          organizationId: null,
+          admitted: {
+            planTier: 'basic',
+            dailyBytesCharged: 100 * MIB,
+            chargedAtMs: 0,
+            storageLimitBytes: LIMIT,
+          },
+        });
+
+        const statements = query.mock.calls.map(([sql]) => String(sql));
+        const lock = statements.findIndex((sql) => /pg_advisory_xact_lock/.test(sql));
+        expect(lock).toBeGreaterThanOrEqual(0);
+        expect(query.mock.calls[lock]?.[1]).toEqual(['agi:file-storage:user-1:personal']);
+        const storageReads = statements
+          .map((sql, index) => (/media_assets|as declared/.test(sql) ? index : -1))
+          .filter((index) => index >= 0);
+        expect(storageReads).toHaveLength(2);
+        expect(storageReads.every((index) => index > lock)).toBe(true);
+      });
 
       it('refuses a create whose row is not among the rows in flight', async () => {
         await expect(confirm({ ...NONE, inFlightCount: 0 })).rejects.toMatchObject({
