@@ -467,10 +467,16 @@ If main has to be merged again, besides the steps above:
   with no repeated line and no duplicate id; the only mobile files that differ from 341df4911f are
   six that f7684ddbe2 and 815b328985 changed. Main differs from 713's head only by the dependency
   update of pull request 702.
-- Level reached: on main. Not deployed, and no production migration applied: the record on main
-  says production is at 0469, so 0470 through 0485 are pending, and 0475 must be applied before
-  the web deploy that carries this branch's code. The integration session runs that deploy when
-  the owner asks.
+- Of the 140 files outside `apps/mobile` that this branch's own commits changed, 98 are identical
+  on main. The rest were only added to or were changed by later named commits, except two that
+  were read: the Free refusal builder in `request-processor.ts` gained Chrome's `reason` field
+  and still passes `free_reason` through to the body the phone reads, and five register rows of
+  other surfaces were reworded by their owners.
+- Level reached: on main. Not deployed, and no production migration applied by this work. The
+  record on main (`scripts/config/production-migrations-applied.json`) says 0469; the integration
+  session reports that production itself is at 0473 and corrects the record after its deploy.
+  Either way 0475 is not applied yet and must be applied before the web deploy that carries this
+  branch's code. The integration session runs that deploy when the owner asks.
 
 Open after landing, mobile:
 
