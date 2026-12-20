@@ -25,7 +25,7 @@ import {
 import { SupportConversationError } from '../errors';
 
 /**
- * The conversation store against PostgreSQL with the 0475 to 0477 schema.
+ * The conversation store against PostgreSQL with the 0476 to 0478 schema.
  * Concurrency is real: writers run in separate transactions on a pool, and
  * rows are committed, so every case uses its own owner keys and cleans up.
  */
@@ -86,7 +86,7 @@ function send(conversationId: string, ownerKey: string, clientMessageId: string,
   );
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0482.
+// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0483.
 describe.skipIf(!connectionString)('support conversation store (live PostgreSQL)', () => {
   it('gives concurrent writers distinct, gap-free seqs from the conversation row', async () => {
     const key = owner();

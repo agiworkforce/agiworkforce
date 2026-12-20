@@ -124,7 +124,7 @@ async function count(table: string, column: string, value: string): Promise<numb
   return Number(row!.n);
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0482.
+// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0483.
 describe.skipIf(!connectionString)(
   'support data in account erasure (live PostgreSQL)',
   { timeout: 120_000 },

@@ -264,7 +264,7 @@
     {
       "file": "apps/web/lib/support/tickets/desk-store.ts",
       "migration": 470,
-      "reason": "the release applies migrations 0475 to 0482 (and 0470 to 0474 from fix/billing-qa-1213) to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
     },
     {
       "file": "apps/web/lib/support/tickets/desk-store.ts",

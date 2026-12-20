@@ -10,7 +10,7 @@ import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-l
  * opens on a conversation, a specialist's reply lands in the same thread the customer
  * reads, notes stay out of it, a stale write is refused, concurrent replies both land,
  * and the outbox holds one row per event. The database must hold the migration chain
- * through 0477 and be a local disposable one whose name ends in _test. Run with
+ * through 0478 and be a local disposable one whose name ends in _test. Run with
  * AGI_SUPPORT_DESK_TEST_DATABASE_URL set to such a database.
  */
 const connectionString = process.env['AGI_SUPPORT_DESK_TEST_DATABASE_URL'];
@@ -110,7 +110,7 @@ async function version(ticketId: string): Promise<number> {
   return (rows[0] as { version: number }).version;
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_DESK_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0482.
+// llm-guardrail-allow: needs AGI_SUPPORT_DESK_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0483.
 describe.skipIf(!connectionString)(
   'support case service (live database)',
   { timeout: 30_000 },
