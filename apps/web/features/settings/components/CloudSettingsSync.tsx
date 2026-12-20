@@ -5,7 +5,11 @@ import { useTranslation } from 'react-i18next';
 
 import { useSession } from '@/lib/identity/client';
 import { getCsrfToken } from '@/lib/client/csrf';
-import { selectableLanguageOrDefault, SUPPORTED_LANGUAGES } from '@/app/i18n/index';
+import {
+  selectableLanguageOrDefault,
+  startupLanguageSettled,
+  SUPPORTED_LANGUAGES,
+} from '@/app/i18n/index';
 import { useAppTheme } from '@shared/hooks/useAppTheme';
 import { useSettingsStore, type CustomCommand } from '@shared/stores/web-settings-store';
 import {
@@ -37,6 +41,10 @@ import {
 const SAVE_DEBOUNCE_MS = 400;
 
 const SUPPORTED_LOCALES = SUPPORTED_LANGUAGES.map((language) => language.code);
+
+function baseLocale(language: string): string {
+  return language.split('-')[0] ?? language;
+}
 
 function isSyncedTheme(value: string | undefined): value is SyncedTheme {
   return value === 'light' || value === 'dark' || value === 'system';
@@ -112,10 +120,7 @@ export function CloudSettingsSync() {
   const localAppearance = useRef(projectedAppearance);
   localAppearance.current = projectedAppearance;
 
-  const language = i18n.language;
-  const currentLocale = language.split('-')[0] ?? language;
-  const localeRef = useRef(currentLocale);
-  localeRef.current = currentLocale;
+  const currentLocale = baseLocale(i18n.language);
 
   const appearanceRevisions = useRef<AppearanceRevisions>({});
   const renderedAppearance = useRef<Record<AppearanceField, unknown> | null>(null);
@@ -232,7 +237,9 @@ export function CloudSettingsSync() {
         acknowledgedCommands.current = accountCommands;
 
         const storedLocale = readStoredLocale(storedLanguage, SUPPORTED_LOCALES);
-        if (storedLocale && storedLocale !== localeRef.current) {
+        await startupLanguageSettled;
+        if (cancelled) return;
+        if (storedLocale && storedLocale !== baseLocale(i18nRef.current.language)) {
           await i18nRef.current.changeLanguage(selectableLanguageOrDefault(storedLocale));
         }
         if (cancelled) return;
