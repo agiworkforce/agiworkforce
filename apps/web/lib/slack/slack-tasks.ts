@@ -68,7 +68,8 @@ export async function slackTaskAvailable(
   const decision = await evaluateManagedComputeWorkspaceAccess(
     db,
     input.userId,
-    'api',
+    // Slack starts the work for the member with no AGI client in the loop.
+    'automation',
     { organizationId: input.organizationId },
     'work',
   );

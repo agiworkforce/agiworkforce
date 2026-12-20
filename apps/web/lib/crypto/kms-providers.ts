@@ -29,10 +29,43 @@ export interface KmsProviderOptions {
 
 const KMS_REQUEST_TIMEOUT_MS = 10_000;
 
-function withRequestDeadline(options: KmsProviderOptions): KmsFetch {
+const AWS_KMS_HOST = /^kms\.([a-z0-9-]+)\.amazonaws\.com$/;
+
+/**
+ * The only hosts this module dials: AWS KMS in a region, Google Cloud KMS, the Microsoft login
+ * host and a Key Vault. Each adapter builds its URL from a checked region, a fixed host or a
+ * checked key URL, and this is the same rule applied where the request leaves, so a URL no adapter
+ * builds today cannot carry a signed request or a bearer token anywhere else.
+ */
+export function isAllowedKmsEndpointUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.port !== '' || url.username !== '' || url.password !== '') {
+    return false;
+  }
+  const awsRegion = AWS_KMS_HOST.exec(url.hostname)?.[1];
+  if (awsRegion !== undefined) return isAwsKmsRegion(awsRegion);
+  return (
+    url.hostname === new URL(GCP_KMS_HOST).hostname ||
+    url.hostname === new URL(AZURE_LOGIN_HOST).hostname ||
+    isAzureKeyVaultHost(url.hostname)
+  );
+}
+
+/** The fetch every KMS adapter dials through: bounded in time and limited to the KMS hosts. */
+export function guardedKmsFetch(options: KmsProviderOptions): KmsFetch {
   const call = options.fetchImpl ?? fetch;
   const timeoutMs = options.requestTimeoutMs ?? KMS_REQUEST_TIMEOUT_MS;
-  return (url, init) => call(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  return async (url, init) => {
+    if (!isAllowedKmsEndpointUrl(url)) {
+      throw new Error('The request target is not a key management host, so nothing was sent');
+    }
+    return call(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  };
 }
 
 const AWS_ACCESS_KEY_ENV = 'AGI_KMS_AWS_ACCESS_KEY_ID';
@@ -131,7 +164,7 @@ export function createAwsKmsProvider(options: KmsProviderOptions = {}): CmekProv
     secretAccessKey,
     sessionToken: read(env, AWS_SESSION_TOKEN_ENV),
   };
-  const call = withRequestDeadline(options);
+  const call = guardedKmsFetch(options);
 
   async function invoke(
     descriptor: CmekKeyDescriptor,
@@ -208,7 +241,7 @@ export function createGcpKmsProvider(options: GcpKmsProviderOptions = {}): CmekP
   if (!options.accessToken && !read(env, GCP_CREDENTIALS_ENV)) {
     throw new CmekProviderUnconfiguredError('gcp_kms');
   }
-  const call = withRequestDeadline(options);
+  const call = guardedKmsFetch(options);
   const auth = options.accessToken
     ? { token: options.accessToken }
     : (() => {
@@ -295,7 +328,7 @@ export function createAzureKeyVaultProvider(options: KmsProviderOptions = {}): C
     client_secret: clientSecret,
     scope: AZURE_KEY_VAULT_SCOPE,
   };
-  const call = withRequestDeadline(options);
+  const call = guardedKmsFetch(options);
 
   async function accessToken(): Promise<string> {
     const response = await call(`${AZURE_LOGIN_HOST}/${tenantId}/oauth2/v2.0/token`, {

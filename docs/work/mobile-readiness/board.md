@@ -446,8 +446,70 @@ If main has to be merged again, besides the steps above:
   test names only the connectors page and the three index files that depend on it. No evidence
   record was added for this merge, so that the ledger stays a suffix for the branches that have
   already merged this head; the pull request body carries the numbers.
-- Next: push once, send the pushed head to the integration session, claim again when "CI
-  complete" is green, and queue only after 708 and 705 are on main or ahead of 707 in the queue.
+- Pushed once as 341df4911f at 01:12 CST. What followed is in the next section.
 - CROSS-CITATION-CARD-LINK-POLICY-01 (41778a4ed6) records that the web citation card links http
   and https only while the web's other links and the cards on mobile, VS Code and Chrome also
   admit mailto. It is an open product choice, not a blocker.
+
+### 2026-12-20, later: landed on main inside pull request 713
+
+- CI on 341df4911f finished green at 05:34 CST: 62 checks passed, none failed, and every CodeQL
+  analysis passed. 707 was never queued by itself.
+- Why: pull request 705 was removed from the merge queue at 11:29 UTC with `checks_timed_out`. The
+  queue allows 180 minutes, a full run takes about 165 with free runners, and 705's run never got
+  a runner. The integration session changed the rule: one queue entry at a time, the highest green
+  pull request in the stack, with everything beneath it landing inside it.
+- Pull request 713 (dc013e6daa, which contained 341df4911f) entered the queue at 12:50 UTC and
+  merged at 13:42 UTC as 6753e77ed4. GitHub marked 705 and 707 merged in the same minute.
+- Checked on main at 6753e77ed4: it contains 341df4911f; `0475_mobile_push_session_lifetimes.sql`
+  is byte for byte this branch's file and the only 0475 file (the chain ends at 0485); the four
+  migration allowlist entries, all 406 evidence lines and this branch's register rows are there,
+  with no repeated line and no duplicate id; the only mobile files that differ from 341df4911f are
+  six that f7684ddbe2 and 815b328985 changed. Main differs from 713's head only by the dependency
+  update of pull request 702.
+- Of the 140 files outside `apps/mobile` that this branch's own commits changed, 98 are identical
+  on main. The rest were only added to or were changed by later named commits, except two that
+  were read: the Free refusal builder in `request-processor.ts` gained Chrome's `reason` field
+  and still passes `free_reason` through to the body the phone reads, and five register rows of
+  other surfaces were reworded by their owners.
+- Level reached: on main. Not deployed, and no production migration applied by this work. The
+  record on main (`scripts/config/production-migrations-applied.json`) says 0469; the integration
+  session reports that production itself is at 0473 and corrects the record after its deploy.
+  Either way 0475 is not applied yet and must be applied before the web deploy that carries this
+  branch's code. The integration session runs that deploy when the owner asks.
+
+Open after landing, mobile:
+
+- The iOS simulator smoke waited 20 seconds for the first screen, which follows launch by about a
+  minute on hosted runners; it passed only while the recorder was slow to start (job
+  156193694282 failed on it). 2c899e824b gives the first screen its own four minutes. It is
+  statically checked, rides in the tail of the chain, and has its first real run there.
+- A question whose parent row the server does not hold is refused with 503
+  `user_message_persistence_failed` before any model request. The server saves a phone's Free
+  answer only through the sync push (it saves one itself only on its Free Auto path, which the
+  phone does not use), so a follow-up to a Free answer the push has not delivered meets it. The
+  widest path is a follow-up queued during the answer, which `flushDeferredSend` releases while
+  the push is still running. Read from the code, not seen on a device.
+  - Pull request 680 lands a guard for a paid follow-up: it goes without the server-save fields
+    until the push has delivered the parent (MOBILE-CLOUD-TURN-HELD-FOR-PUSH-01).
+  - The sends that still meet the 503, a Free follow-up among them, are
+    MOBILE-UNPUSHED-PARENT-503-01; a device run of a Free follow-up queued during an answer
+    comes first.
+  - Opening a chat before its last turn is pushed moves the thread back
+    (MOBILE-REOPEN-BEFORE-PUSH-ORPHANS-TURN-01).
+  - The rule in `serverSavedTurn` for a question carrying inlined document text is unreachable:
+    a Cloud send uploads every attachment or stops, so its wire text never differs from what
+    was typed (MOBILE-DOC-TEXT-SAVE-RULE-DEAD-01). A turn with a document is saved by the
+    server like any other.
+- Pull request 709 carries four mobile rows to close once it lands, with a device run of the
+  journey where a paid account sends before its plan loads, and of a refused first send, still
+  owed:
+  - MOBILE-SAME-CHAT-DOUBLE-SEND-WINDOW-01
+  - MOBILE-NEWCHAT-REFUSED-SEND-EMPTY-CHAT-01
+  - MOBILE-NEWCHAT-REFUSAL-LATE-KEYS-STAY-BEHIND-01
+  - MOBILE-TYPED-VIDEO-RENDER-TIER-01
+- CROSS-CITATION-CARD-LINK-POLICY-01 waits for the owner's choice of one link rule.
+- Still waiting on the owner from the readiness run: simulator access to the iPad Pro 13-inch,
+  and the "Allow" tap on "Share with AI providers?" on AGI-L4.
+- The lane branches and worktrees in the allocation table are all contained in main and hold no
+  uncommitted work. None has been deleted; that waits for the owner's word.
