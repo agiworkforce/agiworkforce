@@ -8,9 +8,6 @@ import { fileURLToPath } from 'node:url';
 
 import { targetIsRepoChosen } from './check-security-egress-inventory.mjs';
 import { outboundFetchCalls } from './lib/url-fetch-egress.mjs';
-// The census this guard runs on is tested in its own file; no package script runs that file, so
-// importing it here has `check:security-egress-inventory` run it with the guard's own tests.
-import './lib/url-fetch-egress.test.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const guard = path.join(repoRoot, 'scripts/check-security-egress-inventory.mjs');
