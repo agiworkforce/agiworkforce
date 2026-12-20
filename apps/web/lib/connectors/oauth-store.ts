@@ -936,19 +936,23 @@ export async function captureAndRevokeConnectorOAuthGrants(
   });
 }
 
-/** One row per connector and normalized account label, with how many grants carry it. */
+/** One row per connector and account, with how many grants carry it. */
 export interface ConnectorAccountGrantTally {
   connectorId: string;
-  /** Lower-cased account label, or null when the provider never named the account. */
+  /**
+   * A digest of the lower-cased account label, the same for one account on every connector, or
+   * null when the provider never named the account. The label itself is not read.
+   */
   account: string | null;
   grants: number;
 }
 
 /**
- * Every live grant for these connectors across all accounts, grouped by account label, plus the
+ * Every live grant for these connectors across all accounts, grouped by account, plus the
  * people holding an unfinished authorization for one of them while holding no live grant.
- * Returns labels and counts only, never a token or a user id. Revoked rows stay out, as in every
- * read of this table (check:connector-scopes), although the provider may still count them.
+ * Returns label digests and counts only, never a label, a token or a user id. Revoked rows stay
+ * out, as in every read of this table (check:connector-scopes), although the provider may still
+ * count them.
  */
 export async function tallyConnectorAccountGrants(connectorIds: readonly string[]): Promise<{
   grants: ConnectorAccountGrantTally[];
@@ -959,11 +963,11 @@ export async function tallyConnectorAccountGrants(connectorIds: readonly string[
   const ids = [...connectorIds];
   const [grants, pending] = await Promise.all([
     db.query<{ connector_id: string; account: string | null; grants: number | string }>(
-      `select connector_id, lower(nullif(btrim(account_label), '')) as account,
+      `select connector_id, md5(lower(nullif(btrim(account_label), ''))) as account,
               count(*) as grants
          from public.connector_oauth_grants
         where connector_id = any($1::text[]) and revoked_at is null
-        group by connector_id, lower(nullif(btrim(account_label), ''))`,
+        group by connector_id, md5(lower(nullif(btrim(account_label), '')))`,
       [ids],
     ),
     db.query<{ people: number | string }>(

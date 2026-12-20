@@ -364,8 +364,9 @@ const ALLOWLIST = [
     reason:
       "Google's limit on users of an unverified OAuth app is counted across every account by " +
       'definition (lib/connectors/google-account-gate.ts). The statement returns a connector id, ' +
-      'a lower-cased account label and a count per group, never a token, user id or row, and its ' +
-      'only caller caches the resulting number; every per-user statement in this file stays policed.',
+      'a digest of the account label and a count per group, never a label, token, user id or row, ' +
+      'and its only caller caches the resulting number; every per-user statement in this file ' +
+      'stays policed.',
   },
   {
     match: /lib\/server\/project-knowledge-lifecycle\.ts$/,
