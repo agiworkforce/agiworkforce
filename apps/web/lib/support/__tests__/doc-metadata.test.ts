@@ -2,6 +2,7 @@ import {
   canUseBillingPlanCapability,
   connectorsReleased,
   getTierPolicy,
+  hasReleasedConnectors,
 } from '@agiworkforce/types';
 import { describe, expect, it } from 'vitest';
 
@@ -151,12 +152,15 @@ describe('support doc metadata', () => {
   });
 
   it('labels the connector articles with the connector release state', () => {
+    // Released once any connector is, which is when the article body says some
+    // apps connect today; beta until every connector is released.
     for (const docId of ['connectors-and-mcp', 'mcp-connections']) {
       const metadata = docMetadataFor(docId);
-      expect(metadata?.featureReleased, docId).toBe(connectorsReleased());
+      expect(metadata?.featureReleased, docId).toBe(hasReleasedConnectors());
+      expect(metadata?.maturity, docId).toBe(connectorsReleased() ? 'ga' : 'beta');
       if (!metadata) continue;
       expect(describeReleaseState(metadata) === COMING_SOON_LABEL, docId).toBe(
-        !connectorsReleased(),
+        !hasReleasedConnectors(),
       );
     }
   });
