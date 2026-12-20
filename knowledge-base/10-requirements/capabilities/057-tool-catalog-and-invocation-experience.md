@@ -172,6 +172,7 @@ revision: "f51d16e747"
 **Calendar tool.** The assistant can call a calendar tool to read or create events in the user's calendar.
 
 - Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI done, VS Code done, Chrome partial
+- Seen in a real run: Web PASS
 - Feature: [F057-09 Connected services: calendar and messages](../../20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md)
 
 ## S57.23

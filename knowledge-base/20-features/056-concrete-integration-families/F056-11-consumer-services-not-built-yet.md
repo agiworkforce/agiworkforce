@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- 'Coming soon' label (connector-release.ts:38).
+- 'Coming soon' label (connector-release.ts:49).
 - Setup requirement message from the server.
 
 **Settings**
@@ -95,7 +95,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Directory listing and 'Coming soon' labelling for these vendors exist as part of the general connector directory (apps/web/lib/connectors/directory/; apps/web/features/connectors/lib/connector-release-lock.ts:23-28); mobile leaves unreleased vendors out instead (index.tsx:705-710).
-- General custom remote MCP connectors exist, which could reach a vendor that publishes an MCP server, but they are dropped today because dialPermitted calls connectorReleased on their custom or org-shared server ids (user-connector-tools.ts:2491, 2598, 2618), and those ids are not among the 13 released ids.
+- General custom remote MCP connectors exist, which could reach a vendor that publishes an MCP server, but they are dropped today because dialPermitted calls connectorReleased on their custom or org-shared server ids (user-connector-tools.ts:2692, 2807, 2827), and those ids are not in the selective release list.
 
 **Incomplete**
 
@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- All of these ids are outside the selective release list (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34), so their tools never reach a turn.
+- All of these ids are outside the selective release list (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:22-40), so their tools never reach a turn.
 
 **Not available**
 
@@ -135,7 +135,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Anything that sends a message, books or buys is an external send or irreversible write and must ask every time [inferred from tool-metadata.ts:933-939 risk tiers].
+- Anything that sends a message, books or buys is an external send or irreversible write and must ask every time [inferred from tool-metadata.ts:1085-1091 risk tiers].
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | The person opens Connectors and sees a vendor card; on mobile the client leaves an unreleased vendor out, using connectorReleased, unless it is already connected. | device | apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710 |
 | The server builds the listing and computes only the connectable mode (connect, needs-setup, unavailable, desktop-and-cli or api-key-form); it ignores the release gate. | our servers | apps/web/lib/connectors/directory/connectable.ts:9-30 |
-| Nothing further runs: unreleased ids are skipped when the tool catalog is built. | our servers | apps/web/lib/user-connector-tools.ts:2537, :2572 |
+| Nothing further runs: unreleased ids are skipped when the tool catalog is built. | our servers | apps/web/lib/user-connector-tools.ts:2738, :2781 |
 
 **Data**
 
@@ -184,7 +184,7 @@ From reading the code. Not a test result.
 | Account | Browsing the directory needs the same signed-in access as other connectors; nothing can be connected. |
 | Permissions | none found in the code for these services. |
 | Subscription | Connectors capability on every managed cloud plan, Free included (billing-catalog.ts:351); no service-specific rule found. |
-| Limits and metering | Connector tools are capped per plan by maxConnectorTools (billing-catalog.ts:571-722; read by getPlanMaxConnectorTools at 812-813, applied via resolveConnectorToolLimit at user-connector-tools.ts:2441). No service-specific limit exists. |
+| Limits and metering | Connector tools are capped per plan by maxConnectorTools (billing-catalog.ts:571-722; read by getPlanMaxConnectorTools at 812-813, applied via resolveConnectorToolLimit at user-connector-tools.ts:2642). No service-specific limit exists. |
 | Feature flags | connector-release.ts state and ids. |
 | Model compatibility | not applicable. |
 | Provider restrictions | Vendors Telegram, WhatsApp, Twilio have no reachable MCP endpoint in AGI's records. |
@@ -196,7 +196,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Unreleased vendor | On web the card reads 'Coming soon' and cannot be connected. Mobile does not list an unreleased, unconnected vendor at all, so it shows no Coming soon label and no row to press; connecting is refused on the server by the release gate (connector-policy-gate.ts:148-155). | apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710; apps/web/lib/services/connector-policy-gate.ts:148-155 |
 | Entry without MCP endpoint | Server message: no remote MCP server this deployment can reach. | apps/web/lib/connectors/oauth-setup.ts:155-162 |
-| Asking the assistant for these actions | No tool exists; the model can only answer in text. A guard that stops the model from claiming it acted was not looked for [unknown]. | no tool offered per user-connector-tools.ts:2537 |
+| Asking the assistant for these actions | No tool exists; the model can only answer in text. A guard that stops the model from claiming it acted was not looked for [unknown]. | no tool offered per user-connector-tools.ts:2738 |
 | Offline, retry, cancel, timeout | not applicable; nothing runs. | none |
 
 ## 9. Verification
