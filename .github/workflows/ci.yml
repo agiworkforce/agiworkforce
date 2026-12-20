@@ -325,16 +325,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Type check
-        # @agiworkforce/web's `tsc --noEmit` aborts with SIGABRT (exit 134).
-        # "Ineffective mark-compacts near heap limit", under Node's default
-        # old-space cap on a standard runner. It is not intermittent: every run
-        # that actually schedules web's typecheck has died here, and the runs
-        # that looked green simply had web outside `--affected`, so the biggest
-        # package never got checked. That made any commit touching apps/web
-        # unable to pass CI, and therefore unable to deploy.
+        # Turbo runs every package's `tsc --noEmit`, and web's is the whole web
+        # program, tests included. It keeps about 8.3 GB live, so it aborts
+        # with "Ineffective mark-compacts near heap limit" at Node's default
+        # cap and at the 8192 the builds use
+        # (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01). The pre-push hook uses the
+        # same number, and scripts/ci-infrastructure.test.mjs holds them equal.
         env:
-          # The whole web program, tests included, keeps about 8.3 GB live, above the
-          # build's 8192 cap (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01).
           NODE_OPTIONS: --max-old-space-size=10240
           CI_LANE_BASE: ${{ needs.scope.outputs.js_typecheck_base }}
         shell: bash
@@ -467,6 +464,14 @@ jobs:
           }
           console.log(`Verified ${cases.length} live database contract cases.`);
           NODE
+
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
 
       - name: Install Chromium
         # apps/web/scripts/__tests__/a11y-audit.test.ts drives a real browser, so the
@@ -871,6 +876,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install system dependencies (Linux)
         run: |
           sudo apt-get update
@@ -1082,6 +1095,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Playwright browsers
         working-directory: apps/desktop
         run: pnpm exec playwright install --with-deps
@@ -1176,6 +1197,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
@@ -1214,6 +1243,14 @@ jobs:
         with:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
 
       - name: Install extension-host dependencies
         run: |
@@ -1370,6 +1407,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Chromium
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
@@ -1500,6 +1545,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Chromium
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
@@ -1508,10 +1561,10 @@ jobs:
         run: pnpm db:migrate -- apply --target ci
 
       - name: Build Web app
-        # next build's own "Running TypeScript..." phase has hit
-        # "Ineffective mark-compacts near heap limit" under Node's default
-        # old-space cap here, independent of the js-verify job's tsc --noEmit.
-        # Keep this aligned with the web typecheck budget above.
+        # next build's own "Running TypeScript..." phase checks
+        # apps/web/tsconfig.build.json, the web program without its tests,
+        # which fits this cap. With tests it aborted here with "Ineffective
+        # mark-compacts near heap limit" (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01).
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: pnpm --filter @agiworkforce/web build
@@ -1706,6 +1759,14 @@ jobs:
         with:
           node-version-file: package.json
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -1899,6 +1960,14 @@ jobs:
         os: [ubuntu-24.04, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
 
       - name: Install GPUI system dependencies (Linux)
         if: runner.os == 'Linux'

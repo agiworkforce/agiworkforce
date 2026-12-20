@@ -731,7 +731,9 @@ test('the summary runs after every finished scan, before the upload, and never f
     assert.equal(partial.status, 0);
     assert.match(
       partial.stdout,
-      /^Runner: .*\n(Memory .*\n)?Report size: 30 bytes, 0\.00 of the \d+-byte limit\.\nReport is not JSON\.\n$/,
+      new RegExp(
+        `^Runner: .*\n(Memory .*\n)?Report size: 30 bytes, 0\\.00 of the ${REPORT_LIMIT_BYTES}-byte limit\\.\nReport is not JSON\\.\n$`,
+      ),
     );
     const unreadable = spawnSync(
       process.execPath,
@@ -757,7 +759,9 @@ test('the summary runs after every finished scan, before the upload, and never f
       assert.equal(withKernel.status, 0);
       assert.match(
         withKernel.stdout,
-        new RegExp(`^Runner: .*\n(Memory .*\n)?${expected}\nReport size: 30 bytes, `),
+        new RegExp(
+          `^Runner: .*\n(Memory .*\n)?${expected}\nReport size: 30 bytes, 0\\.00 of the ${REPORT_LIMIT_BYTES}-byte limit\\.\n`,
+        ),
       );
     }
     const scanMemory = path.join(directory, 'scan-memory.json');
