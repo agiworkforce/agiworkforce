@@ -123,10 +123,12 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => (
 vi.mock('../../components/GreetingBanner/GreetingBanner', () => ({
   GreetingBanner: () => <div data-testid="greeting" />,
 }));
-vi.mock('../../components/HomeActiveTasks', () => ({
+vi.mock('../../components/HomeActiveTasks', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   HomeActiveTasks: () => <section data-testid="home-active-tasks" />,
 }));
-vi.mock('../../components/HomeStarters/HomeStarters', () => ({
+vi.mock('../../components/HomeStarters/HomeStarters', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   HomeStarters: ({
     layout,
     onPrefill,
