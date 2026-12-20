@@ -13,7 +13,6 @@ import {
   type DisconnectResponse,
   type ListConnectorsResponse,
 } from '@agiworkforce/cloud-contracts';
-import { connectorReleased } from '@agiworkforce/types';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -35,21 +34,15 @@ import {
   GITHUB_UNLINKED_NOTICE,
   deleteGitHubAppInstallation,
   getGitHubAppInstallUrl,
-  isGitHubAppConfigured,
   isGitHubInstallationLinkingAvailable,
   mayUninstallGitHubApp,
   type InstallationAuthorityRow,
 } from '@/lib/github-app';
 import {
   buildConnectorOAuthStartPath,
-  getOAuthConfiguredConnectorIds,
   isConnectorOAuthConfigured,
   isConnectorOAuthSupported,
 } from '@/lib/connectors/oauth-registry';
-import {
-  connectorIdsWithMcpEndpoint,
-  isSelfServiceConnector,
-} from '@/lib/connectors/mcp-endpoints';
 import {
   isDeviceLocalConnector,
   isKnownConnectorId,
@@ -84,10 +77,7 @@ import {
   BANK_ACCOUNTS_EXCHANGE_PATH,
   BANK_ACCOUNTS_LINK_PATH,
 } from '@/lib/connectors/plaid-config';
-import {
-  accountUrlConnector,
-  ACCOUNT_URL_CONNECTORS,
-} from '@/lib/connectors/account-url-connectors';
+import { accountUrlConnector } from '@/lib/connectors/account-url-connectors';
 import { describeGrantedConnectorScopes } from '@/lib/connectors/scope-descriptions';
 import {
   SENSITIVE_DATA_CONNECTOR_IDS,
@@ -116,8 +106,8 @@ import {
 } from '@/lib/connectors/mcp-custom-connections';
 import { setCachedToolNames } from '@/lib/connectors/directory/tool-names-cache';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
+import { GITHUB_CONNECTOR_ID, offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 
-const GITHUB_CONNECTOR_ID = 'github';
 const GITHUB_INSTALL_START_PATH = '/api/github/install/start';
 const RATE_LIMIT_BUCKET = 'chat-conversation';
 const CUSTOM_AUTH_TYPE = 'custom_mcp';
@@ -166,29 +156,6 @@ function setupEntry(requirement: ConnectorSetupRequirement): ConnectorSetupEntry
     missingEnv: [],
     message: requirement.message,
   };
-}
-
-function getAvailableConnectorIds(): string[] {
-  const available = new Set<string>();
-  for (const id of getOperatorMappedConnectorIds()) available.add(id);
-  for (const id of getOAuthConfiguredConnectorIds()) available.add(id);
-  for (const id of connectorIdsWithMcpEndpoint()) {
-    if (isSelfServiceConnector(id) && describeConnectorSetup(id) === null) available.add(id);
-  }
-  if (describeConnectorSetup(BANK_ACCOUNTS_CONNECTOR_ID) === null) {
-    available.add(BANK_ACCOUNTS_CONNECTOR_ID);
-  }
-  for (const { connectorId } of ACCOUNT_URL_CONNECTORS) {
-    if (describeConnectorSetup(connectorId) === null) available.add(connectorId);
-  }
-  if (
-    isGitHubInstallationLinkingAvailable() &&
-    isGitHubAppConfigured() &&
-    getGitHubAppInstallUrl()
-  ) {
-    available.add(GITHUB_CONNECTOR_ID);
-  }
-  return [...available].filter(connectorReleased);
 }
 
 function connectorDisplayName(connectorId: string): string {
@@ -327,7 +294,7 @@ async function handleGetConnectors(request: NextRequest) {
     });
   }
 
-  const available = getAvailableConnectorIds();
+  const available = offeredConnectorIds();
   const availableSet = new Set(available);
   // Observed from this account's own recent calls. A log that cannot be read
   // leaves every connector on its configuration-derived state rather than
