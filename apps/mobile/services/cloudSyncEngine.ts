@@ -159,6 +159,12 @@ const conversationPort: ConversationStorePort = {
   },
   remove: (id) => {
     useChatCloudMessageStore.getState().removeCloudConversation(id);
+    // A chat deleted on another device takes its unsent prompts with it. Required
+    // on use: the queue restores itself from storage when first loaded.
+    const { offlineQueue } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('@/services/offlineQueue') as typeof import('@/services/offlineQueue');
+    offlineQueue.discardConversation(id);
   },
 };
 

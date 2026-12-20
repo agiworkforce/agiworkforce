@@ -550,6 +550,291 @@ describe('the paid-plan waitlist gate', () => {
   });
 });
 
+describe('a workspace that was never bound to the Team subscription', () => {
+  function unboundWorld(
+    subscriptionAlreadyBound: boolean,
+    billingPlanTier: string | null = 'team',
+  ) {
+    const world = fakeDatabases({
+      requesterRole: 'owner',
+      target: STANDARD_TARGET,
+      assignedPremium: 0,
+    });
+    let bound = false;
+    const updates: unknown[][] = [];
+    (world.privileged.query as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      async (sql: string, params: unknown[] = []) => {
+        if (sql.includes('from public.subscriptions s')) {
+          return [
+            {
+              plan_tier: 'team',
+              status: 'active',
+              stripe_subscription_id: 'sub_team',
+              stripe_customer_id: 'cus_team',
+              bound: subscriptionAlreadyBound,
+            },
+          ];
+        }
+        if (sql.includes('update public.organizations')) {
+          bound = true;
+          updates.push(params);
+          return [{ id: ORGANIZATION }];
+        }
+        return [
+          {
+            owner_user_id: 'owner-1',
+            billing_plan_tier: billingPlanTier,
+            stripe_subscription_id: bound ? 'sub_team' : null,
+            stripe_customer_id: bound ? 'cus_team' : null,
+          },
+        ];
+      },
+    );
+    return { world, updates };
+  }
+
+  it('binds the owner subscription on first use, so a paid Premium seat can be assigned', async () => {
+    const { changeMemberSeatType } = await loadService();
+    const { world, updates } = unboundWorld(false);
+    const { stripe, update } = fakeStripe(teamSubscription({ standard: 3, premium: null }));
+
+    await changeMemberSeatType(
+      world.db,
+      { privileged: world.privileged, stripe },
+      request('premium'),
+    );
+
+    expect(updates).toEqual([[ORGANIZATION, 'sub_team', 'cus_team', 'owner-1']]);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('still refuses when the owner subscription is anchored to another workspace', async () => {
+    const { changeMemberSeatType } = await loadService();
+    const { world, updates } = unboundWorld(true);
+    const { stripe, update } = fakeStripe(teamSubscription({ standard: 3, premium: null }));
+
+    await expect(
+      changeMemberSeatType(world.db, { privileged: world.privileged, stripe }, request('premium')),
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(updates).toEqual([]);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe('a second, unpurchased workspace of the same owner', () => {
+  it('does not take the subscription and answers 409', async () => {
+    const { changeMemberSeatType } = await loadService();
+    const world = fakeDatabases({
+      requesterRole: 'owner',
+      target: STANDARD_TARGET,
+      assignedPremium: 0,
+    });
+    const updates: unknown[][] = [];
+    (world.privileged.query as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      async (sql: string, params: unknown[] = []) => {
+        if (sql.includes('from public.subscriptions s')) {
+          return [
+            {
+              plan_tier: 'team',
+              status: 'active',
+              stripe_subscription_id: 'sub_team',
+              stripe_customer_id: 'cus_team',
+              bound: false,
+            },
+          ];
+        }
+        if (sql.includes('update public.organizations')) {
+          updates.push(params);
+          return [{ id: ORGANIZATION }];
+        }
+        return [
+          {
+            owner_user_id: 'owner-1',
+            billing_plan_tier: null,
+            stripe_subscription_id: null,
+            stripe_customer_id: null,
+          },
+        ];
+      },
+    );
+    const { stripe, update } = fakeStripe(teamSubscription({ standard: 3, premium: null }));
+
+    await expect(
+      changeMemberSeatType(world.db, { privileged: world.privileged, stripe }, request('premium')),
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(updates).toEqual([]);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe('reducing the seats a workspace pays for', () => {
+  const HELD = { members: '3', pending: '1', consumed: '4' };
+
+  function reductionWorld(held = HELD) {
+    const answer = async (sql: string) => {
+      if (sql.includes('organization_invitations')) return [held];
+      if (sql.includes('pg_advisory_xact_lock')) return [];
+      return [
+        {
+          owner_user_id: 'owner-1',
+          billing_plan_tier: 'team',
+          stripe_subscription_id: 'sub_team',
+          stripe_customer_id: 'cus_team',
+        },
+      ];
+    };
+    const tx = { query: vi.fn(answer), execute: vi.fn(async () => 1) };
+    const db = {
+      transaction: vi.fn(async (callback: (inner: typeof tx) => unknown) => callback(tx)),
+    } as unknown as DatabaseAdapter;
+    const privileged = {
+      query: vi.fn(answer),
+      execute: vi.fn(async () => 1),
+    } as unknown as DatabaseAdapter;
+    return { db, privileged };
+  }
+
+  function reductionStripe(seats: { standard: number; premium: number | null }) {
+    const current = teamSubscription(seats, { customer: 'cus_team' });
+    const retrieve = vi.fn(async () => current);
+    const update = vi.fn(
+      async (_id: string, params: { items: Array<{ id: string; quantity: number }> }) => ({
+        ...current,
+        items: {
+          data: current.items.data.map((item) => ({
+            ...item,
+            quantity: params.items.find((entry) => entry.id === item.id)?.quantity ?? item.quantity,
+          })),
+        },
+      }),
+    );
+    const createPreview = vi.fn(async () => ({
+      lines: {
+        data: [
+          { amount: -1_500, parent: { subscription_item_details: { proration: true } } },
+          { amount: 5_000, parent: { subscription_item_details: { proration: false } } },
+        ],
+      },
+    }));
+    return {
+      stripe: { subscriptions: { retrieve, update }, invoices: { createPreview } } as never,
+      update,
+      createPreview,
+    };
+  }
+
+  it('refuses to go below seats in use plus pending invitations, and says so', async () => {
+    const { previewSeatReduction } = await loadService();
+    const { privileged } = reductionWorld();
+    const { stripe, createPreview } = reductionStripe({ standard: 6, premium: 0 });
+
+    await expect(
+      previewSeatReduction(privileged, stripe, {
+        organizationId: ORGANIZATION,
+        actorId: 'owner-1',
+        seats: 3,
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(createPreview).not.toHaveBeenCalled();
+  });
+
+  it('previews the credit for the removed seats and the new renewal price', async () => {
+    const { previewSeatReduction } = await loadService();
+    const { privileged } = reductionWorld();
+    const { stripe } = reductionStripe({ standard: 6, premium: 0 });
+
+    const preview = await previewSeatReduction(privileged, stripe, {
+      organizationId: ORGANIZATION,
+      actorId: 'owner-1',
+      seats: 4,
+    });
+
+    expect(preview).toMatchObject({
+      seats: { standard: 4, premium: 0 },
+      currentSeats: { standard: 6, premium: 0 },
+      creditCents: 1_500,
+      seatsInUse: 4,
+      pendingInvitations: 1,
+      minimumSeats: 4,
+    });
+  });
+
+  it('keeps Premium seats and lowers only Standard, with the quoted proration date', async () => {
+    const { reduceTeamSeats } = await loadService();
+    const { db, privileged } = reductionWorld();
+    const { stripe, update } = reductionStripe({ standard: 4, premium: 2 });
+
+    const applied = await reduceTeamSeats(
+      db,
+      { privileged, stripe },
+      {
+        organizationId: ORGANIZATION,
+        actorId: 'owner-1',
+        seats: 5,
+        prorationDate: Math.floor(Date.now() / 1000),
+        idempotencyKey: 'k1',
+      },
+    );
+
+    expect(applied).toEqual({ standard: 3, premium: 2 });
+    expect(update.mock.calls[0]?.[1]).toEqual({
+      items: [{ id: 'si_standard', quantity: 3 }],
+      proration_behavior: 'create_prorations',
+      proration_date: expect.any(Number),
+    });
+    expect(mocks.persistSeats).toHaveBeenCalledWith(
+      privileged,
+      expect.objectContaining({ seats: 5, premiumSeats: 2, stripeSubscriptionId: 'sub_team' }),
+    );
+  });
+
+  it('refuses a back-dated or future proration date before Stripe is asked', async () => {
+    const { reduceTeamSeats } = await loadService();
+    const { db, privileged } = reductionWorld();
+    const { stripe, update } = reductionStripe({ standard: 6, premium: 0 });
+    const now = Math.floor(Date.now() / 1000);
+
+    for (const prorationDate of [now - 3_600 * 24 * 20, now - 11 * 60, now + 3_600]) {
+      await expect(
+        reduceTeamSeats(
+          db,
+          { privileged, stripe },
+          {
+            organizationId: ORGANIZATION,
+            actorId: 'owner-1',
+            seats: 4,
+            prorationDate,
+            idempotencyKey: 'k-stale',
+          },
+        ),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    }
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a caller without billing authority before Stripe is asked', async () => {
+    grantPermissions('admin');
+    const { reduceTeamSeats } = await loadService();
+    const { db, privileged } = reductionWorld();
+    const { stripe, update } = reductionStripe({ standard: 6, premium: 0 });
+
+    await expect(
+      reduceTeamSeats(
+        db,
+        { privileged, stripe },
+        {
+          organizationId: ORGANIZATION,
+          actorId: 'admin-1',
+          seats: 4,
+          prorationDate: Math.floor(Date.now() / 1000),
+          idempotencyKey: 'k2',
+        },
+      ),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
 describe('moving a member to a Premium seat', () => {
   it('converts one Standard seat, charges the rest of the period now and keeps the renewal date', async () => {
     const { changeMemberSeatType } = await loadService();

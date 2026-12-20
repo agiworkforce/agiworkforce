@@ -14,6 +14,7 @@ import { ArtifactThumbnail } from '../artifacts/ArtifactThumbnail';
 import { canRenderLivePreview } from '../artifacts/artifact-render';
 import type { ArtifactData } from '../artifacts/ArtifactPreview';
 import { TASK_DOCK_DOWNLOAD_ACTION, TASK_DOCK_OPEN_ACTION } from '../../lib/agi-work';
+import { safeOpenTarget } from '@shared/lib/safe-open-target';
 import { buildTaskDockSummary, type TaskDockOutput, type TaskDockSummary } from './taskDockSummary';
 
 const BYTES_PER_KILOBYTE = 1_024;
@@ -90,8 +91,9 @@ function useOutputActions(onOpened?: () => void) {
         onOpened?.();
         return;
       }
-      if (output.uri) {
-        window.open(output.uri, '_blank', 'noopener,noreferrer');
+      const target = output.uri ? safeOpenTarget(output.uri) : null;
+      if (target) {
+        window.open(target, '_blank', 'noopener,noreferrer');
         onOpened?.();
       }
     },
@@ -136,7 +138,7 @@ export function OutputsList({
   return (
     <ul className="space-y-2">
       {outputs.map((output) => {
-        const canOpen = Boolean(output.artifactId || output.uri);
+        const canOpen = Boolean(output.artifactId || (output.uri && safeOpenTarget(output.uri)));
         const canDownload = Boolean(output.uri || output.artifactContent !== undefined);
         const previewType = outputPreviewType(output);
         return (

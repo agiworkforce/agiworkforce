@@ -311,11 +311,11 @@
             "unverified": 2
           },
           "verification": {
-            "records": 2,
+            "records": 4,
             "latest": {
-              "outcome": "pass",
-              "testedOn": "2026-12-06",
-              "buildTested": "628f2cbcc908edce95b93624c8d10bfee0a08d56"
+              "outcome": "partial",
+              "testedOn": "2026-12-13",
+              "buildTested": "4f355036a0e5f94c36205ffda940d7d6f0709121"
             }
           }
         },
@@ -347,7 +347,14 @@
             "n/a": 16,
             "unverified": 2
           },
-          "verification": null
+          "verification": {
+            "records": 8,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-13",
+              "buildTested": "aaedd36ae584978b3b20dcae5ea851ce72621d4d"
+            }
+          }
         },
         "chrome": {
           "state": "present",
@@ -1547,7 +1554,14 @@
             "n/a": 3,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "partial",
+              "testedOn": "2026-12-13",
+              "buildTested": "9cc1afe07c38f6a5fc73f46fef28982779e596ca"
+            }
+          }
         },
         "cli": {
           "state": "present",
@@ -1756,11 +1770,11 @@
             "unverified": 0
           },
           "verification": {
-            "records": 1,
+            "records": 2,
             "latest": {
               "outcome": "pass",
-              "testedOn": "2026-12-05",
-              "buildTested": "5c375b26c98fe7af8ee3e54fd9fc9876599fa3b3"
+              "testedOn": "2026-12-13",
+              "buildTested": "9cc1afe07c38f6a5fc73f46fef28982779e596ca"
             }
           }
         },
@@ -2285,11 +2299,11 @@
             "unverified": 0
           },
           "verification": {
-            "records": 1,
+            "records": 4,
             "latest": {
-              "outcome": "partial",
-              "testedOn": "2026-12-05",
-              "buildTested": "5c375b26c98fe7af8ee3e54fd9fc9876599fa3b3"
+              "outcome": "pass",
+              "testedOn": "2026-12-13",
+              "buildTested": "30d16e4213c426160f976157a02306b784a89db8"
             }
           }
         },
@@ -2576,7 +2590,7 @@
         "api": {
           "state": "present",
           "via": "route",
-          "entry": "apps/web/app/api/support/ask/route.ts",
+          "entry": "apps/web/app/api/support/conversations/route.ts",
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
             "items": 5,
@@ -2584,6 +2598,116 @@
             "partial": 0,
             "missing": 0,
             "n/a": 5,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
+      "id": "support-messenger",
+      "label": "Support messenger and cases",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S88.03"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/support/components/SupportWidgetEntry.tsx",
+          "mount": "apps/web/app/layout.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/support/components/SupportWidgetEntry.tsx",
+          "mount": "apps/web/app/layout.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/mobile/src/features/support/service.ts",
+          "mount": "apps/mobile/src/features/support/SupportTicketsScreen.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "No in-product messenger and no fixed help or support link: the CLI uploads diagnostics to /api/support/diagnostics (apps/cli/src/diagnostics_bundle.rs) and prints a support link only when a usage-limit refusal from the server carries one (usage_limit_hint in apps/cli/src/errors.rs).",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "No in-product messenger: the Help menu's Contact support opens the web support page in the browser (apps/extension-vscode/src/features/help/helpMenu.ts), where the messenger runs; Export diagnostics uploads a redacted report.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "No in-product messenger: the options page's Help section links to the web help centre (/help) and support page (/support) (apps/extension/src/options.ts), where the messenger runs.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 1
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/api/support/conversations/route.ts",
+          "mount": "apps/web/app/layout.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": null
@@ -4347,10 +4471,11 @@
           "verification": null
         },
         "cli": {
-          "state": "present",
+          "state": "partial",
           "via": "module",
           "entry": "apps/cli/src/skills.rs",
           "mount": "apps/cli/src/lib.rs",
+          "missing": "Coding sessions (CLI and VS Code) sync every catalog skill the account has not switched off, marketing skills included: no catalog field says which skills a coding surface gets by default, so only a budgeted index bounds the prompt cost (SKILLS-CODING-SURFACE-DEFAULTS-01, 2026-12-13).",
           "ledger": {
             "items": 36,
             "done": 12,
@@ -4663,7 +4788,14 @@
             "n/a": 5,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-13",
+              "buildTested": "aaedd36ae584978b3b20dcae5ea851ce72621d4d"
+            }
+          }
         },
         "chrome": {
           "state": "partial",
@@ -5102,10 +5234,11 @@
           "verification": null
         },
         "desktop": {
-          "state": "present",
+          "state": "partial",
           "via": "import",
           "entry": "apps/desktop/electron/runtime/developerSessionService.ts",
           "mount": "apps/desktop/electron/main.ts",
+          "missing": "Restore code (thread/revert) restores only the files this chat wrote and skips files changed after the turn or by another chat without naming them; VS Code lists them for the person to tick (DESKTOP-REVERT-SKIPPED-FILES-UNNAMED-01, 2026-12-13).",
           "ledger": {
             "items": 110,
             "done": 67,
@@ -5147,10 +5280,11 @@
           "verification": null
         },
         "vscode": {
-          "state": "present",
+          "state": "partial",
           "via": "import",
           "entry": "apps/extension-vscode/src/integrations/developerSessionHandoff.ts",
           "mount": "apps/extension-vscode/src/core/commandSetup.ts",
+          "missing": "VS Code turns reach the server labelled surface cli, not vscode, until the server offers the vscode surface the same coding tools; routing traces, cost events and surface rules cannot tell them from terminal turns (CLI-SURFACE-LABEL-VSCODE-01, 2026-12-13).",
           "ledger": {
             "items": 110,
             "done": 70,
@@ -7731,8 +7865,10 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
-          "why": "Nothing under apps/extension/src creates a share link.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension/src/features/cloud-bridge/shareClient.ts",
+          "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
             "items": 2,
             "done": 0,

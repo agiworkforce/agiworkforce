@@ -10800,7 +10800,7 @@
               "Mobile About you step",
               "First-run setup",
               "VS Code Get started walkthrough",
-              "Chrome welcome page"
+              "Chrome first-run pop-up"
             ],
             "summary": "First-run setup that asks a preferred name and what the person's work is, offers starter prompts, and leads into a first chat. Web (and desktop through it) has a two-step wizard at /welcome; mobile has a name and work step inside local-first setup; CLI, VS Code and Chrome have setup without a name step.",
             "purpose": {
@@ -10825,7 +10825,7 @@
                 "Mobile: first-run screens in apps/mobile/app/(public)/onboarding.tsx: intro, 'About you' step with fields 'Your name' and 'What best describes your work?', then device and model screens.",
                 "CLI: first run of agi shows 'Welcome to <product>' and the setup steps (apps/cli/src/onboarding.rs:795-1040).",
                 "VS Code: Welcome page walkthrough 'Get started with AGI Code' (apps/extension-vscode/package.json:816-890).",
-                "Chrome: welcome tab titled 'AGI in Chrome' and a side-panel onboarding prompt (apps/extension/src/welcome.ts; features/onboarding/welcome-page.ts)."
+                "Chrome: a one-time first-run toolbar pop-up with an Open side panel button and a side-panel onboarding prompt (apps/extension/src/first_run.ts; features/onboarding/installOffer.ts)."
               ],
               "prerequisites": [
                 "Web: signed in, current Terms accepted and adult eligibility confirmed, otherwise /welcome redirects to those pages (welcome/page.tsx:18-20); if onboarding is already completed it redirects to /chat (page.tsx:29-31).",
@@ -11030,9 +11030,9 @@
               },
               {
                 "kind": "screen",
-                "name": "Chrome welcome page",
-                "path": "apps/extension/src/features/onboarding/welcome-page.ts",
-                "role": "Welcome tab builder."
+                "name": "Chrome first-run pop-up",
+                "path": "apps/extension/src/features/onboarding/installOffer.ts",
+                "role": "Opens the one-time toolbar pop-up at install (first_run.html)."
               },
               {
                 "kind": "service",
@@ -11378,7 +11378,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:chrome",
-                "evidence": "welcome.ts and welcome-page.ts."
+                "evidence": "first_run.ts and installOffer.ts."
               }
             ],
             "unknowns": [
@@ -19758,7 +19758,7 @@
               ],
               "prerequisites": [
                 "Signed in for the panes; signed-out visitors see a public skills list at /skills and a sign-in prompt at /settings/connections.",
-                "Connectors need a paid plan and a released connector; plugins and skills are on all cloud-chat plans (packages/contracts/types/src/billing-catalog.ts:350)."
+                "Connectors need a cloud plan (every cloud plan, Free included) and a released connector; plugins and skills are on all cloud-chat plans (packages/contracts/types/src/billing-catalog.ts:350-351)."
               ],
               "screens_and_controls": [
                 "Settings panes 'Skills', 'Plugins', 'Connectors' with directory lists, search, install and connect buttons.",
@@ -19799,7 +19799,7 @@
               "disconnected_or_disabled": [
                 "Skill authoring returns not found when AGI_USER_SKILL_AUTHORING is 0 (apps/web/lib/services/user-skill-authoring.ts:9).",
                 "Mobile FEATURES.pluginMarketplaceAdmin false (apps/mobile/lib/v1FeatureFlags.ts:23); bank linking false hides the bank-accounts connector (apps/mobile/app/(app)/connectors/[id].tsx:11).",
-                "Connectors directory plan-locked for non-paid plans (apps/web/features/directory/services/connectors-directory.ts:1019)."
+                "Connectors directory plan-locked for plans without the connectors capability (own-key, local-only); Free is not locked (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:455-456, 1305; apps/web/features/directory/services/connectors-directory.ts:1041)."
               ],
               "not_available": [
                 "Chrome extension: no skills, plugins or connectors manager found.",
@@ -19834,7 +19834,7 @@
                 "Signed-out /settings/connections shows the sign-in prompt, not data.",
                 "Signed-out /skills shows the public skills list.",
                 "After GitHub callback with status connected a success toast shows; with an error status an error toast shows.",
-                "A free account sees connectors locked with an upgrade message.",
+                "A free account sees released connectors with Connect and unreleased ones as Coming soon.",
                 "A connector not on the released list shows 'Coming soon' and cannot connect.",
                 "Disconnect asks first and removes saved sign-in and tool permissions.",
                 "Installing a plugin lists its dependencies and results in an installation row."
@@ -20027,7 +20027,7 @@
             "access_and_usage": {
               "account": "Signed in for manage actions; signed-out gets public skills and sign-in prompt.",
               "permissions": "Workspace policy can gate skills (feature gate 'skills') (apps/web/app/api/skills/route.ts:215); connectors may be blocked by organization connector policy [inferred from route name connector-policy].",
-              "subscription": "Skills: all cloud-chat plans; connectors: paid plans (basic and up); canUseConnectors, canUsePlugins, canUseSkills are true on web, desktop and mobile rows (packages/contracts/types/src/billing-catalog.ts:350) (packages/contracts/types/src/capabilities.ts:53). CLI refuses connectors by tier cache (apps/cli/src/lib.rs:7378).",
+              "subscription": "Skills and connectors: all cloud-chat plans, Free included; canUseConnectors, canUsePlugins, canUseSkills are true on web, desktop and mobile rows (packages/contracts/types/src/billing-catalog.ts:350-351) (packages/contracts/types/src/capabilities.ts:53). CLI refuses connectors when the cached capability document denies canUseConnectors (apps/cli/src/lib.rs:7449-7454; tier_cache::capability_refusal, apps/cli/src/tier_cache.rs:410).",
               "limits_and_metering": "Connector tool capacity per plan (apps/web/app/api/connectors/route.ts:480); skill upload size ceiling (apps/web/features/directory/constants.ts:301).",
               "flags": "Connector release state 'coming_soon' with a list of released ids (packages/contracts/types/src/connector-release.ts:11); AGI_USER_SKILL_AUTHORING; mobile FEATURES.connectors and skills true.",
               "model_compatibility": "none found in the code",
@@ -20165,11 +20165,11 @@
                   "expected": "Success toast; error toast."
                 },
                 {
-                  "name": "Free plan connectors",
+                  "name": "Connectors on Free",
                   "steps": [
                     "Sign in on Free, open Connectors."
                   ],
-                  "expected": "Locked with an upgrade message."
+                  "expected": "Released connectors show Connect; unreleased ones say Coming soon."
                 },
                 {
                   "name": "Plugin install",
@@ -20233,7 +20233,14 @@
               "api:POST /api/plugins/installations",
               "api:GET /api/connectors",
               "table:user_skills",
+              "plan:free",
               "plan:basic",
+              "plan:premium",
+              "plan:max",
+              "plan:ultra",
+              "plan:team",
+              "plan:team_premium",
+              "plan:enterprise",
               "SYS-connectors-plugins-and-skills",
               "SYS-authorization-and-workspaces",
               "SYS-subscriptions-entitlements-and-usage"
@@ -20271,8 +20278,8 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
-                "evidence": "connectors capability needs paid tiers (packages/contracts/types/src/billing-catalog.ts:351)"
+                "to": "plan:free",
+                "evidence": "connectors capability on every cloud tier, Free included (packages/contracts/types/src/billing-catalog.ts:351)"
               },
               {
                 "rel": "blocked_by",
@@ -48380,7 +48387,7 @@
               "Whether the HTTP method for saving preferences is PUT or POST.",
               "Which VS Code UI creates schedules, if any.",
               "Whether Desktop (Tauri retained build) has a separate setup wizard; the public Desktop shows the web app (doc: AGENTS.md section 5).",
-              "Chrome welcome page contents (apps/extension/src/features/onboarding/welcome-page.ts) were not opened."
+              "Chrome first-run pop-up contents (apps/extension/src/first_run.ts) were not opened."
             ]
           }
         ]
@@ -69437,7 +69444,7 @@
               {
                 "kind": "screen",
                 "name": "Chrome Welcome page",
-                "path": "apps/extension/src/welcome.ts",
+                "path": "apps/extension/src/first_run.ts",
                 "role": "Welcome page logic; markup in welcome.html."
               },
               {
@@ -73650,7 +73657,7 @@
               "subscription": "Free plan has a monthly dictation allowance in seconds; paid plans use a voice_minutes unit allowance; refusals show 'Upgrade' when upgradable (free-voice-allowance.ts:47; transcriptions/route.ts:594-600; use-dictation.ts:55-62).",
               "limits_and_metering": "Reservation and settlement per request, rate limit 'audio-transcription' (transcriptions/route.ts:294); CLI recording max 120 seconds (voice.rs MAX_RECORDING_SECS).",
               "flags": "Dictation kill switch capability (kill-switches DICTATION_CAPABILITY) with reason text; per-version disable (route.kill-switch.test.ts).",
-              "model_compatibility": "Output needs a tools-capable model (ChatComposerNew.tsx:1643-1645); Free restricted chats disable it.",
+              "model_compatibility": "Output needs a tools-capable model (ChatComposerNew.tsx:1900-1902); a provider-funded free chat model (the restricted text-only chat, not the Free plan) disables it (ChatComposerNew.tsx:1710). The Free plan itself makes office files (D-2026-12-07-04).",
               "provider_restrictions": "Transcription provider must pass the privacy rule: a privacy setting can refuse a provider that may train on content (transcriptions/route.ts:506-512).",
               "local_mode": "Web: dictation and voice are unavailable when an on-device or own-key model is selected (ChatComposerNew.tsx:2052-2054; WebChatPage.tsx:5907). Mobile: dictation is on-device and live voice is refused in Local mode with a stated reason (liveVoiceAvailability.ts:25). CLI: Local privacy mode blocks cloud speech unless explicitly allowed (voice.rs:131-135)."
             },
@@ -81414,7 +81421,7 @@
                 "Seeing at a glance what a model is for."
               ],
               "use_cases": [
-                "Web user types a letter with the picker open and lands in the catalogue filtered on it.",
+                "Web user types a letter with the picker open and the list narrows in place (D-2026-12-12-05).",
                 "Mobile user opens the sheet and types a provider name.",
                 "CLI user presses / to refocus search, types, then moves with Up and Down.",
                 "Chrome user opens All models, searches, and filters by a capability."
@@ -97485,7 +97492,7 @@
               ],
               "journey": [
                 "The person sends the first message in a new conversation.",
-                "The server marks the conversation active and saves a plain-text title cut to 50 characters, adding '...' if longer (apps/web/lib/chat-title.ts:21-25).",
+                "The server marks the conversation active and saves a plain-text title cut to 50 characters, adding '...' if longer (packages/contracts/cloud-contracts/src/conversation-title.ts:21-25).",
                 "The sidebar shows that title.",
                 "In the background the server may ask a cheap model for a title of 6 words or fewer and replace the provisional one (apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts:49-52).",
                 "If the person renamed it meanwhile, the generated title is dropped (generate-title.ts:330-352)."
@@ -97556,7 +97563,7 @@
               {
                 "kind": "service",
                 "name": "chat-title helpers",
-                "path": "apps/web/lib/chat-title.ts",
+                "path": "packages/contracts/cloud-contracts/src/conversation-title.ts",
                 "role": "plainTitleText, serverProvisionalTitle (50 chars), clientProvisionalTitle (60 chars)"
               },
               {
@@ -97809,7 +97816,7 @@
               },
               {
                 "rel": "implemented_by",
-                "to": "file:apps/web/lib/chat-title.ts",
+                "to": "file:packages/contracts/cloud-contracts/src/conversation-title.ts",
                 "evidence": "serverProvisionalTitle line 21"
               },
               {

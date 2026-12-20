@@ -3,9 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/clerk-session', () => ({
   hasClerkSessionCookie: () => clerk.cookie,
   hasUsableClerkSessionToken: () => clerk.token,
+  clerkSessionSubject: () => clerk.subject,
 }));
 
-const clerk = { cookie: true, token: true };
+const clerk: { cookie: boolean; token: boolean; subject: string | null } = {
+  cookie: true,
+  token: true,
+  subject: 'user_a',
+};
 
 import {
   CLIENT_CAPABILITIES_REQUEST_HEADER,
@@ -17,6 +22,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   clerk.cookie = true;
   clerk.token = true;
+  clerk.subject = 'user_a';
 });
 
 describe('identity request', () => {
@@ -93,5 +99,49 @@ describe('identity request', () => {
     await requestMe();
 
     expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('never hands a request sent for one account to the next', async () => {
+    const answers: Array<(response: Response) => void> = [];
+    const fetchSpy = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const forA = requestMe();
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    clerk.subject = 'user_b';
+    const forB = requestMe();
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+
+    answers[1]?.(new Response(JSON.stringify({ id: 'b' }), { status: 200 }));
+    await expect((await forB).json()).resolves.toEqual({ id: 'b' });
+    answers[0]?.(new Response(JSON.stringify({ id: 'a' }), { status: 200 }));
+    await expect((await forA).json()).resolves.toEqual({ id: 'a' });
+
+    const [third, fourth] = [requestMe(), requestMe()];
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
+    answers[2]?.(new Response('{}', { status: 200 }));
+    await Promise.all([third, fourth]);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('shares one request on page load while the token for the account is still being minted', async () => {
+    clerk.token = false;
+    clerk.subject = null;
+    const fetchSpy = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const first = requestMe();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    clerk.subject = 'user_a';
+    const second = requestMe();
+    clerk.token = true;
+    await Promise.all([first, second]);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });

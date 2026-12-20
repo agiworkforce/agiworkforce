@@ -35,7 +35,7 @@ import {
   type ChatLargeFileReadinessGap,
 } from '@/lib/server/chat-file-intake/readiness';
 import { countInFlightIntakes, sumInFlightIntakeBytes } from '@/lib/server/chat-file-intake/store';
-import { sumFileStorageBytes } from '@/lib/server/file-storage';
+import { lockFileStorage, sumFileStorageBytes } from '@/lib/server/file-storage';
 import { admitCountedUse } from '@/lib/server/plan-count-store';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import { getFileStorageLimitBytes } from '@/lib/services/free-plan-entitlements';
@@ -411,7 +411,9 @@ export async function admitChatLargeFileUpload(input: {
  * wrote the row, under that person's create lock, so every create that ran
  * before it is visible and the row itself is the last one counted: the slot and
  * the storage are judged with the row included, and a create past the cap is
- * refused with the same answer as admission gives.
+ * refused with the same answer as admission gives. Storage is read under the
+ * file storage lock, taken after the create lock, so a copy, an upload or a
+ * seal committing at the same moment is counted or waits for this row.
  */
 export async function confirmChatLargeFileAdmission(input: {
   db: DatabaseAdapter;
@@ -424,6 +426,7 @@ export async function confirmChatLargeFileAdmission(input: {
   if (inFlight < 1) throw largeFilesUnavailable();
   assertLargeFileIntakeSlot({ planTier, inFlight: inFlight - 1 });
   if (storageLimitBytes === null) return;
+  await lockFileStorage(input.db, { userId: input.userId, organizationId: input.organizationId });
   const committed = await storageCommittedBytes(input);
   if (committed > storageLimitBytes) throw largeFileStorageFull(planTier);
 }

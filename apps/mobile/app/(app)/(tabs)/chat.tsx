@@ -31,6 +31,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import type BottomSheet from '@gorhom/bottom-sheet';
 import {
+  AGI_WORK_MODE,
   canUseBillingPlanCapability,
   getModelMetadataById,
   summarizeSendPreview,
@@ -39,15 +40,13 @@ import {
 } from '@agiworkforce/types';
 import { ChatInput, type ComposerSendOutcome } from '@/src/features/chat/components/ChatInput';
 import { TemporaryChatToggle } from '@/src/features/chat/components/TemporaryChatToggle';
-import {
-  HEADER_TEXT_SCALE_LIMIT,
-  WorkModeSwitch,
-} from '@/src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { UsageLimitBanner } from '@/src/features/chat/components/UsageLimitBanner';
 import { useWorkUsageLimit } from '@/src/features/chat/hooks/useWorkUsageLimit';
 import { useGreetingName } from '@/src/features/chat/hooks/useGreetingName';
 import { useGreetingTime } from '@/src/features/chat/hooks/useGreetingTime';
 import {
+  PROJECT_ORIGIN,
   ProjectChatBackButton,
   openedFromProject,
 } from '@/src/features/projects/components/ProjectChatBackButton';
@@ -64,6 +63,12 @@ import {
 import { VoicePickerSheet } from '@/src/features/voice/components/VoicePickerSheet';
 import { VoiceInlineBar } from '@/src/features/voice/components/VoiceInlineBar';
 import { liveVoiceModeUnavailableReason } from '@/src/features/voice/services/liveVoiceAvailability';
+import {
+  NEW_CHAT_VOICE_TARGET,
+  stageVoiceStart,
+  subscribeVoiceStarts,
+  takeVoiceStart,
+} from '@/src/features/voice/voiceStartHandoff';
 import { onDeviceRecognizerGuaranteed } from '@/src/features/voice/services/voiceInput';
 import { CAPABILITY_SWITCHED_OFF_BODY, useCapability } from '@/src/lib/Capabilities';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
@@ -124,8 +129,10 @@ import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { resolveMediaModelId } from '@/src/features/chat/actions/mediaMode';
 import { resolveGreetingHeadline } from '@agiworkforce/utils/greeting';
 import { fallBackToLocalMode } from '@/src/features/chat/store/cloudModeFallback';
+import { useCloudSessionAnswerPending } from '@/src/features/auth/hooks/useCloudSessionAnswerPending';
 import { useModelInstallStore } from '@/src/features/model-picker/installStore';
 import { useTierStore } from '@/src/features/billing/store';
+import { DEFAULT_AUTO_MODE_ID } from '@/lib/models';
 import { useTheme, useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
@@ -143,7 +150,15 @@ import { runImageGenerationTurn } from '@/src/features/chat/actions/runImageGene
 import { runVideoGenerationTurn } from '@/src/features/chat/actions/runVideoGenerationTurn';
 import { resolveMobileVideoGenerationRequest } from '@/src/features/chat/actions/resolveMobileVideoGenerationRequest';
 import { useAuthStore } from '@/src/features/auth/store';
-import { resolveMobileImageGenerationRequest } from '@/src/features/chat/actions/resolveMobileImageGenerationRequest';
+import {
+  isTypedPictureRequest,
+  resolveMobileImageGenerationRequest,
+} from '@/src/features/chat/actions/resolveMobileImageGenerationRequest';
+import {
+  planForTypedPictureRequest,
+  type LoadedPlan,
+} from '@/src/features/chat/actions/typedPicturePlan';
+import { isPlanKnown } from '@/src/features/model-picker/planLoad';
 import { alertBlockedImageRequest } from '@/src/features/chat/actions/alertBlockedImageRequest';
 import {
   freeImageOfferFor,
@@ -152,6 +167,7 @@ import {
 import {
   captureCloudAccountEpoch,
   isCloudAccountEpochCurrent,
+  type CloudAccountEpoch,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { resolveLocalModelRef } from '@/src/features/model-picker/localModelRuntime';
 import { ComposerApprovalModeControl } from '@/src/features/chat/components/ComposerApprovalModeControl';
@@ -160,6 +176,7 @@ import { useMobileSkillSelectionStore } from '@/src/features/skills/selectionSto
 import { selectedSkillTools } from '@/stores/chat/skillTurnOptions';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
 import { sharingWithProvidersAllowed } from '@/src/features/chat/actions/mediaGenerationConsent';
+import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
 
 const STYLE_SHEET_HANDOFF_DELAY_MS = 450;
 const OFFLINE_NEW_CLOUD_CHAT_ALERT = {
@@ -229,8 +246,9 @@ export default function ChatTabScreen() {
   const clearUnscopedError = useChatStore((s) => s.clearUnscopedError);
   const setSendError = useChatStore((s) => s.setSendError);
   const imageGenerationEnabled = useChatStore((s) => s.features.imageGen);
-  const workMode = useChatStore((s) => s.workMode);
-  const setWorkMode = useChatStore((s) => s.setWorkMode);
+  const runAsTaskOn = useChatViewStore(
+    (s) => s.runAsTaskByConversation[NEW_CHAT_STYLE_KEY] === true,
+  );
 
   const composerFocusedRef = useRef(false);
   const composerFocusGenerationRef = useRef(0);
@@ -262,7 +280,11 @@ export default function ChatTabScreen() {
   const skillSelection = useMobileSkillSelectionStore((s) => s.selection);
   const clearSelectedSkill = useMobileSkillSelectionStore((s) => s.clearSkill);
   const subscriptionTier = useTierStore((s) => s.tier);
+  const cloudSessionAnswerPending = useCloudSessionAnswerPending();
   const grantedCapabilities = useTierStore((s) => s.grantedCapabilities);
+  const planKnown = useTierStore(
+    (s) => s.lastRefreshedAt !== null || s.capabilityHandshakeReceived,
+  );
   const installedModelIds = useModelInstallStore((s) => s.installedModelIds);
   const readySystemModelIds = useModelInstallStore((s) => s.readySystemModelIds);
   const noCompatibleLocalModels = useModelInstallStore(
@@ -390,23 +412,23 @@ export default function ChatTabScreen() {
   );
   const cloudChatAvailable = FEATURES.cloudChat && Boolean(DEFAULT_CLOUD_MODEL_ID);
 
-  const workSwitchVisible =
-    activeMode === 'cloud' && canUseBillingPlanCapability(subscriptionTier, 'agi_work');
+  const agiWorkRequested =
+    activeMode === 'cloud' &&
+    runAsTaskOn &&
+    canUseBillingPlanCapability(subscriptionTier, 'agi_work');
   const [composerMultiline, setComposerMultiline] = useState(false);
   const usageLimit = useWorkUsageLimit({
     metered: activeMode === 'cloud' && isClerkSignedIn,
   });
+  const failedTurnRanAsWork = useChatStore((s) => s.failureCode?.work === true);
   const workUsageCardShown =
-    workSwitchVisible && workMode === 'agiwork' && usageLimit.exhaustedRecovery !== null;
-
-  useEffect(() => {
-    if (workSwitchVisible && !isClerkLoaded) return;
-    if (workMode === 'agiwork' && (!workSwitchVisible || !cloudUnlocked || !isClerkSignedIn)) {
-      setWorkMode('chat');
-    }
-  }, [cloudUnlocked, isClerkLoaded, isClerkSignedIn, setWorkMode, workMode, workSwitchVisible]);
+    (agiWorkRequested || (activeMode === 'cloud' && failedTurnRanAsWork)) &&
+    usageLimit.exhaustedRecovery !== null;
 
   const modelForSend = useMemo(() => {
+    // Until the plan is known no concrete model can be the right one, so the
+    // first turn goes to Auto and the server picks for the account's real plan.
+    if (activeMode === 'cloud' && isClerkSignedIn && !planKnown) return DEFAULT_AUTO_MODE_ID;
     return resolveNewConversationModel({
       selectedModel,
       mode: activeMode,
@@ -419,6 +441,8 @@ export default function ChatTabScreen() {
     activeMode,
     defaultLocalModelDownloading,
     installedModelIds,
+    isClerkSignedIn,
+    planKnown,
     readySystemModelIds,
     selectedModel,
     subscriptionTier,
@@ -452,6 +476,9 @@ export default function ChatTabScreen() {
       }
       if (!isClerkLoaded) return;
       if (!isClerkSignedIn) {
+        // A first sign-in whose Terms or age answer is still on its way is not
+        // signed out, and has no recorded Cloud owner to come back to.
+        if (cloudSessionAnswerPending) return;
         fallBackToLocalMode();
         useModelStore.getState().restoreNewChatModel();
         return;
@@ -469,6 +496,7 @@ export default function ChatTabScreen() {
   }, [
     appMode,
     cloudChatAvailable,
+    cloudSessionAnswerPending,
     cloudUnlocked,
     isClerkLoaded,
     isClerkSignedIn,
@@ -489,6 +517,24 @@ export default function ChatTabScreen() {
     void speechOwner?.stop().catch(() => undefined);
     drawerNavigation?.goBack();
   }, [drawerNavigation, speechOwner]);
+  // A chat started inside a project opens from the project, not from this
+  // screen: the drawer keeps history, so leaving this entry first means Back
+  // from the chat returns to the project instead of an empty new chat.
+  const openThread = useCallback(
+    (conversationId: string) => {
+      if (startedFromProject) router.setParams({ from: undefined });
+      if (backToProject) {
+        drawerNavigation?.goBack();
+        router.push({
+          pathname: '/(app)/chat/[id]',
+          params: { id: conversationId, from: PROJECT_ORIGIN },
+        } as Parameters<typeof router.push>[0]);
+        return;
+      }
+      router.push(`/(app)/chat/${conversationId}` as Parameters<typeof router.push>[0]);
+    },
+    [backToProject, drawerNavigation, router, startedFromProject],
+  );
   const greetingTime = useGreetingTime();
   const greetingName = useGreetingName();
   const greeting = resolveGreetingHeadline(greetingTime, greetingName);
@@ -524,8 +570,7 @@ export default function ChatTabScreen() {
     ): Promise<boolean> => {
       const openCreatedConversation = (conversationId: string) => {
         dispatchOptions?.onOpenConversation?.(conversationId);
-        if (startedFromProject) router.setParams({ from: undefined });
-        router.push(`/(app)/chat/${conversationId}` as Parameters<typeof router.push>[0]);
+        openThread(conversationId);
       };
       const entryAccount = activeMode === 'cloud' ? captureCloudAccountEpoch() : null;
       const entryAccountCurrent = () => !entryAccount || isCloudAccountEpochCurrent(entryAccount);
@@ -562,10 +607,7 @@ export default function ChatTabScreen() {
           return false;
         }
         if (videoRequest.status === 'ready') {
-          const title =
-            videoRequest.prompt.length > 40
-              ? videoRequest.prompt.slice(0, 40).trim() + '...'
-              : videoRequest.prompt;
+          const title = clientProvisionalTitle(videoRequest.prompt) || videoRequest.prompt;
           if (!(await sharingAllowedWhile(entryAccountCurrent, dispatchOptions?.onConsentDeclined)))
             return false;
           const conversationId = await createConversation(title);
@@ -600,24 +642,60 @@ export default function ChatTabScreen() {
           return true;
         }
 
-        const imageRequest = skillNameForTurn
-          ? ({ status: 'not_requested' } as const)
-          : resolveMobileImageGenerationRequest({
-              executionMode: activeMode,
-              text: trimmed,
-              mediaMode,
-              selection: modelForSend ?? selectedModel,
-              subscriptionTier,
-              attachments: attachments ?? [],
-              globalImageGenerationEnabled: FEATURES.imageGen,
-              imageGenerationEnabled,
-              isClerkSignedIn,
-              ownerId: clerkUserId,
-              grantedCapabilities,
-              isOnline,
-              aspectRatio: imageAspectRatio,
-              transparentBackground: imageTransparentBackground,
-            });
+        const draftCurrentFor = (account: CloudAccountEpoch) => {
+          const projectId = useCloudProjectStore.getState().activeProjectId;
+          const focusGeneration = composerFocusGenerationRef.current;
+          const imageModel = useChatViewStore.getState().selectedMediaModel.image;
+          return () =>
+            isCloudAccountEpochCurrent(account) &&
+            composerFocusedRef.current &&
+            composerFocusGenerationRef.current === focusGeneration &&
+            useChatAppModeStore.getState().appMode === activeMode &&
+            useCloudProjectStore.getState().activeProjectId === projectId &&
+            useChatViewStore.getState().mediaMode === mediaMode &&
+            useChatViewStore.getState().selectedMediaModel.image === imageModel;
+        };
+        const requestCurrentFor = (account: CloudAccountEpoch) => {
+          const draftCurrent = draftCurrentFor(account);
+          const selection = useModelStore.getState().selectedModel;
+          return () => draftCurrent() && useModelStore.getState().selectedModel === selection;
+        };
+        const imageRequestInput = {
+          executionMode: activeMode,
+          text: trimmed,
+          mediaMode,
+          selection: modelForSend ?? selectedModel,
+          attachments: attachments ?? [],
+          globalImageGenerationEnabled: FEATURES.imageGen,
+          imageGenerationEnabled,
+          isClerkSignedIn,
+          ownerId: clerkUserId,
+          isOnline,
+          aspectRatio: imageAspectRatio,
+          transparentBackground: imageTransparentBackground,
+        };
+        let plan: LoadedPlan | null = skillNameForTurn
+          ? null
+          : { subscriptionTier, grantedCapabilities };
+        let planNotLoaded = false;
+        if (
+          plan &&
+          entryAccount &&
+          isClerkSignedIn &&
+          isOnline &&
+          !isPlanKnown(useTierStore.getState()) &&
+          isTypedPictureRequest({ ...imageRequestInput, subscriptionTier })
+        ) {
+          // The plan's arrival can restore the new-chat model, and until then this
+          // send goes to Auto, so a changed selection does not end the request.
+          const waitCurrent = draftCurrentFor(entryAccount);
+          plan = await planForTypedPictureRequest();
+          if (!waitCurrent()) return false;
+          planNotLoaded = plan === null;
+        }
+        const imageRequest = plan
+          ? resolveMobileImageGenerationRequest({ ...imageRequestInput, ...plan })
+          : ({ status: 'not_requested' } as const);
 
         if (imageRequest.status === 'blocked') {
           if (imageRequest.code !== 'plan_required' || !imageRequest.prompt) {
@@ -632,24 +710,12 @@ export default function ChatTabScreen() {
             );
             return false;
           }
-          const selection = useModelStore.getState().selectedModel;
           const projectId = useCloudProjectStore.getState().activeProjectId;
-          const focusGeneration = composerFocusGenerationRef.current;
-          const imageModel = useChatViewStore.getState().selectedMediaModel.image;
-          const isRequestCurrent = () =>
-            isCloudAccountEpochCurrent(account) &&
-            composerFocusedRef.current &&
-            composerFocusGenerationRef.current === focusGeneration &&
-            useChatAppModeStore.getState().appMode === activeMode &&
-            useModelStore.getState().selectedModel === selection &&
-            useCloudProjectStore.getState().activeProjectId === projectId &&
-            useChatViewStore.getState().mediaMode === mediaMode &&
-            useChatViewStore.getState().selectedMediaModel.image === imageModel;
+          const isRequestCurrent = requestCurrentFor(account);
           const offer = await freeImageOfferFor(imageRequest, account);
           if (!isRequestCurrent()) return false;
           if (offer.status === 'offered') {
-            const title =
-              offer.prompt.length > 40 ? offer.prompt.slice(0, 40).trim() + '...' : offer.prompt;
+            const title = clientProvisionalTitle(offer.prompt) || offer.prompt;
             if (!(await sharingAllowedWhile(isRequestCurrent, dispatchOptions?.onConsentDeclined)))
               return false;
             const conversationId = await createConversation(title, projectId ?? undefined);
@@ -686,10 +752,7 @@ export default function ChatTabScreen() {
           }
         }
         if (imageRequest.status === 'ready') {
-          const title =
-            imageRequest.prompt.length > 40
-              ? imageRequest.prompt.slice(0, 40).trim() + '...'
-              : imageRequest.prompt;
+          const title = clientProvisionalTitle(imageRequest.prompt) || imageRequest.prompt;
           if (!(await sharingAllowedWhile(entryAccountCurrent, dispatchOptions?.onConsentDeclined)))
             return false;
           const conversationId = await createConversation(title);
@@ -765,8 +828,7 @@ export default function ChatTabScreen() {
         }
         const fallbackTitle = attachments?.[0]?.fileName ?? 'New chat';
         const titleSource = trimmed || fallbackTitle;
-        const title =
-          titleSource.length > 40 ? titleSource.slice(0, 40).trim() + '...' : titleSource;
+        const title = clientProvisionalTitle(titleSource) || fallbackTitle;
         if (
           activeMode === 'cloud' &&
           !(await sharingAllowedWhile(entryAccountCurrent, dispatchOptions?.onConsentDeclined))
@@ -784,7 +846,14 @@ export default function ChatTabScreen() {
             return false;
           }
         }
+        const runAsTask =
+          activeMode === 'cloud' &&
+          useChatViewStore.getState().runAsTaskByConversation[NEW_CHAT_STYLE_KEY] === true;
         const conversationId = await createConversation(title);
+        const settleRunAsTask = (accepted: boolean) => {
+          if (accepted && runAsTask)
+            useChatViewStore.getState().setRunAsTask(conversationId, false);
+        };
         // Files go up before the message is stored, so the chat opens only once
         // the send is accepted: a failed upload leaves the draft where it was.
         const asksToUpload = needingUpload.length > 0;
@@ -805,6 +874,8 @@ export default function ChatTabScreen() {
           ...(dispatchOptions?.onConsentDeclined
             ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
             : {}),
+          ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
+          ...(planNotLoaded ? { planNotLoaded: true as const } : {}),
         };
         if (dispatchOptions?.awaitCompletion) {
           const accepted = await sendMessage(conversationId, trimmed, modelForSend, attachments, {
@@ -816,6 +887,7 @@ export default function ChatTabScreen() {
           });
           if (accepted) openOnce();
           else discardAbandoned();
+          settleRunAsTask(accepted);
           if (accepted && skillNameForTurn) clearSelectedSkill();
           return accepted;
         }
@@ -835,6 +907,7 @@ export default function ChatTabScreen() {
         );
         if (accepted) openOnce();
         else discardAbandoned();
+        settleRunAsTask(accepted);
         if (accepted && skillNameForTurn) clearSelectedSkill();
         return accepted;
       } catch (err) {
@@ -865,8 +938,7 @@ export default function ChatTabScreen() {
       imageGenerationEnabled,
       isClerkSignedIn,
       clerkUserId,
-      router,
-      startedFromProject,
+      openThread,
       isOnline,
       beginImageGeneration,
       completeImageGeneration,
@@ -944,14 +1016,6 @@ export default function ChatTabScreen() {
   const handleOpenCloudAccess = useCallback(() => {
     pushFromComposer(beginCloudPostAuthIntent());
   }, [pushFromComposer]);
-
-  const handleTapWorkMode = useCallback(() => {
-    if (!cloudUnlocked || !isClerkSignedIn) {
-      pushFromComposer(beginCloudPostAuthIntent());
-      return;
-    }
-    setWorkMode('agiwork');
-  }, [cloudUnlocked, isClerkSignedIn, pushFromComposer, setWorkMode]);
 
   const handleSheetCamera = useCallback(async () => {
     const operation = activeAttachTarget()?.captureAttachmentOperation(activeMode);
@@ -1095,10 +1159,8 @@ export default function ChatTabScreen() {
       .then(async (allowed) => {
         if (!allowed) return;
         const conversationId = await createConversation('Voice chat');
-        if (startedFromProject) router.setParams({ from: undefined });
-        router.push(
-          `/(app)/chat/${conversationId}?voice=live` as Parameters<typeof router.push>[0],
-        );
+        stageVoiceStart(conversationId);
+        openThread(conversationId);
       })
       .catch(() => {
         if (!onDeviceRecognizerGuaranteed()) {
@@ -1112,21 +1174,36 @@ export default function ChatTabScreen() {
     activeMode,
     createConversation,
     isClerkSignedIn,
-    router,
     setVoiceInlineVisible,
-    startedFromProject,
+    openThread,
     voiceAllowed,
   ]);
 
   const handleOpenVoiceMode = useCallback(() => {
-    if (!voiceModeAvailable) return;
+    if (!voiceModeAvailable) {
+      const reason = liveVoiceModeUnavailableReason({
+        executionMode: activeMode === 'cloud' ? 'cloud' : 'local',
+        signedIn: isClerkSignedIn,
+      });
+      if (reason) Alert.alert('Voice is unavailable', reason);
+      return;
+    }
     Keyboard.dismiss();
     if (!useSettingsStore.getState().voiceOnboardingSeen) {
       setVoiceIntroVisible(true);
       return;
     }
     startVoiceMode();
-  }, [startVoiceMode, voiceModeAvailable]);
+  }, [activeMode, isClerkSignedIn, startVoiceMode, voiceModeAvailable]);
+
+  useEffect(() => {
+    if (!isClerkLoaded && !onDeviceRecognizerGuaranteed()) return undefined;
+    const openStagedVoice = () => {
+      if (takeVoiceStart(NEW_CHAT_VOICE_TARGET)) handleOpenVoiceMode();
+    };
+    openStagedVoice();
+    return subscribeVoiceStarts(openStagedVoice);
+  }, [handleOpenVoiceMode, isClerkLoaded]);
 
   useEffect(() => {
     if (!isClerkLoaded && !onDeviceRecognizerGuaranteed()) return;
@@ -1237,7 +1314,13 @@ export default function ChatTabScreen() {
   });
 
   return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: pageBackground }} edges={['top']}>
+    <SafeAreaView
+      ref={keyboard.screenRef}
+      onLayout={keyboard.onScreenLayout}
+      className="flex-1"
+      style={{ backgroundColor: pageBackground }}
+      edges={['top']}
+    >
       <View
         accessibilityElementsHidden={modelPickerVisible}
         importantForAccessibility={modelPickerVisible ? 'no-hide-descendants' : 'auto'}
@@ -1260,12 +1343,6 @@ export default function ChatTabScreen() {
         ) : (
           <DrawerButton onPress={handleOpenDrawer} clearsWindowControls={false} />
         )}
-        {workSwitchVisible ? (
-          <WorkModeSwitch
-            workReady={cloudUnlocked && isClerkSignedIn}
-            onSelectWork={handleTapWorkMode}
-          />
-        ) : null}
         <View style={{ minWidth: HEADER_SIDE_SLOT, alignItems: 'flex-end' }}>
           <TemporaryChatToggle />
         </View>
@@ -1340,7 +1417,7 @@ export default function ChatTabScreen() {
                 ) : null}
               </>
             )}
-            {activeMode === 'cloud' && newChatWorkspace ? (
+            {activeMode === 'cloud' && newChatWorkspace && !composerMultiline ? (
               <View
                 style={{
                   flexDirection: 'row',
@@ -1417,9 +1494,13 @@ export default function ChatTabScreen() {
             onDismiss={usageLimit.dismissWarning}
           />
         )}
-        {workMode === 'agiwork' && !voiceInlineVisible ? <ComposerApprovalModeControl /> : null}
         {voiceInlineVisible ? null : (
           <ChatInput
+            metaTrailing={
+              activeMode === 'cloud' && mediaMode !== 'video' ? (
+                <ComposerApprovalModeControl />
+              ) : null
+            }
             onSend={handleComposerSend}
             onOpenModelPicker={handleOpenModelPicker}
             onOpenVoiceMode={voiceModeAvailable ? handleOpenVoiceMode : undefined}

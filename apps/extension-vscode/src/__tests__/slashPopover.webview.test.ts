@@ -237,7 +237,7 @@ describe('the slash popover opened from the composer button', () => {
     expect(messagesOfType(post, 'openAccount')).toHaveLength(1);
   });
 
-  it('opens the sessions sheet from Developer session history', () => {
+  it('opens the sessions sheet from Chats', () => {
     boot();
     openPanel();
     clickAction('Chats');

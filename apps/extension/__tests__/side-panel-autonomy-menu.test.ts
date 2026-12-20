@@ -201,7 +201,6 @@ const option = (name: string): HTMLElement =>
   [...popover().querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((item) =>
     item.textContent?.startsWith(name),
   )!;
-const fullAccessNotice = (): HTMLElement => byId('sp-full-access-notice');
 
 /**
  * The first import transforms and boots the whole side panel, which takes about two seconds
@@ -217,9 +216,7 @@ describe('the approval-mode menu beside +', () => {
 
   it('names its question and keeps the menu keyboard contract', async () => {
     await vi.waitFor(() => expect(chip().getAttribute('data-mode')).toBe('auto'));
-    expect(chip().getAttribute('aria-label')).toBe(
-      'Permission mode: auto, asks before crucial actions',
-    );
+    expect(chip().getAttribute('aria-label')).toBe('Permission mode: auto, acts on its own');
 
     chip().click();
     expect(popover().classList.contains('open')).toBe(true);
@@ -227,10 +224,6 @@ describe('the approval-mode menu beside +', () => {
     expect(labelledBy && byId(labelledBy).textContent).toBe('How should AGI act in your browser?');
     expect(document.activeElement).toBe(option('Auto'));
 
-    press(document.activeElement!, 'ArrowDown');
-    expect(document.activeElement).toBe(option('Full access'));
-    press(document.activeElement!, 'ArrowDown');
-    expect(document.activeElement).toBe(option('YOLO'));
     press(document.activeElement!, 'ArrowDown');
     const learnMore = document.activeElement as HTMLAnchorElement;
     expect(learnMore.textContent).toContain('Learn more');
@@ -258,37 +251,12 @@ describe('the approval-mode menu beside +', () => {
     expect(chip().getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('discloses what Full access still asks about, once', async () => {
-    expect(fullAccessNotice().classList.contains('visible')).toBe(false);
-
+  it('offers two modes and keeps YOLO, the unattended mode, out of the menu', () => {
     chip().click();
-    option('Full access').click();
-    await vi.waitFor(() => expect(fullAccessNotice().classList.contains('visible')).toBe(true));
-    expect(fullAccessNotice().textContent).toContain(
-      'Full access: AGI acts on approved sites without asking and never completes a purchase. It still asks before uploads, downloads, sign-ins and sensitive input.',
-    );
-    expect(chip().getAttribute('data-mode')).toBe('full');
-
-    chip().click();
-    option('Ask first').click();
-    expect(fullAccessNotice().classList.contains('visible')).toBe(false);
-
-    chip().click();
-    option('Full access').click();
-    await vi.waitFor(() => expect(fullAccessNotice().classList.contains('visible')).toBe(true));
-    const dismiss = fullAccessNotice().querySelector<HTMLButtonElement>(
-      '.sp-composer-notice-dismiss',
-    )!;
-    expect(dismiss.getAttribute('aria-label')).toBe('Dismiss the full access notice');
-    dismiss.click();
-    expect(fullAccessNotice().classList.contains('visible')).toBe(false);
-
-    chip().click();
-    option('Ask first').click();
-    chip().click();
-    option('Full access').click();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(fullAccessNotice().classList.contains('visible')).toBe(false);
+    expect(option('Auto')).toBeTruthy();
+    expect(option('Ask first')).toBeTruthy();
+    expect(option('YOLO').hidden).toBe(true);
+    press(document.activeElement!, 'Escape');
   });
   it.each(['-yolo', '--always-approve'])(
     'sets unattended mode from the composer with %s',

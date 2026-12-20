@@ -1,12 +1,9 @@
 import { DATA_HANDLING_DISCLOSURES } from '../privacy/dataHandling';
-import { WELCOME_PAGE_PATH } from '../onboarding/paths';
 
 export const ONBOARDING_COMPLETE_KEY = 'agi_onboarding_completed';
 export const ONBOARDING_DISCLOSURES_KEY = 'agi_onboarding_disclosures';
 export const PIN_PROMPT_DISMISSED_KEY = 'agi_pin_prompt_dismissed';
 export const SIDE_PANEL_TOUR_DONE_KEY = 'agi_side_panel_tour_done';
-
-export { WELCOME_PAGE_PATH };
 
 export type OnboardingPromptKind = 'review' | 'tour' | 'pin';
 

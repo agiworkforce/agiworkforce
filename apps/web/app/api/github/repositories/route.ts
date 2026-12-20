@@ -102,6 +102,7 @@ function installationFailure(err: unknown): InstallationFailure {
   if (
     err instanceof Error &&
     (err.name === 'GitHubInstallationAccessError' ||
+      err.name === 'GitHubInstallationNotLinkedError' ||
       err.name === 'GitHubInstallationUnverifiedError')
   ) {
     return 'reauthorize';

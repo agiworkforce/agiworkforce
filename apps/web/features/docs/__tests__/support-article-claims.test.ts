@@ -212,7 +212,7 @@ describe('current CLI help articles distinguish implementation from release avai
     expect(local).toContain('probe_openai_compatible_local(client, provider, base_url).await');
     expect(local).toContain('if !probe.running {');
     expect(local).toMatch(
-      /if probe\.models\.iter\(\)\.any\(\|candidate\| \{\s+candidate\.id == model/u,
+      /probe\s*\.models\s*\.iter\(\)\s*\.find\(\|candidate\| \{\s+candidate\.id == model/u,
     );
     expect(local).toContain('return Ok(probe.base_url);');
     const commands = repoText('apps', 'cli', 'src', 'lib.rs');

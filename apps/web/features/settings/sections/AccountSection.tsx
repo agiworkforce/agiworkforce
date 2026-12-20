@@ -17,6 +17,10 @@ import {
   SETTINGS_NAV_GROUPS_WEB,
   useConfirmAction,
 } from '@agiworkforce/ui';
+import {
+  PENDING_REFUND_DELETION_NOTICE,
+  usePendingRefundRequest,
+} from '@/features/support/hooks/usePendingRefundRequest';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import {
@@ -381,6 +385,7 @@ export function AccountSection({
   );
   const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
   const deleteAccountMutation = useDeleteAccount();
+  const pendingRefundRequest = usePendingRefundRequest(showDeleteDialog);
 
   const handleDeleteAccount = useCallback(() => {
     if (!deleteStatusSnapshot || !permitsDeletionAction(deleteStatusSnapshot, 'schedule')) return;
@@ -958,6 +963,7 @@ export function AccountSection({
                   Erasure is processed after that and may take longer. Anything the law or an active
                   legal hold requires us to keep is kept. Choose Continue after scheduling to sign
                   out.
+                  {pendingRefundRequest ? ` ${PENDING_REFUND_DELETION_NOTICE}` : null}
                 </AlertDialogDescription>
                 <p
                   data-testid="delete-account-workspace-note"

@@ -260,6 +260,10 @@ async function renderRootLayout() {
   });
 }
 
+jest.mock('@/src/features/auth/services/reinstallReset', () => ({
+  forgetKeychainAfterReinstall: jest.fn().mockResolvedValue(false),
+}));
+
 describe('RootLayout Sign in with Apple revoke listener', () => {
   beforeEach(() => {
     jest.clearAllMocks();

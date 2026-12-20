@@ -28,8 +28,8 @@ connected. Which connectors are released is owned by
     when the plan has no connectors; "Coming soon", with no button, when the connector is not
     released. An app that is already connected, or that the workspace or a kill switch rules out,
     gets no row. The server offers nothing unless the conversation is saved, not temporary and
-    managed cloud, so a Local or own-key chat gets no offer. Letting Free accounts connect is a
-    change to the connectors row of `billing-catalog.ts` alone.
+    managed cloud, so a Local or own-key chat gets no offer. Free accounts may connect since
+    D-2026-12-07-04; which plans may is the connectors row of `billing-catalog.ts` alone.
   - **It carries on by itself.** After the person presses Connect on that row and the connection
     succeeds, the chat runs that reply again with the app available, once, without the person
     re-sending it. This reverses D-2026-09-28-24 (`2026-09-27-founder-decisions.md`), which matched

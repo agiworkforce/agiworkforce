@@ -15,10 +15,9 @@ import {
   CheckSquare,
 } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { Button } from '@/components/ui/Button';
 import { useThemeColors, motion } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { useMemoryStore } from '@/src/features/memory/store';
 import {
   ImportTextTooLargeError,

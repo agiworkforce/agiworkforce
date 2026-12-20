@@ -108,3 +108,37 @@ describe('mail capability', () => {
     ).toBe(false);
   });
 });
+
+describe('mail connect capability', () => {
+  const connect = (connectUrl: string) =>
+    MailCapabilityResponseSchema.safeParse({
+      capability: { state: 'connect', connectorId: 'gmail', connectorName: 'Gmail', connectUrl },
+    }).success;
+
+  it('accepts the in-app path the server builds', () => {
+    expect(connect('/api/connectors/oauth/start?connectorId=gmail')).toBe(true);
+  });
+
+  it.each([
+    ['protocol-relative', '//attacker.example/api/connectors/oauth/start'],
+    ['backslash', '/\\attacker.example/api/connectors/oauth/start'],
+    ['tab after the slash', '/\t/attacker.example/api/connectors/oauth/start'],
+    ['newline after the slash', '/\n/attacker.example/api/connectors/oauth/start'],
+    ['absolute https', 'https://attacker.example/api/connectors/oauth/start'],
+    ['javascript:', 'javascript:alert(document.cookie)'],
+    [
+      'sentinel host, protocol-relative',
+      '//in-app.invalid/api/connectors/oauth/start?connectorId=gmail',
+    ],
+    ['sentinel host, backslash', '/\\in-app.invalid/api/connectors/oauth/start?connectorId=gmail'],
+    [
+      'sentinel host with credentials',
+      '//u:p@in-app.invalid/api/connectors/oauth/start?connectorId=gmail',
+    ],
+    ['other in-app page', '/settings/account'],
+    ['other connector', '/api/connectors/oauth/start?connectorId=outlook'],
+    ['missing connector', '/api/connectors/oauth/start'],
+  ])('refuses a %s connect address', (_, connectUrl) => {
+    expect(connect(connectUrl)).toBe(false);
+  });
+});

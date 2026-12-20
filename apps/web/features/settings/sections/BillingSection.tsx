@@ -6,11 +6,12 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { openBillingPortal } from '@/features/billing/services/stripe-payments';
 import {
+  fetchOpenDispute,
   fetchPlanChangeState,
   keepCurrentPlan,
   scheduleDowngrade,
 } from '@/features/billing/services/billing-account';
-import type { PlanChangeState } from '@/features/billing/lib/billing-account-types';
+import type { OpenDispute, PlanChangeState } from '@/features/billing/lib/billing-account-types';
 import {
   formatBillingDate,
   formatBillingDateFromSeconds,
@@ -291,6 +292,8 @@ export function BillingSection() {
   const [overagePending, setOveragePending] = useState(false);
   const [overageError, setOverageError] = useState<string | null>(null);
   const [planState, setPlanState] = useState<PlanChangeState | null>(null);
+  const [dispute, setDispute] = useState<OpenDispute | null>(null);
+  const [disputeUnknown, setDisputeUnknown] = useState(false);
   const [planStateError, setPlanStateError] = useState<string | null>(null);
   const [planActionPending, setPlanActionPending] = useState(false);
   const [planActionError, setPlanActionError] = useState<string | null>(null);
@@ -548,6 +551,29 @@ export function BillingSection() {
       cancelled = true;
     };
   }, [billingDetailsRefresh, billingInitialized, billingLoading, hasStripeBilling]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!hasStripeBilling || billingLoading) {
+      setDispute(null);
+      setDisputeUnknown(false);
+      return;
+    }
+    fetchOpenDispute()
+      .then((open) => {
+        if (cancelled) return;
+        setDispute(open);
+        setDisputeUnknown(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDispute(null);
+        setDisputeUnknown(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [billingDetailsRefresh, billingLoading, hasStripeBilling]);
 
   useEffect(() => {
     let cancelled = false;
@@ -822,7 +848,7 @@ export function BillingSection() {
           >
             <Row label="Status">
               <span style={{ fontSize: 14, color: 'var(--text-2)' }}>
-                {humanizeStatus(subscription.status ?? 'none')}
+                {dispute ? 'Payment disputed' : humanizeStatus(subscription.status ?? 'none')}
               </span>
             </Row>
             {billingSource && billingSource !== 'none' && (
@@ -851,6 +877,8 @@ export function BillingSection() {
               catalogPriceLabel={planPriceLabel}
               paymentMethodLabel={defaultCard ? describeCard(defaultCard) : null}
               openInvoice={openInvoice}
+              dispute={dispute}
+              disputeUnknown={disputeUnknown}
               actionPending={planActionPending}
               actionError={planActionError}
               portalPending={portalPending}

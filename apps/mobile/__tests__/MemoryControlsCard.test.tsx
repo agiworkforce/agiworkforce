@@ -114,8 +114,8 @@ describe('MemoryControlsCard', () => {
       accessibilityState: { checked: true, disabled: true },
     });
     expect(
-      screen.getAllByLabelText('Generate memory from chat history. On').length,
-    ).toBeGreaterThan(0);
+      screen.getByRole('switch', { name: 'Generate memory from chat history', checked: true }),
+    ).toBeTruthy();
   });
 
   it('shows a generation switch that is stored off as off while memory is off', () => {

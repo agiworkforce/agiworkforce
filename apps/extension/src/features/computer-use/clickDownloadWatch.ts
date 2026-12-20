@@ -59,6 +59,8 @@ export interface ClickDownloadWatchOptions {
   onOutcome?: (outcome: DownloadOutcome, name: string, host: string) => void;
   downloads?: ClickDownloadApi;
   windowMs?: number;
+  /** Told the id of every download created while the watch is open, so its outcome can be reported. */
+  onSeen?: (id: number) => void;
 }
 
 // Only a block ends a download: the person's block list, or an explicit organisation denial. A site that
@@ -95,6 +97,29 @@ function judgedAddress(url: string | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+function originOf(address: string | null | undefined): string | null {
+  if (!address) return null;
+  try {
+    const origin = new URL(address).origin;
+    return origin === 'null' ? null : origin;
+  } catch {
+    return null;
+  }
+}
+
+/** The download was referred by, or served from the site of, one of the task's own pages. */
+function startedByOwnerPage(
+  item: chrome.downloads.DownloadItem,
+  owners: ReadonlyArray<string | null | undefined>,
+): boolean {
+  const ownerOrigins = new Set(owners.map(originOf).filter((o): o is string => o !== null));
+  if (ownerOrigins.size === 0) return false;
+  return [item.referrer, item.url, item.finalUrl].some((address) => {
+    const origin = originOf(address);
+    return origin !== null && ownerOrigins.has(origin);
+  });
 }
 
 /**
@@ -163,7 +188,11 @@ export function watchClickDownloads(options: ClickDownloadWatchOptions): () => v
     void options
       .ownerPageUrls()
       .catch(() => [] as ReadonlyArray<string | null | undefined>)
-      .then(async () => {
+      .then(async (owners) => {
+        // Reported to the agent only when the task's own page referred it or its site served it
+        // (a blob: address carries its page's origin): a file the person began in another tab is
+        // still held to the rule above, but its name is not handed to the model.
+        if (startedByOwnerPage(item, owners)) options.onSeen?.(item.id);
         // A download the page started that nobody asked for is paused the moment it is seen and put to the
         // person on one card that names the file and the site (a program or a script is asked about even
         // when the person asked for a download). Yes resumes it, no cancels it and says so, no answer
@@ -280,4 +309,68 @@ export function watchClickDownloads(options: ClickDownloadWatchOptions): () => v
   api.onCreated.addListener(onCreated);
   const timer = setTimeout(stop, options.windowMs ?? CLICK_DOWNLOAD_WATCH_MS);
   return stop;
+}
+
+export const DOWNLOAD_OUTCOME_WAIT_MS = 5_000;
+const DOWNLOAD_OUTCOME_POLL_MS = 200;
+
+function savedName(item: chrome.downloads.DownloadItem): string {
+  // Only the file's own name: the folder it was saved in is the person's and says nothing to the task.
+  const fromFile = item.filename?.split(/[/\\]/u).pop();
+  if (fromFile) return fromFile;
+  try {
+    const last = new URL(item.finalUrl || item.url).pathname.split('/').pop();
+    if (last) return `${decodeURIComponent(last)} (name not yet given by Chrome)`;
+  } catch {
+    // An address that does not parse names nothing.
+  }
+  return 'a file (name not yet given by Chrome)';
+}
+
+/** One line on what Chrome did with a download, from its own record. */
+export function describeDownloadItem(item: chrome.downloads.DownloadItem): string {
+  const name = savedName(item);
+  if (item.state === 'complete') {
+    const size = item.fileSize > 0 ? item.fileSize : item.bytesReceived;
+    return `Chrome finished the download: saved as ${name} (${size} bytes).${item.exists === false ? ' The file has since been moved or deleted.' : ''}`;
+  }
+  if (item.state === 'interrupted')
+    return `Chrome did not finish the download of ${name}: ${item.error ?? 'interrupted'}.`;
+  if (item.paused)
+    return `The download of ${name} is paused, waiting for the person's answer on the card.`;
+  const total = item.totalBytes > 0 ? ` of ${item.totalBytes}` : '';
+  return `The download of ${name} is still in progress (${item.bytesReceived}${total} bytes so far); it was not confirmed finished.`;
+}
+
+/**
+ * What became of the downloads a step started, read from Chrome's own records: each is waited on,
+ * briefly, until it finishes, fails or pauses for the person, then described by the name Chrome saved it
+ * under, its size, or the failure. A download Chrome no longer knows is said to be unknown.
+ */
+export async function describeDownloadOutcomes(
+  ids: readonly number[],
+  options: { downloads?: ClickDownloadApi; timeoutMs?: number; signal?: AbortSignal } = {},
+): Promise<string[]> {
+  const api =
+    options.downloads ??
+    (typeof chrome === 'undefined' ? undefined : (chrome.downloads as unknown as ClickDownloadApi));
+  if (!api || ids.length === 0) return [];
+  const deadline =
+    Date.now() + Math.min(options.timeoutMs ?? DOWNLOAD_OUTCOME_WAIT_MS, DOWNLOAD_OUTCOME_WAIT_MS);
+  const lines: string[] = [];
+  for (const id of ids) {
+    let item: chrome.downloads.DownloadItem | undefined;
+    for (;;) {
+      [item] = await api.search({ id }).catch(() => []);
+      const settled = !item || item.state !== 'in_progress' || item.paused;
+      if (settled || Date.now() >= deadline || options.signal?.aborted) break;
+      await new Promise((resolve) => setTimeout(resolve, DOWNLOAD_OUTCOME_POLL_MS));
+    }
+    lines.push(
+      item
+        ? describeDownloadItem(item)
+        : 'Chrome no longer has a record of a download this step started.',
+    );
+  }
+  return lines;
 }

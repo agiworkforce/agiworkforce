@@ -39,9 +39,16 @@ const ROUTING_REDIRECT_HOSTS: ReadonlySet<string> = new Set([
 /** A bare registrable domain, which is the shape a grounded title carries. */
 const BARE_DOMAIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9-]+)+$/i;
 
+const WEB_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
+
+// Only a web address has a publisher. `javascript:` and `data:` parse with an
+// empty host, and `javascript://example.com/...` with a real-looking one, so
+// either would otherwise name a publisher for a link no one can open.
 function hostOf(url: string): string | null {
   try {
-    return new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+    const parsed = new URL(url);
+    if (!WEB_PROTOCOLS.has(parsed.protocol)) return null;
+    return parsed.hostname.toLowerCase().replace(/^www\./, '') || null;
   } catch {
     return null;
   }
@@ -127,7 +134,8 @@ export function citationShortName(citation: {
   const siteName = citation.siteName?.trim();
   if (siteName && !BARE_DOMAIN_PATTERN.test(siteName)) return siteName;
   const domain = citationPublisherDomain(citation);
-  return domain ? registrableLabel(domain) : citation.url;
+  if (domain) return registrableLabel(domain);
+  return citation.title?.trim() || citation.url;
 }
 
 export const CITATION_SNIPPET_MAX_CHARS = 180;

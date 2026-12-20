@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Clock3, Globe2, ListChecks, X, type LucideIcon } from 'lucide-react-native';
 import { canUseBillingPlanCapability, PRODUCT_NAMES } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
-import { useChatStore } from '@/stores/chatStore';
+import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '@/stores/chat/chatViewStore';
 import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
 import { useTierStore } from '@/src/features/billing/store';
@@ -46,7 +46,6 @@ export default function ContinuityOnboardingScreen() {
   const colors = useThemeColors();
   const isClerkSignedIn = useAuthStore((state) => state.isClerkSignedIn);
   const clerkUserId = useAuthStore((state) => state.clerkUserId);
-  const setWorkMode = useChatStore((state) => state.setWorkMode);
   const subscriptionTier = useTierStore((state) => state.tier);
   const planKnown = useTierStore((state) => state.lastRefreshedAt !== null);
   const cloudUnlocked = useWaitlistStore((state) => state.cloudUnlocked);
@@ -77,19 +76,11 @@ export default function ContinuityOnboardingScreen() {
     rememberDecision();
     enterCloudMode(() => {
       if (cloudUnlocked && canUseBillingPlanCapability(subscriptionTier, 'agi_work')) {
-        setWorkMode('agiwork');
+        useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
       }
     });
     router.replace('/(app)/(tabs)/chat');
-  }, [
-    clerkUserId,
-    cloudUnlocked,
-    isClerkSignedIn,
-    rememberDecision,
-    router,
-    setWorkMode,
-    subscriptionTier,
-  ]);
+  }, [clerkUserId, cloudUnlocked, isClerkSignedIn, rememberDecision, router, subscriptionTier]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceBase }}>

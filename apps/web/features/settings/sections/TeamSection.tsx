@@ -5,6 +5,7 @@ import {
   TEAM_SEAT_TYPE_LABELS,
   getBillingPlanPricing,
   isContractPricedPlan,
+  MIN_PURCHASABLE_SEATS,
   isOrganizationAdminRole,
   type TeamSeatType,
 } from '@agiworkforce/types';
@@ -49,6 +50,10 @@ import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSec
 import { seatChangeQuestion, seatPriceLabel } from '../lib/team-seat-change';
 import { formatBillingDate } from '@/features/billing/lib/billing-format';
 import { WORKSPACE_DELETION_PATH } from '@/features/admin/pages/workspace-deletion-route';
+import {
+  UpgradeConfirmDialog,
+  type UpgradeConfirmRequest,
+} from '@/features/billing/components/UpgradeConfirmDialog';
 import { SSOPanel } from './team/SSOPanel';
 import { overCapacitySeatNotice } from '@/lib/billing/team-seat-capacity';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -211,6 +216,8 @@ export function TeamSection({
   const updateSeatType = useUpdateTeamMemberSeatType();
   const removeMember = useRemoveTeamMember();
   const transferOwnership = useTransferOrganizationOwnership(active);
+  const [seatReduction, setSeatReduction] = useState<UpgradeConfirmRequest | null>(null);
+  const [reduceSeatsTo, setReduceSeatsTo] = useState('');
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const { confirm: confirmMembership, dialog: membershipConfirmDialog } = useConfirmAction();
   const [membershipConfirmation, setMembershipConfirmation] =
@@ -445,6 +452,21 @@ export function TeamSection({
   const seatSource = invitationsQuery.data?.seats?.seatSource ?? access.seatSource;
   const contractPriced = isContractPricedPlan(access.plan);
   const seatBilling = seatTypesQuery.data?.billing ?? null;
+  const ownsBilledSeats =
+    isOwner &&
+    !contractPriced &&
+    seatSource === 'billing' &&
+    seatBilling !== null &&
+    typeof licensedSeats === 'number';
+  const canReduceSeats =
+    ownsBilledSeats && licensedSeats > Math.max(MIN_PURCHASABLE_SEATS, seatsConsumed ?? 0);
+  const seatsAllHeld = ownsBilledSeats && !canReduceSeats && licensedSeats > MIN_PURCHASABLE_SEATS;
+  const reduceSeatsTarget = Number.parseInt(reduceSeatsTo, 10);
+  const reduceSeatsValid =
+    Number.isInteger(reduceSeatsTarget) &&
+    typeof licensedSeats === 'number' &&
+    reduceSeatsTarget < licensedSeats &&
+    reduceSeatsTarget >= Math.max(MIN_PURCHASABLE_SEATS, seatsConsumed ?? 0);
   const licensedPremiumSeats = seatTypesQuery.data?.licensedPremiumSeats ?? 0;
   const premiumSeatsAssigned = seatTypesQuery.data?.premiumSeatsAssigned ?? 0;
   const unassignedPremiumSeats = Math.max(0, licensedPremiumSeats - premiumSeatsAssigned);
@@ -931,28 +953,99 @@ export function TeamSection({
               <div style={{ color: 'var(--text-3)', fontSize: 12 }}>assigned</div>
             </div>
           ) : null}
-          <div
-            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 'var(--space-2)' }}
-          >
-            <SettingsPageLink
-              href={
-                contractPriced
-                  ? '/workspace/billing'
-                  : typeof licensedSeats === 'number'
-                    ? `/pricing?seats=${licensedSeats}#pricing-team-title`
-                    : '/pricing#pricing-team-title'
-              }
-              style={{ ...secondaryButtonStyle, display: 'inline-flex', textDecoration: 'none' }}
+          {canAdminister ? (
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'end',
+                gap: 'var(--space-2)',
+              }}
             >
-              {contractPriced ? 'Review contract' : 'Change seats'}
-            </SettingsPageLink>
-            <SettingsSectionLink
-              section="billing"
-              style={{ ...secondaryButtonStyle, display: 'inline-flex', textDecoration: 'none' }}
+              <SettingsPageLink
+                href={
+                  contractPriced
+                    ? '/workspace/billing'
+                    : typeof licensedSeats === 'number'
+                      ? `/pricing?seats=${licensedSeats}#pricing-team-title`
+                      : '/pricing#pricing-team-title'
+                }
+                style={{ ...secondaryButtonStyle, display: 'inline-flex', textDecoration: 'none' }}
+              >
+                {contractPriced ? 'Review contract' : 'Change seats'}
+              </SettingsPageLink>
+              <SettingsSectionLink
+                section="billing"
+                style={{ ...secondaryButtonStyle, display: 'inline-flex', textDecoration: 'none' }}
+              >
+                Manage billing
+              </SettingsSectionLink>
+            </div>
+          ) : null}
+          {canReduceSeats && organization ? (
+            <form
+              data-testid="team-reduce-seats"
+              style={{
+                gridColumn: '1 / -1',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'end',
+                gap: 'var(--space-2)',
+              }}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const seats = Number.parseInt(reduceSeatsTo, 10);
+                if (!Number.isInteger(seats)) return;
+                if (!seatBilling) return;
+                setSeatReduction({
+                  plan: 'team',
+                  billingInterval: seatBilling.interval,
+                  seats,
+                  seatReduction: { organizationId: organization.id },
+                });
+              }}
             >
-              Manage billing
-            </SettingsSectionLink>
-          </div>
+              <label
+                style={{
+                  display: 'grid',
+                  gap: 'var(--space-2)',
+                  color: 'var(--text-2)',
+                  fontSize: 13,
+                }}
+              >
+                Reduce to (seats)
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={Math.max(MIN_PURCHASABLE_SEATS, seatsConsumed ?? 0)}
+                  max={(licensedSeats ?? 1) - 1}
+                  step={1}
+                  value={reduceSeatsTo}
+                  onChange={(event) => setReduceSeatsTo(event.target.value)}
+                  style={{ ...controlStyle, width: 120 }}
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={!reduceSeatsValid}
+                style={{ ...secondaryButtonStyle, opacity: reduceSeatsValid ? 1 : 0.6 }}
+              >
+                Reduce seats
+              </button>
+              <p style={{ color: 'var(--text-3)', fontSize: 12, margin: 0, flexBasis: '100%' }}>
+                Seats in use and pending invitations stay. Unused time on removed seats is credited
+                to your next invoice.
+              </p>
+            </form>
+          ) : seatsAllHeld ? (
+            <p
+              data-testid="team-reduce-seats-held"
+              style={{ gridColumn: '1 / -1', color: 'var(--text-3)', fontSize: 12, margin: 0 }}
+            >
+              Every seat is in use or held by a pending invitation, so seats cannot be reduced.
+              Remove a member or revoke an invitation first.
+            </p>
+          ) : null}
         </div>
         <p
           style={{
@@ -1686,6 +1779,16 @@ export function TeamSection({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <UpgradeConfirmDialog
+        request={seatReduction}
+        onCancel={() => setSeatReduction(null)}
+        onConfirmed={() => {
+          setSeatReduction(null);
+          setReduceSeatsTo('');
+          void invitationsQuery.refetch();
+          void seatTypesQuery.refetch();
+        }}
+      />
       {confirmDialog}
       {updateRole.stepUpDialog}
       {createInvitation.stepUpDialog}

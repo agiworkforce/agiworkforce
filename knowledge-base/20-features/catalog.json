@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-19",
- "built_at_commit": "0bfe55b98d",
+ "built_on": "2026-12-20",
+ "built_at_commit": "98a67d3419",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -1403,7 +1403,7 @@
     "Mobile About you step",
     "First-run setup",
     "VS Code Get started walkthrough",
-    "Chrome welcome page"
+    "Chrome first-run pop-up"
    ],
    "description": "First-run setup that asks a preferred name and what the person's work is, offers starter prompts, and leads into a first chat. Web (and desktop through it) has a two-step wizard at /welcome; mobile has a name and work step inside local-first setup; CLI, VS Code and Chrome have setup without a name step.",
    "area": "3",
@@ -25079,7 +25079,7 @@
     "S34.06",
     "Cloud connectors"
    ],
-   "description": "The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and only paid plans can use them, so most of the brief's examples are not live.",
+   "description": "The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with a named list of released connectors, which includes Drive, Gmail and Notion but not Slack, and every cloud plan, Free included, can use the released ones.",
    "area": "34",
    "area_title": "Search experiences",
    "implementation": {
@@ -40567,7 +40567,7 @@
     "S55.02",
     "S55.03"
    ],
-   "description": "Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector shows as coming soon except 13 named ones.",
+   "description": "Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector except the selectively released ones shows as coming soon on web and desktop; mobile does not list those unless already connected.",
    "area": "55",
    "area_title": "Connector setup and account management",
    "implementation": {
@@ -41374,7 +41374,7 @@
     "search_threads / get_thread / create_draft / send_draft",
     "S56.01 to S56.06"
    ],
-   "description": "Lets the assistant search, read, draft and send email in a connected Gmail or Outlook account from chat. Sends and drafts wait for approval. The code is complete on the server, but Gmail and Outlook are not released (connectors are 'coming soon'), so no app can use it until that changes.",
+   "description": "Lets the assistant search, read, draft and send email in a connected Gmail or Outlook account from chat. Sends and drafts wait for approval. The code is complete on the server. Gmail is in the selective release list; Outlook is not released (connectors are 'coming soon'), so no app can use Outlook mail until that changes.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -41443,7 +41443,7 @@
     "create_event",
     "S56.07 to S56.11"
    ],
-   "description": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. Calendar is not released, so no app can use it until it is.",
+   "description": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read, and no run that calls a calendar tool has been recorded.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -41510,7 +41510,7 @@
     "search_directory_people",
     "S56.12"
    ],
-   "description": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. It is not released, so no app can use it yet.",
+   "description": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and no run that calls a contacts tool has been recorded.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -42742,7 +42742,7 @@
     "S57.22",
     "S57.23"
    ],
-   "description": "The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon', and Slack, Google Calendar, Outlook and Teams are not on that list. So these tools are neither offered nor runnable today.",
+   "description": "The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon'. Google Calendar is on that list; Slack, Outlook and Teams are not. So Google Calendar tools can be offered for a connected account, while Slack, Outlook and Teams tools are neither offered nor runnable today. No run that calls one of these tools has been recorded.",
    "area": "57",
    "area_title": "Tool catalog and invocation experience",
    "implementation": {
@@ -58076,7 +58076,7 @@
     "Cross-platform entitlement sharing (S81.27)",
     "S81.09 S81.26 S81.27"
    ],
-   "description": "Plans differ in named capabilities: connectors, Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.",
+   "description": "Plans differ in named capabilities: Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.",
    "area": "81",
    "area_title": "Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "implementation": {
@@ -61284,7 +61284,7 @@
     "Revoke link",
     "S85.19"
    ],
-   "description": "A person can list the public or workspace-only links they created for chats, see when each expires, copy or open them, and revoke any of them. Web, Desktop, Mobile and the CLI have this. VS Code and Chrome do not. Revoking deletes the share record so the link stops working.",
+   "description": "A person can list the public or workspace-only links they created for chats, see when each expires, copy or open them, and revoke any of them. Web, Desktop, Mobile and the CLI have this. VS Code and Chrome do not. Revoking deletes the share record, or expires it when a legal hold covers the copy, so the link stops working.",
    "area": "85",
    "area_title": "Personalization and data settings",
    "implementation": {
@@ -69332,7 +69332,7 @@
     "Multi-account connectors",
     "Needs setup / Coming soon connectors"
    ],
-   "description": "Lets a signed-in person on a paid plan link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only 13 services are released, and a second account of the same service still overwrites the first.",
+   "description": "Lets a signed-in person on any cloud plan, Free included, link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only the services in a named release list are released, and a second account of the same service still overwrites the first.",
    "area": "98",
    "area_title": "Integration and extensibility components",
    "implementation": {

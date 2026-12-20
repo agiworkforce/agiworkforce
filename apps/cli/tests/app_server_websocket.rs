@@ -287,3 +287,141 @@ async fn next_json(
         .expect("WebSocket response succeeds");
     serde_json::from_str(message.to_text().expect("text response")).expect("JSON response")
 }
+
+/// A VS Code connection's managed-cloud turn is labelled `cli` (known-flaws
+/// row on the surface label). The gateway offers a `vscode`-labelled turn no
+/// file or command tools, so the label may change only together with that
+/// server's tool offer; this test fails if it comes back alone.
+#[tokio::test]
+async fn a_vscode_connection_turn_is_labelled_cli_until_the_gateway_offers_it_coding_tools() {
+    use std::sync::{Arc, Mutex};
+
+    let surfaces: Arc<Mutex<Vec<String>>> = Arc::default();
+    let recorded = Arc::clone(&surfaces);
+    let router = axum::Router::new().fallback(
+        move |uri: axum::http::Uri, headers: axum::http::HeaderMap| {
+            let recorded = Arc::clone(&recorded);
+            async move {
+                use axum::response::IntoResponse;
+                match uri.path() {
+                    "/api/me" => {
+                        axum::Json(json!({ "plan": { "tier": "premium" } })).into_response()
+                    }
+                    path if path.ends_with("/chat/completions") => {
+                        recorded.lock().expect("surfaces").push(
+                            headers
+                                .get("x-agi-surface")
+                                .and_then(|value| value.to_str().ok())
+                                .unwrap_or("(none)")
+                                .to_string(),
+                        );
+                        axum::http::StatusCode::BAD_REQUEST.into_response()
+                    }
+                    _ => axum::http::StatusCode::NOT_FOUND.into_response(),
+                }
+            }
+        },
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the deployment fixture");
+    let deployment = format!("http://{}", listener.local_addr().expect("fixture address"));
+    let server = tokio::spawn(async move {
+        axum::serve(listener, router)
+            .await
+            .expect("serve the fixture");
+    });
+
+    let workspace = tempdir().expect("workspace");
+    let home = tempdir().expect("home");
+    trust_workspace(workspace.path(), home.path()).await;
+    let port = available_loopback_port();
+    let token = "app-server-surface-secret";
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agi"))
+        .arg("app-server")
+        .arg("--listen")
+        .arg(format!("127.0.0.1:{port}"))
+        .env("AGI_APP_SERVER_TOKEN", token)
+        .current_dir(workspace.path())
+        .env("HOME", home.path())
+        .env("AGIWORKFORCE_HOME", home.path().join(".agiworkforce"))
+        .env("AGIWORKFORCE_NO_KEYRING", "1")
+        .env("AGIWORKFORCE_API_BASE", &deployment)
+        .env("AGI_AUTH_BASE", format!("{deployment}/api"))
+        .env(
+            "AGIWORKFORCE_JWT",
+            "fixture.eyJzdWIiOiJmaXh0dXJlIn0.signature",
+        )
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .spawn()
+        .expect("spawn websocket app-server");
+
+    let cwd = workspace
+        .path()
+        .canonicalize()
+        .expect("canonical workspace")
+        .display()
+        .to_string();
+    let mut client = connect_with_retry(port, token, &mut child).await;
+    for (id, method, params) in [
+        (
+            1,
+            "initialize",
+            json!({
+                "clientInfo": { "name": "agi_vscode", "title": "AGI for VS Code", "version": "0.0.0" },
+                "protocolVersion": DEVELOPER_SESSION_PROTOCOL_VERSION
+            }),
+        ),
+        (2, "thread/start", json!({ "cwd": cwd })),
+    ] {
+        client
+            .send(Message::text(
+                json!({ "id": id, "method": method, "params": params }).to_string(),
+            ))
+            .await
+            .expect("send request");
+        loop {
+            let frame = next_json(&mut client).await;
+            if frame["id"] == id {
+                assert!(frame.get("error").is_none(), "{frame}");
+                if method == "thread/start" {
+                    let thread_id = frame["result"]["thread"]["id"]
+                        .as_str()
+                        .expect("thread id")
+                        .to_string();
+                    client
+                        .send(Message::text(
+                            json!({
+                                "id": 3,
+                                "method": "turn/start",
+                                "params": {
+                                    "threadId": thread_id,
+                                    "input": [{ "type": "text", "text": "Say hello." }]
+                                }
+                            })
+                            .to_string(),
+                        ))
+                        .await
+                        .expect("send turn/start");
+                }
+                break;
+            }
+        }
+    }
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+    while surfaces.lock().expect("surfaces").is_empty() {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "the turn never reached the managed gateway"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert_eq!(surfaces.lock().expect("surfaces")[0], "cli");
+
+    client.close(None).await.ok();
+    child.kill().await.expect("stop websocket app-server");
+    server.abort();
+}

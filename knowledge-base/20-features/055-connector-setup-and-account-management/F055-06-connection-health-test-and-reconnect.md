@@ -123,7 +123,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Reconnect needs a released connector; unreleased ones refuse at the gate. (connector-policy-gate.ts:146-153)
+- Reconnect needs a released connector; unreleased ones refuse at the gate. (connector-policy-gate.ts:148-155)
 
 **Not available**
 

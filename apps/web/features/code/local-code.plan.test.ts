@@ -3,6 +3,7 @@ import {
   BILLING_PLAN_PRICING,
   canUseBillingPlanCapability,
   getBillingPlanPricing,
+  getDefaultAutoRoutingProfile,
   modelsCatalog,
   planIncludesAgiCode,
   PRODUCT_NAMES,
@@ -122,7 +123,10 @@ describe('local code on a plan without developer surfaces', () => {
   it('keeps the account models on a plan that includes them', () => {
     const runtime = runtimeWith([managedReachable]);
     expect(withPlanModelVerdicts(runtime, PLAN_WITH)).toBe(runtime);
-    expect(localModelChoices(runtime, []).map((choice) => choice.id)).toEqual([MANAGED_MODEL]);
+    expect(localModelChoices(runtime, []).map((choice) => choice.id)).toEqual([
+      getDefaultAutoRoutingProfile().id,
+      MANAGED_MODEL,
+    ]);
   });
 
   it('offers the account models as an upgrade and keeps local and own-key models', () => {
@@ -143,6 +147,7 @@ describe('local code on a plan without developer surfaces', () => {
         label: LOCAL_CODE_COPY.cloudModels,
         count: 1,
         offer: { kind: 'upgrade' },
+        reason: 'plan',
       },
     ]);
     expect(localModelSetup(runtime, MANAGED_MODEL)?.offer).toEqual({ kind: 'upgrade' });

@@ -21,7 +21,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/chat',
   useSearchParams: () => new URLSearchParams(),
 }));
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 // vi.mock factories below are hoisted above normal top-level declarations, so
@@ -198,11 +198,20 @@ vi.mock('zustand/middleware', async () => {
 
 import { ComposerFooter } from '../ComposerFooter';
 
+// A provider's line shows its lead model; the rest open under its chevron.
+const renderWithEveryLineOpen = () => {
+  render(<ComposerFooter />);
+  for (const more of screen.queryAllByRole('button', { name: /^More from / })) {
+    fireEvent.click(more);
+  }
+};
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('ComposerFooter · deprecation advance-warning (CLR-01 / mqp-08)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    selection.id = 'fixture-live-model';
   });
 
   const leavesLine = () => document.querySelector('[data-model-leaving]');
@@ -231,5 +240,47 @@ describe('ComposerFooter · deprecation advance-warning (CLR-01 / mqp-08)', () =
     render(<ComposerFooter />);
 
     expect(leavesLine()).toBeNull();
+  });
+
+  it('shows no "Leaving" badge for a model with no scheduled retirement', () => {
+    render(<ComposerFooter />);
+
+    const row = screen.getByRole('button', { name: 'Live Model' });
+    expect(row).toBeInTheDocument();
+    expect(row.getAttribute('aria-label')).toBe('Live Model');
+  });
+
+  it('shows a "Leaving <date>" badge for a model inside the warning window', () => {
+    renderWithEveryLineOpen();
+
+    const expectedShortLabel = new Date(nearDeprecationDate).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+    });
+    const expectedFullLabel = new Date(nearDeprecationDate).toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    });
+
+    expect(screen.getByText(`Leaving ${expectedShortLabel}`)).toBeInTheDocument();
+
+    const row = screen.getByRole('button', {
+      name: new RegExp(`Sunsetting Model.*Leaving on`, 'i'),
+    });
+    expect(row).toBeInTheDocument();
+    expect(row.getAttribute('aria-label')).toBe(
+      `Sunsetting Model - Leaving on ${expectedFullLabel}`,
+    );
+    // Still fully selectable, the warning is informational, not a lock.
+    expect(row).not.toBeDisabled();
+  });
+
+  it('shows no badge yet for a model scheduled outside the warning window', () => {
+    renderWithEveryLineOpen();
+
+    const row = screen.getByRole('button', { name: 'Far Future Model' });
+    expect(row).toBeInTheDocument();
+    expect(row.getAttribute('aria-label')).toBe('Far Future Model');
   });
 });

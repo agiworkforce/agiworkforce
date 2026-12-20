@@ -15364,7 +15364,7 @@
               "Click the Download button on that card (its tooltip-style label is Download generated file).",
               "Open the downloaded file in PowerPoint, Keynote or Preview and check it is a .pptx deck with the slide text you asked for. Compare with Expected: the user can download the deck as a .pptx file."
             ],
-            "needs": "a Free account or a paid account (plan gating for office file creation not confirmed in code)",
+            "needs": "a Free account or a paid account (office files are on every cloud plan, Free included, D-2026-12-07-04)",
             "labels": [
               {
                 "text": "New chat",

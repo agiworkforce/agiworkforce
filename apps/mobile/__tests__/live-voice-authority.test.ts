@@ -67,6 +67,20 @@ it('uses only captured original bearer and surface proof for known-session clean
   expect(replacement.getToken).not.toHaveBeenCalled();
 });
 
+it('closes with a freshly minted token while the creating sign-in still holds', async () => {
+  const authority = captureLiveVoiceAuthority(() => true)!;
+  await authority.fetch('/api/voice/live/sessions', { method: 'POST' });
+  mockState.session!.getToken.mockImplementation(async (options?: { template: string }) =>
+    options?.template ? 'proof-a-later' : 'bearer-a-later',
+  );
+  authority.retire();
+  await authority.closeCreated('session-a', { reason: 'close_requested', seconds: 75 });
+  const [url, init] = mockGuardedFetch.mock.calls[1] as [string, RequestInit];
+  expect(url).toBe('https://voice.example.test/api/voice/live/sessions/session-a/close');
+  expect(new Headers(init.headers).get('Authorization')).toBe('Bearer bearer-a-later');
+  expect(new Headers(init.headers).get(SURFACE_TOKEN_HEADER)).toBe('proof-a-later');
+});
+
 it('refuses a continuation whose token resolves after its exact login changes', async () => {
   let resolveToken!: (token: string) => void;
   mockState.session!.getToken.mockReturnValueOnce(
@@ -95,4 +109,29 @@ it('does not bypass a Local-mode egress refusal to complete cleanup', async () =
   mockGuardedFetch.mockRejectedValueOnce(new Error('Local mode blocks egress'));
   await expect(authority.closeCreated('session-a', {})).rejects.toThrow('Local mode');
   expect(mockGuardedFetch).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the call when Clerk refreshes the same sign-in into a new session object', async () => {
+  const authority = captureLiveVoiceAuthority(() => true)!;
+  const refreshed = {
+    id: 'login-a',
+    user: { id: 'account-a' },
+    getToken: jest.fn(async (options?: { template: string }) =>
+      options?.template ? 'proof-a2' : 'bearer-a2',
+    ),
+  };
+  mockState.session = refreshed;
+
+  expect(authority.isCurrent()).toBe(true);
+  await authority.fetch('/api/voice/live/sessions', { method: 'POST' });
+  const [, init] = mockGuardedFetch.mock.calls[0] as [string, RequestInit];
+  expect(new Headers(init.headers).get('Authorization')).toBe('Bearer bearer-a2');
+  expect(refreshed.getToken).toHaveBeenCalled();
+});
+
+it('retires the call when the sign-in itself changes', () => {
+  const authority = captureLiveVoiceAuthority(() => true)!;
+  mockState.session = { id: 'login-b', user: { id: 'account-a' }, getToken: jest.fn() };
+
+  expect(authority.isCurrent()).toBe(false);
 });

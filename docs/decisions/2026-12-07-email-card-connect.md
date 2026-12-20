@@ -26,8 +26,8 @@ owned by `packages/ui/unified-chat/src/components/markdown/EmailBlock.tsx`, the 
     When a mail connector is released, the same button starts the real connection, which was
     already built.
   - **Every plan sees it,** Free included, because the founder saw the card on a Free account.
-    Whether a Free account may connect a mail connector once one is released is a separate
-    decision: connectors are a paid capability today (`2026-11-28-founder-decisions.md`).
+    A Free account may connect a mail connector once one is released: connectors are on every
+    cloud plan (D-2026-12-07-04, `2026-12-07-skills-and-connectors-on-every-plan.md`).
   - **A Local or own-key chat is unchanged:** nothing can be sent from it, so it keeps the single
     "Open in mail app" button.
   - Releasing Gmail and Outlook is not part of this decision. It needs the vendor submissions the

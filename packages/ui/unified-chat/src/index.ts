@@ -261,6 +261,7 @@ export {
   findCitationIndexForUrl,
   insertCitationMarkers,
   normalizeCitationUrl,
+  safeExternalHref,
   type CitationSpan,
 } from './components/markdown/citationMarkers';
 export {

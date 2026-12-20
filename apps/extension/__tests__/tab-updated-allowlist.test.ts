@@ -33,7 +33,7 @@ describe('tab events cost nothing when nothing is being watched', () => {
 
   it('treats an in-flight discovery as a watch so the generation bump survives', () => {
     expect(backgroundSource).toMatch(
-      /function hasWatchedTabWork\(\)[\s\S]*?computerUseRuns\.getActive\(\) !== null[\s\S]*?webmcpToolsByTab\.size > 0[\s\S]*?webmcpNavigationGenerationByTab\.size > 0/,
+      /function hasWatchedTabWork\(\)[\s\S]*?computerUseRuns\.size > 0[\s\S]*?webmcpToolsByTab\.size > 0[\s\S]*?webmcpNavigationGenerationByTab\.size > 0/,
     );
     expect(backgroundSource).toContain(
       'const navigationGeneration = watchWebMCPNavigation(resolvedTabId);',

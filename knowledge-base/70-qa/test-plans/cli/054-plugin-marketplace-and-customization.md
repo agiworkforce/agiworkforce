@@ -41,7 +41,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A Connectors section sits in the customization area.
 - **Code:** done. Evidence present: apps/cli/src/lib.rs:2126; apps/cli/src/lib.rs:2213
 - **Where to find it:** Type /connectors in the chat. CLI: agi connectors (labels found in the code)
-- **Needs:** a paid account (the code gates connectors to paid plans; a refusal message is shown otherwise)
+- **Needs:** a signed-in account in a Managed Cloud session; connectors are on every cloud plan, Free included (D-2026-12-07-04). agi connectors refuses only when the account's cached capability check denies Connectors (apps/cli/src/lib.rs:7450-7454; apps/cli/src/tier_cache.rs:410-426), and a Local or own-key session says the account's connectors are not offered to it (apps/cli/src/claude_parity.rs:2788-2790)
 - **Steps:**
   1. Sign in, type /connectors and press Enter.
   2. Look for the text Your account's connectors, then the list or None connected yet.

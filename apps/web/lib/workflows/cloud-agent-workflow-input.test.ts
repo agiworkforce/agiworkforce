@@ -258,13 +258,11 @@ describe('cloud agent workflow input', () => {
       quotaFeature: 'chat',
       routeId: 'openai/fixture-model',
       fundedByUsageCredits: true,
-      // Every field of UsageAttribution: a key the strict schema lacks fails the enqueue, and the turn
-      // silently loses the durable transport.
       attribution: {
         workload: 'research',
         projectId: 'project-1',
         sessionId: 'conversation-1',
-        surface: 'chrome',
+        surface: 'mobile',
       } satisfies Required<UsageAttribution>,
       artifactSubjectKey: 'published:6f1c2a7e-0b1d-4c3e-9a8f-1234567890ab',
     };

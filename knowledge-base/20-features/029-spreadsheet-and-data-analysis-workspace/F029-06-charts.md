@@ -205,7 +205,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Workbook chart: authenticated owner (tool-loop.ts:2565). Chart artifact view: none found. |
 | Permissions | None found. |
-| Subscription | Workbook chart follows F029-01: restricted Free chat has office creation off (free-quota.ts:126). Chart artifact: no subscription rule found. |
+| Subscription | Workbook chart follows F029-01: the provider-funded free chat (a free-quota model, not the Free plan) has office creation off (packages/contracts/cloud-contracts/src/free-quota.ts:194); the Free plan itself makes office files (D-2026-12-07-04). Chart artifact: no subscription rule found. |
 | Limits and metering | Workbook: one chart per sheet, 20 sheets, 100,000 row index. Artifact: 500 points, 12 series (chart-spec.ts:7-8). No metering found. |
 | Feature flags | Mobile workbook creation needs the cloud code-execution flag and capability (chatExecutionStore.ts:3273-3287). |
 | Model compatibility | Tool-capable model or Auto for the workbook chart. |

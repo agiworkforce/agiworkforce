@@ -578,7 +578,7 @@
     "text": "Add attachments and tools"
    }
   ],
-  "needs": "A plan where office file creation is enabled. When it is not, the Output row is disabled and shows a title explaining why.",
+  "needs": "A model that can create office files (office files are on every cloud plan, Free included, D-2026-12-07-04). On a model that cannot, the Output row is disabled and shows a title explaining why.",
   "note": "The menu offers Document, Presentation and Spreadsheet (from CHAT_OUTPUT_FORMAT_LABEL). The words \"table\" and \"code\" from Expected were not found as output formats in the cited files.",
   "reachable": "yes",
   "steps": [

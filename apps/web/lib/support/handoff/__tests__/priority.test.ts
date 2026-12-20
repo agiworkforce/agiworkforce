@@ -1,16 +1,33 @@
 import { describe, expect, it, vi } from 'vitest';
+type ModuleLibServerNeonDb = typeof import('@/lib/server/neon-db');
+type ModuleLibServicesEntitlementResolution =
+  typeof import('@/lib/services/entitlement-resolution');
+type ModuleLibLogger = typeof import('@/lib/logger');
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+const entitlement = vi.hoisted(() => ({ resolve: vi.fn() }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibServerNeonDb>()),
+  getNeonDb: () => ({}),
+}));
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibServicesEntitlementResolution>()),
+  resolveEntitlementBundle: entitlement.resolve,
+}));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibLogger>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
 import {
   DEFAULT_HANDOFF_PRIORITY,
   HANDOFF_PRIORITIES,
+  priorityFloorForCategory,
+  priorityFloorForPlan,
   priorityForSupportTier,
   priorityRank,
   resolveSupportPriority,
+  withCategoryFloor,
 } from '../priority';
 
 function db(rows: Array<{ support_tier: string | null }>) {
@@ -96,5 +113,64 @@ describe('resolveSupportPriority', () => {
     const sql = String(adapter.query.mock.calls[0]?.[0] ?? '');
     expect(sql).toContain('c.ended_at is null');
     expect(sql).toContain('c.support_tier is not null');
+  });
+});
+
+describe('the plan floor', () => {
+  function onPlan(plan: string | null, entitled = true) {
+    entitlement.resolve.mockResolvedValue({ plan, entitled });
+  }
+
+  it('never queues a Team or Enterprise plan below high, the /sla one-business-day target', async () => {
+    expect(priorityFloorForPlan('team')).toBe('high');
+    expect(priorityFloorForPlan('enterprise')).toBe('high');
+    expect(priorityFloorForPlan('premium')).toBeNull();
+    expect(priorityFloorForPlan(null)).toBeNull();
+    onPlan('team');
+    expect(await resolveSupportPriority(db([]), 'user_1')).toEqual({
+      priority: 'high',
+      supportTier: null,
+    });
+  });
+
+  it('reads the plan from the entitlement owner, so a Team seat in another workspace counts', async () => {
+    onPlan('team');
+    await resolveSupportPriority(db([]), 'seat_member');
+    expect(entitlement.resolve).toHaveBeenCalledWith(expect.anything(), 'seat_member');
+  });
+
+  it('applies no floor to a plan the account is no longer entitled to', async () => {
+    onPlan('team', false);
+    expect((await resolveSupportPriority(db([]), 'user_1')).priority).toBe('normal');
+  });
+
+  it('keeps a stronger contracted tier above the plan floor', async () => {
+    onPlan('team');
+    expect(await resolveSupportPriority(db([{ support_tier: 'platinum' }]), 'user_1')).toEqual({
+      priority: 'urgent',
+      supportTier: 'platinum',
+    });
+  });
+
+  it('leaves an individual plan at normal, and fails open when the plan cannot be read', async () => {
+    onPlan('premium');
+    expect((await resolveSupportPriority(db([]), 'user_1')).priority).toBe('normal');
+    entitlement.resolve.mockRejectedValue(new Error('down'));
+    expect((await resolveSupportPriority(db([]), 'user_1')).priority).toBe('normal');
+  });
+});
+
+describe('the category floor', () => {
+  it('puts an accessibility barrier at the top, as the accessibility statement promises', () => {
+    expect(priorityFloorForCategory('accessibility')).toBe('urgent');
+    expect(withCategoryFloor('low', 'accessibility')).toBe('urgent');
+    expect(withCategoryFloor('normal', 'accessibility')).toBe('urgent');
+  });
+
+  it('leaves every other category at the priority the account earned', () => {
+    expect(priorityFloorForCategory('billing')).toBeNull();
+    expect(priorityFloorForCategory(null)).toBeNull();
+    expect(withCategoryFloor('high', 'billing')).toBe('high');
+    expect(withCategoryFloor('normal', undefined)).toBe('normal');
   });
 });

@@ -127,9 +127,13 @@ describe('workspace context-file selection', () => {
       if (uri.fsPath.endsWith('AGENTS.md')) return Buffer.from('Use pnpm.');
       throw new Error('not found');
     });
+    const { setInstructionFileLister } = await import('../data/projectInstructions');
+    // The CLI says which files a turn loads; the panel shows exactly those.
+    setInstructionFileLister(async (folder) => [{ path: `${folder}/AGENTS.md` }]);
     const provider = new ContextPanelProvider(context);
 
     await provider.refreshInstructionContext();
+    setInstructionFileLister(undefined);
     const instructionGroup = provider
       .getChildren()
       .find((item) => String(item.label).startsWith('Instructions'));

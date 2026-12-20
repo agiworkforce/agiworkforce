@@ -454,6 +454,55 @@ describe('the message a Free account reads when its allowance is spent', () => {
     }
   });
 
+  it('tells shared Free capacity being used up apart from the account’s own allowance', () => {
+    const refusalFor = (freeReason: string | undefined) => ({
+      code: FREE_LIMIT_CODE,
+      body: {
+        error: {
+          code: FREE_LIMIT_CODE,
+          message:
+            "Free cloud usage has reached today's shared limit and is paused until Nov 17, 2026, 00:00 UTC. Upgrade to keep going.",
+          resets_at: new Date(NOW + 4 * 3_600_000).toISOString(),
+          ...(freeReason ? { free_reason: freeReason } : {}),
+        },
+      },
+    });
+
+    expect(freeUsageLimitMessage(refusalFor('public_budget_exhausted'), NOW)).toBe(
+      `Free Cloud usage is used up for everyone for now, not only on your account. Try again in about 4 hours. ${LOCAL_MODE_KEEPS_WORKING}`,
+    );
+    expect(freeUsageLimitMessage(refusalFor(undefined), NOW)).toBe(
+      `You have reached the free usage limit on your account. Try again in about 4 hours. ${LOCAL_MODE_KEEPS_WORKING}`,
+    );
+  });
+
+  it('never repeats the server’s upgrade sentence for any Free program reason', () => {
+    for (const freeReason of [
+      'public_budget_exhausted',
+      'budget_exhausted',
+      'network_limit',
+      'waitlist',
+      'cohort_ended',
+      'member_revoked',
+      'provider_paused',
+      'feature_paused',
+      'controls_unavailable',
+      'a_reason_this_build_does_not_know',
+    ]) {
+      const shown = freeUsageLimitMessage(
+        {
+          code: FREE_LIMIT_CODE,
+          body: { error: { message: 'Paused. Upgrade to keep going.', free_reason: freeReason } },
+        },
+        NOW,
+      );
+      expect(shown).toMatch(new RegExp(`${LOCAL_MODE_KEEPS_WORKING}$`));
+      expect(shown).not.toMatch(STEERING_VOCABULARY);
+      expect(shown).not.toMatch(/upgrade/i);
+      expectWellFormed(shown ?? '');
+    }
+  });
+
   it('leaves every other refusal to the sentence the server sent', () => {
     expect(freeUsageLimitMessage({ code: 'rolling_five_hour_limit_reached' }, NOW)).toBeNull();
     expect(freeUsageLimitMessage({ code: 'free_capacity_unavailable' }, NOW)).toBeNull();

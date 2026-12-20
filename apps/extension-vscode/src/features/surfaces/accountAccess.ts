@@ -2,23 +2,80 @@ import * as vscode from 'vscode';
 import {
   canBeginExplicitCliSignIn,
   canBeginSharedAccountSignIn,
+  clearAccountToken,
+  fetchAccountIdentity,
   forgetSharedCredentialRefusal,
+  getAccountRefreshToken,
   getAccountToken,
   getCloudWebOrigin,
+  holdsBorrowedSessionOnly,
   liftSharedAccountDisable,
+  releaseBorrowedSession,
+  sharedAdoptionFailedOnServiceFault,
 } from '../../utils/api';
-import { signInToAgiCloud, tryOpenDeviceAuthorizationUrl } from '../account-auth/deviceAuth';
-import { offerDeviceCodeActions } from '../account-auth/deviceCodeActions';
+import {
+  describeDeviceAuthorizationBrowser,
+  deviceAuthorizationOpenTimeoutMs,
+  revokeDeviceAuthorization,
+  signInToAgiCloud,
+  tryOpenDeviceAuthorizationUrl,
+} from '../account-auth/deviceAuth';
+import { presentDeviceCode } from '../account-auth/deviceCodeActions';
+import { resolveConfiguredCli } from '../../platform/config';
+import { CLI_NOT_FOUND_MARKER } from '../../integrations/localRuntimeClient';
 import { type CliAccountStatus, type CliCapabilityAdapter } from './cliCapabilities';
 
 export type AccountTokenSource = 'cli' | 'extension';
 
+/** The editor's own session and the agent's (CLI) session belong to different accounts. */
+export interface AccountMismatch {
+  readonly editor: string;
+  readonly cli: string;
+}
+
+export interface AccountPresence {
+  signedIn: boolean;
+  source: AccountTokenSource | 'none';
+  cli?: CliAccountStatus;
+  /** Set when the editor and the agent hold different accounts; `source` is then 'cli'. */
+  mismatch?: AccountMismatch;
+}
+
+const accountChoiceSettled = new vscode.EventEmitter<void>();
+
+/**
+ * Fires once the person resolved an editor/agent account mismatch (either way),
+ * so surfaces redraw the account that now runs and bills the turns.
+ */
+export const onDidSettleAccountChoice = accountChoiceSettled.event;
+
 export async function resolveAccountPresence(
   secrets: vscode.SecretStorage,
   adapter: CliCapabilityAdapter,
-): Promise<{ signedIn: boolean; source: AccountTokenSource | 'none'; cli?: CliAccountStatus }> {
+): Promise<AccountPresence> {
   const stored = await getAccountToken(secrets);
-  if (stored) return { signedIn: true, source: 'extension' };
+  if (stored) {
+    // A session borrowed from the CLI is only as good as the CLI's own: once the
+    // agent is signed out (or its grant is refused for this server), the editor
+    // stops showing an account no chat can run on, and says why.
+    if (await holdsBorrowedSessionOnly(secrets)) {
+      const status = await adapter.accountStatus();
+      if (status.status === 'ok' && !status.value.signedIn) {
+        if (await releaseBorrowedSession(secrets)) offerAgentSignIn();
+        return { signedIn: false, source: 'none', cli: status.value };
+      }
+      return { signedIn: true, source: 'extension' };
+    }
+    // The editor's own session. Chats run, and bill, on the agent's (CLI)
+    // account, so when that is a different account the panel shows the CLI's
+    // and says so once: it never shows an account other than the one that runs.
+    const mismatch = await accountMismatch(secrets, adapter);
+    if (mismatch !== undefined) {
+      offerAccountChoice(secrets, adapter, mismatch.mismatch);
+      return { signedIn: true, source: 'cli', cli: mismatch.cli, mismatch: mismatch.mismatch };
+    }
+    return { signedIn: true, source: 'extension' };
+  }
   if (!(await canBeginSharedAccountSignIn(secrets))) return { signedIn: false, source: 'none' };
 
   const status = await adapter.accountStatus();
@@ -26,6 +83,98 @@ export async function resolveAccountPresence(
     return { signedIn: true, source: 'cli', cli: status.value };
   }
   return { signedIn: false, source: 'none' };
+}
+
+async function accountMismatch(
+  secrets: vscode.SecretStorage,
+  adapter: CliCapabilityAdapter,
+): Promise<{ mismatch: AccountMismatch; cli: CliAccountStatus } | undefined> {
+  const status = await adapter.accountStatus();
+  if (status.status !== 'ok' || !status.value.signedIn || !status.value.email) return undefined;
+  const editor = (await fetchAccountIdentity(secrets).catch(() => undefined))?.email;
+  if (!editor) return undefined;
+  const cli = status.value.email;
+  if (editor.trim().toLowerCase() === cli.trim().toLowerCase()) return undefined;
+  return { mismatch: { editor, cli }, cli: status.value };
+}
+
+const USE_CLI_ACCOUNT_ACTION = 'Use {cli} everywhere';
+const SIGN_CHATS_IN_ACTION = 'Sign chats in as {editor}';
+const offeredMismatches = new Set<string>();
+
+function offerAccountChoice(
+  secrets: vscode.SecretStorage,
+  adapter: CliCapabilityAdapter,
+  mismatch: AccountMismatch,
+): void {
+  const key = `${mismatch.editor}\n${mismatch.cli}`;
+  if (offeredMismatches.has(key)) return;
+  offeredMismatches.add(key);
+  const useCli = USE_CLI_ACCOUNT_ACTION.replace('{cli}', mismatch.cli);
+  const signChatsIn = SIGN_CHATS_IN_ACTION.replace('{editor}', mismatch.editor);
+  void vscode.window
+    .showWarningMessage(
+      `The editor is signed in as ${mismatch.editor}, but chats run as ${mismatch.cli}.`,
+      useCli,
+      signChatsIn,
+    )
+    .then(async (action) => {
+      if (action === useCli) await useCliAccountEverywhere(secrets, mismatch);
+      else if (action === signChatsIn) await signChatsInAsEditorAccount(secrets, adapter);
+    });
+}
+
+/**
+ * The editor gives up its own session (revoked on the server, so it does not
+ * linger) and adopts the CLI's, the account chats already run on.
+ */
+export async function useCliAccountEverywhere(
+  secrets: vscode.SecretStorage,
+  mismatch: AccountMismatch,
+): Promise<void> {
+  const token = await getAccountToken(secrets, { renew: false, includeShared: false });
+  const refreshToken = await getAccountRefreshToken(secrets);
+  if (token !== undefined || refreshToken !== undefined) {
+    await revokeDeviceAuthorization(getCloudWebOrigin(), {
+      ...(token === undefined ? {} : { token }),
+      ...(refreshToken === undefined ? {} : { refreshToken }),
+    });
+  }
+  await clearAccountToken(secrets);
+  await liftSharedAccountDisable(secrets);
+  forgetSharedCredentialRefusal();
+  await getAccountToken(secrets);
+  accountChoiceSettled.fire();
+  void vscode.window.showInformationMessage(`The editor and chats now use ${mismatch.cli}.`);
+}
+
+/** The CLI signs in as the editor's account, so chats run as that account too. */
+export async function signChatsInAsEditorAccount(
+  secrets: vscode.SecretStorage,
+  adapter: CliCapabilityAdapter,
+): Promise<boolean> {
+  const outcome = await signInThroughCli(secrets, adapter);
+  if (outcome === true) accountChoiceSettled.fire();
+  return outcome === true;
+}
+
+/**
+ * After the plan changed, the agent drops its own plan caches (the tier and the
+ * list of models the plan admits, kept up to five minutes) and re-reads them,
+ * so a model the new plan unlocks is offered and sent at once instead of being
+ * refused as "Upgrade your plan" until the cache ages out.
+ */
+export async function refreshAgentPlan(adapter: CliCapabilityAdapter): Promise<void> {
+  await adapter.call('accountStatus', true).catch(() => undefined);
+}
+
+const AGENT_SIGNED_OUT_NOTICE =
+  "The agent's sign-in on this computer is no longer valid for this server, so chats cannot run on your plan. Sign in again to continue.";
+
+function offerAgentSignIn(): void {
+  void vscode.window.showWarningMessage(AGENT_SIGNED_OUT_NOTICE, 'Sign in').then((action) => {
+    if (action === 'Sign in') void vscode.commands.executeCommand('agi-workforce.signIn');
+  });
 }
 
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -57,6 +206,13 @@ export async function signIn(
   secrets: vscode.SecretStorage,
   adapter: CliCapabilityAdapter,
 ): Promise<boolean> {
+  // A session borrowed from the CLI that the CLI no longer holds is not a reason
+  // to sign the editor in on its own: that would leave the agent signed out.
+  // Drop it, so this sign-in goes through the CLI.
+  if (await holdsBorrowedSessionOnly(secrets)) {
+    const cli = await adapter.accountStatus();
+    if (cli.status === 'ok' && !cli.value.signedIn) await releaseBorrowedSession(secrets);
+  }
   if (!(await canBeginExplicitCliSignIn(secrets))) return signInEditorOnly(secrets, adapter);
   const outcome = await signInThroughCli(secrets, adapter);
   return outcome === 'unavailable' ? signInEditorOnly(secrets, adapter) : outcome;
@@ -77,6 +233,20 @@ const CLI_SIGNED_OUT_NOTICE =
 const CLI_UNREACHABLE_NOTICE =
   'Signed in to AGI Cloud, but the AGI CLI could not be reached, so the agent cannot run yet.';
 const SIGN_IN_AGENT_ACTION = 'Sign in the agent';
+const CLI_MISSING_NOTICE =
+  'Signed in to AGI Cloud. Install the AGI CLI so the agent can read files and run commands in this workspace.';
+const INSTALL_CLI_ACTION = 'Install AGI CLI';
+const INSTALL_CLI_COMMAND = 'agi-workforce.installCli';
+
+/**
+ * A CLI that is not installed is a different next step from one that is
+ * installed and did not answer: the first needs an install, the second a retry.
+ */
+function cliIsMissing(reason: string): boolean {
+  if (reason.startsWith(`${CLI_NOT_FOUND_MARKER}: `)) return true;
+  const resolution = resolveConfiguredCli();
+  return !resolution.ok && resolution.reason !== 'relative';
+}
 
 async function signInEditorOnly(
   secrets: vscode.SecretStorage,
@@ -94,10 +264,48 @@ async function signInEditorOnly(
       .then(async (action) => {
         if (action === SIGN_IN_AGENT_ACTION) await signInThroughCli(secrets, adapter);
       });
+  } else if (cliIsMissing(cli.reason)) {
+    void vscode.window
+      .showWarningMessage(CLI_MISSING_NOTICE, INSTALL_CLI_ACTION)
+      .then(async (action) => {
+        if (action === INSTALL_CLI_ACTION) {
+          await vscode.commands.executeCommand(INSTALL_CLI_COMMAND);
+        }
+      });
   } else {
     void vscode.window.showWarningMessage(CLI_UNREACHABLE_NOTICE);
   }
   return true;
+}
+
+const SERVICE_FAULT_NOTICE =
+  'The CLI signed in, but AGI Cloud did not answer when the editor checked the account. Try again in a moment.';
+const TRY_AGAIN_ACTION = 'Try again';
+
+/**
+ * The CLI finished its sign-in; the editor now adopts that session after the
+ * server confirms the account. An outage during that check is not a reason to
+ * start a second sign-in, which would meet the same outage: it offers a retry.
+ */
+async function confirmAdoptedSession(
+  secrets: vscode.SecretStorage,
+  adapter: CliCapabilityAdapter,
+): Promise<boolean> {
+  if (await getAccountToken(secrets)) {
+    vscode.window.showInformationMessage('Signed in.');
+    return true;
+  }
+  if (sharedAdoptionFailedOnServiceFault()) {
+    const action = await vscode.window.showWarningMessage(SERVICE_FAULT_NOTICE, TRY_AGAIN_ACTION);
+    if (action !== TRY_AGAIN_ACTION) return false;
+    forgetSharedCredentialRefusal();
+    return confirmAdoptedSession(secrets, adapter);
+  }
+  const action = await vscode.window.showWarningMessage(
+    'The CLI signed in, but the editor could not confirm that session.',
+    'Sign in to the editor',
+  );
+  return action === 'Sign in to the editor' ? signInEditorOnly(secrets, adapter) : false;
 }
 
 async function signInThroughCli(
@@ -108,68 +316,65 @@ async function signInThroughCli(
   if (challenge.status !== 'ok') return 'unavailable';
   const { loginId, verificationUrl, userCode } = challenge.value;
   if (!isTrustedVerificationUrl(verificationUrl)) return 'unavailable';
-  const instruction =
-    userCode === undefined
-      ? `Finish signing in at ${verificationUrl}.`
-      : `Enter code ${userCode} at ${verificationUrl} to finish signing in.`;
-  if ((await tryOpenDeviceAuthorizationUrl(verificationUrl)) !== 'opened') {
-    void vscode.window.showWarningMessage(instruction, 'Copy sign-in link').then(async (action) => {
-      if (action !== 'Copy sign-in link') return;
-      await vscode.env.clipboard.writeText(verificationUrl);
-    });
-  }
-  if (userCode !== undefined) offerDeviceCodeActions(userCode, verificationUrl);
-  return vscode.window.withProgress<boolean>(
-    {
-      location: vscode.ProgressLocation.Notification,
-      title: 'Signing in…',
-      cancellable: true,
-    },
-    async (progress, cancelToken) => {
-      progress.report({
-        message:
-          userCode === undefined
-            ? 'Approve the sign-in in your browser.'
-            : 'Approve the code in your browser.',
-      });
-      const grant = await Promise.race([
-        adapter.loginWait(loginId),
-        new Promise<undefined>((resolve) => {
-          cancelToken.onCancellationRequested(() => resolve(undefined));
-        }),
-      ]);
-      if (grant === undefined) {
-        // The wait is still pending in the CLI; end it so a later approval of the
-        // code signs nothing in, and say so, since the code notification stays.
-        const cancelled = await adapter.cancelLogin(loginId);
-        vscode.window.showInformationMessage(
-          cancelled.status === 'ok'
-            ? 'Sign-in cancelled. The code no longer signs you in.'
-            : 'Sign-in cancelled.',
+  // A remote window forwards the open to the person's own computer, which is
+  // slower and opens the page there, not on the remote: say so, and wait for it.
+  const opened =
+    (await tryOpenDeviceAuthorizationUrl(
+      verificationUrl,
+      undefined,
+      deviceAuthorizationOpenTimeoutMs(vscode.env.remoteName),
+    )) === 'opened';
+  const prompt = presentDeviceCode(
+    userCode,
+    verificationUrl,
+    opened ? 'opened' : 'not-opened',
+    vscode.env.remoteName === undefined
+      ? undefined
+      : describeDeviceAuthorizationBrowser(vscode.env.remoteName),
+  );
+  try {
+    return await vscode.window.withProgress<boolean>(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: 'Signing in…',
+        cancellable: true,
+      },
+      async (progress, cancelToken) => {
+        progress.report({ message: prompt.message });
+        const grant = await Promise.race([
+          adapter.loginWait(loginId),
+          new Promise<undefined>((resolve) => {
+            cancelToken.onCancellationRequested(() => resolve(undefined));
+            prompt.onCancel(() => resolve(undefined));
+          }),
+        ]);
+        if (grant === undefined) {
+          // The wait is still pending in the CLI; end it so a later approval of the
+          // code signs nothing in, and say so, since the browser page may still be open.
+          const cancelled = await adapter.cancelLogin(loginId);
+          vscode.window.showInformationMessage(
+            cancelled.status === 'ok'
+              ? 'Sign-in cancelled. The code no longer signs you in.'
+              : 'Sign-in cancelled.',
+          );
+          return false;
+        }
+        if (grant.status !== 'ok') {
+          vscode.window.showErrorMessage(plainSignInFailure(grant.reason));
+          return false;
+        }
+        if (grant.value.outcome === 'completed') {
+          await liftSharedAccountDisable(secrets);
+          forgetSharedCredentialRefusal();
+          return confirmAdoptedSession(secrets, adapter);
+        }
+        vscode.window.showWarningMessage(
+          plainSignInFailure(grant.value.message ?? 'Sign-in expired. Start again.'),
         );
         return false;
-      }
-      if (grant.status !== 'ok') {
-        vscode.window.showErrorMessage(plainSignInFailure(grant.reason));
-        return false;
-      }
-      if (grant.value.outcome === 'completed') {
-        await liftSharedAccountDisable(secrets);
-        forgetSharedCredentialRefusal();
-        if (!(await getAccountToken(secrets))) {
-          const action = await vscode.window.showWarningMessage(
-            'The CLI signed in, but the editor could not confirm that session.',
-            'Sign in to the editor',
-          );
-          return action === 'Sign in to the editor' ? signInEditorOnly(secrets, adapter) : false;
-        }
-        vscode.window.showInformationMessage('Signed in.');
-        return true;
-      }
-      vscode.window.showWarningMessage(
-        plainSignInFailure(grant.value.message ?? 'Sign-in expired. Start again.'),
-      );
-      return false;
-    },
-  );
+      },
+    );
+  } finally {
+    prompt.settle();
+  }
 }

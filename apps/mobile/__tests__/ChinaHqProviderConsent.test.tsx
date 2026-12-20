@@ -39,14 +39,9 @@ jest.mock('@/lib/safeOpenURL', () => ({
 import { render, fireEvent } from '@testing-library/react-native';
 import {
   CHINESE_HQ_PROVIDER_IDS,
-  composeShortFirstRunDisclosure,
   isProviderRoutingAllowed,
   type ChineseHqProviderId,
 } from '@agiworkforce/compliance';
-import {
-  FirstRunDisclosureModal,
-  PROVIDER_TOGGLE_TEST_ID_PREFIX,
-} from '@/src/features/onboarding/components/FirstRunDisclosureModal';
 import CloudPrivacyScreen from '@/src/features/settings/cloud-privacy';
 import { PROVIDER_CONSENT_TEST_ID_PREFIX } from '@/src/features/settings/cloud-privacy/ChineseHqProviderConsentGroup';
 import {
@@ -74,12 +69,6 @@ import {
 import { ensureLlmGateOpen } from '@/services/llmGate';
 import { providerConsentErrorStateFromError } from '@/src/features/chat/utils/providerConsentRecovery';
 
-const copy = composeShortFirstRunDisclosure({
-  surface: 'mobile',
-  offersManagedCloud: true,
-  thirdPartyAiProviders: ['OpenAI'],
-});
-
 const GATED_PROVIDER: ChineseHqProviderId = 'deepseek';
 
 function routingAllowed(providerId: string): boolean {
@@ -104,79 +93,18 @@ function acceptDisclosureOnly() {
   recordCloudProviderConsent();
 }
 
-describe('first-run disclosure: per-provider China-HQ opt-in', () => {
-  it('renders a toggle for every China-HQ provider, all OFF by default', () => {
-    const { getByTestId } = render(
-      <FirstRunDisclosureModal visible copy={copy} onAccept={jest.fn()} onDecline={jest.fn()} />,
-    );
-
-    for (const id of CHINESE_HQ_PROVIDER_IDS) {
-      expect(getByTestId(`${PROVIDER_TOGGLE_TEST_ID_PREFIX}${id}`).props.value).toBe(false);
-    }
-  });
-
-  it('accepting with a provider toggled ON writes a consent record that unblocks routing', () => {
-    const onAccept = jest.fn();
-    const { getByTestId } = render(
-      <FirstRunDisclosureModal visible copy={copy} onAccept={onAccept} onDecline={jest.fn()} />,
-    );
-
-    fireEvent(
-      getByTestId(`${PROVIDER_TOGGLE_TEST_ID_PREFIX}${GATED_PROVIDER}`),
-      'valueChange',
-      true,
-    );
-    fireEvent.press(getByTestId('disclosure-accept-btn'));
-
-    expect(onAccept).toHaveBeenCalledWith([GATED_PROVIDER]);
+describe('first run: China-headquartered providers stay off', () => {
+  it('records every China-HQ provider as declined, so routing to each stays blocked', () => {
     acceptDisclosureOnly();
-    applyChineseHqProviderConsent(onAccept.mock.calls[0][0]);
-
-    expect(routingAllowed(GATED_PROVIDER)).toBe(true);
-    expect(mmkvConsentLedger.getNamedProviderConsent(GATED_PROVIDER)).toMatchObject({
-      providerId: GATED_PROVIDER,
-      accepted: true,
-      surface: 'mobile',
-    });
-  });
-
-  it('accepting with every toggle left OFF leaves all China-HQ routing blocked', () => {
-    const onAccept = jest.fn();
-    const { getByTestId } = render(
-      <FirstRunDisclosureModal visible copy={copy} onAccept={onAccept} onDecline={jest.fn()} />,
-    );
-
-    fireEvent.press(getByTestId('disclosure-accept-btn'));
-
-    expect(onAccept).toHaveBeenCalledWith([]);
-    applyChineseHqProviderConsent(onAccept.mock.calls[0][0]);
+    applyChineseHqProviderConsent([]);
 
     for (const id of CHINESE_HQ_PROVIDER_IDS) {
+      expect(mmkvConsentLedger.getNamedProviderConsent(id)).toMatchObject({ accepted: false });
       expect(routingAllowed(id)).toBe(false);
     }
   });
 
-  it('declining never records consent for any provider', () => {
-    const onDecline = jest.fn();
-    const { getByTestId } = render(
-      <FirstRunDisclosureModal visible copy={copy} onAccept={jest.fn()} onDecline={onDecline} />,
-    );
-
-    fireEvent(
-      getByTestId(`${PROVIDER_TOGGLE_TEST_ID_PREFIX}${GATED_PROVIDER}`),
-      'valueChange',
-      true,
-    );
-    fireEvent.press(getByTestId('disclosure-decline-btn'));
-
-    expect(onDecline).toHaveBeenCalled();
-    for (const id of CHINESE_HQ_PROVIDER_IDS) {
-      expect(mmkvConsentLedger.getNamedProviderConsent(id)).toBeNull();
-      expect(routingAllowed(id)).toBe(false);
-    }
-  });
-
-  it('leaves non-China-HQ routing allowed regardless of the toggles', () => {
+  it('leaves non-China-HQ routing allowed', () => {
     expect(routingAllowed('openai')).toBe(true);
     expect(routingAllowed('anthropic')).toBe(true);
   });

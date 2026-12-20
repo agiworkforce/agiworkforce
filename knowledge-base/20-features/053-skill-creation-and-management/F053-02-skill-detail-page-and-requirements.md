@@ -112,7 +112,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Mobile detail shows version and a plugin note but no 'Source' or 'Added' rows, so provenance is not shown there (apps/mobile/src/features/skills/SkillDetailScreen.tsx:215-228).
-- Mobile connector rows say 'coming soon' for unreleased connectors instead of Connect (apps/mobile/src/features/skills/SkillDetailScreen.tsx:285-300).
+- Mobile leaves an unreleased connector out of the skill's Needs card unless it is already connected, shows no 'coming soon' text, and offers Connect for a released one that is not connected (apps/mobile/src/features/skills/SkillDetailScreen.tsx:228-233, 284-300).
 - A personal skill never reports requirements or a version because only name, description and body are stored (apps/web/lib/services/user-skill-service.ts:156-166).
 
 **Present but disconnected or switched off**

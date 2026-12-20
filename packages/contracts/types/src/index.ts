@@ -64,6 +64,7 @@ export * from './workflow';
 export * from './provider';
 
 export * from './model-catalog';
+export * from './model-picker-filters';
 export * from './image-generation';
 
 export * from './reasoning-settings';
@@ -126,6 +127,7 @@ export * from './mobile-iap';
 export * from './billing-revenue';
 export * from './country-groups';
 export * from './url';
+export * from './safe-link-target';
 export * from './usage-vocabulary';
 export * from './work-usage';
 export * from './paywall-vocabulary';

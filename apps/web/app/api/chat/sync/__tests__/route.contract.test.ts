@@ -534,7 +534,7 @@ describe('POST /api/chat/sync, shared cloud contract', () => {
     expect(statements.some((sql) => sql.includes('delete from public.published_artifacts'))).toBe(
       true,
     );
-    expect(statements.some((sql) => sql.includes('delete from public.shared_sessions'))).toBe(true);
+    expect(statements.some((sql) => sql.includes('update public.shared_sessions'))).toBe(true);
   });
 
   it('touches no links when a push deletes nothing', async () => {
@@ -553,9 +553,7 @@ describe('POST /api/chat/sync, shared cloud contract', () => {
     );
 
     const statements = mockQuery.mock.calls.map(([sql]) => String(sql));
-    expect(statements.some((sql) => sql.includes('delete from public.shared_sessions'))).toBe(
-      false,
-    );
+    expect(statements.some((sql) => sql.includes('update public.shared_sessions'))).toBe(false);
   });
 
   it('keeps the stored title when an update push carries none', async () => {

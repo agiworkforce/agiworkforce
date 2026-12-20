@@ -3,6 +3,7 @@ import { launchCameraAsync, launchImageLibraryAsync } from 'expo-image-picker';
 import { readExifOrientation } from '@agiworkforce/utils';
 
 import { PictureMetadataError, withoutPictureMetadata } from '../image-metadata';
+import { discardPickerCopy } from '../pickerCache';
 import { captureImageAssetsFromCamera, pickImageAssetsFromLibrary } from '../photo-picker';
 
 const mockFiles = new Map<string, Uint8Array>();
@@ -27,6 +28,11 @@ jest.mock('expo-file-system', () => {
   }
   return { File, Paths: { cache: { uri: 'file:///cache/' } } };
 });
+
+jest.mock('@/src/features/media/pickerCache', () => ({
+  attachmentCopyUri: jest.fn(async (name: string) => `file:///cache/AttachmentCopies/${name}`),
+  discardPickerCopy: jest.fn(async () => undefined),
+}));
 
 jest.mock('expo-image-picker', () => ({
   ...jest.requireActual('expo-image-picker'),
@@ -127,6 +133,7 @@ beforeEach(() => {
   mockFiles.clear();
   (launchImageLibraryAsync as jest.Mock).mockReset();
   (launchCameraAsync as jest.Mock).mockReset();
+  (discardPickerCopy as jest.Mock).mockClear();
 });
 
 describe('a photo on its way out of the phone', () => {
@@ -139,7 +146,7 @@ describe('a photo on its way out of the phone', () => {
     expect(contains(bytes, CAMERA)).toBe(false);
     expect(contains(bytes, PIXELS)).toBe(true);
     expect(readExifOrientation(bytes.subarray(12))).toBe(6);
-    expect(cleaned.uri).toMatch(/^file:\/\/\/cache\/attachment-\d+-0\.jpg$/);
+    expect(cleaned.uri).toMatch(/^file:\/\/\/cache\/AttachmentCopies\/attachment-\d+-0\.jpg$/);
     expect(cleaned.uri).not.toBe(asset().uri);
     expect(cleaned.fileSize).toBe(bytes.length);
     expect(cleaned.exif).toBeNull();
@@ -153,6 +160,17 @@ describe('a photo on its way out of the phone', () => {
       new PictureMetadataError('IMG_0001.jpg'),
     );
     expect(cleanedCopies()).toEqual([]);
+  });
+
+  it('leaves no picker copy behind once the clean copy is made, or when it is refused', async () => {
+    pickerHandsBack(pickerJpeg(1));
+    await withoutPictureMetadata(asset(), 0);
+    expect(discardPickerCopy).toHaveBeenCalledWith(asset().uri);
+
+    (discardPickerCopy as jest.Mock).mockClear();
+    pickerHandsBack(pickerJpeg(1).subarray(0, 30));
+    await expect(withoutPictureMetadata(asset(), 0)).rejects.toThrow(PictureMetadataError);
+    expect(discardPickerCopy).toHaveBeenCalledWith(asset().uri);
   });
 
   it('is refused, in plain words, when the picker copy cannot be read at all', async () => {
@@ -171,7 +189,7 @@ describe('a photo on its way out of the phone', () => {
 
     const [picked] = await pickImageAssetsFromLibrary();
 
-    expect(picked?.uri).toMatch(/^file:\/\/\/cache\/attachment-/);
+    expect(picked?.uri).toMatch(/^file:\/\/\/cache\/AttachmentCopies\/attachment-/);
     expect(contains(written(), CAMERA)).toBe(false);
   });
 

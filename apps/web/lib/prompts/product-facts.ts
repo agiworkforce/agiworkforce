@@ -16,7 +16,7 @@ import {
 } from '@/features/settings/components/web-settings-navigation';
 import { caseTokens } from '@/lib/connectors/directory/display-name';
 import firstPartyTargets from '@/lib/connectors/directory/sources/first-party.json';
-import { getAvailableConnectorIds } from '@/lib/connectors/available-connectors';
+import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 import {
   SURFACE_STATUS,
   isReleased,
@@ -130,7 +130,7 @@ function addOnsOf(groups: readonly SettingsNavGroupResolved[]): string {
 }
 
 function offeredConnector(): (connectorId: string) => boolean {
-  const offered = new Set(getAvailableConnectorIds());
+  const offered = new Set(offeredConnectorIds());
   return (connectorId) => offered.has(connectorId);
 }
 

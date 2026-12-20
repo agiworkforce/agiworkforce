@@ -124,7 +124,7 @@ From reading the code. Not a test result.
 **Present but disconnected or switched off**
 
 - Internal Tauri desktop build: the connectors store calls the local command mcp_oauth_disconnect, which removes the local MCP server, local tokens and saved key and emits connector:disconnected; the lines read show no call to ask the provider to revoke (apps/desktop/src-tauri/src/sys/commands/mcp_oauth.rs:1521-1612, apps/desktop/src/stores/connectorsStore.ts:58). Tauri is retained internal code, not the public Desktop (AGENTS.md section 5).
-- Connectors are released only for 13 listed ids; the global state is coming_soon (packages/contracts/types/src/connector-release.ts:12-27). Disconnect still works for rows that exist.
+- Connectors are released only for the selectively released ids; the global state is coming_soon (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34). Disconnect still works for rows that exist.
 
 **Not available**
 
@@ -222,9 +222,9 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account required on every path. CLI account commands refuse Local and own-key modes (apps/cli/src/lib.rs:2617 and 7378). |
 | Permissions | Rows are scoped to the user through getUserScopedDb; CSRF and workspace access gate apply (route.ts:880-897). An admin-shared organization connector is a separate path not read here. |
-| Subscription | The connectors capability is tied to plans basic, pro, max, max_15x, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:332-351). The DELETE handler reads no plan or release check (route.ts:880-897). |
+| Subscription | The connectors capability is on every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); own-key and local-only plans lack it. The DELETE handler reads no plan or release check (route.ts:880-897). |
 | Limits and metering | Rate limit bucket on the DELETE route (route.ts:886-887). No usage metering for disconnect found. |
-| Feature flags | Global connector release state is coming_soon with 13 ids released (packages/contracts/types/src/connector-release.ts:12-27); the web connect path and tools are gated, disconnect is not. |
+| Feature flags | Global connector release state is coming_soon with a selective list of released ids (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34); the web connect path and tools are gated, disconnect is not. |
 | Model compatibility | none found in the code |
 | Provider restrictions | Revocation works only where the provider publishes a revocation endpoint; otherwise the notice tells the person to remove access at the provider. |
 | Local mode | Mobile loads connections only in Cloud mode (ConnectorDetailScreen.tsx:470-480), so Local mode has no Disconnect here. CLI account commands refuse Local mode. CLI agi mcp logout and remove work on-device in any mode. Internal Tauri build disconnects through the local MCP host without a Cloud call (packages/client/client-runtime/src/connectors/runtime.ts:342-346). |

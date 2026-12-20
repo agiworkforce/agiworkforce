@@ -591,7 +591,7 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
 
     const panel = effortSlider().closest('[data-testid="popover-content"]') as HTMLElement;
     expect(within(panel).getByText('Always on for this model')).toBeInTheDocument();
-    expect(within(panel).queryByRole('button', { name: /more models/i })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: /all models/i })).not.toBeInTheDocument();
   });
 
   it('(e) Always-On Fixture shows mandatory reasoning without an off switch', () => {
@@ -622,8 +622,9 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     sel.id = 'fixture-six-level';
     render(<ComposerFooter />);
 
-    const row = screen.getByRole('button', { name: 'More models, Six-Level Fixture selected' });
+    const row = screen.getByRole('button', { name: 'Six-Level Fixture' });
     expect(row).not.toBeDisabled();
+    expect(row).toHaveAttribute('aria-pressed', 'true');
     expect(within(row).queryByText('Coming soon')).not.toBeInTheDocument();
   });
 
@@ -658,7 +659,7 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
   it('keeps a synthetic future preview non-selectable and non-focusable', () => {
     sel.id = 'fixture-six-level';
     render(<ComposerFooter />);
-    fireEvent.click(screen.getByRole('button', { name: /more models/i }));
+    fireEvent.click(screen.getByRole('button', { name: /all models/i }));
     const row = screen.getByRole('option', {
       name: /future preview model.*coming soon/i,
     });

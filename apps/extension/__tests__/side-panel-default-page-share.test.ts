@@ -22,13 +22,29 @@ const chromeMock = vi.hoisted(() => {
     return {
       get: vi.fn(
         async (
-          keys: string | string[] | null,
+          keys: string | string[] | Record<string, unknown> | null,
           callback?: (result: Record<string, unknown>) => void,
         ) => {
+          // As chrome.storage does: an object names the keys and gives each a default.
+          const defaults =
+            keys !== null && typeof keys === 'object' && !Array.isArray(keys) ? keys : {};
           const names =
-            keys === null ? Object.keys(values) : typeof keys === 'string' ? [keys] : keys;
+            keys === null
+              ? Object.keys(values)
+              : typeof keys === 'string'
+                ? [keys]
+                : Array.isArray(keys)
+                  ? keys
+                  : Object.keys(keys);
           const result = Object.fromEntries(
-            names.filter((key) => key in values).map((key) => [key, structuredClone(values[key])]),
+            names
+              .filter((key) => key in values || key in defaults)
+              .map((key) => [
+                key,
+                structuredClone(
+                  key in values ? values[key] : (defaults as Record<string, unknown>)[key],
+                ),
+              ]),
           );
           callback?.(result);
           return result;
@@ -56,6 +72,11 @@ const chromeMock = vi.hoisted(() => {
       (response: { success: boolean; data?: string; error?: string }) => void
     >,
     taskCallback: undefined as ((response: unknown) => void) | undefined,
+    // What the worker reports the open page is served from; 'private' for a public name on a
+    // private address (an intranet site, or the local fixture hosts).
+    siteAddress: 'public' as 'public' | 'private',
+    // Auto routing modes the fixture account is admitted to; none by default.
+    allowedAutoModes: [] as string[],
     tasks: [] as Array<Record<string, unknown>>,
     runtime: {
       id: 'test-extension',
@@ -77,6 +98,37 @@ const chromeMock = vi.hoisted(() => {
           return mock.cancellationReply();
         if (message.type === 'ADOPT_CHAT_TURN')
           return mock.adoptReply(message as Record<string, unknown>);
+        // The worker reports the open page as served from its public address.
+        if (message.type === 'CHECK_TASK_SITE_ADDRESS') {
+          const tabId = (message as { tabId?: number }).tabId;
+          const known = (tabs: unknown): { url?: string } | undefined =>
+            (Array.isArray(tabs) ? tabs : []).find((tab: { id?: number }) => tab.id === tabId);
+          // The worker answers for the tab it was asked about, found by id among the open tabs.
+          return Promise.resolve(chromeMock.tabs.query({}))
+            .then(known)
+            .then((tab) => tab ?? chromeMock.tabs.get?.(tabId))
+            .then(async (tab: { url?: string } | undefined) => {
+              // As the real worker does, a 'public' answer is backed by a probe record in the
+              // session ledger that the all-sites approval reads.
+              if (mock.siteAddress === 'private')
+                return { success: Boolean(tab?.url), address: 'private', url: tab?.url };
+              if (tab?.url)
+                await chromeMock.storage.session?.set?.({
+                  agi_served_addresses_v1: {
+                    probes: [
+                      {
+                        tabId: -1,
+                        frameId: 0,
+                        origin: new URL(tab.url).origin,
+                        ip: '93.184.216.34',
+                        time: Date.now(),
+                      },
+                    ],
+                  },
+                });
+              return { success: Boolean(tab?.url), address: 'public', url: tab?.url };
+            });
+        }
         if (message?.type === 'CAPTURE_SCREENSHOT') {
           if (mock.deferScreenshots)
             return new Promise((resolve) => {
@@ -180,7 +232,7 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
       subscriptionTier: 'premium',
       subscriptionStatus: 'active',
       modelIds: [actual.FREE_TRIAL_MODEL],
-      allowedAutoModes: [],
+      allowedAutoModes: [...chromeMock.allowedAutoModes],
       usage: parseManagedUsageSummaryResponse({
         plan_tier: 'premium',
         usage_percentage: 0,
@@ -677,7 +729,10 @@ describe('pointing at another tab', () => {
     await openWithTabs([OTHER]);
     const turn = await send('What jobs are listed on this page?');
     expect(document.getElementById('sp-other-tabs')).toBeNull();
-    expect(JSON.stringify(turn)).not.toContain('Pricing plans');
+    // Nothing of the other tab goes with this turn. The history may name pages earlier turns read
+    // (title and address only), which is not this turn's content.
+    const { conversationHistory: _history, ...thisTurn } = turn as Record<string, unknown>;
+    expect(JSON.stringify(thisTurn)).not.toContain('Pricing plans');
   });
 
   it('does not slow an ordinary message that has an apostrophe', async () => {
@@ -721,6 +776,54 @@ describe('before the user agreed to AGI working on websites', () => {
     expect(String(turns()[0]!['pageContext'])).toContain('LISTING-TEXT');
   });
 
+  it('holds a question about a privately served page on the Continue card too', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    chromeMock.siteAddress = 'private';
+    try {
+      await openPanel({ hostPermission: true, page: PAGE });
+      await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+      chromeMock.runtime.sendMessage.mockClear();
+      const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+      input.value = 'Which job titles are listed on the page I am viewing?';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      sendButton().click();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      // Without the hold the turn went out with no page and no page tool, and the model said it
+      // could not see the browser.
+      expect(turns()).toHaveLength(0);
+      expect(document.getElementById('sp-access-card-allow')?.textContent).toBe('Continue');
+      (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
+      await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+      // A private page is still not shared by default: the model reads it with its page tool,
+      // behind the site's own card.
+      expect(String(turns()[0]!['pageContext'] ?? '')).not.toContain('LISTING-TEXT');
+    } finally {
+      chromeMock.siteAddress = 'public';
+    }
+  });
+
+  it('does not hold an ordinary message on a privately served page', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    chromeMock.siteAddress = 'private';
+    try {
+      await openPanel({ hostPermission: true, page: PAGE });
+      chromeMock.runtime.sendMessage.mockClear();
+      const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+      input.value = 'What is the capital of Australia?';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      sendButton().click();
+      await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+    } finally {
+      chromeMock.siteAddress = 'public';
+    }
+  });
+
   it('sends the question without the page when they say not now', async () => {
     await chromeMock.storage.local.remove([
       'agi_cu_all_sites_approval',
@@ -737,6 +840,37 @@ describe('before the user agreed to AGI working on websites', () => {
     (document.getElementById('sp-access-card-later') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
     expect(String(turns()[0]!['pageContext'] ?? '')).not.toContain('LISTING-TEXT');
+  });
+});
+
+describe('a saved Quick preference', () => {
+  it('is not sent for an account that is not admitted to Quick routing', async () => {
+    await chromeMock.storage.local.set({ agi_quick_mode: true });
+    // Auto is admitted, but not its economy (Quick) profile.
+    const { getAutoRoutingProfileTiers } = await import('@agiworkforce/types');
+    chromeMock.allowedAutoModes = getAutoRoutingProfileTiers()
+      .filter((profile) => profile.profile !== 'economy')
+      .map((profile) => profile.id);
+    try {
+      await openPanel({ hostPermission: true, page: PAGE });
+      chromeMock.runtime.sendMessage.mockClear();
+      const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+      input.value = 'What is the capital of Australia?';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      sendButton().click();
+      const turns = (): Array<Record<string, unknown>> =>
+        chromeMock.runtime.sendMessage.mock.calls
+          .map(([message]) => message as Record<string, unknown>)
+          .filter((message) => message['type'] === 'CHAT_MESSAGE');
+      await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+      // The fixture account has no admitted Auto modes, so a Quick turn would be refused as
+      // model_not_admitted with no Quick control left on screen to turn it off.
+      expect(turns()[0]!['modelSelection'] ?? turns()[0]!['model']).toMatch(/^auto/);
+      expect(turns()[0]!['quickMode']).not.toBe(true);
+    } finally {
+      chromeMock.allowedAutoModes = [];
+      await chromeMock.storage.local.remove('agi_quick_mode');
+    }
   });
 });
 
@@ -836,7 +970,7 @@ describe('the card for the one approval to work on websites', () => {
     await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(false));
   });
 
-  it('says in one line that Chrome did not give access when the request is never answered', async () => {
+  it('says where to answer while Chrome is still asking, and that it did not allow it once it says no', async () => {
     await chromeMock.storage.local.remove([
       'agi_cu_all_sites_approval',
       'agi_all_sites_card_dismissed',
@@ -847,11 +981,18 @@ describe('the card for the one approval to work on websites', () => {
       await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
+      // Chrome's prompt is open: the card says so at once, and again after the wait, with the
+      // way to grant it by hand; it never claims Chrome refused while the prompt is still open.
+      const body = (): string => document.getElementById('sp-access-card-body')?.textContent ?? '';
+      expect(body()).toContain("Choose Allow in Chrome's prompt");
+      expect((document.getElementById('sp-access-card-allow') as HTMLButtonElement).disabled).toBe(
+        true,
+      );
       vi.advanceTimersByTime(4_100);
       vi.useRealTimers();
-      expect(document.getElementById('sp-access-card-body')?.textContent).toContain(
-        'Chrome did not allow it',
-      );
+      expect(body()).toContain("Choose Allow in Chrome's prompt");
+      expect(body()).toContain('chrome://extensions');
+      expect(body()).not.toContain('Chrome did not allow it');
       // The same button stays, and nothing was recorded.
       expect(document.getElementById('sp-access-card-allow')).not.toBeNull();
       expect(
@@ -861,6 +1002,29 @@ describe('the card for the one approval to work on websites', () => {
       ).toBeUndefined();
     } finally {
       vi.useRealTimers();
+      chromeMock.permissions.request.mockImplementation(async () => true);
+    }
+  });
+
+  it('says Chrome did not allow it when the person answers no in Chrome', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    chromeMock.permissions.request.mockImplementation(async () => false);
+    try {
+      await openPanel({ hostPermission: false, page: PAGE });
+      await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+      (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
+      await vi.waitFor(() =>
+        expect(document.getElementById('sp-access-card-body')?.textContent).toContain(
+          'Chrome did not allow it',
+        ),
+      );
+      expect((document.getElementById('sp-access-card-allow') as HTMLButtonElement).disabled).toBe(
+        false,
+      );
+    } finally {
       chromeMock.permissions.request.mockImplementation(async () => true);
     }
   });
