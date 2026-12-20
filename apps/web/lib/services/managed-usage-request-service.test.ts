@@ -2084,6 +2084,18 @@ describe('managedUsageRefusalFor', () => {
     expect(refusal.recovery).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
   });
 
+  it('keeps the Free program reason through the rewording, and sends none for a plain limit', () => {
+    const refused = fiveHour();
+    refused.freeReason = 'public_budget_exhausted';
+    const worded = managedUsageRefusalFor(refused, teamSeat, { resetShown: true }).error;
+    expect(createManagedUsageErrorBody(worded, 'insufficient_quota').error).toMatchObject({
+      free_reason: 'public_budget_exhausted',
+    });
+    expect(createManagedUsageErrorBody(fiveHour(), 'insufficient_quota').error).not.toHaveProperty(
+      'free_reason',
+    );
+  });
+
   it('keeps the purchase an individual plan can make itself', () => {
     const refusal = managedUsageRefusalFor(fiveHour(), stripePro, { resetShown: true });
     expect(refusal.error.message).toBe('5-hour limit reached. Add usage credits to keep going.');

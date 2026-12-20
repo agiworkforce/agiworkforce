@@ -160,11 +160,11 @@ describe('Settings page', () => {
     expect(getByText('Personalization')).toBeTruthy();
     expect(getByText('Memory')).toBeTruthy();
     expect(getByText('Appearance')).toBeTruthy();
-    expect(getByText('Accent Color')).toBeTruthy();
+    expect(getByText('Accent color')).toBeTruthy();
     expect(getByText('General')).toBeTruthy();
     expect(getByText('Capabilities')).toBeTruthy();
-    expect(getByText('Safety & Security')).toBeTruthy();
-    expect(getByText('Data Controls')).toBeTruthy();
+    expect(getByText('Safety & security')).toBeTruthy();
+    expect(getByText('Data controls')).toBeTruthy();
     expect(getByText('Age')).toBeTruthy();
     expect(queryByText('Parental Controls')).toBeNull();
     expect(getByText('Shared Links')).toBeTruthy();
@@ -276,7 +276,7 @@ describe('Settings page', () => {
 
     expect(getByText('Ada Lovelace')).toBeTruthy();
     expect(getAllByText('ada@example.com').length).toBeGreaterThan(0);
-    expect(getByText('Log Out')).toBeTruthy();
+    expect(getByText('Log out')).toBeTruthy();
   });
 
   it('keeps Log Out reachable when Clerk holds a session that AGI Cloud could not verify', () => {
@@ -285,11 +285,11 @@ describe('Settings page', () => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
     const { getByText } = render(<SettingsTabScreen />);
-    fireEvent.press(getByText('Log Out'));
+    fireEvent.press(getByText('Log out'));
 
     expect(alertSpy).toHaveBeenCalledWith(
-      'Log Out',
-      'Log out of AGI Cloud on this device?',
+      'Log out',
+      'Log out of ada@example.com on this device?',
       expect.any(Array),
     );
     alertSpy.mockRestore();
@@ -335,7 +335,7 @@ describe('Settings page', () => {
     expect(getByText(PLAN_ROW)).toBeTruthy();
     expect(getByText('Connectors')).toBeTruthy();
     expect(getAllByText('Sign in').length).toBeGreaterThan(0);
-    expect(queryByText('Log Out')).toBeNull();
+    expect(queryByText('Log out')).toBeNull();
     expect(queryByText('Billing')).toBeNull();
   });
 
@@ -384,8 +384,8 @@ describe('Settings page', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
     const { getAllByLabelText, getByLabelText } = render(<SettingsTabScreen />);
 
-    expect(getAllByLabelText(/^Data Controls/)).toHaveLength(1);
-    fireEvent.press(getByLabelText('Data Controls'));
+    expect(getAllByLabelText(/^Data controls/)).toHaveLength(1);
+    fireEvent.press(getByLabelText('Data controls'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/data-controls');
   });
@@ -449,7 +449,7 @@ describe('Settings page', () => {
 
     fireEvent.press(getByLabelText('Appearance. System'));
     fireEvent.press(getByLabelText('Capabilities'));
-    fireEvent.press(getByLabelText('Data Controls'));
+    fireEvent.press(getByLabelText('Data controls'));
     fireEvent.press(getByLabelText('Quick Access'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/widget-setup');
@@ -516,16 +516,17 @@ describe('Settings page', () => {
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/permissions');
   });
 
-  it('gives Privacy its own icon rather than the Security and login shield', () => {
+  it('gives Privacy, Security and login, and Safety & Security icons of their own', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const { getByLabelText } = render(<SettingsTabScreen />);
     const lucide = jest.requireMock('lucide-react-native');
     const usesIcon = (label: string, icon: unknown) =>
       getByLabelText(label).findAll((node) => node.type === icon).length > 0;
 
-    expect(usesIcon('Security and login. Sign in', lucide.Shield)).toBe(true);
-    expect(usesIcon('Privacy', lucide.Shield)).toBe(false);
+    expect(usesIcon('Security and login. Sign in', lucide.KeyRound)).toBe(true);
+    expect(usesIcon('Safety & security', lucide.ShieldCheck)).toBe(true);
     expect(usesIcon('Privacy', lucide.LockKeyhole)).toBe(true);
+    expect(usesIcon('Privacy', lucide.KeyRound)).toBe(false);
   });
 
   it('hints where a navigational row goes and what Log Out does', () => {
@@ -533,7 +534,7 @@ describe('Settings page', () => {
     const { getByLabelText } = render(<SettingsTabScreen />);
 
     expect(getByLabelText('Appearance. System').props.accessibilityHint).toBe('Opens Appearance');
-    expect(getByLabelText('Log Out').props.accessibilityHint).toBe('Signs you out on this device');
+    expect(getByLabelText('Log out').props.accessibilityHint).toBe('Signs you out on this device');
   });
 
   it('shows a spinner in place of the plan row value until the first plan refresh lands', () => {
@@ -637,7 +638,7 @@ describe('Settings page', () => {
     const { getByText, queryByText } = render(<SettingsTabScreen />);
 
     expect(queryByText('Account')).toBeNull();
-    expect(getByText('Log Out')).toBeTruthy();
+    expect(getByText('Log out')).toBeTruthy();
   });
 
   it('opens Customize from the Cloud section', () => {

@@ -4,6 +4,7 @@ import {
   VOICE_INPUT_DISABLED_MESSAGE,
   VOICE_NO_SPEECH_MESSAGE,
   VOICE_PERMISSION_MESSAGE,
+  VOICE_SPEECH_PERMISSION_MESSAGE,
   VOICE_STOPPED_MESSAGE,
   VOICE_UNAVAILABLE_MESSAGE,
   classifyVoiceFailure,
@@ -151,5 +152,12 @@ describe('voice failure wording', () => {
     expect(alert.mock.calls).toEqual(cases.map(([, title, message]) => [title, message]));
     expect(showToast).not.toHaveBeenCalled();
     alert.mockRestore();
+  });
+
+  it('names Speech Recognition, not the microphone, when only Speech Recognition is off', () => {
+    const error = new VoiceCaptureError('speech-permission-denied', 'denied');
+    expect(classifyVoiceFailure(error)).toBe('permission');
+    expect(voiceFailureMessage(error)).toBe(VOICE_SPEECH_PERMISSION_MESSAGE);
+    expect(voiceFailureMessage(error)).not.toMatch(/Microphone/);
   });
 });

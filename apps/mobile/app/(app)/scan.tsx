@@ -31,6 +31,7 @@ import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafe
 import { useGoBack } from '@/src/shared/hooks/useGoBack';
 import { preferredImpactHaptic, preferredNotificationHaptic } from '@/src/shared/utils/haptics';
 import { translatePlural } from '@/src/i18n/plural';
+import { stagedIntentFileUri } from '@/src/features/share-preview/sharedAttachments';
 
 type ScanPhase = 'camera' | 'processing' | 'preview';
 
@@ -115,7 +116,7 @@ export default function ScanScreen() {
 
   // "Scan with AGI" can hand over an image instead of opening the camera.
   useEffect(() => {
-    const imageUri = params.imageUri;
+    const imageUri = stagedIntentFileUri(params.imageUri);
     if (!imageUri || scannedUriRef.current === imageUri) return;
     scannedUriRef.current = imageUri;
     void scanImage(imageUri);
@@ -326,107 +327,109 @@ export default function ScanScreen() {
 
   if (phase === 'preview' && capturedUri) {
     return (
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={keyboard.behavior}
-        keyboardVerticalOffset={keyboard.keyboardVerticalOffset}
-      >
-        <View style={styles.flex}>
-          <Image
-            source={{ uri: capturedUri }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            onLoad={(e) => {
-              const { width, height } = e.source;
-              if (width && height) setImgNaturalSize({ w: width, h: height });
-            }}
-          />
-
-          {imgNaturalSize && regions.length > 0 && (
-            <OcrOverlay
-              regions={regions}
-              imgNaturalW={imgNaturalSize.w}
-              imgNaturalH={imgNaturalSize.h}
-              screenW={screenW}
-              screenH={screenH}
-              colors={c}
-              styles={styles}
+      <View ref={keyboard.screenRef} onLayout={keyboard.onScreenLayout} style={styles.flex}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={keyboard.behavior}
+          keyboardVerticalOffset={keyboard.keyboardVerticalOffset}
+        >
+          <View style={styles.flex}>
+            <Image
+              source={{ uri: capturedUri }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              onLoad={(e) => {
+                const { width, height } = e.source;
+                if (width && height) setImgNaturalSize({ w: width, h: height });
+              }}
             />
-          )}
 
-          <SafeAreaView style={styles.topBarSafeArea} edges={['top']}>
-            <View style={styles.topBar}>
-              <PressableBox {...chrome.close} style={[styles.iconButton, chrome.close.style]}>
-                <X size={22} color={c.cameraOverlayText} />
-              </PressableBox>
+            {imgNaturalSize && regions.length > 0 && (
+              <OcrOverlay
+                regions={regions}
+                imgNaturalW={imgNaturalSize.w}
+                imgNaturalH={imgNaturalSize.h}
+                screenW={screenW}
+                screenH={screenH}
+                colors={c}
+                styles={styles}
+              />
+            )}
 
-              <View style={styles.topBadge}>
-                <ScanText size={14} color={c.teal} />
-                <Text style={styles.topBadgeText}>
-                  {regions.length > 0
-                    ? translatePlural('common', 'counts.textBlocks', regions.length, {
-                        one: '{{count}} text block',
-                        other: '{{count}} text blocks',
-                      })
-                    : ocrError
-                      ? 'No text found'
-                      : 'No text detected'}
-                </Text>
-              </View>
-
-              {chrome.cancel ? (
-                <PressableBox {...chrome.cancel} style={[styles.iconButton, chrome.cancel.style]}>
-                  <RotateCcw size={20} color={c.cameraOverlayText} />
+            <SafeAreaView style={styles.topBarSafeArea} edges={['top']}>
+              <View style={styles.topBar}>
+                <PressableBox {...chrome.close} style={[styles.iconButton, chrome.close.style]}>
+                  <X size={22} color={c.cameraOverlayText} />
                 </PressableBox>
-              ) : null}
-            </View>
-          </SafeAreaView>
 
-          <SafeAreaView style={styles.promptSafeArea} edges={['bottom']}>
-            <View style={styles.bottomStack}>
-              {extractedText.trim().length > 0 && (
-                <PressableBox
-                  onPress={handleCopy}
-                  style={styles.copyPill}
-                  accessibilityRole="button"
-                  accessibilityLabel="Copy extracted text"
-                >
-                  <Copy size={13} color={copied ? c.teal : c.cameraOverlayText} />
-                  <Text style={[styles.copyPillText, copied && { color: c.teal }]}>
-                    {copied ? 'Copied' : 'Copy text'}
+                <View style={styles.topBadge}>
+                  <ScanText size={14} color={c.teal} />
+                  <Text style={styles.topBadgeText}>
+                    {regions.length > 0
+                      ? translatePlural('common', 'counts.textBlocks', regions.length, {
+                          one: '{{count}} text block',
+                          other: '{{count}} text blocks',
+                        })
+                      : ocrError
+                        ? 'No text found'
+                        : 'No text detected'}
                   </Text>
-                </PressableBox>
-              )}
+                </View>
 
-              <View style={styles.promptContainer}>
-                <TextInput
-                  value={promptText}
-                  onChangeText={setPromptText}
-                  placeholder="Ask about this text…"
-                  placeholderTextColor={c.cameraOverlayTextMuted}
-                  multiline
-                  maxLength={2000}
-                  style={styles.promptInput}
-                  accessibilityLabel="Prompt for AI"
-                />
-                <PressableBox
-                  onPress={handleSend}
-                  disabled={isSending}
-                  style={[styles.sendButton, isSending && styles.sendButtonDisabled]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Send to AI"
-                >
-                  {isSending ? (
-                    <LoadingIndicator size="small" />
-                  ) : (
-                    <Send size={20} color={c.accentText} />
-                  )}
-                </PressableBox>
+                {chrome.cancel ? (
+                  <PressableBox {...chrome.cancel} style={[styles.iconButton, chrome.cancel.style]}>
+                    <RotateCcw size={20} color={c.cameraOverlayText} />
+                  </PressableBox>
+                ) : null}
               </View>
-            </View>
-          </SafeAreaView>
-        </View>
-      </KeyboardAvoidingView>
+            </SafeAreaView>
+
+            <SafeAreaView style={styles.promptSafeArea} edges={['bottom']}>
+              <View style={styles.bottomStack}>
+                {extractedText.trim().length > 0 && (
+                  <PressableBox
+                    onPress={handleCopy}
+                    style={styles.copyPill}
+                    accessibilityRole="button"
+                    accessibilityLabel="Copy extracted text"
+                  >
+                    <Copy size={13} color={copied ? c.teal : c.cameraOverlayText} />
+                    <Text style={[styles.copyPillText, copied && { color: c.teal }]}>
+                      {copied ? 'Copied' : 'Copy text'}
+                    </Text>
+                  </PressableBox>
+                )}
+
+                <View style={styles.promptContainer}>
+                  <TextInput
+                    value={promptText}
+                    onChangeText={setPromptText}
+                    placeholder="Ask about this text…"
+                    placeholderTextColor={c.cameraOverlayTextMuted}
+                    multiline
+                    maxLength={2000}
+                    style={styles.promptInput}
+                    accessibilityLabel="Prompt for AI"
+                  />
+                  <PressableBox
+                    onPress={handleSend}
+                    disabled={isSending}
+                    style={[styles.sendButton, isSending && styles.sendButtonDisabled]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Send to AI"
+                  >
+                    {isSending ? (
+                      <LoadingIndicator size="small" />
+                    ) : (
+                      <Send size={20} color={c.accentText} />
+                    )}
+                  </PressableBox>
+                </View>
+              </View>
+            </SafeAreaView>
+          </View>
+        </KeyboardAvoidingView>
+      </View>
     );
   }
 

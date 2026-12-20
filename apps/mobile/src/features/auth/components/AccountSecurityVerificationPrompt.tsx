@@ -5,6 +5,7 @@ import { onPasskeyRequired } from '@/src/features/auth/services/accountSecurityE
 import { verifyAccountSecurityInBrowser } from '@/src/features/auth/services/accountSecurityVerification';
 import { toUserMessage } from '@/services/userMessage';
 import { useTermsAcceptanceStore } from '@/src/features/auth/store/termsAcceptanceStore';
+import { holdPrompts } from '@/src/features/onboarding/promptCoordinator';
 
 /**
  * A passkey step-up can interrupt the Terms check at sign-in, which then sits
@@ -24,6 +25,11 @@ export function AccountSecurityVerificationPrompt() {
       onPasskeyRequired(() => {
         if (open.current) return;
         open.current = true;
+        const releaseHold = holdPrompts('account-security-verification');
+        const close = () => {
+          open.current = false;
+          releaseHold();
+        };
         Alert.alert(
           "Verify it's you",
           'Continue in your browser with a passkey or security key.',
@@ -31,9 +37,7 @@ export function AccountSecurityVerificationPrompt() {
             {
               text: 'Not now',
               style: 'cancel',
-              onPress: () => {
-                open.current = false;
-              },
+              onPress: close,
             },
             {
               text: 'Continue',
@@ -48,9 +52,7 @@ export function AccountSecurityVerificationPrompt() {
                       toUserMessage(error, 'Try again from any screen.'),
                     );
                   })
-                  .finally(() => {
-                    open.current = false;
-                  });
+                  .finally(close);
               },
             },
           ],
