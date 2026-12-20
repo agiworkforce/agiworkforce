@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { syncNow } from '@/services/cloudSyncEngine';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useAuthStore } from '@/src/features/auth/store';
@@ -10,6 +10,7 @@ import {
   isAccountScopedUiStateCurrent,
   type AccountScopedUiState,
 } from '@/src/features/auth/services/accountScopedUiState';
+import { subscribeCloudAccountEpochChange } from '@/src/features/auth/services/cloudAccountSession';
 
 export interface EditableProject {
   id: string;
@@ -21,6 +22,8 @@ export interface EditableProject {
 export type NewProjectMemoryScope = 'default' | 'projectOnly';
 
 export interface ProjectEditor {
+  /** False while the signed-in account is not yet the cloud owner; guarded actions do nothing until then. */
+  scopeReady: boolean;
   visible: boolean;
   editingProject: EditableProject | null;
   isCloud: boolean;
@@ -89,6 +92,15 @@ export function useProjectEditor(onScopeChange?: () => void): ProjectEditor {
     setMemoryScope('default');
   }, []);
 
+  // The cloud owner is activated after sign-in restores, often after this screen mounts, and that
+  // activation does not change clerkUserId; without following it the editor keeps the empty scope
+  // captured at mount and every guarded control on the screen does nothing.
+  const scopeKey = useSyncExternalStore(subscribeCloudAccountEpochChange, () =>
+    accountScopedUiStateKey(captureAccountScopedUiState(isCloud ? 'cloud' : 'local')),
+  );
+
+  const scopeReady = captureAccountScopedUiState(isCloud ? 'cloud' : 'local') !== null;
+
   useLayoutEffect(() => {
     const nextScope = captureAccountScopedUiState(isCloud ? 'cloud' : 'local');
     const nextKey = accountScopedUiStateKey(nextScope);
@@ -98,7 +110,7 @@ export function useProjectEditor(onScopeChange?: () => void): ProjectEditor {
     }
     activeScopeRef.current = nextScope;
     activeScopeKeyRef.current = nextKey;
-  }, [clerkUserId, close, isCloud, onScopeChange]);
+  }, [clerkUserId, close, isCloud, onScopeChange, scopeKey]);
 
   const isScopeCurrent = useCallback(
     (scope: AccountScopedUiState | null | undefined) =>
@@ -201,6 +213,7 @@ export function useProjectEditor(onScopeChange?: () => void): ProjectEditor {
   ]);
 
   return {
+    scopeReady,
     visible,
     editingProject,
     isCloud,

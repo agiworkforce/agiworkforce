@@ -170,9 +170,18 @@ async function storeFreshToken(owner: OrdinaryOperationOwner): Promise<void> {
   });
 }
 
-function forgetLocalToken(isCurrent: () => boolean): Promise<void> {
+/**
+ * `target`, when given, holds the token id this cleanup set out to remove. A
+ * different id in its keychain turn means a later owner published its own
+ * token meanwhile, which this cleanup must leave.
+ */
+function forgetLocalToken(
+  isCurrent: () => boolean,
+  target: { tokenId: string | undefined } | null = null,
+): Promise<void> {
   return updateKeychain(async () => {
     if (!isCurrent()) return;
+    if (target && readString(TOKEN_ID_KEY) !== target.tokenId) return;
     storage.set(ENABLED_KEY, false);
     storage.delete(TOKEN_ID_KEY);
     await SecureStore.deleteItemAsync(ASK_INTENT_KEYCHAIN_KEY, KEYCHAIN_OPTIONS);
@@ -328,24 +337,64 @@ async function revokeWithCapturedSession(
   return false;
 }
 
-export async function revokeAskIntentForSignOut(
-  capturedClerkToken: string,
-  stillEndingSession: () => boolean = () => true,
-): Promise<void> {
-  if (!stillEndingSession()) return;
-  const generation = ++lifecycleGeneration;
-  const isCurrent = () => generation === lifecycleGeneration && stillEndingSession();
+export interface AskIntentSignOutTarget {
+  readonly publishedTokenId: string | undefined;
+  readonly pendingTokenId: string | undefined;
+  readonly hadToken: boolean;
+}
+
+/**
+ * Called synchronously when an account starts leaving the phone, before any
+ * await. It captures that account's token, retires ordinary Ask from Siri work
+ * and turns the setting off, so the next account's launch rotation never
+ * inherits it and issues itself a token it did not ask for.
+ */
+export function captureAskIntentForSignOut(): AskIntentSignOutTarget {
+  lifecycleGeneration += 1;
   rotationAttempt = null;
   rotatedOwner = null;
-  const tokenId = readString(TOKEN_ID_KEY) ?? readString(PENDING_REVOKE_KEY);
-  const hadToken = isAskFromSiriEnabled() || tokenId !== undefined;
+  const publishedTokenId = readString(TOKEN_ID_KEY);
+  const pendingTokenId = readString(PENDING_REVOKE_KEY);
+  const hadToken =
+    isAskFromSiriEnabled() || publishedTokenId !== undefined || pendingTokenId !== undefined;
+  if (hadToken) storage.set(ENABLED_KEY, false);
+  return { publishedTokenId, pendingTokenId, hadToken };
+}
+
+/** The account did not leave after all (a switch failed): its own setting comes back. */
+export function restoreAskIntentAfterCapture(target: AskIntentSignOutTarget): void {
+  if (target.hadToken && readString(TOKEN_ID_KEY) === target.publishedTokenId) {
+    storage.set(ENABLED_KEY, true);
+  }
+}
+
+/**
+ * Revokes the captured token with the leaving account's own credential, which
+ * the server scopes to that account, and removes it from this phone unless
+ * another token was published since. Nothing here depends on which session is
+ * active now: the target was fixed when the account started leaving.
+ */
+export async function revokeAskIntentForSignOut(
+  capturedClerkToken: string,
+  target: AskIntentSignOutTarget = captureAskIntentForSignOut(),
+): Promise<void> {
+  const tokenId = target.publishedTokenId ?? target.pendingTokenId;
   const token = capturedClerkToken.trim();
   try {
-    if (hadToken && token && !(await revokeWithCapturedSession(token, tokenId, isCurrent))) {
+    if (
+      target.hadToken &&
+      token &&
+      !(await revokeWithCapturedSession(token, tokenId, () => true))
+    ) {
       throw new Error('The Ask from Siri token could not be revoked on sign-out');
     }
-    if (isCurrent()) storage.delete(PENDING_REVOKE_KEY);
+    if (
+      target.pendingTokenId !== undefined &&
+      readString(PENDING_REVOKE_KEY) === target.pendingTokenId
+    ) {
+      storage.delete(PENDING_REVOKE_KEY);
+    }
   } finally {
-    await forgetLocalToken(isCurrent);
+    await forgetLocalToken(() => true, { tokenId: target.publishedTokenId });
   }
 }

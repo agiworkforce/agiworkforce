@@ -26,7 +26,7 @@ import { useWindowEdgeOffset } from '@/features/chat/hooks/use-window-edge-offse
 import { useUsageWarningDismissals } from '@/features/chat/hooks/use-usage-warning-dismissals';
 import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { isKeepableChatMessage } from '@/lib/chat-kept-messages';
-import { clientProvisionalTitle, serverProvisionalTitle } from '@/lib/chat-title';
+import { clientProvisionalTitle, serverProvisionalTitle } from '@agiworkforce/cloud-contracts';
 import { readPersistedRouteLane, readRouteLane } from '@agiworkforce/cloud-contracts';
 import { putActiveLeafMessageId } from '@/features/chat/lib/activeLeafSelection';
 import {

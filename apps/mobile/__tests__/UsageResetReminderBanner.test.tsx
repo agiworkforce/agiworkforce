@@ -90,10 +90,10 @@ describe('notify me when the usage limit resets', () => {
     });
   });
 
-  it('states the limit and its reset on one line, with Notify me beside it (mobile/VQ-2)', () => {
+  it('states the limit and its whole reset time, wrapping rather than cutting it, with Notify me beside it (mobile/VQ-2)', () => {
     const screen = renderBanner(snapshot({ planTier: 'free' }));
     const line = screen.getByTestId('chat.usage-limit.line');
-    expect(line.props.numberOfLines).toBe(1);
+    expect(line.props.numberOfLines).toBeUndefined();
     expect(line.props.children).toMatch(/^Free limit reached\. Resets in /);
     expect(screen.getByText('Notify me')).toBeTruthy();
     expect(screen.queryByText(/Notify me when it resets/)).toBeNull();

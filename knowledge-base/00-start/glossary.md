@@ -114,7 +114,7 @@ One tier type, `BillingPlanTier`, names every plan (T/billing-catalog.ts:5-15). 
 | Video generation | "Video generation" | same | capability `video_generation` | Only `max_15x` and `enterprise` | T/billing-catalog.ts:357 |
 | Team administration | same | same | capability `team_admin` | team, team_premium, enterprise | T/billing-catalog.ts:361 |
 | AGI Code (plan test) | "AGI Code" in usage breakdown | "AGI Code" | `planIncludesAgiCode`, `agiCodeMinimumPlan` | True when a plan has sandboxes and a daily coding budget; a different test from the `developer_surfaces` capability | T/billing-catalog.ts:449-456, 839-845 |
-| Usage workload | Chat, AGI Work, Deep Research, AGI Code, Browser, Not attributed | same | `USAGE_WORKLOAD_LABELS` keys chat, work, research, code, browser, unknown | Labels in usage breakdowns | T/billing-catalog.ts:449-456 |
+| Usage workload | Chat, AGI Work, Deep Research, AGI Code, Browser, Other (usage recorded without a product area) | same | `USAGE_WORKLOAD_LABELS` keys chat, work, research, code, browser, unknown | Labels in usage breakdowns | T/billing-catalog.ts:449-456 |
 | Plan product limits | n/a | n/a | `BILLING_PLAN_PRODUCT_LIMITS` | Per plan: projects, MCP servers, concurrent turns, sandboxes, connector tools, scheduled tasks, attachment sizes | T/billing-catalog.ts:524-541, 580-730 |
 | Sandbox ceiling | n/a | n/a | `MAX_MANAGED_SANDBOXES_PER_USER` | Hard per-user cap on live managed sandboxes | T/billing-catalog.ts:473 |
 | Free daily caps | n/a | n/a | `FREE_DAILY_CAPS` | Daily caps on writes, conversations, egress, emails, vector queries for Free | T/billing-catalog.ts:484-490 |
