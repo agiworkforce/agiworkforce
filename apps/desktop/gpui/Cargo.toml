@@ -34,7 +34,7 @@ uuid = { version = "1", features = ["v4", "v5"] }
 url = "2"
 
 notify-rust = "=4.19.0"
-auto-launch = "=0.6.0"
+auto-launch = "=0.6.1"
 global-hotkey = "=0.8.0"
 
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]

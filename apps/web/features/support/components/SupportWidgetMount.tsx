@@ -1,12 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
 import { usePathname } from 'next/navigation';
 import { SUPPORT_CONVERSATION_ACCESS_PARAM } from '@agiworkforce/cloud-contracts/support';
 import { useSupportSignedIn } from '../hooks/useSupportSignedIn';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import {
   closeSupportMessenger,
+  onBeforeMessengerAccountForgotten,
   openSupportMessenger,
   useMessengerAccountEpoch,
   useMessengerState,
@@ -58,7 +68,19 @@ function useVisualViewportHeight(enabled: boolean): number | null {
   return height;
 }
 
-function SupportWidget({ launcher }: { launcher: boolean }) {
+/** What a widget that held keyboard focus leaves for the one that replaces it. */
+interface FocusLeftBehind {
+  /** The last control outside the widget that held focus: where a close returns it. */
+  returnTo: HTMLElement | null;
+}
+
+function SupportWidget({
+  launcher,
+  focusLeftBehind,
+}: {
+  launcher: boolean;
+  focusLeftBehind: RefObject<FocusLeftBehind | null>;
+}) {
   const pathname = usePathname();
   const { open, view, request } = useMessengerState();
   const launcherRef = useRef<HTMLButtonElement | null>(null);
@@ -120,6 +142,28 @@ function SupportWidget({ launcher }: { launcher: boolean }) {
     if (target?.isConnected) target.focus();
   }, [launcher]);
 
+  // An account change rebuilds this widget and closes the messenger without `close()`. Focus
+  // that sat in the widget would be dropped with its nodes, so the widget that is leaving
+  // notes it, and the one that replaces it puts focus where a close would have.
+  useEffect(
+    () =>
+      onBeforeMessengerAccountForgotten(() => {
+        const active = document.activeElement;
+        focusLeftBehind.current =
+          active instanceof HTMLElement && rootRef.current?.contains(active)
+            ? { returnTo: returnFocusRef.current }
+            : null;
+      }),
+    [focusLeftBehind],
+  );
+  useLayoutEffect(() => {
+    const left = focusLeftBehind.current;
+    focusLeftBehind.current = null;
+    if (!left) return;
+    const target = launcher ? launcherRef.current : left.returnTo;
+    if (target?.isConnected) target.focus();
+  }, [focusLeftBehind, launcher]);
+
   const toggle = useCallback(() => {
     if (open) close();
     else openSupportMessenger();
@@ -177,5 +221,6 @@ function SupportWidget({ launcher }: { launcher: boolean }) {
  */
 export function SupportWidgetMount({ launcher }: { launcher: boolean }) {
   const account = useMessengerAccountEpoch();
-  return <SupportWidget key={account} launcher={launcher} />;
+  const focusLeftBehind = useRef<FocusLeftBehind | null>(null);
+  return <SupportWidget key={account} launcher={launcher} focusLeftBehind={focusLeftBehind} />;
 }

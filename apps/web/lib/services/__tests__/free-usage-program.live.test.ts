@@ -56,8 +56,15 @@ const { summarizeCogsByFundingClass } = await import('@/lib/services/cogs-ledger
 const { recordFreeVoiceSpend } = await import('@/lib/voice/free-voice-program');
 const { withPlanBreakerAllowance } = await import('@/lib/server/plan-spend-breaker');
 const { USER_SCOPED_TABLES } = await import('@/lib/server/account-erasure');
-const { raiseFreeUsageAlerts, flagFreeUsageCostOutliers, readFreeAccountShares } =
-  await import('@/lib/early-access/free-usage-program');
+const {
+  raiseFreeUsageAlerts,
+  flagFreeUsageCostOutliers,
+  readFreeAccountShares,
+  previewFreeUsageStop,
+} = await import('@/lib/early-access/free-usage-program');
+const { getManagedUsageSummary } = await import('@/lib/services/managed-usage-summary-service');
+const { buildHandoffAccountContext } = await import('@/lib/support/handoff/account-context');
+const { logger } = await import('@/lib/logger');
 
 const { FREE_TRIAL_MODEL } = await import('@/lib/free-trial-config');
 const { getModelMetadataById } = await import('@agiworkforce/types');
@@ -1221,5 +1228,216 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     await expect(
       serviceDb.execute(`update public.free_usage_controls set disabled_features = '{serch}'`),
     ).rejects.toThrow(/disabled_features_known/);
+  });
+
+  describe('the usage summary reads the stop on a connection claimed for the account (0485)', () => {
+    const PREVIEW = `select * from public.free_usage_admission_preview($1, $2, 'chat', 'provisional_free')`;
+    const NOT_READ = /Free admission preview could not be read|Free program stop not read/;
+
+    function pauseChat(): Promise<number> {
+      return serviceDb.execute(
+        `update public.free_usage_controls set disabled_features = '{chat}'`,
+      );
+    }
+
+    function stopWarnings(warn: { mock: { calls: unknown[][] } }): unknown[] {
+      return warn.mock.calls
+        .map((call) => call[1])
+        .filter((message) => NOT_READ.test(String(message)));
+    }
+
+    async function claimOn(db: DatabaseAdapter): Promise<{ claim: string | null; role: string }> {
+      const [row] = await db.query<{ claim: string | null; role: string }>(
+        `select public.current_app_user_id() as claim, current_user::text as role`,
+      );
+      return { claim: row?.claim || null, role: row?.role ?? '' };
+    }
+
+    it('is refused on a connection with no claim, and the refusal aborts a transaction it is sent in', async () => {
+      await expect(serviceDb.query(PREVIEW, [OLD_ACCOUNT, PROVIDER])).rejects.toThrow(
+        /free usage preview for another account/,
+      );
+
+      await serviceDb
+        .transaction(async (tx) => {
+          await expect(tx.query(PREVIEW, [OLD_ACCOUNT, PROVIDER])).rejects.toThrow(
+            /free usage preview for another account/,
+          );
+          await expect(tx.query('select 1 as one')).rejects.toThrow(/transaction is aborted/);
+          throw new Error('roll back');
+        })
+        .catch(() => undefined);
+    });
+
+    it('support assistant: reads a customer stop on the service connection, with no refused statement', async () => {
+      const warn = vi.spyOn(logger, 'warn');
+      try {
+        const open = await getManagedUsageSummary(serviceDb, OLD_ACCOUNT);
+        expect(open.has_usage_remaining).toBe(true);
+        expect(open).not.toHaveProperty('program_stop');
+
+        await pauseChat();
+        const stopped = await getManagedUsageSummary(serviceDb, OLD_ACCOUNT);
+        expect(stopped.has_usage_remaining).toBe(false);
+        expect(stopped.program_stop).toMatchObject({ reason: 'feature_paused', resets_at: null });
+
+        // One paused provider is a stop for that provider only: the composer stays open.
+        await serviceDb.execute(
+          `update public.free_usage_controls
+              set disabled_features = '{}', disabled_providers = array[$1]`,
+          [PROVIDER],
+        );
+        const oneProviderPaused = await getManagedUsageSummary(serviceDb, OLD_ACCOUNT);
+        expect(oneProviderPaused.has_usage_remaining).toBe(true);
+        expect(oneProviderPaused).not.toHaveProperty('program_stop');
+        expect(stopWarnings(warn)).toEqual([]);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('staff desk: shows a customer out of usage from the service connection, which carries no claim', async () => {
+      const warn = vi.spyOn(logger, 'warn');
+      try {
+        await pauseChat();
+        const context = await buildHandoffAccountContext(serviceDb, OLD_ACCOUNT);
+        expect(context).toMatchObject({ planTier: 'free', hasUsageRemaining: false });
+        expect(context).not.toHaveProperty('degraded');
+        expect(stopWarnings(warn)).toEqual([]);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('ends the claim with the read: the same connection then runs unclaimed, as the service role', async () => {
+      const oneConnection = createDatabaseClient({
+        provider: 'postgres',
+        connectionString: connectionString!,
+        poolSize: 1,
+        statementTimeoutMs: 30_000,
+      });
+      try {
+        await pauseChat();
+        const serviceRole = (await claimOn(oneConnection)).role;
+        expect(serviceRole).not.toBe('app_rls');
+
+        const first = await getManagedUsageSummary(oneConnection, OLD_ACCOUNT);
+        expect(first.program_stop).toMatchObject({ reason: 'feature_paused' });
+        expect(await claimOn(oneConnection)).toEqual({ claim: null, role: serviceRole });
+
+        // The connection has carried a claim, so it now reads an empty string where a new one
+        // reads null: still no claim, and the stop is read again.
+        const [raw] = await oneConnection.query<{ claim: string | null }>(
+          `select public.current_app_user_id() as claim`,
+        );
+        expect(raw?.claim).toBe('');
+        const second = await getManagedUsageSummary(oneConnection, OLD_ACCOUNT);
+        expect(second.program_stop).toMatchObject({ reason: 'feature_paused' });
+        expect(await claimOn(oneConnection)).toEqual({ claim: null, role: serviceRole });
+      } finally {
+        await oneConnection.dispose();
+      }
+    });
+
+    it('reads its own account on a connection already claimed for it', async () => {
+      const warn = vi.spyOn(logger, 'warn');
+      try {
+        await pauseChat();
+        const summary = await getManagedUsageSummary(scoped(OLD_ACCOUNT), OLD_ACCOUNT);
+        expect(summary.has_usage_remaining).toBe(false);
+        expect(summary.program_stop).toMatchObject({ reason: 'feature_paused' });
+        expect(stopWarnings(warn)).toEqual([]);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('still refuses another account on a claimed connection, and the summary never replaces that claim', async () => {
+      const [staff] = await makeAccounts('ea-staff', 1, true);
+      await pauseChat();
+      await expect(scoped(staff!).query(PREVIEW, [OLD_ACCOUNT, PROVIDER])).rejects.toThrow(
+        /free usage preview for another account/,
+      );
+
+      const warn = vi.spyOn(logger, 'warn');
+      try {
+        await serviceDb
+          .transaction(async (tx) => {
+            await tx.execute('set local role app_rls');
+            await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [staff]);
+
+            const summary = await getManagedUsageSummary(tx, OLD_ACCOUNT);
+
+            // The stop is lost on a staff-claimed connection, which is why the desk reads on the
+            // service connection; the claim and the transaction are left exactly as they were.
+            expect(summary).not.toHaveProperty('program_stop');
+            expect(await claimOn(tx)).toEqual({ claim: staff, role: 'app_rls' });
+            expect(stopWarnings(warn)).toEqual([
+              'Free program stop not read: the connection is claimed for another account',
+            ]);
+            throw new Error('roll back');
+          })
+          .catch((error: unknown) => {
+            if (!(error instanceof Error) || error.message !== 'roll back') throw error;
+          });
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('not covered, by design: inside a caller transaction (fixtures only) the stop is not read; the transaction stays usable and unclaimed', async () => {
+      const warn = vi.spyOn(logger, 'warn');
+      try {
+        await pauseChat();
+        await serviceDb
+          .transaction(async (tx) => {
+            const role = (await claimOn(tx)).role;
+
+            const summary = await getManagedUsageSummary(tx, OLD_ACCOUNT);
+
+            // Chat is paused, and the summary still says usage remains: the stop is lost here.
+            // No production caller hands the summary a transaction; admission still refuses.
+            expect(summary.has_usage_remaining).toBe(true);
+            expect(summary).not.toHaveProperty('program_stop');
+            expect(await tx.query<{ one: number }>('select 1 as one')).toEqual([{ one: 1 }]);
+            expect(await claimOn(tx)).toEqual({ claim: null, role });
+            expect(stopWarnings(warn)).toEqual([
+              'Free program stop not read: no connection could be claimed for the account',
+            ]);
+            throw new Error('roll back');
+          })
+          .catch((error: unknown) => {
+            if (!(error instanceof Error) || error.message !== 'roll back') throw error;
+          });
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('answers for an account its connection cannot see, without waiting on the transaction that holds it', async () => {
+      const unseen = 'ea-unseen-0001';
+      await pauseChat();
+      await serviceDb
+        .transaction(async (tx) => {
+          await tx.execute(`insert into public.profiles (id) values ($1)`, [unseen]);
+
+          await expect(
+            previewFreeUsageStop(scoped(unseen), {
+              userId: unseen,
+              providers: [PROVIDER],
+              feature: 'chat',
+            }),
+          ).resolves.toEqual({ reason: 'feature_paused', resetAt: null });
+          throw new Error('roll back');
+        })
+        .catch((error: unknown) => {
+          if (!(error instanceof Error) || error.message !== 'roll back') throw error;
+        });
+      const [row] = await serviceDb.query<{ present: boolean }>(
+        `select exists (select 1 from public.profiles where id = $1) as present`,
+        [unseen],
+      );
+      expect(row?.present).toBe(false);
+    });
   });
 });
