@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScheduleApi } from '@/features/schedules/services/schedule-api';
@@ -8,6 +8,7 @@ const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
 
 import { AgentDeploymentsPanel } from '../components/AgentDeploymentsPanel';
+import { useAgentRosterStore } from '../stores/agent-roster-store';
 import { fakeApi, managedAgent } from './agent-test-api';
 
 const SCHEDULE_ID = '0190a000-0000-7000-8000-0000000000d1';
@@ -150,6 +151,87 @@ describe('AgentDeploymentsPanel', () => {
     );
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Started Weekday digest.'));
     expect(schedules.listRuns).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops the started message and the reload when the run answers after the account changed', async () => {
+    for (const changeAccount of [true, false]) {
+      toast.success.mockReset();
+      let answer!: () => void;
+      const schedules = scheduleApiFake({
+        runNow: vi.fn(
+          () =>
+            new Promise<Awaited<ReturnType<ScheduleApi['runNow']>>>((resolve) => {
+              answer = () => resolve({ run: run('r3', 'running'), replay: false });
+            }),
+        ),
+      });
+      const { unmount } = render(
+        <AgentDeploymentsPanel
+          api={agentApiWithRoutine()}
+          agent={managedAgent()}
+          schedules={schedules}
+        />,
+      );
+      const button = await screen.findByRole('button', { name: 'Run Weekday digest now' });
+      await userEvent.click(button);
+      await waitFor(() => expect(schedules.runNow).toHaveBeenCalledTimes(1));
+      expect(button).toBeDisabled();
+
+      if (changeAccount) act(() => useAgentRosterStore.getState().reset());
+      await act(async () => answer());
+
+      await waitFor(() => expect(button).toBeEnabled());
+      if (changeAccount) {
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(schedules.listRuns).toHaveBeenCalledTimes(1);
+      } else {
+        expect(toast.success).toHaveBeenCalledWith('Started Weekday digest.');
+        await waitFor(() => expect(schedules.listRuns).toHaveBeenCalledTimes(2));
+      }
+      unmount();
+    }
+  });
+
+  it('keeps the row as it was when the reload after a run answers after the account changed', async () => {
+    for (const changeAccount of [true, false]) {
+      type RunPage = Awaited<ReturnType<ScheduleApi['listRuns']>>;
+      const page = (runs: ScheduleRun[]): RunPage => ({
+        runs,
+        pagination: { limit: 10, offset: 0 },
+        hasMore: false,
+      });
+      let answerReload!: () => void;
+      const schedules = scheduleApiFake({
+        listRuns: vi
+          .fn()
+          .mockResolvedValueOnce(page([run('r1', 'success'), run('r2', 'failed')]))
+          .mockReturnValueOnce(
+            new Promise<RunPage>((resolve) => {
+              answerReload = () =>
+                resolve(page([run('r3', 'success'), run('r1', 'success'), run('r2', 'failed')]));
+            }),
+          ),
+      });
+      const { unmount } = render(
+        <AgentDeploymentsPanel
+          api={agentApiWithRoutine()}
+          agent={managedAgent()}
+          schedules={schedules}
+        />,
+      );
+      const button = await screen.findByRole('button', { name: 'Run Weekday digest now' });
+      await userEvent.click(button);
+      await waitFor(() => expect(schedules.listRuns).toHaveBeenCalledTimes(2));
+
+      if (changeAccount) act(() => useAgentRosterStore.getState().reset());
+      await act(async () => answerReload());
+
+      await waitFor(() => expect(button).toBeEnabled());
+      expect(screen.getByRole('img')).toHaveAccessibleName(
+        changeAccount ? 'Last 2 runs: 1 succeeded, 1 failed' : 'Last 3 runs: 2 succeeded, 1 failed',
+      );
+      unmount();
+    }
   });
 
   it('cannot run a paused schedule, and resumes it from the menu', async () => {

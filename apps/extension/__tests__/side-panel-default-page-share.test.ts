@@ -331,6 +331,10 @@ interface Fixture {
   page: typeof PAGE;
 }
 
+// Under the time a case gets, so a panel that never finishes its account check fails on the
+// composer in openPanel, and not as a bare timeout somewhere in the case.
+const PANEL_READY_MS = 4_000;
+
 async function openPanel(fixture: Fixture): Promise<void> {
   vi.resetModules();
   chromeMock.messageListeners.length = 0;
@@ -357,7 +361,13 @@ async function openPanel(fixture: Fixture): Promise<void> {
   });
   chromeMock.permissions.contains.mockImplementation(async () => fixture.hostPermission);
   await import('../src/side_panel');
-  await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+  // The panel is open once its first account check is over: the composer is disabled until then,
+  // and the approval card is drawn in the same step that enables it. The Send button reads "send"
+  // from the moment it is built, so it cannot stand for that.
+  await vi.waitFor(
+    () => expect((document.getElementById('sp-input') as HTMLTextAreaElement).disabled).toBe(false),
+    { timeout: PANEL_READY_MS },
+  );
   for (const listener of chromeMock.tabs.onActivated.addListener.mock.calls.map(
     ([registered]) => registered as () => void,
   ))

@@ -197,7 +197,9 @@ describe('invited-people audience', () => {
     );
 
     expect(screen.getByTestId('artifact-invited-viewers')).toBeInTheDocument();
-    fireEvent.change(await screen.findByLabelText('Email address to share with'), {
+    // The field is drawn, disabled, while the list loads and ignores typing until it settles.
+    expect(await screen.findByText(/^Nobody yet\./)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Email address to share with'), {
       target: { value: 'ana@example.com' },
     });
     fireEvent.click(screen.getByTestId('site-viewer-add'));

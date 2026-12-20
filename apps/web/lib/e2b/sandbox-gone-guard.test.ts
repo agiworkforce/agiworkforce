@@ -1,5 +1,18 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import {
+  FileNotFoundError,
+  NotFoundError,
+  SandboxUnreachableError as SdkSandboxUnreachableError,
+  TimeoutError,
+} from '@e2b/code-interpreter';
 import { describe, expect, it, vi } from 'vitest';
-import { guardGoneSandbox, SANDBOX_ENDED_MESSAGE, SandboxEndedError } from './sandbox-gone-guard';
+import {
+  guardGoneSandbox,
+  isSandboxGone,
+  SANDBOX_ENDED_MESSAGE,
+  SandboxEndedError,
+} from './sandbox-gone-guard';
 
 class SandboxNotRunningError extends Error {
   constructor() {
@@ -121,5 +134,79 @@ describe('guardGoneSandbox', () => {
 
     expect(release).toHaveBeenCalledTimes(1);
     expect(run).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * The code interpreter's own sentences, read from the installed package so a
+ * reworded SDK fails here instead of silently changing what is kept.
+ */
+function installedInterpreterText(): string {
+  return readFileSync(createRequire(import.meta.url).resolve('@e2b/code-interpreter'), 'utf8');
+}
+
+function killedMidRequestSentence(): string {
+  const match =
+    /TimeoutError\("(The sandbox was killed while the request was in progress[^"]*)"\)/.exec(
+      installedInterpreterText(),
+    );
+  if (!match?.[1]) throw new Error('the code interpreter no longer raises the killed sentence');
+  return match[1];
+}
+
+describe('isSandboxGone, read against the installed SDK', () => {
+  it.each([
+    [
+      'the 502 TimeoutError that only guesses at a timeout',
+      () =>
+        new TimeoutError(
+          "Bad Gateway: This error is likely due to sandbox timeout. You can modify the sandbox timeout by passing 'timeoutMs' when starting the sandbox or calling '.setTimeout' on the sandbox with the desired timeout.",
+        ),
+    ],
+    [
+      'a request timeout',
+      () =>
+        new TimeoutError(
+          "Request timed out, the 'requestTimeoutMs' option can be used to increase this timeout",
+        ),
+    ],
+    [
+      'an execution timeout',
+      () =>
+        new TimeoutError(
+          "Execution timed out, the 'timeoutMs' option can be used to increase this timeout",
+        ),
+    ],
+    [
+      // Sandbox.isRunning() answers false for any 502 from the health endpoint,
+      // the proxy's 'port is not open' for a running sandbox included, so this
+      // sentence can follow a sandbox that is still running.
+      'the code interpreter TimeoutError raised after isRunning() said false',
+      () => new TimeoutError(killedMidRequestSentence()),
+    ],
+    [
+      'an unreachable sandbox carrying the killed sentence',
+      () => new SdkSandboxUnreachableError(killedMidRequestSentence()),
+    ],
+    [
+      'the unreachable sandbox the SDK cannot confirm stopped',
+      () =>
+        new SdkSandboxUnreachableError(
+          'stream ended: The sandbox could not be reached and its state is unknown, it may have been killed or reached its timeout, or the connection to it was lost.',
+        ),
+    ],
+    ['a plain NotFoundError naming a sandbox', () => new NotFoundError('Sandbox sbx-8 not found')],
+    ['a missing file naming a sandbox', () => new FileNotFoundError('Sandbox sbx-8 not found')],
+  ])('keeps the sandbox for %s', async (_label, build) => {
+    const error = build();
+    expect(isSandboxGone(error)).toBe(false);
+
+    const run = vi.fn(async (_command: string): Promise<string> => {
+      throw error;
+    });
+    const release = vi.fn(async () => undefined);
+    const guarded = guardGoneSandbox({ sandboxId: 'sbx-8', commands: { run } }, release);
+    await expect(guarded.commands.run('ls')).rejects.toBe(error);
+    expect(release).not.toHaveBeenCalled();
   });
 });

@@ -81,7 +81,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'E2B',
     purpose:
-      'Sandbox runtime. Executes code and processes files you supply during a Cloud session. Sandbox execution is gated behind an explicit operator flag and is off by default; while it is off, nothing is sent here.',
+      'Sandbox runtime. Executes code and processes files you supply during a Cloud session. When the assistant runs a script that reads from your connected apps, the script and the data those reads return are processed here too. Sandbox execution is gated behind an explicit operator flag and is off by default; while it is off, nothing is sent here.',
     region: 'United States',
     registryProviderIds: [],
   },
