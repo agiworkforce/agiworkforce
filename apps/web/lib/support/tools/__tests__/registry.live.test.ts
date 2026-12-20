@@ -11,7 +11,7 @@ type UserConnectorToolsModule = typeof import('@/lib/user-connector-tools');
  * The tool registry against a real database (the migration 0477 schema): who
  * may run a tool on which conversation, what lands in support_tool_runs, and
  * that a repeated key replays instead of running twice. Each case runs in a
- * transaction that is rolled back. Opt in with AGI_TEST_LIVE_SUPPORT_TOOLS=1
+ * transaction that is rolled back. Opt in with AGI_TEST_LIVE_SUPPORT=1
  * and AGI_LIVE_DATABASE_URL on a loopback host.
  */
 
@@ -24,8 +24,7 @@ function isLoopbackDatabase(connectionString: string): boolean {
     return false;
   }
 }
-const live =
-  process.env['AGI_TEST_LIVE_SUPPORT_TOOLS'] === '1' && isLoopbackDatabase(liveDatabaseUrl);
+const live = process.env['AGI_TEST_LIVE_SUPPORT'] === '1' && isLoopbackDatabase(liveDatabaseUrl);
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
@@ -109,7 +108,7 @@ async function runsOf(tx: DatabaseAdapter, conversationId: string) {
   );
 }
 
-// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT_TOOLS=1 and AGI_LIVE_DATABASE_URL at a loopback Postgres holding the migration chain through 0484; every write runs in a transaction that is rolled back.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a loopback Postgres holding the migration chain through 0484; every write runs in a transaction that is rolled back.
 describe.skipIf(!live)('support tool registry (live database)', () => {
   it('lets the owner run a tool and records a verified, redacted finding', async () => {
     await inRolledBackTransaction(async (tx) => {

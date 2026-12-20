@@ -13,12 +13,12 @@ type StripeProviderModule = typeof import('@/lib/server/payments/stripe-provider
  * posted once to the conversation the request came from, a late 'pending' never
  * undoes a final state, and a refund that fails after it succeeded reopens the
  * request and the refund review. Rolled back. Opt in with
- * AGI_TEST_LIVE_SUPPORT_TOOLS=1 and a loopback AGI_LIVE_DATABASE_URL.
+ * AGI_TEST_LIVE_SUPPORT=1 and a loopback AGI_LIVE_DATABASE_URL.
  */
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const live =
-  process.env['AGI_TEST_LIVE_SUPPORT_TOOLS'] === '1' &&
+  process.env['AGI_TEST_LIVE_SUPPORT'] === '1' &&
   (() => {
     try {
       return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(liveDatabaseUrl).hostname);
@@ -159,7 +159,7 @@ async function stateOf(tx: DatabaseAdapter, seeded: { requestId: string; convers
   return { request: request!, events: events.map((event) => event.state) };
 }
 
-// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT_TOOLS=1 and AGI_LIVE_DATABASE_URL at a loopback Postgres holding the migration chain through 0484; every write runs in a transaction that is rolled back.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a loopback Postgres holding the migration chain through 0484; every write runs in a transaction that is rolled back.
 describe.skipIf(!live)('refund webhooks reconcile refund requests (live database)', () => {
   it('records a late success once and posts it once, however often it is delivered', async () => {
     await inRolledBackTransaction(async (tx) => {
