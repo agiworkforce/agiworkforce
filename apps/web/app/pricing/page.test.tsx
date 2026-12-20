@@ -735,26 +735,40 @@ describe('PricingPage', () => {
 
   it('shows a paying account a billing path on the Free card, not an enabled Start free link', () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    testState.billing = { plan: 'pro', status: 'active' };
+    testState.billing = { plan: 'premium', status: 'active' };
     testState.account.subscription = {
-      tier: 'pro',
+      tier: 'premium',
       status: 'active',
       subscription_source: 'stripe',
     };
 
     render(<PricingPage />);
 
+    // The Free card and the comparison table both lead to billing, never to "Start free".
     expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'freeCtaPaid' })).toHaveAttribute(
+    expect(within(planCard('Free')).getByRole('link', { name: 'freeCtaPaid' })).toHaveAttribute(
       'href',
       '/settings/billing',
     );
+    const billingLinks = screen.getAllByRole('link', { name: 'freeCtaPaid' });
+    expect(billingLinks.length).toBeGreaterThan(1);
+    for (const link of billingLinks) expect(link).toHaveAttribute('href', '/settings/billing');
   });
 
   it('keeps Start free for a signed-out visitor', () => {
     render(<PricingPage />);
 
-    expect(screen.getByRole('link', { name: 'freeCta' })).toBeInTheDocument();
+    expect(within(planCard('Free')).getByRole('link', { name: 'freeCta' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'freeCta' }).length).toBeGreaterThan(1);
+  });
+
+  it('offers an account already on Free no Start free link in the card or the table', () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    testState.billing = { plan: 'free', status: 'active' };
+
+    render(<PricingPage />);
+
+    expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
   });
 
   function serveBasicCheckoutPricing() {

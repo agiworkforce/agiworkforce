@@ -57,6 +57,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Plan status | not in the feature registry | Present | Unverified | Present | Present | Present | Unverified | Present |
 | Suspended or locked account notice | not in the feature registry | Present | Present | Partial | Partial | Partial | Present | Present |
 | Help | not in the feature registry | Present | Unverified | Unverified | Present | Unverified | Present | Present |
+| Support messenger and cases | not in the feature registry | Present | Present | Present | Absent | Absent | Absent | Present |
 | Sponsored cards | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Absent |
 
 ## Advanced AI
@@ -128,7 +129,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-25 of 57 rows name no feature in
+26 of 58 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
@@ -140,6 +141,7 @@ this document.
 - Plan status
 - Suspended or locked account notice
 - Help
+- Support messenger and cases
 - Sponsored cards
 - Analyze
 - Camera
@@ -299,7 +301,17 @@ this document.
 - **cli**: present. `apps/cli/src/doctor.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 5 mapped (2 done, 3 missing). Verified: no record.
 - **vscode**: unverified. Settled by: apps/extension-vscode/src/features/onboarding is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both. Ledger: 5 mapped (3 done, 2 n/a). Verified: no record.
 - **chrome**: present. `apps/extension/src/features/side-panel/optionsLinks.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 5 mapped (2 done, 3 unverified). Verified: no record.
-- **api**: present. `apps/web/app/api/support/ask/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 5 mapped (5 n/a). Verified: no record.
+- **api**: present. `apps/web/app/api/support/conversations/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 5 mapped (5 n/a). Verified: no record.
+
+### Support messenger and cases
+
+- **web**: present. `apps/web/features/support/components/SupportWidgetEntry.tsx`, reached by `apps/web/app/layout.tsx` (import). Ledger: 1 mapped (1 done). Verified: no record.
+- **desktop**: present. `apps/web/features/support/components/SupportWidgetEntry.tsx`, reached by `apps/web/app/layout.tsx` (import). Ledger: 1 mapped (1 done). Verified: no record.
+- **mobile**: present. `apps/mobile/src/features/support/service.ts`, reached by `apps/mobile/src/features/support/SupportTicketsScreen.tsx` (import). Ledger: 1 mapped (1 done). Verified: no record.
+- **cli**: absent. No in-product messenger and no fixed help or support link: the CLI uploads diagnostics to /api/support/diagnostics (apps/cli/src/diagnostics_bundle.rs) and prints a support link only when a usage-limit refusal from the server carries one (usage_limit_hint in apps/cli/src/errors.rs). Ledger: 1 mapped (1 missing). Verified: no record.
+- **vscode**: absent. No in-product messenger: the Help menu's Contact support opens the web support page in the browser (apps/extension-vscode/src/features/help/helpMenu.ts), where the messenger runs; Export diagnostics uploads a redacted report. Ledger: 1 mapped (1 n/a). Verified: no record.
+- **chrome**: absent. No in-product messenger: the options page's Help section links to the web help centre (/help) and support page (/support) (apps/extension/src/options.ts), where the messenger runs. Ledger: 1 mapped (1 unverified). Verified: no record.
+- **api**: present. `apps/web/app/api/support/conversations/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 1 mapped (1 n/a). Verified: no record.
 
 ### Sponsored cards
 

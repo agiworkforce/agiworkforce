@@ -7,10 +7,17 @@ import { topUpChargedCents } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
-import { CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX } from '@/lib/server/payments/domain';
+import {
+  CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX,
+  REFUND_REQUEST_METADATA_KEY,
+} from '@/lib/server/payments/domain';
 import type { Stripe } from '@/lib/stripe-types';
 import { duplicateRefundAmount, STRIPE_PAGE_SIZE } from './duplicate-subscription-settlement';
 import { isStripeResourceMissing, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
+import { retrieveStripeRefund } from '@/lib/server/payments/stripe-provider';
+import { reconcileProviderRefundIn } from '@/lib/services/billing-refund-service';
+import { postProviderRefundUpdateIn } from '@/lib/support/actions/refund';
+import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import { stripeIdOf } from './stripe-ref';
 
 interface PlanPeriod {
@@ -251,11 +258,19 @@ async function cancelRefundedSubscription(
     throw error;
   }
   if (ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(live.status)) return false;
-  await stripe.subscriptions.cancel(
-    stripeSubscriptionId,
-    { prorate: false, invoice_now: false },
-    { idempotencyKey: `refund-cancel:${charge.id}:${stripeSubscriptionId}` },
-  );
+  try {
+    await stripe.subscriptions.cancel(
+      stripeSubscriptionId,
+      { prorate: false, invoice_now: false },
+      { idempotencyKey: `refund-cancel:${charge.id}:${stripeSubscriptionId}` },
+    );
+  } catch (error) {
+    // A refund that ends the plan cancels the subscription itself, so it can end
+    // between the read above and this call; Stripe then answers that it has no
+    // such subscription, and the plan is ended all the same.
+    if (isStripeResourceMissing(error)) return false;
+    throw error;
+  }
   return true;
 }
 
@@ -337,6 +352,61 @@ async function resolveRefundedChargeAccount(
   return named?.id ? { id: named.id } : null;
 }
 
+/**
+ * Whether this app's newest refund on the charge (one carrying a refund request or
+ * an operator, as only this server writes them) was made to keep the plan: its
+ * end_plan metadata is anything but 'true'. A refund made outside the app (the
+ * Stripe dashboard) keeps today's rule, which ends a fully refunded current period.
+ */
+async function refundKeepsPlan(stripe: Stripe, charge: Stripe.Charge): Promise<boolean> {
+  const snapshot = (charge as Stripe.Charge & { refunds?: Stripe.ApiList<Stripe.Refund> | null })
+    .refunds;
+  const refunds =
+    snapshot && !snapshot.has_more
+      ? snapshot.data
+      : (await stripe.refunds.list({ charge: charge.id, limit: STRIPE_PAGE_SIZE })).data;
+  const ours = refunds
+    .filter(
+      (refund) =>
+        (refund.status === 'succeeded' || refund.status === 'pending') &&
+        Boolean(
+          refund.metadata?.[REFUND_REQUEST_METADATA_KEY] || refund.metadata?.['operator_user_id'],
+        ),
+    )
+    .sort((a, b) => b.created - a.created);
+  const newest = ours[0];
+  return newest !== undefined && newest.metadata?.['end_plan'] !== 'true';
+}
+
+/**
+ * Whether the account a refunded charge paid for has been erased: the user id the
+ * checkout wrote on the charge or on the Stripe customer has an erasure tombstone.
+ */
+async function belongsToErasedAccount(
+  db: DatabaseAdapter,
+  stripe: Stripe,
+  stripeCustomerId: string,
+  charge: Stripe.Charge,
+): Promise<boolean> {
+  const candidates = new Set<string>();
+  const fromCharge = charge.metadata?.['user_id'];
+  if (fromCharge) candidates.add(fromCharge);
+  try {
+    const customer = await stripe.customers.retrieve(stripeCustomerId);
+    const fromCustomer =
+      'deleted' in customer && customer.deleted ? null : customer.metadata?.['user_id'];
+    if (fromCustomer) candidates.add(fromCustomer);
+  } catch (error) {
+    if (!isStripeResourceMissing(error)) throw error;
+  }
+  if (candidates.size === 0) return false;
+  const [row] = await db.query<{ user_id: string }>(
+    'select user_id from public.erasure_tombstones where user_id = any($1::text[]) limit 1',
+    [[...candidates]],
+  );
+  return Boolean(row);
+}
+
 export async function handleChargeRefunded(
   db: DatabaseAdapter,
   stripe: Stripe,
@@ -358,6 +428,15 @@ export async function handleChargeRefunded(
   if (!stripeCustomerId || charge.amount_refunded <= 0) return;
 
   const profile = await resolveRefundedChargeAccount(db, stripeCustomerId, charge);
+  if (!profile && (await belongsToErasedAccount(db, stripe, stripeCustomerId, charge))) {
+    // The account was erased: there is no balance or plan left to revoke, and
+    // retrying would only fail again until Stripe gives up.
+    logger.info(
+      { chargeId: charge.id },
+      'Refunded charge belongs to an erased account; nothing to revoke',
+    );
+    return;
+  }
   if (!profile) {
     // Marking the event handled here would keep what the refund paid for. The
     // mapping is written by the checkout and subscription events, which can
@@ -417,6 +496,16 @@ export async function handleChargeRefunded(
     refunded: keptRefunded === allocation.amount,
   };
   if (planCharge.amount_refunded === 0) return;
+  if (await refundKeepsPlan(stripe, charge)) {
+    // A reviewer refunded this payment and chose to keep the plan running (the desk's
+    // "plan keeps running to the end of the period"): the customer keeps the plan and
+    // the usage allowance it paid for, so nothing is clawed back or ended here.
+    logger.info(
+      { userId: profile.id, chargeId: charge.id },
+      'Plan refund made with the plan kept; its allowance and the plan stay as they are',
+    );
+    return;
+  }
 
   const revokedMicrousd = await revokePlanRefund(db, profile.id, period, planCharge, description);
   logger.info(
@@ -425,5 +514,77 @@ export async function handleChargeRefunded(
   );
   if (isFullyRefunded(planCharge) && allocation.basePeriodInvoices) {
     await endRefundedPlan(db, stripe, profile.id, stripeCustomerId, period, planCharge);
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * refund.created, refund.updated, refund.failed and charge.refund.updated: the
+ * provider's state of a refund this app made for a refund request (named in the
+ * refund's metadata). A refund that finishes later than its request was filed
+ * is recorded here, and one that fails after it succeeded puts the request back
+ * in front of a person; the customer's support conversation, when the request
+ * came from one, is told either way. A refund with no request (an operator's
+ * direct refund) changes nothing here; charge.refunded still claws back what it
+ * paid for. Safe on redelivery: every write applies only from the state it expects.
+ */
+export async function handleRefundStateChanged(
+  db: DatabaseAdapter,
+  refund: Stripe.Refund,
+): Promise<void> {
+  if (!UUID.test(refund.metadata?.[REFUND_REQUEST_METADATA_KEY] ?? '')) return;
+  // Events can arrive late and out of order, so the event's copy of the refund is
+  // only a prompt: what Stripe holds now decides (as the read-back does).
+  const current = await retrieveStripeRefund(refund.id);
+  const requestId = current?.requestId;
+  if (!current || !requestId || !UUID.test(requestId)) return;
+  const reconciliation = await reconcileProviderRefundIn(db, {
+    reference: current.refund.reference,
+    requestId,
+    chargeReference: current.chargeReference,
+    status: current.refund.status,
+    amountMinorUnits: current.refund.amount.minorUnits,
+    failureReason: current.failureReason,
+    operatorUserId: current.metadata['operator_user_id'] ?? null,
+    endPlan: current.metadata['end_plan'] === 'true',
+  });
+  if (!reconciliation) {
+    logger.warn(
+      { refundId: refund.id, requestId },
+      'A refund names a refund request this database does not hold for its charge',
+    );
+    return;
+  }
+  logger.info(
+    {
+      refundId: refund.id,
+      requestId,
+      providerStatus: refund.status,
+      change: reconciliation.change,
+    },
+    'Refund request reconciled with the provider refund state',
+  );
+  // The event's transaction must survive a conversation write that fails, so that
+  // write runs in its own savepoint and the reconciled request still commits.
+  await db.query('savepoint refund_conversation_update');
+  try {
+    await postProviderRefundUpdateIn(db, reconciliation);
+    await db.query('release savepoint refund_conversation_update');
+  } catch (error) {
+    await db.query('rollback to savepoint refund_conversation_update');
+    // The request itself is reconciled; the conversation line is the part that failed.
+    logger.error(
+      { error, requestId, refundId: refund.id },
+      'A provider refund update could not be posted to its support conversation',
+    );
+  }
+  if (reconciliation.link.supportSessionId) {
+    // Sends the queued email once Stripe has its answer; the daily sweep retries anything left.
+    try {
+      dispatchSupportNotificationsAfterResponse();
+    } catch (error) {
+      logger.warn({ error, requestId }, 'The refund update email waits for the outbox sweep');
+    }
   }
 }

@@ -28,6 +28,7 @@ import { getBillingPlanDisplay, formatCatalogPrice } from '../lib/plan-display';
 import { UpgradePromotionCode } from './UpgradePromotionCode';
 import { describeUpgradeLine } from '../lib/upgrade-line-labels';
 import {
+  describePaymentMethod,
   formatBillingDate,
   formatBillingMoney,
   formatRecurringMoney,
@@ -90,20 +91,6 @@ function formatMoney(cents: number, currency: string): string {
 
 function formatRenewalDate(iso: string): string {
   return formatBillingDate(iso) ?? '';
-}
-
-/**
- * Names the method Stripe will charge rather than calling it "your saved card".
- * Link and bank methods carry no card object, so falling back to the type keeps
- * the label truthful instead of inventing a card that is not there.
- */
-function describePaymentMethod(method: SavedPaymentMethod): string {
-  if (method.card) {
-    const brand = method.card.brand.replace(/\b\w/g, (c) => c.toUpperCase());
-    return `${brand} ending in ${method.card.last4}`;
-  }
-  if (method.type === 'link') return 'Link by Stripe';
-  return method.type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrderPanelProps) {

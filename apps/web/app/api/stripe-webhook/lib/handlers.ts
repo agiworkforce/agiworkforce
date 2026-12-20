@@ -16,7 +16,7 @@ import { readPreDebitWindow, readUnrecoverableMandateCode } from './india-mandat
 import { handleAutoReloadEvent } from './auto-reload-events';
 import { handleDisputeCreated, handleDisputeOutcome, hasOpenDisputeHold } from './dispute-events';
 import { handleReferralChargeReversal, handleReferralInvoicePaid } from './referral-events';
-import { handleChargeRefunded } from './refund-events';
+import { handleChargeRefunded, handleRefundStateChanged } from './refund-events';
 import { recordWithdrawalConsent } from './withdrawal-consent-events';
 import { stripeIdOf } from './stripe-ref';
 import { releaseOrganizationSeatsOfEndedSubscription } from './seats';
@@ -310,6 +310,13 @@ export async function dispatchStripeEvent(
       const charge = event.data.object as Stripe.Charge;
       await handleReferralChargeReversal(db, stripe, charge, 'refund');
       await handleChargeRefunded(db, stripe, charge);
+      break;
+    }
+    case 'refund.created':
+    case 'refund.updated':
+    case 'refund.failed':
+    case 'charge.refund.updated': {
+      await handleRefundStateChanged(db, event.data.object as Stripe.Refund);
       break;
     }
     case 'charge.dispute.created': {

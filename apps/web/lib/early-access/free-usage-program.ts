@@ -143,7 +143,7 @@ export interface FreeUsageStop {
 
 /**
  * The Free program stop the account's next metered turn would meet, read without admitting it
- * (0476, free_usage_admission_preview: no counter lock, no enrolment, no write). Null when the
+ * (0485, free_usage_admission_preview: no counter lock, no enrolment, no write). Null when the
  * turn would be admitted, or when the preview cannot be read: this only informs what the client
  * shows, and the turn itself is still decided, fail-closed, by free_usage_admit.
  */
