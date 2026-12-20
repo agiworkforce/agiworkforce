@@ -14,6 +14,7 @@ import {
   type ChineseHqProviderId,
 } from '@/services/providerConsent';
 import { NamedProviderConsentModal } from './NamedProviderConsentModal';
+import { fallBackFromTurnedOffProvider } from '@/src/features/model-picker/providerConsentVisibility';
 
 export const PROVIDER_CONSENT_TEST_ID_PREFIX = 'settings-provider-consent-';
 
@@ -32,6 +33,7 @@ export function ChineseHqProviderConsentGroup() {
     }
     setChineseHqProviderConsent(providerId, accepted);
     setConsent(readChineseHqConsent());
+    fallBackFromTurnedOffProvider();
   }, []);
 
   const confirm = useCallback((providerId: ChineseHqProviderId) => {
