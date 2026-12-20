@@ -17,7 +17,7 @@ opened for this draft (they refuse automated reads) and Gemini's were not checke
 rule and a leader's practice differ, the stricter one is used.
 
 Conventions: `[code: path:line]` is what the repository does at the commit this was written on;
-`[source: URL, read 2026-12-07]` is a vendor page opened that day; `[unknown]` was not established.
+`[source: URL, read <date>]` is a vendor page opened on the date it gives; `[unknown]` was not established.
 **FOUNDER SUPPLIES** marks a value only the founder can give. No secret value appears here; only
 variable names.
 
@@ -63,10 +63,14 @@ founder-action entry named.
 
 ### N2. The Google OAuth client must be a new client marked as an agent (before submission)
 
-- **Today.** No such client exists. The runbook before this revision told the founder to create a
-  plain Web application client. Our broker sends whatever pair is in
+- **Today.** On 2026-12-07 no such client existed, and the runbook before that revision told the
+  founder to create a plain Web application client. By 2026-12-19 a Web application client was in
+  use: the four Google connectors completed consent through it (`audit/registers/known-flaws.md`,
+  `CONNECTOR-GOOGLE-OAUTH-APP-UNVERIFIED-01`). Whether it was created with "Use this client for an
+  AI-powered agent" ticked was not established `[unknown]`; checking it is still open
+  (`docs/work/connectors-readiness/README.md`, "Next, in order", step 2). Our broker sends whatever pair is in
   `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` and `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET`
-  `[code: apps/web/lib/connectors/oauth-registry.ts:121-131]`, so the fix is a console action, not
+  `[code: apps/web/lib/connectors/oauth-registry.ts:115-135]`, so the fix is a console action, not
   code.
 - **Vendor.** Google's credentials page says to tick "Use this client for an AI-powered agent" for an
   agent, that the setting cannot be changed after the client is created, and to keep agent and
@@ -88,7 +92,14 @@ founder-action entry named.
   tokens `[code: apps/web/app/privacy/page.tsx:1020]` (vendor revocation is best effort,
   `docs/development/connectors-setup.md` "Disconnect qualification") and leaves the content where it
   landed. A deleted chat is purged 30 days later only once `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is
-  on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`).
+  on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`). Since the identity scopes (N14), the grant row also
+  stores the connected Google account's email address as its label
+  `[code: apps/web/lib/connectors/finish-authorization.ts:191]`; disconnect marks the row revoked
+  and erases its tokens but keeps the row and that label
+  `[code: apps/web/lib/connectors/oauth-store.ts:915-923]`. Revoked rows are deleted when the
+  account is erased `[code: apps/web/lib/server/account-erasure.ts:110]`, and by an organization's own connector-data retention window
+  `[code: apps/web/lib/services/domain-retention-service.ts:452-468]`; no purge of a personal
+  account's revoked rows was found (search, 2026-12-20) `[unknown]`.
 - **Vendor.** The AI Tools Addendum clause 2(d) forbids keeping user data obtained through the
   access tools, or Google Technical Information, after the tool is disconnected or its access is
   revoked; clause 2(b) forbids storing Google Technical Information for more than 30 days
@@ -151,8 +162,14 @@ founder-action entry named.
 
 - **Today.** `/privacy`, `/terms`, `/data-use` and `/subprocessors` contain no Microsoft, Outlook or
   OneDrive text (search of `apps/web/app/privacy/page.tsx`, `apps/web/app/terms/page.tsx`,
-  `apps/web/app/data-use/page.tsx` and `apps/web/app/subprocessors/page.tsx`, 2026-12-07). The Google section also still says connectors are coming soon and cannot be
-  connected `[code: apps/web/app/privacy/page.tsx:1352-1354]`, which goes false at release.
+  `apps/web/app/data-use/page.tsx` and `apps/web/app/subprocessors/page.tsx`, 2026-12-07). The
+  Google section also still says connectors are coming soon and cannot be connected yet
+  `[code: apps/web/app/privacy/page.tsx:1405-1407]`. That sentence has been false since `gmail`,
+  `google-calendar`, `google-contacts` and `google-drive` were released (N8), and it is the section
+  the consent screen's privacy link points Google's reviewer to. The health paragraph says the same
+  of every connector `[code: apps/web/app/privacy/page.tsx:1631-1632]`. Correcting either sentence
+  changes the privacy policy, so it moves the policy's printed date and needs a
+  `docs/compliance/policy-versions.json` entry in the same change.
 - **Vendor.** The Microsoft APIs Terms 5(d) require a written privacy statement describing our
   practices for that data, as protective as Microsoft's; 5(e) requires a link to
   `https://account.live.com/consent/Manage` and/or `https://myapps.microsoft.com` where users can
@@ -160,8 +177,10 @@ founder-action entry named.
   Microsoft shows the consent screen itself, so 5(e) may not strictly apply; include the links anyway.
 - **Closes it.** Publish a Microsoft user data section; a draft is in "Draft, not published" below.
   It can only be published once N5 is closed, or with its AI training and Memory rows rewritten to
-  what is true.
-- **Tracked.** `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01`.
+  what is true. For Google, replace the coming-soon sentences with what is released before
+  submitting.
+- **Tracked.** `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01`. The Google coming-soon sentences have no
+  register row yet.
 
 ### N7. OneDrive and SharePoint file reads use pre-authenticated download links (2027-04-01)
 
@@ -183,30 +202,55 @@ founder-action entry named.
   decided here.
 - **Tracked.** `CONNECTOR-GRAPH-PREAUTH-URLS-01`.
 
-### N8. Connectors are a paid-plan capability; the goal names Free users
+### N8. Connectors on the Free plan (closed in code)
 
-- **Today.** `connectors: PAID_TIERS` `[code: packages/contracts/types/src/billing-catalog.ts:343]`;
-  Free has `maxConnectorTools: 0` `[code: packages/contracts/types/src/billing-catalog.ts:801]`; the
-  2026-11-28 decision D-2026-11-28-28 ties managed connectors to paid entitlements
-  `[code: docs/decisions/2026-11-28-founder-decisions.md:206-210]`. Neither `gmail` nor `outlook`
-  is released `[code: packages/contracts/types/src/connector-release.ts:14-30]`.
+- **Today.** Closed by D-2026-12-07-04, which puts connectors on every plan, Free included, with
+  usage as the meter `[code: docs/decisions/2026-12-07-skills-and-connectors-on-every-plan.md:12]`;
+  it supersedes D-2026-11-28-28 for connectors
+  `[code: docs/decisions/2026-11-28-founder-decisions.md:208]`. The capability is
+  `connectors: CLOUD_CHAT_TIERS` `[code: packages/contracts/types/src/billing-catalog.ts:351]`, a
+  list that includes `free` `[code: packages/contracts/types/src/billing-catalog.ts:315-324]`, and
+  Free has `maxConnectorTools: 25` `[code: packages/contracts/types/src/billing-catalog.ts:860]`.
+  The global release state is still `coming_soon`
+  `[code: packages/contracts/types/src/connector-release.ts:14]`, but `gmail`, `google-calendar`,
+  `google-contacts` and `google-drive` are on the selective release list
+  `[code: packages/contracts/types/src/connector-release.ts:22-40]` (`gmail` at `:29`); `outlook`
+  is not on it, so Outlook stays held back. A released connector is offered only where its OAuth
+  client and descriptor are configured
+  `[code: apps/web/lib/connectors/oauth-registry.ts:125-135,154-158]`.
 - **Vendor and leaders.** Claude offers its Google Workspace connectors to all users
   `[source: support.claude.com article 10166901, read 2026-12-07]`. Google's Standard Tier allows up
   to 5,000 MCP requests a day per project per product, shared by every user of the project; the
   Scaled Tier needs a Cloud Billing account and a quota request, and Gmail, Calendar and Drive MCP
   are billed from the first request there, with billing enforced from 2027-04-01
   `[source: https://developers.google.com/workspace/guides/quota-usage-tiers, read 2026-12-07]`.
-- **Closes it.** Founder decision D1 below.
+- **Closes it.** Closed in code by D1 below. The vendor request quota is still the founder's to
+  watch (D1).
 
-### N9. No path lets Google's reviewer, or the demo, use Gmail while it is unreleased (before submission)
+### N9. Google's reviewer and the demo can reach Gmail (closed for Gmail in code; Outlook open)
 
-- **Today.** The OAuth callback refuses any connector that is not released
-  `[code: apps/web/lib/connectors/finish-authorization.ts:65]`, there is no tester or reviewer
-  bypass (search for one, 2026-12-07), and connectors need a paid plan (N8).
+- **Today.** Closed for Gmail in code. The OAuth callback still refuses any connector that is not
+  released `[code: apps/web/lib/connectors/finish-authorization.ts:65]`, and `gmail` is now released
+  and offered on every plan (N8). The founder answered the release question for Gmail on 2026-12-19
+  (`audit/decisions/founder-actions.md`, "[Connectors] Release switch"). What remains:
+  - Production offers Gmail only once `CONNECTOR_OAUTH_GMAIL_CLIENT_ID`,
+    `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET` and the `gmail` descriptor are set in Vercel Production
+    `[code: apps/web/lib/connectors/oauth-registry.ts:125-135,154-158]`; whether they are set there
+    was not established `[unknown]`. The demo was recorded on a local test build
+    (`docs/work/connectors-readiness/google-verification-demo-video.md`, "Recorded on 2026-12-19").
+  - While the app is unverified, the account gate (N13) refuses a new Google account that holds no
+    Google grant once the count reaches the limit `[code: apps/web/lib/connectors/google-account-gate.ts:204-214]`.
+    Neither the gate nor the callback has a tester or reviewer exception
+    `[code: apps/web/lib/connectors/google-account-gate.ts:193-215]`,
+    `[code: apps/web/lib/connectors/finish-authorization.ts:60-65]`. Whether Google's
+    reviewer signs in with a Google account of their own was not established `[unknown]`.
+  - `outlook` is not released, so the callback still refuses it.
 - **Vendor.** The demo video must show the real consent screen and each feature using a sensitive
   or restricted scope `[source: https://support.google.com/cloud/answer/13464321, read by the 2026-12-07 research pass]`.
-- **Closes it.** Release `gmail` and `outlook` (founder action "[Connectors] Release switch"), or an
-  engineering gate that admits named review accounts only.
+- **Closes it.** For Gmail: confirm the Production configuration and keep the Google account count
+  below the limit while the review is open (runbook section 1, "Google account limit before
+  verification"). For Outlook: release `outlook` (founder action "[Connectors] Release switch"), or
+  an engineering gate that admits named review accounts only.
 
 ### N10. `gmail.send` is redundant beside `gmail.compose` (closed for the web product)
 
@@ -216,15 +260,16 @@ founder-action entry named.
   above the ceiling is dropped. `send_message`, `reply`, `forward` and `send_composed_email` accept
   any one of `gmail.send`, `gmail.compose`, `gmail.modify` or full mail access, and `send_draft`
   needs `gmail.compose`, `gmail.modify` or full mail access
-  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:275-276,333-335,342-343]`
+  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:289-290,347-349,356-357]`
   (`reply` and `forward` also need a read scope). The two Gmail scopes the ceiling admits therefore
   satisfy every send tool, and none needs `gmail.send`. `apps/web/lib/connectors/gmail-actions.ts` no longer names `gmail.send` (search,
   2026-12-20); its reconnect prompt carries no scope list of its own
   `[code: apps/web/lib/connectors/gmail-actions.ts:184-198]`, and its test asserts that the prompt lists
   the scopes the Gmail descriptor requests
   `[code: apps/web/lib/connectors/__tests__/gmail-send-composed-email.test.ts:120,135]`. The
-  runbook's Google scope table asks for `gmail.readonly` and `gmail.compose` only
-  (`docs/runbooks/connector-oauth-apps.md`, Google section).
+  runbook's Google scope table asks for `gmail.readonly` and `gmail.compose` as Gmail's own scopes,
+  beside the identity scopes every Google connector carries
+  (`docs/runbooks/connector-oauth-apps.md`, Google section, step 7).
 - **Vendor.** `users.messages.send` accepts any one of `gmail.send`, `gmail.compose`,
   `gmail.modify` or full mail access
   `[source: https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/send, read 2026-12-07]`,
@@ -259,12 +304,66 @@ founder-action entry named.
 ### N12. Microsoft recommends a certificate; our broker supports only client secrets
 
 - **Today.** `tokenAuthMethod` is `client_secret_post`, `client_secret_basic` or `none`
-  `[code: apps/web/lib/connectors/oauth-registry.ts:64-67]`. A secret expires and must be rotated by
+  `[code: apps/web/lib/connectors/oauth-registry.ts:67-70]`. A secret expires and must be rotated by
   hand.
 - **Vendor.** Microsoft recommends a certificate over a secret
   `[source: https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app, read by the 2026-12-07 research pass]`.
   It is a recommendation, not a requirement. No register row; recorded so the attestation answer
   about credentials is accurate.
+
+### N13. Gmail is offered before Google verifies the app, behind a limit on new Google accounts
+
+- **Today.** Gmail, Google Calendar, Google Drive and Google Contacts are offered while Google has
+  not verified the OAuth app (D-2026-12-20-01 in
+  `docs/decisions/2026-12-20-google-connectors-before-verification.md`). Every person sees Google's
+  "Google hasn't verified this app" page before consent. The product stops starting new Google
+  sign-ins once its count of Google accounts reaches a configured limit, 80 by default and never
+  above Google's 100 `[code: apps/web/lib/connectors/google-account-gate-config.ts:12,21,37-43]`.
+  Only the start of a new authorization is gated: the callback, token refresh and tool calls never
+  read the gate, and a person who already holds a live Google grant, or an unfinished Google
+  consent, may still start one `[code: apps/web/lib/connectors/google-account-gate.ts:41-43,204-214]`.
+  When the count cannot be read the gate refuses new starts
+  `[code: apps/web/lib/connectors/google-account-gate.ts:134-152,214]`. The refusal tells the person
+  that Google is still verifying the app and that their existing Google connections keep working
+  `[code: packages/contracts/types/src/connector-release.ts:63-71]`.
+- **Vendor.** An unverified app has a lifetime cap of 100 new users
+  `[source: https://support.google.com/cloud/answer/13464321 and https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification, read by the 2026-12-07 research pass]`;
+  the console showed 2 of 100 users on 2026-12-19 (D-2026-12-20-01).
+- **Not a guarantee.** Our count is a lower bound on Google's: Google's figure is lifetime and also
+  counts disconnected grants, test users and erased accounts, and near the limit every start within
+  one count lifetime (at most 60 seconds) is admitted. The limit's margin is therefore not a bound,
+  and the runbook has the operator compare the console's figure with ours and lower the limit as
+  the gap grows (D-2026-12-20-01; runbook section 1, "Google account limit before verification").
+  Do not tell Google, or users, that the gate keeps the app under the cap.
+- **Closes it.** Google verifies the app; then `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` turns the
+  gate off `[code: apps/web/lib/connectors/google-account-gate-config.ts:57-70]`.
+- **Tracked.** `CONNECTOR-GOOGLE-OAUTH-APP-UNVERIFIED-01`.
+
+### N14. Gmail requests the profile scopes but reads only the email address
+
+- **Today.** Every Gmail authorization request carries `profile` and `userinfo.profile` with the
+  other identity scopes `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:22-25,836-858]`.
+  The account label that names the connected account reads only the ID token's `email` claim, falling
+  back to `preferred_username` or `upn` `[code: apps/web/lib/connectors/accounts.ts:11,14-31]`,
+  `[code: apps/web/lib/connectors/oauth-client.ts:190]`, `[code: apps/web/lib/connectors/mcp-discovery.ts:376]`;
+  the code says the identity scopes are there so the ID token's email claim names the account
+  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:830-835]`. Those two calls are
+  the only readers of the ID token under `apps/web/lib/connectors`, and nothing there reads the
+  name or picture the profile scopes release (search, 2026-12-20; the rest of the repository was
+  not searched). The Contacts connector's `get_user_profile` tool does need a profile scope
+  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:392]`; Gmail has no such tool.
+  Data Access is one list for the whole Google Cloud project, so if Contacts is submitted with
+  Gmail (D5), `userinfo.profile` has that use in the submission.
+- **Vendor.** An app requesting sensitive or restricted scopes must request only the narrowest
+  scopes it needs `[source: https://support.google.com/cloud/answer/13464321, read 2026-12-20]`.
+  Google's OpenID Connect page says the scope list must start with `openid` and then include
+  `profile`, `email` or both
+  `[source: https://developers.google.com/identity/openid-connect/openid-connect, read 2026-12-20]`,
+  so `openid` with `email` is the smallest sign-in request.
+- **Closes it.** Engineering either stops requesting the profile scopes for Gmail (and for the
+  other Google connectors that do not read them), or shows a Gmail feature that uses the name or
+  picture. Until then the scope table below says what is true and claims no use of them.
+- **Tracked.** No register row yet.
 
 ## Google: Gmail
 
@@ -288,20 +387,54 @@ agent" ticked, authorized redirect URI `https://agiworkforce.com/api/connectors/
 
 ### Scopes and justifications (Data access)
 
-The ceiling in `packages/contracts/cloud-contracts/src/connector-scopes.ts:22-25,41` admits the
-seven scopes below, and the descriptor in `CONNECTOR_OAUTH_PROVIDERS_JSON` (set by the founder in
-Vercel) decides which of them are requested; anything above the ceiling is dropped. Request, and
-declare in Data access, exactly the rows marked **Submit**. `gmail.send` is not among them: the
-ceiling stopped admitting it in commit 7e3635a100 (N10).
+The Gmail ceiling admits seven scopes: the five Google identity scopes (`openid`, `profile`,
+`email`, `userinfo.email`, `userinfo.profile`) and `gmail.readonly` and `gmail.compose`
+`[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:10,22-25,41]`. The descriptor in
+`CONNECTOR_OAUTH_PROVIDERS_JSON` (set by the founder in Vercel) decides which Gmail scopes are
+requested, and anything above the ceiling is dropped
+`[code: apps/web/lib/connectors/oauth-registry.ts:159-168]`. It does not decide the identity
+scopes: every Gmail authorization request carries all five whatever the descriptor lists, as long
+as it lists at least one scope `[code: apps/web/lib/connectors/oauth-scope-allowlist.ts:53-63]`,
+`[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:830-858]`. With a descriptor
+listing the two Gmail scopes, Google's authorization address therefore asks for `gmail.readonly`,
+`gmail.compose`, `openid`, `profile`, `email`, `userinfo.email` and `userinfo.profile`
+`[code: apps/web/lib/connectors/oauth-registry.ts:335-336]`. Google shows the identity scopes on its
+own sign-in page before the Gmail consent screen
+(`docs/work/connectors-readiness/google-verification-demo-video.md`, "Third cut", seen 2026-12-20).
+`gmail.send` is not requested: the ceiling stopped admitting it in commit 7e3635a100 (N10).
 
-| Scope (prefix `https://www.googleapis.com/auth/` except the first three) | Class         | Status | User-facing feature                                                                                                                                                                                                                                                  | Why a narrower scope will not do                                                                                                                                                                                                                                      |
-| ------------------------------------------------------------------------ | ------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `openid`, `email`, `profile`                                             | non-sensitive | Submit | Shows which Google account is connected, so a user with several accounts can tell them apart in Settings, Connectors.                                                                                                                                                | These are the minimum identity scopes.                                                                                                                                                                                                                                |
-| `userinfo.email`, `userinfo.profile`                                     | non-sensitive | Submit | The same account label; Google lists them as the long forms of `email` and `profile`.                                                                                                                                                                                | Same as above; they grant nothing beyond the short forms `[inferred]`.                                                                                                                                                                                                |
-| `gmail.readonly`                                                         | restricted    | Submit | When the user asks in a chat, the assistant searches their mail, reads the messages and threads it finds, and reads a message's attachments (PDF, Word, Excel, PowerPoint, text) to answer questions such as "what did the landlord say about the deposit?".         | `gmail.metadata` gives headers and labels but not the body or attachments, which is what the user asks about. There is no narrower scope that reads message content. We do not request `gmail.modify` or full mail access, so we cannot change labels or delete mail. |
-| `gmail.compose`                                                          | restricted    | Submit | The assistant writes a draft, with files the user attached in the chat if they ask, into the user's Drafts; the user reviews it, and when the user approves that specific draft it is sent. A message the user composes in a chat card is sent when they press Send. | `gmail.send` can send but cannot create or update a draft, and the draft is how the user reviews mail before it leaves. `gmail.compose` covers both.                                                                                                                  |
+Declaring them in Data Access. Google says to declare every scope the app requests on the Data
+Access page, and that the scopes Google Sign-In needs are pre-filled in its **Non-sensitive scopes**
+section
+`[source: https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification, read 2026-12-20]`.
+Google's scope list gives the sign-in scopes as three entries, `openid`,
+`https://www.googleapis.com/auth/userinfo.email` and
+`https://www.googleapis.com/auth/userinfo.profile`, none marked sensitive
+`[source: https://developers.google.com/identity/protocols/oauth2/scopes, read 2026-12-20]`, and a
+justification is asked only for sensitive or restricted scopes
+`[source: https://support.google.com/cloud/answer/15549135, read 2026-12-20]`. No Google page read
+names those three as the pre-filled non-sensitive set, so their class is `[unknown]` (2026-12-20);
+that they are non-sensitive is our reading of those pages, and the console's label wins. `email` and `profile` have no entry of their own in that list; Google's OpenID
+Connect page shows a request for `email` answered with both `email` and `userinfo.email`
+`[source: https://developers.google.com/identity/openid-connect/openid-connect, read 2026-12-20]`,
+so declaring the long forms covers the short forms `[inferred]`. Every row below is requested (the
+descriptor lists the two Gmail scopes and the code adds the identity rows); declare in Data Access
+exactly the rows marked **Submit**. The Data Access list saved on 2026-12-19 holds
+eleven scopes for the four Google connectors
+(`docs/work/connectors-readiness/google-verification-demo-video.md`, "Decided before recording"),
+which is the eight data scopes plus these three `[inferred]`; check that all three are in its
+Non-sensitive section before submitting.
 
-Classes are from Google's Gmail scopes page, read 2026-12-07; trust the console's label if it
+| Scope (prefix `https://www.googleapis.com/auth/` except `openid`, `email` and `profile`) | Class                              | Status                          | User-facing feature                                                                                                                                                                                                                                                  | Why a narrower scope will not do                                                                                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openid`, `userinfo.email`                                                               | `[unknown]`, read as non-sensitive | Submit                          | Names the connected Google account by its email address, so a user with several accounts can tell them apart in Settings, Connectors.                                                                                                                                | `openid` with the email scope is the smallest sign-in request that returns the account's email address.                                                                                                                                                               |
+| `userinfo.profile`                                                                       | `[unknown]`, read as non-sensitive | Submit                          | None in Gmail today: nothing in the Gmail connector reads the name or picture it releases (N14). If Contacts is in the same submission, its `get_user_profile` tool reads it (N14).                                                                                  | It is not needed for the Gmail account label (N14). Declare it while the code requests it, since Google asks for every requested scope to be declared.                                                                                                                |
+| `email`, `profile`                                                                       | `[unknown]`, read as non-sensitive | Requested; no Data Access entry | The short forms of the two rows above, carried in the same request.                                                                                                                                                                                                  | Covered by the long forms `[inferred]`.                                                                                                                                                                                                                               |
+| `gmail.readonly`                                                                         | restricted                         | Submit                          | When the user asks in a chat, the assistant searches their mail, reads the messages and threads it finds, and reads a message's attachments (PDF, Word, Excel, PowerPoint, text) to answer questions such as "what did the landlord say about the deposit?".         | `gmail.metadata` gives headers and labels but not the body or attachments, which is what the user asks about. There is no narrower scope that reads message content. We do not request `gmail.modify` or full mail access, so we cannot change labels or delete mail. |
+| `gmail.compose`                                                                          | restricted                         | Submit                          | The assistant writes a draft, with files the user attached in the chat if they ask, into the user's Drafts; the user reviews it, and when the user approves that specific draft it is sent. A message the user composes in a chat card is sent when they press Send. | `gmail.send` can send but cannot create or update a draft, and the draft is how the user reviews mail before it leaves. `gmail.compose` covers both.                                                                                                                  |
+
+The Gmail classes are from Google's Gmail scopes page, read 2026-12-07; the identity classes are
+from the Google pages cited above the table, read 2026-12-20. Trust the console's label if it
 differs.
 
 If the founder submits Google Calendar, Drive or Contacts in the same verification (decision D5),
@@ -322,7 +455,9 @@ replace or drop; rewrite them to the tools the review build actually has before 
    Connectors, Gmail. Show the permission list AGI shows before connecting.
 3. **Consent.** Press Connect. On Google's screen, zoom on the address bar until the `client_id`
    value is readable, then show the app name AGI Workforce, the logo and every requested scope.
-   Approve. Show Gmail as connected in Settings.
+   Google shows the identity scopes on its own sign-in page before the Gmail consent screen, after
+   its unverified-app page while the app is unverified; show each page. Approve. Show Gmail as
+   connected in Settings, with the connected account's address.
 4. **Read (`gmail.readonly`).** In a new chat, ask: "Find the email titled AGI Gmail Connector Demo
    and summarize it." Show the approval prompt if one appears (depends on decision D4), the answer,
    then open Gmail in another tab and show the same message.
@@ -385,7 +520,9 @@ today" or has been decided; the notes are for the founder, not for Google.
 
 Status of each paragraph on 2026-12-07:
 
-- **Limited Use sentence:** true today; published at `apps/web/app/privacy/page.tsx:1352-1370`.
+- **Limited Use sentence:** true today; published at `apps/web/app/privacy/page.tsx:1407-1423`
+  (rechecked 2026-12-20). The sentence before it, that connectors cannot be connected yet, is false
+  (N6).
 - **Purpose:** a policy statement from `apps/web/app/privacy/page.tsx:988-993`; that nothing reads
   the mailbox outside a request or a routine was not audited in code `[unknown]`.
 - **No model training, Memory:** true in code, `[code: apps/web/lib/connectors/google-user-data.ts:55-65,266-287]`.
@@ -396,7 +533,8 @@ Status of each paragraph on 2026-12-07:
   records that consent was not checked `[unknown]`.
 - **Retention and deletion:** the 30-day purge is **not true until**
   `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); keeping
-  content after disconnect **conflicts with** addendum 2(d) until decision D2 (N3). Disconnect
+  content after disconnect **conflicts with** addendum 2(d) until decision D2 (N3), and so does the
+  connected account's email address left on the revoked grant row (N3). Disconnect
   removes the local grant and then attempts revocation at Google
   `[code: apps/web/lib/connectors/oauth-access.ts:443-462]`; revocation is best effort and revokes
   every Google connector in the same project for that account
