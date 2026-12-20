@@ -83,6 +83,18 @@ export function traceSandboxExecutor(executor: E2BExecutor, scope: SandboxSpanSc
           ),
         }
       : {}),
+    ...(executor.listFilesOutcome
+      ? { listFilesOutcome: traced('list_files', scope, executor.listFilesOutcome.bind(executor)) }
+      : {}),
+    ...(executor.readFileOutcome
+      ? {
+          readFileOutcome: traced(
+            'read_file_bytes',
+            scope,
+            executor.readFileOutcome.bind(executor),
+          ),
+        }
+      : {}),
     ...(executor.pause ? { pause: traced('pause', scope, executor.pause.bind(executor)) } : {}),
     dispose: traced('dispose', scope, executor.dispose.bind(executor)),
   };

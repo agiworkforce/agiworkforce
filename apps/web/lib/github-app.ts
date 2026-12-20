@@ -3,6 +3,9 @@ import { createHmac, timingSafeEqual, randomBytes, createSign } from 'crypto';
 import { z } from 'zod';
 import { loadKeyRing, openEnvelope, sealEnvelope, type KeyRing } from '@/lib/crypto/envelope';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { createError, type AppError } from '@/lib/errors';
+import { logger } from '@/lib/logger';
+import { withRetryAfter } from '@/lib/service-unavailable-retry';
 import {
   GITHUB_RECONNECT_REQUIRED_REASON,
   GitHubInstallationAccessError,
@@ -672,7 +675,8 @@ const SECONDS_PER_MINUTE = 60;
 /**
  * GitHub could not answer an installation request right now: it answered 5xx,
  * 429, or a 403 or 422 that says the endpoint was rate limited, or it did not
- * answer at all. Distinct from {@link GitHubInstallationAccessError}, which is
+ * answer at all. A mint answered 401 is also one: GitHub rejected the App's own
+ * JWT, which nothing the reader does changes. Distinct from {@link GitHubInstallationAccessError}, which is
  * GitHub refusing this installation and is never worth retrying.
  */
 export class GitHubTemporarilyUnavailableError extends Error {
@@ -749,6 +753,14 @@ export function describeGitHubTemporaryFailure(error: GitHubTemporarilyUnavailab
   return minutes > 1
     ? `GitHub is not answering right now. Try again in about ${minutes} minutes.`
     : 'GitHub is not answering right now. Try again shortly.';
+}
+
+/** The 503 an API route answers a temporary GitHub failure with: the reader's sentence and GitHub's wait. */
+export function gitHubTemporaryFailureError(error: GitHubTemporarilyUnavailableError): AppError {
+  return withRetryAfter(
+    createError.serviceUnavailable(describeGitHubTemporaryFailure(error)).asUserSafe(),
+    error.retryAfterSeconds,
+  );
 }
 
 /**
@@ -934,6 +946,15 @@ export async function getInstallationAccessToken(
     const detail = await readGitHubErrorDetail(res);
     const temporary = gitHubTemporaryFailure(res, detail.message);
     if (temporary) throw temporary;
+    if (res.status === 401) {
+      // The mint is signed with the App's own JWT, so a 401 rejects our key or
+      // clock, never the reader's connection: the reader is told to try again.
+      logger.error(
+        { installationId, status: res.status, githubMessage: detail.message },
+        '[github] GitHub rejected the App JWT while minting an installation token',
+      );
+      throw new GitHubTemporarilyUnavailableError(res.status);
+    }
     if (gitHubInstallationTokenRefused(res.status, detail.message)) {
       const permissionGap =
         scope && res.status === 422 && /permission/i.test(detail.message ?? '')
@@ -1045,18 +1066,28 @@ export async function listInstallationRepositories(
     maxPages: limits.maxPages,
     maxItems: limits.maxItems,
     loadPage: async (page) => {
-      const response = await fetch(
-        buildGitHubApiUrl(`/installation/repositories?per_page=${limits.perPage}&page=${page}`),
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/vnd.github+json',
-            'X-GitHub-Api-Version': GITHUB_API_VERSION,
+      let response: Response;
+      try {
+        response = await fetch(
+          buildGitHubApiUrl(`/installation/repositories?per_page=${limits.perPage}&page=${page}`),
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: 'application/vnd.github+json',
+              'X-GitHub-Api-Version': GITHUB_API_VERSION,
+            },
+            signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
           },
-          signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
-        },
-      );
+        );
+      } catch {
+        throw new GitHubTemporarilyUnavailableError(null);
+      }
       if (!response.ok) {
+        const temporary = gitHubTemporaryFailure(
+          response,
+          (await readGitHubErrorDetail(response)).message,
+        );
+        if (temporary) throw temporary;
         if (gitHubInstallationAccessDenied(response.status)) {
           throw new GitHubInstallationAccessError(response.status, 'repositories');
         }
@@ -1240,6 +1271,9 @@ export async function listGitHubRepositoryBranches(
  * second pull request for the same head with a 422 that carries no id, so this
  * is what turns that refusal into the caller's own already-open answer instead
  * of an error the reader cannot act on.
+ *
+ * Fails as {@link readGitHubJson} does, so an outage or a rate limit stays
+ * something to wait out and a refused token stays a refusal.
  */
 export async function findOpenGitHubPullRequest(
   token: string,
@@ -1249,23 +1283,15 @@ export async function findOpenGitHubPullRequest(
 ): Promise<GitHubPullRequest | null> {
   validateGitHubPathSegment(owner, 'owner');
   validateGitHubPathSegment(repo, 'repo');
-  const response = await fetch(
-    buildGitHubApiUrl(
-      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls?state=open&head=${encodeURIComponent(`${owner}:${head}`)}`,
-    ),
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': GITHUB_API_VERSION,
-      },
-      signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
-    },
-  );
-  if (!response.ok) {
-    throw new Error(`Failed to look up an open pull request: ${response.status}`);
-  }
-  const parsed = z.array(gitHubPullRequestSchema).safeParse(await response.json());
+  const parsed = z
+    .array(gitHubPullRequestSchema)
+    .safeParse(
+      await readGitHubJson(
+        token,
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls?state=open&head=${encodeURIComponent(`${owner}:${head}`)}`,
+        'look up an open pull request',
+      ),
+    );
   if (!parsed.success) {
     throw new Error('GitHub pull request listing response was invalid');
   }
@@ -1502,16 +1528,31 @@ export function parseLinkedIssues(body: string): string[] {
   return found;
 }
 
+/**
+ * Throws {@link GitHubTemporarilyUnavailableError} for an outage, a rate limit
+ * or no answer, before reading a 401 or 403 as a revoked connection, so a
+ * rate-limited 403 is never reported as something to reauthorize.
+ */
 async function readGitHubJson(token: string, path: string, label: string): Promise<unknown> {
-  const response = await fetch(buildGitHubApiUrl(path), {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': GITHUB_API_VERSION,
-    },
-    signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
-  });
+  let response: Response;
+  try {
+    response = await fetch(buildGitHubApiUrl(path), {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': GITHUB_API_VERSION,
+      },
+      signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+    });
+  } catch {
+    throw new GitHubTemporarilyUnavailableError(null);
+  }
   if (!response.ok) {
+    const temporary = gitHubTemporaryFailure(
+      response,
+      (await readGitHubErrorDetail(response)).message,
+    );
+    if (temporary) throw temporary;
     assertGitHubResponseAuthorized(response.status);
     throw new Error(`Failed to ${label}: ${response.status}`);
   }

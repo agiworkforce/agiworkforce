@@ -642,7 +642,13 @@ describe('defaultSealDeps', () => {
   });
 
   it('inserts the scanned media row and seals the intake in one transaction', async () => {
-    const row = intakeRow({ state: 'sealing', workflowRunId: RUN });
+    // The verdict and the row describe one file, so the row carries the verdict's size.
+    const row = intakeRow({
+      state: 'sealing',
+      workflowRunId: RUN,
+      byteCount: verdict.bytes,
+      dailyBytesCharged: verdict.bytes,
+    });
     const fake = fakeTransactionDb([{ ...snake(row), state: 'sealed' }]);
 
     await expect(
@@ -693,7 +699,13 @@ describe('defaultSealDeps', () => {
   it('takes the storage lock, then reads usage, then inserts and seals, on the one transaction', async () => {
     const limitBytes = 1024 * 1024 * 1024;
     resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes });
-    const row = intakeRow({ state: 'sealing', workflowRunId: RUN });
+    // The verdict and the row describe one file, so the row carries the verdict's size.
+    const row = intakeRow({
+      state: 'sealing',
+      workflowRunId: RUN,
+      byteCount: verdict.bytes,
+      dailyBytesCharged: verdict.bytes,
+    });
     const fake = fakeTransactionDb(
       [{ ...snake(row), state: 'sealed' }],
       limitBytes - row.byteCount,
@@ -729,7 +741,13 @@ describe('defaultSealDeps', () => {
   it('answers storage_full and inserts nothing when the count under the lock has no room', async () => {
     const limitBytes = 1024 * 1024 * 1024;
     resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes });
-    const row = intakeRow({ state: 'sealing', workflowRunId: RUN });
+    // The verdict and the row describe one file, so the row carries the verdict's size.
+    const row = intakeRow({
+      state: 'sealing',
+      workflowRunId: RUN,
+      byteCount: verdict.bytes,
+      dailyBytesCharged: verdict.bytes,
+    });
     const fake = fakeTransactionDb(
       [{ ...snake(row), state: 'sealed' }],
       limitBytes - row.byteCount + 1,
@@ -751,7 +769,13 @@ describe('defaultSealDeps', () => {
   });
 
   it('rolls the media insert back when the intake is no longer held', async () => {
-    const row = intakeRow({ state: 'sealing', workflowRunId: RUN });
+    // The verdict and the row describe one file, so the row carries the verdict's size.
+    const row = intakeRow({
+      state: 'sealing',
+      workflowRunId: RUN,
+      byteCount: verdict.bytes,
+      dailyBytesCharged: verdict.bytes,
+    });
     const fake = fakeTransactionDb([]);
 
     await expect(

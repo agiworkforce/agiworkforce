@@ -17,6 +17,7 @@ const PREFERENCE_STORES: PreferenceStore[] = [
     file: 'shared/stores/web-settings-store.ts',
     hook: 'useSettingsStore',
     interfaces: ['SettingsState'],
+    dynamicVerbs: ['reset'],
   },
   {
     file: 'shared/stores/layout-store.ts',

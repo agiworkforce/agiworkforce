@@ -9,9 +9,9 @@ import {
   GitHubInstallationUnverifiedError,
   GitHubTemporarilyUnavailableError,
   assertRepositoryIsVerified,
-  describeGitHubTemporaryFailure,
   describeGitHubTokenFailure,
   getInstallationAccessToken,
+  gitHubTemporaryFailureError,
   listGitHubRepositoryBranches,
   readPublicRepositoryToken,
 } from '@/lib/github-app';
@@ -57,7 +57,7 @@ function parseRepository(request: NextRequest): { owner: string; name: string; f
 /** A temporary GitHub failure as the reader's "try again shortly"; anything else unchanged. */
 function gitHubOutageOrSelf(error: unknown): unknown {
   return error instanceof GitHubTemporarilyUnavailableError
-    ? createError.serviceUnavailable(describeGitHubTemporaryFailure(error)).asUserSafe()
+    ? gitHubTemporaryFailureError(error)
     : error;
 }
 

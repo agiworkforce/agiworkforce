@@ -6,8 +6,15 @@
  *
  * Pure logic (no `server-only`), unit tested against a mocked {@link E2BExecutor}.
  */
-import type { E2BExecutor, ExecutionResult } from './types';
+import type { E2BExecutor, ExecutionResult, SandboxFileEntry, SandboxReadOutcome } from './types';
 import { invalidToolArgumentsMessage, toolArgumentProblem } from '@agiworkforce/provider-protocol';
+import { logger } from '@/lib/logger';
+import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
+import {
+  executorSandboxHasEnded,
+  SANDBOX_ENDED_MESSAGE,
+  SandboxEndedError,
+} from './sandbox-gone-guard';
 import {
   createRenderPageBudget,
   RENDER_PAGES_TOOL,
@@ -256,19 +263,51 @@ function countLines(text: string): number {
   return text.length === 0 ? 0 : text.split('\n').length;
 }
 
+function failedStep(error: string): ExecutionResult {
+  return { ok: false, output: '', error };
+}
+
+// An executor without the outcome methods reports only a value or null, so a
+// null can only be read as missing there; the sandbox runtime implements both.
+async function workspaceFileOutcome(
+  executor: E2BExecutor,
+  path: string,
+): Promise<SandboxReadOutcome<Uint8Array> | null> {
+  if (executor.readFileOutcome) return executor.readFileOutcome(path);
+  if (!executor.readFileBytes) return null;
+  const bytes = await executor.readFileBytes(path);
+  return bytes ? { status: 'found', value: bytes } : { status: 'missing' };
+}
+
+async function workspaceFolderOutcome(
+  executor: E2BExecutor,
+  path: string,
+): Promise<SandboxReadOutcome<SandboxFileEntry[]> | null> {
+  if (executor.listFilesOutcome) return executor.listFilesOutcome(path);
+  if (!executor.listFiles) return null;
+  const entries = await executor.listFiles(path);
+  return entries ? { status: 'found', value: entries } : { status: 'missing' };
+}
+
 async function readWorkspaceText(
   executor: E2BExecutor,
   path: string,
-): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
-  if (!executor.readFileBytes) {
-    return { ok: false, error: 'Reading files is unavailable in this sandbox.' };
+): Promise<{ ok: true; text: string } | { ok: false; failure: ExecutionResult }> {
+  const read = await workspaceFileOutcome(executor, path);
+  if (!read) {
+    return { ok: false, failure: failedStep('Reading files is unavailable in this sandbox.') };
   }
-  const bytes = await executor.readFileBytes(path);
-  if (!bytes) return { ok: false, error: `No such file in the workspace: ${path}` };
+  if (read.status === 'failed') return { ok: false, failure: read.failure };
+  if (read.status === 'missing') {
+    return { ok: false, failure: failedStep(`No such file in the workspace: ${path}`) };
+  }
+  const bytes = read.value;
   if (bytes.byteLength > MAX_READ_FILE_BYTES) {
     return {
       ok: false,
-      error: `${path} is ${bytes.byteLength} bytes, over the ${MAX_READ_FILE_BYTES}-byte read limit.`,
+      failure: failedStep(
+        `${path} is ${bytes.byteLength} bytes, over the ${MAX_READ_FILE_BYTES}-byte read limit.`,
+      ),
     };
   }
   return { ok: true, text: Buffer.from(bytes).toString('utf8') };
@@ -353,6 +392,69 @@ export function redactSandboxVendor(text: string): string {
     .replace(/\bsandbox(?:\s+sandbox)+\b/gi, 'sandbox');
 }
 
+const SANDBOX_STEP_FAILURES = {
+  general: 'The sandbox could not complete this step.',
+  notFound: 'That file or folder does not exist in the workspace.',
+  timedOut: 'The sandbox did not answer in time, so this step may not have finished.',
+  noSpace:
+    'The workspace is out of disk space. Remove files that are no longer needed, then try again.',
+  unreachable: 'The sandbox is not reachable right now. Try again in a moment.',
+} as const;
+
+const UNREACHABLE_ERROR_NAMES = new Set([
+  'SandboxUnreachableError',
+  'ServiceBusyError',
+  'RateLimitError',
+]);
+
+function sandboxStepSentence(err: unknown): string {
+  if (err instanceof SandboxEndedError) return SANDBOX_ENDED_MESSAGE;
+  const name = err instanceof Error ? err.name : '';
+  if (name === 'FileNotFoundError') return SANDBOX_STEP_FAILURES.notFound;
+  if (name === 'NotEnoughSpaceError') return SANDBOX_STEP_FAILURES.noSpace;
+  if (UNREACHABLE_ERROR_NAMES.has(name)) return SANDBOX_STEP_FAILURES.unreachable;
+  if (name === 'TimeoutError') return SANDBOX_STEP_FAILURES.timedOut;
+  return SANDBOX_STEP_FAILURES.general;
+}
+
+const URL_USERINFO = /(\bhttps?:\/\/)[^\s/@]+@/gi;
+const LOGGED_STEP_REASON_LENGTH = 500;
+
+export type SandboxStepContext = { operation: string } & Record<string, string | undefined>;
+
+// SDK error text carries sandbox ids, internal addresses, ports and paths, so
+// it is logged here and never returned: callers get only a fixed sentence
+// chosen by the error's class name.
+export function sandboxStepFailure(err: unknown, context: SandboxStepContext): string {
+  const message = err instanceof Error ? err.message : String(err);
+  logger.warn(
+    {
+      ...context,
+      errorName: err instanceof Error ? err.name : typeof err,
+      ...(typeof (err as { statusCode?: unknown })?.statusCode === 'number'
+        ? { statusCode: (err as { statusCode: number }).statusCode }
+        : {}),
+      reason: redactAuditedSecrets(message.replace(URL_USERINFO, '$1')).slice(
+        0,
+        LOGGED_STEP_REASON_LENGTH,
+      ),
+    },
+    '[e2b] a sandbox step failed',
+  );
+  return sandboxStepSentence(err);
+}
+
+function endedSandboxResult(): ExecutionResult {
+  return { ok: false, output: '', error: SANDBOX_ENDED_MESSAGE, unavailable: true };
+}
+
+// A failed step on a sandbox that has ended answers as ended, whatever the step
+// made of the failure: a read sees null, a render sees a command that exited.
+function settleFailure(executor: E2BExecutor, failure: ExecutionResult): ExecutionResult {
+  if (failure.unavailable || !executorSandboxHasEnded(executor)) return failure;
+  return endedSandboxResult();
+}
+
 export function capOutput(output: string): string {
   if (Buffer.byteLength(output, 'utf8') <= MAX_EXECUTION_OUTPUT_BYTES) return output;
   const buf = Buffer.from(output, 'utf8').subarray(0, MAX_EXECUTION_OUTPUT_BYTES);
@@ -419,14 +521,14 @@ export async function routeExecutionTool(
         });
         break;
       case LIST_FILES_TOOL: {
-        if (!executor.listFiles) {
-          return { ok: false, output: '', error: 'Listing files is unavailable in this sandbox.' };
-        }
         const dir = requiredStringArgument(args, 'path');
-        const entries = await executor.listFiles(dir);
-        if (!entries) {
-          return { ok: false, output: '', error: `No such folder in the workspace: ${dir}` };
+        const listed = await workspaceFolderOutcome(executor, dir);
+        if (!listed) return failedStep('Listing files is unavailable in this sandbox.');
+        if (listed.status === 'failed') return settleFailure(executor, listed.failure);
+        if (listed.status === 'missing') {
+          return settleFailure(executor, failedStep(`No such folder in the workspace: ${dir}`));
         }
+        const entries = listed.value;
         result = {
           ok: true,
           output: entries.length
@@ -441,7 +543,7 @@ export async function routeExecutionTool(
       case READ_FILE_TOOL: {
         const path = requiredStringArgument(args, 'path');
         const read = await readWorkspaceText(executor, path);
-        if (!read.ok) return { ok: false, output: '', error: read.error };
+        if (!read.ok) return settleFailure(executor, read.failure);
         result = { ok: true, output: read.text };
         break;
       }
@@ -453,7 +555,7 @@ export async function routeExecutionTool(
           return { ok: false, output: '', error: 'old_text must not be empty.' };
         }
         const read = await readWorkspaceText(executor, path);
-        if (!read.ok) return { ok: false, output: '', error: read.error };
+        if (!read.ok) return settleFailure(executor, read.failure);
         const first = read.text.indexOf(oldText);
         if (first === -1) {
           return { ok: false, output: '', error: `old_text was not found in ${path}.` };
@@ -468,7 +570,7 @@ export async function routeExecutionTool(
         const updated =
           read.text.slice(0, first) + newText + read.text.slice(first + oldText.length);
         const write = await executor.writeFile({ path, content: updated });
-        if (!write.ok) return write;
+        if (!write.ok) return settleFailure(executor, write);
         result = {
           ok: true,
           output: `Edited ${path}  +${countLines(newText)} -${countLines(oldText)}`,
@@ -478,6 +580,7 @@ export async function routeExecutionTool(
       default:
         return { ok: false, output: '', error: `Not an execution tool: ${name}` };
     }
+    if (!result.ok) result = settleFailure(executor, result);
     // Capped before redaction, not after: runCode returns the sandbox's stdout
     // untruncated, so redacting first ran four regexes over however much the
     // executed code chose to print.
@@ -496,12 +599,8 @@ export async function routeExecutionTool(
       error: result.error ? redactSandboxVendor(capOutput(result.error)) : result.error,
     };
   } catch (err) {
-    return {
-      ok: false,
-      output: '',
-      error: redactSandboxVendor(
-        capOutput(`Execution failed: ${err instanceof Error ? err.message : String(err)}`),
-      ),
-    };
+    const error = sandboxStepFailure(err, { operation: name });
+    if (err instanceof SandboxEndedError) return endedSandboxResult();
+    return settleFailure(executor, { ok: false, output: '', error });
   }
 }

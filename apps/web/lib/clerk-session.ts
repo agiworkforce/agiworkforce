@@ -1,9 +1,39 @@
+function cookieValues(pattern: RegExp): string[] {
+  if (typeof document === 'undefined') return [];
+  return Array.from(document.cookie.matchAll(pattern), (match) => match[1] ?? '');
+}
+
+// Clerk writes each cookie twice, plain and with a suffix of the instance; either one counts.
+const ANY_CLIENT_UAT = /(?:^|;\s*)__client_uat(?:_[^=;]*)?=([^;]*)/g;
+const ANY_SESSION_TOKEN = /(?:^|;\s*)__session(?:_[^=;]*)?=([^;]*)/g;
+
+function isLiveClientUat(value: string): boolean {
+  const updatedAt = Number(value);
+  return Number.isFinite(updatedAt) && updatedAt > 0;
+}
+
+/**
+ * True when a client cookie says a session is signed in: the plain
+ * `__client_uat` or one with an instance suffix above zero. Clerk prefers the
+ * suffixed one and may leave the plain one at 0 next to it. The suffix of this
+ * instance is a hash of its publishable key, which cannot be worked out
+ * synchronously here, so another Clerk instance on the same site counts too;
+ * the session lookup then answers signed out for this one.
+ */
 export function hasClerkSessionCookie(): boolean {
+  return cookieValues(ANY_CLIENT_UAT).some(isLiveClientUat);
+}
+
+/**
+ * True only in the state Clerk itself treats as signed out: no client cookie
+ * above zero and no session token. A session token without a live client
+ * cookie is resolved by a handshake, not signed out, so it is false then.
+ */
+export function clerkSessionEnded(): boolean {
   if (typeof document === 'undefined') return false;
-  const match = document.cookie.match(/(?:^|;\s*)__client_uat=([^;]*)/);
-  if (!match) return false;
-  const value = Number(match[1]);
-  return Number.isFinite(value) && value > 0;
+  const liveClient = hasClerkSessionCookie();
+  const sessionToken = cookieValues(ANY_SESSION_TOKEN).some((value) => value !== '');
+  return !liveClient && !sessionToken;
 }
 
 /** The claims of the `__session` token, read without verification: a change signal, never an authority. */
@@ -41,12 +71,15 @@ export function clerkSessionSubject(): string | null {
   return typeof subject === 'string' && subject !== '' ? subject : null;
 }
 
-/** Changes when the session is renewed, becomes usable, or names another account. */
+/**
+ * Changes when the session is renewed, becomes usable, names another account,
+ * or reaches the signed-out state. Null only in that state.
+ */
 export function clerkSessionCookieValue(): string | null {
-  if (typeof document === 'undefined') return null;
-  const uat = document.cookie.match(/(?:^|;\s*)__client_uat=([^;]*)/)?.[1] ?? '';
+  if (typeof document === 'undefined' || clerkSessionEnded()) return null;
+  const uat = cookieValues(ANY_CLIENT_UAT).join(',');
   const ready = hasUsableClerkSessionToken() ? '1' : '0';
-  return uat || ready === '1' ? `${uat}.${ready}.${clerkSessionSubject() ?? ''}` : null;
+  return `${uat}.${ready}.${clerkSessionSubject() ?? ''}`;
 }
 
 type ClerkSessionListener = () => void;

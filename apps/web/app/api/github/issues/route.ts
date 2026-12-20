@@ -8,7 +8,9 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
   GitHubAuthorizationRevokedError,
+  GitHubTemporarilyUnavailableError,
   describeGitHubTokenFailure,
+  gitHubTemporaryFailureError,
   listGitHubIssues,
   postIssueComment,
 } from '@/lib/github-app';
@@ -59,9 +61,7 @@ async function resolveRepository(
     if (error instanceof GitHubWriteAccessError) throw createError.forbidden(error.message);
     const failure = describeGitHubTokenFailure(error, repo, act === 'read' ? 'read' : 'write');
     if (failure?.kind === 'refused') throw githubAccessRefusalError(failure.refusal);
-    if (failure?.kind === 'temporary') {
-      throw createError.serviceUnavailable(failure.message).asUserSafe();
-    }
+    if (failure?.kind === 'temporary') throw gitHubTemporaryFailureError(failure.error);
     throw error;
   }
   if (!resolved) {
@@ -113,6 +113,9 @@ async function handleList(request: NextRequest) {
     });
   } catch (error) {
     if (error instanceof GitHubAuthorizationRevokedError) return reauthorizationResponse(error);
+    if (error instanceof GitHubTemporarilyUnavailableError) {
+      throw gitHubTemporaryFailureError(error);
+    }
     throw error;
   }
 }

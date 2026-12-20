@@ -77,7 +77,7 @@ describe('routeExecutionTool, FAIL-CLOSED', () => {
       code: 'x',
     });
     expect(result.ok).toBe(false);
-    expect(result.error).toMatch(/sandbox boom/);
+    expect(result.error).toBe('The sandbox could not complete this step.');
   });
 
   it('rejects a non-execution tool name', async () => {

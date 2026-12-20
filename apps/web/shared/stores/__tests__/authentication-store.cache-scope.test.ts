@@ -196,6 +196,15 @@ function sessionSubjectInCookie(): string | null {
   return claims.sub ?? null;
 }
 
+/** What this tab sees when another tab writes the shared storage: the write and its storage event. */
+function writeFromOtherTab(key: string, value: string): void {
+  const oldValue = localStorage.getItem(key);
+  localStorage.setItem(key, value);
+  window.dispatchEvent(
+    new StorageEvent('storage', { key, oldValue, newValue: value, storageArea: localStorage }),
+  );
+}
+
 function signOutCookies(): void {
   document.cookie = '__client_uat=; Max-Age=0; path=/';
   document.cookie = '__session=; Max-Age=0; path=/';
@@ -765,9 +774,9 @@ describe('the shared storage across a switch seen by several tabs', () => {
     });
 
     // Another tab switched to B first and B has used it since.
-    localStorage.setItem(SCOPE_KEY, 'user_b/personal');
-    localStorage.setItem(DRAFT_KEY, 'a draft of account B');
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ state: { theme: 'light' }, version: 0 }));
+    writeFromOtherTab(SCOPE_KEY, 'user_b/personal');
+    writeFromOtherTab(DRAFT_KEY, 'a draft of account B');
+    writeFromOtherTab(SETTINGS_KEY, JSON.stringify({ state: { theme: 'light' }, version: 0 }));
     sessionStorage.setItem('agi.tab-state', 'this tab, account A');
 
     signInAs('user_b', 200);

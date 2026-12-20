@@ -47,13 +47,17 @@ interface SharedUsageState {
   stale: boolean;
 }
 
-let shared: SharedUsageState = {
+const NO_USAGE: SharedUsageState = {
   usage: null,
   loading: false,
   error: null,
   lastUpdatedAt: null,
   stale: false,
 };
+
+let shared: SharedUsageState = NO_USAGE;
+/** Moves on when the account is forgotten: a read publishes only under the one it started in. */
+let accountEpoch = 0;
 
 const subscribers = new Set<() => void>();
 let inFlight: Promise<void> | null = null;
@@ -76,20 +80,24 @@ function loadUsage(background: boolean): Promise<void> {
   if (inFlight) return background ? inFlight : inFlight.then(() => loadUsage(false));
   if (!background) publish({ loading: true, error: null });
 
+  const epoch = accountEpoch;
+  const publishForAccount = (next: Partial<SharedUsageState>) => {
+    if (epoch === accountEpoch) publish(next);
+  };
   inFlight = (async () => {
     try {
       const response = await fetch('/api/usage', { credentials: 'include' });
       if (!response.ok) throw new Error('Could not load usage');
       const usage = parseManagedUsageSummaryResponse(await response.json());
-      publish({ usage, lastUpdatedAt: new Date(), stale: false, error: null });
+      publishForAccount({ usage, lastUpdatedAt: new Date(), stale: false, error: null });
     } catch (err) {
-      publish({
+      publishForAccount({
         stale: true,
         ...(background ? {} : { error: toUserMessage(err, 'Could not load usage') }),
       });
     } finally {
-      if (!background) publish({ loading: false });
-      inFlight = null;
+      if (!background) publishForAccount({ loading: false });
+      if (epoch === accountEpoch) inFlight = null;
     }
   })();
 
@@ -123,12 +131,32 @@ function stopRevalidating(): void {
   stopActivity = null;
 }
 
+/**
+ * Forgets the reading of the account that left, for every mounted copy at
+ * once. A read still in flight for it publishes nothing; the next one starts
+ * fresh for whoever is signed in.
+ */
+export function forgetManagedUsageAccount(): void {
+  accountEpoch += 1;
+  inFlight = null;
+  publish(NO_USAGE);
+}
+
+/**
+ * The next account has resolved: a mounted copy reads its usage, since
+ * forgetting the previous account started no read.
+ */
+export function readManagedUsageForAccount(): void {
+  if (subscribers.size === 0 || shared.usage !== null) return;
+  void loadUsage(false);
+}
+
 /** Test seam: module state outlives a test file without it. */
 export function __resetManagedUsageSummaryForTest(): void {
   stopRevalidating();
   subscribers.clear();
   inFlight = null;
-  shared = { usage: null, loading: false, error: null, lastUpdatedAt: null, stale: false };
+  shared = NO_USAGE;
 }
 
 export function useManagedUsageSummary(enabled = true): ManagedUsageSummaryState {

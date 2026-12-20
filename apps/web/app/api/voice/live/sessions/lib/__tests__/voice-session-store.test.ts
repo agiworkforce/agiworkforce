@@ -243,3 +243,28 @@ describe('meteredVoiceSessionSeconds', () => {
     expect(meteredVoiceSessionSeconds({ startedAt: 'never', closedAt: null }, 12, nowMs)).toBe(12);
   });
 });
+
+describe('record instants from the driver', () => {
+  // The driver parses a timestamptz into a Date; its string form keeps whole seconds only.
+  const driverRow = {
+    ...ROW,
+    status: 'closed' as const,
+    started_at: new Date('2026-09-18T00:00:00.200Z'),
+    last_seen_at: new Date('2026-09-18T00:00:59.900Z'),
+    closed_at: new Date('2026-09-18T00:00:59.900Z'),
+  };
+
+  it('carries each instant as ISO text to the millisecond, as the response serialised the Date', async () => {
+    const { db } = stubDb([[driverRow]]);
+    const [record] = await listVoiceSessionHistory(db, 'user_1');
+    expect(record?.startedAt).toBe('2026-09-18T00:00:00.200Z');
+    expect(record?.closedAt).toBe('2026-09-18T00:00:59.900Z');
+    expect(JSON.stringify(record?.startedAt)).toBe(JSON.stringify(driverRow.started_at));
+  });
+
+  it('bills the span between those instants, rounded up, not between their whole seconds', async () => {
+    const { db } = stubDb([[driverRow]]);
+    const [record] = await listVoiceSessionHistory(db, 'user_1');
+    expect(meteredVoiceSessionSeconds(record!, 0, Date.now())).toBe(60);
+  });
+});

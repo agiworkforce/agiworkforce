@@ -164,7 +164,46 @@ describe('a GitHub token the issues route could not get', () => {
     const response = await GET(listRequest());
 
     expect(response.status).toBe(503);
-    expect(response.headers.get('retry-after')).not.toBeNull();
+    expect(response.headers.get('retry-after')).toBe('5');
+    const body = (await response.json()) as { error: { message: string } };
+    expect(body.error.message).toBe('GitHub is not answering right now. Try again shortly.');
+  });
+
+  it("carries GitHub's wait to Retry-After when the token step is rate limited", async () => {
+    mockInstallationToken.mockRejectedValue(new GitHubTemporarilyUnavailableError(429, 300));
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('300');
+    const body = (await response.json()) as { error: { message: string } };
+    expect(body.error.message).toBe(
+      'GitHub is not answering right now. Try again in about 5 minutes.',
+    );
+  });
+});
+
+describe('a GitHub outage while the issues route reads issues', () => {
+  it("answers a rate-limited list with 503 and GitHub's wait, not a server error", async () => {
+    mockListIssues.mockRejectedValue(new GitHubTemporarilyUnavailableError(403, 120));
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('120');
+    const body = (await response.json()) as { error: { message: string } };
+    expect(body.error.message).toBe(
+      'GitHub is not answering right now. Try again in about 2 minutes.',
+    );
+  });
+
+  it('answers a list GitHub did not answer with 503 and the default wait', async () => {
+    mockListIssues.mockRejectedValue(new GitHubTemporarilyUnavailableError(null));
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('5');
     const body = (await response.json()) as { error: { message: string } };
     expect(body.error.message).toBe('GitHub is not answering right now. Try again shortly.');
   });

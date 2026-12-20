@@ -3,6 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getPlanMaxConcurrentTurns, getRoutingSlotModel } from '@agiworkforce/types';
+import {
+  removeVoiceTestAccounts,
+  voiceLiveDatabaseEnabled,
+  voiceLiveDatabaseUrl,
+} from './voice-live-database';
 
 /**
  * Live voice starts from several devices at once against one account, each
@@ -10,17 +15,6 @@ import { getPlanMaxConcurrentTurns, getRoutingSlotModel } from '@agiworkforce/ty
  * scope. A barrier releases every device into the admission together, and the
  * test checks they were all waiting on it, so the starts really overlapped.
  */
-const connectionString = process.env['AGI_VOICE_CUTOFF_TEST_DATABASE_URL'];
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (!LOCAL_HOSTS.has(address.hostname) || !/^\/[a-z0-9_]+_test$/.test(address.pathname)) {
-    throw new Error(
-      'The voice admission fixture runs only against a local database ending in _test.',
-    );
-  }
-}
-
 vi.mock('server-only', () => ({}));
 
 const { admitLiveVoiceSession, releaseLiveVoiceAdmission } =
@@ -35,11 +29,13 @@ const LIVE_MODEL = getRoutingSlotModel('voice_live');
 
 let control: DatabaseAdapter;
 let devices: DatabaseAdapter[] = [];
+const accounts: string[] = [];
 
 async function openAccount(
   conversations: number,
 ): Promise<{ userId: string; conversationIds: string[] }> {
   const userId = `voice-admission-${randomUUID()}`;
+  accounts.push(userId);
   const conversationIds = Array.from({ length: conversations }, () => randomUUID());
   await control.transaction(async (tx) => {
     await tx.execute(`insert into public.profiles (id) values ($1)`, [userId]);
@@ -94,13 +90,13 @@ async function burst(userId: string, conversationIds: string[], planTier: string
   return Promise.all(runs);
 }
 
-// llm-guardrail-allow: requires a local disposable _test database holding the chain through 0434; commits rows under fresh accounts.
-describe.skipIf(!connectionString)('live voice starts across devices at once', () => {
+// llm-guardrail-allow: needs AGI_TEST_LIVE_VOICE_CLOCK=1 and a loopback AGI_LIVE_DATABASE_URL ending in _test, which ci.yml js-verify sets for its migrated Postgres; commits rows under fresh accounts and removes them.
+describe.skipIf(!voiceLiveDatabaseEnabled)('live voice starts across devices at once', () => {
   beforeAll(async () => {
     const open = () =>
       createDatabaseClient({
         provider: 'postgres',
-        connectionString: connectionString!,
+        connectionString: voiceLiveDatabaseUrl,
         poolSize: 1,
         statementTimeoutMs: 30_000,
       });
@@ -109,6 +105,7 @@ describe.skipIf(!connectionString)('live voice starts across devices at once', (
   });
 
   afterAll(async () => {
+    if (control) await removeVoiceTestAccounts(control, accounts);
     await Promise.all([control, ...devices].map((db) => db?.dispose()));
   });
 
