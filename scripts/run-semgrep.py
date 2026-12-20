@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import resource
 import signal
 import subprocess
 import sys
@@ -22,6 +23,52 @@ failure_boundary = ''
 SCAN_DEADLINE_SECONDS = 2700
 STREAM_LIMIT_BYTES = 64*1024*1024
 REPORT_LIMIT_BYTES = 256*1024*1024
+MEMORY_SAMPLE_SECONDS = 15
+MEMINFO = Path('/proc/meminfo')
+
+
+class ScanMemory:
+    # Memory read after the scanner has ended says nothing about the scan, so the
+    # polling loop samples it while the scanner runs. Only integers are kept, a
+    # sample that cannot be read is skipped, and nothing here can stop the scan.
+    def __init__(self):
+        self.samples = 0
+        self.lowest_available = None
+        self.highest_swap_used = None
+        self.next_sample = None
+
+    def sample(self, now):
+        if self.next_sample is not None and now < self.next_sample:
+            return
+        self.next_sample = now + MEMORY_SAMPLE_SECONDS
+        try:
+            fields = {}
+            for line in MEMINFO.read_text().splitlines():
+                key, _, rest = line.partition(':')
+                parts = rest.split()
+                if key in ('MemAvailable', 'SwapTotal', 'SwapFree') and parts and parts[0].isdigit():
+                    fields[key] = int(parts[0])
+            available = fields['MemAvailable']
+            swap_used = max(0, fields['SwapTotal'] - fields['SwapFree'])
+        except Exception:
+            return
+        self.samples += 1
+        self.lowest_available = available if self.lowest_available is None else min(self.lowest_available, available)
+        self.highest_swap_used = swap_used if self.highest_swap_used is None else max(self.highest_swap_used, swap_used)
+
+    def write(self, path):
+        try:
+            record = {'samples': self.samples}
+            if self.samples:
+                record['lowestAvailableKib'] = self.lowest_available
+                record['highestSwapUsedKib'] = self.highest_swap_used
+            # The largest process this wrapper waited for, the scanner and its
+            # engine included. Linux reports KiB, macOS bytes.
+            peak = int(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+            record['largestChildPeakKib'] = peak // 1024 if sys.platform == 'darwin' else peak
+            write_json(path, record)
+        except Exception:
+            pass
 
 
 def require(value, message):
@@ -197,12 +244,15 @@ def main():
     signal.signal(signal.SIGTERM, interrupted)
     signal.signal(signal.SIGINT, interrupted)
     failure_stage = 'scanner-execution'
+    memory = ScanMemory()
     try:
         with (state/'scanner.stdout.private').open('wb') as stdout, (state/'scanner.stderr.private').open('wb') as stderr:
             child = subprocess.Popen(['python', '-I', '-B', '-m', 'semgrep.console_scripts.entrypoint', 'scan', '--config', str(bundle), '--no-rewrite-rule-ids', '--metrics=off', f'--timeout={args.timeout}', f'--jobs={args.jobs}', '--time', '--json', '--output', str(output), '.'], executable=sys.executable, env=child_environment, cwd=cwd, stdout=stdout, stderr=stderr, start_new_session=True)
             started = time.monotonic()
             deadline = started + SCAN_DEADLINE_SECONDS
+            memory.sample(started)
             while child.poll() is None:
+                memory.sample(time.monotonic())
                 require_boundary(time.monotonic() < deadline, f'deadline of {SCAN_DEADLINE_SECONDS} s exceeded')
                 require_boundary(stdout.tell() + stderr.tell() <= STREAM_LIMIT_BYTES, 'output stream limit exceeded')
                 time.sleep(0.1)
@@ -210,7 +260,10 @@ def main():
             elapsed = int(time.monotonic() - started)
             require_boundary(stdout.tell() + stderr.tell() <= STREAM_LIMIT_BYTES, 'output stream limit exceeded')
     finally:
-        stop_owned(child)
+        try:
+            stop_owned(child)
+        finally:
+            memory.write(state/'scan-memory.json')
     failure_stage = 'scanner-report'
     require_boundary(code in (0, 1), f'scanner exit status {code}')
     require_boundary(output.is_file() and not output.is_symlink(), 'report file missing')

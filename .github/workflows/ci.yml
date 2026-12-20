@@ -724,6 +724,23 @@ jobs:
           echo "registry audit endpoint unreachable after 3 attempts"
           exit 1
 
+      # Headroom for the scan, on a hypothesis: the scanner has ended early on
+      # this runner and memory is the suspect, not yet shown. The summary step's
+      # "Memory during the scan" line settles it on every run: if available
+      # memory never ran low and swap stayed unused, this step was not needed
+      # and should go. The script is the one the private-repository jobs use,
+      # but here it has no condition, since the public runner is where the
+      # scanner ended. It is called directly so that it can never fail the job:
+      # when the disk cannot hold the swap, the scan runs as it did before.
+      - name: Add swap before the Semgrep scan
+        shell: bash
+        env:
+          AGI_SWAP_GIB: '8'
+          AGI_MIN_FREE_GIB: '6'
+        run: |
+          bash .github/actions/prepare-runner-memory/prepare.sh ||
+            echo "::warning::Swap was not added; the Semgrep scan runs without it."
+
       - name: Semgrep (security audit)
         id: semgrep
         shell: bash
@@ -754,14 +771,18 @@ jobs:
           echo "count=$findings" >> "$GITHUB_OUTPUT"
           echo "Semgrep ran successfully and reported $findings finding(s)."
 
-      # Counts, paths and times only. It turns a broken-scanner failure into
-      # something the job log can explain without downloading the report, and
-      # it never fails by itself: the Semgrep step has already failed the job.
-      - name: Summarize the report of a failed Semgrep run
-        if: failure() && steps.semgrep.outcome == 'failure'
+      # Counts, paths and times only. After a failure it lets the job log
+      # explain a broken scanner without downloading the report; after a pass
+      # it shows how close the scan came to the runner's limits. It runs once
+      # the Semgrep step has finished either way and never fails by itself.
+      - name: Summarize the Semgrep report
+        if: always() && (steps.semgrep.outcome == 'success' || steps.semgrep.outcome == 'failure')
         shell: bash
         run: |
-          node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json ||
+          kernel_log="$RUNNER_TEMP/semgrep-kernel.log"
+          sudo -n dmesg > "$kernel_log" 2>/dev/null || true
+          node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json "$kernel_log" \
+            "$RUNNER_TEMP/semgrep-analysis/scan-memory.json" ||
             echo "The report summary could not be produced."
 
       - name: Upload Semgrep findings
