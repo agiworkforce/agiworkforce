@@ -1,6 +1,7 @@
 import { cn } from '../lib/utils';
 import { truncate } from '../lib/utils';
 import type { Citation } from '../lib/types';
+import { safeExternalHref } from './markdown/citationMarkers';
 
 interface CitationPillProps {
   citation: Citation;
@@ -11,10 +12,26 @@ export function CitationPill({ citation, className }: CitationPillProps) {
   const label = citation.domain || citation.title;
   const displayText = truncate(label, 20);
   const fullTitle = citation.title || citation.url;
+  const href = safeExternalHref(citation.url);
 
-  function handleClick() {
-    window.open(citation.url, '_blank', 'noopener,noreferrer');
+  if (!href) {
+    return (
+      <span
+        title={fullTitle}
+        className={cn(
+          'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full',
+          'bg-[var(--chat-surface-hover)] text-[var(--chat-text-secondary)] text-caption',
+          className,
+        )}
+      >
+        <span className="truncate">{displayText}</span>
+      </span>
+    );
   }
+
+  const handleClick = () => {
+    window.open(href, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <button

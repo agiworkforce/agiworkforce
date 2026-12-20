@@ -29,9 +29,11 @@ describe('workbook cells written from strings', () => {
   it('keeps number-like text that is not a plain amount as text', async () => {
     const xml = await firstSheet([['2026-02-30', '1e5', '1,200', '+4', '12.']]);
 
-    for (const column of ['A', 'B', 'C', 'D', 'E']) {
+    for (const column of ['A', 'B', 'C', 'E']) {
       expect(xml).toMatch(new RegExp(`<c r="${column}1" t="inlineStr">`));
     }
+    // Text that starts like a formula is quote-prefixed so it stays text when re-entered.
+    expect(xml).toMatch(/<c r="D1" s="\d+" t="inlineStr"><is><t xml:space="preserve">\+4<\/t>/);
   });
 
   it('keeps a long digit string as text so no digit is lost', async () => {
@@ -60,7 +62,9 @@ describe('workbook cells written from strings', () => {
   it('keeps negative zero as text', async () => {
     const xml = await firstSheet([['-0']]);
 
-    expect(xml).toContain('<c r="A1" t="inlineStr"><is><t xml:space="preserve">-0</t></is></c>');
+    expect(xml).toMatch(
+      /<c r="A1" s="\d+" t="inlineStr"><is><t xml:space="preserve">-0<\/t><\/is><\/c>/,
+    );
   });
 
   it('still writes numbers as numbers and formulas as formulas, with their value', async () => {

@@ -151,7 +151,7 @@ From reading the code. Not a test result.
 | screen | Share page | `apps/web/app/share/[token]/page.tsx` | Reads, filters and renders a shared conversation, metadata |
 | screen | Share not-found | `apps/web/app/share/[token]/not-found.tsx` | Expired or missing link page |
 | component | SharedSessionViewer | `apps/web/features/chat/components/share/SharedSessionViewer.tsx` | Banner, header, transcript, Open in AGI |
-| component | ExpiredShareBanner | `apps/web/features/chat/components/share/ExpiredShareBanner.tsx` | Expired share notice |
+| component | ExpiredShareBanner | `apps/web/features/chat/components/share/ExpiredShareBanner.tsx` | Unavailable notice shared by expired, revoked and missing share links |
 | component | ShareConversationDialog | `apps/web/features/chat/components/share/ShareConversationDialog.tsx` | Creates the link |
 | endpoint | POST /api/share | `apps/web/app/api/share/route.ts` | Creates shared_sessions rows, default 7 days |
 | service | org-shared-session-service | `apps/web/lib/services/org-shared-session-service.ts` | Public and workspace reads, token regex |

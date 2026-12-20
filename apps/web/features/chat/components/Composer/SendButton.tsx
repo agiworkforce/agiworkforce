@@ -43,7 +43,7 @@ function SendControl({
         type="button"
         onClick={onClick}
         className={cn(
-          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-all duration-quick hover:bg-foreground/90 sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
+          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-colors duration-quick hover:bg-foreground/90 sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
           className,
         )}
         title="Stop generation"
@@ -63,7 +63,7 @@ function SendControl({
         onClick={onClick}
         disabled={disabled}
         className={cn(
-          'flex h-8 min-h-0 shrink-0 items-center justify-center gap-1.5 rounded-full ps-2.5 pe-3.5 text-sm font-medium transition-all duration-quick sm:h-9 pointer-coarse:h-11',
+          'flex h-8 min-h-0 shrink-0 items-center justify-center gap-1.5 rounded-full ps-2.5 pe-3.5 text-sm font-medium transition-[background-color,color,opacity] duration-quick sm:h-9 pointer-coarse:h-11',
           disabled
             ? 'bg-muted text-muted-foreground cursor-not-allowed'
             : 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-80',
@@ -88,7 +88,7 @@ function SendControl({
         disabled={!canSend}
         aria-describedby={reason ? reasonId : undefined}
         className={cn(
-          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-quick sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
+          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-full transition-[background-color,color,opacity] duration-quick sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
           canSend
             ? 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-80'
             : 'bg-muted text-muted-foreground cursor-not-allowed',

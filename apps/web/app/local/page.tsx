@@ -63,7 +63,7 @@ export default function LocalPage() {
             <div className="agi-lp-hero-copy">
               <Eyebrow>Local mode</Eyebrow>
               <h1 className="sr-only" id="agi-local-hero-title">
-                The runtime refuses <em className="agi-ds-accent">to move a local session.</em>
+                The runtime refuses to move a local session.
               </h1>
               <ButtonRow>
                 <Button href={CLI_CTA.href}>{CLI_CTA.label}</Button>
@@ -99,7 +99,6 @@ export default function LocalPage() {
         <section className="agi-lp-section" aria-labelledby="agi-local-surfaces-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>Surfaces</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-local-surfaces-title">
                 Each surface reaches local models its own way.
               </h2>
@@ -119,7 +118,6 @@ export default function LocalPage() {
         <section className="agi-lp-section" aria-labelledby="agi-local-setup-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>Setup</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-local-setup-title">
                 You point AGI at a server you already run.
               </h2>
@@ -175,7 +173,6 @@ export default function LocalPage() {
         <section className="agi-lp-section" aria-labelledby="agi-local-boundary-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>The trust boundary</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-local-boundary-title">
                 The runtime checks the boundary before every request.
               </h2>
@@ -202,7 +199,7 @@ export default function LocalPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-ds-h2" id="agi-local-close-title">
-                The machine you own <em className="agi-ds-accent">can run the model.</em>
+                The machine you own can run the model.
               </h2>
               <Prose size="lg">
                 The CLI answers from {CLI_LOCAL_RUNTIMES.label} on the machine you own. BYOK on the

@@ -77,7 +77,7 @@ A browsable list of outside apps a user can connect, with details, state and too
 
 Missing: Only the 13 released connectors can be connected; the rest show Coming soon.
 
-Entry point: Settings > Connectors, or composer + menu > Connectors Size of the work: medium.
+Entry point: Settings > Plugins > Connectors, or composer + menu > Connectors Size of the work: medium.
 
 - web: Directory, search, categories, details, connected list and disconnect exist (requirements table 'met'); non-released connectors are locked by lockConnectorDirectory; 'still being indexed' notice text exists; Add menu shows Open and Browse rows and custom row only when released
 - mobile: Connectors card in Customize
@@ -90,7 +90,7 @@ Entry point: Settings > Connectors, or composer + menu > Connectors Size of the 
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 16.7 (Directory, Search, Categories, Connected list, Details)). A signed-in user can browse, search and filter connectors, open a detail page showing publisher, operations and read or write scope, and see why one is unavailable (plan, admin, release state).
 
-**With different models, providers and the one subscription.** Directory is model independent. Availability follows the one AGI Subscription entitlement (billing-catalog connectors paid tiers). In Local mode the directory may be browsed but connecting is blocked with a stated reason, because tokens live in the cloud.
+**With different models, providers and the one subscription.** Directory is model independent. Availability follows the one AGI Subscription entitlement (billing-catalog connectors: every cloud plan, Free included). In Local mode the directory may be browsed but connecting is blocked with a stated reason, because tokens live in the cloud.
 
 **Current implementation, as this trace read it on 2026-11-24: partly built.** Web, Desktop, Mobile have it; CLI and Chrome have none (CLI uses MCP); VS Code has a cloud connectors list. The feature pages and the ledger may say otherwise per app; follow the item links.
 
@@ -125,11 +125,11 @@ Which connectors a person can use depends on plan, release state and admin appro
 
 **AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
-**AGI requirement** (stated requirement; source: docs/product/definition.md (owner decision 2026-10-22: connectors paid plans only; CONNECTOR_RELEASE_STATE) and memory note Free usage = Upgrade only). Every unavailable connector shows the exact reason. Free sees one Upgrade path with no meters. Connectors stay Coming soon until the release state is released, except the named released ids.
+**AGI requirement** (stated requirement; source: docs/product/definition.md, Entitlements (D-2026-12-07-04: connectors on every cloud plan, Free included; CONNECTOR_RELEASE_STATE)). Every unavailable connector shows the exact reason. Free connects released connectors like every cloud plan. Connectors stay Coming soon until the release state is released, except the named released ids.
 
 **With different models, providers and the one subscription.** Gate is read from the AGI Subscription entitlement, never from the model or provider. Same decision on every app. Local mode unaffected by plan because no connector call happens.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Web gates: Free sees plan message; paid sees 74 of 87 connectors 'Coming soon' and 13 'Needs setup'. Mobile and Desktop share the contract. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Web gates: Free sees plan message; paid sees 74 of 87 connectors 'Coming soon' and 13 'Needs setup'. Mobile and Desktop share the contract. The Free plan message is superseded by D-2026-12-07-04: released connectors are on every cloud plan, Free included. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S98.01
 - Comparison list ids: WP180
@@ -139,10 +139,10 @@ Which connectors a person can use depends on plan, release state and admin appro
 
 **Acceptance criteria**
 
-1. Free: + > Connectors > Browse shows 'Your plan does not include Connectors' and one Upgrade button
+1. Free: + > Connectors > Browse lists released connectors with Connect; an unreleased one says Coming soon
 2. Paid: a coming-soon connector is disabled and says why
 3. Notion detail never shows a server variable name
-4. Free chat asking for Drive says connectors need a paid plan
+4. Free chat asking for Drive offers Connect inline and carries on once connected (D-2026-12-07-03)
 
 **Verification: seen working by a person.** scorecards/web.csv W-17 free: Free upgrade path correct (partial overall); W-17 subscribed: blocked, no connect reachable; defect: env var name leak and Free chat reply does not name the plan
 
@@ -167,7 +167,7 @@ A user authorizes a service with OAuth or a key and the assistant only reaches w
 
 Missing: A person can sign in to only 13 apps (Notion, Linear, Jira and similar); Google, Microsoft and GitHub chat connectors are Coming soon. Vendor sign-off items are an owner action.
 
-Entry point: Settings > Connectors > Connect on a released app Size of the work: large.
+Entry point: Settings > Plugins > Connectors > Connect on a released app Size of the work: large.
 
 - web: OAuth start and callback routes work for the 13 released connectors; Gmail, Drive, Calendar, Microsoft 365 and GitHub are not released
 - mobile: services/connectors.ts
@@ -305,7 +305,7 @@ Repository, issue and ticket tools connected to chat or coding sessions.
 
 Missing: GitHub as a chat connector is Coming soon; GitHub Enterprise hosts and repo sync into projects are missing.
 
-Entry point: Code surface > Connect GitHub; Jira, Linear and similar in Settings > Connectors Size of the work: large.
+Entry point: Code surface > Connect GitHub; Jira, Linear and similar in Settings > Plugins > Connectors Size of the work: large.
 
 - web: GitHub connector tools exist (user-connector-tools.ts) but GitHub is not in the released list; AGI Code uses the GitHub App install route and opens public repositories by URL (commits 162427d405, 9b1b1692b4); SW-01 Contents permission is an owner action; Jira, Linear, Sentry, Datadog released
 - mobile: not checked
@@ -352,7 +352,7 @@ A user or admin adds their own MCP server by URL and the assistant can use its t
 
 **AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
-**AGI requirement** (stated requirement; source: docs/product/definition.md (owner decision 2026-10-22: custom MCP servers come with paid plans) and requirements.md 16.7 MCP servers). Paid users add a remote MCP server by URL with optional credentials; the count is capped by plan; discovered tools are reviewed before use; a failing server shows its reason.
+**AGI requirement** (stated requirement; source: docs/product/definition.md, Entitlements (D-2026-12-07-04: custom MCP servers on every cloud plan, with Free's lower count) and requirements.md 16.7 MCP servers). Users on any cloud plan add a remote MCP server by URL with optional credentials; the count is capped by plan (Free one, Basic five); discovered tools are reviewed before use; a failing server shows its reason.
 
 **With different models, providers and the one subscription.** Plan caps in billing-catalog customMcpServers. Tool calls are routed per model through one MCP client, so any provider with tool calling works. Custom remote servers are Cloud-boundary; Local mode cannot call them without an explicit fork.
 
@@ -640,14 +640,14 @@ Missing: Suggestion cards for plugins are missing and unprompted suggestions (CA
 
 Entry point: Type @ in the web composer; new chat screen Size of the work: medium.
 
-- web: @ mention lists connected connectors (limit 6) in the composer; new-chat connector suggestions card
+- web: @ mention lists connected connectors (limit 6) in the composer; a Connectors starter on the new chat opens the connector directory
 - mobile: not checked
 - desktop: shows hosted web
 - cli: not checked
 - chrome: not checked
 - vscode: not checked
 
-- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3073-3077`; `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3260`; `apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx:36`; `audit/registers/capability-gaps.csv:27`
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3073-3077`; `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3260`; `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx:68`; `audit/registers/capability-gaps.csv:27`
 
 **AGI requirement** (inferred; source: competitor parity). @ lists apps, skills and connectors; the assistant may propose a connected app but never uses it without the user's connection and approvals.
 
@@ -657,7 +657,7 @@ Entry point: Type @ in the web composer; new chat screen Size of the work: mediu
 
 - Capability ledger items: S53.17
 - Comparison list ids: MP64, W257, WP197, X18
-- Code: `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2898`; `apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx:36`
+- Code: `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2898`; `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx:47`
 
 **Gap.** Suggestion cards for plugins missing.
 
@@ -780,7 +780,7 @@ Reusable instruction folders (SKILL.md with scripts and files) a user manages an
 
 Missing: Edit with the assistant, bundled script run, live reload, skill tests and versions are not built.
 
-Entry point: Settings > Skills (web, mobile), Customize screen on mobile Size of the work: medium.
+Entry point: Settings > Plugins > Skills (web), Settings > Skills and the Customize screen on mobile Size of the work: medium.
 
 - web: Skills API, SkillEditorDialog, upload rules and directory management
 - mobile: SkillsScreen imports a skill file (importSkillFile at SkillsScreen.tsx:727)
@@ -1445,7 +1445,6 @@ Decisions this topic needs from the owner. Nothing here has been decided.
 - Whether to build the ChatGPT-only extras (Secure MCP Tunnel, developer mode, Sites hosting MCP plugins, app templates, Company Knowledge) or the Claude-only extras (desktop .mcpb extensions, skill recording, GitLab marketplace, Salesforce plugin).
 - Whether any connector beyond the 13 named should be released before the release state changes to released, and which plans get which connectors on 2027-01-01 when subscription sales may start.
 - Whether custom assistants stay as agents, become plugins only, or both, given ChatGPT retires custom GPTs on 11 Dec 2026.
-- Whether skills are open to Free (billing catalog) given ChatGPT documents conflicting plan scope, and whether Free gets one custom connector as Claude does while the owner rule is paid only.
 - Whether Office, Google Workspace, Teams and WhatsApp add-ins belong in scope as AGI surfaces.
 - Whether Local mode may call cloud connectors through an explicit fork with visible provider label, or never.
 - Whether mobile plugins are in v1: the surface matrix says absent, comparison cites screens.

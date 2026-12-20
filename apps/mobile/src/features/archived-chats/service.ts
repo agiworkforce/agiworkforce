@@ -16,6 +16,19 @@ import {
 
 const PAGE_SIZE = MANAGED_CLOUD_CHAT_DEFAULT_PAGE_SIZE;
 
+// Required on use: the queue restores itself from storage when first loaded.
+function offlineOutbox() {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return (require('@/services/offlineQueue') as typeof import('@/services/offlineQueue'))
+    .offlineQueue;
+}
+
+function hasUnsentCloudPrompts(ownerId: string): boolean {
+  return offlineOutbox()
+    .getQueue()
+    .some((entry) => entry.provenance.scope === 'cloud' && entry.provenance.ownerId === ownerId);
+}
+
 const BULK_CONVERSATION_ACTIONS = ['archive_all', 'delete_all', 'delete_archived'] as const;
 
 type BulkConversationAction = (typeof BULK_CONVERSATION_ACTIONS)[number];
@@ -132,14 +145,36 @@ export async function deleteArchivedConversation(
   });
   assertCloudAccountEpochCurrent(account);
   ManagedCloudDeleteConversationResponseSchema.parse(response);
+  offlineOutbox().discardConversation(id);
 }
 
+/** Every archived chat's id, read before they are deleted: the server answers the delete with a count. */
+async function archivedConversationIds(
+  account: CloudAccountEpoch,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const ids: string[] = [];
+  let offset = 0;
+  for (;;) {
+    const page = await fetchArchivedConversations(offset, account, signal);
+    ids.push(...page.conversations.map((conversation) => conversation.id));
+    if (!page.hasMore || page.nextOffset <= offset) return ids;
+    offset = page.nextOffset;
+  }
+}
+
+/** Deleting a chat takes its unsent prompts with it; archiving one keeps them. */
 export async function deleteAllArchivedConversations(
   account: CloudAccountEpoch,
   signal?: AbortSignal,
 ): Promise<number> {
   assertCloudAccountEpochCurrent(account);
-  return postBulkConversationAction('delete_archived', account, signal);
+  const archivedIds = hasUnsentCloudPrompts(account.ownerId)
+    ? await archivedConversationIds(account, signal)
+    : [];
+  const deleted = await postBulkConversationAction('delete_archived', account, signal);
+  for (const id of archivedIds) offlineOutbox().discardConversation(id);
+  return deleted;
 }
 
 export async function archiveAllConversations(
@@ -153,5 +188,7 @@ export async function deleteAllConversations(
   account: CloudAccountEpoch,
   signal?: AbortSignal,
 ): Promise<number> {
-  return postBulkConversationAction('delete_all', account, signal);
+  const deleted = await postBulkConversationAction('delete_all', account, signal);
+  offlineOutbox().discardCloudEntries(account.ownerId);
+  return deleted;
 }

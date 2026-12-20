@@ -21,6 +21,12 @@ const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(3600);
 pub enum CloudError {
     SignedOut,
     SessionExpired,
+    /// The stored sign-in was issued by another deployment than the one this
+    /// run uses, so its token is not sent here.
+    OtherDeployment {
+        signed_in: String,
+        using: String,
+    },
     NotManaged(PrivacyMode),
     ApiBase(String),
     Transport(String),
@@ -28,12 +34,31 @@ pub enum CloudError {
         status: u16,
         message: String,
     },
+    /// The account itself is locked, mid-recovery, suspended or deleted. Not an
+    /// ordinary 403: the heading and the page that resolves it travel with it.
+    AccountUnavailable(crate::account_refusal::AccountRefusal),
     Decode(String),
     LocalFile(String),
     /// The deployment refused this build's contract version. Held as the CLI
     /// error itself so the process exits on its class rather than on the
     /// undifferentiated failure every other HTTP status shares.
     UpgradeRequired(Box<crate::errors::CliError>),
+}
+
+impl CloudError {
+    /// The error for an answer that was not a success. A 403 that refuses the
+    /// account keeps its refusal; every other status keeps the server's sentence.
+    pub(crate) fn from_reply(status: u16, body: &str) -> Self {
+        if status == 403 {
+            if let Some(refusal) = crate::account_refusal::AccountRefusal::from_api_body(body) {
+                return CloudError::AccountUnavailable(refusal);
+            }
+        }
+        CloudError::Api {
+            status,
+            message: api_error_message(body),
+        }
+    }
 }
 
 impl std::fmt::Display for CloudError {
@@ -45,6 +70,9 @@ impl std::fmt::Display for CloudError {
             ),
             CloudError::SessionExpired => {
                 f.write_str("your AGI session expired, sign in again with `agi login`")
+            }
+            CloudError::OtherDeployment { signed_in, using } => {
+                f.write_str(&crate::auth::other_deployment_message(signed_in, using))
             }
             CloudError::NotManaged(mode) => write!(
                 f,
@@ -69,6 +97,7 @@ impl std::fmt::Display for CloudError {
                 "{} (HTTP {status})",
                 crate::terminal_text::sanitize_terminal_text(message)
             ),
+            CloudError::AccountUnavailable(refusal) => f.write_str(&refusal.render()),
             CloudError::UpgradeRequired(error) => error.fmt(f),
             CloudError::LocalFile(message) => f.write_str(message),
             CloudError::Decode(message) => {
@@ -99,7 +128,10 @@ impl CloudError {
     pub fn is_boundary(&self) -> bool {
         matches!(
             self,
-            CloudError::SignedOut | CloudError::NotManaged(_) | CloudError::SessionExpired
+            CloudError::SignedOut
+                | CloudError::NotManaged(_)
+                | CloudError::SessionExpired
+                | CloudError::OtherDeployment { .. }
         )
     }
 
@@ -348,10 +380,7 @@ impl CloudClient {
                 .text()
                 .await
                 .map_err(|error| CloudError::Transport(error.to_string()))?;
-            return Err(CloudError::Api {
-                status,
-                message: api_error_message(&body),
-            });
+            return Err(CloudError::from_reply(status, &body));
         }
         Ok(response)
     }
@@ -375,7 +404,7 @@ impl CloudClient {
     fn connect_managed() -> Result<Self, CloudError> {
         let jwt = match tier_cache::load_jwt() {
             Some(jwt) if !jwt.trim().is_empty() => jwt,
-            _ => return Err(CloudError::SignedOut),
+            _ => return Err(Self::no_token_here()),
         };
         let raw_base = std::env::var("AGIWORKFORCE_API_BASE")
             .unwrap_or_else(|_| tier_cache::default_api_base().to_string());
@@ -397,6 +426,15 @@ impl CloudClient {
         })
     }
 
+    /// Why no token can be attached here: a sign-in held for another
+    /// deployment is named as such, not reported as a sign-out.
+    fn no_token_here() -> CloudError {
+        match tier_cache::grant_deployment_mismatch() {
+            Some((signed_in, using)) => CloudError::OtherDeployment { signed_in, using },
+            None => CloudError::SignedOut,
+        }
+    }
+
     pub(crate) fn policy_context() -> Result<tier_cache::ManagedRequestContext, CloudError> {
         let context = tier_cache::ManagedRequestContext::capture()
             .map_err(|error| CloudError::Transport(error.to_string()))?;
@@ -411,7 +449,7 @@ impl CloudClient {
     pub(crate) fn from_managed_context(
         context: &tier_cache::ManagedRequestContext,
     ) -> Result<Self, CloudError> {
-        let jwt = context.jwt.as_ref().ok_or(CloudError::SignedOut)?;
+        let jwt = context.jwt.as_ref().ok_or_else(Self::no_token_here)?;
         let owner = crate::auth::jwt_subject(jwt)
             .filter(|_| context.owner.is_some())
             .ok_or_else(|| {
@@ -653,6 +691,12 @@ impl CloudClient {
                 status: 403,
                 message,
             }),
+            RejectedSessionRecovery::AccountUnavailable(refusal) => {
+                Err(CloudError::AccountUnavailable(refusal))
+            }
+            RejectedSessionRecovery::OtherDeployment { signed_in, using } => {
+                Err(CloudError::OtherDeployment { signed_in, using })
+            }
             RejectedSessionRecovery::Ended(_) | RejectedSessionRecovery::Unavailable => {
                 Err(CloudError::SessionExpired)
             }
@@ -894,10 +938,7 @@ impl CloudClient {
         }
         if !(200..300).contains(&status) {
             let body = response.text().await.unwrap_or_default();
-            return Err(CloudError::Api {
-                status,
-                message: api_error_message(&body),
-            });
+            return Err(CloudError::from_reply(status, &body));
         }
         let value = header
             .and_then(|name| response.headers().get(name))
@@ -1029,10 +1070,7 @@ impl CloudClient {
         }
         if !(200..300).contains(&status) {
             let body = response.text().await.unwrap_or_default();
-            return Err(CloudError::Api {
-                status,
-                message: api_error_message(&body),
-            });
+            return Err(CloudError::from_reply(status, &body));
         }
         Ok(response)
     }
@@ -1128,10 +1166,7 @@ pub struct Reply {
 impl Reply {
     pub(crate) fn decode<T: DeserializeOwned>(self) -> Result<T, CloudError> {
         if !self.is_success() {
-            return Err(CloudError::Api {
-                status: self.status,
-                message: api_error_message(&self.body),
-            });
+            return Err(CloudError::from_reply(self.status, &self.body));
         }
         serde_json::from_str(&self.body).map_err(|error| CloudError::Decode(error.to_string()))
     }
@@ -1205,6 +1240,50 @@ pub async fn connectivity_line(privacy: PrivacyMode) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::CloudError;
+
+    #[test]
+    fn a_403_that_refuses_the_account_keeps_its_heading_and_page() {
+        let body = r#"{"error":{"code":"ACCOUNT_UNAVAILABLE","message":"Your account has been suspended.","details":{"reason":"suspended","recoveryPath":"/appeal"}}}"#;
+        let error = CloudError::from_reply(403, body);
+        assert!(matches!(error, CloudError::AccountUnavailable(_)));
+        let shown = error.to_string();
+        assert!(shown.starts_with(
+            "This account is suspended\nYour account has been suspended.\nAppeal this suspension: "
+        ));
+        assert!(!shown.contains("HTTP 403"));
+    }
+
+    #[test]
+    fn any_other_refusal_keeps_the_servers_sentence_and_status() {
+        let body = r#"{"error":{"code":"FORBIDDEN","message":"Not yours."}}"#;
+        assert_eq!(
+            CloudError::from_reply(403, body).to_string(),
+            "Not yours. (HTTP 403)"
+        );
+        // The refusal code on another status is not an account standing.
+        let refusal = r#"{"error":{"code":"ACCOUNT_UNAVAILABLE","message":"No."}}"#;
+        assert!(matches!(
+            CloudError::from_reply(409, refusal),
+            CloudError::Api { status: 409, .. }
+        ));
+    }
+
+    #[test]
+    fn a_sign_in_for_another_deployment_names_both_instead_of_asking_to_sign_in_again() {
+        let error = super::CloudError::OtherDeployment {
+            signed_in: "http://localhost:3000".to_string(),
+            using: "https://agiworkforce.com".to_string(),
+        };
+        assert_eq!(
+            error.to_string(),
+            "Signed in to http://localhost:3000; this run uses https://agiworkforce.com. Sign in \
+             here with `agi login`, or set AGIWORKFORCE_API_BASE to http://localhost:3000."
+        );
+        assert!(!error.to_string().contains("expired"));
+        assert!(error.is_boundary());
+    }
+
     #[test]
     fn a_degraded_health_check_with_working_chat_reads_as_reachable() {
         let body = r#"{"status":"unhealthy","checks":{"chat":{"status":"healthy"},"work":{"status":"unhealthy"}}}"#;

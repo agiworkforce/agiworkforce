@@ -34,12 +34,32 @@ describe('mobile app domain association', () => {
               expect.objectContaining({ '/': '/auth/reset-password' }),
               expect.objectContaining({ '/': '/open/*' }),
               expect.objectContaining({ '/': '/github/installed' }),
+              expect.objectContaining({ '/': '/chat/????????-????-????-????-????????????' }),
             ],
           },
         ],
       },
       webcredentials: { apps: ['D2PR62RLT4.com.agiworkforce.app'] },
     });
+  });
+
+  it('claims conversation links by their UUID shape and leaves the named chat pages on the web', async () => {
+    const body = await getAppleAppSiteAssociation().json();
+    const pattern: string = body.applinks.details[0].components.find((component: { '/': string }) =>
+      component['/'].startsWith('/chat/'),
+    )['/'];
+    const matches = (path: string) =>
+      new RegExp(
+        `^${pattern
+          .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+          .replace(/\?/g, '.')
+          .replace(/\*/g, '.*')}$`,
+      ).test(path);
+
+    expect(matches('/chat/0193f6a2-5b7c-7d8e-9f01-23456789abcd')).toBe(true);
+    for (const page of ['/chat', '/chat/projects', '/chat/library', '/chat/code/abc']) {
+      expect(matches(page)).toBe(false);
+    }
   });
 
   it('fails closed when the Android signing fingerprint is absent', async () => {

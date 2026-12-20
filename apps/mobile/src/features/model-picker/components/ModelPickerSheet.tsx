@@ -38,6 +38,7 @@ import {
   useScopedEffort,
 } from './EffortSlider';
 import { ModelFilterChips } from './ModelFilterChips';
+import { withoutTurnedOffProviders } from '@/src/features/model-picker/providerConsentVisibility';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { useFreeQuotaCatalogueStore } from '@/src/features/model-picker/freeQuotaCatalogue';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
@@ -324,9 +325,14 @@ export function ModelPickerSheet({
   const [openLineId, setOpenLineId] = useState<string | null>(null);
   const [activeFilters, setActiveFilters] = useState<ModelFilterId[]>([]);
   const [selectedEffort, handleSelectEffort] = useScopedEffort(conversationId);
+  // Provider consent lives outside React, so the list is read again on every opening.
   const completeModelList = useMemo(
-    () => getModelListForCloudAccess(cloudUnlocked, subscriptionTier, freeQuotaCatalogue),
-    [cloudUnlocked, subscriptionTier, freeQuotaCatalogue],
+    () =>
+      withoutTurnedOffProviders(
+        getModelListForCloudAccess(cloudUnlocked, subscriptionTier, freeQuotaCatalogue),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openSignal re-reads consent
+    [cloudUnlocked, subscriptionTier, freeQuotaCatalogue, openSignal],
   );
   // Auto's plan floor is a managed cloud rule: on-device routing costs nothing,
   // so the local picker offers Auto on every plan.
@@ -461,7 +467,7 @@ export function ModelPickerSheet({
     setActiveFilters([]);
   }, []);
 
-  const [isOpen, sheetPresence] = useBottomSheetPresence();
+  const [isOpen, sheetPresence, closing] = useBottomSheetPresence();
   useEffect(() => {
     onVisibilityChange?.(isOpen);
   }, [isOpen, onVisibilityChange]);
@@ -636,17 +642,20 @@ export function ModelPickerSheet({
     );
   }, []);
 
+  // A closed sheet's backdrop still spans the screen as a pressable node, which
+  // TalkBack lands on, so it exists only while the sheet is open or closing.
   const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-        opacity={0.54}
-        pressBehavior="close"
-      />
-    ),
-    [],
+    (props: BottomSheetBackdropProps) =>
+      isOpen || closing ? (
+        <BottomSheetBackdrop
+          {...props}
+          disappearsOnIndex={-1}
+          appearsOnIndex={0}
+          opacity={0.54}
+          pressBehavior="close"
+        />
+      ) : null,
+    [closing, isOpen],
   );
 
   const renderModelRow = useCallback(
@@ -773,7 +782,7 @@ export function ModelPickerSheet({
           marginHorizontal: 16,
           marginBottom: 12,
           minHeight: 48,
-          borderRadius: 24,
+          borderRadius: radii.full,
           paddingHorizontal: 13,
           paddingVertical: 6,
           flexDirection: 'row',
@@ -1064,8 +1073,9 @@ export function ModelPickerSheet({
 
   return (
     <View
+      testID="model-picker-sheet-layer"
       style={StyleSheet.absoluteFill}
-      pointerEvents={isOpen ? 'box-none' : 'none'}
+      pointerEvents={isOpen && !closing ? 'box-none' : 'none'}
       collapsable={false}
       accessibilityViewIsModal={isOpen}
       accessibilityElementsHidden={!isOpen}

@@ -1,5 +1,6 @@
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { ChevronRight } from 'lucide-react';
+import { MessageSupportLink } from '@/features/support/components/MessageSupportLink';
 import type { DocsNavLink } from '../lib/docs-nav';
 
 const SUPPORT_CARDS = [
@@ -14,7 +15,13 @@ export function ArticleSupportCards({ related }: { related: readonly DocsNavLink
         <h2 className="dx-h2" id="help-article-support">
           Need more help?
         </h2>
-        <div className="dx-cards" data-cols="2">
+        <div className="dx-cards">
+          <MessageSupportLink className="dx-card" omitWhenEmbedded>
+            <span className="dx-card-title">Message support</span>
+            <span className="dx-card-body">
+              Ask the support assistant, or reach a person from the support team.
+            </span>
+          </MessageSupportLink>
           {SUPPORT_CARDS.map((card) => (
             <PageLink key={card.href} href={card.href} className="dx-card" omitWhenEmbedded>
               <span className="dx-card-title">{card.title}</span>

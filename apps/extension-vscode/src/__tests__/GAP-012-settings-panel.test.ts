@@ -88,7 +88,7 @@ describe('SettingsPanel', () => {
     expect(createPanel).toHaveBeenCalledOnce();
     expect(createPanel).toHaveBeenCalledWith(
       SettingsPanel.viewType,
-      'AGI Settings',
+      'AGI Code Settings',
       vscode.ViewColumn.One,
       expect.objectContaining({
         enableScripts: true,

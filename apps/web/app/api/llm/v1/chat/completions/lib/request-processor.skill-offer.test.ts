@@ -104,6 +104,11 @@ import {
   type ChatCompletionRequest,
   type ProcessedRequest,
 } from './request-processor';
+import { imageGenerationPlanLine } from '@/lib/prompts/plan-locked-request';
+import {
+  CLIENT_CAPABILITIES_REQUEST_HEADER,
+  PLAN_UPGRADE_CAPABILITY,
+} from '@agiworkforce/cloud-contracts';
 import { modelNeedsPreloadedFormatSkill, skillIndexRidesOnTurn } from './skill-offer';
 import type { AuthGateSuccess } from './auth-gate';
 
@@ -147,13 +152,19 @@ const CATALOG = [
   },
 ];
 
-function chatRequestFor(key: string, content: string, body: Record<string, unknown> = {}) {
+function chatRequestFor(
+  key: string,
+  content: string,
+  body: Record<string, unknown> = {},
+  headers: Record<string, string> = {},
+) {
   return new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       'idempotency-key': key,
       'x-agi-surface': 'web',
+      ...headers,
     },
     body: JSON.stringify({
       model: PREMIUM_CHAT_MODEL,
@@ -784,7 +795,7 @@ describe('format skills by plan', () => {
     ]);
   });
 
-  it('does not offer the Office skills on a Free turn', async () => {
+  it('offers the Office skills on a Free turn, as on a paid one (D-2026-12-07-04)', async () => {
     const result = await processRequest(
       chatRequestFor('skill-plan-free', 'Make a Word document with a 3-line poem.', {
         ...TOOL_TURN,
@@ -797,7 +808,54 @@ describe('format skills by plan', () => {
     if (!result.ok) return;
     const index = skillIndexOf(result.llmRequest.messages) ?? '';
     expect(index).toContain('- design-review: ');
-    for (const name of OFFICE_SKILL_NAMES) expect(index).not.toContain(`- ${name}: `);
+    for (const name of OFFICE_SKILL_NAMES) expect(index).toContain(`- ${name}: `);
+  });
+
+  it.each(['free', 'premium'])(
+    'gives a %s file turn the Office, PDF, text and Markdown formats',
+    async (plan) => {
+      const result = await processRequest(
+        chatRequestFor(`file-formats-${plan}`, 'Save these notes as a file.', {
+          ...(plan === 'free' ? { model: FREE_CHAT_MODEL } : {}),
+          office_creation: true,
+        }),
+        auth({ subscription: { ...proSubscription, plan_tier: plan } }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const officeTool = (result.llmRequest.tools ?? []).find(
+        (tool) => (tool as { function?: { name?: string } }).function?.name === OFFICE_TOOL_NAME,
+      ) as { function: { parameters: { properties: { format: { enum: string[] } } } } } | undefined;
+      expect(officeTool?.function.parameters.properties.format.enum).toEqual([
+        'docx',
+        'pptx',
+        'xlsx',
+        'pdf',
+        'csv',
+        'txt',
+        'md',
+      ]);
+    },
+  );
+
+  it('gives a Free Word turn the Office file tool and no plan refusal', async () => {
+    const result = await processRequest(
+      chatRequestFor('skill-plan-free-docx', 'Make a Word document with a 3-line poem.', {
+        model: FREE_CHAT_MODEL,
+        office_creation: true,
+        office_format: 'docx',
+      }),
+      auth({ subscription: { ...proSubscription, plan_tier: 'free' } }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const officeTool = (result.llmRequest.tools ?? []).find(
+      (tool) => (tool as { function?: { name?: string } }).function?.name === OFFICE_TOOL_NAME,
+    ) as { function: { parameters: { properties: { format: { enum: string[] } } } } } | undefined;
+    expect(officeTool?.function.parameters.properties.format.enum).toEqual(['docx']);
+    expect(JSON.stringify(result.llmRequest.messages)).not.toContain('not on this plan');
   });
 
   it('offers the Office skills on a paid turn', async () => {
@@ -810,6 +868,48 @@ describe('format skills by plan', () => {
     if (!result.ok) return;
     const index = skillIndexOf(result.llmRequest.messages) ?? '';
     for (const name of OFFICE_SKILL_NAMES) expect(index).toContain(`- ${name}: `);
+  });
+});
+
+describe('a picture request on a plan without image generation', () => {
+  const PICTURE = 'Generate an image of a red bicycle leaning against a white wall.';
+  const inMessages = (messages: unknown, line: string) =>
+    JSON.stringify(messages).includes(JSON.stringify(line).slice(1, -1));
+  const freeTurn = (key: string, headers: Record<string, string> = {}) =>
+    processRequest(
+      chatRequestFor(key, PICTURE, { model: FREE_CHAT_MODEL }, headers),
+      auth({ subscription: { ...proSubscription, plan_tier: 'free' } }),
+    );
+
+  it('gives a web client, which can offer a plan, the line with Upgrade', async () => {
+    const result = await freeTurn('image-free-web', {
+      [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(inMessages(result.llmRequest.messages, imageGenerationPlanLine(true))).toBe(true);
+  });
+
+  it.each([
+    ['a store build that sells nothing', { 'x-agi-surface': 'mobile' }],
+    ['a client that sends no capability', {}],
+  ])('gives %s the line with no plan or upgrade', async (_label, headers) => {
+    const result = await freeTurn(`image-free-neutral-${Object.keys(headers).length}`, headers);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(inMessages(result.llmRequest.messages, imageGenerationPlanLine(false))).toBe(true);
+    expect(inMessages(result.llmRequest.messages, imageGenerationPlanLine(true))).toBe(false);
+  });
+
+  it('adds no plan notice to a paid turn', async () => {
+    const result = await processRequest(chatRequestFor('image-paid', PICTURE), auth());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(inMessages(result.llmRequest.messages, imageGenerationPlanLine(true))).toBe(false);
+    expect(inMessages(result.llmRequest.messages, imageGenerationPlanLine(false))).toBe(false);
   });
 });
 

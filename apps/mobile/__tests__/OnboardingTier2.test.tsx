@@ -45,8 +45,13 @@ jest.mock('lucide-react-native', () => {
   const { Text } = require('react-native');
   const icon = ({ testID }: { testID?: string }) => <Text testID={testID}>icon</Text>;
   return {
+    ChevronDown: icon,
+    ChevronUp: icon,
     Clock: icon,
+    Cloud: icon,
     Cpu: icon,
+    ShieldCheck: icon,
+    Smartphone: icon,
     Lightbulb: icon,
     Plane: icon,
     Settings: icon,
@@ -208,12 +213,8 @@ jest.mock('../storage/installedModels', () => ({
 
 import OnboardingScreen from '../app/(public)/onboarding';
 
-async function skipAboutYou(getByTestId: (id: string) => unknown) {
-  await waitFor(() => expect(getByTestId('onboarding-about-you-screen')).toBeTruthy());
-  await act(async () => {
-    fireEvent.press(getByTestId('about-you-skip-btn') as never);
-    await Promise.resolve();
-  });
+async function reachDeviceTier(getByTestId: (id: string) => unknown) {
+  await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
 }
 
 describe('Onboarding → tier2 ExecuTorch download flow', () => {
@@ -228,7 +229,7 @@ describe('Onboarding → tier2 ExecuTorch download flow', () => {
       fireEvent.press(utils.getByTestId('hero-start-chatting-btn'));
       await Promise.resolve();
     });
-    await skipAboutYou(utils.getByTestId);
+    await reachDeviceTier(utils.getByTestId);
     await waitFor(() => utils.getByTestId('onboarding-device-tier-screen'));
     return utils;
   }

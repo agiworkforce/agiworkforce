@@ -543,6 +543,55 @@ describe('terminating an agreement', () => {
     expect(second.terminationReason).toBe('non payment');
   });
 
+  it('fails rather than answering in force when the update changes no row', async () => {
+    const { db, rows } = await executed();
+    const query = vi.mocked(db.query);
+    const answer = query.getMockImplementation()!;
+    query.mockImplementation(async (sql: string, params?: unknown[]) =>
+      sql.includes('update public.organization_commercial_agreements') ? [] : answer(sql, params),
+    );
+
+    await expect(
+      terminateCommercialAgreement(db, {
+        organizationId: ORGANIZATION_ID,
+        reason: 'non payment',
+        terminatedBy: 'deal-desk',
+      }),
+    ).rejects.toThrow('was not terminated');
+    expect(rows[0]!['terminated_at']).toBeNull();
+    expect(recordAuditEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.objectContaining({ reason: 'commercial_agreement_terminated' }),
+      }),
+    );
+  });
+
+  it('answers with the ending another request recorded between the read and the update', async () => {
+    const { db, rows } = await executed();
+    const query = vi.mocked(db.query);
+    const answer = query.getMockImplementation()!;
+    query.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes('update public.organization_commercial_agreements')) {
+        rows[0]!['terminated_at'] = '2026-06-29T00:00:00.000Z';
+        rows[0]!['termination_reason'] = 'ended elsewhere';
+        return [];
+      }
+      return answer(sql, params);
+    });
+
+    const settled = await terminateCommercialAgreement(db, {
+      organizationId: ORGANIZATION_ID,
+      reason: 'non payment',
+      terminatedBy: 'deal-desk',
+    });
+
+    expect(settled).toMatchObject({
+      terminatedAt: '2026-06-29T00:00:00.000Z',
+      terminationReason: 'ended elsewhere',
+    });
+    expect(agreementLifecycleState(settled)).toBe('terminated');
+  });
+
   it('refuses a termination with no stated reason', async () => {
     const { db } = await executed();
     await expect(

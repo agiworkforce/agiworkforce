@@ -24,13 +24,13 @@ export function FeatureGrid({
   title,
   items,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   items: FeatureItem[];
 }) {
   return (
     <section className="agi-section">
-      <p className="agi-section-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-section-eyebrow">{eyebrow}</p> : null}
       <h2 className="agi-section-h2">{title}</h2>
       <div className="agi-signal-grid">
         {items.map((item) => {
@@ -62,13 +62,13 @@ export function LedgerSection({
   title,
   rows,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   rows: LedgerRow[];
 }) {
   return (
     <section className="agi-section">
-      <p className="agi-section-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-section-eyebrow">{eyebrow}</p> : null}
       <h2 className="agi-section-h2">{title}</h2>
       <table className="agi-ledger">
         <tbody>
@@ -89,13 +89,13 @@ export function RouteMap({
   title,
   routes,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   routes: RouteItem[];
 }) {
   return (
     <section className="agi-section">
-      <p className="agi-section-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-section-eyebrow">{eyebrow}</p> : null}
       <h2 className="agi-section-h2">{title}</h2>
       <div className="agi-route-grid">
         {routes.map((route) => (

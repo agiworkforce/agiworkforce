@@ -35,7 +35,10 @@ function stripSqlComments(sql) {
   return sql.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
 }
 
-const FOREIGN_KEY = /references\s+(?:public\s*\.\s*)?([a-z_][a-z0-9_]*)\s*\(([^)]*)\)([^,\n]*)/g;
+// The clause after `references parent(col)` runs to the comma that ends the column or
+// constraint, or the end of the statement, so an `on delete` written on the next line
+// is read as the disposition it is.
+const FOREIGN_KEY = /references\s+(?:public\s*\.\s*)?([a-z_][a-z0-9_]*)\s*\(([^)]*)\)([^,;]*)/g;
 const ON_DELETE = /on\s+delete\s+(cascade|set\s+null|set\s+default|restrict|no\s+action)/;
 
 /**

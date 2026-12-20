@@ -8,7 +8,7 @@ available_on: ["web", "desktop", "cli"]
 implementation: {web: "built", desktop: "built", mobile: "n/a", cli: "partial", vscode: "n/a", chrome: "n/a"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S105.23", "S105.24", "S105.25", "S105.26", "S105.28"]
-depends_on: ["surface:web", "surface:desktop", "surface:cli", "mode:cloud", "SYS-api-and-contracts", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-security-and-privacy", "api:GET /api/llm/v1/models", "api:POST /api/llm/v1/chat/completions", "file:apps/web/public/openapi.json", "plan:pro", "F105-09", "F105-08"]
+depends_on: ["surface:web", "surface:desktop", "surface:cli", "mode:cloud", "SYS-api-and-contracts", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-security-and-privacy", "api:GET /api/llm/v1/models", "api:POST /api/llm/v1/chat/completions", "file:apps/web/public/openapi.json", "plan:premium", "F105-09", "F105-08"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -72,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - API docs and support pages: none found in the code (no sign-in check in the page files).
 - To raise a ticket: an account (support page text, apps/web/app/support/page.tsx:107-110).
-- To run the samples: an AGI API key with the right scope, which needs plan:pro or above (page.tsx:200-212 text; billing-catalog.ts:358).
+- To run the samples: an AGI API key with the right scope, which needs plan:premium or above (page.tsx:200-212 text; billing-catalog.ts:358).
 
 **Screens and controls**
 
@@ -212,7 +212,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | None found for reading the public pages. A ticket needs an account (support/page.tsx:107-110). |
 | Permissions | none found in the code |
-| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:pro, plan:max, plan:max_15x have none (support-content.ts:15-40). |
+| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:premium, plan:max, plan:ultra have none (support-content.ts:15-40). |
 | Limits and metering | none found for the pages. Sample calls use the gateway limits described in F105-08. |
 | Feature flags | none found in the code |
 | Model compatibility | Docs state the gateway speaks the OpenAI chat format and lists which parameters are passed or ignored (page.tsx:297-308). |
@@ -241,7 +241,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api-docs/__tests__/api-docs-metadata.test.ts`: No SDK is advertised while packages are private; links to and serves the bundle; does not promise the bundle for a future launch
 - `apps/web/app/support/__tests__/SupportFromPhone.test.tsx`: name only; not opened
 - `apps/web/features/settings/sections/__tests__/HelpSection.test.tsx`: Help rows open where their icon says, link without query strings, Report a bug lands on the bugs section
-- `apps/web/features/support/__tests__/support-client.test.ts`: name only; not opened
+- `apps/web/features/support/__tests__/conversation-client.test.ts`: name only; not opened
 
 **Test scenarios**
 
@@ -301,7 +301,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - api:GET /api/llm/v1/models
 - api:POST /api/llm/v1/chat/completions
 - file:apps/web/public/openapi.json
-- plan:pro
+- plan:premium
 - F105-09
 - F105-08
 

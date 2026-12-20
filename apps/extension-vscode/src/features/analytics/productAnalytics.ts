@@ -7,7 +7,7 @@ import {
   type ProductAnalyticsProperties,
 } from '@agiworkforce/types';
 import { Config } from '../../platform/config';
-import { platformRequestHeaders } from '../../platform/platformHeaders';
+import { platformRequestHeaders, accountRequestSignal } from '../../platform/platformHeaders';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 
 let analytics: ProductAnalyticsEmitter | undefined;
@@ -28,6 +28,7 @@ async function requestAccountJson(
       Authorization: `Bearer ${token}`,
       ...platformRequestHeaders(),
     },
+    signal: accountRequestSignal(),
     ...(init ? { body: init.body } : {}),
   });
   return response.ok ? response.json() : null;

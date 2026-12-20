@@ -1,6 +1,7 @@
 'use client';
 
 import { RESEARCH_OFFER_HEADER, readResearchOfferHeader } from '@/lib/research-offer';
+import { CONNECTOR_OFFER_HEADER, readConnectorOfferHeader } from '@agiworkforce/cloud-contracts';
 import {
   assistantErrorContent,
   interruptedTurnFailure,
@@ -45,7 +46,11 @@ import {
   type KnownInteractiveCardKind,
   type StreamSequenceState,
 } from '@agiworkforce/types';
-import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
+import {
+  CLIENT_CAPABILITIES_REQUEST_HEADER,
+  PLAN_UPGRADE_CAPABILITY,
+  parseInteractiveCardDelta,
+} from '@agiworkforce/cloud-contracts';
 import { accountSecurityVerifyPageHref } from '@agiworkforce/cloud-contracts/account-security';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { webSearchAskedInText } from '@/lib/web-search/asked-in-text';
@@ -2199,6 +2204,11 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     response.headers.get(WORK_MODE_HEADER),
     response.headers.get(WORK_WITHHELD_HEADER),
   );
+  const connectorOffer = readConnectorOfferHeader(response.headers.get(CONNECTOR_OFFER_HEADER));
+  if (connectorOffer) {
+    const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
+    updateMessage(assistantMessageId, { metadata: { ...current, connectorOffer } }, conversationId);
+  }
   if (readResearchOfferHeader(response.headers.get(RESEARCH_OFFER_HEADER))) {
     const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
     updateMessage(
@@ -2929,6 +2939,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
     if (streamContextWindowNotice) {
       metadata.contextWindow = streamContextWindowNotice;
+    }
+    // A continuation of the same reply (an approval, a resumed run) carries
+    // no offer header; the reply keeps the offer its first response made.
+    const offer = connectorOffer ?? seedMetadata?.connectorOffer;
+    if (offer) {
+      metadata.connectorOffer = offer;
     }
     if (movedFromModel) {
       metadata.movedFromModel = movedFromModel;
@@ -5166,6 +5182,7 @@ export function useChatStream(
             'Content-Type': 'application/json',
             Authorization: `Bearer ${await getAuthToken()}`,
             'X-AGI-Surface': hostContext.surface,
+            [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY,
             'Idempotency-Key': createManagedChatIdempotencyKey({
               surface: hostContext.surface,
               purpose: 'send',
@@ -5686,6 +5703,7 @@ export function useChatStream(
             'Content-Type': 'application/json',
             Authorization: `Bearer ${authToken}`,
             'X-AGI-Surface': 'web',
+            [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY,
             'Idempotency-Key': createManagedChatIdempotencyKey({
               surface: 'web',
               purpose: 'continue',

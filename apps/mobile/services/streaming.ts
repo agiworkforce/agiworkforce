@@ -17,6 +17,7 @@ import {
   MOVED_REASON_HEADER,
   REQUESTED_EFFORT_HEADER,
   type CloudWorkMode,
+  type CloudWorkModeRequest,
   type Effort,
   type Provider,
   type ResearchStep,
@@ -49,6 +50,7 @@ import {
 } from './providerConsent';
 import { chineseHqProviderDisplayName, isChineseHqProvider } from '@agiworkforce/compliance';
 import { StreamConnectionLostError, isIdempotencyReplayRefusal } from './streamConnectionLost';
+import { StreamTimedOutError } from './streamTimedOut';
 import { surfaceTermsNotice } from './termsNotice';
 import { assertRemoteChatAllowed } from './remoteChatGate';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
@@ -97,8 +99,15 @@ import {
   ROUTE_LANE_HEADER,
   SECRET_REDACTION_COUNT_HEADER,
   readRouteLane,
+  readWorkModeSignal,
+  readWorkWithheldSignal,
+  WORK_MODE_DELTA_KEY,
+  WORK_MODE_HEADER,
+  WORK_WITHHELD_DELTA_KEY,
+  WORK_WITHHELD_HEADER,
   type ChatRouteLane,
   type DeviceStepResultWire,
+  type WorkWithheldReason,
   type ManagedCloudAgentRunClient,
   type ManagedCloudAgentRunReference,
   type FreeQuotaMessageContent,
@@ -172,6 +181,16 @@ export interface StreamGeneratedFile {
   checksum_sha256?: string;
 }
 
+/**
+ * The opening frame names the speaker and carries nothing a person sees, so a
+ * stream cut right after it can be asked for again from the start.
+ */
+function deltaShowsAnswer(delta: StreamDelta): boolean {
+  return Object.entries(delta).some(
+    ([key, value]) => key !== 'role' && value !== undefined && value !== null && value !== '',
+  );
+}
+
 export interface StreamDelta {
   content?: string;
   role?: string;
@@ -190,6 +209,8 @@ export interface StreamDelta {
   x_generated_files?: { files?: StreamGeneratedFile[] };
   x_interactive_card?: unknown;
   x_agiwork_plan?: unknown;
+  [WORK_MODE_DELTA_KEY]?: unknown;
+  [WORK_WITHHELD_DELTA_KEY]?: unknown;
   x_stream_error?: {
     message: string;
     code?: string;
@@ -222,6 +243,8 @@ export interface TurnNoticeHeaders {
   secretRedactionCount?: number;
   appliedEffort?: Effort;
   requestedEffort?: Effort;
+  workMode?: CloudWorkMode;
+  workWithheld?: WorkWithheldReason;
 }
 
 type HeaderReader = Pick<Headers, 'get'>;
@@ -233,6 +256,8 @@ export function readTurnNoticeHeaders(headers: HeaderReader): TurnNoticeHeaders 
   const redactions = Number(headers.get(SECRET_REDACTION_COUNT_HEADER)?.trim() || Number.NaN);
   const appliedEffort = headers.get(APPLIED_EFFORT_HEADER)?.trim();
   const requestedEffort = headers.get(REQUESTED_EFFORT_HEADER)?.trim();
+  const workMode = readWorkModeSignal(headers.get(WORK_MODE_HEADER));
+  const workWithheld = readWorkWithheldSignal(headers.get(WORK_WITHHELD_HEADER));
   return {
     ...(movedFromModel ? { movedFromModel } : {}),
     ...(movedFromModel && movedReason ? { movedReason } : {}),
@@ -240,6 +265,8 @@ export function readTurnNoticeHeaders(headers: HeaderReader): TurnNoticeHeaders 
     ...(Number.isInteger(redactions) && redactions > 0 ? { secretRedactionCount: redactions } : {}),
     ...(isEffort(appliedEffort) ? { appliedEffort } : {}),
     ...(isEffort(appliedEffort) && isEffort(requestedEffort) ? { requestedEffort } : {}),
+    ...(workMode ? { workMode } : {}),
+    ...(workWithheld ? { workWithheld } : {}),
   };
 }
 
@@ -423,6 +450,18 @@ function processSseData(data: string, callbacks: StreamCallbacks): SseOutcome {
 const COMPLETIONS_PATH = '/api/llm/v1/chat/completions';
 const STREAM_ENDED_EARLY_MESSAGE = 'The response ended before completion. Please retry.';
 
+/**
+ * The body closed without a terminal event. A dropped connection often ends
+ * the body cleanly rather than failing the read, so this is a lost connection,
+ * not a refusal: the send loop recovers or reconnects exactly as for a read failure.
+ */
+class StreamEndedEarlyError extends Error {
+  constructor() {
+    super(STREAM_ENDED_EARLY_MESSAGE);
+    this.name = 'StreamEndedEarlyError';
+  }
+}
+
 export function createMobileCloudAgentRunClient(
   account: CloudAccountEpoch | null = captureCloudAccountEpoch(),
   control: { withdrawalControl?: boolean } = {},
@@ -587,7 +626,7 @@ interface InitialStreamRequest {
   };
   code_execution?: boolean;
   office_creation?: boolean;
-  work_mode?: CloudWorkMode;
+  work_mode?: CloudWorkModeRequest;
   agi_work_goal?: { goal: string; constraints?: string; deliverable?: string };
   agi_work_plan?: { steps: string[] };
   agi_work_plan_approval?: boolean;
@@ -802,7 +841,7 @@ async function attemptStream(
     callbacks.onDone();
     return true;
   }
-  throw new Error(STREAM_ENDED_EARLY_MESSAGE);
+  throw new StreamEndedEarlyError();
 }
 
 class StreamTransportError extends Error {
@@ -893,7 +932,7 @@ export async function streamFreeQuotaChat(
       if (signal?.aborted) return;
       callbacks.onError(
         timeoutController.signal.aborted
-          ? new Error('The request timed out. Please check your connection and try again.')
+          ? new StreamTimedOutError()
           : error instanceof Error
             ? error
             : new Error(String(error)),
@@ -1154,7 +1193,7 @@ export async function streamChat(
   const timedCallbacks: StreamCallbacks = {
     ...run.callbacks,
     onDelta: (delta) => {
-      answerStarted = true;
+      if (!answerStarted && deltaShowsAnswer(delta)) answerStarted = true;
       run.callbacks.onDelta(delta);
     },
   };
@@ -1177,9 +1216,7 @@ export async function streamChat(
     if (combinedSignal.aborted) {
       clearTimeout(timeoutId);
       if (!signal?.aborted) {
-        callbacks.onError(
-          new Error('The request timed out. Please check your connection and try again.'),
-        );
+        callbacks.onError(new StreamTimedOutError());
       }
       return;
     }
@@ -1209,9 +1246,7 @@ export async function streamChat(
       if (!isCloudAccountEpochCurrent(account) || combinedSignal.aborted) {
         clearTimeout(timeoutId);
         if (!signal?.aborted) {
-          callbacks.onError(
-            new Error('The request timed out. Please check your connection and try again.'),
-          );
+          callbacks.onError(new StreamTimedOutError());
         }
         return;
       }
@@ -1250,13 +1285,11 @@ export async function streamChat(
       if (timeoutController.signal.aborted) {
         if (await recoverFromDurableRun(attempt + 1)) return;
         clearTimeout(timeoutId);
-        callbacks.onError(
-          new Error('The request timed out. Please check your connection and try again.'),
-        );
+        callbacks.onError(new StreamTimedOutError());
         return;
       }
 
-      if (isNetworkError(err)) {
+      if (isNetworkError(err) || err instanceof StreamEndedEarlyError) {
         lastNetworkError = err instanceof Error ? err : new Error(String(err));
         if (await recoverFromDurableRun(attempt + 1)) return;
         if (answerStarted) {
@@ -1275,7 +1308,10 @@ export async function streamChat(
 
   clearTimeout(timeoutId);
   callbacks.onError(
-    lastNetworkError ?? new Error('Stream failed after maximum reconnect attempts'),
+    lastNetworkError instanceof StreamTransportError ||
+      lastNetworkError instanceof StreamEndedEarlyError
+      ? new StreamConnectionLostError()
+      : (lastNetworkError ?? new Error('Stream failed after maximum reconnect attempts')),
   );
 }
 
@@ -1379,9 +1415,7 @@ async function streamCheckpointResume(
     }
     if (timeoutController.signal.aborted) {
       if (await run.recover(1)) return;
-      callbacks.onError(
-        new Error('The request timed out. Please check your connection and try again.'),
-      );
+      callbacks.onError(new StreamTimedOutError());
       return;
     }
     if (isNetworkError(err) && (await run.recover(1))) return;

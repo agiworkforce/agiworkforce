@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings > Appearance > 'Chat font' (Default, Sans, Serif, Dyslexic friendly) and 'Chat text size' (Small, Default, Large) (apps/web/features/settings/sections/AppearanceSection.tsx:190-225 region, :215).
+- Web: Settings > General > Appearance > 'Chat font' (Default, Sans, Serif, Dyslexic friendly) and 'Chat text size' (Small, Default, Large) (apps/web/features/settings/sections/AppearanceSection.tsx:190-225 region, :215).
 - Desktop: the same hosted web page (doc: AGENTS.md section 5).
 - Mobile: the app follows the phone's text size (apps/mobile/src/shared/components/TextScaleBoundary.tsx); the code settings screen has 'Code font' and 'Transcript font' rows (apps/mobile/src/features/settings/code/index.tsx:203,216). Which menu row opens that screen is unknown.
 - CLI: no text-size control; the terminal's own font applies (none found in the code).
@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings > Appearance on web.
+1. Open Settings > General > Appearance on web.
 2. Pick a Chat font and/or Chat text size.
 3. Message text in chats changes at once; code blocks keep the monospace font but follow the size step.
 4. Reload; the choice is kept.
@@ -240,7 +240,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Serif chat font**
-  1. Settings > Appearance > Chat font > Serif
+  1. Settings > General > Appearance > Chat font > Serif
   2. Open a chat with a code block
   - Expected: Prose is serif, code stays monospace
 - **Large text**

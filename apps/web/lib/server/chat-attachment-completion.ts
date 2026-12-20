@@ -12,11 +12,12 @@ import {
 } from '@agiworkforce/types';
 import type { NextRequest } from 'next/server';
 import { randomUUID } from 'node:crypto';
-import { createError, isAppError } from '@/lib/errors';
+import { createError, isAppError, type AppError } from '@/lib/errors';
 import {
   deletePrivateObject,
   putPrivateObject,
   getBoundedPrivateObject,
+  headPrivateObject,
   StoredObjectTooLargeError,
   type BoundedStoredObject,
 } from '@/lib/server/object-storage';
@@ -41,7 +42,11 @@ import {
   type MediaAssetForServing,
 } from '@/lib/server/media-assets';
 import { sealedChatAttachmentPathname } from '@/lib/server/media-storage';
-import { assertFileStorageAvailable } from '@/lib/server/file-storage';
+import {
+  admitUnderFileStorageLock,
+  assertFileStorageAvailable,
+  resolveFileStorageAllowance,
+} from '@/lib/server/file-storage';
 import {
   chatAttachmentSizeRefusal,
   isChatImageMimeType,
@@ -85,6 +90,11 @@ export function resolveUploadSourceSurface(request: NextRequest): SyncedAppSurfa
     ? (declared as SyncedAppSurface)
     : 'web';
 }
+
+type LockedAdmission =
+  | { outcome: 'stored'; id: string | null }
+  | { outcome: 'held'; asset: MediaAssetForServing }
+  | { outcome: 'refused'; refusal: AppError };
 
 export interface UploadConversation {
   temporary: boolean;
@@ -379,18 +389,49 @@ export async function completeChatAttachmentUpload(
     db,
     temporaryChat,
   );
+  // A row for these bytes is reused only while its stored object still exists. An object lost to
+  // a store reset or removed out of band left the row pointing at nothing, and reusing it would
+  // hand the model an attachment it cannot read. The lookup is the uploader's own (user,
+  // organization and temporary-chat scope, live rows only), so a deleted row never comes back.
+  // A live row that is this user's own sealed chat attachment is repaired in place: these bytes go
+  // through the same checks below and are written to the row's key the way a fresh copy is, so
+  // every earlier message that points at it is readable again and the hash keeps one row. Any
+  // other row is left alone and the upload becomes a new asset.
+  let repairTarget: { asset: NonNullable<typeof duplicate>; pathname: string } | null = null;
   if (duplicate) {
-    await purgeChatAttachmentUpload(userId, storageKey);
-    logger.info(
-      { userId, byteCount: object.data.byteLength },
-      '[uploads] reused an attachment already held for these bytes; the copy was not stored',
-    );
-    return attachmentFrom(duplicate, fileName, object.data.byteLength);
+    const pathname = duplicate.storagePathname;
+    if (pathname && (await headPrivateObject(pathname))) {
+      await purgeChatAttachmentUpload(userId, storageKey);
+      logger.info(
+        { userId, byteCount: object.data.byteLength },
+        '[uploads] reused an attachment already held for these bytes; the copy was not stored',
+      );
+      return attachmentFrom(duplicate, fileName, object.data.byteLength);
+    }
+    if (
+      pathname &&
+      pathname.endsWith(SEALED_CHAT_ATTACHMENT_SUFFIX) &&
+      isOwnedChatAttachmentUploadKey(
+        pathname.slice(0, -SEALED_CHAT_ATTACHMENT_SUFFIX.length),
+        userId,
+      )
+    )
+      repairTarget = { asset: duplicate, pathname };
   }
 
-  if (!temporaryChat) {
+  // A file in a temporary chat is not counted toward storage, and a repair adds no row, so
+  // neither takes an allowance or the storage lock.
+  const storageAllowance =
+    temporaryChat || repairTarget
+      ? null
+      : await resolveFileStorageAllowance({ db, userId, organizationId });
+  if (storageAllowance) {
     try {
-      await assertFileStorageAvailable({ db, userId, organizationId }, object.data.byteLength);
+      await assertFileStorageAvailable(
+        { db, userId, organizationId },
+        object.data.byteLength,
+        storageAllowance,
+      );
     } catch (error) {
       if (isAppError(error) && error.statusCode < 500) {
         await purgeChatAttachmentUpload(userId, storageKey);
@@ -468,10 +509,12 @@ export async function completeChatAttachmentUpload(
   }
 
   if (object.etag) {
+    // A repair is written exactly as a fresh copy is (same store, same call), under the row's own
+    // key and with the row's own type, so the row describes what it serves.
     await putPrivateObject({
-      key: scannedKey,
+      key: repairTarget?.pathname ?? scannedKey,
       data: object.data,
-      contentType: mimeType,
+      contentType: repairTarget?.asset.mimeType ?? mimeType,
       contentLength: object.data.byteLength,
     });
   } else {
@@ -484,29 +527,67 @@ export async function completeChatAttachmentUpload(
       'The uploaded file changed during its safety check. Upload it again.',
     );
   }
-  const id = await insertMediaAsset(
-    {
-      userId,
-      organizationId,
-      kind: isChatImageMimeType(mimeType) ? 'image' : 'file',
-      mimeType,
-      byteSize: object.data.byteLength,
-      storageUrl: scannedKey,
-      storagePathname: scannedKey,
-      contentSha256: hashMatch.sha256,
-      sourceSurface: input.sourceSurface,
-      temporaryChat,
-      ...(conversation.conversationId ? { conversationId: conversation.conversationId } : {}),
-      metadata: {
-        filename: fileName,
-        origin: 'upload',
-        surface: 'file',
-        source: 'chat-attachment',
-        previewable: isChatImageMimeType(mimeType) || mimeType === 'application/pdf',
-      },
+  if (repairTarget) {
+    await purgeChatAttachmentUpload(userId, storageKey);
+    logger.warn(
+      { userId, assetId: repairTarget.asset.id, byteCount: object.data.byteLength },
+      '[uploads] repaired an attachment whose stored object was missing',
+    );
+    return attachmentFrom(repairTarget.asset, fileName, object.data.byteLength);
+  }
+  const mediaAsset: Parameters<typeof insertMediaAsset>[0] = {
+    userId,
+    organizationId,
+    kind: isChatImageMimeType(mimeType) ? 'image' : 'file',
+    mimeType,
+    byteSize: object.data.byteLength,
+    storageUrl: scannedKey,
+    storagePathname: scannedKey,
+    contentSha256: hashMatch.sha256,
+    sourceSurface: input.sourceSurface,
+    temporaryChat,
+    ...(conversation.conversationId ? { conversationId: conversation.conversationId } : {}),
+    metadata: {
+      filename: fileName,
+      origin: 'upload',
+      surface: 'file',
+      source: 'chat-attachment',
+      previewable: isChatImageMimeType(mimeType) || mimeType === 'application/pdf',
     },
-    db,
-  );
+  };
+  const storedBytes = object.data.byteLength;
+  const admitted: LockedAdmission = storageAllowance
+    ? await db.transaction(async (tx): Promise<LockedAdmission> => {
+        let held: MediaAssetForServing | null;
+        try {
+          held = await admitUnderFileStorageLock(
+            tx,
+            { userId, organizationId },
+            storedBytes,
+            storageAllowance,
+            () =>
+              getMediaAssetByStoragePathname(userId, scannedKey, organizationId, tx, temporaryChat),
+          );
+        } catch (refusal) {
+          if (!isAppError(refusal) || refusal.statusCode >= 500) throw refusal;
+          return { outcome: 'refused', refusal };
+        }
+        if (held) return { outcome: 'held', asset: held };
+        return { outcome: 'stored', id: await insertMediaAsset(mediaAsset, tx) };
+      })
+    : { outcome: 'stored', id: await insertMediaAsset(mediaAsset, db) };
+  if (admitted.outcome === 'held') {
+    await purgeChatAttachmentUpload(userId, storageKey);
+    return attachmentFrom(admitted.asset, fileName, storedBytes);
+  }
+  if (admitted.outcome === 'refused') {
+    // The sealed key is derived from the upload key, so a row the lookup above
+    // cannot see (a temporary chat, the trash, another workspace) may point at
+    // it: a refusal removes only the staging upload, never the sealed copy.
+    await purgeChatAttachmentUpload(userId, storageKey);
+    throw admitted.refusal;
+  }
+  const { id } = admitted;
   if (!id) {
     throw createError.internal('Chat attachment storage is not provisioned');
   }

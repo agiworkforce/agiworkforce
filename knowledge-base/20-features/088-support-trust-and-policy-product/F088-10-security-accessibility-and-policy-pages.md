@@ -170,7 +170,7 @@ From reading the code. Not a test result.
 | screen | Security page | `apps/web/app/security/page.tsx` | Boundaries, controls, reporting policy, gaps. |
 | endpoint | security.txt | `apps/web/app/.well-known/security.txt/route.ts` | Generates the file. |
 | screen | Accessibility page | `apps/web/app/accessibility/page.tsx` | Statement, gaps and report route. |
-| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` | Raise a ticket and accessibility ticket buttons. |
+| component | SupportConversationsPanel | `apps/web/features/support/components/SupportConversationsPanel.tsx` | Message support and Report an accessibility barrier buttons. |
 | component | HelpSection | `apps/web/features/settings/sections/HelpSection.tsx` | Settings, Help host for the panel. |
 | service | policy-archive | `apps/web/lib/legal/policy-archive.ts` | Histories, standing text, hrefs. |
 | screen | Archive history page | `apps/web/app/legal/archive/[policy]/page.tsx` | Version list. |
@@ -247,7 +247,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/trust/posture-claims.test.ts`: Trust rows match code and workflows.
 - `apps/web/app/security/__tests__/trust-surface-claims.test.ts`: Security and trust claims.
 - `apps/web/app/__tests__/legal-policy-set.test.ts`: Legal policy set, mentions security.txt.
-- `apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx`: Ticket panel.
+- `apps/web/features/support/__tests__/SupportWidgetMount.test.tsx`: The messenger, including an accessibility report sent with its category.
 
 **Test scenarios**
 

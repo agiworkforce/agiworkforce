@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  OUTSIDE_CONTENT_METADATA_KEY,
   projectPersistedMessageMetadata,
   readPersistedInteractiveCards,
 } from '@agiworkforce/cloud-contracts';
@@ -773,6 +774,9 @@ export async function persistAssistantTurn(params: {
         ? pickedEffort(processed)
         : null,
     ...buildAssistantTurnAttribution(processed, snapshot),
+    // Server-owned: a client save keeps it. Never written false, so the `||`
+    // merge of a later leg cannot clear what an earlier leg read.
+    ...(processed.untrustedContextPresent === true ? { [OUTSIDE_CONTENT_METADATA_KEY]: true } : {}),
     ...(snapshot.fallbackReason ? { fallbackReason: snapshot.fallbackReason } : {}),
     // Never asserted as null: readers on other surfaces treat a present key as
     // a failure. A write with no reason of its own leaves the key to the client

@@ -133,4 +133,14 @@ export const MapPinned = createIcon(
   </>,
 );
 
+export const Bot = createIcon(
+  'Bot',
+  <>
+    <path d="M12 8V4H9" />
+    <path d="M6.5 8h11L19 9.5v8L17.5 19h-11L5 17.5v-8z" />
+    <path d="M3 13.5h2M19 13.5h2" />
+    <path d="M9.5 12.5v2M14.5 12.5v2" />
+  </>,
+);
+
 export const Activity = createIcon('Activity', <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />);

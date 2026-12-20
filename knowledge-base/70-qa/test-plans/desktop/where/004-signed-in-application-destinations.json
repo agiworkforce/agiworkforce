@@ -705,11 +705,11 @@
   "reachable": "yes",
   "steps": [
    "Open the account menu and click Settings.",
-   "Under Customize, click Skills.",
+   "Click Plugins, then the Skills filter.",
    "Click New skill, fill in the editor, and click Create skill.",
    "Check the list for installed and available skills and their controls, then compare with Expected."
   ],
-  "where": "Account menu > Settings > Customize > Skills"
+  "where": "Account menu > Settings > Plugins > Skills"
  },
  "S4.36": {
   "labels": [
@@ -730,12 +730,12 @@
   "note": "Configure and Update controls were not found as literal labels.",
   "reachable": "yes",
   "steps": [
-   "Open the account menu, click Settings, then Customize > Plugins.",
+   "Open the account menu, click Settings, then Plugins.",
    "Compare the installed and available plugin lists.",
    "Click Install on an available plugin.",
    "Open a plugin's remove action and look for the Remove plugin? confirmation, then compare with Expected."
   ],
-  "where": "Account menu > Settings > Customize > Plugins"
+  "where": "Account menu > Settings > Plugins"
  },
  "S4.37": {
   "labels": [
@@ -756,12 +756,12 @@
   "note": "Labels come from the shared SettingsModal; the web adapter path was not run.",
   "reachable": "yes",
   "steps": [
-   "Open the account menu, click Settings, then Connectors under Customize.",
+   "Open the account menu, click Settings, then Plugins, then the Connectors filter.",
    "Look at the Connected tab and the list of services.",
    "Click Connect on one service, then Reconnect or Disconnect on a connected one (Disconnect asks to confirm).",
    "Compare with Expected: the list should update to the new state."
   ],
-  "where": "Account menu > Settings > Customize > Connectors"
+  "where": "Account menu > Settings > Plugins > Connectors"
  },
  "S4.38": {
   "labels": [

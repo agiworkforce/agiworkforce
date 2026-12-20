@@ -135,14 +135,14 @@ describe('ComposerFooter · model selector integration', () => {
   it('renders grouped model options (an All models section) when the selector is opened', async () => {
     render(<ComposerFooter />);
     await userEvent.click(screen.getByRole('button', { name: /change model/i }));
-    expect(await screen.findByText('All models')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^All models/ })).toBeInTheDocument();
   });
 
-  it('names the selector dialog without rendering a visible heading', () => {
+  it('names the selector dialog and titles it, as on AGI Mobile', () => {
     render(<ComposerFooter />);
     const dialog = screen.getByRole('dialog', { name: 'Models' });
     expect(dialog).toHaveAttribute('aria-label', 'Models');
-    expect(within(dialog).queryByRole('heading')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Models' })).toBeInTheDocument();
   });
 
   it('shows a saving state and keeps the prior model when durable persistence fails', async () => {

@@ -83,7 +83,7 @@ export function PresentationArtifact({ artifact, className }: PresentationArtifa
     <div
       ref={containerRef}
       className={cn(
-        '@container flex flex-col h-[450px] bg-black border rounded-xl overflow-hidden relative group outline-none',
+        '@container flex flex-col h-[450px] bg-muted border rounded-xl overflow-hidden relative group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
         className,
       )}
       data-testid="presentation-artifact"
@@ -97,15 +97,9 @@ export function PresentationArtifact({ artifact, className }: PresentationArtifa
           which is as narrow as 280px while the window stays wide, so every
           padding step below queries the deck (@container on the root), never
           the viewport. */}
-      <div className="flex-1 relative bg-gradient-to-br from-muted via-background to-black p-4 @[30rem]:p-8 flex flex-col justify-center items-center overflow-hidden">
-        {/* Decorative blurs */}
-        <div className="absolute inset-0 bg-grid-white/[0.02] bg-[size:20px_20px]" />
-        <div className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-purple-500/10 blur-[100px]" />
-        <div className="absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-blue-500/10 blur-[100px]" />
-
-        {/* Slide card */}
+      <div className="flex-1 relative p-4 @[30rem]:p-8 flex flex-col justify-center items-center overflow-hidden">
         <div
-          className="w-full max-w-4xl aspect-[16/9] bg-card/60 backdrop-blur-xl border border-white/10 rounded-2xl p-4 @[30rem]:p-8 @[40rem]:p-12 shadow-e4 flex flex-col relative z-[var(--z-control)] transition-transform duration-moved"
+          className="w-full max-w-4xl aspect-[16/9] bg-card border border-border rounded-xl p-4 @[30rem]:p-8 @[40rem]:p-12 flex flex-col relative z-[var(--z-control)]"
           role="group"
           aria-roledescription="slide"
           aria-label={`Slide ${slideIndex + 1} of ${slides.length}`}
@@ -113,22 +107,22 @@ export function PresentationArtifact({ artifact, className }: PresentationArtifa
           <div className="flex-1 flex flex-col justify-center leading-relaxed overflow-auto">
             <MarkdownLite content={slides[slideIndex] ?? ''} className="text-sm text-foreground" />
           </div>
-          <div className="mt-8 pt-4 border-t border-white/5 flex justify-between items-center text-xs text-muted-foreground font-medium tracking-wide uppercase">
+          <div className="mt-8 pt-4 border-t border-border flex justify-between items-center text-xs text-muted-foreground font-medium">
             <span>{artifact.title || 'Presentation'}</span>
-            <span className="tabular-nums normal-case">
+            <span className="tabular-nums">
               {slideIndex + 1} / {slides.length}
             </span>
           </div>
         </div>
 
         {/* Navigation controls (visible on hover/focus) */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-black/60 backdrop-blur-md border border-white/10 rounded-full px-4 py-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 focus-within:opacity-100 transition-all duration-moved shadow-e4 z-[var(--z-content-sticky)]">
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-popover border border-border rounded-full px-4 py-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 focus-within:opacity-100 transition-[opacity,transform] duration-moved shadow-e2 z-[var(--z-content-sticky)]">
           <button
             type="button"
             onClick={() => goTo(slideIndex - 1)}
             disabled={slideIndex === 0}
             aria-label="Previous slide"
-            className="h-8 w-8 rounded-full hover:bg-white/10 text-foreground disabled:opacity-30 flex items-center justify-center transition-colors"
+            className="h-8 w-8 rounded-full hover:bg-accent text-foreground disabled:opacity-30 flex items-center justify-center transition-colors"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -143,7 +137,7 @@ export function PresentationArtifact({ artifact, className }: PresentationArtifa
                   aria-label={`Go to slide ${i + 1}`}
                   aria-current={i === slideIndex ? 'true' : undefined}
                   className={cn(
-                    'h-1.5 rounded-full transition-all',
+                    'h-1.5 rounded-full transition-[width,background-color]',
                     i === slideIndex
                       ? 'w-4 bg-foreground'
                       : 'w-1.5 bg-foreground/30 hover:bg-foreground/60',
@@ -162,18 +156,18 @@ export function PresentationArtifact({ artifact, className }: PresentationArtifa
             onClick={() => goTo(slideIndex + 1)}
             disabled={slideIndex === slides.length - 1}
             aria-label="Next slide"
-            className="h-8 w-8 rounded-full hover:bg-white/10 text-foreground disabled:opacity-30 flex items-center justify-center transition-colors"
+            className="h-8 w-8 rounded-full hover:bg-accent text-foreground disabled:opacity-30 flex items-center justify-center transition-colors"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <div className="w-px h-4 bg-white/10 mx-1" />
+          <div className="w-px h-4 bg-border mx-1" />
 
           <button
             type="button"
             onClick={toggleFullscreen}
             aria-label="Toggle fullscreen"
-            className="h-8 w-8 rounded-full hover:bg-white/10 text-foreground flex items-center justify-center transition-colors"
+            className="h-8 w-8 rounded-full hover:bg-accent text-foreground flex items-center justify-center transition-colors"
           >
             <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
           </button>

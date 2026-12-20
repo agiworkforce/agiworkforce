@@ -115,6 +115,7 @@ vi.mock('@/lib/services/cloud-code-local-pull-request', () => ({
 }));
 
 import { createError } from '@/lib/errors';
+import { GitHubTemporarilyUnavailableError } from '@/lib/github-app';
 import { LocalPullRequestError } from '@/lib/services/cloud-code-local-pull-request';
 import { GET, POST } from '../route';
 
@@ -169,6 +170,18 @@ describe('GET /api/code/local-pull-requests', () => {
     const response = await GET(getRequest('?remoteUrl=nope'));
 
     expect(response.status).toBe(400);
+  });
+
+  it('answers 503 with retry advice when GitHub cannot mint the token right now', async () => {
+    mocks.readLocalPullRequest.mockRejectedValue(new GitHubTemporarilyUnavailableError(502));
+
+    const response = await GET(getRequest('?remoteUrl=x'));
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).not.toBeNull();
+    expect((await response.json()).error.message).toBe(
+      'GitHub is not answering right now. Try again shortly.',
+    );
   });
 
   it('reads the pull request for the caller', async () => {
@@ -241,6 +254,18 @@ describe('POST /api/code/local-pull-requests', () => {
         details: { reason: 'github_reconnect_required' },
       },
     });
+  });
+
+  it("names GitHub's wait for a rate-limited open, and audits nothing", async () => {
+    mocks.openLocalPullRequest.mockRejectedValue(new GitHubTemporarilyUnavailableError(429, 300));
+
+    const response = await POST(postRequest(body));
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.message).toBe(
+      'GitHub is not answering right now. Try again in about 5 minutes.',
+    );
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it('opens the pull request as the caller and audits it', async () => {

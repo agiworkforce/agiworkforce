@@ -70,6 +70,9 @@ export type SettingsNavKey =
   | 'team'
   | 'reflect'
   | 'time-focus'
+  // The web rail's Wellbeing entry, which holds Time and focus and Reflect. It has
+  // a key of its own so the desktop renderer's Time and focus keeps its name.
+  | 'wellbeing'
   | 'skills'
   | 'slack'
   | 'help'
@@ -207,6 +210,7 @@ const SETTINGS_NAV_KEY_SET: ReadonlySet<string> = new Set<SettingsNavKey>([
   'team',
   'reflect',
   'time-focus',
+  'wellbeing',
   'skills',
   'slack',
   'help',
@@ -266,6 +270,12 @@ export interface SettingsNavField {
   /** The accessible name of the control, as its section renders it. */
   label: string;
   keywords?: string[];
+  /**
+   * An address of its own. Choosing the field opens that address, not the entry
+   * on its default view, and reveals nothing inside it. For a field that stands
+   * for a view of the entry, such as one kind of a merged list.
+   */
+  section?: string;
 }
 
 export interface SettingsNavItem {
@@ -279,6 +289,11 @@ export interface SettingsNavItem {
 
 export interface SettingsNavGroupResolved {
   label?: string;
+  /**
+   * Keeps `label` for assistive technology and for whatever lists group names,
+   * and does not print it. For a rail whose groups are told apart by the gap between them.
+   */
+  labelHidden?: boolean;
   items: SettingsNavItem[];
 }
 

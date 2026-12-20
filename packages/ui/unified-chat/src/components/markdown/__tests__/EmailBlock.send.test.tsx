@@ -65,11 +65,30 @@ describe('email card send and connect', () => {
   it('shows Connect when a mail connector can be connected and runs the host flow', () => {
     const connect = vi.fn();
     const card = renderCard({ state: 'connect', connectorName: 'Gmail', connect });
-    fireEvent.click(within(card).getByRole('button', { name: 'Connect Gmail' }));
+    const pill = within(card).getByRole('button', { name: 'Connect Gmail' });
+    expect(pill.textContent).toBe('Connect');
+    expect(pill.getAttribute('title')).toBe('Connect Gmail');
+    fireEvent.click(pill);
     expect(connect).toHaveBeenCalledTimes(1);
     const link = within(card).getByRole('link', { name: 'Open in mail app' });
     expect(link.textContent).toBe('');
     expect(within(card).queryByRole('button', { name: /^Send/ })).toBeNull();
+  });
+
+  it('puts the icon-only Open in mail app link before the Connect pill, as Send does', () => {
+    const card = renderCard({ state: 'connect', connectorName: 'Gmail', connect: vi.fn() });
+    const link = within(card).getByRole('link', { name: 'Open in mail app' });
+    const pill = within(card).getByRole('button', { name: 'Connect Gmail' });
+    expect(link.compareDocumentPosition(pill) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('says connecting is coming soon, and does nothing else, when the host has no connect flow', () => {
+    const card = renderCard({ state: 'connect', connectorName: 'Gmail' });
+    expect(within(card).queryByRole('status')).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Connect Gmail' }));
+    expect(within(card).getByRole('status').textContent).toBe('Connecting Gmail is coming soon.');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(within(card).getByRole('link', { name: 'Open in mail app' })).toBeTruthy();
   });
 
   it('asks before sending, naming recipients, account and that it cannot be recalled', async () => {
@@ -117,22 +136,43 @@ describe('email card send and connect', () => {
     expect(within(card).getByRole('button', { name: 'Send' })).toHaveProperty('disabled', false);
   });
 
-  it('requires a recipient in To before asking', () => {
+  it('leaves the account out of the question when the server cannot name it', () => {
+    const send = vi.fn().mockResolvedValue({ outcome: 'sent', sentAt: SENT_AT });
+    const card = renderCard({ state: 'send', connectorName: 'Gmail', accountLabel: null, send });
+    fireEvent.click(within(card).getByRole('button', { name: 'Send' }));
+    const question = screen.getByRole('alertdialog').textContent ?? '';
+    expect(question).toContain('through Gmail');
+    expect(question).not.toContain('from ');
+  });
+
+  it('keeps Send disabled until To has a recipient', () => {
     const send = vi.fn().mockResolvedValue({ outcome: 'sent', sentAt: SENT_AT });
     const card = renderCard(
       { state: 'send', connectorName: 'Gmail', accountLabel: 'sam@example.com', send },
       NO_RECIPIENT,
     );
-    fireEvent.click(within(card).getByRole('button', { name: 'Send' }));
+    const blocked = within(card).getByRole('button', { name: 'Send' });
+    expect(blocked).toHaveProperty('disabled', true);
+    expect(blocked.getAttribute('title')).toContain('Add at least one recipient');
+    fireEvent.click(blocked);
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(within(card).getByRole('status').textContent).toContain('Add at least one recipient');
     const to = within(card).getByLabelText('To');
-    expect(document.activeElement).toBe(to);
+    expect(to.getAttribute('placeholder')).toBe('Add a recipient');
+    expect(to).toHaveProperty('readOnly', false);
 
     fireEvent.change(to, { target: { value: 'jane@example.com' } });
-    expect(to).toHaveProperty('readOnly', false);
-    fireEvent.click(within(card).getByRole('button', { name: 'Send' }));
+    const ready = within(card).getByRole('button', { name: 'Send' });
+    expect(ready).toHaveProperty('disabled', false);
+    expect(ready.getAttribute('title')).toBe('Send');
+    fireEvent.click(ready);
     expect(screen.getByRole('alertdialog').textContent).toContain('jane@example.com');
+
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Keep editing' }),
+    );
+    fireEvent.change(to, { target: { value: '   ' } });
+    expect(within(card).getByRole('button', { name: 'Send' })).toHaveProperty('disabled', true);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('keeps the draft and offers Send again when sending certainly failed', async () => {

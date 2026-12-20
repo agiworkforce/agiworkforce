@@ -10,6 +10,7 @@ import { isStepUpRequiredError, requireStepUp } from '@/lib/server/step-up-auth'
 import { requireCsrfToken } from '@/lib/csrf';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { readJsonBody } from '@/lib/read-json-body';
+import { getNeonDb } from '@/lib/server/neon-db';
 import type { ScimGroupRow } from '@/lib/server/neon-types';
 import {
   getScimGroupMembers,
@@ -215,13 +216,17 @@ export async function PATCH(request: NextRequest) {
       };
     });
 
+    // The owner's handle cannot do these: the removed members' credentials sit behind per-user
+    // row security, and app_rls may only read directory_sync_events. Both stay bound to
+    // access.organizationId, the organization requireDirectorySyncAdmin proved this owner holds.
+    const service = getNeonDb();
     const revocationWarnings = await revokeCredentialsAfterScimRemoval(
-      db,
+      service,
       access.organizationId,
       revokedUserIds,
     );
 
-    await recordSyncEvent(db, ctx, {
+    await recordSyncEvent(service, ctx, {
       eventType: 'group.role_mapping_changed',
       payload: {
         scimGroupId: groupId,

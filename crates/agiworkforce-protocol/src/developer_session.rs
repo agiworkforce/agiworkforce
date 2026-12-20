@@ -236,6 +236,7 @@ pub mod method {
         pub const WORKTREE_SETUP_FINISHED: &str = "worktree/managed/setup/finished";
         pub const CHECKPOINT_LIST: &str = "checkpoint/list";
         pub const CHECKPOINT_DIFF: &str = "checkpoint/diff";
+        pub const CHECKPOINT_FILE: &str = "checkpoint/file";
         pub const CHECKPOINT_REVERT: &str = "checkpoint/revert";
         pub const CHECKPOINT_STAGE: &str = "checkpoint/stage";
         pub const THREAD_REVERT: &str = "thread/revert";
@@ -4715,7 +4716,15 @@ pub struct TurnCheckpointSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub finished_at: Option<String>,
+    /// The files this turn changed itself: what its file tools wrote, and in
+    /// a turn that ran a command with no other conversation beside it,
+    /// everything that changed while it ran.
     pub files: Vec<CheckpointFile>,
+    /// Files that changed while the turn ran but not by its own tools: another
+    /// conversation in the same folder, or a person. Shown apart and never
+    /// counted as the turn's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outside_files: Vec<CheckpointFile>,
     /// Untracked files too large to snapshot, which neither this turn's review
     /// nor a rewind covers.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -4776,7 +4785,44 @@ pub struct CheckpointDiffResponse {
     pub thread_id: String,
     pub turn_id: String,
     pub index: u32,
+    /// The turn's own changes.
     pub files: Vec<CheckpointFileDiff>,
+    /// Files that changed while the turn ran but not by its own tools, named
+    /// without their patches: they are not this turn's to review or revert.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outside_files: Vec<String>,
+}
+
+/// Params of `checkpoint/file`: one file a turn changed itself, as it stood
+/// before the turn began.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct CheckpointFileParams {
+    pub thread_id: String,
+    pub turn_id: String,
+    /// As `checkpoint/diff` names it.
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct CheckpointFileResponse {
+    pub thread_id: String,
+    pub turn_id: String,
+    pub path: String,
+    /// Where the file lives on disk now, so a client can compare the two.
+    pub absolute_path: String,
+    /// The file's text before the turn. Absent when the turn created it, or
+    /// when `binary` or `tooLarge` is set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub before: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub binary: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub too_large: bool,
 }
 
 /// One file of a turn, narrowed to some of its hunks or, with none named,
@@ -4859,6 +4905,19 @@ pub struct ThreadRevertParams {
     pub preview: bool,
     #[serde(default, skip_serializing_if = "ThreadRevertRestore::is_both")]
     pub restore: ThreadRevertRestore,
+    /// The files the person chose, besides those this conversation's own
+    /// tools wrote (always restored): from `changedDuringFiles`,
+    /// `changedSinceFiles` and `outsideFiles` of a preview. Absent restores
+    /// the `changedDuringFiles` too and leaves the rest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub also_restore: Option<Vec<String>>,
+    /// The checkpoint `thread/checkpoints` listed, zero-based, in place of
+    /// `turnId`: the host finds the turn that began at the same point of the
+    /// conversation. `turnId` is ignored when this is set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub checkpoint_index: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
@@ -4868,9 +4927,25 @@ pub struct ThreadRevertResponse {
     pub thread_id: String,
     pub turn_id: String,
     pub preview: bool,
-    /// Every file whose current content the rewind replaces or deletes,
-    /// whoever last changed it.
+    /// Every file whose current content the rewind replaces or deletes (with
+    /// `preview`, would).
     pub files: Vec<String>,
+    /// Files this conversation's own tools wrote, unchanged since. Always
+    /// restored.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub written_files: Vec<String>,
+    /// Files that changed while one of its turns ran a command, by the
+    /// command or a person. Restored unless `alsoRestore` leaves one out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changed_during_files: Vec<String>,
+    /// Files this conversation changed that changed again afterwards. Left
+    /// alone unless `alsoRestore` names them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changed_since_files: Vec<String>,
+    /// Files another conversation or a person changed. Left alone unless
+    /// `alsoRestore` names them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outside_files: Vec<String>,
     /// Untracked files too large to snapshot, which the rewind leaves as they
     /// are.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

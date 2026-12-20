@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { ROUTING_PROFILE_CHOICE_OPTIONS } from '@agiworkforce/types';
+import { PICKER_ROUTING_CHOICE_OPTIONS, ROUTING_PROFILE_CHOICE_OPTIONS } from '@agiworkforce/types';
 import { VoiceSettingsModal, type VoiceChatIntelligence } from './VoiceSettingsModal';
 import { VOICE_LANGUAGE_AUTO } from '@features/chat/stores/voice-session-store';
 
@@ -134,23 +134,30 @@ describe('the intelligence control is scoped to the chat', () => {
     expect(screen.getByText(/the intelligence for typed replies/)).toBeInTheDocument();
   });
 
-  it('offers the routing profiles, shows the one in use and applies the one chosen', async () => {
+  it('offers the two choices the composer picker offers and applies the one chosen', async () => {
     const onChange = vi.fn();
-    renderModal({ choice: 'quality', onChange });
+    renderModal({ choice: 'auto', onChange });
 
-    const best = ROUTING_PROFILE_CHOICE_OPTIONS.find((option) => option.choice === 'quality')!;
-    const economy = ROUTING_PROFILE_CHOICE_OPTIONS.find((option) => option.choice === 'cost')!;
+    const fast = PICKER_ROUTING_CHOICE_OPTIONS.find((option) => option.choice === 'speed')!;
     const trigger = screen.getByTestId('voice-settings-intelligence');
-    expect(trigger.textContent).toContain(best.label);
-
     await userEvent.click(trigger);
     const menu = screen.getByRole('menu', { name: 'Chat intelligence' });
-    expect(within(menu).getAllByRole('menuitem')).toHaveLength(
-      ROUTING_PROFILE_CHOICE_OPTIONS.length,
-    );
-    await userEvent.click(within(menu).getByRole('menuitem', { name: new RegExp(economy.label) }));
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(PICKER_ROUTING_CHOICE_OPTIONS.map((option) => expect.stringContaining(option.label)));
+    expect(within(menu).queryByRole('menuitem', { name: /Best|Economy/ })).toBeNull();
+    await userEvent.click(within(menu).getByRole('menuitem', { name: new RegExp(fast.label) }));
 
-    expect(onChange).toHaveBeenCalledWith('cost');
+    expect(onChange).toHaveBeenCalledWith('speed');
+  });
+
+  it('shows a Best choice stored before as it is, so the label matches the turns', async () => {
+    const best = ROUTING_PROFILE_CHOICE_OPTIONS.find((option) => option.choice === 'quality')!;
+    renderModal({ choice: 'quality', onChange: vi.fn() });
+
+    expect(screen.getByTestId('voice-settings-intelligence').textContent).toContain(best.label);
   });
 
   it('leaves the control out where the chat cannot route by intelligence', () => {

@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** A password or email code alone can be stolen. A second factor protects the account, and organizations can require it (workspace MFA policy). Recovery exists so a person who loses the factor is not locked out forever, without letting an attacker talk their way in: a human checks the account is theirs (apps/web/app/recover/page.tsx:25-33).
 
-**Who uses it.** Any signed-in account holder (Settings > Security); workspace members whose organization requires MFA; support staff who complete recovery tickets.
+**Who uses it.** Any signed-in account holder (Settings > Account > Security); workspace members whose organization requires MFA; support staff who complete recovery tickets.
 
 **Problems it solves**
 
@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- A user opens Settings > Security, presses Set up authenticator app, scans the QR code, types the six-digit code, then copies or downloads the backup codes.
+- A user opens Settings > Account > Security, presses Set up authenticator app, scans the QR code, types the six-digit code, then copies or downloads the backup codes.
 - A user with 2FA signs in with email and password, is asked 'Confirm it is you', and enters the authenticator code; if the phone is gone they pick 'Use a backup code'.
 - A user lost both device and backup codes, opens /recover?lost=factor, fills the form, and a support person later removes the second factor.
 - A member of a workspace that requires MFA is refused until they enrol.
@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings > Security page (heading 'Security', 'Sign-in methods, two-factor, passkeys, password and sessions.') with an 'Authenticator app' card (apps/web/features/settings/sections/SecuritySection.tsx:231-250; TwoFactorEnrollment.tsx:485).
+- Web: Settings > Account > Security page (heading 'Security', 'Sign-in methods, two-factor, passkeys, password and sessions.') with an 'Authenticator app' card (apps/web/features/settings/sections/SecuritySection.tsx:231-250; TwoFactorEnrollment.tsx:485).
 - Desktop: the same Security page, because the public Desktop window shows the hosted web app (doc: AGENTS.md section 5).
 - Mobile: Settings account security, section titled 'Two-factor sign-in' (apps/mobile/src/features/settings/account-security/TwoFactorSection.tsx:245).
 - Recovery: web page /recover titled 'Recover your account' (apps/web/app/recover/page.tsx:25); mobile reset-password screen buttons 'Open Web Account' and 'Lost Your Email or Two-Factor Device?' (apps/mobile/app/(auth)/reset-password.tsx).
@@ -84,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Enrol: open Settings > Security and press 'Set up authenticator app'; the app may ask you to confirm it is you (step-up).
+1. Enrol: open Settings > Account > Security and press 'Set up authenticator app'; the app may ask you to confirm it is you (step-up).
 2. Scan the QR code or copy the setup key into the authenticator app.
 3. Type the six-digit code and press 'Verify and enable'.
 4. Read and save the backup codes (copy, download or print), tick the acknowledgement box and dismiss. The codes are not shown again.
@@ -101,7 +101,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Settings > Security > Authenticator app on/off and backup codes.
+- Settings > Account > Security > Authenticator app on/off and backup codes.
 - Workspace policy 'require MFA' (organization policy; read by GET /api/settings/2fa/requirement).
 - Server environment: AGI_AUTHENTICATOR_ENROLLMENT, AGI_AUTH_MFA_EMAIL_FALLBACK, AGI_AUTH_PROVIDERS (names only; values not read).
 
@@ -172,7 +172,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| screen | SecuritySection | `apps/web/features/settings/sections/SecuritySection.tsx` | Settings > Security page hosting the authenticator card (web and desktop). |
+| screen | SecuritySection | `apps/web/features/settings/sections/SecuritySection.tsx` | Settings > Account > Security page hosting the authenticator card (web and desktop). |
 | component | TwoFactorEnrollmentPanel | `apps/web/features/settings/components/Settings/TwoFactorEnrollment.tsx` | Enrol, verify, show/copy/download/print backup codes, regenerate, turn off. |
 | endpoint | POST /api/settings/2fa/setup | `apps/web/app/api/settings/2fa/setup/route.ts` | Creates and seals a pending TOTP secret; returns secret and otpauth URL. |
 | endpoint | POST /api/settings/2fa/verify | `apps/web/app/api/settings/2fa/verify/route.ts` | Checks the first code, registers factor and backup codes with the identity provider, returns codes once. |
@@ -278,7 +278,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Enrol and save codes (web)**
   1. Set AGI_AUTHENTICATOR_ENROLLMENT to 1 on a test server.
-  2. Sign in, open Settings > Security, press 'Set up authenticator app'.
+  2. Sign in, open Settings > Account > Security, press 'Set up authenticator app'.
   3. Scan the QR, enter the code, press 'Verify and enable'.
   4. Copy, download and print the codes; tick the box and dismiss.
   - Expected: 2FA shows On; codes shown once and not recoverable after dismissing; owner receives a notice.

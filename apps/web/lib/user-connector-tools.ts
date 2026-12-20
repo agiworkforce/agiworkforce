@@ -46,6 +46,7 @@ import { MCP_EGRESS_POLICY } from '@/lib/mcp-egress-policy';
 import { resolveRepositoryToken, type GitHubRepositoryAct } from '@/lib/github-write-access';
 import {
   GitHubWriteOutcomeUnknownError,
+  describeGitHubTokenFailure,
   getPrDiff,
   isGitHubAppConfigured,
   isGitHubInstallationLinkingAvailable,
@@ -546,7 +547,12 @@ async function executeGithubTool(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     logger.warn({ userId, toolName, error: msg }, '[user-connector] github tool execution failed');
-    return { handled: true, content: `GitHub tool error: ${msg}`, isError: true };
+    const tokenFailure = describeGitHubTokenFailure(err, repo, act === 'read' ? 'read' : 'write');
+    const shown =
+      tokenFailure?.kind === 'refused'
+        ? tokenFailure.refusal.message
+        : (tokenFailure?.message ?? msg);
+    return { handled: true, content: `GitHub tool error: ${shown}`, isError: true };
   }
 }
 
@@ -622,7 +628,7 @@ function connectorOwnerDb(userId: string) {
   return createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
 }
 
-async function getUserActiveConnectorIds(userId: string): Promise<Set<string>> {
+export async function getUserActiveConnectorIds(userId: string): Promise<Set<string>> {
   const rows = await connectorOwnerDb(userId).query<{ connector_id: string }>(
     `select connector_id from user_connectors where user_id = $1 and is_active = true`,
     [userId],
@@ -1223,7 +1229,7 @@ async function executeCustomConnectorTool(
       }
       return {
         handled: true,
-        content: `${row.name} rejected the saved credential (HTTP ${challenge.status}). Ask the user to update this connector's token in Settings > Connectors, then try again.`,
+        content: `${row.name} rejected the saved credential (HTTP ${challenge.status}). Ask the user to update this connector's token in their connector settings, then try again.`,
         isError: true,
       };
     }

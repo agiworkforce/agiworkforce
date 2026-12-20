@@ -118,6 +118,117 @@ describe('browser activity never keeps what a run typed', () => {
     expect(end[0]).toMatchObject({ output: 'Pressed Enter' });
   });
 
+  describe('a run the panel takes over', () => {
+    const pressStart = (toolCallId: string, summary: string) => ({
+      type: 'tool-execution-start' as const,
+      toolCallId,
+      name: 'press_key',
+      category: 'computer-use' as const,
+      summary,
+      input: null,
+    });
+    const pressResult = (stepNumber: number, toolResult: string): AgentLoopStep => ({
+      kind: 'tool_result',
+      stepNumber,
+      toolName: 'press_key',
+      toolResult,
+    });
+
+    it.each([
+      ['a typed character', 'Typing'],
+      ['a named key', 'Pressing Enter'],
+      ['other words', 'Appuyer sur Entrée'],
+    ])(
+      'drops the output of a key press still open at takeover whose start says %s',
+      (_label, summary) => {
+        const translator = BrowserRunActivityTranslator.resuming('run-3', [
+          pressStart('run-3:1', summary),
+        ]);
+
+        const end = translator.step(pressResult(1, 'Pressed p'));
+
+        expect(end[0]).toMatchObject({ toolCallId: 'run-3:1', output: null });
+        expect(JSON.stringify(end)).not.toContain('Pressed');
+      },
+    );
+
+    it('keeps the output of a named key the resumed translator starts after a closed press', () => {
+      const translator = BrowserRunActivityTranslator.resuming('run-4', [
+        pressStart('run-4:1', 'Typing'),
+        {
+          type: 'tool-execution-end',
+          toolCallId: 'run-4:1',
+          name: 'press_key',
+          output: null,
+          isError: false,
+        },
+      ]);
+
+      const start = translator.step({
+        kind: 'tool_call',
+        stepNumber: 2,
+        toolName: 'press_key',
+        toolArgs: { key: 'Enter' },
+      });
+      const end = translator.step(pressResult(2, 'Pressed Enter'));
+
+      expect(start[0]).toMatchObject({ toolCallId: 'run-4:2', summary: 'Pressing Enter' });
+      expect(end[0]).toMatchObject({ toolCallId: 'run-4:2', output: 'Pressed Enter' });
+    });
+
+    it('ends a second open key press under its own id, also without output', () => {
+      const translator = BrowserRunActivityTranslator.resuming('run-5', [
+        pressStart('run-5:1', 'Typing'),
+        pressStart('run-5:2', 'Pressing Enter'),
+      ]);
+
+      const first = translator.step(pressResult(1, 'Pressed k'));
+      const second = translator.step(pressResult(2, 'Pressed Enter'));
+
+      expect(first[0]).toMatchObject({ toolCallId: 'run-5:1', output: null });
+      expect(second[0]).toMatchObject({ toolCallId: 'run-5:2', output: null });
+    });
+
+    it('drops the output of a key press whose start is missing from what it took over', () => {
+      const translator = BrowserRunActivityTranslator.resuming('run-6', [
+        {
+          type: 'tool-execution-start',
+          toolCallId: 'run-6:1',
+          name: 'click',
+          category: 'computer-use',
+          summary: 'Clicking',
+          input: null,
+        },
+        {
+          type: 'tool-execution-end',
+          toolCallId: 'run-6:1',
+          name: 'click',
+          output: 'Clicked button',
+          isError: false,
+        },
+      ]);
+
+      const end = translator.step(pressResult(2, 'Pressed x'));
+
+      expect(end[0]).toMatchObject({ toolCallId: 'run-6:2', output: null });
+      expect(JSON.stringify(end)).not.toContain('Pressed');
+    });
+
+    it('drops the output of a key press that arrives with nothing taken over', () => {
+      const end = BrowserRunActivityTranslator.resuming('run-7', []).step(
+        pressResult(1, 'Pressed x'),
+      );
+
+      expect(end[0]).toMatchObject({ toolCallId: 'run-7:1', output: null });
+    });
+
+    it('leaves a translator that took nothing over as it was', () => {
+      const end = new BrowserRunActivityTranslator('run-8').step(pressResult(1, 'Pressed Enter'));
+
+      expect(end[0]).toMatchObject({ toolCallId: 'run-8:1', output: 'Pressed Enter' });
+    });
+  });
+
   it('redacts a saved typing step on restore', () => {
     expect(
       redactBrowserTypingActivity({

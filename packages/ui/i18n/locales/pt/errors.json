@@ -379,5 +379,8 @@
       "message": "Sua sessão expirou. Seu trabalho salvo não foi afetado.",
       "suggestion": "Entre novamente para continuar."
     }
+  },
+  "account": {
+    "changedBeforeSave": "Você trocou de conta antes de esta alteração ser salva."
   }
 }

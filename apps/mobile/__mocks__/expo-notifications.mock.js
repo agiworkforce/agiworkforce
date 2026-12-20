@@ -49,6 +49,7 @@ function expoNotificationsMock(overrides = {}) {
     cancelAllScheduledNotificationsAsync: jest.fn().mockResolvedValue(undefined),
     getAllScheduledNotificationsAsync: jest.fn().mockResolvedValue([]),
     dismissAllNotificationsAsync: jest.fn().mockResolvedValue(undefined),
+    unregisterForNotificationsAsync: jest.fn().mockResolvedValue(undefined),
     addNotificationReceivedListener: jest.fn(() => makeSubscription()),
     addNotificationResponseReceivedListener: jest.fn(() => makeSubscription()),
     addPushTokenListener: jest.fn(() => makeSubscription()),

@@ -210,3 +210,64 @@ export function upgradeToPlanLabel(tier: string): string {
     ? t('spQuotaUpgradeToPerSeat', [pricing.label, price])
     : t('spQuotaUpgradeToMonthly', [pricing.label, price]);
 }
+
+const BILLING_HANDOFF_PATHS = [
+  '/upgrade',
+  '/pricing',
+  '/billing',
+  '/settings/billing',
+  '/settings/usage',
+] as const;
+
+/** Whether an AGI web path (with or without a query) is where a plan or balance changes. */
+export function isBillingHandoffPath(pathOrHref: string): boolean {
+  let path: string;
+  try {
+    path = new URL(pathOrHref, 'https://agi.invalid').pathname;
+  } catch {
+    return false;
+  }
+  return BILLING_HANDOFF_PATHS.some((base) => path === base || path.startsWith(`${base}/`));
+}
+
+export interface BillingHandoffTracker {
+  /** Records that the panel sent the person to `pathOrHref` on the AGI web app. */
+  note(pathOrHref: string): void;
+  /** True once after a billing page was opened, so the next return re-reads the plan at once. */
+  take(): boolean;
+}
+
+/**
+ * A plan bought or changed on the web reaches the panel through its own account read, which on
+ * return runs at most once a minute. After the panel itself opened a billing page, the first
+ * return reads at once; later returns keep the normal cadence.
+ */
+export function createBillingHandoffTracker(): BillingHandoffTracker {
+  let pending = false;
+  return {
+    note(pathOrHref) {
+      if (isBillingHandoffPath(pathOrHref)) pending = true;
+    },
+    take() {
+      const handedOff = pending;
+      pending = false;
+      return handedOff;
+    },
+  };
+}
+
+export interface UsageStopNotice {
+  /** The server's own sentence: it names the stop and, when it has one, the moment it lifts. */
+  message: string;
+  resetAt: string | null;
+}
+
+/**
+ * A Free program stop (the shared daily Free budget) that refuses the next turn although the
+ * account's own windows have room. Its sentence is shown as sent: it is the same one a refused
+ * turn would carry, and it is not the reader's own limit.
+ */
+export function programStopNotice(usage: ManagedUsageSummaryResponse): UsageStopNotice | null {
+  const stop = usage.program_stop;
+  return stop ? { message: stop.message, resetAt: stop.resets_at } : null;
+}

@@ -2,7 +2,7 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import type { CSSProperties } from 'react';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Button, ButtonRow, Eyebrow, Prose, Section } from '@/features/marketing/components/system';
+import { Button, ButtonRow, Prose, Section } from '@/features/marketing/components/system';
 import {
   CANONICAL_POLICY_ROUTES,
   CONTACT_EMAIL,
@@ -39,7 +39,6 @@ export default function RegionUnavailablePage() {
         <Section size="sm">
           <div style={statementStyle}>
             <div>
-              <Eyebrow>Availability</Eyebrow>
               <h1 className="agi-ds-h1">Not available in your region.</h1>
             </div>
             <Prose>

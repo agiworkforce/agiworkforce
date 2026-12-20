@@ -566,7 +566,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F057-09](../../20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md)
 - Detail: Affects: All six apps and the API. Work needed: Release the connector ids or correct the brief and tests.
-- Evidence: connector-release.ts:14-30; user-connector-tools.ts:2537
+- Evidence: connector-release.ts:16-34; user-connector-tools.ts:2542
 
 ## GAP-F057-09-02
 

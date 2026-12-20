@@ -11,7 +11,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -80,7 +79,6 @@ export default function TeamsPage() {
         <Section id="membership" labelledBy="agi-teams-membership-title" rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>Membership</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-teams-membership-title">
                 What an admin can change about a teammate.
               </h2>
@@ -88,22 +86,18 @@ export default function TeamsPage() {
             <FactGrid
               items={[
                 {
-                  meta: 'Seats',
                   title: 'A seat is occupied before anyone accepts',
                   body: 'An active member holds a seat and so does a pending invitation, so the count an admin sees is the count that is actually spoken for. Revoking an invitation or removing a member frees its seat straight away, and leaving a workspace releases your own.',
                 },
                 {
-                  meta: 'Roles',
                   title: 'Owner and admin are the two that administer',
                   body: 'Owner and admin invite, revoke, change another member’s role and edit workspace policy. Member and viewer do none of it. An owner who wants out nominates a successor first, and the handover and the departure run as one operation so the workspace is never left without an owner.',
                 },
                 {
-                  meta: 'Invitations',
-                  title: 'An emailed link, or one you pass on yourself',
+                  title: 'An invitation is an emailed link, or one you pass on yourself',
                   body: 'AGI emails the invitation link to the invited address when it can. If the email cannot be sent, the product says so and gives you the private link to pass on yourself. The token is hashed, expires after seven days, and opens only for someone signing in with the address it was issued to.',
                 },
                 {
-                  meta: 'Shared work',
                   title: 'Projects and connectors the workspace can open',
                   body: `Share a project and members read its instructions and knowledge files while each member’s own conversations stay private; you can withdraw any single member’s access without unsharing it from everyone. Share a remote MCP connector once and every member can call it, while its stored credential stays out of their reach.${CONNECTORS_RELEASE_NOTE}`,
                 },
@@ -115,7 +109,6 @@ export default function TeamsPage() {
         <Section id="console" labelledBy="agi-teams-console-title" rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>The console</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-teams-console-title">
                 Every control has a page, and the page says whether it binds.
               </h2>
@@ -170,8 +163,7 @@ export default function TeamsPage() {
 
         <Section id="teams-close" labelledBy="agi-teams-close-title" rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Team plan</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-teams-close-title">
                 {`Start at ${MIN_PURCHASABLE_SEATS} seats and add people as the work needs them.`}
               </h2>
@@ -183,7 +175,7 @@ export default function TeamsPage() {
                 AGI&rsquo;s servers at all, so it sits outside what this console can govern.
               </Prose>
               <Prose>{PAID_UPGRADE_ACCESS_NOTE}</Prose>
-            </div>
+            </Stack>
             <ButtonRow>
               <Button href="/pricing#pricing-team-title">{`Start with ${MIN_PURCHASABLE_SEATS} seats`}</Button>
               <Button href="/workspace" variant="secondary">

@@ -9,7 +9,7 @@ requires:
 
 # Spreadsheet creation
 
-Use the sandbox path below only when this turn offers both `execute_code` and `render_pages`. Otherwise use `create_office_file` (formulas written as `=...`, exact text values as strings), say nothing about the sandbox, and tell the person the file was not recalculated or looked at here.
+Use the sandbox path below only when this turn offers both `execute_code` and `render_pages`. Otherwise use `create_office_file` (formulas written as `=...`, exact text values as strings, a sheet `chart` from cell ranges when asked), say nothing about the sandbox, and tell the person the file was not looked at here. To change a workbook made earlier in the chat, send the whole updated workbook with `replaces_file_id` set to the earlier file id; never answer with steps to edit it by hand.
 
 The working directory is `/home/user`; a file saved there comes back as a file card, so do not also call `create_office_file` for it. SKILL is `/home/user/.skills/spreadsheet-creation` (read-only; run `python3 -B SKILL/scripts/<script>`, no file is executable). Keep every work file in `/home/user/.work/xlsx`: hidden folders are not attached. Only the finished file goes in `/home/user`.
 
@@ -72,7 +72,7 @@ python3 -B SKILL/scripts/recalc.py --input /home/user/.work/xlsx/build.xlsx --ou
 python3 -B SKILL/scripts/inspect_xlsx.py --file /home/user/.work/xlsx/final.xlsx --manifest /home/user/.work/xlsx/manifest.json
 ```
 
-`recalc.py` recalculates in LibreOffice and prints one JSON line, `{"errors":[{"sheet","cell","value"}],"formulas":n}`. Deliver only when `errors` is empty. Exit 3 means no calculation engine: no file is written, so use `create_office_file` and say the file was not recalculated.
+`recalc.py` recalculates in LibreOffice and prints one JSON line, `{"errors":[{"sheet","cell","value"}],"formulas":n}`. Deliver only when `errors` is empty. Exit 3 means no calculation engine: no file is written, so use `create_office_file`, which works out its formulas' values itself.
 Checklist before delivering:
 
 - inspect says `ok: true`: no #REF!, #DIV/0!, #NAME?, #VALUE!, circular or uncomputed cell, every `expect` matched, formats and names survived, no `####`.
@@ -86,7 +86,7 @@ This look is mandatory before delivering. Call `render_pages` with the path rela
 
 ## CSV
 
-Exact text as asked: pass every value whose form matters as a string (`"1.20"`, `"007"`), never a number. Plain rows: `write_csv` on a turn with the sandbox, otherwise `create_office_file` format csv with string cells. Data built in code: `write_csv`, which reads the file back and fails on any difference. Both write comma, UTF-8, CRLF, header row first, no formulas; say that in the reply.
+Exact text as asked: pass every value whose form matters as a string (`"1.20"`, `"007"`), never a number. Plain rows: `write_csv` on a turn with the sandbox, otherwise `create_office_file` format csv with string cells. Data built in code: `write_csv`, which reads the file back and fails on any difference. Both write comma, UTF-8, CRLF, header row first, no formulas; say that in the reply. In a CSV from `create_office_file`, a text value starting with `=`, `+`, `-` or `@` (a phone number, a handle) is written with a leading apostrophe so a spreadsheet does not run it; plain numbers such as -5 are not.
 
 ```python
 from xlsx_helpers import write_csv, fixed

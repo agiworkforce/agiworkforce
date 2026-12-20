@@ -159,7 +159,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | none found in the code |
 | Permissions | none found in the code |
-| Subscription | none found in the code for a Teams assistant; the Teams connector tools sit under connectors (PAID_TIERS in packages/contracts/types/src/billing-catalog.ts:350) |
+| Subscription | none found in the code for a Teams assistant; the Teams connector tools sit under connectors (CLOUD_CHAT_TIERS, every cloud plan, Free included, in packages/contracts/types/src/billing-catalog.ts:351) |
 | Limits and metering | none found in the code |
 | Feature flags | none found in the code |
 | Model compatibility | none found in the code |

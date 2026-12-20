@@ -355,6 +355,10 @@ Checked 2026-09-28.
 
 ## D-2026-09-28-24 A reconnected connector does not resume the interrupted turn
 
+Superseded on 2026-12-07 by D-2026-12-07-03 (`2026-12-07-inline-connector-connect.md`): after the
+person presses Connect on the card and the connection succeeds, the chat runs that reply again once,
+unless it already made a change. The text below is kept as the record of the earlier decision.
+
 When a connected app's sign-in expires mid-answer, ChatGPT and Claude show a
 reconnect prompt and the person sends the request again once the app is
 connected; neither resumes the interrupted turn on its own. The web and

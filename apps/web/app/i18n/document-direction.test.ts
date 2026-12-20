@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from '@agiworkforce/i18n/languages';
 
-import i18n from './index';
+import i18n, { startupLanguageSettled } from './index';
+
+beforeAll(async () => {
+  await startupLanguageSettled;
+});
 
 describe('document language after a language change', () => {
   it('sets lang and the registry reading direction for every supported language', async () => {

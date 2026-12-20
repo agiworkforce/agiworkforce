@@ -1,8 +1,8 @@
 {
   "productNames": "AGI Chat, AGI CLI, AGI Code, AGI Extension",
   "productsComingSoon": "AGI Desktop, AGI Mobile",
-  "settingsSections": "Settings: General, Appearance, Notifications, Personalization, Voice, Keyboard, Capabilities, Reflect, Privacy, Safety, Security, Account, Billing, Usage, Referrals, Workspace, Time and focus, Help; Customize: Skills, Connectors, Plugins, Slack app",
-  "connectorsPane": "Settings, under Connectors",
+  "settingsSections": "Account and billing: Account, Billing, Usage; Settings: General, Personalization, Capabilities, Notifications, Privacy, Wellbeing; Workspace and add-ons: Workspace, Plugins, Slack app",
+  "connectorsPane": "Settings, under Plugins",
   "connectorsConnectable": "Airtable, Canva, ClickUp, Cloudflare, Confluence, Datadog, Jira, Linear, Monday.com, Notion, PostHog, Sentry, Todoist",
   "connectorsComingSoon": "Asana, Box, Docusign, Figma, GitHub MCP, Gmail, Google Calendar, Google Contacts, Google Drive, HubSpot, Intercom, Microsoft 365, Neon, Netlify, PayPal, Plaid, Slack, Square, Stripe, Supabase, Vercel, Zapier",
   "connectorNames": [

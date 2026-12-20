@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { isAllowedItineraryRouteUrl } from '@agiworkforce/cloud-contracts';
 import { CircleAlert, MapPinned, Navigation } from '@agiworkforce/icons';
 import { translateUiPlural } from '@agiworkforce/ui';
+import { AnswerMap } from '@agiworkforce/unified-chat';
+import type { MapStop } from '@agiworkforce/unified-chat/answer-surfaces';
 import {
   GOOGLE_MAPS_ATTRIBUTION,
   GOOGLE_PLACES_PROVIDER_ID,
@@ -21,6 +23,7 @@ const STOPS_NOT_CHECKED = 'Stops not checked against live place data.';
 const PLACE_NOT_FOUND = 'Not found on the map';
 const PLACE_LOOKUP_FAILED = 'Could not be looked up';
 const NEW_TAB_HINT = '(opens in a new tab)';
+const MAP_APPROXIMATE = 'Map positions are approximate.';
 
 const TRAVEL_MODE_DIRECTIONS: Record<ItineraryTravelMode, string> = {
   walking: 'Walking directions in Google Maps',
@@ -71,8 +74,11 @@ export interface ItineraryCardProps {
 }
 
 /**
- * The stops of a plan, in order, with a route link out. No map is drawn: the stops come from
- * Google Places, whose terms allow its content beside Google's own map or with none.
+ * The stops of a plan, in order, with a route link out. A stop looked up with Google Places is
+ * never drawn on a map here, because those terms allow the content only beside Google's own map
+ * or with none. A stop nobody looked up may carry the position the model gave, and then the plan
+ * is drawn as the map block is, with day buttons from each stop's own day and an Open route link;
+ * the card says the positions are approximate.
  */
 export function ItineraryCard({ body }: ItineraryCardProps) {
   const resolved = body.places.find(isResolved);
@@ -87,6 +93,22 @@ export function ItineraryCard({ body }: ItineraryCardProps) {
     : null;
   const routeMessage = routeUnavailableMessage(body.route);
   const days = useMemo(() => itineraryDays(body.stops), [body.stops]);
+  const mapStops = useMemo<MapStop[]>(
+    () =>
+      body.stops.map((stop) => {
+        const place = body.places[stop.placeIndex];
+        const at = place?.status === 'unresolved' ? place.approximate : undefined;
+        return {
+          name: placeIdentityLabel(place, ''),
+          note: [stop.startTimeLabel, stop.note].filter(Boolean).join('. '),
+          lat: at?.lat ?? null,
+          lon: at?.lng ?? null,
+          day: stop.dayLabel?.trim() || null,
+        };
+      }),
+    [body.places, body.stops],
+  );
+  const drawsMap = mapStops.some((stop) => stop.lat !== null);
   const routeLegs =
     body.route.status === 'available'
       ? body.route.legs.filter((leg) => isAllowedItineraryRouteUrl(leg.url))
@@ -160,22 +182,38 @@ export function ItineraryCard({ body }: ItineraryCardProps) {
         ) : null}
       </div>
 
-      <div data-testid="itinerary-stops" className="flex flex-col gap-4 px-3 py-3">
-        {days.map((day) => (
-          <section
-            key={day.stops[0]!.id}
-            aria-label={day.label ?? undefined}
-            data-testid="itinerary-day"
+      {drawsMap ? (
+        <div data-testid="itinerary-stops">
+          <AnswerMap
+            stops={mapStops}
+            streaming={false}
+            className="overflow-clip border-t border-[var(--chat-border-subtle)]"
+          />
+          <p
+            data-testid="itinerary-map-approximate"
+            className="px-3 pb-2 text-xs text-[color:var(--chat-text-muted)]"
           >
-            {day.label ? (
-              <h4 className="mb-2 text-sm font-semibold text-[color:var(--chat-text-primary)]">
-                {day.label}
-              </h4>
-            ) : null}
-            <ol className="flex flex-col gap-3">{day.stops.map((stop) => renderStop(stop))}</ol>
-          </section>
-        ))}
-      </div>
+            {MAP_APPROXIMATE}
+          </p>
+        </div>
+      ) : (
+        <div data-testid="itinerary-stops" className="flex flex-col gap-4 px-3 py-3">
+          {days.map((day) => (
+            <section
+              key={day.stops[0]!.id}
+              aria-label={day.label ?? undefined}
+              data-testid="itinerary-day"
+            >
+              {day.label ? (
+                <h4 className="mb-2 text-sm font-semibold text-[color:var(--chat-text-primary)]">
+                  {day.label}
+                </h4>
+              ) : null}
+              <ol className="flex flex-col gap-3">{day.stops.map((stop) => renderStop(stop))}</ol>
+            </section>
+          ))}
+        </div>
+      )}
 
       {body.route.status === 'available' && routeLegs.length > 0 ? (
         <div className="px-3 pb-2" data-testid="itinerary-route">

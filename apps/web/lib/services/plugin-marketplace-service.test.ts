@@ -396,6 +396,44 @@ describe('refreshMarketplaceSource', () => {
   });
 });
 
+describe('what a failed refresh stores for the reader', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function storedLastError(db: { execute: ReturnType<typeof vi.fn> }): unknown {
+    const call = db.execute.mock.calls.find((entry) =>
+      String(entry[0]).toLowerCase().includes("status = 'error'"),
+    );
+    return (call?.[1] as unknown[] | undefined)?.[1];
+  }
+
+  it('stores a fixed sentence, not the network or database text', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('fetch failed: connect ECONNREFUSED 10.0.0.5:443 (proxy.internal)');
+      }),
+    );
+    const db = fakeDb();
+    db.query.mockResolvedValueOnce([SOURCE_ROW]).mockResolvedValueOnce([SOURCE_ROW]);
+
+    await refreshMarketplaceSource(db, 'user-1', 'source-1');
+
+    expect(storedLastError(db)).toBe('Marketplace refresh failed. Try again later.');
+  });
+
+  it('keeps the sentence this service wrote about the repository', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fakeFetchResponse('not found', false, 404)));
+    const db = fakeDb();
+    db.query.mockResolvedValueOnce([SOURCE_ROW]).mockResolvedValueOnce([SOURCE_ROW]);
+
+    await refreshMarketplaceSource(db, 'user-1', 'source-1');
+
+    expect(storedLastError(db)).toMatch(
+      /^No marketplace manifest found at .* on acme\/tools@main\.$/,
+    );
+  });
+});
+
 describe('the standard Claude Code manifest', () => {
   const STANDARD = JSON.stringify({
     name: 'claude-plugins-official',

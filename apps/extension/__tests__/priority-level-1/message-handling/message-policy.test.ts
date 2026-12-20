@@ -17,9 +17,9 @@ describe('L1 Message Handling - Policy resolution', () => {
     }
   });
 
-  test('HAPPY_PATH: read-only navigation message uses allowlisted-tab cross-tab default', () => {
+  test('SECURITY: a message type with no policy entry is reachable from extension pages only', () => {
     const policy = getMessagePolicy('GET_PAGE_INFO');
-    expect(policy.senderClass).toBe('allowlisted-tab');
+    expect(policy.senderClass).toBe('extension-page-only');
     expect(policy.allowsCrossTab).toBe(true);
   });
 

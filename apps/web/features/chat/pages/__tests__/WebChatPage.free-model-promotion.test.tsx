@@ -297,7 +297,10 @@ import WebChatPage from '../WebChatPage';
 const workspaceFixture = createWebChatWorkspaceFixture();
 import promotionConfig from '@/config/free-model-promotion.json';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
-import { resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
+import {
+  resetLastPickedModelForTest,
+  selectWithoutPicking,
+} from '@features/chat/lib/last-picked-model';
 import { AVAILABLE_MODELS, useModelStore } from '@shared/stores/model-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
@@ -380,7 +383,7 @@ describe('a Free account on the chat page while the free model promotion runs', 
 
   it('opens a new chat on the promoted model and sends it instead of downgrading it', async () => {
     expect(PROMOTED_MODEL).toBeDefined();
-    useModelStore.getState().setSelectedModelId(FREE_TRIAL_MODEL);
+    selectWithoutPicking(() => useModelStore.getState().setSelectedModelId(FREE_TRIAL_MODEL));
 
     expect(await sentModelAfterSelecting(PROMOTED_MODEL!)).toBe(PROMOTED_MODEL);
     expect(useModelStore.getState().selectedModelId).toBe(PROMOTED_MODEL);

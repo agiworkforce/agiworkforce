@@ -110,9 +110,29 @@ describe('POST /api/settings/organization, purchased seats', () => {
     expect(mockRetrieveSubscription).toHaveBeenCalledWith('sub_live123');
     const [sql, params] = insertCall() ?? [];
     expect(String(sql)).toContain('licensed_seats');
-    expect(params).toEqual(['Demo Team', 'demo-team', 'team-owner', 5, 'team', 0]);
-    expect(String(sql)).not.toContain('stripe_subscription_id');
-    expect(String(sql)).not.toContain('stripe_customer_id');
+    expect(params).toEqual([
+      'Demo Team',
+      'demo-team',
+      'team-owner',
+      5,
+      'team',
+      0,
+      'sub_live123',
+      'cus_live123',
+    ]);
+    expect(String(sql)).toContain('stripe_subscription_id');
+    expect(String(sql)).toContain('stripe_customer_id');
+  });
+
+  it('leaves the organization unbound when another organization already holds the subscription', async () => {
+    stubQueries(subscriptionRow({ bound: true }));
+    mockRetrieveSubscription.mockResolvedValueOnce({ items: { data: [{ quantity: 2 }] } });
+
+    const response = await POST(createRequest());
+
+    expect(response.status).toBe(201);
+    const [, params] = insertCall() ?? [];
+    expect(params?.slice(6)).toEqual([null, null]);
   });
 
   it('answers a caller who already has an organization without calling Stripe', async () => {
@@ -150,7 +170,7 @@ describe('POST /api/settings/organization, purchased seats', () => {
     expect(response.status).toBe(201);
     expect(mockRetrieveSubscription).not.toHaveBeenCalled();
     const [, params] = insertCall() ?? [];
-    expect(params).toEqual(['Demo Team', 'demo-team', 'team-owner', 1, null, 0]);
+    expect(params).toEqual(['Demo Team', 'demo-team', 'team-owner', 1, null, 0, null, null]);
   });
 
   it('ignores a seat quantity carried by a lapsed subscription', async () => {
