@@ -1526,6 +1526,25 @@ describe("/api/connectors and Google's limit on users of the unverified app", ()
     });
   });
 
+  it('adds no per-account query to a capped list: the grants it already read answer it', async () => {
+    mocks.tallyGoogle.mockResolvedValue(atLimit);
+
+    await GET(getRequest());
+    await GET(getRequest());
+
+    expect(mocks.holdsGoogle).not.toHaveBeenCalled();
+    expect(mocks.tallyGoogle).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps offering them to an account part way through a Google consent', async () => {
+    mocks.tallyGoogle.mockResolvedValue(atLimit);
+    mocks.pendingConnectors.mockResolvedValue(['gmail']);
+
+    const body = (await (await GET(getRequest())).json()) as { available: string[] };
+
+    expect(body.available).toContain('google-calendar');
+  });
+
   it('withholds them when the count cannot be read, without failing the list', async () => {
     mocks.tallyGoogle.mockRejectedValue(new Error('database down'));
 

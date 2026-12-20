@@ -2438,13 +2438,13 @@
           "settledBy": "The public Desktop shows the hosted web app, so it shows what the web cell describes; no Desktop-specific code reads the refusal."
         },
         "mobile": {
-          "settledBy": "Whether the mobile connectors screen says why a Google connector is missing at the limit: packages/client/client-runtime/src/connectors/parse.ts keeps only the available list, not setup entries, so the connector drops out of the connectable list without the reason; a direct connect shows the server message."
+          "settledBy": "Whether the mobile app says why a Google connector cannot be connected at the limit: its connected list reads only the available ids (packages/client/client-runtime/src/connectors/parse.ts keeps no setup entries), so the connector drops out without the reason, while the listings it browses (browseConnectorListings in apps/mobile/services/connectors.ts) come from the deployment-wide directory snapshot and can still show it as connectable; Connect then gets the server's 403 with code google_account_cap, and whether the screen shows that message was not read."
         },
         "cli": {
           "absent": "Nothing under apps/cli/src lists or authorizes a connector, so the CLI has nothing to hold back."
         },
         "vscode": {
-          "settledBy": "Whether the VS Code connectors tree says why a Google connector is missing at the limit: it reads the available list through the shared client runtime, which keeps no setup entries; connectorsClient.ts shows the refusal message on a direct connect."
+          "absent": "The VS Code tree lists only connected and pending connectors and sends every new connection to the web app (apps/extension-vscode/src/features/connectors/connectorsTree.ts), so it offers no Google connection to hold back; the web app shows the limit."
         },
         "chrome": {
           "absent": "Nothing under apps/extension/src lists or authorizes a connector."

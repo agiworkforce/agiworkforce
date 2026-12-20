@@ -57,10 +57,16 @@ const COUNT_CACHE_KEY = 'connectors:google-account-count:v1';
 const SHARED_COUNT_TTL_SECONDS = 45;
 const INSTANCE_MEMO_TTL_MS = 15_000;
 
+/** How long one person's holder answer is reused, the same bound as a count's age. */
+const HOLDER_MEMO_TTL_MS = 60_000;
+const HOLDER_MEMO_MAX_ENTRIES = 5_000;
+
 let memo: { count: number; expiresAt: number } | null = null;
+const holderMemo = new Map<string, { held: boolean; expiresAt: number }>();
 
 export function __resetGoogleAccountGateForTests(): void {
   memo = null;
+  holderMemo.clear();
 }
 
 export function isGoogleSignInConnector(connectorId: string): boolean {
@@ -147,17 +153,42 @@ export async function readGoogleAccountCount(now: () => number = Date.now): Prom
 
 export interface GoogleAccountGateAsk {
   userId: string;
-  /** True when the caller already knows this person holds a live Google grant. */
+  /**
+   * Whether this person holds a live Google grant or an unfinished Google authorization, when
+   * the caller has already read both. Omitted, it is read only if the gate would refuse, and the
+   * answer is reused for a minute so a capped list or chat turn does not query it each time.
+   */
   holdsGoogleGrant?: boolean;
   config?: GoogleAccountGateConfig;
+}
+
+async function holdsGoogleGrantOrAuthorization(
+  userId: string,
+  now: number = Date.now(),
+): Promise<boolean> {
+  const cached = holderMemo.get(userId);
+  if (cached && now < cached.expiresAt) return cached.held;
+  let held = false;
+  try {
+    held = await userHoldsConnectorGrantOrAuthorization(userId, GOOGLE_SIGN_IN_CONNECTOR_IDS);
+  } catch (error) {
+    logger.error(
+      { error: error instanceof Error ? error.message : String(error), userId },
+      '[google-account-gate] Google grant history unreadable; treated as none',
+    );
+    return false;
+  }
+  if (holderMemo.size >= HOLDER_MEMO_MAX_ENTRIES) holderMemo.clear();
+  holderMemo.set(userId, { held, expiresAt: now + HOLDER_MEMO_TTL_MS });
+  return held;
 }
 
 let reportedInvalidConfig = false;
 
 /**
  * Whether this person may start a new Google authorization. The count is read only when the
- * gate is on and the person is not already known to hold a Google grant; the person's own
- * history is read only when the gate would refuse them.
+ * gate is on and the person is not already known to hold a Google grant; whether they hold one
+ * is read only when the gate would refuse them and the caller did not say.
  */
 export async function googleAccountGateState(
   ask: GoogleAccountGateAsk,
@@ -175,22 +206,11 @@ export async function googleAccountGateState(
   const count = await readGoogleAccountCount();
   if (count !== null && count < config.limit) return 'open';
 
-  try {
-    if (await userHoldsConnectorGrantOrAuthorization(ask.userId, GOOGLE_SIGN_IN_CONNECTOR_IDS)) {
-      return 'open';
-    }
-  } catch (error) {
-    logger.error(
-      { error: error instanceof Error ? error.message : String(error), userId: ask.userId },
-      '[google-account-gate] Google grant history unreadable; treated as none',
-    );
-  }
-  if (count !== null) {
-    logger.info(
-      { userId: ask.userId, count, limit: config.limit },
-      '[google-account-gate] new Google connection withheld at the configured limit',
-    );
-  }
+  const held =
+    ask.holdsGoogleGrant === undefined
+      ? await holdsGoogleGrantOrAuthorization(ask.userId)
+      : ask.holdsGoogleGrant;
+  if (held) return 'open';
   return count === null ? 'unreadable' : 'at_capacity';
 }
 
@@ -219,7 +239,14 @@ export async function googleAccountGateRefusalFor(
   ask: GoogleAccountGateAsk & { connectorId: string | null },
 ): Promise<GoogleAccountGateRefusal | null> {
   if (!ask.connectorId || !isGoogleSignInConnector(ask.connectorId)) return null;
-  return googleAccountGateRefusal(await googleAccountGateState(ask));
+  const state = await googleAccountGateState(ask);
+  if (state === 'at_capacity') {
+    logger.info(
+      { userId: ask.userId, connectorId: ask.connectorId },
+      '[google-account-gate] new Google connection withheld at the configured limit',
+    );
+  }
+  return googleAccountGateRefusal(state);
 }
 
 /**
