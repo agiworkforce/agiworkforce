@@ -409,4 +409,18 @@ describe('runToolScript against a real Node runner', () => {
     expect(commands).toEqual([]);
     expect(seen).toEqual([]);
   });
+
+  it('reports a stop that comes while the script runs as a stop, not a runner failure', async () => {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 400);
+    const result = await runToolScript({
+      executor: localExecutor(),
+      runId: 'run-21',
+      signal: stop.signal,
+      callTool: echoTool([]),
+      code: 'await new Promise((resolve) => setTimeout(resolve, 10000)); return 1;',
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain('stopped before it finished');
+  });
 });
