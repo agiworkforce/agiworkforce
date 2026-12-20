@@ -64,6 +64,7 @@ create index mcp_background_tasks_created
 revoke all on public.mcp_background_tasks from public, app_rls;
 grant select, insert, update on public.mcp_background_tasks to app_rls;
 alter table public.mcp_background_tasks enable row level security;
+alter table public.mcp_background_tasks force row level security;
 
 create policy mcp_background_tasks_read
   on public.mcp_background_tasks for select to app_rls
@@ -72,11 +73,21 @@ create policy mcp_background_tasks_read
     and organization_id is not distinct from (select public.current_app_org_id())
   );
 
+-- A task row names a conversation only of the account that writes it.
 create policy mcp_background_tasks_insert
   on public.mcp_background_tasks for insert to app_rls
   with check (
     user_id = (select public.current_app_user_id())
     and organization_id is not distinct from (select public.current_app_org_id())
+    and (
+      conversation_id is null
+      or exists (
+        select 1
+          from public.web_conversations conversation
+         where conversation.id = mcp_background_tasks.conversation_id
+           and conversation.user_id = (select public.current_app_user_id())
+      )
+    )
   );
 
 create policy mcp_background_tasks_update
@@ -88,6 +99,15 @@ create policy mcp_background_tasks_update
   with check (
     user_id = (select public.current_app_user_id())
     and organization_id is not distinct from (select public.current_app_org_id())
+    and (
+      conversation_id is null
+      or exists (
+        select 1
+          from public.web_conversations conversation
+         where conversation.id = mcp_background_tasks.conversation_id
+           and conversation.user_id = (select public.current_app_user_id())
+      )
+    )
   );
 
 comment on table public.mcp_background_tasks is

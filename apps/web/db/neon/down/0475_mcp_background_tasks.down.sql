@@ -6,6 +6,7 @@ begin;
 drop policy if exists mcp_background_tasks_update on public.mcp_background_tasks;
 drop policy if exists mcp_background_tasks_insert on public.mcp_background_tasks;
 drop policy if exists mcp_background_tasks_read on public.mcp_background_tasks;
+alter table if exists public.mcp_background_tasks no force row level security;
 alter table if exists public.mcp_background_tasks disable row level security;
 drop index if exists public.mcp_background_tasks_created;
 drop index if exists public.mcp_background_tasks_run;

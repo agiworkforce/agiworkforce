@@ -36,10 +36,22 @@ describe('MCP background tasks migration', () => {
     for (const policy of ['read', 'insert', 'update']) {
       expect(migration).toContain(`create policy mcp_background_tasks_${policy}`);
     }
-    expect(migration.match(/user_id = \(select public\.current_app_user_id\(\)\)/g)?.length).toBe(
+    expect(migration.match(/ user_id = \(select public\.current_app_user_id\(\)\)/g)?.length).toBe(
       4,
     );
     expect(migration).not.toMatch(/grant [^;]*delete[^;]*mcp_background_tasks/);
+  });
+
+  it('forces row-level security and lets a row name only the writer’s own conversation', () => {
+    expect(migration).toContain(
+      'alter table public.mcp_background_tasks force row level security;',
+    );
+    expect(reversal).toContain(
+      'alter table if exists public.mcp_background_tasks no force row level security;',
+    );
+    const ownConversation =
+      /conversation_id is null\s+or exists \(\s+select 1\s+from public\.web_conversations conversation\s+where conversation\.id = mcp_background_tasks\.conversation_id\s+and conversation\.user_id = \(select public\.current_app_user_id\(\)\)/g;
+    expect(migration.match(ownConversation)?.length).toBe(2);
   });
 
   it('removes a deleted chat’s tasks with it', () => {
