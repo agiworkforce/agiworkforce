@@ -4,7 +4,6 @@ import {
   PRODUCT_NAMES,
   SELF_SERVE_PAID_PLAN_TIERS,
   SELECTIVELY_RELEASED_CONNECTOR_IDS,
-  connectorReleased,
   connectorsReleased,
   getBillingPlanPricing,
   type ProductKey,
@@ -14,6 +13,7 @@ import type { SettingsNavGroupResolved } from '@agiworkforce/ui/settings-nav';
 import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
 import { caseTokens } from '@/lib/connectors/directory/display-name';
 import firstPartyTargets from '@/lib/connectors/directory/sources/first-party.json';
+import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 import {
   SURFACE_STATUS,
   isReleased,
@@ -99,6 +99,11 @@ function addOnsOf(groups: readonly SettingsNavGroupResolved[]): string {
   );
 }
 
+function offeredConnector(): (connectorId: string) => boolean {
+  const offered = new Set(offeredConnectorIds());
+  return (connectorId) => offered.has(connectorId);
+}
+
 function uniqueSorted(names: readonly string[]): string[] {
   return [...new Set(names)].sort((a, b) => a.localeCompare(b));
 }
@@ -108,7 +113,9 @@ function uniqueSorted(names: readonly string[]): string[] {
  * decide it, never written by hand: the apps released now and coming soon
  * (`surface-status.ts`), the Settings sections the web app renders, which
  * connectors can be connected now and which are coming soon, and the plan
- * names. A renamed pane, a released connector or app, or a new plan changes
+ * names. A connector counts as connectable only where this deployment can
+ * connect it: one released in the registry whose provider app is not set up
+ * here still reads as coming soon. A renamed pane, a released connector or app, or a new plan changes
  * these values without a prompt edit; only the framing sentences are
  * versioned prompt text. Prices are left out on purpose: the pricing page owns
  * them, and the phone gets no plan line at all (store rules).
@@ -119,7 +126,7 @@ export function productFactValues(
 ): ProductFactValues {
   const groups = sources.navGroups ?? WEB_SETTINGS_NAV_GROUPS;
   const targets = sources.connectors ?? (firstPartyTargets as readonly FirstPartyTarget[]);
-  const isConnectorReleased = sources.isReleased ?? connectorReleased;
+  const isConnectorReleased = sources.isReleased ?? offeredConnector();
   const allReleased = sources.allReleased ?? connectorsReleased();
   const releasedIds = sources.releasedConnectorIds ?? SELECTIVELY_RELEASED_CONNECTOR_IDS;
   const surfaceStatus = sources.surfaceStatus ?? SURFACE_STATUS;
