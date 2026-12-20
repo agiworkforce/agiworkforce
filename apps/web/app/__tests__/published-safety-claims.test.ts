@@ -439,7 +439,12 @@ describe('what the crisis article says each mode does', () => {
     expect(filter).toContain('your local emergency number');
     const store = mobile('stores/chat/chatExecutionStore.ts');
     expect(filter).toContain('refusal: `${copy.selfHarmNotSent}\\n\\n${SELF_HARM_HELPLINE}`');
-    const send = store.slice(store.indexOf('  sendMessage: async ('));
+    // sendMessage marks the send in flight and hands every send to dispatchSendMessage, which
+    // refuses a filtered request before any model runs.
+    expect(store).toMatch(
+      / {2}sendMessage: \(conversationId, content, model, attachments, options\) => \{[\s\S]*?\.dispatchSendMessage\(conversationId, content, model, attachments, options\)/u,
+    );
+    const send = store.slice(store.indexOf('  dispatchSendMessage: async ('));
     const filtered = send.indexOf('if (refuseFilteredSend(content)) return false;');
     expect(filtered).toBeGreaterThan(-1);
     expect(filtered).toBeLessThan(send.indexOf('const shouldUseLocalRuntime ='));
@@ -565,7 +570,8 @@ describe('the privacy policy additions', () => {
     expect(erasure).toContain("select metadata->>'screenshot_key' as screenshot_key");
     expect(erasure).toContain("return deleteObjectKeys(keys, 'feedback-screenshot', {");
     expect(erasure).toContain('deleteKey: deletePrivateObject,');
-    expect(read('app/api/feedback/route.ts')).toContain(
+    expect(read('app/api/mobile/feedback/route.ts')).toContain('screenshot_key: screenshotKey');
+    expect(read('lib/server/feedback-screenshot-store.ts')).toContain(
       "`${SCREENSHOT_KEY_PREFIX}/${userId ?? 'anonymous'}/",
     );
     expect(erasure).toMatch(

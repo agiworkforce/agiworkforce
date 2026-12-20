@@ -49,8 +49,6 @@ jest.mock('@/stores/chatStore', () => ({
       loadConversations: jest.fn(),
       createConversation: mockCreateConversation,
       sendMessage: mockSendMessage,
-      workMode: 'chat',
-      setWorkMode: jest.fn(),
       beginImageGeneration: jest.fn(() => 'assistant-msg-1'),
       completeImageGeneration: jest.fn(),
       failImageGeneration: jest.fn(),

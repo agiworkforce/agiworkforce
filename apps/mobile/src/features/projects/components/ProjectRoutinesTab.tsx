@@ -7,6 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { useScheduleStore } from '@/src/features/schedules';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 export function ProjectRoutinesTab({ projectId }: { projectId: string }) {
   const colors = useThemeColors();
@@ -23,7 +24,15 @@ export function ProjectRoutinesTab({ projectId }: { projectId: string }) {
   }, [fetchSchedules]);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
+    <ScrollView
+      testID="project-routines-list"
+      contentContainerStyle={{
+        ...contentColumn('reading'),
+        padding: 16,
+        gap: 8,
+        paddingBottom: 40,
+      }}
+    >
       <PressableBox
         testID="project-new-routine"
         onPress={() => router.push({ pathname: '/(app)/schedules/create', params: { projectId } })}

@@ -16178,7 +16178,7 @@
 {"from": "F018-01", "rel": "implemented_by", "to": "file:apps/extension/src/side_panel.ts", "evidence": ["apps/extension/src/side_panel.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F018-01", "rel": "implemented_by", "to": "file:apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts", "evidence": ["apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts"], "basis": "code", "source": "feature page"}
 {"from": "F018-01", "rel": "implemented_by", "to": "file:apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts", "evidence": ["apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts"], "basis": "code", "source": "feature page"}
-{"from": "F018-01", "rel": "implemented_by", "to": "file:apps/web/lib/chat-title.ts", "evidence": ["apps/web/lib/chat-title.ts"], "basis": "code", "source": "feature page"}
+{"from": "F018-01", "rel": "implemented_by", "to": "file:packages/contracts/cloud-contracts/src/conversation-title.ts", "evidence": ["packages/contracts/cloud-contracts/src/conversation-title.ts"], "basis": "code", "source": "feature page"}
 {"from": "F018-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/pages/WebChatPage.tsx", "evidence": ["apps/web/features/chat/pages/WebChatPage.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F018-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/ConversationTitleMenu.tsx", "evidence": ["apps/web/features/chat/components/ConversationTitleMenu.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F018-01", "rel": "implemented_by", "to": "file:apps/web/app/api/chat/conversations/[id]/route.ts", "evidence": ["apps/web/app/api/chat/conversations/[id]/route.ts"], "basis": "code", "source": "feature page"}
@@ -16203,7 +16203,7 @@
 {"from": "F018-01", "rel": "depends_on", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F018-01", "rel": "depends_on", "to": "SYS-inference-providers", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F018-01", "rel": "implemented_by", "to": "file:apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts", "evidence": ["scheduleConversationTitleGeneration at line 368"], "basis": "code", "source": "feature page"}
-{"from": "F018-01", "rel": "implemented_by", "to": "file:apps/web/lib/chat-title.ts", "evidence": ["serverProvisionalTitle line 21"], "basis": "code", "source": "feature page"}
+{"from": "F018-01", "rel": "implemented_by", "to": "file:packages/contracts/cloud-contracts/src/conversation-title.ts", "evidence": ["serverProvisionalTitle line 21"], "basis": "code", "source": "feature page"}
 {"from": "F018-01", "rel": "implemented_by", "to": "file:apps/cli/src/sessions.rs", "evidence": ["infer_title line 327"], "basis": "code", "source": "feature page"}
 {"from": "F018-01", "rel": "stores_data_in", "to": "table:web_conversations", "evidence": ["update web_conversations set title (persist-message.ts:177)"], "basis": "code", "source": "feature page"}
 {"from": "F018-01", "rel": "depends_on", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["reserveBackgroundUsage and resolveEntitledPlanTier imports (generate-title.ts:32-36)"], "basis": "code", "source": "feature page"}
@@ -62957,7 +62957,7 @@
 {"from": "F090-04", "rel": "implemented_by", "to": "file:apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts", "evidence": ["apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F090-04", "rel": "implemented_by", "to": "file:apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts", "evidence": ["apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts"], "basis": "code", "source": "feature page"}
 {"from": "F090-04", "rel": "implemented_by", "to": "file:apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts", "evidence": ["apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts"], "basis": "code", "source": "feature page"}
-{"from": "F090-04", "rel": "implemented_by", "to": "file:apps/web/lib/chat-title.ts", "evidence": ["apps/web/lib/chat-title.ts"], "basis": "code", "source": "feature page"}
+{"from": "F090-04", "rel": "implemented_by", "to": "file:packages/contracts/cloud-contracts/src/conversation-title.ts", "evidence": ["packages/contracts/cloud-contracts/src/conversation-title.ts"], "basis": "code", "source": "feature page"}
 {"from": "F090-04", "rel": "implemented_by", "to": "file:apps/web/lib/services/background-usage-lease.ts", "evidence": ["apps/web/lib/services/background-usage-lease.ts"], "basis": "code", "source": "feature page"}
 {"from": "F090-04", "rel": "implemented_by", "to": "file:apps/web/lib/server/managed-cloud-routing/admission.ts", "evidence": ["apps/web/lib/server/managed-cloud-routing/admission.ts"], "basis": "code", "source": "feature page"}
 {"from": "F090-04", "rel": "implemented_by", "to": "file:apps/web/lib/services/exact-response-cache-service.ts", "evidence": ["apps/web/lib/services/exact-response-cache-service.ts"], "basis": "code", "source": "feature page"}
@@ -62986,7 +62986,7 @@
 {"from": "F090-04", "rel": "stores_data_in", "to": "table:web_conversations", "evidence": ["generate-title.ts:330-337"], "basis": "code", "source": "feature page"}
 {"from": "F090-04", "rel": "available_on", "to": "surface:web", "evidence": ["apps/web/features/chat/pages/WebChatPage.tsx:5026-5075"], "basis": "code", "source": "feature page"}
 {"from": "F090-04", "rel": "blocked_by", "to": "mode:local", "evidence": ["WebChatPage.tsx:5036-5039 keeps the title on the device for device-model chats"], "basis": "code", "source": "feature page"}
-{"from": "F090-04", "rel": "configured_by", "to": "file:apps/web/lib/chat-title.ts", "evidence": ["chat-title.ts:7-8"], "basis": "code", "source": "feature page"}
+{"from": "F090-04", "rel": "configured_by", "to": "file:packages/contracts/cloud-contracts/src/conversation-title.ts", "evidence": ["chat-title.ts:7-8"], "basis": "code", "source": "feature page"}
 {"from": "F090-04", "rel": "tested_by", "to": "test:apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.test.ts", "evidence": ["describe at line 195"], "basis": "code", "source": "feature page"}
 {"from": "F090-04", "rel": "depends_on", "to": "F090-01", "evidence": ["called from persist-message.ts:200"], "basis": "code", "source": "feature page"}
 {"from": "F090-05", "rel": "part_of", "to": "AREA-090", "evidence": [], "basis": "code", "source": "feature registry"}
@@ -68957,7 +68957,6 @@
 {"from": "F101-05", "rel": "implemented_by", "to": "file:apps/extension/src/features/cloud-bridge/conversationSync.ts", "evidence": ["apps/extension/src/features/cloud-bridge/conversationSync.ts"], "basis": "code", "source": "feature page"}
 {"from": "F101-05", "rel": "implemented_by", "to": "file:apps/extension/src/features/side-panel/schedulesSection.ts", "evidence": ["apps/extension/src/features/side-panel/schedulesSection.ts"], "basis": "code", "source": "feature page"}
 {"from": "F101-05", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts"], "basis": "code", "source": "feature page"}
-{"from": "F101-05", "rel": "implemented_by", "to": "file:apps/mobile/lib/sendQueue.ts", "evidence": ["apps/mobile/lib/sendQueue.ts"], "basis": "code", "source": "feature page"}
 {"from": "F101-05", "rel": "implemented_by", "to": "file:apps/mobile/services/cloudSyncEngine.ts", "evidence": ["apps/mobile/services/cloudSyncEngine.ts"], "basis": "code", "source": "feature page"}
 {"from": "F101-05", "rel": "implemented_by", "to": "file:apps/mobile/stores/chat/chatExecutionStore.ts", "evidence": ["apps/mobile/stores/chat/chatExecutionStore.ts"], "basis": "code", "source": "feature page"}
 {"from": "F101-05", "rel": "implemented_by", "to": "file:apps/web/lib/hooks/useChatStream.ts", "evidence": ["apps/web/lib/hooks/useChatStream.ts"], "basis": "code", "source": "feature page"}

@@ -3,7 +3,7 @@
 Status: Current
 Owner: Founder + platform lead
 Last reviewed: 2026-12-12
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 This is the conflict-resolution index for current product and architecture decisions. It is intentionally shorter than the archived PRD corpus.
 
@@ -58,6 +58,7 @@ its date; a later record or the code can supersede it):
 - `2026-12-13-extension-page-dialogs.md` (D-2026-12-13-01 to 05: a website's own dialogs are judged by the step that raised them and their text can only tighten; money in a dialog is never answered by words or an earlier approval; a card approval covers that step's same-class confirm once; late questions are cancelled or carded; prompts are never typed; a declined control is never pressed again)
 - `2026-12-13-extension-cross-origin-frames.md` (D-2026-12-13-06 to 10: frames follow the page's site rules with a card per origin; a frame card's yes lasts for the task only; the stricter of frame and page decides and a purchase is never softened; an instruction-like frame is withheld; an upload into a frame names the frame as recipient)
 - `2026-12-12-model-picker-like-mobile.md` (D-2026-12-12-05 to 08: web, desktop and Chrome use AGI Mobile's picker layout with a title, search and collapsed Filters; models only, Auto alone with Quick as a filter; names only on rows; the Free plan keeps its short list)
+- `2026-12-13-chat-and-work-are-one.md` (D-2026-12-13-01: no surface has a separate Chat/Work switch; one composer sends `work_mode` auto and offers Run as task in the + menu, as web does)
 - `wire-or-cut.md`
 
 Archived source material:

@@ -212,7 +212,7 @@ describe('web content pages opened from the app', () => {
       'src/features/auth/components/MobileSignUp.tsx',
       'src/features/auth/components/authErrorMessage.ts',
       'src/features/companion/components/PairingRiskDisclosure.tsx',
-      'src/features/onboarding/components/FirstRunDisclosureModal.tsx',
+      'src/features/onboarding/components/FirstRunDisclosure.tsx',
       'src/features/release-state/releaseUpdateNotice.ts',
       'src/features/service-notices/service.ts',
       'src/features/settings/cloud-privacy/NamedProviderConsentModal.tsx',
