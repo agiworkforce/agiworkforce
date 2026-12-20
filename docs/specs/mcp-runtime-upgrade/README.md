@@ -96,7 +96,10 @@ Read 2026-12-19; these pages are the only authority.
   backpressure for all servers); the next poll is a new job at the server's `pollIntervalMs`,
   held between 5 s and 10 min, doubled per consecutive failure; five failures end tracking as
   `lost`; any failure after a poll is claimed, a store write included, counts toward that limit,
-  and every server number is clamped to its column before it is stored. A compare-and-set on
+  and every server number is clamped to its column before it is stored. One poll round (20 s)
+  bounds the whole server leg, opening the connector (connect and discovery) included; the
+  failure count, the next poll and the end of tracking are written outside that bound, so a
+  server slower than the round still runs into the five-failure limit. A compare-and-set on
   `poll_seq` makes a job, a live turn and the recovery sweep poll a task once.
 - **Limits as enforced.** 25 running tasks per account in each workspace (counted under the
   workspace's row-level security, under a lock, so concurrent calls cannot both pass); past it the
@@ -109,7 +112,10 @@ Read 2026-12-19; these pages are the only authority.
   `expired`; a connector that is gone, turned off or no longer offers tasks ends it as `lost`.
 - **Cancellation.** User stop (`requestCloudAgentRunCancellation`), connector disconnect
   (`disconnectConnectorOAuthGrant`, before credentials go), chat deletion (single and bulk), and
-  `POST /api/llm/v1/mcp-tasks/:id/cancel`. The host ends its tracking either way.
+  `POST /api/llm/v1/mcp-tasks/:id/cancel`. The host records the cancel (or, past the TTL, the
+  expiry) first and then sends `tasks/cancel`, waiting at most 5 s for it, opening the connector
+  included, so no server can keep a stop, a deletion or a disconnect from finishing; a disconnect
+  cancels in every workspace at once and always goes on to revoke the credentials.
 - **Recovery.** The queue drain re-files a poll for any running task more than two minutes overdue
   releases result claims no turn confirmed within an hour, cancels at the server any task still
   running past 37 days and deletes every row 37 days after creation whatever its status, and
@@ -205,6 +211,10 @@ Read 2026-12-19; these pages are the only authority.
   started automatically (that would spend money without the person; it needs a product decision).
 - With a five-minute drain, background polls after a turn ends happen at most every five minutes.
 - `notifications/tasks` subscriptions are not used; the spec makes polling sufficient.
+- The poll round and the cancel bound stop the host waiting, not the connection: opening a
+  connector (`withUserConnectorMcpHandle`) takes no signal, so a connect and discovery the host
+  stopped waiting for runs on until the SDK's own timeouts and then closes without sending its
+  request. Passing the signal into that open would end it at once.
 - The delivered text is not stored with the conversation, so a later turn cannot read it again.
 - The per-surface rows above are read from code, not seen working on any surface.
 - `mcp-background-tasks-migration.live.test.ts` needs a `_test` Postgres; CI runs it in the web

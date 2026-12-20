@@ -35,8 +35,11 @@ import {
 // lives in mcp-background-task-recovery.ts.
 
 const POLL_JOB_KIND = 'mcp-tasks.poll' as const;
-/** The longest a stop, disconnect or chat deletion waits on a remote cancel. */
-const IMMEDIATE_CANCEL_TIMEOUT_MS = 5_000;
+/**
+ * The longest a stop, disconnect or chat deletion waits on a remote cancel,
+ * opening the connector included. The host records the cancel before it.
+ */
+export const MCP_TASK_IMMEDIATE_CANCEL_MS = 5_000;
 /**
  * One poll of one task, start to finish: a server that hangs is cut off here
  * (the poll then counts as failed and is rescheduled) instead of holding a
@@ -55,6 +58,36 @@ function pollRoundSignal(signal?: AbortSignal, withinMs = MCP_TASK_POLL_ROUND_MS
   const timer: unknown = setTimeout(() => round.abort(), Math.max(0, withinMs));
   (timer as { unref?: () => void }).unref?.();
   return signal ? AbortSignal.any([signal, round.signal]) : round.signal;
+}
+
+/**
+ * Waits for `work` no longer than `signal` allows. Opening a connector handle
+ * (connect and full discovery) takes no signal, so this bounds the wait; the
+ * abandoned work settles on its own SDK timeouts and its rejection is dropped.
+ */
+function untilAborted<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return work;
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      work.catch(() => undefined);
+      reject(signal.reason ?? new DOMException('The operation was aborted.', 'AbortError'));
+    };
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+    work.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
 }
 
 export interface McpTaskOwner {
@@ -110,11 +143,18 @@ export function mcpTaskPollDeps(owner: McpTaskOwner, signal?: AbortSignal): McpT
       ) {
         return { ran: false, reason: 'The connector or this tool was turned off.' };
       }
-      const outcome = await withUserConnectorMcpHandle(
-        owner.userId,
-        row.connector_id,
-        async ({ handle }) => (handle.tasks ? { value: await operation(handle.tasks) } : null),
-        { organizationId: owner.organizationId, allowSelective: true, reportUnreachable: true },
+      const outcome = await untilAborted(
+        withUserConnectorMcpHandle(
+          owner.userId,
+          row.connector_id,
+          async ({ handle }) => {
+            // A handle that opened after the caller stopped waiting sends nothing.
+            signal?.throwIfAborted();
+            return handle.tasks ? { value: await operation(handle.tasks) } : null;
+          },
+          { organizationId: owner.organizationId, allowSelective: true, reportUnreachable: true },
+        ),
+        signal,
       );
       if (outcome === null) {
         return {
@@ -157,8 +197,11 @@ export async function pollMcpTaskAndSchedule(
   input: { taskRowId: string; expectedSeq?: number; ignoreSchedule?: boolean },
   signal?: AbortSignal,
 ): Promise<McpTaskPollOutcome> {
+  signal?.throwIfAborted();
+  // The store writes take no round signal: a round that ran out must still
+  // count its failure, reschedule or end the task. Only the server leg is bound.
   const outcome = await pollMcpBackgroundTask(
-    ownerDb(owner, signal),
+    ownerDb(owner),
     { userId: owner.userId, ...input },
     mcpTaskPollDeps(owner, signal),
   );
@@ -189,13 +232,16 @@ export async function trackMcpBackgroundTask(
   const owner = { userId: input.userId, organizationId: input.organizationId };
   // A task the host will not follow is cancelled at the server rather than
   // left running with nobody to read its result.
-  const cancelUntracked = () =>
-    mcpTaskPollDeps(owner)
+  // Bounded like any immediate cancel, so a slow server cannot hold the turn.
+  const cancelUntracked = () => {
+    const signal = pollRoundSignal(undefined, MCP_TASK_IMMEDIATE_CANCEL_MS);
+    return mcpTaskPollDeps(owner, signal)
       .withTaskServer(
         { connector_id: input.connectorId, tool_name: input.toolName } as McpBackgroundTaskRow,
-        (server) => server.cancel(input.task.taskId),
+        (server) => server.cancel(input.task.taskId, { signal }),
       )
       .catch(() => undefined);
+  };
   let recorded: Awaited<ReturnType<typeof recordMcpBackgroundTask>>;
   try {
     const policedStatusMessage = await mcpTaskPollDeps(owner).serverText(
@@ -336,9 +382,10 @@ export async function endMcpBackgroundTasksForConversation(
 }
 
 /**
- * Cancels the scope's running tasks: marks them, then sends tasks/cancel now
- * when asked to (bounded), else on the next poll. A task the remote cancel
- * does not reach is still ended on the host by the next poll.
+ * Cancels the scope's running tasks: marks them, then, when asked to, ends
+ * each on the host at once and sends tasks/cancel within
+ * MCP_TASK_IMMEDIATE_CANCEL_MS; otherwise, or if that fails, the next poll
+ * does both.
  */
 export async function cancelMcpBackgroundTasks(
   owner: McpTaskOwner,
@@ -350,7 +397,7 @@ export async function cancelMcpBackgroundTasks(
   await Promise.all(
     marked.map(async (row) => {
       if (options.immediate) {
-        const signal = AbortSignal.timeout(IMMEDIATE_CANCEL_TIMEOUT_MS);
+        const signal = pollRoundSignal(undefined, MCP_TASK_IMMEDIATE_CANCEL_MS);
         const outcome = await pollMcpTaskAndSchedule(
           owner,
           { taskRowId: row.id, ignoreSchedule: true },
@@ -389,11 +436,15 @@ export async function cancelMcpBackgroundTasksForConnector(
 ): Promise<void> {
   try {
     const { workspacesHoldingMcpTasks } = await import('./mcp-background-task-recovery');
-    for (const organizationId of await workspacesHoldingMcpTasks(userId, connectorId)) {
-      const owner = { userId, organizationId };
-      await cancelMcpBackgroundTasksQuietly(owner, { connectorId }, { immediate: true });
-      await clearMcpBackgroundTaskContent(ownerDb(owner), userId, { connectorId });
-    }
+    // In parallel, so the remote leg costs a disconnect one bounded wait, not
+    // one per workspace; each workspace's stored results are cleared either way.
+    await Promise.all(
+      (await workspacesHoldingMcpTasks(userId, connectorId)).map(async (organizationId) => {
+        const owner = { userId, organizationId };
+        await cancelMcpBackgroundTasksQuietly(owner, { connectorId }, { immediate: true });
+        await clearMcpBackgroundTaskContent(ownerDb(owner), userId, { connectorId });
+      }),
+    );
   } catch (error) {
     logger.warn({ error, connectorId }, '[mcp-tasks] disconnect could not end background tasks');
   }
