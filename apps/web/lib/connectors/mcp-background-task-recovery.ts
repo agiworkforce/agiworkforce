@@ -7,6 +7,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 
 import {
   MCP_TASK_DELIVERED_RETENTION_DAYS,
+  MCP_TASK_HOST_MAX_LIFETIME_DAYS,
   MCP_TASK_MAXIMUM_AGE_DAYS,
 } from './mcp-background-task-retention';
 import { cancelMcpBackgroundTasksQuietly, enqueueMcpTaskPoll } from './mcp-background-task-jobs';
@@ -22,6 +23,7 @@ const RECOVERY_GRACE_MS = 2 * 60_000;
 const STALE_CLAIM_MS = 60 * 60_000;
 const RECOVERY_BATCH = 200;
 const PRUNE_BATCH = 500;
+const DAY_MS = 24 * 60 * 60_000;
 
 interface TaskRef {
   id: string;
@@ -97,15 +99,30 @@ export async function recoverMcpBackgroundTasks(db: DatabaseAdapter): Promise<{
     );
   }
 
+  // A finished task of a turn with no conversation has no later turn to reach:
+  // its result goes at the task's own TTL (capped at the host's limit), not at
+  // the 37-day bound.
   const pruned = await db.execute(
     `delete from public.mcp_background_tasks
       where id in (
         select id from public.mcp_background_tasks
          where created_at < now() - ($2 * interval '1 day')
             or delivery_confirmed_at < now() - ($1 * interval '1 day')
+            or (
+              conversation_id is null
+              and delivered_at is null
+              and status not in ('working', 'input_required')
+              and coalesce(server_created_at, created_at)
+                  + (least(coalesce(ttl_ms, $4), $4) * interval '1 millisecond') < now()
+            )
          limit $3
       )`,
-    [MCP_TASK_DELIVERED_RETENTION_DAYS, MCP_TASK_MAXIMUM_AGE_DAYS, PRUNE_BATCH],
+    [
+      MCP_TASK_DELIVERED_RETENTION_DAYS,
+      MCP_TASK_MAXIMUM_AGE_DAYS,
+      PRUNE_BATCH,
+      MCP_TASK_HOST_MAX_LIFETIME_DAYS * DAY_MS,
+    ],
   );
   if (released > 0) logger.info({ released }, '[mcp-tasks] released unconfirmed result claims');
   return { refiled, released, pruned };
