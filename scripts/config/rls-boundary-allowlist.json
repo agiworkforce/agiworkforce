@@ -179,7 +179,7 @@
     },
     {
       "path": "apps/web/lib/connectors/mcp-background-task-recovery.ts",
-      "reason": "the queue-drain recovery sweep for MCP background tasks and the disconnect lookup of which workspaces hold a person's tasks for one connector: each statement reads ids, owners, workspaces and schedule columns, or deletes rows past the published retention; every poll or cancel it starts runs under createClaimedUserScopedDb bound to the task's owner and workspace, and no request path reaches it"
+      "reason": "the queue-drain recovery sweep for MCP background tasks and the disconnect lookup of which workspaces hold a person's tasks for one connector: each statement reads ids, owners, workspaces and schedule columns, or deletes rows past the published retention; every poll or cancel it starts runs under createClaimedUserScopedDb bound to the task's owner and workspace. One request path reaches it: a connector disconnect calls workspacesHoldingMcpTasks, which reads only the distinct workspace ids of the signed-in person's own rows for that connector (user_id is the authenticated caller), and cancels through the scoped database; the sweep itself, recoverMcpBackgroundTasks, is reached only from the cron-authenticated drain route"
     },
     {
       "path": "apps/web/lib/connectors/mcp-state-store.ts",
