@@ -83,7 +83,7 @@ export const MCP_ENDPOINTS: Readonly<Record<string, McpEndpointRecord>> = {
   },
   datadog: {
     connectorId: 'datadog',
-    url: 'https://mcp.datadoghq.com/api/unstable/mcp-server/mcp',
+    url: 'https://mcp.datadoghq.com/v1/mcp',
     transport: 'streamable-http',
     clientRegistration: 'dynamic',
   },
