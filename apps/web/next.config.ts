@@ -86,6 +86,7 @@ const nextConfig: NextConfig = {
   },
   typescript: {
     ignoreBuildErrors: false,
+    tsconfigPath: 'tsconfig.build.json',
   },
   serverExternalPackages: [
     'undici',

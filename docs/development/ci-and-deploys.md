@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-12
+Last updated: 2026-12-20
 
 ## Current state
 
@@ -270,6 +270,20 @@ Native lanes run on pull requests that change a native input, so a pull request 
 `main` will run. Runners on this public repository cost nothing. If the repository goes private,
 macOS and Windows minutes are billed, and that decision should be revisited (the conditions live in
 `decideCiLane` and `check-ci-guardrails.mjs`).
+
+The web build (`next build`, wherever it runs) type-checks production code and the generated route
+types, not tests: `typescript.tsconfigPath` in `apps/web/next.config.ts` names
+`apps/web/tsconfig.build.json`, which extends `tsconfig.json` and excludes `*.test.*`, `*.spec.*`,
+`__tests__/`, `__fixtures__/`, `__mocks__/`, the app's root `e2e/` and `test/`, and the Vitest and
+Playwright configurations. Tests are type-checked by the JS typecheck job, whose
+`turbo run typecheck` runs web's `tsc --noEmit` over the whole `tsconfig.json` program; any change
+under `apps/web` selects that lane. The split exists because the whole program, about 17,900 files,
+keeps about 8.3 GB live, above the build's 8192 MB heap cap, where the build's check aborted on a
+GitHub-hosted runner; without tests it is about 12,700 files and 4.4 GB. The typecheck job runs with
+a 10240 MB cap (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01). `scripts/ci-infrastructure.test.mjs`, run by
+`pnpm check:ci-guardrails`, fails if the build config stops extending `tsconfig.json` unchanged,
+excludes anything but test files, or is no longer named, or if web's `typecheck` stops checking the
+whole program.
 
 What a skip rests on: the lane passed on an ancestor commit, and no path its inputs name changed
 since. Two gaps remain, and nothing else covers them:
