@@ -13,12 +13,12 @@ const DETAILS: Record<string, DirectoryDetail> = {
     name: 'Notion',
     summary: 'Documents',
     connectableMode: 'connect',
-    related: [{ id: 'slack', name: 'Slack', description: 'Chat', connectableMode: 'connect' }],
+    related: [{ id: 'box', name: 'Box', description: 'Chat', connectableMode: 'connect' }],
   },
-  slack: {
+  box: {
     kind: 'connector',
-    id: 'slack',
-    name: 'Slack',
+    id: 'box',
+    name: 'Box',
     summary: 'Chat',
     connectableMode: 'connect',
     related: [
@@ -53,7 +53,7 @@ const DETAILS: Record<string, DirectoryDetail> = {
     name: 'Needs',
     description: 'Needs a directory connector',
     examplePrompts: [],
-    connectors: [{ id: 'slack', name: 'Slack', connected: false, status: 'not-added' }],
+    connectors: [{ id: 'box', name: 'Box', connected: false, status: 'not-added' }],
   },
   mixed: {
     kind: 'plugin',
@@ -63,7 +63,7 @@ const DETAILS: Record<string, DirectoryDetail> = {
     examplePrompts: [],
     connectors: [
       { id: 'notion', name: 'Notion', connected: false, status: 'not-added' },
-      { id: 'slack', name: 'Slack', connected: false, status: 'not-added' },
+      { id: 'box', name: 'Box', connected: false, status: 'not-added' },
       { id: 'bundled:notion', name: 'notion', connected: false, bundled: true },
     ],
   },
@@ -76,8 +76,8 @@ function adapter(): DirectoryAdapter {
       installable: true,
       entries: [
         {
-          id: 'slack',
-          name: 'Slack',
+          id: 'box',
+          name: 'Box',
           description: 'Chat',
           connectableMode: 'connect',
           statusLabel: 'Connectors are unavailable right now',
@@ -106,7 +106,7 @@ describe('lockConnectorDirectory', () => {
 
     expect(locked.connectors?.locked).toBeUndefined();
     expect(locked.connectors?.entries).toEqual([
-      { id: 'slack', name: 'Slack', description: 'Chat', connectableMode: 'coming-soon' },
+      { id: 'box', name: 'Box', description: 'Chat', connectableMode: 'coming-soon' },
       {
         id: 'notion',
         name: 'Notion',
@@ -121,10 +121,10 @@ describe('lockConnectorDirectory', () => {
     const source = adapter();
     const locked = lockConnectorDirectory(source);
 
-    await expect(locked.install?.('connectors', 'slack')).resolves.toBe(
+    await expect(locked.install?.('connectors', 'box')).resolves.toBe(
       'Connectors are coming soon.',
     );
-    locked.requestCredentials?.('connectors', 'slack');
+    locked.requestCredentials?.('connectors', 'box');
     locked.createEntry?.('connectors');
     expect(source.install).not.toHaveBeenCalled();
     expect(source.requestCredentials).not.toHaveBeenCalled();
@@ -137,7 +137,7 @@ describe('lockConnectorDirectory', () => {
   });
 
   it('locks a connector detail and the related connectors it suggests', async () => {
-    const detail = await lockConnectorDirectory(adapter()).loadDetail?.('connectors', 'slack');
+    const detail = await lockConnectorDirectory(adapter()).loadDetail?.('connectors', 'box');
 
     expect(detail).toMatchObject({
       kind: 'connector',
@@ -173,7 +173,7 @@ describe('lockConnectorDirectory', () => {
     expect(detail).toMatchObject({
       connectors: [
         { id: 'notion', status: 'not-added' },
-        { id: 'slack', lockedLabel: 'Coming soon' },
+        { id: 'box', lockedLabel: 'Coming soon' },
         { id: 'bundled:notion', lockedLabel: 'Coming soon' },
       ],
     });
@@ -212,7 +212,7 @@ describe('selective connector directory actions', () => {
       kind: 'connector',
       id: 'notion',
       connectableMode: 'connect',
-      related: [{ id: 'slack', connectableMode: 'coming-soon' }],
+      related: [{ id: 'box', connectableMode: 'coming-soon' }],
     });
     locked.requestCredentials?.('connectors', 'notion');
     locked.createEntry?.('connectors');
@@ -222,7 +222,7 @@ describe('selective connector directory actions', () => {
 
   it.each([
     'huggingface',
-    'stripe',
+    'paypal',
     'io.notion/mcp',
     'dir-notion',
     'custom-notion',

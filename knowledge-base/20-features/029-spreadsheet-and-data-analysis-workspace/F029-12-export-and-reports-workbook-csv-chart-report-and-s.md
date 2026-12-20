@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Cloud mode, signed in, streaming turn, tool-capable model (request-processor.ts:5460-5493).
-- Not a free-offering request (free-quota.ts:126).
+- Not a free-offering request (free-quota.ts:194).
 - For formulas in xlsx or render checks: sandbox execution available (managed-office-file-service.ts:1007-1014).
 
 **Screens and controls**
@@ -224,7 +224,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account; owner required (tool-loop.ts:2566). |
 | Permissions | Tool approval for the Office tool not found in the lines read; unknown. |
-| Subscription | No plan gate on Office creation found in the sections read; free-offering requests carry office_creation false (free-quota.ts:126). Paid-plan rules: unknown. |
+| Subscription | No plan refuses an Office export: every cloud plan, Free included, gets the Office file tool (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). There are two plan-keyed differences, both about the code sandbox where the document skill builds, renders and checks the file (apps/web/lib/e2b/chat-template.ts:8-15): only on a plan that is not free of charge does the server turn that sandbox on by itself for an office turn (applyImplicitManagedToolIntent, apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1217-1227), and only off Free, the free lane and the free trial does the tool loop hold the file tool back at first on a turn that also has execute_code, render_pages and the skill tool, so the file is built in the sandbox (officeFileToolHidden, apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4989-5001). On a Free turn neither happens. Provider-funded free-offering requests (a free-quota model, not the Free plan) carry office_creation false (free-quota.ts:194). |
 | Limits and metering | Sheets 20; rows 20,000; columns 200; cell text 2,000 characters; slides 40; docx and pdf content 100,000 characters; file name 120; edits 1000; 20 MB per stored file (managed-office-file-service.ts:73-108, 126-207; generated-file-persist.ts:17). Metering for building files: none found. |
 | Feature flags | Sandbox for formulas and render: AGI_E2B_EXECUTION and E2B_API_KEY (gate.ts:6-8). |
 | Model compatibility | Needs tools support (request-processor.ts:5477). |
@@ -334,7 +334,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether any paid plan or workspace policy gates Office creation.
+- Whether a workspace policy gates Office creation.
 - Whether the receipt is shown to the person.
 - Whether Chrome sends office_creation explicitly or only relies on wording.
 - Retention of generated files.

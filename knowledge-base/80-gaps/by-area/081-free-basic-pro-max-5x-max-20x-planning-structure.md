@@ -591,12 +591,12 @@ revision: "f51d16e747"
 
 ## GAP-F081-04-01
 
-**Connectors are included on paid plans in the table but are 'coming soon' in the release state, so the plan lists disagree with the capability table**
+**Connectors are on every Cloud plan in the table, Free included, but only 17 are released, so the pricing comparison says 'For the apps available now' rather than included**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F081-04](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-04-feature-access-by-plan.md)
-- Detail: Affects: All apps that list connectors. Work needed: Release the connectors or document the label as the intended presentation
-- Evidence: packages/contracts/types/src/connector-release.ts:14; packages/contracts/types/src/billing-catalog.ts:343-353
+- Detail: Affects: All apps that list connectors. Work needed: Release the remaining connectors or record that label as the intended presentation
+- Evidence: packages/contracts/types/src/connector-release.ts:14-34; packages/contracts/types/src/billing-catalog.ts:351; apps/web/app/pricing/page.tsx:227-228
 
 ## GAP-F081-04-02
 

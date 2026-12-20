@@ -11,6 +11,7 @@ import {
 } from '@/lib/connectors/oauth-access';
 import { createError } from '@/lib/errors';
 import { GOOGLE_DRIVE_CONNECTOR_ID } from '@/lib/connectors/google-drive-files';
+import { assertMemberConnectorAllowed } from '@/lib/connectors/member-connector-policy';
 import { assertConnectorsReleased } from '@/lib/connectors/connector-capability';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 
@@ -18,7 +19,7 @@ async function handleGetPicker(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { userId } = await getUserScopedDb(request, { resolveOrganization: false });
+  const { db, userId, surface } = await getUserScopedDb(request, { resolveOrganization: false });
   assertConnectorsReleased();
   const developerKey = process.env['GOOGLE_PICKER_API_KEY']?.trim();
   const appId = process.env['GOOGLE_PICKER_APP_ID']?.trim();
@@ -28,6 +29,13 @@ async function handleGetPicker(request: NextRequest): Promise<NextResponse> {
     });
   }
 
+  await assertMemberConnectorAllowed({
+    db,
+    userId,
+    request,
+    surface,
+    connectorId: GOOGLE_DRIVE_CONNECTOR_ID,
+  });
   const access = await resolveConnectorAccessToken(userId, GOOGLE_DRIVE_CONNECTOR_ID);
   if (access.status === 'unreachable') {
     throw createError.serviceUnavailable(connectorUnreachableMessage('Google Drive')).asUserSafe();

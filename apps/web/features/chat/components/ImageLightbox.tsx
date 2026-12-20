@@ -117,7 +117,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: Ima
       role="dialog"
       aria-modal="true"
       aria-label="Image preview"
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--scrim)]"
       onClick={handleBackdropClick}
     >
       <div className="absolute top-4 right-4 z-[var(--z-control)] flex items-center gap-2">

@@ -17,8 +17,8 @@ import {
   Download,
   Flag,
   Paintbrush,
+  Pencil,
   Share2,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react-native';
@@ -639,7 +639,7 @@ function ImageFullScreenOwner({
           >
             {onEditImage && !directUri && !isAttachment ? (
               <HeaderControl label="Change this image" onPress={handleStartChange}>
-                <Sparkles size={20} color={colors.cameraOverlayText} />
+                <Pencil size={20} color={colors.cameraOverlayText} />
               </HeaderControl>
             ) : null}
 

@@ -2,6 +2,8 @@ export { useDirectoryAdapter } from './hooks/useDirectoryAdapter';
 export {
   buildSettingsBrowseHash,
   buildSettingsCustomConnectorHash,
+  buildSettingsDirectoryHash,
+  buildSettingsPluginCatalogHash,
   buildSettingsHash,
   parseSettingsDirectoryHash,
   parseSettingsHash,

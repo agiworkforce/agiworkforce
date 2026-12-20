@@ -84,10 +84,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry names the transcription model(s) and dictation/transcription requests use that registry choice.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2048; apps/web/features/chat/stores/voice-input-store.ts:11
-- **Where to find it:** Settings > Voice > Dictation; then the composer microphone button Start voice input (labels found in the code)
+- **Where to find it:** Settings > Capabilities > Voice > Dictation; then the composer microphone button Start voice input (labels found in the code)
 - **Needs:** a microphone; a Free account may have dictation limits
 - **Steps:**
-  1. Open Settings and click Voice.
+  1. Open Settings and click Capabilities, then scroll to Voice.
   2. Turn on the Dictation switch and check Dictation language.
   3. Close Settings, click the microphone button labelled Start voice input in the composer, and speak.
   4. Compare: the spoken words should be added to the message text after transcription.

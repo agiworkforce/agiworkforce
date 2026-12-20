@@ -266,7 +266,7 @@ export async function respondToArtifactCompletion(
     return artifactRuntimeRefusal(
       409,
       'connectors_not_ready',
-      `This app uses ${plan.unusable.map(connectorDisplayName).join(', ')}. Connect ${one ? 'it' : 'them'} in Settings, Connectors, and let ${one ? 'its' : 'their'} tools run without asking, to use this part of the app.`,
+      `This app uses ${plan.unusable.map(connectorDisplayName).join(', ')}. Connect ${one ? 'it' : 'them'} in Settings, Plugins, Connectors, and let ${one ? 'its' : 'their'} tools run without asking, to use this part of the app.`,
     );
   }
 

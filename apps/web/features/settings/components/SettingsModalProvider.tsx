@@ -28,16 +28,30 @@ const SettingsModalContext = createContext<SettingsModalContextValue>({
 
 export function SettingsModalProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [initialSection, setInitialSection] = useState<string>('general');
-
-  const openSettings = useCallback((section = 'general') => {
-    setInitialSection(section);
-    setIsOpen(true);
-    const hash = buildSettingsHash(section);
-    if (hash && parseSettingsHash(window.location.hash)?.section !== section) {
-      replaceSettingsHash(hash);
-    }
+  /**
+   * A request to show a section, not the section on screen: the dialog moves on
+   * its own as the user clicks its entries. Each request counts, so asking for
+   * the section asked for last time still brings the dialog back to it.
+   */
+  const [request, setRequest] = useState<{ section: string; count: number }>({
+    section: 'general',
+    count: 0,
+  });
+  const requestSection = useCallback((section: string) => {
+    setRequest((previous) => ({ section, count: previous.count + 1 }));
   }, []);
+
+  const openSettings = useCallback(
+    (section = 'general') => {
+      requestSection(section);
+      setIsOpen(true);
+      const hash = buildSettingsHash(section);
+      if (hash && parseSettingsHash(window.location.hash)?.section !== section) {
+        replaceSettingsHash(hash);
+      }
+    },
+    [requestSection],
+  );
 
   const closeSettings = useCallback(() => {
     setIsOpen(false);
@@ -48,13 +62,13 @@ export function SettingsModalProvider({ children }: { children: React.ReactNode 
     const sync = () => {
       const route = parseSettingsHash(window.location.hash);
       if (!route) return;
-      setInitialSection(route.section);
+      requestSection(route.section);
       setIsOpen(true);
     };
     sync();
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
-  }, []);
+  }, [requestSection]);
 
   /**
    * Radix marks the dialog aria-modal and hides its body-level siblings, but
@@ -82,7 +96,12 @@ export function SettingsModalProvider({ children }: { children: React.ReactNode 
     <SettingsModalContext.Provider value={{ isOpen, openSettings, closeSettings }}>
       {children}
       {isOpen ? (
-        <WebSettingsModal open={isOpen} onClose={closeSettings} initialSection={initialSection} />
+        <WebSettingsModal
+          open={isOpen}
+          onClose={closeSettings}
+          initialSection={request.section}
+          sectionRequest={request.count}
+        />
       ) : null}
     </SettingsModalContext.Provider>
   );

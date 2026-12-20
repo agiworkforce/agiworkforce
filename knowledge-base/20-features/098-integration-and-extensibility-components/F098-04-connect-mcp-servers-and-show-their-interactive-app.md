@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings, Connectors, add by URL or from the directory; public /connectors/mcp-directory page 'Browse the MCP directory' (app/connectors/page.tsx:33; app/connectors/mcp-directory).
+- Web: Settings, Plugins, Connectors, add by URL or from the directory; public /connectors/mcp-directory page 'Browse the MCP directory' (app/connectors/page.tsx:33; app/connectors/mcp-directory).
 - Web chat: card titled '<tool name> interactive result', text 'Loading MCP App…', buttons 'Allow once' and 'Deny' (McpAppCard.tsx:147-236, 440).
 - Mobile: plain result text; messages 'This MCP App result expired or is unavailable.' and 'The tool returned no text to show.' (apps/mobile/src/features/chat/components/cards/McpAppCard.tsx:12-13).
 - CLI: 'agi mcp add/list/remove' style commands (apps/cli/src/lib.rs:5112-5388) [command names not fully read].
@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- For web remote servers: connector released, paid plan, connect done (F098-01, F098-03).
+- For web remote servers: connector released, a cloud plan (Free included), connect done (F098-01, F098-03).
 - For apps: NEXT_PUBLIC_MCP_APP_SANDBOX_ORIGIN set to an https origin different from the app origin in production (McpAppCard.tsx:111-118; lib/validate-env.ts:461-490).
 - CLI and Tauri: a stdio command or URL configured locally.
 
@@ -212,7 +212,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Web needs sign-in. CLI and Tauri local stdio servers need no AGI account to connect [inferred]; not verified. |
 | Permissions | Per-tool permission levels and approvals (mcp/route.ts:49-59); egress policy for MCP in the web (user-connector-tools.ts MCP_EGRESS_POLICY; assertResolvedPublicHostname at line 2431 region); Rust security module. |
-| Subscription | Web remote servers: paid plan with the connectors capability (F098-03). Local stdio: none found in the code read. |
+| Subscription | Web remote servers: a cloud plan with the connectors capability, Free included (F098-03). Local stdio: none found in the code read. |
 | Limits and metering | Catalog item limits per capability (connect.ts CATALOG_ITEM_LIMITS), 2 MB app cap, request payload cap, timeouts (config.rs McpTimeouts). |
 | Feature flags | NEXT_PUBLIC_MCP_APP_SANDBOX_ORIGIN; release gate for web connectors. |
 | Model compatibility | Not model dependent for connection; tool use depends on the model route's tool support [inferred]. |

@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Public and third-party content shows who made it and where it came from (publisher, author, source, versions, "copied from").
 - **Code:** done. Evidence present: apps/web/features/chat/components/share/SharedSessionViewer.tsx:89; apps/web/app/share/[token]/page.tsx:45; apps/web/lib/services/org-shared-session-service.ts:303
-- **Where to find it:** Chat header > "Share conversation", then open the share link as a second account. The viewer shows "Shared by <name>", the message count and "Expires". (labels found in the code)
+- **Where to find it:** Chat header > "Share conversation", then open the share link as a second account. The viewer shows "Shared by <name>", the message count and "Expires". (some labels not found in the code; trust the screen)
 - **Needs:** A second account in the same workspace
 - **Steps:**
   1. Sign in with account A, open a conversation, and click "Share conversation" in the chat header.

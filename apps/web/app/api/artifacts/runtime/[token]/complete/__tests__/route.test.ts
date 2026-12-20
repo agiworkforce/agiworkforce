@@ -183,7 +183,7 @@ vi.mock('@/lib/moderation', () => ({
 vi.mock('@/lib/services/managed-content-safety-service', () => ({
   ManagedContentSafetyPolicyError: class ManagedContentSafetyPolicyError extends Error {},
   REDUCED_SENSITIVE_CONTENT_WEB_REFUSAL:
-    'This content is unavailable while Reduce sensitive content is on. You can change this in Settings > Safety.',
+    'This content is unavailable while Reduce sensitive content is on. You can change this in Settings > Privacy > Safety.',
   loadManagedContentSafetyPreference: vi.fn(),
   enforceManagedContentSafetyPreference: mocks.enforceManagedContentSafetyPreference,
 }));

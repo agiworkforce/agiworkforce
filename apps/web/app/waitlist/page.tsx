@@ -71,7 +71,6 @@ export const metadata = buildMetadata({
 
 const WHILE_YOU_WAIT = [
   {
-    meta: 'Try it now',
     title: 'Try chat',
     body: 'Hosted chat with projects and artifacts, in the browser today.',
     href: WEB_ENTRY_HREF,
@@ -83,13 +82,11 @@ const WHILE_YOU_WAIT = [
     href: '/local',
   },
   {
-    meta: 'BYOK',
     title: 'Bring your own keys',
     body: BYOK_CARD_BODY,
     href: '/byok',
   },
   {
-    meta: TEAM_PLAN,
     title: `${TEAM_PLAN} pricing`,
     body: `${TEAM_PLAN} is a self-serve per-seat plan with no enterprise contract. Checkout starts from the pricing page; if paid upgrades are not open to your account yet, it offers the upgrade waitlist or takes an access code.`,
     href: '/pricing',
@@ -152,7 +149,6 @@ export default function WaitlistPage() {
         <Section id="meanwhile" labelledBy="agi-waitlist-meanwhile-title" rule>
           <Stack gap="loose">
             <div>
-              <p className="agi-ds-eyebrow">While you wait</p>
               <h2 className="agi-ds-h2" id="agi-waitlist-meanwhile-title">
                 Available routes and release status.
               </h2>

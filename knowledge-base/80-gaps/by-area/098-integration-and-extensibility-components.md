@@ -106,7 +106,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Mobile
 - Features: [F055-01](../../20-features/055-connector-setup-and-account-management/F055-01-browse-the-connector-catalogue.md), [F055-02](../../20-features/055-connector-setup-and-account-management/F055-02-connector-detail-page.md), [F098-01](../../20-features/098-integration-and-extensibility-components/F098-01-connect-a-service-account.md)
-- Detail: Free plan cannot connect any Settings, Connectors (and Customize) lists connected and available apps with search and category filters; Free plan cannot connect any.
+- Detail: Free plan could not connect any on 2026-11-22 (superseded by D-2026-12-07-04; needs a mobile re-check) Settings, Connectors (and Customize) lists connected and available apps with search and category filters; on 2026-11-22 the Free plan could not connect any, which D-2026-12-07-04 has since opened to Free for released connectors.
 - Evidence: apps/mobile/src/features/settings/cloud-connectors/index.tsx:834; apps/mobile/app/(app)/connectors/index.tsx:3; packages/contracts/types/src/billing-catalog.ts:351
 
 ## CMP-MP70
@@ -196,8 +196,8 @@ revision: "f51d16e747"
 - Kind: missing compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F058-01](../../20-features/058-mcp-and-interactive-extension-products/F058-01-see-your-servers-and-their-tools.md), [F058-02](../../20-features/058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md), [F058-03](../../20-features/058-mcp-and-interactive-extension-products/F058-03-configure-a-server.md), [F058-04](../../20-features/058-mcp-and-interactive-extension-products/F058-04-test-a-connection-and-read-health-and-logs.md), [F098-04](../../20-features/098-integration-and-extensibility-components/F098-04-connect-mcp-servers-and-show-their-interactive-app.md)
-- Detail: Switched off: the Add custom connector wizard is shown only when connectors are released; plan caps exist (Free 0, Basic 5, Pro 25).
-- Evidence: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281; packages/contracts/types/src/billing-catalog.ts:657
+- Detail: Switched off: the Add custom connector wizard is shown only when connectors are released and the plan is not locked; custom server caps exist (Free 1, Basic 5, Premium 25).
+- Evidence: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1316; packages/contracts/types/src/billing-catalog.ts:855; packages/contracts/types/src/billing-catalog.ts:873; packages/contracts/types/src/billing-catalog.ts:893
 
 ## CMP-W211
 
@@ -306,7 +306,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F058-08](../../20-features/058-mcp-and-interactive-extension-products/F058-08-interactive-mcp-app-panels-in-chat.md), [F098-04](../../20-features/098-integration-and-extensibility-components/F098-04-connect-mcp-servers-and-show-their-interactive-app.md)
-- Detail: No fullscreen or picture-in-picture mode MCP app UIs render in a sandboxed card inside the answer; no fullscreen or picture-in-picture mode; needs a paid plan and a released connector.
+- Detail: No fullscreen or picture-in-picture mode MCP app UIs render in a sandboxed card inside the answer; no fullscreen or picture-in-picture mode; needs a released connector (any cloud plan, Free included, since D-2026-12-07-04).
 - Evidence: apps/web/features/chat/components/messages/cards/McpAppCard.tsx:5; apps/web/features/chat/components/messages/InteractiveCardBlock.tsx:48
 
 ## CMP-WP170
@@ -568,7 +568,7 @@ revision: "f51d16e747"
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F098-01](../../20-features/098-integration-and-extensibility-components/F098-01-connect-a-service-account.md)
-- Detail: Affects: All apps; only 13 ids work for connect.. Work needed: Owner decision to release more ids; per-connector vendor app registration.
+- Detail: Affects: All apps; only the selectively released ids work for connect.. Work needed: Owner decision to release more ids; per-connector vendor app registration.
 - Evidence: connector-release.ts:14-34; docs/runbooks/connector-oauth-apps.md.
 
 ## GAP-F098-01-05

@@ -1,9 +1,10 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatComposerNew, resetSendPendingFlagForTests } from './ChatComposerNew';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useFreeTrialStore } from '@features/chat/stores/freeTrialStore';
 import type { AccountUsageBlock } from '@features/chat/stores/account-usage-block';
+import { useFreeLimitHydration } from '@features/chat/hooks/use-free-limit-hydration';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { baseInitOptions } from '@agiworkforce/i18n';
@@ -376,6 +377,98 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
       renderFreeLimit(undefined);
 
       expect(screen.getByRole('alert').textContent).toContain('Free limit reached.');
+    });
+
+    it('names the day, not a minute, when the monthly window is what stopped the account', () => {
+      const resetAt = new Date(2027, 0, 4, 0, 0);
+      renderFreeLimit(resetAt);
+
+      const text = screen.getByRole('alert').textContent ?? '';
+      expect(text).toContain(
+        `Limit reached. Resets ${unbroken(
+          resetAt.toLocaleString(undefined, { month: 'short', day: 'numeric' }),
+        )}`,
+      );
+      expect(text).not.toMatch(/\d+\s*%|credits?/i);
+    });
+
+    it('keeps the line to one row at 320 px: Upgrade never shrinks, the lead is only read below 22rem, the moment cannot split', () => {
+      const resetAt = new Date(2026, 11, 7, 9, 45);
+      renderFreeLimit(resetAt);
+
+      const notice = screen.getByRole('alert');
+      expect(notice.className).toContain('flex');
+      expect(notice.className).toContain('items-center');
+      expect(notice.className).toContain('@container');
+      const lead = screen.getByText('Limit reached.', { exact: false, selector: 'span span' });
+      expect(lead.className).toContain('sr-only');
+      expect(lead.className).toContain('@[22rem]:not-sr-only');
+      expect(lead.textContent).toBe('Limit reached. ');
+      const message = lead.parentElement as HTMLElement;
+      expect(message.className).not.toContain('truncate');
+      const moment = (message.textContent ?? '').replace('Limit reached. Resets ', '');
+      expect(moment).not.toMatch(/ /);
+      expect(moment).toMatch(/\u00a0/);
+      const upgrade = screen.getByRole('button', { name: 'Upgrade' });
+      expect(upgrade.className).toContain('shrink-0');
+      expect((upgrade.parentElement as HTMLElement).className).toContain('shrink-0');
+    });
+
+    it('shows no meter, percentage or credit count with the notice', () => {
+      renderFreeLimit(new Date(2026, 11, 4, 15, 30));
+
+      expect(screen.getByRole('alert').textContent).not.toMatch(
+        /\d+\s*%|credits?|\bleft\b|\bused\b/i,
+      );
+      expect(screen.queryByRole('progressbar')).toBeNull();
+    });
+
+    it('keeps the notice, its reset time and Upgrade after a reload, from the first usage reading', () => {
+      // A reload empties both stores; only the server's reading brings the limit back.
+      useChatStore.getState().reset();
+      useFreeTrialStore.getState().clearLimitReached();
+      const resetAt = new Date(2026, 11, 4, 21, 40);
+      renderHook(() =>
+        useFreeLimitHydration(
+          {
+            plan_tier: 'free',
+            usage_percentage: 30,
+            usage_reset_at: new Date(2027, 0, 1).toISOString(),
+            has_usage_remaining: false,
+            period_start: null,
+            period_end: null,
+            subscription_status: 'none',
+            session_usage_percentage: 100,
+            session_reset_at: resetAt.toISOString(),
+            weekly_usage_percentage: 50,
+            weekly_reset_at: new Date(2026, 11, 10).toISOString(),
+            flagship_weekly_usage_percentage: 0,
+            flagship_weekly_reset_at: null,
+            usage_windows: ['session', 'weekly', 'period'],
+          },
+          { enabled: true },
+        ),
+      );
+      const block = useChatStore.getState().accountUsageBlock;
+      expect(block?.resetAt).toBe(resetAt.toISOString());
+
+      const onUpgradeRequest = vi.fn();
+      render(
+        <ChatComposerNew
+          onSend={vi.fn()}
+          conversationId={CONVERSATION_ID}
+          freeTrial={{ enabled: true, limitReached: useFreeTrialStore.getState().limitReached }}
+          onUpgradeRequest={onUpgradeRequest}
+          usageBlock={{ reason: block?.reason ?? '', resetAt: block?.resetAt as string }}
+        />,
+      );
+
+      expect(screen.getByRole('alert').textContent).toContain(
+        `Limit reached. Resets ${unbroken(resetAt.toLocaleString(undefined, TIME))}`,
+      );
+      expect(input()).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+      expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
     });
   });
 

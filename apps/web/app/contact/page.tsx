@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { Eyebrow, Ledger, Prose, Section, Stack } from '@/features/marketing/components/system';
+import { Ledger, Prose, Section, Stack } from '@/features/marketing/components/system';
 import { SUPPORT_ROWS } from '@/features/marketing/components/pages/company/support-content';
 import { CONTACT_EMAIL, CONTACT_SUBJECTS, contactMailto } from '@/lib/legal-constants';
 import '@/features/marketing/components/pages/company/company.css';
@@ -44,8 +44,7 @@ export default function ContactPage() {
         <PageHero
           id="agi-contact-title"
           eyebrow="Contact"
-          title="One inbox, one human."
-          em="one human."
+          title="One inbox, read by one person."
           lede={
             <>
               Everything below is plain email. With an account, you can raise a support ticket from{' '}
@@ -69,17 +68,15 @@ export default function ContactPage() {
         <Section id="composer" labelledBy="agi-contact-composer-title" rule>
           <div className="agi-ds-split">
             <Stack gap="loose">
-              <div>
-                <Eyebrow>Who answers</Eyebrow>
+              <Stack gap="tight">
                 <h2 className="agi-ds-h2" id="agi-contact-composer-title">
                   Draft it here, send it from your mail app.
                 </h2>
                 <Prose>
-                  This composer is a convenience, not a form: the button opens a pre-filled draft in
-                  your own email app, addressed to {CONTACT_EMAIL}. Nothing you type here is sent or
-                  stored by this site.
+                  The button opens a pre-filled draft in your own email app, addressed to{' '}
+                  {CONTACT_EMAIL}. Nothing you type here is sent or stored by this site.
                 </Prose>
-              </div>
+              </Stack>
               <Ledger
                 caption="Response commitments by plan"
                 rows={[
@@ -180,7 +177,7 @@ export default function ContactPage() {
                       {pending ? 'Opening…' : 'Open email draft'}
                     </button>
                     <a href={contactMailto()} className="agi-ds-btn" data-variant="secondary">
-                      Or just email us
+                      Or email us
                     </a>
                   </div>
                 </form>

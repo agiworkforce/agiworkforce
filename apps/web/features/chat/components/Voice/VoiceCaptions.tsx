@@ -36,7 +36,7 @@ export function VoiceCaptions({ lines }: VoiceCaptionsProps) {
             data-role={line.role}
             data-final={line.final}
             className={cn(
-              'text-balance text-base leading-6',
+              'text-base leading-6',
               line.role === 'assistant'
                 ? 'text-[var(--chat-text-primary)]'
                 : 'text-[var(--chat-text-secondary)]',

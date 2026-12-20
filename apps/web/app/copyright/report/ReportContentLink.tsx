@@ -16,7 +16,7 @@ export function ReportContentLink({
   return (
     <footer
       data-testid="report-content-link"
-      className={className ?? 'px-4 py-6 text-center text-xs text-muted-foreground'}
+      className={className ?? 'px-4 py-6 text-center text-sm text-muted-foreground'}
     >
       <Link href={reportHref(publicPath)} prefetch={false} className="underline">
         Report infringement or impersonation

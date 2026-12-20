@@ -329,7 +329,11 @@ describe('POST /api/auth/device/token', () => {
     );
 
     expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ error: 'account_unavailable' });
+    await expect(response.json()).resolves.toMatchObject({
+      error: 'account_unavailable',
+      reason: 'suspended',
+      recovery_url: 'https://agiworkforce.com/appeal',
+    });
     expect(mocks.issueDeveloperToken).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
   });

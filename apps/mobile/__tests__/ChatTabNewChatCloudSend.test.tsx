@@ -6,7 +6,7 @@ jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
 import { takeVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import React from 'react';
 import { Alert } from 'react-native';
-import { render, waitFor } from '@testing-library/react-native';
+import { act, render, waitFor } from '@testing-library/react-native';
 import type { ComposerSendOutcome } from '@/src/features/chat/components/ChatInput';
 
 const mockPush = jest.fn();
@@ -32,6 +32,7 @@ const mockCloudAccountStorage = new Map<string, string>();
 const mockEnsureCloudSendConsent = jest.fn<Promise<void>, []>();
 const mockFreeImageOfferFor = jest.fn();
 let mockChatInputOnOpenVoiceMode: (() => void) | undefined;
+const mockHandOverTypingTo = jest.fn();
 let mockLiveVoiceReason: string | null | undefined;
 
 jest.mock('@clerk/expo', () => ({ useUser: () => ({ user: null }) }));
@@ -146,10 +147,15 @@ jest.mock('@/src/features/chat/components/ChatInput', () => {
         onSend?: typeof mockChatInputOnSend;
         isOnline?: boolean;
         onOpenVoiceMode?: () => void;
+        attachRef?: React.Ref<unknown>;
       },
       ref: React.Ref<unknown>,
     ) {
       React.useImperativeHandle(ref, () => ({ addAttachments: jest.fn() }));
+      React.useImperativeHandle(props.attachRef, () => ({
+        addAttachments: jest.fn(),
+        handOverTypingTo: mockHandOverTypingTo,
+      }));
       mockChatInputOnSend = props.onSend;
       mockChatInputOnOpenVoiceMode = props.onOpenVoiceMode;
       mockChatInputIsOnline = props.isOnline;
@@ -253,6 +259,7 @@ import { useSettingsStore } from '../stores/settingsStore';
 import { REDUCED_SENSITIVE_CONTENT_REFUSAL } from '../lib/contentFilter';
 import { CloudProviderConsentDeclinedError } from '../services/llmGate';
 import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
+import { DEFAULT_AUTO_MODE_ID } from '../lib/models';
 
 const OWNER = 'mobile-new-chat-settings-user';
 
@@ -345,6 +352,342 @@ describe('Chat tab new chat Cloud send', () => {
     expect(mockResolveImageRequest).toHaveBeenCalledWith(
       expect.objectContaining({ transparentBackground: true }),
     );
+  });
+
+  describe('a typed picture request on Free', () => {
+    const typedFreeDecision = {
+      status: 'blocked',
+      code: 'plan_required',
+      prompt: 'Generate an image of a red bicycle',
+      sendAsChat: true,
+      alert: { title: 'Image generation is not included', message: 'Not in your plan.' },
+    };
+
+    beforeEach(() => {
+      useTierStore.setState({ capabilityHandshakeReceived: true });
+      mockResolveImageRequest.mockReturnValue(typedFreeDecision);
+      mockSendMessage.mockImplementation(
+        async (
+          _conversationId: string,
+          _text: string,
+          _model: string,
+          _attachments: unknown,
+          options?: { onAccepted?: () => void },
+        ) => {
+          options?.onAccepted?.();
+          return true;
+        },
+      );
+    });
+
+    afterEach(() => {
+      useTierStore.setState({ capabilityHandshakeReceived: false });
+    });
+
+    it('is sent as an ordinary chat turn with the chosen model, and no alert is shown', async () => {
+      mockFreeImageOfferFor.mockResolvedValue({ status: 'chat' });
+      const model = useModelStore.getState().selectedModel;
+
+      render(<ChatTabScreen />);
+      const outcome = await mockChatInputOnSend?.('Generate an image of a red bicycle');
+
+      expect(outcome).toEqual({ openedConversationId: 'conv-1' });
+      expect(mockSendMessage).toHaveBeenCalledTimes(1);
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        'conv-1',
+        'Generate an image of a red bicycle',
+        model,
+        undefined,
+        expect.objectContaining({ onAccepted: expect.any(Function) }),
+      );
+      expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+      expect(alertSpy).not.toHaveBeenCalled();
+    });
+
+    it('still takes the free image offering when the server names one', async () => {
+      mockFreeImageOfferFor.mockResolvedValue({
+        status: 'offered',
+        model: 'fixture-image-model',
+        prompt: 'Generate an image of a red bicycle',
+      });
+
+      render(<ChatTabScreen />);
+      await mockChatInputOnSend?.('Generate an image of a red bicycle');
+
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        'conv-1',
+        'Generate an image of a red bicycle',
+        'fixture-image-model',
+        undefined,
+        expect.anything(),
+      );
+    });
+
+    it('keeps the plan alert for a request that is not a typed one', async () => {
+      const { sendAsChat: _sendAsChat, ...explicit } = typedFreeDecision;
+      mockResolveImageRequest.mockReturnValue(explicit);
+      mockFreeImageOfferFor.mockResolvedValue({ status: 'not_offered' });
+      useChatViewStore.setState({ mediaMode: 'image' });
+
+      render(<ChatTabScreen />);
+      const outcome = await mockChatInputOnSend?.('a red bicycle');
+
+      expect(outcome).toBe(false);
+      expect(mockSendMessage).not.toHaveBeenCalled();
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Image generation is not included',
+        'Not in your plan.',
+      );
+    });
+  });
+
+  describe('a typed picture request before the plan is known', () => {
+    const PICTURE = 'Generate an image of a red bicycle';
+    const { refreshTier } = useTierStore.getState();
+    const refreshPlan = jest.fn<Promise<boolean>, []>();
+    let answerPlan: (tier: 'free' | 'max', grantedCapabilities: string[]) => void;
+
+    beforeEach(() => {
+      refreshPlan.mockImplementation(
+        () =>
+          new Promise<boolean>((resolve) => {
+            answerPlan = (tier, grantedCapabilities) => {
+              useTierStore.setState({
+                tier,
+                grantedCapabilities,
+                lastRefreshedAt: '2026-12-20T00:00:00.000Z',
+              });
+              resolve(true);
+            };
+          }),
+      );
+      useTierStore.setState({
+        tier: 'free',
+        grantedCapabilities: [],
+        capabilityHandshakeReceived: false,
+        lastRefreshedAt: null,
+        isRefreshing: false,
+        refreshTier: refreshPlan,
+      });
+      mockResolveImageRequest.mockImplementation((input: { subscriptionTier: string }) =>
+        input.subscriptionTier === 'free'
+          ? {
+              status: 'blocked',
+              code: 'plan_required',
+              prompt: PICTURE,
+              sendAsChat: true,
+              alert: { title: 'Image generation is not included', message: 'Not in your plan.' },
+            }
+          : { status: 'ready', prompt: PICTURE, model: 'fixture-image-model', ownerId: OWNER },
+      );
+      mockSendMessage.mockImplementation(
+        async (
+          _conversationId: string,
+          _text: string,
+          _model: string,
+          _attachments: unknown,
+          options?: { onAccepted?: () => void },
+        ) => {
+          options?.onAccepted?.();
+          return true;
+        },
+      );
+    });
+
+    afterEach(() => {
+      useTierStore.setState({ refreshTier, lastRefreshedAt: null });
+    });
+
+    async function sendBeforePlan() {
+      render(<ChatTabScreen />);
+      let outcome: unknown;
+      const sending = (async () => {
+        outcome = await mockChatInputOnSend?.(PICTURE);
+      })();
+      await waitFor(() => expect(refreshPlan).toHaveBeenCalledTimes(1));
+      expect(mockResolveImageRequest).not.toHaveBeenCalled();
+      expect(mockFreeImageOfferFor).not.toHaveBeenCalled();
+      expect(mockSendMessage).not.toHaveBeenCalled();
+      return {
+        answer: async (tier: 'free' | 'max', grantedCapabilities: string[]) => {
+          await act(async () => {
+            answerPlan(tier, grantedCapabilities);
+            await sending;
+          });
+          return outcome;
+        },
+      };
+    }
+
+    it('goes to the image flow, not to chat, when a paid plan arrives', async () => {
+      const send = await sendBeforePlan();
+      await send.answer('max', ['canUseImages']);
+
+      expect(mockResolveImageRequest).toHaveBeenLastCalledWith(
+        expect.objectContaining({ subscriptionTier: 'max', grantedCapabilities: ['canUseImages'] }),
+      );
+      expect(mockRunImageGenerationTurn).toHaveBeenCalledTimes(1);
+      expect(mockRunImageGenerationTurn).toHaveBeenCalledWith(
+        expect.objectContaining({ prompt: PICTURE, model: 'fixture-image-model' }),
+      );
+      expect(mockSendMessage).not.toHaveBeenCalled();
+      expect(alertSpy).not.toHaveBeenCalled();
+    });
+
+    it('goes out as chat when Free arrives with no free image model', async () => {
+      mockFreeImageOfferFor.mockResolvedValue({ status: 'chat' });
+      const send = await sendBeforePlan();
+      const outcome = await send.answer('free', []);
+
+      expect(mockResolveImageRequest).toHaveBeenLastCalledWith(
+        expect.objectContaining({ subscriptionTier: 'free' }),
+      );
+      expect(outcome).toEqual({ openedConversationId: 'conv-1' });
+      expect(mockSendMessage).toHaveBeenCalledTimes(1);
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        'conv-1',
+        PICTURE,
+        DEFAULT_AUTO_MODE_ID,
+        undefined,
+        expect.anything(),
+      );
+      expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+    });
+
+    it('is offered the free image model when Free arrives with one', async () => {
+      mockFreeImageOfferFor.mockResolvedValue({
+        status: 'offered',
+        model: 'fixture-free-image-model',
+        prompt: PICTURE,
+      });
+      const send = await sendBeforePlan();
+      await send.answer('free', []);
+
+      expect(mockSendMessage).toHaveBeenCalledTimes(1);
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        'conv-1',
+        PICTURE,
+        'fixture-free-image-model',
+        undefined,
+        expect.anything(),
+      );
+      expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing as a picture and keeps the text when the plan cannot be loaded', async () => {
+      refreshPlan.mockRejectedValue(new Error('plan request timed out'));
+      mockSendMessage.mockResolvedValue(false);
+
+      render(<ChatTabScreen />);
+      let outcome: unknown;
+      await act(async () => {
+        outcome = await mockChatInputOnSend?.(PICTURE);
+      });
+
+      expect(refreshPlan).toHaveBeenCalledTimes(1);
+      expect(mockResolveImageRequest).not.toHaveBeenCalled();
+      expect(mockFreeImageOfferFor).not.toHaveBeenCalled();
+      expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+      expect(mockSendMessage).toHaveBeenCalledTimes(1);
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        'conv-1',
+        PICTURE,
+        DEFAULT_AUTO_MODE_ID,
+        undefined,
+        expect.objectContaining({ planNotLoaded: true }),
+      );
+      expect(mockHandOverTypingTo).toHaveBeenCalledWith('conv-1');
+      expect(mockHandOverTypingTo.mock.invocationCallOrder[0]).toBeLessThan(
+        mockSendMessage.mock.invocationCallOrder[0]!,
+      );
+      expect(outcome).toBe(false);
+    });
+
+    it('sends nothing when the account changes while the plan loads', async () => {
+      render(<ChatTabScreen />);
+      let outcome: unknown;
+      const sending = (async () => {
+        outcome = await mockChatInputOnSend?.(PICTURE);
+      })();
+      await waitFor(() => expect(refreshPlan).toHaveBeenCalledTimes(1));
+      act(() => {
+        activateCloudAccount('another-owner');
+        answerPlan('max', ['canUseImages']);
+      });
+      await act(async () => {
+        await sending;
+      });
+
+      expect(outcome).toBe(false);
+      expect(mockResolveImageRequest).not.toHaveBeenCalled();
+      expect(mockCreateConversation).not.toHaveBeenCalled();
+      expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+      expect(mockSendMessage).not.toHaveBeenCalled();
+      expect(alertSpy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an /image request', '/image a red bicycle', 'text'],
+      ['the Image mode', PICTURE, 'image'],
+    ] as const)('does not wait for the plan for %s', async (_label, text, mode) => {
+      useChatViewStore.setState({ mediaMode: mode });
+      mockFreeImageOfferFor.mockResolvedValue({ status: 'not_offered' });
+      render(<ChatTabScreen />);
+
+      let sending: unknown;
+      act(() => {
+        sending = mockChatInputOnSend?.(text);
+      });
+      expect(mockResolveImageRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ text: text.trim(), subscriptionTier: 'free' }),
+      );
+      await act(async () => {
+        await sending;
+      });
+
+      expect(refreshPlan).not.toHaveBeenCalled();
+    });
+
+    it('does not wait offline, and keeps the offline answer', async () => {
+      mockIsOnline = false;
+      mockResolveImageRequest.mockReturnValue({ status: 'not_requested' });
+
+      render(<ChatTabScreen />);
+      let outcome: unknown;
+      await act(async () => {
+        outcome = await mockChatInputOnSend?.(PICTURE);
+      });
+
+      expect(refreshPlan).not.toHaveBeenCalled();
+      expect(outcome).toBe(false);
+      expect(mockCreateConversation).not.toHaveBeenCalled();
+      expect(mockSendMessage).not.toHaveBeenCalled();
+      expect(alertSpy).toHaveBeenCalledWith(
+        "You're offline",
+        expect.stringContaining('Your message is still in the composer'),
+      );
+    });
+
+    it('does not wait when the plan is already known', async () => {
+      useTierStore.setState({ capabilityHandshakeReceived: true });
+      mockFreeImageOfferFor.mockResolvedValue({ status: 'chat' });
+
+      render(<ChatTabScreen />);
+      let sending: unknown;
+      act(() => {
+        sending = mockChatInputOnSend?.(PICTURE);
+      });
+      expect(mockResolveImageRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ subscriptionTier: 'free' }),
+      );
+      await act(async () => {
+        await sending;
+      });
+
+      expect(refreshPlan).not.toHaveBeenCalled();
+      expect(mockSendMessage).toHaveBeenCalledTimes(1);
+      useTierStore.setState({ capabilityHandshakeReceived: false });
+    });
   });
 
   it('clears only a failure no conversation owns when the new chat screen gains focus', () => {

@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-20",
- "built_at_commit": "98a67d3419",
+ "built_at_commit": "f6c2fe31d4",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -1196,7 +1196,7 @@
     "S3.11",
     "S3.12"
    ],
-   "description": "A passkey is a device-held login key. On Web a signed-in person can add, rename and remove passkeys in Settings, Security, and sign in with one from the first screen when the deployment turns it on. Mobile lists and removes passkeys but adds them on the web and has no passkey sign-in.",
+   "description": "A passkey is a device-held login key. On Web a signed-in person can add, rename and remove passkeys in Settings, Account, Security, and sign in with one from the first screen when the deployment turns it on. Mobile lists and removes passkeys but adds them on the web and has no passkey sign-in.",
    "area": "3",
    "area_title": "Authentication and onboarding screens",
    "implementation": {
@@ -9776,7 +9776,7 @@
     "Up arrow recall",
     "Follow-up suggestions",
     "Related questions",
-    "Show follow-up suggestions in chats",
+    "Suggest follow-ups after web searches",
     "Suggested follow-ups"
    ],
    "description": "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 30 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel.",
@@ -11082,7 +11082,7 @@
     "Select Model quick pick and model popover (VS Code)",
     "All models dropdown (Chrome)"
    ],
-   "description": "Opens a list of models from the model label. Each row shows who makes the model and, on most apps, a short purpose line. Models of one line sit together. A search field narrows the list. Web and Desktop show a short list first and a full catalogue behind 'All models'.",
+   "description": "Opens a list of models from the model label. Each row shows who makes the model and, on most apps, a short purpose line. Models of one line sit together. A search field narrows the list. Web and Desktop show Auto, Fast and More models first, and the full catalogue behind 'More models'.",
    "area": "15",
    "area_title": "Model-selector interface",
    "implementation": {
@@ -11149,9 +11149,9 @@
     "Favorite models, Recently used models, Recommended models (brief S15.05, S15.06, S15.07)",
     "Favourites rail and Recent rail (Web catalogue)",
     "Recent and Favorites sections (Mobile)",
-    "Recommended section (Web, Chrome)"
+    "Recommended section (Chrome)"
    ],
-   "description": "Lets a person star models, see recently used models, and see a short recommended list, so they need not search each time. Web and Mobile have favourites and recents; Web and Chrome have recommended. The CLI and VS Code have none of these.",
+   "description": "Lets a person star models, see recently used models, and see a short recommended list, so they need not search each time. Web and Mobile have favourites and recents; Chrome has recommended (the web picker has none, D-2026-12-02-25). The CLI and VS Code have none of these.",
    "area": "15",
    "area_title": "Model-selector interface",
    "implementation": {
@@ -11414,7 +11414,7 @@
     "High usage-rate hint",
     "Input/output modality badges (brief S15.12-S15.15, S15.17)"
    ],
-   "description": "Shows what each model can do and how heavy it is. Web and Desktop list capabilities as filter chips and in a model detail card, with context and output limits and credit estimates there. Short-list rows show a price band and a high-usage hint. Mobile offers four filters; CLI, VS Code and Chrome show text details.",
+   "description": "Shows what each model can do and how heavy it is. Web and Desktop list capabilities as filter chips and in a model detail card, with context and output limits and credit estimates there. More models rows show a price band and a high-usage tag. Mobile offers four filters; CLI, VS Code and Chrome show text details.",
    "area": "15",
    "area_title": "Model-selector interface",
    "implementation": {
@@ -12789,7 +12789,7 @@
     "Follow-up suggestions",
     "Suggested follow-ups",
     "Related questions",
-    "Show follow-up suggestions in chats",
+    "Suggest follow-ups after web searches",
     "S17.14"
    ],
    "description": "After a finished answer the app can offer up to three short next questions. On web they are written by a model on our servers and saved on the message, but they show only for turns that searched, because a code default is off. Mobile shows them in Cloud chats. CLI has none.",
@@ -25079,7 +25079,7 @@
     "S34.06",
     "Cloud connectors"
    ],
-   "description": "The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and only paid plans can use them, so most of the brief's examples are not live.",
+   "description": "The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with a named list of released connectors, which includes Drive, Gmail and Notion but not Slack, and every cloud plan, Free included, can use the released ones.",
    "area": "34",
    "area_title": "Search experiences",
    "implementation": {
@@ -40567,7 +40567,7 @@
     "S55.02",
     "S55.03"
    ],
-   "description": "Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector shows as coming soon except 13 named ones.",
+   "description": "Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector except the selectively released ones shows as coming soon on web and desktop; mobile does not list those unless already connected.",
    "area": "55",
    "area_title": "Connector setup and account management",
    "implementation": {
@@ -41374,7 +41374,7 @@
     "search_threads / get_thread / create_draft / send_draft",
     "S56.01 to S56.06"
    ],
-   "description": "Lets the assistant search, read, draft and send email in a connected Gmail or Outlook account from chat. Sends and drafts wait for approval. The code is complete on the server, but Gmail and Outlook are not released (connectors are 'coming soon'), so no app can use it until that changes.",
+   "description": "Lets the assistant search, read, draft and send email in a connected Gmail or Outlook account from chat. Sends and drafts wait for approval. The code is complete on the server. Gmail is in the selective release list; Outlook is not released (connectors are 'coming soon'), so no app can use Outlook mail until that changes.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -41443,7 +41443,7 @@
     "create_event",
     "S56.07 to S56.11"
    ],
-   "description": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. Calendar is not released, so no app can use it until it is.",
+   "description": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). Its five read tools are declared reads and create_event, update_event and respond_to_event are declared sends (tool-metadata.ts:882-891), so the policy check passes the reads without asking under the read-only and autonomous approval policies (policyAutoApprovesTool, tool-metadata.ts:1364-1384); delete_event is undeclared and asks. In the one recorded run the list_events read still asked first (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01, root cause not found). google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read. It has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one list_events read (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -41510,7 +41510,7 @@
     "search_directory_people",
     "S56.12"
    ],
-   "description": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. It is not released, so no app can use it yet.",
+   "description": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and it has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one search_contacts read, which ran without asking (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -42742,7 +42742,7 @@
     "S57.22",
     "S57.23"
    ],
-   "description": "The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon', and Slack, Google Calendar, Outlook and Teams are not on that list. So these tools are neither offered nor runnable today.",
+   "description": "The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon'. Google Calendar is on that list; Slack, Outlook and Teams are not. So Google Calendar tools can be offered for a connected account, while Slack, Outlook and Teams tools are neither offered nor runnable today. One Google Calendar read (list_events) has been seen on a local web build (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64); the connector readiness notes list the Slack and Microsoft (Outlook, Teams) setup as not started (docs/work/connectors-readiness/README.md:29-30), and the evidence records hold no connector run for them.",
    "area": "57",
    "area_title": "Tool catalog and invocation experience",
    "implementation": {
@@ -57154,9 +57154,11 @@
   },
   {
    "id": "F079-02",
-   "name": "Instant, Best and Economy choices",
+   "name": "Fast, Best and Economy choices",
    "aliases": [
-    "Instant",
+    "Fast",
+    "Instant (the name before 2026-12-09)",
+    "More models",
     "Best",
     "Economy",
     "routing profile choice",
@@ -57164,7 +57166,7 @@
     "speed",
     "quality",
     "cost",
-    "Auto \u00b7 Instant",
+    "Auto \u00b7 Fast",
     "Auto \u00b7 Best",
     "Auto \u00b7 Economy",
     "Quick (Chrome)",
@@ -57175,13 +57177,13 @@
     "quality-first profile",
     "cost-first profile"
    ],
-   "description": "Beside Auto, a paid person can bias routing toward speed (Instant), capability (Best) or low cost (Economy). The choice only narrows the cost band and ordering; it never lets a model past plan or workspace limits. Web, Desktop, VS Code, the CLI and the API have it; Chrome has a Quick toggle; Mobile removed it by decision.",
+   "description": "Beside Auto, a paid person can choose Fast, which answers with the quickest model the plan includes. The Web picker offers only Auto, Fast and More models (D-2026-12-02-25); Best (capability) and Economy (low cost) are no longer picker rows, but a saved Best or Economy choice, a chat saved on its alias, and API callers still use them. The choice only narrows the cost band and ordering; it never lets a model past plan or workspace limits. Web, Desktop (the hosted web app), VS Code, the CLI and the API have it; Chrome has a Quick toggle; Mobile keeps its decision (Auto alone with filters) until its picker is rebuilt under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
    "area": "79",
    "area_title": "Routing and model-neutral orchestration",
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "n/a",
+    "mobile": "missing",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
@@ -57190,7 +57192,7 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "n/a",
+    "mobile": "missing",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
@@ -57200,7 +57202,7 @@
    "implementation_page_reading": {
     "web": "built",
     "desktop": "built",
-    "mobile": "n/a",
+    "mobile": "missing",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
@@ -57225,7 +57227,7 @@
     "S79.06",
     "S79.07"
    ],
-   "page": "20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md",
+   "page": "20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md",
    "written": true
   },
   {
@@ -58074,7 +58076,7 @@
     "Cross-platform entitlement sharing (S81.27)",
     "S81.09 S81.26 S81.27"
    ],
-   "description": "Plans differ in named capabilities: connectors, Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.",
+   "description": "Plans differ in named capabilities: Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.",
    "area": "81",
    "area_title": "Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "implementation": {
@@ -61669,7 +61671,7 @@
     "S86.01",
     "S86.02"
    ],
-   "description": "Settings, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.",
+   "description": "Settings, Account, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.",
    "area": "86",
    "area_title": "Security and connected-access settings",
    "implementation": {
@@ -69330,7 +69332,7 @@
     "Multi-account connectors",
     "Needs setup / Coming soon connectors"
    ],
-   "description": "Lets a signed-in person on a paid plan link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only 13 services are released, and a second account of the same service still overwrites the first.",
+   "description": "Lets a signed-in person on any cloud plan, Free included, link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only the services in a named release list are released, and a second account of the same service still overwrites the first.",
    "area": "98",
    "area_title": "Integration and extensibility components",
    "implementation": {
@@ -77908,27 +77910,25 @@
    "area": "110",
    "area_title": "Cross-product experiences to include in the product map",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
-    "mobile": "built",
-    "cli": "built",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
     "vscode": "built",
     "chrome": "built"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "built",
-    "desktop": "built",
-    "mobile": "built",
-    "cli": "built",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
     "vscode": "built",
     "chrome": "built"
    },
    "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
-    "desktop",
-    "mobile",
-    "cli",
+    "web",
     "vscode",
     "chrome"
    ],

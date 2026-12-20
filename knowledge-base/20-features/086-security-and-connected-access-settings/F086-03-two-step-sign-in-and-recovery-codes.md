@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Security, two-factor panel (apps/web/features/settings/sections/SecuritySection.tsx:250; TwoFactorEnrollment.tsx).
+- Web and Desktop: Settings, Account, Security, two-factor panel (apps/web/features/settings/sections/SecuritySection.tsx:250; TwoFactorEnrollment.tsx).
 - Mobile (Cloud mode): Account security, group 'Two-factor sign-in' with rows 'Authenticator app', 'Set up authenticator app', 'Backup codes', 'Generate new backup codes', 'Turn off two-factor' (TwoFactorSection.tsx:236-280).
 
 **Before you start**

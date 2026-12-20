@@ -65,6 +65,13 @@ export async function finishConnectorAuthorization(input: {
   if (!connectorReleased(pending.connectorId)) return unavailable;
 
   if (!authorizationResponseIssuerMatches(pending, iss)) {
+    // An error redirect carries no code, so nothing is exchanged on it. Google
+    // declares the `iss` parameter and still leaves it off the redirect it sends
+    // when the user presses Cancel, which is a refusal and not a broken sign-in.
+    // A response that carries a code, or names another issuer, is still refused.
+    if (providerError && !code && iss === undefined) {
+      return { returnPath: pending.returnPath, connectorId: pending.connectorId, status: 'denied' };
+    }
     logger.warn(
       { connectorId: pending.connectorId },
       '[connector-oauth] callback rejected: the response names a different issuer than the one recorded',

@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and Desktop: Settings, Security, panel 'Advanced Account Security' (apps/web/features/settings/sections/SecuritySection.tsx:248; AdvancedAccountSecurityPanel.tsx).
+- Web and Desktop: Settings, Account, Security, panel 'Advanced Account Security' (apps/web/features/settings/sections/SecuritySection.tsx:248; AdvancedAccountSecurityPanel.tsx).
 - Mobile: Account security, row 'Advanced Account Security', which only opens the web Security page (account-security/index.tsx:592-598).
 - Verification page for sessions that must prove themselves: AccountSecurityVerify.tsx (route path from ACCOUNT_SECURITY_VERIFY_PAGE_PATH, value not read).
 - Undo from email: AccountSecurityUndo.tsx.

@@ -457,11 +457,9 @@ export default function CloudBillingScreen() {
               color: colors.textMuted,
               fontSize: typeScale.caption,
               fontWeight: '700',
-              textTransform: 'uppercase',
-              letterSpacing: 0.5,
             }}
           >
-            Current Plan
+            Your plan
           </Text>
         </View>
 

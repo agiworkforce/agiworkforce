@@ -77,7 +77,7 @@
     "runtimeAllow": "허용",
     "runtimeDecline": "허용 안 함",
     "runtimeConnectorsLoading": "연결된 앱을 확인하는 중",
-    "runtimeConnectorNotConnected": "연결되지 않았습니다. 이 앱의 이 부분을 사용하려면 설정의 커넥터에서 연결하세요.",
+    "runtimeConnectorNotConnected": "연결되지 않았습니다. 이 앱의 이 부분을 사용하려면 설정의 플러그인, 커넥터에서 연결하세요.",
     "runtimeToolNeedsApproval": "사용할 때마다 확인을 요청하므로 이 앱에서는 사용할 수 없습니다.",
     "runtimeToolBlocked": "설정에서 차단되었습니다.",
     "runtimeManageConnectors": "연결된 앱",
@@ -196,6 +196,7 @@
     "stopCurrentResponse": "현재 응답 중지",
     "stopGeneration": "생성 중지",
     "suggestedSkills": "추천 스킬",
+    "allSkills": "모든 스킬",
     "voiceAwaitingApproval": "음성 작업이 승인을 기다리는 중입니다",
     "voiceExecuting": "음성 작업 실행 중",
     "voiceIdle": "음성 입력",
@@ -522,7 +523,31 @@
     "openImage": "새 탭에서 이미지 열기",
     "openImageLabel": "새 탭에서 이미지 열기: {{alt}}",
     "retryImage": "다시 시도",
-    "downloadImage": "이미지 다운로드"
+    "downloadImage": "이미지 다운로드",
+    "diagramTitle": "다이어그램",
+    "copyDiagramSource": "다이어그램 소스 복사",
+    "diagramCopied": "소스를 복사했습니다",
+    "diagramCopyFailed": "복사하지 못했습니다",
+    "showDiagramSource": "소스 보기",
+    "hideDiagramSource": "소스 숨기기",
+    "expandDiagram": "다이어그램 확대",
+    "closeExpandedDiagram": "확대한 다이어그램 닫기",
+    "closeDiagram": "닫기",
+    "diagramActualSize": "실제 크기",
+    "diagramFitWindow": "창에 맞춤"
+  },
+  "answerSurface": {
+    "map": "지도",
+    "mapImage": "나열된 장소의 지도",
+    "openInMaps": "지도에서 열기",
+    "openStopInMaps": "지도에서 {{name}} 열기",
+    "mapAllDays": "모든 날",
+    "mapDays": "일정",
+    "openRoute": "경로 열기",
+    "openRouteFor": "경로 열기, {{part}}",
+    "routeStops": "장소 {{from}}~{{to}}",
+    "highlightStop": "지도에서 {{number}}번 장소 {{name}} 보기",
+    "opensInNewTab": "(새 탭에서 열림)"
   },
   "richBlock": {
     "email": "이메일",
@@ -540,6 +565,8 @@
     "writingCopied": "텍스트가 복사됨",
     "copyFailed": "복사하지 못했습니다. 클립보드를 사용할 수 없습니다",
     "openInMail": "메일 앱에서 열기",
+    "connect": "연결",
+    "connectMailComingSoon": "{{connector}} 연결은 곧 제공됩니다.",
     "bodyCopiedForMail": "메일 링크에 담기에는 본문이 너무 길어 복사했습니다. 새 이메일에 붙여넣으세요.",
     "mailCopyFailed": "이 메시지는 메일 링크에 쓰기에는 너무 길고 복사도 할 수 없어 메일 앱을 열지 않았습니다. 다시 시도하세요.",
     "expandWriting": "크게 열어 읽고 편집",
@@ -597,6 +624,38 @@
     "withTitle": "{{title}}에서 이어짐",
     "earlier": "이전 채팅에서 이어짐",
     "summary": "요약"
+  },
+  "connectorOffer": {
+    "needsApp": "계속하려면 {{app}}이(가) 필요합니다",
+    "needsOneOf": "계속하려면 다음 앱 중 하나가 필요합니다",
+    "notNow": "나중에",
+    "connect": "연결",
+    "connecting": "연결 중…",
+    "upgrade": "업그레이드",
+    "comingSoon": "곧 제공 예정",
+    "continuesWhenConnected": "{{app}}이(가) 연결되면 이 답변이 이어집니다. 이미 변경한 내용이 있으면 이어지지 않습니다.",
+    "retryAfterConnect": "연결한 후 이 요청을 다시 실행하세요."
+  },
+  "homeStarters": {
+    "label": "추천",
+    "image": {
+      "label": "이미지 만들기"
+    },
+    "write": {
+      "label": "글쓰기 도움받기",
+      "prompt": "글쓰기를 도와주세요. 주제: "
+    },
+    "connect": {
+      "label": "앱 연결하기"
+    },
+    "summarize": {
+      "label": "파일 요약하기",
+      "prompt": "이 파일을 요약해 주세요."
+    },
+    "explain": {
+      "label": "주제 설명 듣기",
+      "prompt": "다음을 설명해 주세요: "
+    }
   },
   "shareAudience": {
     "label": "열 수 있는 사람",

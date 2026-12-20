@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead, with Legal/compliance co-owning section 1
-Last updated: 2026-12-13
+Last updated: 2026-12-20
 Rotation cadence: every 12 months per key, plus immediately on suspected exposure
 
 The single security document for this repository. Four live policies live here as
@@ -342,7 +342,8 @@ The chat's email card sends through `/api/chat/conversations/[id]/mail`
 connector health gate, the release check and `connector_write` outbound
 inspection apply, and the tool-call gate is resolved with `approvalMode: 'manual'`.
 The route refuses a Local, BYOK, temporary or unknown-origin chat at the trust boundary, whatever the client sends.
-It offers and sends only through a released, connected mail connector that the workspace policy allows and the account has not blocked.
+It sends only through a released, connected mail connector that the workspace policy allows and the account has not blocked, and offers a connection only for a released one.
+While no mail connector is released it tells the card that connecting is coming soon, by the connector's name alone: that answer needs no provider configuration, starts no OAuth flow and contacts no provider, and it is withheld when the send tool is denied.
 The person's confirm in the card is the approval and is recorded as `tool_approval_decided` with source `mail_card`; a workspace redaction refuses the send rather than sending text the person did not confirm.
 A retry with the same Idempotency-Key inside the tool idempotency window (`AGI_TOOL_IDEMPOTENCY_WINDOW_MS`, 15 minutes by default) never sends twice, and the route refuses to send without a key-value store to hold that key.
 A provider timeout after the provider accepted the message is still reported
@@ -555,11 +556,11 @@ is released; `connectorsReleased()` reports only the global release state.
 Discovery does not release other IDs or custom connectors. Plan, region and
 provider-setup checks still apply to released connectors.
 
-Connectors and Remote Control are paid-plan capabilities (`BILLING_PLAN_CAPABILITY_TIERS` in
-`packages/contracts/types/src/billing-catalog.ts`): the connector turn gate and
-the capability handshake read the `connectors` capability
-(`lib/connectors/connector-capability.ts`), and `/api/pair/initiate` and
-`/api/pair/claim` refuse a plan without `remote_control` with
+Connectors are a capability of every cloud plan, Free included, and Remote Control of paid
+plans (`BILLING_PLAN_CAPABILITY_TIERS` in `packages/contracts/types/src/billing-catalog.ts`,
+D-2026-12-07-04): the connector turn gate and the capability handshake read the `connectors`
+capability and refuse an absent or unrecognised plan (`lib/connectors/connector-capability.ts`),
+and `/api/pair/initiate` and `/api/pair/claim` refuse a plan without `remote_control` with
 `plan_upgrade_required`.
 While Remote Control is Coming soon (`packages/contracts/types/src/remote-control-release.ts`),
 those routes and the relay's `/api/pair/standing` recheck refuse every account first with
@@ -827,6 +828,16 @@ person approves it unsandboxed.
    instance logs `upload_scanner_unconfigured` once, and the ClamAV service in
    `services/upload-scanner` is not running. docs/security/upload-scanning.md
    restores it.
+7. **The durable workflow callbacks trust the platform's network, not a signature.**
+   `/.well-known/workflow/v1/flow` and `/.well-known/workflow/v1/step` are outside
+   the `apps/web/proxy.ts` matcher, because the hosted queue's callback carries no
+   inbound signature this app can check and the local workflow world fails when the
+   proxy reads its body. The routes run a posted payload with no check of their own,
+   so they are safe only while the host keeps queue consumers off the public
+   network, as Vercel does. A deployment that serves them to the public internet
+   (a container deployment, for example) would let anyone post a step, so it must
+   refuse these paths at its edge before it serves a request; the application does
+   not do that today (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01).
 
 ---
 
@@ -947,14 +958,14 @@ the vendor's server decides, and the column says so.
 
 | Connector id       | Provider                      | Requested-scope ceiling                                                                                                                                                                  | What it covers                                                                                                                                                                    |
 | ------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gmail`            | Google                        | `gmail.readonly`, `gmail.compose`, `gmail.send`, `userinfo.email`, `userinfo.profile`, `openid`                                                                                          | Read mail, write drafts and send mail. Excludes `gmail.modify` and `mail.google.com`, which permit delete.                                                                        |
-| `google-calendar`  | Google                        | `calendar.readonly`, `calendar.events`, identity scopes                                                                                                                                  | Read calendars, create and edit events. Excludes the bare `calendar` scope.                                                                                                       |
-| `google-drive`     | Google                        | `drive.file`, `drive.metadata.readonly`, identity scopes                                                                                                                                 | Files the app itself created or the user picked, plus metadata. Excludes full `drive`.                                                                                            |
+| `gmail`            | Google                        | `gmail.readonly`, `gmail.compose`, `openid`, `email`, `profile`, `userinfo.email`, `userinfo.profile`                                                                                    | Read mail, write drafts and send mail. Excludes `gmail.modify` and `mail.google.com`, which permit delete.                                                                        |
+| `google-calendar`  | Google                        | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events`, identity scopes                                                                                                | Read calendars and the list of calendars the user subscribes to; create and edit events. Excludes the bare `calendar` scope.                                                      |
+| `google-drive`     | Google                        | `drive.file`, `drive.readonly`, `drive.metadata.readonly`, identity scopes                                                                                                               | Read and download every file in the user's Drive; create or change only files the app created or the user picked. Excludes full `drive`.                                          |
 | `google-contacts`  | Google                        | `contacts.readonly`, `directory.readonly`, identity scopes                                                                                                                               | Look up contacts and directory profiles. Google's People server decides the tools. Excludes the `contacts` write scope.                                                           |
-| `google-sheets`    | Google                        | `spreadsheets.readonly`, `spreadsheets`, `drive.file`, identity scopes                                                                                                                   | Read and write sheets the user grants. Sheets has no narrower write scope.                                                                                                        |
+| `google-sheets`    | Google                        | `spreadsheets.readonly`, `spreadsheets`, `drive.file`, identity scopes                                                                                                                   | Read, create, edit and delete all of the user's spreadsheets; other Drive files only if the app created them or the user picked them. Excludes full `drive`.                      |
 | `google-analytics` | Google                        | `analytics.readonly`, identity scopes                                                                                                                                                    | Report reads only. Excludes `analytics` and `analytics.edit`.                                                                                                                     |
 | `youtube`          | Google                        | `youtube.readonly`, `yt-analytics.readonly`, identity scopes                                                                                                                             | Channel and analytics reads. Excludes `youtube` (full manage) and `youtubepartner`.                                                                                               |
-| `bigquery`         | Google                        | `bigquery.readonly`, `devstorage.read_only`, identity scopes                                                                                                                             | Query and read datasets. Excludes the write `bigquery` scope and `cloud-platform`.                                                                                                |
+| `bigquery`         | Google                        | `bigquery.readonly`, `devstorage.read_only`, identity scopes                                                                                                                             | Query and read datasets, and read Cloud Storage data the user can access. Excludes the write `bigquery` scope and `cloud-platform`.                                               |
 | `gcp`              | Google                        | `cloud-platform.read-only`, identity scopes                                                                                                                                              | Read project resources. Excludes the mutating `cloud-platform` scope.                                                                                                             |
 | `outlook`          | Microsoft Graph               | `User.Read`, `Mail.Read`, `Mail.Send`, `Calendars.Read`, `Calendars.ReadWrite`, `offline_access`                                                                                         | Read and send mail, read the calendar and create events. Excludes `Mail.ReadWrite`, so no draft is saved to Outlook and no message is changed or deleted, and any `.All` variant. |
 | `onedrive`         | Microsoft Graph               | `User.Read`, `Files.Read`, `Files.ReadWrite.AppFolder`, `offline_access`                                                                                                                 | Read files, write only inside the app folder. Excludes `Files.ReadWrite.All`.                                                                                                     |

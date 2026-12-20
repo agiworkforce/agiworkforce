@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { hasExplicitWebSearchRequestOptOut } from '@agiworkforce/search';
+
 import { annotateActiveSpan } from '@/lib/observability/span';
 
 import {
@@ -155,6 +157,33 @@ describe('resolveWebSearchRequirement', () => {
     'You never search. Look up the current CEO.',
     "Don't search just my email, search the web",
   ])('still requires the search that %j asks for', (userMessage) => {
+    expect(resolveWebSearchRequirement({ ...base, webSearchEnabled: true, userMessage })).toEqual({
+      required: true,
+      source: 'explicit_intent',
+    });
+  });
+
+  // A search verb aimed at the person's own mail, calendar, files or contacts is answered by a
+  // connected app. Forcing a web search there sent the mailbox search terms to the web.
+  it.each([
+    'Use Gmail to search for messages whose subject contains the word invoice and tell me only how many you found, as one number.',
+    'search Gmail for the receipt from Stripe',
+    'Search my inbox for anything from the recruiter',
+    'search for the invoice in my inbox',
+    'look up when my next meeting is',
+    'search in Google Drive for the Q3 planning deck',
+  ])('does not require a web search for %j', (userMessage) => {
+    expect(resolveWebSearchRequirement({ ...base, webSearchEnabled: true, userMessage })).toEqual({
+      required: false,
+      source: null,
+    });
+  });
+
+  it.each([
+    'search the web and my inbox for the invoice number',
+    'search for flights to Chicago and put them on my calendar',
+    'search for calendar apps for mac',
+  ])('still requires the web search that %j asks for', (userMessage) => {
     expect(resolveWebSearchRequirement({ ...base, webSearchEnabled: true, userMessage })).toEqual({
       required: true,
       source: 'explicit_intent',
@@ -366,6 +395,25 @@ describe('shouldOfferWebSearchForTurn', () => {
   const optional = { required: false, source: null } as const;
   const required = { required: true, source: 'explicit_intent' } as const;
 
+  it('does not offer the web search tool for a search of the person’s own mail', () => {
+    const userMessage = 'search Gmail for the receipt from Stripe';
+    const requirement = resolveWebSearchRequirement({
+      webSearchEnabled: true,
+      agiWorkRun: false,
+      researchTask: false,
+      userMessage,
+    });
+    expect(
+      shouldOfferWebSearchForTurn({
+        webSearchEnabled: true,
+        requirement,
+        modelPolicy: undefined,
+        surface: 'web',
+        userMessage,
+      }),
+    ).toBe(false);
+  });
+
   it('keeps an optional search tool off the Free plan model on website chat', () => {
     expect(
       shouldOfferWebSearchForTurn({
@@ -396,6 +444,76 @@ describe('shouldOfferWebSearchForTurn', () => {
         userMessage,
       }),
     ).toBe(offered);
+  });
+
+  const now = new Date('2026-12-07T12:00:00Z');
+  const freeWebOffer = (userMessage: string, webSearchEnabled = true) =>
+    shouldOfferWebSearchForTurn({
+      webSearchEnabled,
+      requirement: resolveWebSearchRequirement({
+        webSearchEnabled,
+        agiWorkRun: false,
+        researchTask: false,
+        userMessage,
+        now,
+      }),
+      modelPolicy: 'required_only',
+      surface: 'web',
+      userMessage,
+      userOptOut: hasExplicitWebSearchRequestOptOut(userMessage),
+      now,
+    });
+
+  it('requires a search on the benchmark P11 question, which asks for its source', () => {
+    const userMessage =
+      'What is the latest Node.js LTS release line, and when does its support end? Cite your source.';
+    expect(
+      resolveWebSearchRequirement({
+        webSearchEnabled: true,
+        agiWorkRun: false,
+        researchTask: false,
+        userMessage,
+        now,
+      }),
+    ).toEqual({ required: true, source: 'explicit_intent' });
+    expect(freeWebOffer(userMessage)).toBe(true);
+  });
+
+  it.each([
+    'What is the latest Node.js LTS release line, and when does its support end?',
+    'What is the current version of PostgreSQL?',
+    'Who is the current CEO of Intel?',
+    'What is the most recent iPhone?',
+    'What happened in the markets this week?',
+    'What is the exchange rate for the yen?',
+    'Who won the final score last night?',
+    'Has Rust 2027 edition been released yet in 2026?',
+    'I need the latest Node.js LTS version.',
+    'Can we get the latest news on the election?',
+    "Summarize today's top tech news.",
+  ])('offers search on a Free website turn about the current state of something: %s', (text) => {
+    expect(freeWebOffer(text)).toBe(true);
+  });
+
+  it.each([
+    "What is today's date?",
+    'What time is it?',
+    'What day is it today?',
+    "I'm currently learning Go. What is a goroutine?",
+    'What should I cook tonight?',
+    'Explain how a red-black tree rebalances.',
+    'Rewrite this paragraph about the latest release to be shorter.',
+    'Translate "the latest version is out today" into French.',
+    'We are currently planning a trip. What is a good packing list?',
+    'What meetings do I have today?',
+    "Don't search the web. What is the latest Node.js LTS line?",
+    'Calculate 19 * 27.',
+  ])('keeps search off a Free website turn that needs no current facts: %s', (text) => {
+    expect(freeWebOffer(text)).toBe(false);
+  });
+
+  it('keeps search off a Free turn about the current state when search is switched off', () => {
+    expect(freeWebOffer('What is the current version of PostgreSQL?', false)).toBe(false);
   });
 
   it('offers search when the same website turn requires it', () => {

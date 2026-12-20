@@ -77,7 +77,7 @@
     "runtimeAllow": "Zulassen",
     "runtimeDecline": "Nicht zulassen",
     "runtimeConnectorsLoading": "Deine verbundenen Apps werden geprüft",
-    "runtimeConnectorNotConnected": "Nicht verbunden. Verbinde die App unter Einstellungen, Connectors, um diesen Teil der App zu nutzen.",
+    "runtimeConnectorNotConnected": "Nicht verbunden. Verbinde die App unter Einstellungen, Plugins, Konnektoren, um diesen Teil der App zu nutzen.",
     "runtimeToolNeedsApproval": "Fragt vor jeder Nutzung nach, daher kann diese App sie nicht verwenden.",
     "runtimeToolBlocked": "In deinen Einstellungen blockiert.",
     "runtimeManageConnectors": "Verbundene Apps",
@@ -198,6 +198,7 @@
     "stopCurrentResponse": "Aktuelle Antwort stoppen",
     "stopGeneration": "Generierung stoppen",
     "suggestedSkills": "Vorgeschlagene Skills",
+    "allSkills": "Alle Skills",
     "voiceAwaitingApproval": "Sprachaktion wartet auf Genehmigung",
     "voiceExecuting": "Sprachaktion wird ausgeführt",
     "voiceIdle": "Spracheingabe",
@@ -524,7 +525,31 @@
     "openImage": "Bild in neuem Tab öffnen",
     "openImageLabel": "Bild in neuem Tab öffnen: {{alt}}",
     "retryImage": "Erneut versuchen",
-    "downloadImage": "Bild herunterladen"
+    "downloadImage": "Bild herunterladen",
+    "diagramTitle": "Diagramm",
+    "copyDiagramSource": "Diagrammquelltext kopieren",
+    "diagramCopied": "Quelltext kopiert",
+    "diagramCopyFailed": "Kopieren fehlgeschlagen",
+    "showDiagramSource": "Quelltext anzeigen",
+    "hideDiagramSource": "Quelltext ausblenden",
+    "expandDiagram": "Diagramm vergrößern",
+    "closeExpandedDiagram": "Vergrößertes Diagramm schließen",
+    "closeDiagram": "Schließen",
+    "diagramActualSize": "Originalgröße",
+    "diagramFitWindow": "An Fenster anpassen"
+  },
+  "answerSurface": {
+    "map": "Karte",
+    "mapImage": "Karte der aufgeführten Orte",
+    "openInMaps": "In Maps öffnen",
+    "openStopInMaps": "{{name}} in Maps öffnen",
+    "mapAllDays": "Alle Tage",
+    "mapDays": "Tage",
+    "openRoute": "Route öffnen",
+    "openRouteFor": "Route öffnen, {{part}}",
+    "routeStops": "Stopps {{from}} bis {{to}}",
+    "highlightStop": "Stopp {{number}}, {{name}}, auf der Karte zeigen",
+    "opensInNewTab": "(öffnet in neuem Tab)"
   },
   "richBlock": {
     "email": "E-Mail",
@@ -542,6 +567,8 @@
     "writingCopied": "Text kopiert",
     "copyFailed": "Kopieren fehlgeschlagen, Zwischenablage nicht verfügbar",
     "openInMail": "In Mail-App öffnen",
+    "connect": "Verbinden",
+    "connectMailComingSoon": "{{connector}} lässt sich bald verbinden.",
     "bodyCopiedForMail": "Diese Nachricht ist zu lang für einen Mail-Link und wurde daher kopiert. Füge sie in die neue E-Mail ein.",
     "mailCopyFailed": "Diese Nachricht ist zu lang für einen Mail-Link und konnte nicht kopiert werden, daher wurde die Mail-App nicht geöffnet. Versuche es erneut.",
     "expandWriting": "Groß öffnen zum Lesen und Bearbeiten",
@@ -599,6 +626,38 @@
     "withTitle": "Fortgesetzt von {{title}}",
     "earlier": "Fortgesetzt von einem früheren Chat",
     "summary": "Zusammenfassung"
+  },
+  "connectorOffer": {
+    "needsApp": "Benötigt {{app}}, um fortzufahren",
+    "needsOneOf": "Benötigt eine dieser Apps, um fortzufahren",
+    "notNow": "Nicht jetzt",
+    "connect": "Verbinden",
+    "connecting": "Wird verbunden…",
+    "upgrade": "Upgrade",
+    "comingSoon": "Demnächst verfügbar",
+    "continuesWhenConnected": "Diese Antwort wird fortgesetzt, sobald {{app}} verbunden ist, sofern sie noch nichts geändert hat.",
+    "retryAfterConnect": "Nach dem Verbinden diese Anfrage erneut ausführen."
+  },
+  "homeStarters": {
+    "label": "Vorschläge",
+    "image": {
+      "label": "Bild erstellen"
+    },
+    "write": {
+      "label": "Hilf mir beim Schreiben",
+      "prompt": "Hilf mir beim Schreiben von "
+    },
+    "connect": {
+      "label": "Verbinde deine Apps"
+    },
+    "summarize": {
+      "label": "Eine Datei zusammenfassen",
+      "prompt": "Fasse diese Datei zusammen."
+    },
+    "explain": {
+      "label": "Ein Thema erklären",
+      "prompt": "Erkläre mir "
+    }
   },
   "shareAudience": {
     "label": "Wer kann das öffnen",

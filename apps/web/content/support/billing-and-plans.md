@@ -19,7 +19,8 @@ where the card and the subscription itself are changed.
 
 {{PLAN.free}} is open to every account, with no waitlist and no invite code.
 
-It includes cloud chat, chat tools, projects, memory, skills and voice. On
+It includes cloud chat, chat tools, projects, memory, skills, Word, Excel,
+PowerPoint, PDF and text files, connectors for the apps available now, and voice. On
 {{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.
 
 Deep Research is available on {{PLANS.deep_research}}. Image generation is

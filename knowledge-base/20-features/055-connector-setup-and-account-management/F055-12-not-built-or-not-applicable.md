@@ -184,9 +184,9 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | Per-user rows; organization sharing is admin controlled. |
-| Subscription | Connectors capability: plan:basic, plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise (billing-catalog.ts:332-351). |
+| Subscription | Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. |
 | Limits and metering | none found in the code for these items. |
-| Feature flags | coming_soon release state with 13 released ids. |
+| Feature flags | coming_soon release state with a selective list of released ids (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34). |
 | Model compatibility | none found in the code |
 | Provider restrictions | Account label depends on the provider sharing an identity claim; otherwise 'The provider did not share the account name.' |
 | Local mode | Account connectors are Cloud only; nothing here applies in Local mode. |

@@ -197,9 +197,9 @@ Entry point: Chat connector tools (hidden by release switch); Code session repos
 
 **AGI requirement** (inferred; source: competitor parity). A chat can read a connected GitHub repo as read-only context, with the connection and any data sent to GitHub stated before use.
 
-**With different models, providers and the one subscription.** Retrieved text goes to whichever provider is chosen, so the picker label must be visible. In Local mode the content stays on the device or the chat refuses a server connector. Connector availability follows plan (Free sees Connectors locked, W-17).
+**With different models, providers and the one subscription.** Retrieved text goes to whichever provider is chosen, so the picker label must be visible. In Local mode the content stays on the device or the chat refuses a server connector. Connector availability follows the release state on every cloud plan, Free included (D-2026-12-07-04).
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Web: GitHub connector exists with per-tool permissions (GitHub only); locked on Free; on the test machine the repo picker says GitHub is not configured. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Web: GitHub connector exists with per-tool permissions (GitHub only); Coming soon on every plan, as github is not a released connector; on the test machine the repo picker says GitHub is not configured. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: none matched
 - Comparison list ids: none matched
@@ -211,7 +211,7 @@ Entry point: Chat connector tools (hidden by release switch); Code session repos
 
 1. Connect GitHub, pick a repo, ask where a function is defined; the answer cites file and line.
 2. Disconnect; the next ask cannot read the repo.
-3. On Free the connector shows a plain Upgrade message.
+3. On Free the connector connects once it is released; until then it says Coming soon, as on every plan.
 
 **Verification: seen failing by a person.** W-17 subscribed: no outside app could be connected (blocked); 74 of 87 connectors including GitHub were locked. W-18: GitHub App not configured on the test machine.
 

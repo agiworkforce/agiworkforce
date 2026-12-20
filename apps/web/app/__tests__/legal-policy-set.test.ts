@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -219,9 +219,11 @@ describe('legal policy set, prohibited claims', () => {
   it('promises no emailed incident notice on /status, and states the notice the privacy policy states', () => {
     const status = readPublishedCopy('status', 'page.tsx').replace(/\s+/g, ' ');
     const privacy = readPublishedCopy('privacy', 'page.tsx').replace(/\s+/g, ' ');
+    // The privacy policy says the same statement is in section 10 of the India notice.
+    const india = readPublishedCopy('privacy', 'india', 'page.tsx').replace(/\s+/g, ' ');
 
     expect(EMAILED_NOTICE.test(status), EMAILED_NOTICE_WHY).toBe(false);
-    for (const copy of [status, privacy]) {
+    for (const copy of [status, privacy, india]) {
       expect(copy).toMatch(/an in-product message and at a dated public address/);
       expect(copy).toMatch(/a person sends it by hand/);
       expect(copy).toMatch(
@@ -341,6 +343,114 @@ describe('legal policy set, prohibited claims', () => {
     expect(privacy).not.toMatch(/respond within 30 days/i);
     expect(security).toContain('contactMailto(CONTACT_SUBJECTS.security)');
     expect(security).not.toMatch(/within 3 business days|within 10 business days/i);
+  });
+});
+
+describe('legal policy set, where data is hosted', () => {
+  // Each pattern is a blanket statement that all hosted data sits in the
+  // United States. The true statements stay legal: the primary database and
+  // sign-in service are there, and data "is transferred to and processed in
+  // the United States".
+  const BLANKET_US_HOSTING: RegExp[] = [
+    /\b(?:all|our) hosting is in the United States\b/i,
+    /\bhosted data lives in the United States\b/i,
+    /\b(?:is|are) (?:(?:hosted|stored|kept|processed)(?:, | and |, and ))*(?:hosted|stored|kept) in the United States\b/i,
+    /\b(?:AGI|we) (?:hosts?|stores?|keeps?) (?:[\w-]+ ){0,4}?(?:data|it) in the United States\b/i,
+    /\bdata is (?:processed|hosted|stored|kept)', value: 'In the United States\./i,
+  ];
+
+  // The canonical policy pages, /faq and /status, and the help articles /help
+  // renders from content/support.
+  function publishedCopies(): [string, string][] {
+    const pages = Object.values(CANONICAL_POLICY_ROUTES).map((route) =>
+      path.join(route.replace(/^\//, ''), 'page.tsx'),
+    );
+    const appCopies = [...new Set([...pages, 'faq/page.tsx', 'status/page.tsx'])].map(
+      (file): [string, string] => [file, readPublishedCopy(...file.split('/'))],
+    );
+    const helpDir = path.join(WEB_DIR, 'content', 'support');
+    const helpCopies = readdirSync(helpDir)
+      .filter((name) => name.endsWith('.md'))
+      .map((name): [string, string] => [
+        `content/support/${name}`,
+        readFileSync(path.join(helpDir, name), 'utf8'),
+      ]);
+    expect(helpCopies.length).toBeGreaterThan(10);
+    return [...appCopies, ...helpCopies];
+  }
+
+  // One pass can leave a tag that the removal itself joined together, so repeat
+  // until nothing changes.
+  function withoutTags(source: string): string {
+    let text = source;
+    let previous: string;
+    do {
+      previous = text;
+      text = text.replace(/<[^>]+>/g, '');
+    } while (text !== previous);
+    return text;
+  }
+
+  function blanketClaims(copy: string): string[] {
+    const text = withoutTags(copy.replace(/\{' '\}/g, ' '))
+      .replace(/&rsquo;/g, '’')
+      .replace(/\s+/g, ' ');
+    // A change record quotes the claim it corrected ("... said all hosting is
+    // in the United States; ..."), which is history, not a statement, so a
+    // match that "said" introduces in the same sentence is skipped.
+    return text.split(/(?<=[.;])\s+/).filter((sentence) =>
+      BLANKET_US_HOSTING.some((pattern) => {
+        const match = pattern.exec(sentence);
+        return match !== null && !/\bsaid\b/i.test(sentence.slice(0, match.index));
+      }),
+    );
+  }
+
+  it('says no page hosts everything in the United States while /subprocessors lists a provider outside it', () => {
+    const subprocessors = readAppFile('subprocessors', 'page.tsx');
+    const regions = [...subprocessors.matchAll(/^ {4}region:\s*'([^']*)'/gm)].map(
+      (match) => match[1] ?? '',
+    );
+    expect(regions.length).toBeGreaterThan(10);
+    const outside = regions.filter((region) => !/^United States(?: \([^)]*\))?$/.test(region));
+    // The check guards the case that exists today. If every provider were ever
+    // listed in the United States, a blanket statement could be true again.
+    expect(outside).toContain('Global edge');
+    expect(outside).toContain('European Union');
+
+    const offenders = Object.fromEntries(
+      publishedCopies()
+        .map(([file, copy]) => [file, blanketClaims(copy)] as const)
+        .filter(([, claims]) => claims.length > 0),
+    );
+    expect(offenders).toEqual({});
+  });
+
+  it('catches each blanket wording these pages used before 2026-12-19', () => {
+    for (const sentence of [
+      'All hosting is in the United States.',
+      'AGI data is hosted in the United States.',
+      'AGI hosts data in the United States.',
+      '<strong>AGI stores it in the United States.</strong>',
+      'Personal data is processed and stored in the United States, and AGI offers no Indian data residency.',
+      'your data is hosted in the United States, which section 06 explains.',
+      'Our hosting is in the United States, whichever country you use AGI from.',
+      'Hosted data lives in the United States.',
+      "label: 'Where your data is processed', value: 'In the United States. We do not offer data residency.'",
+    ]) {
+      expect(blanketClaims(sentence), sentence).not.toEqual([]);
+    }
+    for (const sentence of [
+      'Our primary database and sign-in service are in the United States.',
+      'personal data of EU, UK and Swiss data subjects is transferred to and processed in the United States.',
+      'Cloud: Neon Postgres (United States).',
+      'DPDP data residency said all hosting is in the United States; the primary database and sign-in service are.',
+    ]) {
+      expect(blanketClaims(sentence), sentence).toEqual([]);
+    }
+    // "said" excuses only a claim it introduces, not one it follows.
+    expect(blanketClaims('All hosting is in the United States, as we said.')).not.toEqual([]);
+    expect(blanketClaims('The row said all hosting is in the United States.')).toEqual([]);
   });
 });
 

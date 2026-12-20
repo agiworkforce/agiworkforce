@@ -126,7 +126,7 @@ From reading the code. Not a test result.
 - Dictation by global shortcut inserts text into the app in use (brief: not applicable anywhere). (source: S70.20 in the same brief)
 - Where local models are offered, the desktop app lets the user list, choose and configure them (brief: not applicable). (source: S70.23 in the same brief)
 - Local MCP servers on Electron are wired through a Developer settings page. (source: docs/decisions/wire-or-cut.md:1065)
-- Custom MCP servers come with paid plans only. (source: docs/product/definition.md:303)
+- Custom MCP servers come with every cloud plan, Free included, with Free's own lower count. (source: docs/product/definition.md:474-481 (D-2026-12-07-04))
 
 **Acceptance criteria**
 
@@ -193,7 +193,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | The panes live in the signed-in hosted app. MCP servers run under the user's own account on the machine. |
 | Permissions | MCP: approved folder plus per-project server approval. Dictation: macOS Accessibility; microphone for speech; native confirmation to enable. |
-| Subscription | doc: docs/product/definition.md:303 says custom MCP servers come with paid plans only; no plan check was found in LocalMcpSettings.tsx or the dispatcher MCP cases read, so enforcement for local MCP is unknown. |
+| Subscription | doc: docs/product/definition.md:474-481 says connectors, custom MCP servers included, come with every cloud plan, Free included, with Free's own lower counts; no plan check was found in LocalMcpSettings.tsx or the dispatcher MCP cases read, so enforcement for local MCP is unknown. |
 | Limits and metering | Dictation session limit 10 minutes (dictationElsewhere.ts:45). Others: none found in the code. |
 | Feature flags | none found in the code |
 | Model compatibility | Not model dependent. |
@@ -274,7 +274,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **MCP tools reach only the coding agent, not the chat assistant** Affects: surface:desktop chat users. Evidence: LocalMcpSettings.tsx:35-36. Work needed: Decide whether chat should get local MCP tools
 - **No active-app context for the assistant (title, selection, contents)** Affects: surface:desktop. Evidence: front-app reads only in computerUseService.ts and dictation. Work needed: Design a permissioned context reader
 - **Local model panel code ships in the web app but is unreachable on Electron** Affects: Maintainers. Evidence: host.ts:45-48; host-bridge.ts:690. Work needed: Keep as Tauri-only or remove from the shared page
-- **Plan check for local MCP not found although docs say paid only** Affects: Subscription consistency. Evidence: docs/product/definition.md:303; no check in LocalMcpSettings.tsx. Work needed: Confirm where it is enforced or add it
+- **Per-plan custom MCP counts (Free 1) have no check for local MCP, and the docs do not say whether they apply to it** Affects: Subscription consistency. Evidence: docs/product/definition.md:449-481; no check in LocalMcpSettings.tsx. Work needed: Confirm where it is enforced or add it
 
 **Depends on**
 

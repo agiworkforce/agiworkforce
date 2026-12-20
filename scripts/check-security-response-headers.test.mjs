@@ -341,3 +341,72 @@ export default function Page() {
     (root) => assert.equal(runGuard(root).code, 0),
   );
 });
+
+function tableRoute(table, use) {
+  return {
+    'apps/web/proxy.ts': PROXY,
+    'apps/web/app/api/widget/route.ts': `
+${table}
+export function GET() {
+  return new Response('', { headers: { 'Content-Security-Policy': ${use} } });
+}
+`,
+  };
+}
+
+const TABLE = `const TABLE = ["default-src 'none'", "script-src 'self' 'unsafe-inline'"];`;
+
+test('a sandbox entry the module never emits sandboxes nothing (AUDIT-CSP-MODULE-SANDBOX-CREDIT-01)', () => {
+  for (const use of ['TABLE[1]', 'TABLE.at(1)', '(TABLE as string[])[1]']) {
+    withTree(tableRoute(TABLE, use), (root) => {
+      const { code, output } = runGuard(root);
+      assert.equal(code, 1, use);
+      assert.match(output, /script-src admits unsafe-inline/, use);
+    });
+  }
+  withTree(tableRoute(TABLE, "'none'"), (root) => assert.equal(runGuard(root).code, 1));
+});
+
+test('reading a table by length, by destructuring or by slice reaches only what it names (AUDIT-CSP-MODULE-SANDBOX-CREDIT-01)', () => {
+  const read = (use, extra = '') => ({
+    'apps/web/proxy.ts': PROXY,
+    'apps/web/app/api/widget/route.ts': `
+${TABLE}
+${extra}
+export function GET() {
+  return new Response('', { headers: { 'Content-Security-Policy': ${use} } });
+}
+`,
+  });
+  for (const [use, extra] of [
+    ['TABLE[1]', 'export const COUNT = TABLE.length;'],
+    ['SECOND', 'const [, SECOND] = TABLE;'],
+    ['TABLE.slice(1).join(";")', ''],
+    ['TABLE.slice(1, 2).join(";")', ''],
+  ]) {
+    withTree(read(use, extra), (root) => {
+      const { code, output } = runGuard(root);
+      assert.equal(code, 1, `${use} ${extra}`);
+      assert.match(output, /script-src admits unsafe-inline/, `${use} ${extra}`);
+    });
+  }
+  for (const [use, extra] of [
+    ['TABLE.slice(0).join(";")', ''],
+    ['[FIRST, SECOND].join(";")', 'const [FIRST, SECOND] = TABLE;'],
+    ['TABLE.slice(0, 2).join(";")', ''],
+    ['TABLE.join(";")', 'export const COUNT = TABLE.length;'],
+  ]) {
+    withTree(read(use, extra), (root) => assert.equal(runGuard(root).code, 0, `${use} ${extra}`));
+  }
+});
+
+test('a table whose sandbox entry and script entry are both emitted is still one sandboxed policy', () => {
+  for (const use of [
+    "TABLE.join('; ')",
+    "[TABLE[0], TABLE[1]].join('; ')",
+    "[...TABLE].join(';')",
+  ]) {
+    withTree(tableRoute(TABLE, use), (root) => assert.equal(runGuard(root).code, 0, use));
+  }
+  withTree(tableRoute(`export ${TABLE}`, "'none'"), (root) => assert.equal(runGuard(root).code, 0));
+});

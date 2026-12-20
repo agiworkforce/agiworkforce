@@ -1,12 +1,6 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Header } from '@shared/components/layout/Header';
-import {
-  Button,
-  ButtonRow,
-  Eyebrow,
-  MarketingFooter,
-  Prose,
-} from '@/features/marketing/components/system';
+import { Button, ButtonRow, MarketingFooter, Prose } from '@/features/marketing/components/system';
 import { LinkGrid } from '@/features/marketing/components/pages/features/Shared';
 import { loadPluginCatalog } from '@/features/plugins/server/registry-source';
 import {
@@ -47,9 +41,8 @@ export default async function PluginsPage() {
         <section className="agi-lp-hero" aria-labelledby="agi-plugins-title">
           <div className="agi-ds-container agi-lp-hero-grid">
             <div className="agi-lp-hero-copy">
-              <Eyebrow>Plugins</Eyebrow>
               <h1 className="agi-ds-h1" id="agi-plugins-title">
-                Workflow packs, <em className="agi-ds-accent">not loose parts.</em>
+                Plugins are workflow packs that bundle skills and connectors.
               </h1>
               <p className="agi-ds-prose" data-size="sm" role="status">
                 {pluginAvailabilityClaim(catalog)}
@@ -59,10 +52,7 @@ export default async function PluginsPage() {
               </ButtonRow>
             </div>
             <div className="agi-lp-hero-stage">
-              <div className="agi-lp-console" aria-label="Plugin registry preview">
-                <div className="agi-lp-console-bar">
-                  <span>Plugin registry</span>
-                </div>
+              <div className="agi-lp-console" role="group" aria-label="Plugin registry preview">
                 <div className="agi-lp-console-body">
                   {preview.length > 0 ? (
                     <ul className="agi-ds-ledger" aria-label="A sample of the plugin registry">
@@ -87,7 +77,6 @@ export default async function PluginsPage() {
         <section className="agi-lp-section" aria-labelledby="agi-plugins-model-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>How a plugin works</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-plugins-model-title">
                 {pluginModelHeading()}
               </h2>
@@ -95,23 +84,19 @@ export default async function PluginsPage() {
             <div className="agi-ds-grid-2">
               {[
                 {
-                  meta: 'Skills',
                   title: 'Bundled skills',
-                  body: 'Each pack ships curated skill prompts tuned for one workflow, instead of a pile of one-off prompts.',
+                  body: 'Each pack ships skill prompts written for one workflow.',
                 },
                 {
-                  meta: 'Connectors',
                   title: 'Connector wiring',
                   body: pluginConnectorWiringNote(),
                 },
                 {
-                  meta: 'Status',
                   title: 'What a status means',
                   body: pluginStatusMeaningNote(),
                 },
               ].map((item) => (
                 <div className="agi-ds-card" style={{ padding: '1.5rem' }} key={item.title}>
-                  <Eyebrow>{item.meta}</Eyebrow>
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                 </div>
@@ -123,7 +108,6 @@ export default async function PluginsPage() {
         <section className="agi-lp-section" aria-labelledby="agi-plugins-catalog-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>Catalogue</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-plugins-catalog-title">
                 The first packs.
               </h2>
@@ -164,7 +148,7 @@ export default async function PluginsPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-ds-h2" id="agi-plugins-cta-title">
-                Install a pack <em className="agi-ds-accent">from the catalogue.</em>
+                Install a pack from the catalogue.
               </h2>
               <Prose size="lg">
                 A pack marked Available on Web installs into your account from the plugins section

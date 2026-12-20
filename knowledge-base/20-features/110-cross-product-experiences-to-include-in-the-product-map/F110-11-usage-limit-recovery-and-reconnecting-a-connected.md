@@ -5,7 +5,7 @@ title: "Usage limit recovery and reconnecting a connected account"
 aliases: ["Usage limit recovery", "Usage exhaustion to alternative eligible path (S110.26)", "Disconnected integration to reconnect and resume (S110.27)", "Paywall card", "Inline paywall", "Notify me when it resets", "Switch to model", "Buy credits", "Connector connect card", "Reconnect <connector>"]
 area: "110 Cross-product experiences to include in the product map"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "built"}
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "built", chrome: "built"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S110.26", "S110.27"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "mode:cloud", "mode:own-key", "SYS-subscriptions-entitlements-and-usage", "SYS-model-catalog-and-routing", "SYS-connectors-plugins-and-skills", "SYS-chat-turn-pipeline", "api:POST /api/usage/reset-reminder", "api:GET /api/connectors/oauth/start", "F110-08"]
@@ -26,10 +26,10 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | built | built | not seen by a person |
-| Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
-| Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
-| CLI | partly built (this page lists unfinished parts) | built | not seen by a person |
+| Web | built (this page lists unfinished parts) | partly built | not seen by a person |
+| Desktop | partly built | partly built | not seen by a person |
+| Mobile | partly built | partly built | not seen by a person |
+| CLI | partly built | partly built | not seen by a person |
 | VS Code | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Chrome | partly built (this page lists unfinished parts) | built | not seen by a person |
 

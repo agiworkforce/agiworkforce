@@ -118,7 +118,7 @@ From reading the code. Not a test result.
 **Present but disconnected or switched off**
 
 - Connect links cannot work on a deployment without the OAuth app: card shows 'can't be connected here' (ConnectorConnectCard.tsx:15-35).
-- Connectors are coming_soon for all but 13 ids (connector-release.ts:12-27).
+- Connectors are coming_soon for all but the selectively released ids (connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34).
 
 **Not available**
 
@@ -207,9 +207,9 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account required; start route also checks workspace access and connector policy (oauth/start/route.ts:255-270). |
 | Permissions | Organization connector policy can block with policy_blocked (route.ts:268-272). |
-| Subscription | Connectors capability: plan:basic, plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise (billing-catalog.ts:332-351). |
+| Subscription | Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. |
 | Limits and metering | Authorization TTL for sensitive connectors (start/route.ts:354). No metering of cards found. |
-| Feature flags | coming_soon release state with 13 released ids; kill switch canUseConnectors (connector-capability.ts:33). |
+| Feature flags | coming_soon release state with a selective list of released ids; kill switch canUseConnectors (connectorSwitchOpen, apps/web/lib/connectors/connector-capability.ts:37-48). |
 | Model compatibility | Only models that can call tools reach connector tools at all. |
 | Provider restrictions | A connector needs a configured OAuth app on the deployment; otherwise connectUrl is null. |
 | Local mode | Account connectors are Cloud only. CLI local MCP sign-in works on the device without the account. |

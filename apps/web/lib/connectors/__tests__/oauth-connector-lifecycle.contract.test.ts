@@ -542,7 +542,9 @@ describe('CRIT-001, an available connector completes the whole lifecycle', () =>
     expect(mocks.fetches.some((f) => f.body.includes('grant_type=refresh_token'))).toBe(true);
   });
 
-  it('reports reauthorization required, then drops the grant that cannot be renewed', async () => {
+  // WEB-GOOGLE-DISCONNECT-REVOKES-SIBLINGS-01: a grant that cannot be renewed stays listed as
+  // needing reauthorization; deleting it made connectors silently vanish from the list.
+  it('reports reauthorization required and keeps listing the grant that cannot be renewed', async () => {
     await completeAuthorization();
     mocks.grants[0]!['access_token_expires_at'] = new Date(Date.now() - 1000).toISOString();
     mocks.grants[0]!['refresh_token_enc'] = null;
@@ -556,12 +558,17 @@ describe('CRIT-001, an available connector completes the whole lifecycle', () =>
 
     const access = await resolveConnectorAccessToken('user-1', 'acme');
     expect(access).toEqual({ status: 'reauthorization-required', reason: 'expired' });
-    expect(mocks.grants[0]!['revoked_at']).not.toBeNull();
+    expect(mocks.grants[0]!['revoked_at'] ?? null).toBeNull();
 
     const listAfter = (await (
       await CONNECTORS_GET(new NextRequest(`${APP_ORIGIN}/api/connectors`))
-    ).json()) as { connectors: Array<{ connectorId: string }>; available: string[] };
-    expect(listAfter.connectors.find((c) => c.connectorId === 'acme')).toBeUndefined();
+    ).json()) as {
+      connectors: Array<{ connectorId: string; health?: string }>;
+      available: string[];
+    };
+    expect(listAfter.connectors.find((c) => c.connectorId === 'acme')?.health).toBe(
+      'needs-reauthorization',
+    );
     expect(listAfter.available).toContain('acme');
   });
 

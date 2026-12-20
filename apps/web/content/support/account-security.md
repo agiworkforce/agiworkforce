@@ -18,9 +18,9 @@ check the spam folder before requesting another.
 
 ## Second factors
 
-Settings, Security manages passkeys and two-factor authentication. Passkeys sign
+Settings, Account, Security manages passkeys and two-factor authentication. Passkeys sign
 you in. Setting up an authenticator app (TOTP) and replacing backup codes can be
-switched off for a time: while it is, Settings, Security on the web shows
+switched off for a time: while it is, Settings, Account, Security on the web shows
 **Temporarily unavailable** where you would set one up or replace your backup
 codes, the AGI Mobile app leaves out those options, and a workspace cannot start
 requiring multi-factor authentication until they return.
@@ -37,7 +37,7 @@ under **Linked devices**, where you can unlink each one.
 
 ## Advanced Account Security
 
-Advanced Account Security is an optional setting in Settings, Security for
+Advanced Account Security is an optional setting in Settings, Account, Security for
 accounts at higher risk of targeted attacks. Signing in needs one of your
 passkeys or security keys. A password or an email code alone no longer gets in.
 To turn it on, add at least two passkeys or security keys, including one that
@@ -129,7 +129,7 @@ you are using. **Revoke** signs that device out immediately; it has to sign in
 again to regain access. If the list is truncated it says how many of the total
 it is showing.
 
-**Log out of all devices**, in Settings, Security, ends every session including
+**Log out of all devices**, in Settings, Account, Security, ends every session including
 this one, so you will need to sign in again. It asks first and names that consequence.
 
 A session also ends on its own once it reaches its maximum age, counted from

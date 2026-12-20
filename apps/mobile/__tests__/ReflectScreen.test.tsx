@@ -58,7 +58,7 @@ jest.mock('@/src/features/reflect', () => {
   };
 });
 
-import { ReflectMemoryRequiredError } from '@/src/features/reflect';
+import { ReflectMemoryRequiredError, type ReflectRecap } from '@/src/features/reflect';
 import ReflectScreen from '../app/(app)/settings/reflect';
 
 type Call = {
@@ -76,6 +76,40 @@ describe('Reflect header', () => {
     const header = screen.getByRole('header', { name: 'Reflect' });
     expect(StyleSheet.flatten(header.props.style)).toMatchObject({ textAlign: 'center' });
     expect(screen.getByLabelText('Go back')).toBeTruthy();
+  });
+});
+
+describe('Reflect insights', () => {
+  it('names each insight dimension as a word, not its enum id', async () => {
+    mockFetch.mockReset();
+    const recap: ReflectRecap = {
+      range: '30d',
+      generatedAt: '2026-12-01T00:00:00.000Z',
+      period: {
+        start: '2026-11-01T00:00:00.000Z',
+        end: '2026-12-01T00:00:00.000Z',
+        label: 'Past 30 days',
+      },
+      summary: { headline: 'A steady month', body: 'You came back to the same work often.' },
+      stats: { totalConversations: 4, activeDays: 3, mostActiveDay: null, peakHour: null },
+      dailyActivity: [],
+      topics: [],
+      insights: [
+        {
+          dimension: 'discernment',
+          title: 'You check answers',
+          observation: 'You asked for sources before acting.',
+          nextStep: 'Keep asking for sources.',
+        },
+      ],
+      sampled: false,
+      sampledConversationCount: 4,
+    };
+    mockFetch.mockResolvedValue(recap);
+    const screen = render(<ReflectScreen />);
+
+    expect(await screen.findByText('Discernment')).toBeTruthy();
+    expect(screen.queryByText('discernment')).toBeNull();
   });
 });
 

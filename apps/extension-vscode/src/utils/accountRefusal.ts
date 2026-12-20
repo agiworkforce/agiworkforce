@@ -1,4 +1,5 @@
 import { ErrorCode } from '@agiworkforce/types';
+import { reportAccountStandingFromBody } from '../features/account-notice/accountStanding';
 
 export type AccountRefusalKind = 'account' | 'policy' | 'plan' | 'unavailable';
 
@@ -35,6 +36,9 @@ const SERVER_TEXT_STATUSES: ReadonlySet<number> = new Set([403, 503]);
 const STATUS_PREFIX = /^HTTP (\d{3}):\s*/u;
 const BARE_STATUS = /^HTTP \d{3}$/u;
 export const ACCOUNT_REFUSAL_TEXT_MAX_LENGTH = 240;
+
+/** A 403 that carries no wording: the cause is unknown, so no plan, policy or account is named. */
+export const UNEXPLAINED_REFUSAL_SENTENCE = 'AGI Cloud refused this request and gave no reason';
 
 const NOTIFICATION_LINK_OPENING = /\]\(/gu;
 
@@ -74,6 +78,9 @@ export function parseRetryAfterMs(
 export async function readAccountRefusal(response: Response): Promise<AccountRefusal | undefined> {
   if (!SERVER_TEXT_STATUSES.has(response.status)) return undefined;
   const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+  // Every client that reads a 403 passes through here, so an account that may not
+  // be used is reported once for all of them. The caller still gets the sentence.
+  if (response.status === 403) reportAccountStandingFromBody(body);
   const error = body?.error as { code?: unknown; message?: unknown } | undefined;
   if (typeof error?.code !== 'string' || typeof error.message !== 'string') return undefined;
   const code = error.code.toUpperCase();

@@ -1,4 +1,5 @@
 import {
+  billingPlanCapabilityPartOfLine,
   canUseBillingPlanCapability,
   getModelMetadataById,
   isImageAspectSupported,
@@ -53,6 +54,12 @@ export type MobileImageGenerationRequestDecision =
       alert: MobileImageGenerationAlert;
       switchModel?: MobileImageModelOption;
       prompt?: string;
+      /**
+       * A picture typed as ordinary chat on a plan without image generation. When
+       * no free image model is offered the text goes out as a chat turn, and the
+       * server's reply says where image generation starts.
+       */
+      sendAsChat?: true;
     }
   | {
       status: 'ready';
@@ -131,7 +138,7 @@ const BLOCKED_ALERTS: Readonly<Record<MobileImageGenerationBlockCode, MobileImag
     plan_required: {
       title: 'Image generation is not included',
       message: NATIVE_PURCHASES_AVAILABLE
-        ? 'Upgrade to an eligible AGI Cloud plan to generate images.'
+        ? billingPlanCapabilityPartOfLine('image_generation')
         : "It isn't included in your plan.",
     },
     offline: {
@@ -162,7 +169,7 @@ function blocked(
   code: MobileImageGenerationBlockCode,
   message?: string,
   switchModel?: MobileImageModelOption,
-): MobileImageGenerationRequestDecision {
+): Extract<MobileImageGenerationRequestDecision, { status: 'blocked' }> {
   return {
     status: 'blocked',
     code,
@@ -227,12 +234,39 @@ function resolveReferenceImage(
   return { kind: 'ready', attachment };
 }
 
+const SLASH_IMAGE_REQUEST = /^\/image(?:\s|$)/i;
+
+/** A picture asked for in ordinary chat text, not through /image or the Image mode. */
+export function isTypedPictureRequest(
+  input: Pick<
+    ResolveMobileImageGenerationRequestInput,
+    'executionMode' | 'text' | 'mediaMode' | 'selection' | 'subscriptionTier' | 'attachments'
+  >,
+): boolean {
+  const text = input.text.trim();
+  if (
+    input.executionMode !== 'cloud' ||
+    input.mediaMode === 'image' ||
+    (input.attachments?.length ?? 0) > 0 ||
+    SLASH_IMAGE_REQUEST.test(text)
+  ) {
+    return false;
+  }
+  return (
+    resolveMobileCloudDispatch({
+      selection: input.selection,
+      message: text,
+      subscriptionTier: input.subscriptionTier,
+    }).taskType === 'image_generation'
+  );
+}
+
 export function resolveMobileImageGenerationRequest(
   input: ResolveMobileImageGenerationRequestInput,
 ): MobileImageGenerationRequestDecision {
   const text = input.text.trim();
   const attachments = input.attachments ?? [];
-  const slashImageRequest = /^\/image(?:\s|$)/i.test(text);
+  const slashImageRequest = SLASH_IMAGE_REQUEST.test(text);
   const explicitImageMode = input.mediaMode === 'image';
   const cloudDispatch =
     !explicitImageMode && input.executionMode === 'cloud' && attachments.length === 0
@@ -250,6 +284,24 @@ export function resolveMobileImageGenerationRequest(
   const prompt = slashImageRequest ? text.slice('/image'.length).trim() : text;
   if (!prompt) return blocked('empty_prompt');
   if (input.executionMode !== 'cloud') return blocked('requires_cloud');
+
+  // A picture typed as ordinary chat on a plan without image generation is
+  // answered in the chat, as ChatGPT and Claude answer it. Only the free image
+  // offer comes first. The gates below (feature off, Image off, signed out,
+  // offline) would end it in an alert, so those turns go out as chat and meet
+  // the chat path's own sign-in and offline handling.
+  const typedRequest = !slashImageRequest && !explicitImageMode;
+  if (typedRequest && !canUseBillingPlanCapability(input.subscriptionTier, 'image_generation')) {
+    const imageReachable =
+      input.globalImageGenerationEnabled &&
+      input.imageGenerationEnabled &&
+      input.isClerkSignedIn &&
+      input.ownerId !== null &&
+      input.isOnline;
+    return imageReachable
+      ? { ...blocked('plan_required'), prompt, sendAsChat: true }
+      : { status: 'not_requested' };
+  }
   if (!input.globalImageGenerationEnabled) return blocked('feature_unavailable');
   if (!input.imageGenerationEnabled) return blocked('disabled');
   if (!input.isClerkSignedIn || !input.ownerId) return blocked('auth_required');
@@ -259,9 +311,7 @@ export function resolveMobileImageGenerationRequest(
     !canUseBillingPlanCapability(input.subscriptionTier, 'image_generation')
   ) {
     const refusal = blocked('plan_required');
-    return attachments.length === 0 && refusal.status === 'blocked'
-      ? { ...refusal, prompt }
-      : refusal;
+    return attachments.length === 0 ? { ...refusal, prompt } : refusal;
   }
 
   if (explicitImageMode || slashImageRequest) {

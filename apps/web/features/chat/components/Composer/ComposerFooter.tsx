@@ -103,9 +103,11 @@ import { useModelPlanAdmission } from '@features/chat/lib/use-model-plan-admissi
 import { FREE_MODEL_PROMOTION_PICKER_LABEL } from '@features/chat/lib/free-model-promotion-copy';
 import {
   ROUTING_PROFILE_CHOICE_OPTIONS,
+  conversationModelForRoutingChoice,
   modelMatchesPickerFilters,
   type ModelPickerFilterId,
   type ModelReasoning,
+  type RoutingProfileChoice,
 } from '@agiworkforce/types';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useFastModeAvailability } from '@/features/chat/hooks/use-fast-mode-availability';
@@ -127,6 +129,9 @@ import {
 import { MODEL_MENU_WIDTH_CLASS } from './composer-menu';
 import { useModelCatalogue } from '@features/chat/lib/use-model-catalogue';
 import { openUpgrade } from '@shared/lib/app-commands';
+import { effectiveRoutingProfile } from '@features/chat/lib/effective-routing-profile';
+import { applyRoutingChoice } from '@features/chat/lib/routing-choice';
+import { recordPickedModel, selectWithoutPicking } from '@features/chat/lib/last-picked-model';
 import { useOverlayLayout } from '@features/chat/hooks/use-overlay-dialog';
 import { useModelFavourites } from '@features/chat/lib/use-model-favourites';
 import { useChatModelStore } from '@agiworkforce/unified-chat';
@@ -163,7 +168,6 @@ function ladderOffset(index: number, length: number): string {
 const EFFORT_OFF_LABEL = 'Off';
 const TOP_PLAN_BADGE_TIER = 'max';
 const FAST_MODE_LABEL = 'Fast mode';
-const FAST_PILL_LABEL = 'Fast';
 const FAST_PILL_CLASS =
   'flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-sm pointer-coarse:min-h-11 @max-[32rem]:gap-0 @max-[32rem]:px-2 @max-[32rem]:pointer-coarse:min-w-11 @max-[32rem]:pointer-coarse:justify-center';
 const FAST_PILL_OFF_CLASS =
@@ -184,8 +188,7 @@ const PICKER_ROW_CLASS =
 const PICKER_ROW_NAME_CLASS = 'block truncate text-sm leading-5';
 const PICKER_ROW_GUIDANCE_CLASS = 'block truncate text-xs leading-4 text-muted-foreground';
 const PICKER_ROW_WRAPPED_GUIDANCE_CLASS = 'block text-xs leading-4 text-muted-foreground';
-const PICKER_BADGE_CLASS =
-  'shrink-0 rounded-full px-1.5 py-px text-xs font-semibold uppercase tracking-wide';
+const PICKER_BADGE_CLASS = 'shrink-0 rounded-full px-1.5 py-px text-xs font-semibold';
 const PICKER_ICON_SIZE = 16;
 const NEW_MODEL_LABEL = 'New';
 const PLAN_LOADING_LABEL = "Loading your plan's models…";
@@ -212,8 +215,7 @@ const CAPABILITY_GLYPHS: Readonly<
 const LOCAL_SECTION_LABEL = 'On this device';
 const LOCAL_BADGE_LABEL = 'Local';
 const LOCAL_BADGE_TONE_CLASS = 'bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]';
-const LOCAL_GROUP_LABEL_CLASS =
-  'px-3 pb-0.5 pt-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground';
+const LOCAL_GROUP_LABEL_CLASS = 'px-3 pb-0.5 pt-1.5 text-xs font-medium text-muted-foreground';
 const FREE_QUOTA_BADGE_LABEL = 'Free';
 const LOCAL_GRANT_LABEL = 'Use models on this device';
 const LOCAL_GRANT_GUIDANCE = 'Asks once, then lists what Ollama and LM Studio have loaded';
@@ -922,6 +924,7 @@ export function ComposerFooter({
   const [pendingSwitch, setPendingSwitch] = useState<{
     model: AIModel;
     findings: ModelCompatibilityFinding[];
+    choice?: RoutingProfileChoice;
   } | null>(null);
   const [providerAvailability, setProviderAvailability] = useState<
     Record<string, ProviderAvailability>
@@ -1078,7 +1081,6 @@ export function ComposerFooter({
   const selectedModelId = useModelStore((s) => s.selectedModelId);
   const setSelectedModelId = useModelStore((s) => s.setSelectedModelId);
   const routingProfile = useModelStore((s) => s.routingProfile);
-  const setRoutingProfile = useModelStore((s) => s.setRoutingProfile);
   const routingProfileLabel =
     isAutoModeModelId(selectedModelId) && routingProfile !== 'auto'
       ? routingProfile === 'speed'
@@ -1122,6 +1124,11 @@ export function ComposerFooter({
   freePlanRef.current = freePlan;
   const planResolved = knownTier !== null;
   const paidPlan = planResolved && !freePlan;
+  // Free has no Quick choice, and Auto is already held to the economy profile there.
+  const shownRoutingProfile = effectiveRoutingProfile(routingProfile, {
+    known: planResolved,
+    free: freePlan,
+  });
   const planRequestFailed = useBillingStore((s) => s.error !== null);
   const reloadPlan = useBillingStore((s) => s.refreshUser);
 
@@ -1224,24 +1231,32 @@ export function ComposerFooter({
   );
 
   const recentModelIds = useChatModelStore((state) => state.recentModelIds);
-  const recordRecentModel = useChatModelStore((state) => state.selectModel);
+  const recordRecentModel = useChatModelStore((state) => state.recordRecentModel);
   const commitModel = useCallback(
-    async (id: string) => {
-      closedBySelectionRef.current = true;
-      closeModelPopover();
+    async (id: string, choice?: RoutingProfileChoice, keepOpen = false) => {
+      if (!keepOpen) {
+        closedBySelectionRef.current = true;
+        closeModelPopover();
+      }
       recordRecentModel(id);
+      // A routing choice is saved with the chat as its model (Best is
+      // auto-premium, Fast auto-economy) and applied only once that is saved.
+      const savedId = choice ? conversationModelForRoutingChoice(choice) : id;
       if (!onModelChange) {
         setSelectedModelId(id);
+        if (choice) applyRoutingChoice(choice);
         return;
       }
       if (modelChangePending) return;
       setModelChangePending(true);
       try {
-        const saved = await onModelChange(id);
+        const saved = await onModelChange(savedId);
         if (!saved) {
           toast.error(
             'Could not save the model for this conversation. The previous model remains active.',
           );
+        } else if (choice) {
+          applyRoutingChoice(choice);
         }
       } catch {
         toast.error(
@@ -1255,28 +1270,42 @@ export function ComposerFooter({
   );
 
   const handleSelectModel = useCallback(
-    (model: AIModel) => {
+    (model: AIModel, choice?: RoutingProfileChoice, keepOpen = false) => {
       if (localSelection) {
-        leaveLocalModel(() => void commitModel(model.id));
+        leaveLocalModel(() => void commitModel(model.id, choice, keepOpen));
+        return;
+      }
+      // Auto and Quick change no model id, but they change the chat's saved model
+      // (Auto, Quick and Best are three different ids), so they are committed too.
+      const savedModelId = choice ? conversationModelForRoutingChoice(choice) : model.id;
+      const sameChatModel = conversationId ? conversationModelId === savedModelId : true;
+      if (model.id === selectedModelId && sameChatModel) {
+        if (choice) applyRoutingChoice(choice);
+        else recordPickedModel(model.id);
+        if (!keepOpen) {
+          closedBySelectionRef.current = true;
+          closeModelPopover();
+        }
         return;
       }
       if (model.id === selectedModelId) {
-        closedBySelectionRef.current = true;
-        closeModelPopover();
+        void commitModel(model.id, choice, keepOpen);
         return;
       }
       const { findings } = evaluateModelCompatibility(model.id, compatibilityRequest);
       const blocking = findings.filter((finding) => finding.code !== 'unknown_model');
       if (blocking.length > 0) {
-        setPendingSwitch({ model, findings: blocking });
+        setPendingSwitch({ model, findings: blocking, ...(choice ? { choice } : {}) });
         return;
       }
-      void commitModel(model.id);
+      void commitModel(model.id, choice, keepOpen);
     },
     [
       selectedModelId,
       commitModel,
       closeModelPopover,
+      conversationId,
+      conversationModelId,
       localSelection,
       leaveLocalModel,
       compatibilityRequest,
@@ -1419,6 +1448,8 @@ export function ComposerFooter({
       ? (shortList.auto.continuity ?? shortList.auto.guidance)
       : `${selectedModel.provider} · ${selectedModel.description}`;
 
+  const selectedDeprecation = localSelection ? null : deprecationWarningFor(selectedModel);
+
   const renderModelRow = (
     model: AIModel,
     { compact = false, nested = false }: { compact?: boolean; nested?: boolean } = {},
@@ -1509,7 +1540,7 @@ export function ComposerFooter({
     // changed. (coming_soon models can never be selected in the first place, but
     // this also recovers if a live model is retired.)
     if (modelLock(selectedModel, tier, promotedModelId).locked) {
-      setSelectedModelId(getBestAutoModeForTier(tier));
+      selectWithoutPicking(() => setSelectedModelId(getBestAutoModeForTier(tier)));
     }
   }, [
     billingPolicyReady,
@@ -1628,7 +1659,9 @@ export function ComposerFooter({
             !lockModelSelector &&
             (() => {
               const triggerLabel =
-                localSelection?.name ?? routingProfileLabel ?? selectedModel.name;
+                localSelection?.name ??
+                (paidPlan ? routingProfileLabel : undefined) ??
+                selectedModel.name;
               const triggerBadge = localSelection
                 ? LOCAL_BADGE_LABEL
                 : freeQuotaSelection(selectedModelId)
@@ -1721,8 +1754,9 @@ export function ComposerFooter({
                           className="h-8 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground"
                           onClick={() => {
                             const target = pendingSwitch.model;
+                            const choice = pendingSwitch.choice;
                             setPendingSwitch(null);
-                            void commitModel(target.id);
+                            void commitModel(target.id, choice);
                           }}
                         >
                           Switch anyway
@@ -1759,9 +1793,18 @@ export function ComposerFooter({
                         quick={
                           paidPlan && shortList.auto?.id === selectedModelId
                             ? {
-                                on: routingProfile === 'speed',
-                                onToggle: () =>
-                                  setRoutingProfile(routingProfile === 'speed' ? 'auto' : 'speed'),
+                                on: shownRoutingProfile === 'speed',
+                                onToggle: () => {
+                                  const autoModel = AVAILABLE_MODELS.find(
+                                    (model) => model.id === shortList.auto?.id,
+                                  );
+                                  if (!autoModel || modelChangePending) return;
+                                  handleSelectModel(
+                                    autoModel,
+                                    shownRoutingProfile === 'speed' ? 'auto' : 'speed',
+                                    true,
+                                  );
+                                },
                               }
                             : undefined
                         }
@@ -1828,8 +1871,10 @@ export function ComposerFooter({
                                         (model) => model.id === shortList.auto?.id,
                                       );
                                       if (!autoModel) return;
-                                      if (routingProfile !== 'speed') setRoutingProfile('auto');
-                                      handleSelectModel(autoModel);
+                                      handleSelectModel(
+                                        autoModel,
+                                        shownRoutingProfile === 'speed' ? 'speed' : 'auto',
+                                      );
                                     }
                               }
                             />
@@ -1925,6 +1970,14 @@ export function ComposerFooter({
                         />
                       </button>
                     </div>
+                  )}
+                  {!catalogueOpen && selectedDeprecation && (
+                    <p
+                      className="shrink-0 border-t border-[var(--chat-border)] px-3 py-1.5 text-sm text-muted-foreground"
+                      data-model-leaving=""
+                    >
+                      {`${selectedModel.name} leaves on ${selectedDeprecation.fullLabel}`}
+                    </p>
                   )}
                   {!catalogueOpen && !pendingSwitch && (
                     <ModelCompatibilityNotice
@@ -2268,7 +2321,7 @@ export function ComposerFooter({
                 )}
                 aria-hidden="true"
               />
-              <span className="@max-[32rem]:hidden">{FAST_PILL_LABEL}</span>
+              <span className="@max-[32rem]:hidden">{FAST_MODE_LABEL}</span>
             </button>
           )}
         </div>

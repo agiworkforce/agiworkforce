@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
 import {
   blockContext,
+  ignoredAmong,
   ignoreQueryMap,
   isIntentional,
   ratchetBaseline,
@@ -213,6 +218,30 @@ test('a bare candidate is also asked as a directory', () => {
   const map = ignoreQueryMap(['apps/mobile/ios']);
   assert.deepEqual([...map.keys()], ['apps/mobile/ios', 'apps/mobile/ios/']);
   assert.equal(map.get('apps/mobile/ios/'), 'apps/mobile/ios');
+});
+
+test('a path git refuses to answer for does not unmask the other ignored paths', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'reference-integrity-'));
+  try {
+    execFileSync('git', ['init', '--quiet'], { cwd: repo });
+    fs.writeFileSync(path.join(repo, '.gitignore'), '.env.local\ngenerated/\n');
+    fs.writeFileSync(path.join(repo, 'real-env'), 'KEY=value\n');
+    // A worktree commonly links its env file to the main checkout's; asked as a
+    // directory, git dies with "beyond a symbolic link" instead of answering.
+    fs.symlinkSync(path.join(repo, 'real-env'), path.join(repo, '.env.local'));
+    const queries = ['.env.local', '.env.local/', 'generated/', 'tracked.md'];
+    assert.throws(() =>
+      execFileSync('git', ['check-ignore', '--stdin'], {
+        cwd: repo,
+        input: queries.join('\n'),
+        stdio: ['pipe', 'pipe', 'ignore'],
+      }),
+    );
+    assert.deepEqual(ignoredAmong(queries, repo).sort(), ['.env.local', 'generated/']);
+    assert.deepEqual(ignoredAmong(['tracked.md'], repo), []);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
 });
 
 test('a candidate that already ends in a slash is not duplicated or rewritten', () => {

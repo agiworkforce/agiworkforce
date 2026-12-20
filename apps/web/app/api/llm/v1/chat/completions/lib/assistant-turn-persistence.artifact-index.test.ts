@@ -20,10 +20,7 @@ vi.mock('@/lib/logger', () => ({
 import { persistAssistantTurn } from './assistant-turn-persistence';
 import type { ProcessedRequest } from './request-processor';
 import { logger } from '@/lib/logger';
-import {
-  deriveArtifacts,
-  EXPLICIT_ARTIFACT_DERIVATION_POLICY,
-} from '@agiworkforce/artifacts';
+import { deriveArtifacts, EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 
 const CONVERSATION_ID = '22222222-2222-4222-8222-222222222222';
 const MESSAGE_ID = '33333333-3333-4333-8333-333333333333';
@@ -98,9 +95,7 @@ describe('persistAssistantTurn -> artifact indexing', () => {
   });
 
   it('persists the explicit policy and does not index unmarked fenced HTML', async () => {
-    await persistAssistantTurn(
-      baseParams('```html\n<script>alert("inert")</script>\n```'),
-    );
+    await persistAssistantTurn(baseParams('```html\n<script>alert("inert")</script>\n```'));
     await flushMicrotasks();
 
     const messageInsert = mocks.execute.mock.calls.find((c) =>

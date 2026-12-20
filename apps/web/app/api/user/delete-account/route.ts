@@ -21,6 +21,7 @@ import {
 import { recordAuditEvent } from '@/lib/security-audit';
 import { pseudonymizeIdentifier } from '@/lib/server/pseudonymize';
 import { CONTACT_EMAIL } from '@/lib/legal-constants';
+import { ACCOUNT_DELETION_CANCELLATION_WINDOW_MS } from '@/lib/account-deletion-window';
 import { SubscriptionService, type SubscriptionInfo } from '@/lib/services/subscription-service';
 import {
   hasLiveBillingRelationship,
@@ -222,7 +223,7 @@ function soleOwnerMessage(workspaces: SoleOwnedWorkspace[]): string {
       : workspaces.length === 1
         ? 'a workspace'
         : `${workspaces.length} workspaces`;
-  return `You are the only owner of ${subject}. Nothing was deleted. Make someone else an owner in Settings > Organization, or delete the workspace there first, then delete your account.`;
+  return `You are the only owner of ${subject}. Nothing was deleted. Make someone else an owner in your workspace settings, or delete the workspace there first, then delete your account.`;
 }
 
 type PlanAdmission =
@@ -494,7 +495,7 @@ async function handleDelete(request: NextRequest) {
   }
 
   const subjectRef = pseudonymizeIdentifier(userId, 'delete-account-subject', 16);
-  const scheduledFor = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  const scheduledFor = new Date(Date.now() + ACCOUNT_DELETION_CANCELLATION_WINDOW_MS).toISOString();
 
   let plan: DeletionPlan | null = admission.kind === 'plan' ? admission.plan : null;
   if (admission.kind === 'stop_web_renewal') {

@@ -53,7 +53,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Use cases**
 
 - Save a brand named after a company and apply it to a deck from the Theme menu.
-- Press a saved brand under Apply brand voice to rewrite a document in that tone.
+- Press 'Apply brand voice: <brand name>' to rewrite a document in that tone.
 - Save a finished deck as a template and start the next one from New from template.
 - Delete an old brand in Templates and brands.
 
@@ -61,9 +61,9 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web side panel header: New from template menu, item Templates and brands (templates/NewArtifactMenu.tsx:14,79).
+- Web artifact list header, or the New from template item in More while an artifact is open: New from template menu, item Templates and brands (templates/NewArtifactMenu.tsx:14,79).
 - Deck panel: Theme menu, New brand (ArtifactPreview.tsx:1963; LibraryDialogs.tsx:276).
-- Document more menu: group Apply brand voice listing saved brands (ArtifactPreview.tsx:2474-2490).
+- Document more menu: items 'Apply brand voice: <brand name>' under the group Edit, one per saved brand (ArtifactPreview.tsx:2474-2490).
 - Document or deck more menu: Save as template (ArtifactPreview.tsx:2440-2441).
 - Same menu entry New from template also holds Design from a brief (NewArtifactMenu.tsx:88).
 - Desktop window: inherits web [inferred from ARCHITECTURE.md:51]. Mobile, Chrome, VS Code, CLI: nothing found.
@@ -84,7 +84,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 1. Open a deck and its Theme menu, press New brand.
 2. Fill the name, colours, fonts and voice; read the contrast note if shown.
 3. Press Save brand; a toast says 'Saved the <name> brand' and the brand is applied to the deck.
-4. Later, in a document, open the more menu and pick the brand under Apply brand voice.
+4. Later, in a document, open the more menu and pick Apply brand voice: <brand name>.
 5. The assistant receives a request to rewrite wording and tone; the new version appears when it answers.
 
 **What the person sees and gets**
@@ -238,7 +238,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Brand does not reach an HTML design**
   1. Open an HTML design.
   2. Open the more menu.
-  - Expected: No Apply brand voice group and no brand control (documents the gap).
+  - Expected: No Apply brand voice items and no brand control (documents the gap).
 - **Cap**
   1. Create 100 brands through the API.
   2. Create one more.

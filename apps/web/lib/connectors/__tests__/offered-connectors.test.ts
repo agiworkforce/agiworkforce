@@ -10,8 +10,8 @@ const ENV_KEYS = [
   'CONNECTOR_OAUTH_REDIRECT_BASE_URL',
   'CONNECTOR_OAUTH_GMAIL_CLIENT_ID',
   'CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET',
-  'CONNECTOR_OAUTH_SLACK_CLIENT_ID',
-  'CONNECTOR_OAUTH_SLACK_CLIENT_SECRET',
+  'CONNECTOR_OAUTH_BOX_CLIENT_ID',
+  'CONNECTOR_OAUTH_BOX_CLIENT_SECRET',
 ];
 const savedEnv = new Map<string, string | undefined>();
 
@@ -71,17 +71,17 @@ describe('a released connector that signs in through a provider app', () => {
   });
 
   it('never offers a configured connector the registry has not released', () => {
-    process.env['CONNECTOR_OAUTH_SLACK_CLIENT_ID'] = 'client-id-value';
-    process.env['CONNECTOR_OAUTH_SLACK_CLIENT_SECRET'] = 'client-secret-value';
+    process.env['CONNECTOR_OAUTH_BOX_CLIENT_ID'] = 'client-id-value';
+    process.env['CONNECTOR_OAUTH_BOX_CLIENT_SECRET'] = 'client-secret-value';
     setProviders({
-      connectorId: 'slack',
-      displayName: 'Slack',
-      authorizationUrl: 'https://slack.com/oauth/v2_user/authorize',
-      tokenUrl: 'https://slack.com/api/oauth.v2.user.access',
-      mcpUrl: 'https://mcp.slack.com/mcp',
-      scopes: ['channels:read'],
+      connectorId: 'box',
+      displayName: 'Box',
+      authorizationUrl: 'https://account.box.com/api/oauth2/authorize',
+      tokenUrl: 'https://api.box.com/oauth2/token',
+      mcpUrl: 'https://mcp.box.com/',
+      scopes: ['root_readonly'],
     });
-    expect(offeredConnectorIds()).not.toContain('slack');
-    expect(facts().connectorsComingSoon?.split(', ')).toContain('Slack');
+    expect(offeredConnectorIds()).not.toContain('box');
+    expect(facts().connectorsComingSoon?.split(', ')).toContain('Box');
   });
 });

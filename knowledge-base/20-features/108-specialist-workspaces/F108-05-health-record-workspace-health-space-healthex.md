@@ -8,7 +8,7 @@ available_on: ["web", "desktop"]
 implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S108.12"]
-depends_on: ["surface:web", "surface:desktop", "mode:cloud", "plan:basic", "plan:pro", "plan:max", "plan:team", "plan:enterprise", "file:apps/web/lib/services/health-space-service.ts", "api:GET /api/health-space", "api:POST /api/health-space", "table:user_projects", "SYS-security-and-privacy", "SYS-memory-projects-and-context", "SYS-model-catalog-and-routing", "SYS-connectors-plugins-and-skills", "SYS-authorization-and-workspaces", "SYS-data-model-and-migrations"]
+depends_on: ["surface:web", "surface:desktop", "mode:cloud", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "plan:team", "plan:team_premium", "plan:enterprise", "file:apps/web/lib/services/health-space-service.ts", "api:GET /api/health-space", "api:POST /api/health-space", "table:user_projects", "SYS-security-and-privacy", "SYS-memory-projects-and-context", "SYS-model-catalog-and-routing", "SYS-connectors-plugins-and-skills", "SYS-authorization-and-workspaces", "SYS-data-model-and-migrations"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Personal account, not an organisation workspace (health-space-service.ts:28).
 - United States (header x-vercel-ip-country; in production a missing header is refused) (sensitive-data-connectors.ts:46-55).
 - Deployment has a HealthEx OAuth descriptor and client id configured (health-space-service.ts:26; doc: docs/development/connectors-setup.md:564-596).
-- For the connector: connectors released for healthex and a paid plan (connector-policy-gate.ts:147-186). healthex is not in the released list today (connector-release.ts:16-30).
+- For the connector: connectors released for healthex and a cloud plan, Free included (connector-policy-gate.ts:148-189). healthex is not in the released list today (connector-release.ts:16-30).
 
 **Screens and controls**
 
@@ -214,7 +214,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in, active, personal account (health-space/route.ts:21-35; health-space-service.ts:28). |
 | Permissions | Region and personal-only rules; the space belongs to one user with organisation id null (0337_health_space.sql:8-9). |
-| Subscription | Space endpoints check no plan. Connecting HealthEx needs the Connectors capability, paid tiers (billing-catalog.ts:351; connector-policy-gate.ts:179-186). |
+| Subscription | Space endpoints check no plan. Connecting HealthEx needs the Connectors capability, on every cloud tier, Free included (billing-catalog.ts:351; connector-policy-gate.ts:182-189). |
 | Limits and metering | Rate limit bucket 'health-space' per user (health-space/route.ts:24,43). The Health space is excluded from the project count (0337_health_space.sql:47). Chat metering follows ordinary chat; none specific found. |
 | Feature flags | Connector release state; OAuth descriptor and client id configuration; NODE_ENV production rule for the country header. |
 | Model compatibility | Models must be on non-training providers; tool use needed for HealthEx tools. |
@@ -294,10 +294,13 @@ What has actually been seen by a person is in the Status table above. This secti
 - surface:web
 - surface:desktop
 - mode:cloud
+- plan:free
 - plan:basic
-- plan:pro
+- plan:premium
 - plan:max
+- plan:ultra
 - plan:team
+- plan:team_premium
 - plan:enterprise
 - file:apps/web/lib/services/health-space-service.ts
 - api:GET /api/health-space

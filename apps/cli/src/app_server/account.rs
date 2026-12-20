@@ -502,20 +502,52 @@ async fn lock_device_session() -> Result<std::fs::File> {
     .context("Session renewal lock task failed")?
 }
 
+/// Why an expiring session could not be renewed.
+pub enum RenewalStop {
+    /// The server refused the account itself: nothing the device does changes it.
+    Account(crate::account_refusal::AccountRefusal),
+    Other(String),
+}
+
+impl RenewalStop {
+    pub fn message(self) -> String {
+        match self {
+            Self::Account(refusal) => refusal.render(),
+            Self::Other(message) => message,
+        }
+    }
+}
+
 pub async fn renew_managed_session_if_expiring() -> Option<String> {
+    renew_managed_session_if_expiring_checked()
+        .await
+        .map(RenewalStop::message)
+}
+
+/// [`renew_managed_session_if_expiring`] that keeps a refused account apart
+/// from every other reason, so a turn can stop on it.
+pub async fn renew_managed_session_if_expiring_checked() -> Option<RenewalStop> {
     if std::env::var("AGIWORKFORCE_JWT").is_ok_and(|jwt| !jwt.is_empty()) {
         return None;
     }
     let _lock = match lock_device_session().await {
         Ok(lock) => lock,
-        Err(error) => return Some(format!("Session renewal could not be locked: {error:#}")),
+        Err(error) => {
+            return Some(RenewalStop::Other(format!(
+                "Session renewal could not be locked: {error:#}"
+            )))
+        }
     };
     if std::env::var("AGIWORKFORCE_JWT").is_ok_and(|jwt| !jwt.is_empty()) {
         return None;
     }
     let store = match AuthStore::load() {
         Ok(store) => store,
-        Err(error) => return Some(format!("The credential store could not be read: {error:#}")),
+        Err(error) => {
+            return Some(RenewalStop::Other(format!(
+                "The credential store could not be read: {error:#}"
+            )))
+        }
     };
     let grant = stored_managed_grant(&store)?;
     match &grant.entry {
@@ -528,21 +560,22 @@ pub async fn renew_managed_session_if_expiring() -> Option<String> {
     }
     let api_base = managed_api_base()?;
     if let Some(elsewhere) = grant_issued_elsewhere(&grant, &api_base) {
-        return elsewhere.message();
+        return elsewhere.stop();
     }
     let auth_base = device_auth_base();
     if !recovery_deployment_unchanged(&api_base, &auth_base) {
-        return Some("The account and device-auth deployments differ. Sign in again with matching endpoints.".to_string());
+        return Some(RenewalStop::Other("The account and device-auth deployments differ. Sign in again with matching endpoints.".to_string()));
     }
-    renewal_result(&grant, &api_base, &auth_base)
-        .await
-        .message()
+    renewal_result(&grant, &api_base, &auth_base).await.stop()
 }
 
 pub enum RejectedSessionRecovery {
     Renewed(String),
     Ended(String),
     Refused(String),
+    /// The account is locked, mid-recovery, suspended or deleted. The refresh
+    /// credential is kept: it is the device's, and the account may be restored.
+    AccountUnavailable(crate::account_refusal::AccountRefusal),
     /// The stored grant was issued by another deployment than the one this run
     /// uses; its tokens are not sent here, and signing in again is not the
     /// only way out (pointing the run at `signed_in` is the other).
@@ -554,12 +587,13 @@ pub enum RejectedSessionRecovery {
 }
 
 impl RejectedSessionRecovery {
-    fn message(self) -> Option<String> {
+    fn stop(self) -> Option<RenewalStop> {
         match self {
-            Self::Ended(message) | Self::Refused(message) => Some(message),
-            Self::OtherDeployment { signed_in, using } => {
-                Some(crate::auth::other_deployment_message(&signed_in, &using))
-            }
+            Self::Ended(message) | Self::Refused(message) => Some(RenewalStop::Other(message)),
+            Self::AccountUnavailable(refusal) => Some(RenewalStop::Account(refusal)),
+            Self::OtherDeployment { signed_in, using } => Some(RenewalStop::Other(
+                crate::auth::other_deployment_message(&signed_in, &using),
+            )),
             Self::Renewed(_) | Self::Unavailable => None,
         }
     }
@@ -612,6 +646,9 @@ async fn renewal_result(
             }
         }
         crate::oauth::DeviceSessionRenewal::Revoked => forget_expected_grant(grant),
+        crate::oauth::DeviceSessionRenewal::AccountUnavailable(refusal) => {
+            RejectedSessionRecovery::AccountUnavailable(refusal)
+        }
         crate::oauth::DeviceSessionRenewal::Refused(reason) => {
             RejectedSessionRecovery::Refused(reason.unwrap_or_else(|| {
                 "AGI did not renew this session. Sign in again on agiworkforce.com.".to_string()
@@ -935,7 +972,8 @@ mod tests {
         let stored = stored_managed_grant(&store).unwrap();
         assert!(grant_issued_elsewhere(&stored, "http://localhost:3000").is_none());
         let message = grant_issued_elsewhere(&stored, "https://agiworkforce.com")
-            .and_then(RejectedSessionRecovery::message)
+            .and_then(RejectedSessionRecovery::stop)
+            .map(RenewalStop::message)
             .expect("another deployment is reported");
         assert_eq!(
             message,

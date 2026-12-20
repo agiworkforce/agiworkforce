@@ -77,7 +77,7 @@
     "runtimeAllow": "السماح",
     "runtimeDecline": "عدم السماح",
     "runtimeConnectorsLoading": "جارٍ التحقق من تطبيقاتك المتصلة",
-    "runtimeConnectorNotConnected": "غير متصل. اربطه من الإعدادات، الموصلات، لاستخدام هذا الجزء من التطبيق.",
+    "runtimeConnectorNotConnected": "غير متصل. اربطه من الإعدادات، الإضافات، الموصلات، لاستخدام هذا الجزء من التطبيق.",
     "runtimeToolNeedsApproval": "يطلب الإذن قبل كل استخدام، لذلك لا يمكن لهذا التطبيق استخدامه.",
     "runtimeToolBlocked": "محظور في إعداداتك.",
     "runtimeManageConnectors": "التطبيقات المتصلة",
@@ -206,6 +206,7 @@
     "stopCurrentResponse": "إيقاف الرد الحالي",
     "stopGeneration": "إيقاف التوليد",
     "suggestedSkills": "المهارات المقترحة",
+    "allSkills": "كل المهارات",
     "voiceAwaitingApproval": "إجراء صوتي بانتظار الموافقة",
     "voiceExecuting": "جارٍ تنفيذ الإجراء الصوتي",
     "voiceIdle": "إدخال صوتي",
@@ -820,7 +821,31 @@
     "openImage": "فتح الصورة في علامة تبويب جديدة",
     "openImageLabel": "فتح الصورة في علامة تبويب جديدة: {{alt}}",
     "retryImage": "إعادة المحاولة",
-    "downloadImage": "تنزيل الصورة"
+    "downloadImage": "تنزيل الصورة",
+    "diagramTitle": "مخطط",
+    "copyDiagramSource": "نسخ مصدر المخطط",
+    "diagramCopied": "تم نسخ المصدر",
+    "diagramCopyFailed": "فشل النسخ",
+    "showDiagramSource": "إظهار المصدر",
+    "hideDiagramSource": "إخفاء المصدر",
+    "expandDiagram": "تكبير المخطط",
+    "closeExpandedDiagram": "إغلاق المخطط المكبّر",
+    "closeDiagram": "إغلاق",
+    "diagramActualSize": "الحجم الفعلي",
+    "diagramFitWindow": "ملاءمة النافذة"
+  },
+  "answerSurface": {
+    "map": "خريطة",
+    "mapImage": "خريطة الأماكن المدرجة",
+    "openInMaps": "فتح في الخرائط",
+    "openStopInMaps": "فتح {{name}} في الخرائط",
+    "mapAllDays": "كل الأيام",
+    "mapDays": "الأيام",
+    "openRoute": "فتح المسار",
+    "openRouteFor": "فتح المسار، {{part}}",
+    "routeStops": "المحطات من {{from}} إلى {{to}}",
+    "highlightStop": "عرض المحطة {{number}}، {{name}}، على الخريطة",
+    "opensInNewTab": "(يفتح في علامة تبويب جديدة)"
   },
   "richBlock": {
     "email": "بريد إلكتروني",
@@ -838,6 +863,8 @@
     "writingCopied": "تم نسخ النص",
     "copyFailed": "تعذّر النسخ، الحافظة غير متاحة",
     "openInMail": "فتح في تطبيق البريد",
+    "connect": "ربط",
+    "connectMailComingSoon": "ربط {{connector}} سيتوفر قريبًا.",
     "bodyCopiedForMail": "هذه الرسالة أطول من أن تُضمَّن في رابط بريد، لذا تم نسخها. الصقها في الرسالة الجديدة.",
     "mailCopyFailed": "هذه الرسالة أطول من أن تُوضع في رابط بريد ولم يمكن نسخها، لذلك لم يُفتح تطبيق البريد. حاول مرة أخرى.",
     "expandWriting": "فتح بحجم أكبر للقراءة والتحرير",
@@ -895,6 +922,38 @@
     "withTitle": "متابعة من {{title}}",
     "earlier": "متابعة من محادثة سابقة",
     "summary": "الملخص"
+  },
+  "connectorOffer": {
+    "needsApp": "يلزم {{app}} للمتابعة",
+    "needsOneOf": "يلزم أحد هذه التطبيقات للمتابعة",
+    "notNow": "ليس الآن",
+    "connect": "ربط",
+    "connecting": "جارٍ الربط…",
+    "upgrade": "ترقية",
+    "comingSoon": "قريبًا",
+    "continuesWhenConnected": "سيكمل هذا الرد بعد ربط {{app}}، ما لم يكن قد أجرى تغييرًا بالفعل.",
+    "retryAfterConnect": "بعد الربط، شغّل هذا الطلب مرة أخرى."
+  },
+  "homeStarters": {
+    "label": "اقتراحات",
+    "image": {
+      "label": "إنشاء صورة"
+    },
+    "write": {
+      "label": "ساعدني في الكتابة",
+      "prompt": "ساعدني في كتابة "
+    },
+    "connect": {
+      "label": "اربط تطبيقاتك"
+    },
+    "summarize": {
+      "label": "تلخيص ملف",
+      "prompt": "لخّص هذا الملف."
+    },
+    "explain": {
+      "label": "شرح موضوع",
+      "prompt": "اشرح لي "
+    }
   },
   "shareAudience": {
     "label": "من يمكنه فتح هذا",

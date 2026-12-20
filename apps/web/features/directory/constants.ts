@@ -137,6 +137,9 @@ export const PLUGIN_WITHDRAW_FAILED_COPY = 'The submission could not be withdraw
 export const PLUGIN_USER_GROUP_ID = 'user-marketplaces';
 export const PLUGIN_USER_GROUP_HEADING = 'Your marketplaces';
 
+export const PLUGIN_BUNDLED_SKILLS_FACET = 'bundled-skills';
+export const PLUGIN_BUNDLED_CONNECTORS_FACET = 'bundled-connectors';
+
 export const PLUGIN_WORKS_WITH_GROUP_ID = 'works-with';
 export const PLUGIN_WORKS_WITH_GROUP_LABEL = 'Works with';
 export const PLUGIN_WORKS_WITH_WEB = 'web';

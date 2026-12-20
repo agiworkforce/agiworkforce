@@ -6,10 +6,11 @@ import {
   CONNECTOR_CONSENT_ALLOW,
   CONNECTOR_CONSENT_DENY,
   connectorConsentTitle,
+  describeGrantedConnectorScopes,
 } from '@agiworkforce/cloud-contracts';
-import { askConnectorConsent } from '../ConnectorConsentDialog';
+import { askConnectorConsent, type ConnectorConsentTarget } from '../ConnectorConsentDialog';
 
-async function openConsent(connector = { id: 'gmail', name: 'Gmail' }) {
+async function openConsent(connector: ConnectorConsentTarget = { id: 'gmail', name: 'Gmail' }) {
   let decision!: Promise<boolean>;
   act(() => {
     decision = askConnectorConsent(connector);
@@ -23,12 +24,33 @@ afterEach(async () => {
 });
 
 describe('askConnectorConsent', () => {
-  it('names the connector and the access it requests before anything is sent', async () => {
-    const { decision } = await openConsent();
+  it('names the connector and only the access its authorize request carries', async () => {
+    const { decision } = await openConsent({
+      id: 'gmail',
+      name: 'Gmail',
+      requestedPermissions: describeGrantedConnectorScopes([
+        'https://www.googleapis.com/auth/gmail.readonly',
+        'https://www.googleapis.com/auth/gmail.compose',
+      ]),
+    });
 
     const dialog = screen.getByRole('alertdialog', { name: 'Connect Gmail?' });
     expect(dialog.textContent).toContain('Permissions requested');
+    expect(dialog.textContent).toContain('Reads your Gmail messages and attachments.');
+    expect(dialog.textContent).not.toContain('Sends email from your Gmail account.');
     expect(dialog.textContent).toContain('Before you connect');
+
+    fireEvent.click(screen.getByRole('button', { name: CONNECTOR_CONSENT_DENY }));
+    await expect(decision).resolves.toBe(false);
+  });
+
+  it('lists no permissions it cannot vouch for, and names the provider screen instead', async () => {
+    const { decision } = await openConsent();
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Connect Gmail?' });
+    expect(dialog.textContent).not.toContain('Permissions requested');
+    expect(dialog.textContent).not.toContain('Sends email from your Gmail account.');
+    expect(dialog.textContent).toContain('own consent screen');
 
     fireEvent.click(screen.getByRole('button', { name: CONNECTOR_CONSENT_DENY }));
     await expect(decision).resolves.toBe(false);

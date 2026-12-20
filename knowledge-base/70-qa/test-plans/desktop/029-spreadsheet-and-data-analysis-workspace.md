@@ -95,7 +95,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can export a chart as an image or file.
 - **Code:** done. Evidence present: packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx:39; packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx:169
-- **Where to find it:** Chart artifact in the chat > PNG (button in the chart header) (labels found in the code)
+- **Where to find it:** Chart artifact in the chat > PNG (button in the chart header) (path not confirmed in the code; trust the screen)
 - **Needs:** a request to the assistant for a chart
 - **Steps:**
   1. Ask the assistant for a chart, and wait for it to draw in the chat.

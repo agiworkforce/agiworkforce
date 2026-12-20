@@ -185,7 +185,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can share a conversation (e.g. a read-only link) from the conversation.
 - **Code:** done. Evidence moved: apps/web/features/chat/pages/WebChatPage.tsx:7502; apps/web/features/chat/components/share/ShareConversationDialog.tsx:444; apps/web/features/chat/hooks/use-share-conversation.ts:177 (quoted code not found in the file now)
 - **Earlier check in the running app:** UI_ONLY: E093 [UI_ONLY; dialog and expiry choices]: Share explains read-only snapshot, anyone-with-link access and 1/7/30-day expiry. No public link created.
-- **Where to find it:** Chat header > Share conversation button (or Conversation options > Share…) (labels found in the code)
+- **Where to find it:** Chat header > Share conversation button (or Conversation options > Share…) (some labels not found in the code; trust the screen)
 - **Needs:** a test conversation and an account allowed to share
 - **Steps:**
   1. Open a conversation that has messages.
@@ -221,7 +221,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can inspect what context and sources the conversation is using (files, instructions, memory, token budget).
 - **Code:** done. Evidence present: apps/web/features/chat/components/work-session/WorkSessionPanel.tsx:1113; apps/web/features/chat/components/work-session/WorkSessionPanel.tsx:1023; apps/web/features/chat/pages/WebChatPage.tsx:6614
-- **Where to find it:** Open the session dock (Open ... session dock) > Context, Sources sections (labels found in the code)
+- **Where to find it:** Open the session dock (Open ... session dock) > Context, Sources sections (some labels not found in the code; trust the screen)
 - **Needs:** a Work conversation with a run
 - **Steps:**
   1. In an AGI Work conversation, open the session dock.

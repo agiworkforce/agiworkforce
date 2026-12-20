@@ -64,7 +64,6 @@ function SectionLabel({ children }: { children: string }) {
         color: colors.textMuted,
         fontSize: typeScale.caption,
         fontWeight: '700',
-        letterSpacing: 0.7,
         marginBottom: 8,
       }}
     >
@@ -189,10 +188,10 @@ export function ProjectSettingsScreen({ projectId }: { projectId: string }) {
         />
       ) : null}
 
-      <SectionLabel>SHARING</SectionLabel>
+      <SectionLabel>Sharing</SectionLabel>
       <ProjectMembersSection projectId={projectId} projectName={projectName} />
 
-      <SectionLabel>PERSONALIZATION</SectionLabel>
+      <SectionLabel>Personalization</SectionLabel>
       <SettingsGroup>
         <SettingsSwitchRow
           testID="project-settings-account-instructions"
@@ -213,7 +212,7 @@ export function ProjectSettingsScreen({ projectId }: { projectId: string }) {
         />
       </SettingsGroup>
 
-      <SectionLabel>MEMORY</SectionLabel>
+      <SectionLabel>Memory</SectionLabel>
       <SettingsGroup>
         <SettingsSwitchRow
           testID="project-settings-global-memory"
@@ -231,7 +230,7 @@ export function ProjectSettingsScreen({ projectId }: { projectId: string }) {
           : PROJECT_MEMORY_SCOPE_COPY.projectOnly}
       </Footnote>
 
-      <SectionLabel>PROJECT MEMORIES</SectionLabel>
+      <SectionLabel>Project memories</SectionLabel>
       {memories.length === 0 ? (
         <Text
           testID="project-settings-memories-empty"

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { isFlagshipPickerModel } from '@agiworkforce/types';
 import { translateUiPlural } from '@agiworkforce/ui';
 import { Check, ChevronLeft, CircleHelp, Lock, Star } from '@agiworkforce/icons';
 import {
@@ -25,6 +26,8 @@ const RECENTS_RAIL_KEY = 'recents';
 const RECENTS_RAIL_LABEL = 'Recent';
 const NEW_TAG_WINDOW_DAYS = 30;
 const NEW_TAG_LABEL = 'New';
+const HIGH_USAGE_TAG_LABEL = 'Higher usage';
+const HIGH_USAGE_DESCRIPTION = 'Can use plan limits faster than other models.';
 const ROUTER_TAG_LABEL = 'Router';
 const OPEN_WEIGHT_CHIP_LABEL = 'Open weight';
 const CATALOGUE_SEARCH_LABEL = 'Search models';
@@ -49,15 +52,15 @@ const TYPICAL_MESSAGE_NOTE = `A typical message is about ${TYPICAL_MESSAGE_TOKEN
 const RAIL_CLASS =
   'flex w-full shrink-0 flex-row gap-0.5 overflow-x-auto border-b border-[var(--chat-border)] p-1 sm:w-40 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto sm:border-b-0 sm:border-e';
 const RAIL_ROW_CLASS =
-  'flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 text-start text-sm transition-colors focus-visible:outline-none sm:w-full sm:whitespace-normal';
+  'flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 text-start text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] sm:w-full sm:whitespace-normal';
 const ROW_CLASS =
-  'flex h-12 w-full shrink-0 items-center gap-2.5 rounded-md px-2 text-start transition-colors focus-visible:outline-none';
+  'flex h-12 w-full shrink-0 items-center gap-2.5 rounded-md px-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
 const ROW_NAME_CLASS = 'block truncate text-sm leading-5';
 const ROW_GUIDANCE_CLASS = 'block truncate text-xs leading-4 text-muted-foreground';
 const TAG_CLASS = 'shrink-0 rounded-full px-1.5 py-px text-xs font-medium';
 const CHIP_ROW_CLASS = 'flex flex-wrap gap-1 border-b border-[var(--chat-border)] px-2 py-1.5';
 const CHIP_CLASS =
-  'rounded-full border px-2 py-0.5 text-xs transition-colors focus-visible:outline-none';
+  'rounded-full border px-2 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
 const CARD_LABEL_CLASS = 'text-xs text-muted-foreground';
 const CARD_VALUE_CLASS = 'text-sm text-foreground';
 
@@ -269,7 +272,7 @@ function ModelCard({
       <button
         type="button"
         onClick={onBack}
-        className="mb-3 flex h-7 w-fit items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:bg-muted/60"
+        className="mb-3 flex h-7 w-fit items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         {MODEL_CARD_BACK_LABEL}
@@ -466,6 +469,8 @@ export function ModelCatalogue({
       !temporarilyFree(entry) && !entry.freePool && (messageCredits.get(entry.id) ?? null) !== null;
     const costLabel = freePoolCostLabel(entry);
     const stageLabel = hardLocked ? null : releaseStageLabel(entry);
+    const showsHighUsage = !hardLocked && isFlagshipPickerModel(entry.id);
+    const usageDescriptionId = `model-usage-${entry.id}`;
     return (
       <div key={entry.id} className="flex items-center gap-0">
         <button
@@ -484,6 +489,7 @@ export function ModelCatalogue({
                     ? NOT_OFFERED_TEXT
                     : environment.reason
           }
+          aria-describedby={showsHighUsage ? usageDescriptionId : undefined}
           aria-label={
             comingSoon
               ? `${entry.displayName} - ${COMING_SOON_TAG_LABEL}`
@@ -527,6 +533,11 @@ export function ModelCatalogue({
             <span className={ROW_GUIDANCE_CLASS}>{entry.developerLabel}</span>
           </span>
           <span className="ms-auto flex shrink-0 items-center gap-1.5">
+            {showsHighUsage && (
+              <span className={`${TAG_CLASS} whitespace-nowrap text-[var(--chat-warning-fg)]`}>
+                {HIGH_USAGE_TAG_LABEL}
+              </span>
+            )}
             {isNewRelease(entry, now) && (
               <span
                 className={`${TAG_CLASS} bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]`}
@@ -598,6 +609,11 @@ export function ModelCatalogue({
             )}
           </span>
         </button>
+        {showsHighUsage && (
+          <span id={usageDescriptionId} className="sr-only">
+            {HIGH_USAGE_DESCRIPTION}
+          </span>
+        )}
         <button
           type="button"
           onClick={() => onToggleFavourite(entry.id)}
@@ -607,7 +623,7 @@ export function ModelCatalogue({
               ? `Remove ${entry.displayName} from favourites`
               : `Add ${entry.displayName} to favourites`
           }
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:bg-muted/60"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
         >
           <Star
             className={['h-4 w-4', isFavourite ? 'text-primary' : ''].join(' ')}
@@ -618,7 +634,7 @@ export function ModelCatalogue({
           type="button"
           onClick={() => setCardModelId(entry.id)}
           aria-label={`About ${entry.displayName}`}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:bg-muted/60"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
         >
           <CircleHelp className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -643,7 +659,7 @@ export function ModelCatalogue({
           type="button"
           onClick={onBack}
           aria-label={CATALOGUE_BACK_LABEL}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:bg-muted/60"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </button>

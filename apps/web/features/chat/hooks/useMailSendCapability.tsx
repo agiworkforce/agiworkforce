@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  CONNECTOR_OAUTH_START_PATH,
   IDEMPOTENCY_KEY_HEADER,
   MailCapabilityResponseSchema,
   MailDraftSchema,
@@ -32,6 +33,8 @@ import {
 } from '@agiworkforce/unified-chat';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
+
+import { recordMailSendOnMessage } from '../lib/mail-send-records';
 
 type SendCapability = Extract<EmailSendCapability, { state: 'send' }>;
 type CardDraft = Parameters<SendCapability['send']>[0];
@@ -94,9 +97,10 @@ function readError(payload: unknown): { code: string | null; sentAt: string | nu
  * not, is reported as possibly sent: telling the person to retry an email
  * that may already be in someone's inbox is the mistake this avoids.
  */
-function resultFrom(status: number, payload: unknown): SendResult {
+function resultFrom(status: number, payload: unknown, reconnect: () => void): SendResult {
   const { code, sentAt } = readError(payload);
   if (code === 'mail_already_sent' && sentAt) return { outcome: 'already-sent', sentAt };
+  if (code === 'mail_reconnect_required') return { outcome: 'reconnect-required', reconnect };
   if (code === 'mail_send_outcome_unknown') return { outcome: 'maybe-sent' };
   if (code !== null && NOT_SENT_CODES.has(code)) return { outcome: 'not-sent' };
   return status >= 400 && status < 500 ? { outcome: 'not-sent' } : { outcome: 'maybe-sent' };
@@ -118,6 +122,10 @@ async function readCapability(
 
 function currentReturnPath(): string {
   return `${window.location.pathname}${window.location.search}`;
+}
+
+function reconnectUrl(connectorId: string): string {
+  return `${CONNECTOR_OAUTH_START_PATH}?${new URLSearchParams({ connectorId }).toString()}`;
 }
 
 function receiptKey(messageId: string, blockIndex: number, fingerprint: string): string {
@@ -154,6 +162,9 @@ export function useMailSendCapability(
   return useMemo<EmailSendCapability | null>(() => {
     const value = capability?.conversationId === conversationId ? capability.value : null;
     if (!conversationId || !value) return null;
+    if (value.state === 'coming_soon') {
+      return { state: 'connect', connectorName: value.connectorName };
+    }
     if (value.state === 'connect') {
       return {
         state: 'connect',
@@ -164,8 +175,29 @@ export function useMailSendCapability(
     }
     const remember = async (draft: CardDraft, card: CardRef, sentAt: string) => {
       const fingerprint = await draftFingerprint(draft);
-      if (fingerprint)
-        receipts?.set(receiptKey(card.messageId, card.blockIndex, fingerprint), sentAt);
+      if (!fingerprint) return;
+      receipts?.set(receiptKey(card.messageId, card.blockIndex, fingerprint), sentAt);
+      recordMailSendOnMessage(conversationId, card.messageId, {
+        status: 'sent',
+        blockIndex: card.blockIndex,
+        fingerprint,
+        connectorId: value.connectorId,
+        to: parseMailRecipients(draft.to),
+        claimedAt: sentAt,
+        sentAt,
+      });
+    };
+    const rememberUnknown = async (draft: CardDraft, card: CardRef, pressedAt: string) => {
+      const fingerprint = await draftFingerprint(draft);
+      if (!fingerprint) return;
+      recordMailSendOnMessage(conversationId, card.messageId, {
+        status: 'pending',
+        blockIndex: card.blockIndex,
+        fingerprint,
+        connectorId: value.connectorId,
+        to: parseMailRecipients(draft.to),
+        claimedAt: pressedAt,
+      });
     };
     return {
       state: 'send',
@@ -180,6 +212,7 @@ export function useMailSendCapability(
           draft: mailDraft(draft),
         };
         const body = JSON.stringify(request);
+        const pressedAt = new Date().toISOString();
         let response: Response;
         let payload: unknown;
         try {
@@ -194,14 +227,21 @@ export function useMailSendCapability(
           });
           payload = await response.json().catch(() => null);
         } catch {
+          await rememberUnknown(draft, card, pressedAt);
           return { outcome: 'maybe-sent' };
         }
         const sent = response.ok ? MailSendResponseSchema.safeParse(payload) : null;
         const result: SendResult = sent?.success
           ? { outcome: 'sent', sentAt: sent.data.sentAt }
-          : resultFrom(response.status, payload);
+          : resultFrom(response.status, payload, () =>
+              window.location.assign(
+                buildConnectHref(reconnectUrl(value.connectorId), currentReturnPath()),
+              ),
+            );
         if (result.outcome === 'sent' || result.outcome === 'already-sent') {
           await remember(draft, card, result.sentAt);
+        } else if (result.outcome === 'maybe-sent') {
+          await rememberUnknown(draft, card, pressedAt);
         }
         return result;
       },

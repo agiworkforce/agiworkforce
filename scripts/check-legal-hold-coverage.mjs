@@ -259,16 +259,184 @@ export function derivesFromHoldBuilder(expression, seen = new Set()) {
 // positive predicate (`isHeld`, `legalHoldPredicate`) keeps only held rows.
 export const EXCLUDING_NAME = /(?:[Ee]xclusion|notHeld|notHeldById)/;
 
+function unwrapped(expression) {
+  let current = expression;
+  while (
+    ts.isParenthesizedExpression(current) ||
+    ts.isNonNullExpression(current) ||
+    ts.isAsExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+/**
+ * Whether an operand is the predicate's own text: a name, a property read of one
+ * (`exclusion.sql`), or a call to a builder or to a local function. A condition,
+ * a string method (`.slice(0, 0)`), `.length` or any other expression that merely
+ * mentions the name can drop or alter the predicate, so it is not the predicate.
+ */
+function isPredicateText(expression) {
+  const current = unwrapped(expression);
+  if (ts.isIdentifier(current)) return true;
+  if (ts.isPropertyAccessExpression(current)) {
+    return current.name.text !== 'length' && isPredicateText(current.expression);
+  }
+  if (ts.isCallExpression(current)) {
+    const name = calleeName(current);
+    return (
+      HOLD_PREDICATE_BUILDERS.includes(name ?? '') ||
+      (ts.isIdentifier(current.expression) && declarationFor(current.expression) !== null)
+    );
+  }
+  return false;
+}
+
+// The rest of the SQL line before an operand: a `--` in it turns the predicate into a comment.
+function sqlLineBefore(text) {
+  return text.slice(text.lastIndexOf('\n') + 1);
+}
+
 /**
  * Whether a destructive literal carries the excluding hold predicate inside
- * it: an interpolation named as the exclusion whose value the gate rendered.
+ * it: an interpolation named as the exclusion whose value the gate rendered,
+ * that is the predicate itself and does not sit after a `--` comment opener.
  */
 function carriesPredicate(node) {
+  const live = (expression, before) =>
+    EXCLUDING_NAME.test(expression.getText()) &&
+    isPredicateText(expression) &&
+    derivesFromHoldBuilder(expression) &&
+    !sqlLineBefore(before).includes('--');
+  const whole = concatenationOf(node);
+  if (whole !== node) {
+    const operands = operandsOf(whole);
+    let before = '';
+    for (const operand of operands) {
+      if (!ts.isStringLiteralLike(operand) && live(operand, before)) return true;
+      before += ts.isStringLiteralLike(operand) ? operand.text : '?';
+    }
+    return false;
+  }
   if (!ts.isTemplateExpression(node)) return false;
-  return node.templateSpans.some(
-    (span) =>
-      EXCLUDING_NAME.test(span.expression.getText()) && derivesFromHoldBuilder(span.expression),
-  );
+  let before = node.head.text;
+  for (const span of node.templateSpans) {
+    if (live(span.expression, before)) return true;
+    before += '?' + span.literal.text;
+  }
+  return false;
+}
+
+function isPlus(node) {
+  return ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken;
+}
+
+/** The whole `a + b + c` a literal is one operand of, or the literal itself. */
+function concatenationOf(node) {
+  let top = node;
+  while (top.parent && (isPlus(top.parent) || ts.isParenthesizedExpression(top.parent))) {
+    top = top.parent;
+  }
+  return top;
+}
+
+function operandsOf(node) {
+  if (ts.isParenthesizedExpression(node)) return operandsOf(node.expression);
+  if (isPlus(node)) return [...operandsOf(node.left), ...operandsOf(node.right)];
+  return [node];
+}
+
+/**
+ * A call to a refusal that nothing waits for: the verdict is a promise, so a
+ * branch on `.held` reads undefined and never leaves. A call the function
+ * returns or an arrow function yields hands the promise to a caller that can.
+ */
+function unawaitedRefusals(sourceFile) {
+  // A local function that hands back the promise of a refusal is that refusal
+  // for its callers: `const held = check(userId)` is as unawaited as the call.
+  const names = new Set(REFUSAL_SYMBOLS);
+  const returnedCalls = (fn) => {
+    const found = [];
+    const collect = (node) => {
+      if (node !== fn && ts.isFunctionLike(node)) return;
+      if (ts.isReturnStatement(node) && node.expression) found.push(node.expression);
+      ts.forEachChild(node, collect);
+    };
+    collect(fn);
+    if (fn.body && !ts.isBlock(fn.body)) found.push(fn.body);
+    return found;
+  };
+  const locals = [];
+  const gather = (node) => {
+    if (ts.isFunctionDeclaration(node) && node.name) locals.push([node.name.text, node]);
+    else if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer &&
+      (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
+    ) {
+      locals.push([node.name.text, node.initializer]);
+    }
+    ts.forEachChild(node, gather);
+  };
+  gather(sourceFile);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [name, fn] of locals) {
+      if (names.has(name)) continue;
+      const wraps = returnedCalls(fn).some((expression) => {
+        let current = expression;
+        while (ts.isParenthesizedExpression(current) || ts.isAwaitExpression(current)) {
+          current = current.expression;
+        }
+        // `const held = await check(id); return held;` hands back the same verdict.
+        if (ts.isIdentifier(current)) {
+          const declared = declarationFor(current);
+          current = declared && ts.isVariableDeclaration(declared) ? declared.initializer : null;
+          while (
+            current &&
+            (ts.isParenthesizedExpression(current) || ts.isAwaitExpression(current))
+          ) {
+            current = current.expression;
+          }
+        }
+        return !!current && ts.isCallExpression(current) && names.has(calleeName(current) ?? '');
+      });
+      if (wraps) {
+        names.add(name);
+        grew = true;
+      }
+    }
+  }
+
+  const calls = [];
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && names.has(calleeName(node) ?? '')) {
+      let current = node;
+      while (
+        current.parent &&
+        (ts.isParenthesizedExpression(current.parent) ||
+          ts.isAsExpression(current.parent) ||
+          ts.isNonNullExpression(current.parent) ||
+          (ts.isPropertyAccessExpression(current.parent) &&
+            current.parent.expression === current) ||
+          (ts.isCallExpression(current.parent) && current.parent.expression === current))
+      ) {
+        current = current.parent;
+      }
+      const owner = current.parent;
+      const handedOn =
+        owner &&
+        (ts.isAwaitExpression(owner) ||
+          ts.isReturnStatement(owner) ||
+          (ts.isArrowFunction(owner) && owner.body === current));
+      if (!handedOn) calls.push(node);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return calls;
 }
 
 /**
@@ -295,6 +463,35 @@ function resolvedTableText(node) {
     rendered += (value ?? '${' + span.expression.getText() + '}') + span.literal.text;
   }
   return rendered;
+}
+
+/**
+ * `'delete from ' + table + ' where ...'`: the statement joined as text, with a
+ * constant operand read as its value and any other operand left as `${...}`,
+ * so the table is named, or computed, the way a template would have shown it.
+ */
+function resolvedConcatenation(node) {
+  const whole = concatenationOf(node);
+  if (whole === node) return null;
+  return operandsOf(whole)
+    .map((operand) => {
+      if (ts.isStringLiteralLike(operand)) return operand.text;
+      if (ts.isTemplateExpression(operand)) return resolvedTableText(operand);
+      if (ts.isIdentifier(operand)) {
+        const declared = declarationFor(operand);
+        const initializer =
+          declared && ts.isVariableDeclaration(declared) ? declared.initializer : null;
+        if (
+          initializer &&
+          (declared.parent.flags & ts.NodeFlags.Const) !== 0 &&
+          ts.isStringLiteralLike(initializer)
+        ) {
+          return initializer.text;
+        }
+      }
+      return '${' + operand.getText() + '}';
+    })
+    .join('');
 }
 
 const sourceTexts = new Map();
@@ -354,7 +551,10 @@ export function findDestructiveSites({ repoRoot = REPO_ROOT, files, reach }) {
       isWrite: isDeleteLiteral,
       calledElsewhere: (name) => namedElsewhere(repoRoot, files, relativePath, name),
     });
-    const refusedAt = new Map(refused.map((site) => [site.node, site.covered]));
+    // A refusal nobody awaits refuses nothing, and which delete it was meant
+    // for cannot be told, so none of the module's deletes is credited to it.
+    const refusalAwaited = unawaitedRefusals(sourceFile).length === 0;
+    const refusedAt = new Map(refused.map((site) => [site.node, site.covered && refusalAwaited]));
 
     const destroyed = new Map();
     const record = (table, held, gated) => {
@@ -364,7 +564,7 @@ export function findDestructiveSites({ repoRoot = REPO_ROOT, files, reach }) {
       destroyed.set(table, entry);
     };
     for (const node of refusedAt.keys()) {
-      const text = resolvedTableText(node);
+      const text = resolvedConcatenation(node) ?? resolvedTableText(node);
       const gated = refusedAt.get(node) || carriesPredicate(node);
       for (const match of text.matchAll(DELETE_RE)) {
         const table = match[1].toLowerCase();

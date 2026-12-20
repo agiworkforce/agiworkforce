@@ -139,7 +139,7 @@ export function OfflineIndicator({ className = '', alwaysShow = false }: Offline
           px-4 py-3 rounded-lg border
           flex items-center justify-between gap-3
           ${bgColor} ${borderColor} ${textColor}
-          transition-all duration-quick ease-standard
+          transition-colors duration-quick ease-standard
         `}
         >
           <div className="flex items-center gap-3 flex-1">

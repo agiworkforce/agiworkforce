@@ -167,10 +167,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Files are shown in a nested folder tree the user can expand and collapse to reach a file.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/SkillFileViewer.tsx:124; packages/ui/ui/src/directory/SkillFileViewer.tsx:99; packages/ui/ui/src/directory/SkillDetailView.tsx:256; packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250
-- **Where to find it:** Settings > Skills (under the Customize group) > open a skill > "Skill files" tree (labels found in the code)
+- **Where to find it:** Settings > Plugins > Skills (the Skills filter of the Plugins entry) > open a skill > "Skill files" tree (labels found in the code)
 - **Needs:** a skill with folders in its files
 - **Steps:**
-  1. Open Settings and click "Skills".
+  1. Open Settings and click Plugins, then the Skills filter.
   2. Open a skill that has folders.
   3. In the "Skill files" tree, click a folder row to expand it, then click again to collapse it.
   4. Look: the folder opens and closes and the file inside is reached, compared with Expected.
@@ -179,7 +179,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Tabular data is shown in a table with column headers that the user can sort (and scroll) to inspect the rows.
 - **Code:** done. Evidence moved: packages/ui/unified-chat/src/components/artifact-components/SpreadsheetArtifact.tsx:242; packages/ui/unified-chat/src/components/artifact-components/SpreadsheetArtifact.tsx:32 (quoted code not found in the file now); apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:1947; apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx:200
-- **Where to find it:** Chat > open a spreadsheet artifact ("Open artifacts panel") > click a column heading (labels found in the code)
+- **Where to find it:** Chat > open a spreadsheet artifact ("Open artifacts panel") > click a column heading (some labels not found in the code; trust the screen)
 - **Needs:** a spreadsheet artifact
 - **Steps:**
   1. Ask for a spreadsheet in a chat and open the artifact.
@@ -346,10 +346,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** One view states in plain language what the assistant or a connected app is allowed to do (scopes, autonomy, allowed sites or tools).
 - **Code:** done. Evidence present: apps/web/features/connectors/components/ConnectorScopeList.tsx:49; apps/web/features/connectors/components/ConnectorScopeList.tsx:37; apps/web/features/connectors/components/ConnectorScopeList.tsx:74; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1256
-- **Where to find it:** Settings > Connectors > click a connector that uses sign-in > Permissions requested (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > click a connector that uses sign-in > Permissions requested (labels found in the code)
 - **Needs:** a connector that uses OAuth permissions; an outside account (for example Google) to finish connecting
 - **Steps:**
-  1. Open Settings, then click Connectors.
+  1. Open Settings, then click Plugins, then the Connectors filter.
   2. Click a connector that asks for sign-in permissions.
   3. Find the Permissions requested box and read each permission sentence with its Read or Write badge.
   4. Click Connect; the dialog Connect <name>? repeats the list with Deny and Allow buttons. Compare with Expected: what the connector may do and whether it is read or write.
@@ -370,10 +370,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each integration shows a card with its connection state (connected, expired, not connected) and the action to connect or disconnect.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/ConnectorDetailView.tsx (text found, layout changed); packages/ui/ui/src/directory/ConnectorDetailView.tsx:323; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:686 (quoted code not found in the file now); packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250
-- **Where to find it:** Settings > Connectors > click a connector (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > click a connector (labels found in the code)
 - **Needs:** an outside account for the connector (for example Google)
 - **Steps:**
-  1. Open Settings, click Connectors, then click a connector that is not connected.
+  1. Open Settings, click Plugins, then the Connectors filter, then click a connector that is not connected.
   2. Read the notice You're not connected to <name> yet. and the Connect button.
   3. Click Connect and finish the sign-in; the button should change to Connected.
   4. Open the remove control for a connected card (Disconnect) and check that the state returns to not connected. Compare with Expected.

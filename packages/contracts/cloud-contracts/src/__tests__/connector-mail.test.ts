@@ -89,6 +89,26 @@ describe('findMailPlaceholder', () => {
   });
 });
 
+describe('mail capability', () => {
+  it('reads the coming soon state with the connector name only', () => {
+    expect(
+      MailCapabilityResponseSchema.safeParse({
+        capability: { state: 'coming_soon', connectorName: 'Gmail' },
+      }).success,
+    ).toBe(true);
+    expect(
+      MailCapabilityResponseSchema.safeParse({
+        capability: { state: 'coming_soon', connectorName: '' },
+      }).success,
+    ).toBe(false);
+    expect(
+      MailCapabilityResponseSchema.safeParse({
+        capability: { state: 'coming_soon', connectorName: 'Gmail', connectUrl: '/x' },
+      }).success,
+    ).toBe(false);
+  });
+});
+
 describe('mail connect capability', () => {
   const connect = (connectUrl: string) =>
     MailCapabilityResponseSchema.safeParse({

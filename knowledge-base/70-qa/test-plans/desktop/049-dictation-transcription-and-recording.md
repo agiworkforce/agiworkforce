@@ -43,7 +43,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose the dictation language, and recognition uses it.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/VoiceSection.tsx:189; apps/web/features/chat/stores/voice-input-store.ts:229
-- **Where to find it:** Settings > Voice > Dictation language (dropdown; the Settings path to the Voice section was not traced) (labels found in the code)
+- **Where to find it:** Settings > Capabilities > Voice > Dictation language (dropdown; the Settings path to the Voice section was not traced) (labels found in the code)
 - **Needs:** a microphone; a second language you can speak
 - **Steps:**
   1. Open Settings and go to the Voice section.
@@ -124,7 +124,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can export a recording transcript as a file.
 - **Code:** done. Evidence present: apps/web/features/chat/pages/WebChatPage.tsx:7934
-- **Where to find it:** Open a conversation > conversation title menu > Export… (labels found in the code)
+- **Where to find it:** Open a conversation > conversation title menu > Export… (some labels not found in the code; trust the screen)
 - **Needs:** a conversation with dictated text
 - **Steps:**
   1. Open a conversation that contains dictated text.

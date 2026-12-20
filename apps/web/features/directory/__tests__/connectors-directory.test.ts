@@ -231,6 +231,8 @@ describe('toConnectorEntry', () => {
     expect(connectorSetupStateLabel(undefined)).toBeUndefined();
     expect(connectorSetupStateLabel(missing('oauth-client-pair'))).toBe('Needs setup');
     expect(connectorSetupStateLabel(missing('no-remote'))).toBe('Not available yet');
+    // Google's limit on new sign-ins is nothing an operator or the person can set up.
+    expect(connectorSetupStateLabel(missing('google-account-cap'))).toBe('Not available yet');
     expect(connectorSetupStateLabel(missing('device-local'), DESKTOP_RELEASED)).toBe(
       'Desktop and CLI',
     );

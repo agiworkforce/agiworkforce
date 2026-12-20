@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings, Reflect pane, heading 'Reflect' (apps/web/features/settings/sections/ReflectSection.tsx:89; apps/web/features/settings/components/WebSettingsModal.tsx:298).
+- Web: Settings, Wellbeing, Reflect pane, heading 'Reflect' (apps/web/features/settings/sections/ReflectSection.tsx:89; apps/web/features/settings/components/WebSettingsModal.tsx:298).
 - Mobile: Settings, row 'Reflect', screen titled 'Reflect' (apps/mobile/src/features/settings/index.tsx:839; apps/mobile/app/(app)/settings/reflect.tsx:136).
 - Desktop internal Tauri build: cloud Settings, reflect section (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:141,1239); the public Desktop shows the hosted web app (doc: AGENTS.md section 5) so the web pane applies there [inferred].
 - CLI, VS Code, Chrome: not available.

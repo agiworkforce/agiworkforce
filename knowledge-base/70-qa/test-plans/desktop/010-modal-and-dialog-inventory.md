@@ -77,7 +77,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Deleting asks for confirmation that names the item before anything is removed.
 - **Code:** done. Evidence present: packages/ui/ui/src/sidebar/SessionItem.tsx:397; apps/web/shared/components/layout/WebAppShell.tsx:337; apps/web/features/chat/components/ConversationTitleMenu.tsx:227
-- **Where to find it:** Sidebar row > Delete (labels found in the code)
+- **Where to find it:** Sidebar row > Delete (some labels not found in the code; trust the screen)
 - **Needs:** a conversation in the account
 - **Steps:**
   1. Hover a conversation in the sidebar and open its menu.
@@ -89,7 +89,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An irreversible delete says plainly that it cannot be undone and needs an explicit second confirmation.
 - **Code:** done. Evidence present: apps/web/shared/components/layout/sidebar-session-actions.ts:102; apps/web/shared/components/layout/WebAppShell.tsx:337
-- **Where to find it:** Sidebar row > Delete (the dialog says it cannot be undone) (labels found in the code)
+- **Where to find it:** Sidebar row > Delete (the dialog says it cannot be undone) (path not confirmed in the code; trust the screen)
 - **Needs:** a conversation in the account
 - **Steps:**
   1. Open a conversation's row menu and click "Delete".
@@ -101,7 +101,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A share dialog creates a link to the conversation, shows it for copying, and states who can open it.
 - **Code:** done. Evidence moved: apps/web/features/chat/pages/WebChatPage.tsx:7502; apps/web/features/chat/components/share/ShareConversationDialog.tsx:444; apps/web/features/chat/hooks/use-share-conversation.ts:177 (quoted code not found in the file now)
-- **Where to find it:** Chat title menu > Share…, or the Share button in the chat header (labels found in the code)
+- **Where to find it:** Chat title menu > Share…, or the Share button in the chat header (some labels not found in the code; trust the screen)
 - **Needs:** a conversation with messages
 - **Steps:**
   1. Open a conversation with messages.
@@ -209,10 +209,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A connect dialog starts the service's real authorization (OAuth or key) and ends with the account connected.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/ConnectorDetailView.tsx:292 (quoted code not found in the file now); apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:757; apps/web/app/api/connectors/route.ts:690
-- **Where to find it:** Settings > Connectors > (choose a service) > Connect (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > (choose a service) > Connect (labels found in the code)
 - **Needs:** an outside account for the service (for example Google)
 - **Steps:**
-  1. Open Settings and then Connectors.
+  1. Open Settings and then Plugins, then the Connectors filter.
   2. Open a service and click "Connect" (or "Add API key" for key-based services).
   3. Complete the service's sign-in or key entry in the window or form that opens.
   4. Check the service now shows as connected; compare with Expected.
@@ -221,10 +221,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An expired connection offers a reconnect dialog that re-runs authorization and keeps its settings.
 - **Code:** done. Evidence moved: apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:877; packages/ui/ui/src/settings-modal/SettingsModal.tsx:382; apps/desktop/src/api/cloudConnectors.ts:77 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors > (service that needs reconnecting) > Reconnect (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > (service that needs reconnecting) > Reconnect (labels found in the code)
 - **Needs:** a connection that has expired (cannot be made on demand)
 - **Steps:**
-  1. Open Settings and then Connectors.
+  1. Open Settings and then Plugins, then the Connectors filter.
   2. Find a service whose text says it needs reconnecting.
   3. Click "Reconnect" and complete the authorization again.
   4. Check the service is connected again and its settings are still there; compare with Expected.
@@ -276,10 +276,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An import dialog takes a skill file or package and adds a usable skill.
 - **Code:** done. Evidence present: apps/web/lib/services/user-skill-authoring.ts:11
-- **Where to find it:** Settings > Skills > New skill > Import a SKILL.md (labels found in the code)
+- **Where to find it:** Settings > Plugins > Skills > New skill > Import a SKILL.md (labels found in the code)
 - **Needs:** a SKILL.md file to import
 - **Steps:**
-  1. Open Settings, then Skills.
+  1. Open Settings, then Plugins, then the Skills filter.
   2. Click the control that creates a new skill, which opens the "New skill" dialog.
   3. Click "Import a SKILL.md" and pick a SKILL.md file (.md or text).
   4. Check the name, description and instructions fields fill from the file; then click "Create skill" and compare with Expected.

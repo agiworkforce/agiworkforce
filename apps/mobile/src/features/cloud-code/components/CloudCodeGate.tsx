@@ -5,7 +5,7 @@ import { ArrowLeft, Code2 } from 'lucide-react-native';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { radii, typeScale } from '@/src/ui/theme/tokens';
 import { CLOUD_CODE_SCREEN_TITLE } from '../presentation';
 
 interface CloudCodeGateProps {
@@ -37,7 +37,7 @@ export function CloudCodeGate({ signedIn, onBack, onContinue }: CloudCodeGatePro
           style={{
             width: 72,
             height: 72,
-            borderRadius: 24,
+            borderRadius: radii.xl,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: colors.accentSurface,

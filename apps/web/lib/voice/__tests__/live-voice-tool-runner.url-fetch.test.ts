@@ -66,7 +66,6 @@ function fetchUrl(db: DatabaseAdapter, url: string) {
     conversationId: CONVERSATION_ID,
     modelId: 'voice-backend',
     offeredTools: ['url_fetch'],
-    textFilesOnly: false,
     killSwitchSubject: VOICE_SUBJECT,
     call: { callId: 'fetch-1', name: 'url_fetch', arguments: JSON.stringify({ url }) },
   });

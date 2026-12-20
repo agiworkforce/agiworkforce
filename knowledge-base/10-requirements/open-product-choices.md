@@ -180,7 +180,6 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Whether to build the ChatGPT-only extras (Secure MCP Tunnel, developer mode, Sites hosting MCP plugins, app templates, Company Knowledge) or the Claude-only extras (desktop .mcpb extensions, skill recording, GitLab marketplace, Salesforce plugin).
 - Whether any connector beyond the 13 named should be released before the release state changes to released, and which plans get which connectors on 2027-01-01 when subscription sales may start.
 - Whether custom assistants stay as agents, become plugins only, or both, given ChatGPT retires custom GPTs on 11 Dec 2026.
-- Whether skills are open to Free (billing catalog) given ChatGPT documents conflicting plan scope, and whether Free gets one custom connector as Claude does while the owner rule is paid only.
 - Whether Office, Google Workspace, Teams and WhatsApp add-ins belong in scope as AGI surfaces.
 - Whether Local mode may call cloud connectors through an explicit fork with visible provider label, or never.
 - Whether mobile plugins are in v1: the surface matrix says absent, comparison cites screens.
@@ -439,7 +438,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 ### [Execution boundaries: Local, own key, Cloud](../40-systems/execution-boundaries.md)
 
 - Challenge: 'evaluateProviderEgress is called by three routes'. Right in substance and corrected. The grep shows one direct product caller (apps/web/lib/managed-compute-gate.ts, import line 14, call line 325). The three product files (artifact completion, experiential-free completions route, free-quota turn) call the wrapper buildProviderEgressGateResponse. Whether the main chat completions route reaches it is still not traced.
-- Challenge: plan labels such as Premium are not code tiers. Right and corrected. The page now gives the code tiers and the sets PAID_TIERS and PRO_TIERS (billing-catalog.ts:332-341), with labels mapped once. The label mapping (pro is Premium, max_15x is Ultra) comes from billing-catalog.ts:5-16 and 166-232 read in the earlier pass; it was not re-opened here.
+- Challenge: plan labels such as Premium are not code tiers. Right and corrected. The page now gives the code tiers and the sets PAID_TIERS and PREMIUM_AND_ABOVE_TIERS (billing-catalog.ts:315-342), with labels mapped once. Since the 2026-12-12 rename each plan id is its label; old keys pro and max_15x are read as premium and ultra (renamed-plan-keys.ts:8-11).
 - Challenge: desktop renderer guard fails open on an unparseable host. Confirmed in apps/desktop/src/lib/egressGuard.ts:23-45 and 56-67 and added as Gap 16. Whether any renderer code can issue a relative-URL request that reaches our servers in private mode was not traced.
 - Challenge: Electron Desktop is Cloud-only by recorded decision D-2026-09-15-04. Confirmed at dispatcher.ts:3235-3244; the page now names the decision in the app table and Gap 7. The decision document itself was not opened.
 - Challenge: mobile v1LocalOnly flag. Confirmed at remoteChatGate.ts:3-8 and added as Gap 18. No released build sets it, per the code comment; build configuration was not checked.
@@ -815,7 +814,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Routines and Operator: the Routines nav label and the /operator page exist; I did not trace what they do or whether they are wired.
 - Mobile store top-up amounts (10, 20, 50, 100) differ from web presets (20, 50, 100, 250, 1000); I did not check whether that is intended.
 - Cloud availability on Desktop strings: v3.json says Cloud is available on Desktop and Local runs in the CLI; whether this copy matches shipped behaviour was not tested.
-- Two AGI Code tests: planIncludesAgiCode (sandboxes plus coding budget, basic and up) and the developer_surfaces capability (pro and up) can disagree for a plan; not traced which one each screen uses.
+- Two AGI Code tests: planIncludesAgiCode (sandboxes plus coding budget, basic and up) and the developer_surfaces capability (premium and up) can disagree for a plan; not traced which one each screen uses.
 - Verification status of every row is unknown; no run records were found.
 
 ### [Established product requirements and decisions](../10-requirements/established-requirements.md)

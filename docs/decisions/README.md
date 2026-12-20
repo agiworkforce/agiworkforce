@@ -3,25 +3,14 @@
 Status: Current
 Owner: Founder + platform lead
 Last reviewed: 2026-12-12
-Last updated: 2026-12-13
+Last updated: 2026-12-19
 
 This is the conflict-resolution index for current product and architecture decisions. It is intentionally shorter than the archived PRD corpus.
 
 ## Decision Sources
 
-Current sources of truth:
-
-- `docs/product/definition.md` - single product definition, v1 target, current repo position, parity baseline, docs rule, and verification rule.
-- `docs/product/requirements.md` - long-form PRD, serial surface order, Mobile v1 release bar, and decision-complete feature requirements.
-- `audit/prior-audits/parity-implementation-matrix.md` - feature, option, component, contract, surface, source, and current-status matrix for implementation agents.
-- `docs/architecture/byok-provider-strategy.md` - BYOK provider classes, hosted open-model APIs, open model priorities, and developer-surface model-selector rules.
-- `docs/product/suite.md` - product thesis, surfaces, trust modes, and sync boundary.
-- `docs/architecture/overview.md` - monorepo shape, runtime boundaries, provider strategy, generated files, and enterprise control plane.
-- `docs/product/commercial.md` - Local/BYOK/Managed launch posture, waitlist, payment, and enterprise gates.
-- `docs/development/agent-operability.md` - repo/docs/agent workflow rules.
-- `PLAN.md` - active transition plan.
-- `audit/plan/waves.md` - the execution order for all open work (root `TODO.md` was retired in commit `906fe5cda`).
-- `ARCHITECTURE.md` - the compact repository map.
+Which source answers which question is settled by `AGENTS.md` section 2, not by a list here;
+agents find the owner for a question through `docs/agent-context/README.md`.
 
 Dated decision records in this folder (each is a record of what was decided on
 its date; a later record or the code can supersede it):
@@ -49,10 +38,16 @@ its date; a later record or the code can supersede it):
 - `2026-12-03-founder-decisions.md` (D-2026-12-03-01: Upgrade shows the paid plans above the user's plan, in words; D-2026-12-03-02: no Neon backup branch before a production migration)
 - `2026-12-04-engineering-decisions.md` (E33-E43: CLI never-run floor is best-effort, Free projects and Chrome, consent-first analytics, scheduled checks fail when unmeasured, context cap per plan with New chat and a summary, agent-context indexes rendered and not committed, Chrome Free has no browser tools, Chrome near-limit notice offers View usage, the AGI Code editor tab name, the signed-out AGI Code panel)
 - `2026-12-07-founder-decisions.md` (D-2026-12-07-01: a Free chat follows the model's long-context price step and offers a new chat from four fifths of its budget; amends E38)
+- `2026-12-07-email-card-connect.md` (D-2026-12-07-02: the email draft card says Connect with Open in mail app beside it, and says connecting is coming soon while no mail connector is released)
+- `2026-12-07-inline-connector-connect.md` (D-2026-12-07-03: a chat offers Connect inline for any connector a request needs and carries on once connected; supersedes D-2026-09-28-24)
+- `2026-12-07-skills-and-connectors-on-every-plan.md` (D-2026-12-07-04: skills, connectors and Word, Excel, PowerPoint and PDF files on every plan, Free included, with usage as the meter; D-2026-12-07-05: Free keeps no Deep Research, no image generation, no mid-tier model, and its monthly usage window)
 - `2026-12-08-ads-pilot-built-switched-off.md` (D-2026-12-08-01 to 04: the ads mechanism is built with every switch off, we serve every ad ourselves, web and desktop only, no public text changes; spec in `docs/specs/ads-pilot/`)
+- `2026-12-09-one-plugins-entry-and-wider-settings.md` (D-2026-12-09-05 to 09, 14: one Plugins entry holds skills, connectors and plugins in Settings, a single Browse plugins directory, every old address kept, the web settings window 1024 px wide; the web rail is twelve entries in three groups with Help as a link)
 - `2026-12-09-two-month-shutdown-window.md` (D-2026-12-09-01: a model with a published shutdown within two calendar months leaves now; narrows D-2026-11-30-12)
 - `2026-12-09-workspace-memory-per-member.md` (D-2026-12-09-02 to 04: a workspace with no policy restricts nothing, a member's memory switch is per workspace and starts off, a member who is not in the workspace reads it closed on every handle, and their stored switches go when the membership ends; supersedes migration 0164's "off until an admin enables it")
 - `2026-12-09-extension-all-sites-at-install.md` (D-2026-12-09-10 to 13: the Chrome extension holds every http and https site as a required permission from install, nothing is read before the first-run Continue, what still asks and what the agent never does, and the update test that gates the release)
+- `2026-12-20-google-connectors-before-verification.md` (D-2026-12-20-01: Gmail, Google Calendar, Google Drive and Google Contacts stay offered before Google verifies the app, behind a gate that stops new Google accounts at a configured limit below Google's cap of 100)
+- `2026-12-20-self-registering-connectors-release.md` (D-2026-12-20-02: the thirteen connectors that register themselves with the vendor stay released while each is connected once end to end, with what has and has not been seen for each; setting the production token key is what turns them on)
 - `2026-12-08-staff-console-roles.md` (staff roles and access for the founder console and employee dashboards; design in `docs/specs/ceo-dashboard/staff-roles.md`)
 - `2026-12-12-extension-autonomous-auto.md` (D-2026-12-12-01 to 04: the Chrome extension offers two permission modes, Auto and Ask first; Auto asks only before payments, deleting, the final send, program downloads, app access, signing in and sensitive sites, and the person's own words can answer first; releases accept the store's broad host warning)
 - `2026-12-13-extension-page-dialogs.md` (D-2026-12-13-01 to 05: a website's own dialogs are judged by the step that raised them and their text can only tighten; money in a dialog is never answered by words or an earlier approval; a card approval covers that step's same-class confirm once; late questions are cancelled or carded; prompts are never typed; a declined control is never pressed again)
@@ -117,13 +112,13 @@ Archived source material:
     Evidence: `docs/product/commercial.md`, `packages/contracts/types/src/enterprise/`, `apps/web/db/neon/` (the enterprise control-plane doc was retired in `906fe5cda`; git history only).
 
 14. Documentation is current by default and lives in the `docs/` taxonomy described in `AGENTS.md`; historical material lives only in git history. If a live doc conflicts with historical material, the live doc wins.
-    Evidence: `docs/README.md`, `docs/development/agent-operability.md`.
+    Evidence: `docs/README.md`, `docs/development/agent-workflow.md`.
 
 15. The primary CLI command is `agi`. `agiworkforce` remains a compatibility alias, not the preferred user-facing command. User docs and command examples should prefer `agi`; packages, crates, release archives, repo URLs, and existing `~/.agiworkforce` state paths keep `agiworkforce` unless a separate migration plan is approved.
     Evidence: `docs/standards/naming-conventions.md`, `apps/cli/Cargo.toml`, `apps/web/public/install.sh`.
 
 16. Repo naming follows the locked engineering convention: root `PLAN.md` for strategy, `docs/work/` for dated execution queues, root `TODO.md` was retired in commit `906fe5cda`, `CHANGELOG.md` for completed work, durable knowledge in the `docs/` taxonomy described by `docs/README.md`, and evidence ledgers in the live root `audit/` directory. The former `reports/`, `tasks/`, and `docs/archive/` roots were removed on 2026-06-28 (git history only).
-    Evidence: `docs/standards/naming-conventions.md`, `docs/development/agent-operability.md`, `scripts/check-structure-conventions.mjs`.
+    Evidence: `docs/standards/naming-conventions.md`, `docs/development/agent-workflow.md`, `scripts/check-structure-conventions.mjs`.
 
 17. The cloud foundation is Clerk for managed identity and Neon for Postgres. The migration off Supabase is complete: no `@supabase`/Supabase client usage remains in app/package/service code, there is no root `supabase/` directory, and the canonical migrations live in `apps/web/db/neon`. Do not reintroduce Supabase or switch providers by docs-only claims. (Updated 2026-06-27: superseded the prior "production stays on Supabase until verified" wording, which was stale.)
     Evidence: `apps/web/lib/identity/Provider.tsx`, `packages/platform/data-layer/src/adapters/neon.ts`, `apps/web/db/neon/`, `apps/web/.env.example`.

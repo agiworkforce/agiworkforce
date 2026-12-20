@@ -267,7 +267,7 @@
    }
   ],
   "needs": "none",
-  "note": "An earlier run recorded that /skills opened Settings > Skills for a signed-in user; the signed-out directory in apps/web/app/skills/SignedOutSkills.tsx was not tested earlier.",
+  "note": "An earlier run recorded that /skills opened Settings > Plugins > Skills for a signed-in user; the signed-out directory in apps/web/app/skills/SignedOutSkills.tsx was not tested earlier.",
   "reachable": "yes",
   "steps": [
    "Click the Resources menu in the header or scroll to the footer Resources column.",

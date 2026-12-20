@@ -1,4 +1,9 @@
-import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import { z } from 'zod';
+import {
+  CONNECTOR_TOOL_PERMISSION_LEVELS,
+  TOOL_APPROVAL_ACTION_LABELS,
+  type ConnectorToolPermissionLevel,
+} from '@agiworkforce/types';
 import {
   ToolApprovalRequestContextWireSchema,
   type ToolApprovalRequestContext,
@@ -15,6 +20,41 @@ export const UNREVIEWED_TOOL_APPROVAL: Readonly<ToolApprovalReview> =
     destructive: true,
     scopes: ['once'],
   });
+
+/**
+ * What each of one connector's tools does when the person saved no verdict for
+ * it: the workspace's rule or the account's approval level, as the gate applies
+ * them in a chat. A tool missing from `levels` asks.
+ */
+export const CONNECTOR_TOOL_UNSAVED_LEVELS_PATH = '/api/connectors/permissions/unsaved-levels';
+export const CONNECTOR_TOOL_UNSAVED_LEVELS_MAX_TOOLS = 200;
+
+export const ConnectorToolUnsavedLevelsResponseSchema = z.object({
+  connectorId: z.string(),
+  levels: z.record(z.string(), z.enum(CONNECTOR_TOOL_PERMISSION_LEVELS)),
+});
+export type ConnectorToolUnsavedLevelsResponse = z.infer<
+  typeof ConnectorToolUnsavedLevelsResponseSchema
+>;
+
+export function connectorToolUnsavedLevelsPath(
+  connectorId: string,
+  toolNames: readonly string[],
+): string {
+  const query = new URLSearchParams({ connectorId });
+  for (const toolName of toolNames.slice(0, CONNECTOR_TOOL_UNSAVED_LEVELS_MAX_TOOLS)) {
+    query.append('tool', toolName);
+  }
+  return `${CONNECTOR_TOOL_UNSAVED_LEVELS_PATH}?${query.toString()}`;
+}
+
+export function unsavedConnectorToolLevel(
+  answer: ConnectorToolUnsavedLevelsResponse | null,
+  connectorId: string,
+  toolName: string,
+): ConnectorToolPermissionLevel {
+  return answer?.connectorId === connectorId ? (answer.levels[toolName] ?? 'ask') : 'ask';
+}
 
 export const TOOL_APPROVAL_RISK_LABELS: Readonly<Record<ToolApprovalRiskTier, string>> = {
   low: 'Low risk',

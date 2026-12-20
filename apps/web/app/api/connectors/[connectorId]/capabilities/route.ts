@@ -15,6 +15,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { loadUserConnectorCapabilityCatalog } from '@/lib/user-connector-tools';
 import { rethrowConnectorUnreachable } from '@/lib/connectors/reachable-mcp-handle';
 import { plainMcpServerText } from '@/lib/connectors/mcp-untrusted-text';
+import { withheldToolAvailability } from '@/lib/connectors/tool-scope-requirements';
 import {
   connectorToolRiskTier,
   resolveConnectorToolMetadata,
@@ -68,6 +69,11 @@ async function handleGet(
 
   const server = resolved.catalog.servers[resolved.connectorId];
   if (!server) throw createError.serviceUnavailable('Connector is temporarily unreachable');
+  const withheld = withheldToolAvailability(
+    resolved.connectorId,
+    server.tools,
+    resolved.grantedScopes ?? [],
+  );
 
   return NextResponse.json(
     {
@@ -93,6 +99,7 @@ async function handleGet(
         readOnly:
           resolveConnectorToolMetadata(resolved.connectorId, tool.toolName).actionClass === 'read',
         riskTier: connectorToolRiskTier(resolved.connectorId, tool.toolName, tool.annotations),
+        availability: withheld.get(tool.toolName) ?? 'available',
       })),
       resources: server.resources.map((resource) => ({
         uri: resource.uri,

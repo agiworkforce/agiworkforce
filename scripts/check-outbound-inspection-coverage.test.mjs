@@ -261,3 +261,99 @@ test('a fallback to block outside the failure path does not count', () => {
   assert.equal(result.code, 1);
   assert.match(result.output, /no longer falls back to block/);
 });
+
+// AUDIT-OUTBOUND-INSPECTION-TEXT-CREDIT-01: an answer that is voided, logged or detached from
+// its refusal is as ignored as a dropped one.
+const IGNORED_SHARE_SITES = {
+  'a voided call': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const body = await request.json();
+  void inspectOutboundContent({ channel: 'share', value: body });
+  return publish(body);
+}
+`,
+  'a verdict only logged': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const body = await request.json();
+  console.log(await inspectOutboundContent({ channel: 'share', value: body }));
+  return publish(body);
+}
+`,
+  'a bound verdict only logged': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const body = await request.json();
+  const verdict = await inspectOutboundContent({ channel: 'share', value: body });
+  logger.info({ verdict }, 'inspected');
+  return publish(body);
+}
+`,
+  'a verdict whose blocked branch only warns': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const body = await request.json();
+  const verdict = await inspectOutboundContent({ channel: 'share', value: body });
+  if (verdict.action === 'blocked') console.warn('blocked');
+  return publish(body);
+}
+`,
+  'a verdict short-circuited into a logger': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const body = await request.json();
+  const verdict = await inspectOutboundContent({ channel: 'share', value: body });
+  verdict.blocked && console.warn('blocked');
+  return publish(body);
+}
+`,
+  'a verdict serialised into a logger': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const body = await request.json();
+  const verdict = await inspectOutboundContent({ channel: 'share', value: body });
+  console.log(JSON.stringify(verdict));
+  return publish(body);
+}
+`,
+  'a call whose refusal is swallowed': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const body = await request.json();
+  await inspectOutboundContent({ channel: 'share', value: body }).catch(() => {});
+  return publish(body);
+}
+`,
+};
+
+test('a voided, logged or swallowed verdict does not wire its channel', () => {
+  for (const [shape, source] of Object.entries(IGNORED_SHARE_SITES)) {
+    const result = run(fixture({ ...WITHOUT_SHARE, 'apps/web/app/api/share/route.ts': source }));
+    assert.equal(result.code, 1, `share was credited through ${shape}`);
+    assert.match(result.output, /the channel 'share' is declared but nothing calls/);
+  }
+});
+
+test('a verdict returned or passed to code that is not a logger wires its channel', () => {
+  for (const decision of [
+    "return inspectOutboundContent({ channel: 'share', value: body });",
+    "return refuseIfBlocked(await inspectOutboundContent({ channel: 'share', value: body }));",
+    "await inspectOutboundContent({ channel: 'share', value: body }).then((verdict) => { if (verdict.blocked) throw new Error('blocked'); });",
+    "const verdict = await inspectOutboundContent({ channel: 'share', value: body }); verdict.blocked && refuse(verdict);",
+  ]) {
+    const result = run(
+      fixture({
+        ...WITHOUT_SHARE,
+        'apps/web/app/api/share/route.ts': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const body = await request.json();
+  ${decision}
+}
+`,
+      }),
+    );
+    assert.equal(result.code, 0, `${decision}\n${result.output}`);
+  }
+});

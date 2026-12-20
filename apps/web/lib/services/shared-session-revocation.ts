@@ -202,10 +202,29 @@ function sqlStateOf(error: unknown): string | undefined {
 }
 
 /**
+ * When a run began, by the database's clock, as text so that no digit is lost
+ * on the way back. `deleted_at` is written by the database's `now()` to the
+ * microsecond; a start taken from this process's clock, another machine's and
+ * a millisecond at best, lands before a chat deleted in that millisecond and
+ * skips it for a day. `clock_timestamp()`, because a caller's transaction
+ * freezes `now()` at its own start.
+ */
+async function readSweepStart(db: Pick<DatabaseAdapter, 'query'>): Promise<string> {
+  const [row] = await db.query<{ started_at: string | null }>(
+    `select to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as started_at`,
+  );
+  if (typeof row?.started_at !== 'string' || !row.started_at) {
+    throw new Error('The database did not answer when the expired share sweep began');
+  }
+  return row.started_at;
+}
+
+/**
  * An expired link stops opening at its expiry, but its row still holds the
  * transcript it was shared with. Each run first expires every link still live
- * whose chat was in Recently deleted before the run began, which a chat delete
- * before the cleanup became an UPDATE left serving. It then empties that copy
+ * whose chat was in Recently deleted before the run began, by the database's
+ * own clock ({@link readSweepStart}), which a chat delete before the cleanup
+ * became an UPDATE left serving. It then empties that copy
  * for every link that expired in the last
  * {@link EXPIRED_SHARE_ROW_RETENTION_DAYS} days, so the link
  * still answers "expired" to its owner and the owner's list still names it, and
@@ -232,11 +251,10 @@ export async function sweepExpiredSharedSessions(
     failures: [],
   };
   const held = expiredShareHeldPredicate('candidate');
-  const startedAt = new Date(now()).toISOString();
   const steps = [
     {
       field: 'revokedForDeletedChats',
-      params: [EXPIRED_SHARE_BATCH, startedAt],
+      params: async () => [EXPIRED_SHARE_BATCH, await readSweepStart(db)],
       sql: `with due as (
               select candidate.id from public.shared_sessions candidate
                where candidate.expires_at > now()
@@ -259,7 +277,7 @@ export async function sweepExpiredSharedSessions(
     },
     {
       field: 'redacted',
-      params: [EXPIRED_SHARE_ROW_RETENTION_DAYS, EXPIRED_SHARE_BATCH],
+      params: () => [EXPIRED_SHARE_ROW_RETENTION_DAYS, EXPIRED_SHARE_BATCH],
       sql: `with due as (
               select candidate.id from public.shared_sessions candidate
                where candidate.expires_at <= now()
@@ -279,7 +297,7 @@ export async function sweepExpiredSharedSessions(
     },
     {
       field: 'removed',
-      params: [EXPIRED_SHARE_ROW_RETENTION_DAYS, EXPIRED_SHARE_BATCH],
+      params: () => [EXPIRED_SHARE_ROW_RETENTION_DAYS, EXPIRED_SHARE_BATCH],
       sql: `with due as (
               select candidate.id from public.shared_sessions candidate
                where candidate.expires_at <= now() - make_interval(days => $1)
@@ -298,12 +316,13 @@ export async function sweepExpiredSharedSessions(
   for (const step of steps) {
     const deadline = now() + options.stepBudgetMs;
     try {
+      const params = await step.params();
       for (let batch = 0; ; batch++) {
         if (batch >= options.maxBatches || now() > deadline) {
           result.remaining = true;
           break;
         }
-        const [row] = await db.query<{ count: number }>(step.sql, [...step.params]);
+        const [row] = await db.query<{ count: number }>(step.sql, [...params]);
         const count = row?.count ?? 0;
         result[step.field] += count;
         if (count < EXPIRED_SHARE_BATCH) break;

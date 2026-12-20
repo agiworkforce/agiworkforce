@@ -465,8 +465,6 @@ function ToolCallTimelineRow({
                         fontSize: typeScale.caption,
                         fontWeight: '600',
                         color: colors.textMuted,
-                        textTransform: 'uppercase',
-                        letterSpacing: 0.5,
                       }}
                     >
                       {code === undefined ? 'Request' : 'Code'}
@@ -514,8 +512,6 @@ function ToolCallTimelineRow({
                         fontSize: typeScale.caption,
                         fontWeight: '600',
                         color: colors.textMuted,
-                        textTransform: 'uppercase',
-                        letterSpacing: 0.5,
                       }}
                     >
                       {code === undefined ? 'Response' : 'Output'}
@@ -631,8 +627,6 @@ function ExecutionErrorOutput({
               fontSize: fontSize - 1.5,
               fontWeight: '600',
               color: colors.agentError,
-              textTransform: 'uppercase',
-              letterSpacing: 0.5,
               marginBottom: 4,
             }}
           >
@@ -731,8 +725,6 @@ export function ToolCallDetailsSheet({
                     fontSize: typeScale.caption,
                     fontWeight: '600',
                     color: colors.textMuted,
-                    textTransform: 'uppercase',
-                    letterSpacing: 0.5,
                   }}
                 >
                   {tool.searchResults.length === 1
@@ -754,8 +746,6 @@ export function ToolCallDetailsSheet({
                       fontSize: typeScale.caption,
                       fontWeight: '600',
                       color: colors.textMuted,
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.5,
                     }}
                   >
                     Request
@@ -782,8 +772,6 @@ export function ToolCallDetailsSheet({
                       fontSize: typeScale.caption,
                       fontWeight: '600',
                       color: colors.textMuted,
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.5,
                     }}
                   >
                     Response

@@ -79,10 +79,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can read a summary of the ongoing work or projects the assistant knows they are pursuing.
 - **Code:** done. Evidence present: apps/web/lib/services/reflect-service.ts:97; apps/web/features/settings/sections/ReflectSection.tsx:293
-- **Where to find it:** Settings > Reflect > Work in progress (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Reflect > Work in progress (labels found in the code)
 - **Needs:** a signed-in account with chats about ongoing work
 - **Steps:**
-  1. Open Settings, then click Reflect.
+  1. Open Settings, then click Wellbeing, then scroll to Reflect and press Show Reflect.
   2. Look for the section headed "Work in progress".
   3. Compare the listed items with the projects or work you are pursuing in your chats.
 
@@ -267,7 +267,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When saved memory or past chats shaped a reply, the reply shows it (and which memories), so the user can tell remembered facts from invented ones.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/research/ResearchPanel.tsx:161; apps/web/features/chat/components/messages/MessageBubble.tsx:3854; apps/web/lib/services/turn-context-service.ts:216; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5408 (quoted code not found in the file now); apps/web/lib/chat-project-sources.ts:57; apps/web/app/api/models/free-quota/completions/route.ts:690 (quoted code not found in the file now); apps/web/lib/hooks/useChatStream.ts:2030; apps/web/lib/hooks/useChatStream.ts:2702
-- **Where to find it:** Chat reply > Show sources (sources button) > Memory section (labels found in the code)
+- **Where to find it:** Chat reply > Show sources (sources button) > Memory section (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account with saved memories and a chat that uses them
 - **Steps:**
   1. Send a question that a saved memory should shape, then wait for the reply.

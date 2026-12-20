@@ -5,7 +5,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -66,8 +65,7 @@ export default function PartnersPage() {
         <PageHero
           id="agi-partners-title"
           eyebrow="Partners"
-          title="No program yet. Two open doors."
-          em="Two open doors."
+          title="No partner program yet, and two ways to work with us now."
           lede={`There is no partner program yet: no reseller agreement, no tiers, no certification. What exists is the ${PRODUCT_NAMES.cli}, which implements MCP so that a server built on that protocol works with it, and a community directory where a plugin you build can be listed once it is reviewed. ${CLI_AVAILABILITY_NOTE}`}
           ctas={[
             { href: '#apply', label: 'Apply to partner' },
@@ -79,8 +77,7 @@ export default function PartnersPage() {
 
         <Section id="opportunities" labelledBy="agi-partners-opps-title" rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Where we are</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-partners-opps-title">
                 Two things you can build now, two we are exploring.
               </h2>
@@ -88,7 +85,7 @@ export default function PartnersPage() {
                 Each of these says plainly whether it is available today or still a conversation, so
                 you can tell which is which before you spend time on it.
               </Prose>
-            </div>
+            </Stack>
             <FactGrid items={OPPORTUNITIES} />
           </Stack>
         </Section>
@@ -96,9 +93,8 @@ export default function PartnersPage() {
         <Section id="not-offering" labelledBy="agi-partners-honest-title" rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>What we are not offering</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-partners-honest-title">
-                So you do not waste a call.
+                What we are not offering.
               </h2>
             </div>
             <Ledger
@@ -126,15 +122,14 @@ export default function PartnersPage() {
 
         <Section id="apply" labelledBy="agi-partners-close-title" rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Apply</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-partners-close-title">
                 Tell us what you are trying to build.
               </h2>
               <Prose>
-                {`Concrete proposals get a real answer; we would rather say no clearly than leave you waiting on a program that does not exist. You can also email ${CONTACT_EMAIL}.`}
+                {`Concrete proposals get an answer; we would rather say no clearly than leave you waiting on a program that does not exist. You can also email ${CONTACT_EMAIL}.`}
               </Prose>
-            </div>
+            </Stack>
             <PartnerApplicationForm />
             <ButtonRow>
               <Button href={contactMailto('Partnership enquiry')} variant="secondary">

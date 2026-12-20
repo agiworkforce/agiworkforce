@@ -154,7 +154,22 @@ function QuizMode({ body, progress }: { body: QuizCardBody; progress: QuizProgre
           <p className="mt-1 text-[color:var(--chat-text-secondary)]">{question.explanation}</p>
         </div>
       ) : null}
-      <div className="mt-3 flex justify-end">
+      <div className="mt-3 flex items-center justify-between">
+        {index > 0 ? (
+          <button
+            type="button"
+            data-testid="quiz-previous"
+            className={cn(BUTTON, 'hover:bg-[var(--chat-border)]')}
+            onClick={() => {
+              setIndex((i) => i - 1);
+              setHintShown(false);
+            }}
+          >
+            Previous
+          </button>
+        ) : (
+          <span aria-hidden="true" />
+        )}
         <button
           type="button"
           disabled={!answered}

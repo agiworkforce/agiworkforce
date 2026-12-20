@@ -14,7 +14,7 @@ The project's capability ledger (`audit/ledger/ecosystem-capability-ledger.jsonl
 |---|---:|---|
 | The page describes it on an app where the ledger says not built | 137 | The ledger may be behind the code |
 | The ledger says built or partly built where the page found nothing | 74 | The feature may be gone, or the page's writer did not find it |
-| Both say it exists; the page lists unfinished parts where the ledger says built (or the reverse) | 833 | Usually a matter of degree. Not counted as a ledger error. Includes things switched off by decision, such as sales |
+| Both say it exists; the page lists unfinished parts where the ledger says built (or the reverse) | 831 | Usually a matter of degree. Not counted as a ledger error. Includes things switched off by decision, such as sales |
 | Notes from the area pages that the brief or ledger is out of date | 535 | Free-text notes |
 
 These are kept out of the gap register. Corrections to the ledger go through the project's own process. Machine-readable: [ledger-corrections.json](ledger-corrections.json).

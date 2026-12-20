@@ -36,6 +36,52 @@ export interface PluginConnectorSource {
   servers: readonly PluginConnectorServer[];
 }
 
+/** The row-level-security connection `getUserScopedDb` hands this module. */
+type ScopedDb = Awaited<ReturnType<typeof getUserScopedDb>>['db'];
+
+interface ExistingConnector {
+  name: string;
+  installedByPlugin: string | null;
+  signInRequired: boolean;
+}
+
+/** The custom connector a user already has for a server address, which blocks a second one. */
+async function existingConnectorForUrl(
+  db: ScopedDb,
+  userId: string,
+  url: string,
+): Promise<ExistingConnector | null> {
+  try {
+    const [row] = await db.query<{
+      name: string;
+      installed_by_plugin: string | null;
+      sign_in_required: boolean | null;
+    }>(
+      `select name, installed_by_plugin, sign_in_required
+         from public.user_custom_connectors
+        where user_id = $1 and url = $2
+        limit 1`,
+      [userId, url],
+    );
+    return row
+      ? {
+          name: row.name,
+          installedByPlugin: row.installed_by_plugin,
+          signInRequired: row.sign_in_required === true,
+        }
+      : null;
+  } catch (error) {
+    logger.warn({ error, userId }, '[plugin-connectors] the existing connector could not be read');
+    return null;
+  }
+}
+
+function alreadyConnectedReason(existingName: string | undefined): string {
+  return existingName
+    ? `You already have a connector for this server, "${existingName}", so the plugin did not add a second one.`
+    : 'You already have a connector for this server, so the plugin did not add a second one.';
+}
+
 export async function registerPluginConnectors(
   request: NextRequest,
   plugins: readonly PluginConnectorSource[],
@@ -64,7 +110,15 @@ export async function registerPluginConnectors(
         );
         registration.added.push({ name, signInRequired: created.signInRequired });
       } catch (error) {
-        if (isAppError(error) && error.statusCode === CONFLICT_STATUS) continue;
+        if (isAppError(error) && error.statusCode === CONFLICT_STATUS) {
+          const existing = await existingConnectorForUrl(db, userId, server.url);
+          if (existing?.installedByPlugin === plugin.pluginKey) {
+            registration.added.push({ name, signInRequired: existing.signInRequired });
+          } else {
+            registration.failed.push({ name, reason: alreadyConnectedReason(existing?.name) });
+          }
+          continue;
+        }
         logger.warn(
           { error, userId, pluginKey: plugin.pluginKey, server: server.name },
           '[plugin-connectors] a plugin MCP server was not added as a connector',

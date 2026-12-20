@@ -11,6 +11,8 @@ import { SKILLS_PATH } from './constants';
 const SETTINGS_PREFIX = 'settings';
 const BROWSE_SEGMENT = 'browse';
 const CUSTOM_SEGMENT = 'new';
+const DIRECTORY_SEGMENT = 'directory';
+const PLUGIN_CATALOG_SEGMENT = 'plugins';
 
 export const SETTINGS_SECTION_SLUGS: Record<DirectorySectionKey, string> = {
   skills: 'customize-skills',
@@ -45,6 +47,10 @@ export interface SettingsRoute {
   section: string;
   entryId: string | null;
   custom: boolean;
+  /** The pane shows its directory rather than the list of what the account has. */
+  directory: boolean;
+  /** The directory shows the plugins catalogue, not the overview across kinds. */
+  catalog: boolean;
 }
 
 export interface SettingsDirectoryRoute {
@@ -61,10 +67,25 @@ export function parseSettingsHash(hash: string): SettingsRoute | null {
   const section = SLUG_TO_SECTION.get(slug);
   if (!section) return null;
   const detail = segments[2];
-  if (detail === CUSTOM_SEGMENT) return { section, entryId: null, custom: true };
-  if (detail !== BROWSE_SEGMENT) return { section, entryId: null, custom: false };
+  const none = { entryId: null, custom: false, directory: false, catalog: false };
+  if (detail === CUSTOM_SEGMENT) return { section, ...none, custom: true };
+  if (detail === DIRECTORY_SEGMENT) {
+    return {
+      section,
+      ...none,
+      directory: true,
+      catalog: section === 'plugins' && segments[3] === PLUGIN_CATALOG_SEGMENT,
+    };
+  }
+  if (detail !== BROWSE_SEGMENT) return { section, ...none };
   const id = segments.slice(3).join('/');
-  return { section, entryId: id ? decodeURIComponent(id) : null, custom: false };
+  return {
+    section,
+    entryId: id ? decodeURIComponent(id) : null,
+    custom: false,
+    directory: id !== '',
+    catalog: false,
+  };
 }
 
 export function parseSettingsDirectoryHash(hash: string): SettingsDirectoryRoute | null {
@@ -80,6 +101,14 @@ export function buildSettingsBrowseHash(
   const slug = SETTINGS_SECTION_SLUGS[section];
   if (!entryId) return `#${SETTINGS_PREFIX}/${slug}`;
   return `#${SETTINGS_PREFIX}/${slug}/${BROWSE_SEGMENT}/${encodeURIComponent(entryId)}`;
+}
+
+export function buildSettingsDirectoryHash(section: DirectorySectionKey): string {
+  return `#${SETTINGS_PREFIX}/${SETTINGS_SECTION_SLUGS[section]}/${DIRECTORY_SEGMENT}`;
+}
+
+export function buildSettingsPluginCatalogHash(): string {
+  return `${buildSettingsDirectoryHash('plugins')}/${PLUGIN_CATALOG_SEGMENT}`;
 }
 
 export function buildSettingsHash(section: string): string | null {

@@ -23,6 +23,27 @@ import {
 
 const REDIRECT_URI = 'https://app.example.com/api/connectors/oauth/callback';
 
+const GOOGLE_IDENTITY = ['openid', 'https://www.googleapis.com/auth/userinfo.email'];
+
+function withGoogleIdentity(scopes: readonly string[]): string[] {
+  return [...scopes, ...GOOGLE_IDENTITY.filter((scope) => !scopes.includes(scope))];
+}
+
+function requestedScopeParam(connectorId: string): string[] | undefined {
+  const provider = getConnectorOAuthProvider(connectorId)!;
+  return new URL(
+    buildAuthorizationUrl({
+      provider,
+      redirectUri: REDIRECT_URI,
+      state: 'a'.repeat(64),
+      codeChallenge: 'challenge-value',
+      resource: 'https://mcp.example.com/mcp',
+    }),
+  ).searchParams
+    .get('scope')
+    ?.split(' ');
+}
+
 const ENV_KEYS = [
   'CONNECTOR_OAUTH_PROVIDERS_JSON',
   'CONNECTOR_OAUTH_REDIRECT_BASE_URL',
@@ -92,8 +113,9 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
 
   it('passes an entirely on-ceiling scope set through unchanged and logs nothing', () => {
     const requested = [
+      ...GOOGLE_IDENTITY,
       'https://www.googleapis.com/auth/gmail.readonly',
-      'https://www.googleapis.com/auth/gmail.send',
+      'https://www.googleapis.com/auth/gmail.compose',
     ];
     configure('gmail', requested);
     expect(getConnectorOAuthProvider('gmail')?.scopes).toEqual(requested);
@@ -106,15 +128,16 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
     expect(logger.warn).not.toHaveBeenCalled();
   });
 
-  it('refuses the broad Gmail scopes the desktop client still requests', () => {
+  it('refuses the broad Gmail scopes the desktop client still requests, and gmail.send', () => {
     configure('gmail', [
       'https://mail.google.com/',
       'https://www.googleapis.com/auth/gmail.modify',
       'https://www.googleapis.com/auth/gmail.send',
+      'https://www.googleapis.com/auth/gmail.compose',
     ]);
-    expect(getConnectorOAuthProvider('gmail')?.scopes).toEqual([
-      'https://www.googleapis.com/auth/gmail.send',
-    ]);
+    expect(getConnectorOAuthProvider('gmail')?.scopes).toEqual(
+      withGoogleIdentity(['https://www.googleapis.com/auth/gmail.compose']),
+    );
   });
 
   it('admits read-only whole-Drive search alongside drive.file', () => {
@@ -122,9 +145,43 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
       'https://www.googleapis.com/auth/drive.readonly',
       'https://www.googleapis.com/auth/drive.file',
     ]);
+    expect(getConnectorOAuthProvider('google-drive')?.scopes).toEqual(
+      withGoogleIdentity([
+        'https://www.googleapis.com/auth/drive.readonly',
+        'https://www.googleapis.com/auth/drive.file',
+      ]),
+    );
+  });
+
+  it('drops the name and picture scopes a Drive descriptor lists, and keeps them for Contacts', () => {
+    const everySignInScope = [
+      'openid',
+      'profile',
+      'email',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/userinfo.profile',
+    ];
+    const driveRead = 'https://www.googleapis.com/auth/drive.readonly';
+    configure('google-drive', [...everySignInScope, driveRead]);
     expect(getConnectorOAuthProvider('google-drive')?.scopes).toEqual([
-      'https://www.googleapis.com/auth/drive.readonly',
-      'https://www.googleapis.com/auth/drive.file',
+      'openid',
+      'email',
+      'https://www.googleapis.com/auth/userinfo.email',
+      driveRead,
+    ]);
+    expect(logger.warn).toHaveBeenCalledWith(
+      {
+        connectorId: 'google-drive',
+        dropped: ['profile', 'https://www.googleapis.com/auth/userinfo.profile'],
+      },
+      expect.stringContaining('above the documented ceiling'),
+    );
+
+    const contactsRead = 'https://www.googleapis.com/auth/contacts.readonly';
+    configure('google-contacts', [...everySignInScope, contactsRead]);
+    expect(getConnectorOAuthProvider('google-contacts')?.scopes).toEqual([
+      ...everySignInScope,
+      contactsRead,
     ]);
   });
 
@@ -132,25 +189,15 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
     const permitted = [
       'https://www.googleapis.com/auth/gmail.readonly',
       'https://www.googleapis.com/auth/gmail.compose',
-      'https://www.googleapis.com/auth/gmail.send',
     ];
     configure('gmail', [
       ...permitted,
+      'https://www.googleapis.com/auth/gmail.send',
       'https://www.googleapis.com/auth/gmail.modify',
       'https://mail.google.com/',
     ]);
-    const provider = getConnectorOAuthProvider('gmail')!;
-    expect(provider.scopes).toEqual(permitted);
-    const url = new URL(
-      buildAuthorizationUrl({
-        provider,
-        redirectUri: REDIRECT_URI,
-        state: 'a'.repeat(64),
-        codeChallenge: 'challenge-value',
-        resource: 'https://mcp.example.com/mcp',
-      }),
-    );
-    expect(url.searchParams.get('scope')?.split(' ')).toEqual(permitted);
+    expect(getConnectorOAuthProvider('gmail')?.scopes).toEqual(withGoogleIdentity(permitted));
+    expect(requestedScopeParam('gmail')).toEqual(withGoogleIdentity(permitted));
   });
 
   it('refuses unrestricted Drive access while permitting existing-file reads and per-file writes', () => {
@@ -159,10 +206,12 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
       'https://www.googleapis.com/auth/drive.file',
       'https://www.googleapis.com/auth/drive.readonly',
     ]);
-    expect(getConnectorOAuthProvider('google-drive')?.scopes).toEqual([
-      'https://www.googleapis.com/auth/drive.file',
-      'https://www.googleapis.com/auth/drive.readonly',
-    ]);
+    expect(getConnectorOAuthProvider('google-drive')?.scopes).toEqual(
+      withGoogleIdentity([
+        'https://www.googleapis.com/auth/drive.file',
+        'https://www.googleapis.com/auth/drive.readonly',
+      ]),
+    );
   });
 
   it.each([
@@ -195,22 +244,15 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
         'https://www.googleapis.com/auth/userinfo.profile',
       ],
     },
-  ])('preserves the product-only MCP request for $connectorId', ({ connectorId, scopes }) => {
-    configure(connectorId, scopes);
-    const provider = getConnectorOAuthProvider(connectorId)!;
-    expect(provider.scopes).toEqual(scopes);
-    const url = new URL(
-      buildAuthorizationUrl({
-        provider,
-        redirectUri: REDIRECT_URI,
-        state: 'a'.repeat(64),
-        codeChallenge: 'challenge-value',
-        resource: 'https://mcp.example.com/mcp',
-      }),
-    );
-    expect(url.searchParams.get('scope')?.split(' ')).toEqual(scopes);
-    expect(logger.warn).not.toHaveBeenCalled();
-  });
+  ])(
+    'keeps the product scopes for $connectorId in order and appends the identity scopes',
+    ({ connectorId, scopes }) => {
+      configure(connectorId, scopes);
+      expect(getConnectorOAuthProvider(connectorId)?.scopes).toEqual(withGoogleIdentity(scopes));
+      expect(requestedScopeParam(connectorId)).toEqual(withGoogleIdentity(scopes));
+      expect(logger.warn).not.toHaveBeenCalled();
+    },
+  );
 
   it('refuses the read-write People scope for the read-only contacts connector', () => {
     const permitted = [
@@ -220,7 +262,9 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
     ];
     configure('google-contacts', [...permitted, 'https://www.googleapis.com/auth/contacts']);
     expect(isConnectorScopeCeilingEnforced('google-contacts')).toBe(true);
-    expect(getConnectorOAuthProvider('google-contacts')?.scopes).toEqual(permitted);
+    expect(getConnectorOAuthProvider('google-contacts')?.scopes).toEqual(
+      withGoogleIdentity(permitted),
+    );
     expect(logger.warn).toHaveBeenCalledWith(
       {
         connectorId: 'google-contacts',
@@ -265,6 +309,64 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
   it('leaves a connector with no reviewed ceiling untouched rather than failing closed', () => {
     configure('airtable', ['schema.bases:read']);
     expect(getConnectorOAuthProvider('airtable')?.scopes).toEqual(['schema.bases:read']);
+  });
+});
+
+describe('connector OAuth identity scopes, so the connected account can be named', () => {
+  const GMAIL_DATA = [
+    'https://www.googleapis.com/auth/gmail.readonly',
+    'https://www.googleapis.com/auth/gmail.compose',
+  ];
+
+  it('asks Google for the identity scopes when the Gmail descriptor lists only its data scopes', () => {
+    configure('gmail', GMAIL_DATA);
+    const requested = requestedScopeParam('gmail');
+    expect(requested).toEqual([...GMAIL_DATA, ...GOOGLE_IDENTITY]);
+    const ceiling = CONNECTOR_OAUTH_SCOPE_CEILINGS['gmail'];
+    expect(Array.isArray(ceiling)).toBe(true);
+    expect(requested?.filter((scope) => !(ceiling as readonly string[]).includes(scope))).toEqual(
+      [],
+    );
+    expect(requested?.filter((scope) => scope.includes('/auth/gmail.'))).toEqual(GMAIL_DATA);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      connectorId: 'google-drive',
+      scopes: [
+        ...GOOGLE_IDENTITY,
+        'https://www.googleapis.com/auth/drive.file',
+        'https://www.googleapis.com/auth/drive.readonly',
+      ],
+    },
+    {
+      connectorId: 'google-calendar',
+      scopes: [
+        ...GOOGLE_IDENTITY,
+        'https://www.googleapis.com/auth/calendar.readonly',
+        'https://www.googleapis.com/auth/calendar.events',
+      ],
+    },
+    {
+      connectorId: 'google-contacts',
+      scopes: [
+        ...GOOGLE_IDENTITY,
+        'https://www.googleapis.com/auth/contacts.readonly',
+        'https://www.googleapis.com/auth/directory.readonly',
+      ],
+    },
+  ])(
+    'leaves the $connectorId request that already names the account exactly as described',
+    ({ connectorId, scopes }) => {
+      configure(connectorId, scopes);
+      expect(requestedScopeParam(connectorId)).toEqual(scopes);
+    },
+  );
+
+  it('adds nothing to a connector outside the Google identity rule', () => {
+    configure('linear', ['read', 'write']);
+    expect(requestedScopeParam('linear')).toEqual(['read', 'write']);
   });
 });
 

@@ -89,8 +89,10 @@ test('a second window added in another file is checked too', () => {
       'panels/sidePanel.ts': 'const panel = new BrowserWindow({ webPreferences: {} });\n',
     }),
   );
-  assert.equal(failures.length, 3);
+  // The three hardening preferences it leaves unset, and the partition it never names.
+  assert.equal(failures.length, 4);
   for (const failure of failures) assert.match(failure, /panels\/sidePanel\.ts/);
+  assert.ok(failures.some((failure) => /no partition/.test(failure)));
 });
 
 test('a shell with no window at all fails', () => {
@@ -186,4 +188,109 @@ const a = new Window({ webPreferences: {} });
 const b = new BrowserWindow ({ webPreferences: {} });
 `;
   assert.equal(browserWindowConstructions(source).length, 2);
+});
+
+const ISOLATED = `
+const PREVIEW_PARTITION = 'agi-local-preview';
+
+function createPreview() {
+  const previewSession = session.fromPartition(PREVIEW_PARTITION);
+  previewSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  previewSession.setPermissionCheckHandler(() => false);
+  return new BrowserWindow({
+    width: 1100,
+    webPreferences: {
+      session: previewSession,
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+}
+`;
+
+test('a window with no partition runs on the default session and fails (AUDIT-WINDOW-SESSION-PARTITION-CREDIT-01)', () => {
+  const failures = checkDesktopWindowSession(
+    fixture({ 'main.ts': HARDENED.replace('    partition: REMOTE_SESSION_PARTITION,\n', '') }),
+  );
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /no partition/);
+});
+
+test('a window that hands Electron a session object of its own fails unless it is an isolated one (AUDIT-WINDOW-SESSION-PARTITION-CREDIT-01)', () => {
+  const failures = checkDesktopWindowSession(
+    fixture({
+      'main.ts': HARDENED.replace(
+        'partition: REMOTE_SESSION_PARTITION',
+        'session: session.fromPartition(REMOTE_SESSION_PARTITION)',
+      ),
+    }),
+  );
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /session of its own/);
+});
+
+test('a throwaway in-memory session with every permission denied and no bridge is isolated by design', () => {
+  assert.deepEqual(checkDesktopWindowSession(fixture({ 'previewWindow.ts': ISOLATED })), []);
+});
+
+test('an isolated session is only isolated when each property holds', () => {
+  for (const [name, source] of [
+    [
+      'a persistent partition',
+      ISOLATED.replace("'agi-local-preview'", "'persist:agi-local-preview'"),
+    ],
+    ['a request handler that can allow', ISOLATED.replace('callback(false)', 'callback(true)')],
+    [
+      'a request handler that decides by permission',
+      ISOLATED.replace('callback(false)', "callback(_permission === 'clipboard-read')"),
+    ],
+    ['a check handler that can allow', ISOLATED.replace('() => false', '() => true')],
+    [
+      'no request handler',
+      ISOLATED.replace(/\s*previewSession\.setPermissionRequestHandler[^\n]*/, ''),
+    ],
+    [
+      'no check handler',
+      ISOLATED.replace(/\s*previewSession\.setPermissionCheckHandler[^\n]*/, ''),
+    ],
+    [
+      'a preload bridge',
+      ISOLATED.replace('session: previewSession,', 'session: previewSession, preload: BRIDGE,'),
+    ],
+    [
+      'a spread bridge',
+      ISOLATED.replace('session: previewSession,', 'session: previewSession, ...bridge,'),
+    ],
+    [
+      'an empty partition, which is the default session',
+      ISOLATED.replace("'agi-local-preview'", "''"),
+    ],
+    ['a blank partition', ISOLATED.replace("'agi-local-preview'", "'  '")],
+    [
+      'a session that is not a partition',
+      ISOLATED.replace('session.fromPartition(PREVIEW_PARTITION)', 'session.defaultSession'),
+    ],
+    [
+      'a partition computed at run time',
+      ISOLATED.replace(
+        "const PREVIEW_PARTITION = 'agi-local-preview';",
+        'const PREVIEW_PARTITION = pick();',
+      ),
+    ],
+  ]) {
+    const failures = checkDesktopWindowSession(fixture({ 'previewWindow.ts': source }));
+    assert.equal(failures.length, 1, name);
+    assert.match(failures[0], /session of its own/, name);
+  }
+});
+
+test('an isolated session named only in a comment is no isolation', () => {
+  const failures = checkDesktopWindowSession(
+    fixture({
+      'main.ts': `// session.fromPartition('x'); previewSession.setPermissionRequestHandler((a, b, callback) => callback(false));
+${ISOLATED.replace(/\n  previewSession\.set[^\n]*/g, '')}`,
+    }),
+  );
+  assert.equal(failures.length, 1);
 });

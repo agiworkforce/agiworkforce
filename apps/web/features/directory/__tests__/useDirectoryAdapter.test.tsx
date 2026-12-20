@@ -595,9 +595,51 @@ describe('useDirectoryAdapter connector credentials', () => {
     await act(async () => {
       await result.current.install?.('connectors', 'a');
     });
-    expect(askConnectorConsent).toHaveBeenCalledWith({ id: 'a', name: 'Acme Data' });
+    expect(askConnectorConsent).toHaveBeenCalledWith({
+      id: 'a',
+      name: 'Acme Data',
+      requestedPermissions: null,
+    });
     expect(window.location.href).toBe(before);
     expect(fetchMock.mock.calls.some(([input]) => input.includes('oauth/start'))).toBe(false);
+  });
+
+  it('hands the consent dialog the permissions the sign-in requests, when they are known', async () => {
+    askConnectorConsent.mockResolvedValue(false);
+    const requested = [{ scope: 'read', sentence: 'Reads your data.', access: 'read' as const }];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string, init?: RequestInit) => {
+        if (input === '/api/connectors' && init?.method === 'POST') {
+          return Promise.resolve({
+            ok: false,
+            status: 409,
+            json: () =>
+              Promise.resolve({
+                error: 'Needs a sign-in',
+                connectorId: 'a',
+                oauthStartPath: '/api/connectors/oauth/start?connectorId=a',
+              }),
+          });
+        }
+        if (input.startsWith('/api/connectors/directory')) {
+          return Promise.resolve(page([record('a', { name: 'Acme Data' })], 1, null));
+        }
+        return Promise.resolve(connectedResponse([]));
+      }),
+    );
+    const { result } = renderHook(() =>
+      useDirectoryAdapter({ requestedPermissions: { a: requested } }),
+    );
+    await act(async () => {
+      await result.current.queryEntries?.('connectors', DEFAULT_DIRECTORY_QUERY);
+    });
+    await act(async () => {
+      await result.current.install?.('connectors', 'a');
+    });
+    expect(askConnectorConsent).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a', requestedPermissions: requested }),
+    );
   });
 
   it('keeps Top connectors to the first page even when later pages are featured', async () => {

@@ -303,7 +303,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** none (optional: to test the OS setting, turn on Reduce motion in macOS System Settings > Accessibility > Display)
 - **Steps:**
   1. Click the app menu, then Settings…, or press Command+,.
-  2. Click Appearance in the left list.
+  2. Click General in the left list and scroll to Appearance.
   3. Find the row labelled Motion and click Reduced.
   4. Look: the Motion row shows Reduced as pressed, and looping or moving animation in the chat and interface stops or becomes gentle. Click System to return.
 
@@ -312,12 +312,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can use light, dark, or follow-the-system appearance, and the whole surface (including code) follows it.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:831 (quoted code not found in the file now); apps/desktop/electron/main.ts:616
 - **Where to find it:** Settings… > Appearance > Theme > Light, Dark or System (labels found in the code)
-- **Needs:** none (for System: access to macOS System Settings > Appearance)
+- **Needs:** none (for System: access to macOS System Settings > General > Appearance)
 - **Steps:**
   1. Click the app menu, then Settings…, or press Command+,.
-  2. Click Appearance in the left list.
+  2. Click General in the left list and scroll to Appearance.
   3. In the row labelled Theme, click Light. Look: the window, chat and code blocks turn light.
-  4. Click Dark, then System. Look: the window follows the choice; with System, change the Mac's appearance in System Settings > Appearance and check the window changes too.
+  4. Click Dark, then System. Look: the window follows the choice; with System, change the Mac's appearance in System Settings > General > Appearance and check the window changes too.
 
 ## S6.33 High-contrast treatment.
 
@@ -327,7 +327,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** none (optional: macOS System Settings > Accessibility > Display > Increase contrast for the System choice)
 - **Steps:**
   1. Click the app menu, then Settings…, or press Command+,.
-  2. Click Appearance in the left list.
+  2. Click General in the left list and scroll to Appearance.
   3. In the row labelled Contrast, open the drop-down and choose High.
   4. Look: text, borders and focus rings look stronger than before. Choose System to return.
 
