@@ -37,6 +37,9 @@ const STATUS_PREFIX = /^HTTP (\d{3}):\s*/u;
 const BARE_STATUS = /^HTTP \d{3}$/u;
 export const ACCOUNT_REFUSAL_TEXT_MAX_LENGTH = 240;
 
+/** A 403 that carries no wording: the cause is unknown, so no plan, policy or account is named. */
+export const UNEXPLAINED_REFUSAL_SENTENCE = 'AGI Cloud refused this request and gave no reason';
+
 const NOTIFICATION_LINK_OPENING = /\]\(/gu;
 
 export function boundedRefusalText(text: string): string | undefined {
