@@ -379,10 +379,20 @@ describe('legal policy set, where data is hosted', () => {
     return [...appCopies, ...helpCopies];
   }
 
+  // One pass can leave a tag that the removal itself joined together, so repeat
+  // until nothing changes.
+  function withoutTags(source: string): string {
+    let text = source;
+    let previous: string;
+    do {
+      previous = text;
+      text = text.replace(/<[^>]+>/g, '');
+    } while (text !== previous);
+    return text;
+  }
+
   function blanketClaims(copy: string): string[] {
-    const text = copy
-      .replace(/\{' '\}/g, ' ')
-      .replace(/<[^>]+>/g, '')
+    const text = withoutTags(copy.replace(/\{' '\}/g, ' '))
       .replace(/&rsquo;/g, '’')
       .replace(/\s+/g, ' ');
     // A change record quotes the claim it corrected ("... said all hosting is
