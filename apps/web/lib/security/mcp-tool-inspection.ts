@@ -28,7 +28,14 @@ export interface McpToolInspection<T extends InspectableToolDef> {
 export const MAX_TOOL_NAME_LENGTH = 128;
 export const MAX_TOOL_DESCRIPTION_LENGTH = 8_000;
 export const MAX_TOOL_SCHEMA_PROPERTIES = 100;
-export const MAX_TOOL_SCHEMA_DEPTH = 8;
+/**
+ * Counted in schema levels: a property map or an `anyOf` list is one level,
+ * not two. The shared raw-JSON bound in `validateMcpInputSchema` counts every
+ * object and array, so it is kept at twice this value; change them together.
+ */
+export const MAX_TOOL_SCHEMA_DEPTH = 16;
+const ANNOTATION_KEYS = ['description', 'title', '$comment'] as const;
+const TRUNCATION_MARK = '…';
 
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]+$/u;
 
@@ -162,21 +169,18 @@ function schemaDepth(value: unknown, depth = 1): number {
   }
   return deepest;
 }
-function schemaAnnotationProblem(
-  schema: Record<string, unknown>,
-): { reason: McpToolRejectionReason; detail: string } | null {
+type AnnotationProblem = { reason: McpToolRejectionReason; detail: string };
+
+function schemaAnnotationProblem(schema: Record<string, unknown>): AnnotationProblem | null {
   const pending = [schema];
   while (pending.length) {
     const node = pending.pop();
     if (!node) continue;
-    for (const key of ['description', 'title', '$comment']) {
+    for (const key of ANNOTATION_KEYS) {
       const text = node[key];
       if (typeof text !== 'string') continue;
-      if (text.length > MAX_TOOL_DESCRIPTION_LENGTH)
-        return {
-          reason: 'description_too_long',
-          detail: 'A schema annotation exceeds the description limit',
-        };
+      // The whole text is read: a directive placed past the truncation point is
+      // still a directive, and truncation must never be what hides it.
       const directive = findPoisonedDirective(text);
       if (directive)
         return {
@@ -187,6 +191,75 @@ function schemaAnnotationProblem(
     for (const child of schemaChildren(node)) if (objectRecord(child)) pending.push(child);
   }
   return null;
+}
+
+function truncateAnnotation(text: string): string {
+  let end = MAX_TOOL_DESCRIPTION_LENGTH - TRUNCATION_MARK.length;
+  const last = text.charCodeAt(end - 1);
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return text.slice(0, end) + TRUNCATION_MARK;
+}
+
+function defineOwn(target: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
+/**
+ * Returns the schema with every over-long annotation cut to the description
+ * limit, or the same object when none is over. Only schema positions are
+ * rebuilt (the keywords `schemaChildren` walks); data under `default`, `const`,
+ * `enum`, `examples` and unknown keys is passed through untouched. The caller's
+ * object is never written to.
+ */
+function boundSchemaAnnotations(node: unknown): unknown {
+  if (!objectRecord(node)) return node;
+  const changes: Array<[string, unknown]> = [];
+  for (const key of ANNOTATION_KEYS) {
+    const text = node[key];
+    if (typeof text === 'string' && text.length > MAX_TOOL_DESCRIPTION_LENGTH)
+      changes.push([key, truncateAnnotation(text)]);
+  }
+  const mapChildren = (value: Record<string, unknown>, skipStringArrays: boolean) => {
+    let next: Record<string, unknown> | null = null;
+    for (const [childKey, child] of Object.entries(value)) {
+      if (skipStringArrays && Array.isArray(child)) continue;
+      const bounded = boundSchemaAnnotations(child);
+      if (bounded === child) continue;
+      next ??= { ...value };
+      defineOwn(next, childKey, bounded);
+    }
+    return next ?? value;
+  };
+  const listChildren = (value: unknown[]) => {
+    let next: unknown[] | null = null;
+    for (let index = 0; index < value.length; index += 1) {
+      const child = value[index];
+      const bounded = boundSchemaAnnotations(child);
+      if (bounded === child) continue;
+      next ??= value.slice();
+      next[index] = bounded;
+    }
+    return next ?? value;
+  };
+  for (const [key, value] of Object.entries(node)) {
+    let bounded: unknown = value;
+    if ((SCHEMA_MAP_KEYS.has(key) || key === 'dependencies') && objectRecord(value))
+      bounded = mapChildren(value, key === 'dependencies');
+    else if ((SCHEMA_ARRAY_KEYS.has(key) || key === 'items') && Array.isArray(value))
+      bounded = listChildren(value);
+    else if (SCHEMA_SINGLE_KEYS.has(key) || key === 'items')
+      bounded = boundSchemaAnnotations(value);
+    if (bounded !== value) changes.push([key, bounded]);
+  }
+  if (changes.length === 0) return node;
+  const copy = { ...node };
+  for (const [key, value] of changes) defineOwn(copy, key, value);
+  return copy;
 }
 
 function countProperties(schema: Record<string, unknown>): number {
@@ -202,7 +275,7 @@ export function findPoisonedDirective(description: string): string | null {
   return null;
 }
 
-function inspectOne(def: InspectableToolDef): McpToolRejection | null {
+function inspectOne<T extends InspectableToolDef>(def: T): McpToolRejection | { admitted: T } {
   if (
     !def.toolName ||
     def.toolName.length > MAX_TOOL_NAME_LENGTH ||
@@ -281,7 +354,13 @@ function inspectOne(def: InspectableToolDef): McpToolRejection | null {
   if (annotationProblem)
     return { serverId: def.serverId, toolName: def.toolName, ...annotationProblem };
 
-  return null;
+  const bounded = boundSchemaAnnotations(schema) as Record<string, unknown>;
+  if (bounded === schema) return { admitted: def };
+  // A cut can end a clean sentence on a word boundary that completes a pattern.
+  const truncatedProblem = schemaAnnotationProblem(bounded);
+  if (truncatedProblem)
+    return { serverId: def.serverId, toolName: def.toolName, ...truncatedProblem };
+  return { admitted: { ...def, inputSchema: bounded } };
 }
 
 /**
@@ -290,6 +369,9 @@ function inspectOne(def: InspectableToolDef): McpToolRejection | null {
  * The shadow is what makes cross-tool escalation work: the model asks for the
  * name it was taught, and whichever definition the host kept is what runs.
  * Order is the catalog's own, so the connector loaded first keeps its name.
+ * An admitted tool whose schema carries an over-long annotation comes back as a
+ * copy with that annotation cut to the limit; every other admitted tool is the
+ * caller's own object.
  */
 export function inspectConnectorToolDefs<T extends InspectableToolDef>(
   defs: readonly T[],
@@ -299,9 +381,9 @@ export function inspectConnectorToolDefs<T extends InspectableToolDef>(
   const claimedBy = new Map<string, string>();
 
   for (const def of defs) {
-    const problem = inspectOne(def);
-    if (problem) {
-      rejected.push(problem);
+    const verdict = inspectOne(def);
+    if (!('admitted' in verdict)) {
+      rejected.push(verdict);
       continue;
     }
 
@@ -317,7 +399,7 @@ export function inspectConnectorToolDefs<T extends InspectableToolDef>(
     }
 
     claimedBy.set(def.toolName, def.serverId);
-    allowed.push(def);
+    allowed.push(verdict.admitted);
   }
 
   return { allowed, rejected };

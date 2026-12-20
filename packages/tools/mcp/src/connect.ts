@@ -81,9 +81,12 @@ export interface SchemaValidationResult {
   reason?: string;
 }
 
-const SCHEMA_MAX_DEPTH = 16;
+// Abuse bounds, not correctness rules. Depth counts every JSON object and array,
+// so one schema level (a property map, an anyOf list) costs two; 32 matches the
+// web inspector's 16 schema levels (MAX_TOOL_SCHEMA_DEPTH); change them together.
+const SCHEMA_MAX_DEPTH = 32;
 const SCHEMA_MAX_REFS = 64;
-const SCHEMA_MAX_KEYS = 512;
+const SCHEMA_MAX_KEYS = 4_096;
 
 const NETWORK_REF_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const LOCAL_REF_PREFIXES = ['#'];
