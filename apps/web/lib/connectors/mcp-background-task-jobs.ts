@@ -50,9 +50,9 @@ export const MCP_TASK_POLL_ROUND_MS = 20_000;
 export const MCP_TASK_POLLS_PER_OWNER = 2;
 const MCP_TASK_OWNER_BUSY_DELAY_MS = 10_000;
 
-function pollRoundSignal(signal?: AbortSignal): AbortSignal {
+function pollRoundSignal(signal?: AbortSignal, withinMs = MCP_TASK_POLL_ROUND_MS): AbortSignal {
   const round = new AbortController();
-  const timer: unknown = setTimeout(() => round.abort(), MCP_TASK_POLL_ROUND_MS);
+  const timer: unknown = setTimeout(() => round.abort(), Math.max(0, withinMs));
   (timer as { unref?: () => void }).unref?.();
   return signal ? AbortSignal.any([signal, round.signal]) : round.signal;
 }
@@ -226,7 +226,10 @@ export async function pollMcpTasksForTurn(
   owner: McpTaskOwner,
   turnId: string,
   signal?: AbortSignal,
+  /** What is left of the turn's wait; no round starts or runs past it. */
+  withinMs?: number,
 ): Promise<{ active: number; nextDueInMs: number | null }> {
+  const deadlineAt = withinMs === undefined ? null : Date.now() + Math.max(0, withinMs);
   const db = ownerDb(owner, signal);
   const rows = await activeMcpBackgroundTasksForTurn(db, owner.userId, turnId);
   let active = 0;
@@ -234,15 +237,24 @@ export async function pollMcpTasksForTurn(
   // At most the owner's share at a time, each poll under its own deadline, so
   // one hung server costs a turn one round, not one round per task.
   for (let start = 0; start < rows.length; start += MCP_TASK_POLLS_PER_OWNER) {
+    const left = deadlineAt === null ? MCP_TASK_POLL_ROUND_MS : deadlineAt - Date.now();
+    if (left <= 0) {
+      // The wait is over: the rest stay running and are polled from the queue.
+      active += rows.length - start;
+      break;
+    }
     const batch = rows.slice(start, start + MCP_TASK_POLLS_PER_OWNER);
+    const roundMs = Math.min(MCP_TASK_POLL_ROUND_MS, left);
     const outcomes = await Promise.all(
       batch.map((row) =>
-        pollMcpTaskAndSchedule(owner, { taskRowId: row.id }, pollRoundSignal(signal)).catch(
-          (error: unknown) => {
-            logger.warn({ error, taskRowId: row.id }, '[mcp-tasks] live poll failed');
-            return { kind: 'skipped' } as const;
-          },
-        ),
+        pollMcpTaskAndSchedule(
+          owner,
+          { taskRowId: row.id },
+          pollRoundSignal(signal, roundMs),
+        ).catch((error: unknown) => {
+          logger.warn({ error, taskRowId: row.id }, '[mcp-tasks] live poll failed');
+          return { kind: 'skipped' } as const;
+        }),
       ),
     );
     for (const [index, outcome] of outcomes.entries()) {

@@ -293,6 +293,7 @@ describe('MCP background tasks in the tool loop', () => {
       { userId: 'user-1', organizationId: null },
       'turn-1',
       undefined,
+      expect.any(Number),
     );
     const delivered = sentMessages(2).find((message) =>
       String(message.content).includes('Acme has 40 open deals.'),
