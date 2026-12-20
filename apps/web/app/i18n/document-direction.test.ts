@@ -8,12 +8,6 @@ beforeAll(async () => {
 });
 
 describe('document language after a language change', () => {
-  // The module restores the stored language on a zero-delay timer; a change made before that
-  // timer fires loses to it.
-  beforeAll(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-
   it('sets lang and the registry reading direction for every supported language', async () => {
     for (const language of SUPPORTED_LANGUAGES) {
       await i18n.changeLanguage(language.code);
