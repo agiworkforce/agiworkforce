@@ -948,6 +948,12 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     },
     // A project applied while chats run as another account is kept but paused: say so, with the
     // two ways out, instead of claiming turns use it (VSCODE-MISMATCH-PROJECT-RIDES-01).
+    pausedReason: async (applied: ActiveCloudProject) =>
+      pausedProjectReason(
+        applied.name,
+        (await resolveTurnAccountContext(context.workspaceState, context.secrets, cliCapabilities))
+          .withheldFor,
+      ),
     explainIfPaused: async (applied: ActiveCloudProject) => {
       const turn = await resolveTurnAccountContext(
         context.workspaceState,
