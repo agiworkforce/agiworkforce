@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed in for the panes; signed-out visitors see a public skills list at /skills and a sign-in prompt at /settings/connections.
-- Connectors need a paid plan and a released connector; plugins and skills are on all cloud-chat plans (packages/contracts/types/src/billing-catalog.ts:350).
+- Connectors need a released connector and, like plugins and skills, are on all cloud-chat plans, Free included (D-2026-12-07-04) (packages/contracts/types/src/billing-catalog.ts:350-351).
 
 **Screens and controls**
 

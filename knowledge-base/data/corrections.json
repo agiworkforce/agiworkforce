@@ -1025,7 +1025,7 @@
    ]
   },
   "40-systems/connectors-plugins-and-skills.md": {
-   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code; the Google connector release of 2026-12-19 (0b01a066eb, edited on the page only); the web Settings Plugins entry of D-2026-12-09-05 (inline tool permissions and the disconnect confirmation from 2026-12-19); the connector release and vendor-app facts edited on the page on feat/connectors-claude-parity-1219, then the release list cut back to 17 ids because the thirteen registered-app connectors have never been connected",
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code; the Google connector release of 2026-12-19 (0b01a066eb, edited on the page only); the web Settings Plugins entry of D-2026-12-09-05 (inline tool permissions and the disconnect confirmation from 2026-12-19); the connector release and vendor-app facts edited on the page on feat/connectors-claude-parity-1219, then the release list cut back to 17 ids because the thirteen registered-app connectors have never been connected D-2026-12-07-04 put connectors on every cloud-chat plan, Free included; the catalog reads `connectors: CLOUD_CHAT_TIERS` and Free `maxConnectorTools: 25`, re-read on 2026-12-20. The data behind the line still says a paid plan is needed.",
    "hunks": [
     {
      "from": [
@@ -1158,6 +1158,40 @@
      ],
      "to": [
       "- **Connectors not released.** Reads show 'Coming soon' for ids outside the released set. [code] (connector-release.ts:46-62)"
+     ]
+    },
+    {
+     "from": [
+      "| Connectors need a paid plan: free is not in the connectors tier list. slack_app, agi_work and artifact_connectors need pro or above. Skills are open to free. | read in the code | `packages/contracts/types/src/billing-catalog.ts:332-362`; `apps/web/lib/connectors/connector-capability.ts:23-25` |"
+     ],
+     "to": [
+      "| Connectors are on every cloud-chat plan, Free included (D-2026-12-07-04): `connectors` uses the cloud-chat tier list, and Free is capped at 25 connector tools. slack_app, agi_work and artifact_connectors need premium or above. Skills are open to free. | read in the code | `packages/contracts/types/src/billing-catalog.ts:315-362,860`; `apps/web/lib/connectors/connector-capability.ts:23-31` |"
+     ]
+    }
+   ]
+  },
+  "20-features/004-signed-in-application-destinations/F004-12-skills-plugins-and-connected-accounts.md": {
+   "why": "D-2026-12-07-04 put connectors on every cloud-chat plan, Free included; the catalog reads `connectors: CLOUD_CHAT_TIERS` and Free `maxConnectorTools: 25`, re-read on 2026-12-20. The data behind the line still says a paid plan is needed.",
+   "hunks": [
+    {
+     "from": [
+      "- Connectors need a paid plan and a released connector; plugins and skills are on all cloud-chat plans (packages/contracts/types/src/billing-catalog.ts:350)."
+     ],
+     "to": [
+      "- Connectors need a released connector and, like plugins and skills, are on all cloud-chat plans, Free included (D-2026-12-07-04) (packages/contracts/types/src/billing-catalog.ts:350-351)."
+     ]
+    }
+   ]
+  },
+  "20-features/103-data-and-persistence-categories/F103-07-connectors-and-credentials.md": {
+   "why": "D-2026-12-07-04 put connectors on every cloud-chat plan, Free included; the catalog reads `connectors: CLOUD_CHAT_TIERS` and Free `maxConnectorTools: 25`, re-read on 2026-12-20. The data behind the line still says a paid plan is needed.",
+   "hunks": [
+    {
+     "from": [
+      "- Connectors need a paid plan: capability 'connectors' is limited to basic, pro, max, max_15x, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:351)."
+     ],
+     "to": [
+      "- Connectors are on every cloud-chat plan: capability 'connectors' covers free, basic, premium, max, ultra, team, team_premium, enterprise, and Free is capped at 25 connector tools (D-2026-12-07-04) (packages/contracts/types/src/billing-catalog.ts:315-324,351,860)."
      ]
     }
    ]

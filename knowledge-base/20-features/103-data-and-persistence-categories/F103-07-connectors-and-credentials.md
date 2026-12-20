@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed in.
-- Connectors need a paid plan: capability 'connectors' is limited to basic, pro, max, max_15x, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:351).
+- Connectors are on every cloud-chat plan: capability 'connectors' covers free, basic, premium, max, ultra, team, team_premium, enterprise, and Free is capped at 25 connector tools (D-2026-12-07-04) (packages/contracts/types/src/billing-catalog.ts:315-324,351,860).
 - API keys need pro or higher (managed_api, packages/contracts/types/src/billing-catalog.ts:358).
 - Server must have the connector token encryption key configured, else connector authorization is refused (apps/web/lib/custom-connector-crypto.ts:32-41; apps/web/app/api/connectors/route.ts:415).
 

@@ -1528,7 +1528,7 @@
    "type": "feature",
    "title": "Skills, plugins and connected accounts",
    "path": "20-features/004-signed-in-application-destinations/F004-12-skills-plugins-and-connected-accounts.md",
-   "words": 2770,
+   "words": 2771,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12848,7 +12848,7 @@
    "type": "feature",
    "title": "Connectors and credentials",
    "path": "20-features/103-data-and-persistence-categories/F103-07-connectors-and-credentials.md",
-   "words": 3375,
+   "words": 3384,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13938,7 +13938,7 @@
    "type": "system",
    "title": "Connectors, plugins, skills and MCP",
    "path": "40-systems/connectors-plugins-and-skills.md",
-   "words": 5480,
+   "words": 5490,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

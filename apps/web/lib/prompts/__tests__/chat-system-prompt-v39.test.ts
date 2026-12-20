@@ -133,6 +133,14 @@ describe('chat.system@39', () => {
     expect(out.body).toContain(CONNECTOR_READS);
   });
 
+  // Connector tools join the turn after the prompt is built, so the chat's
+  // connectors switch decides, not the tools listed here: a chat with
+  // connected apps on carries the line even when no tool is listed yet.
+  it('follows the connectors switch, not the tools offered when the prompt is built', () => {
+    const out = assemble(v39, turn('on', OBSERVED, []));
+    expect(out.body).toContain(CONNECTOR_READS);
+  });
+
   it.each(['off', 'unavailable', 'locked_down'] as const)(
     'is absent when connected apps are %s for the chat',
     (connectors) => {
