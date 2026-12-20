@@ -976,8 +976,10 @@ const CONTROLS_LEDGER: readonly LedgerRow[] = [
         <PageLink href="/privacy/requests" className="agi-ds-link">
           /privacy/requests
         </PageLink>
-        . Per purpose, one click, immediate. Withdrawing an optional purpose never costs you access
-        to anything you did not withdraw.
+        . For consent held against your account: per purpose, one click, immediate. Consent you gave
+        without an account, as on an early-access form, is withdrawn by a request on the form on
+        that page. Withdrawing an optional purpose never costs you access to anything you did not
+        withdraw.
       </>
     ),
   },
@@ -1647,11 +1649,18 @@ export default function PrivacyPage() {
                     08 · International transfers
                   </h2>
                   <Prose>
-                    AGI data is hosted in the United States.{' '}
+                    Our primary database and sign-in service are in the United States. The other
+                    providers that receive your data are listed on{' '}
+                    <PageLink href="/subprocessors" className="agi-ds-link">
+                      /subprocessors
+                    </PageLink>{' '}
+                    with the region each one gives; several are listed as Global edge, and some are
+                    outside the United States.{' '}
                     <strong>We do not offer EU or UK data residency</strong>, so European
-                    customers&rsquo; data is transferred to and processed in the US. For EU, UK and
-                    Swiss personal data we rely on the Standard Contractual Clauses with the UK
-                    Addendum and the Swiss adaptations, set out in section 06 of the{' '}
+                    customers&rsquo; data is transferred to and processed in the United States and
+                    by the providers on that list. For EU, UK and Swiss personal data we rely on the
+                    Standard Contractual Clauses with the UK Addendum and the Swiss adaptations, set
+                    out in section 06 of the{' '}
                     <PageLink href="/dpa#s-06" className="agi-ds-link">
                       DPA
                     </PageLink>

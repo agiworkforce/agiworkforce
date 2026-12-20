@@ -77,7 +77,7 @@ const BY_PLACE: readonly LedgerRow[] = [
   {
     label: 'Where your data is kept',
     value:
-      'Our hosting is in the United States, whichever country you use AGI from. We do not offer data residency in the EU, the UK, or India. The model providers and other companies that handle data for us, and their regions, are listed at /subprocessors.',
+      'Our primary database and sign-in service are in the United States, whichever country you use AGI from. We do not offer data residency in the EU, the UK, or India. The model providers and other companies that handle data for us, and the region each one gives, are listed at /subprocessors; several are listed as Global edge.',
   },
 ];
 
