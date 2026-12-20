@@ -1,4 +1,4 @@
-import { ProtocolError, type Client, type RequestOptions } from '@modelcontextprotocol/client';
+import type { Client, RequestOptions } from '@modelcontextprotocol/client';
 import {
   CancelTaskResultV2Schema,
   CreateTaskResultV2Schema,
@@ -96,127 +96,55 @@ export type {
   UpdateTaskResultV2 as McpUpdateTaskResult,
 };
 
-const PROTOCOL_VERSION_META = 'io.modelcontextprotocol/protocolVersion';
-const CLIENT_INFO_META = 'io.modelcontextprotocol/clientInfo';
-const CLIENT_CAPABILITIES_META = 'io.modelcontextprotocol/clientCapabilities';
-const TASK_CALL_TIMEOUT_MS = 60_000;
-
-interface JsonRpcReply {
-  jsonrpc: '2.0';
-  id: string;
-  result?: Record<string, unknown>;
-  error?: { code: number; message: string; data?: unknown };
-}
-
 /**
- * The host-owned request path the Tasks extension needs. The SDK client's
- * 2026-07-28 codec accepts only `complete` and `input_required` results, so a
- * tools/call a server answers with `resultType: "task"` is refused there and
- * the task would be lost. ext-tasks leaves this to the host ("Host-owned
- * request coordinator used when SDK wire codecs reject V2 task traffic"): the
- * call goes out on the SDK's own transport (its auth, headers and stream
- * parsing) with the per-request envelope, and its reply is taken before the
- * SDK's router sees it. The raw result is returned as the server sent it.
+ * Lets a task reply to tools/call through the SDK client. Its 2026-07-28
+ * codec accepts only `complete` and `input_required` results, so a server that
+ * answers the declared Tasks extension with `resultType: "task"` would have
+ * the call rejected and the task orphaned at the server. ext-tasks leaves this
+ * to the host. The bridge watches the SDK's own transport: a task reply to a
+ * tools/call the SDK sent is handed on as an empty complete result carrying
+ * the task under a key made for this connection, which a server cannot guess
+ * or forge. Everything else (timeouts, cancellation, input_required
+ * fulfilment, result validation) stays the SDK's.
+ *
+ * Returns the reader for a call's result, or undefined when the client has
+ * no transport to watch.
  */
-export function createTaskAwareToolCaller(
+export function bridgeTaskResults(
   client: Client,
-  identity: {
-    clientInfo: { name: string; version: string };
-    clientCapabilities: Record<string, unknown>;
-  },
-): (
-  params: { name: string; arguments: Record<string, unknown> },
-  options?: { signal?: AbortSignal },
-) => Promise<Record<string, unknown>> {
-  const pending = new Map<
-    string,
-    { resolve: (reply: JsonRpcReply) => void; reject: (error: unknown) => void }
-  >();
-  let routed = false;
-  let sequence = 0;
-
-  function route(): void {
-    if (routed) return;
-    const transport = client.transport;
-    if (!transport) throw new Error('The MCP client is not connected.');
-    const sdkOnMessage = transport.onmessage;
-    transport.onmessage = (message, extra) => {
-      const reply = message as Partial<JsonRpcReply>;
-      if (
-        typeof reply.id === 'string' &&
-        pending.has(reply.id) &&
-        ('result' in reply || 'error' in reply)
-      ) {
-        const waiter = pending.get(reply.id)!;
-        pending.delete(reply.id);
-        waiter.resolve(reply as JsonRpcReply);
-        return;
-      }
-      sdkOnMessage?.call(transport, message, extra);
-    };
-    routed = true;
-  }
-
-  return async (params, options) => {
-    route();
-    const transport = client.transport!;
-    sequence += 1;
-    const id = `agi-task-call-${sequence}-${Date.now()}`;
-    const protocolVersion = client.getNegotiatedProtocolVersion();
-    if (!protocolVersion) throw new Error('The MCP client has no negotiated protocol version.');
-    const reply = await new Promise<JsonRpcReply>((resolve, reject) => {
-      const signal = options?.signal;
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(
-          new Error(`The MCP server did not answer tools/call within ${TASK_CALL_TIMEOUT_MS} ms.`),
+): ((result: unknown) => CreateTaskResultV2 | undefined) | undefined {
+  const transport = client.transport;
+  if (!transport) return undefined;
+  const key = `agiworkforce/task-${crypto.randomUUID()}`;
+  const toolCalls = new Set<string | number>();
+  const send = transport.send.bind(transport);
+  transport.send = (message, options) => {
+    const request = message as { id?: string | number; method?: unknown };
+    if (request.id !== undefined && request.method === 'tools/call') toolCalls.add(request.id);
+    return send(message, options);
+  };
+  const sdkOnMessage = transport.onmessage;
+  transport.onmessage = (message, extra) => {
+    const reply = message as { id?: string | number; result?: unknown };
+    if (reply.id !== undefined && toolCalls.delete(reply.id)) {
+      const task = parseCreateTaskResult(reply.result);
+      if (task) {
+        sdkOnMessage?.call(
+          transport,
+          {
+            jsonrpc: '2.0',
+            id: reply.id,
+            result: { resultType: 'complete', content: [], _meta: { [key]: task } },
+          } as unknown as typeof message,
+          extra,
         );
-      }, TASK_CALL_TIMEOUT_MS);
-      const settle = {
-        resolve: (value: JsonRpcReply) => {
-          clearTimeout(timer);
-          resolve(value);
-        },
-        reject: (error: unknown) => {
-          clearTimeout(timer);
-          reject(error);
-        },
-      };
-      if (signal?.aborted) {
-        settle.reject(signal.reason);
         return;
       }
-      signal?.addEventListener(
-        'abort',
-        () => {
-          pending.delete(id);
-          settle.reject(signal.reason);
-        },
-        { once: true },
-      );
-      pending.set(id, settle);
-      transport
-        .send({
-          jsonrpc: '2.0',
-          id,
-          method: 'tools/call',
-          params: {
-            ...params,
-            _meta: {
-              [PROTOCOL_VERSION_META]: protocolVersion,
-              [CLIENT_INFO_META]: identity.clientInfo,
-              [CLIENT_CAPABILITIES_META]: identity.clientCapabilities,
-            },
-          },
-        } as never)
-        .catch((error: unknown) => {
-          pending.delete(id);
-          settle.reject(error);
-        });
-    });
-    if (reply.error) {
-      throw new ProtocolError(reply.error.code, reply.error.message, reply.error.data);
     }
-    return reply.result ?? {};
+    sdkOnMessage?.call(transport, message, extra);
+  };
+  return (result) => {
+    const meta = (result as { _meta?: Record<string, unknown> } | null)?._meta;
+    return meta && Object.hasOwn(meta, key) ? parseCreateTaskResult(meta[key]) : undefined;
   };
 }
