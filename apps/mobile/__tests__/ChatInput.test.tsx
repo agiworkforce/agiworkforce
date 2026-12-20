@@ -2112,7 +2112,7 @@ describe('ChatInput', () => {
           }
         });
 
-        it('keeps the typing in the new chat when the send fails before that chat took it', async () => {
+        it('gives the unsent words to the chat it opened when the refusal comes before that chat is drawn', async () => {
           const isFocused = jest.spyOn(TextInput.prototype, 'isFocused').mockReturnValue(true);
           try {
             const send = pendingSend<boolean>();
@@ -2123,10 +2123,53 @@ describe('ChatInput', () => {
             await act(async () => {
               send.resolve(false);
             });
+            expect(chat.newChatInput().props.value).toBe('');
+            expect(chat.newChatDraftsSinceHandOver().every((text) => !text.includes(sent))).toBe(
+              true,
+            );
+
             chat.openChat('conversation-9');
 
-            expect(chat.newChatInput().props.value).toBe(`${sent}\n\ntea`);
-            expect(chat.openedInput().props.value).toBe('');
+            expect(chat.newChatInput().props.value).toBe('');
+            expect(chat.openedInput().props.value).toBe(`tea\n\n${sent}`);
+            expect(useComposerPrefillStore.getState().pending['conversation-9']).toBeUndefined();
+          } finally {
+            isFocused.mockRestore();
+          }
+        });
+
+        it('leaves the words with the draft they came from when the new chat switched drafts before the refusal', async () => {
+          const isFocused = jest.spyOn(TextInput.prototype, 'isFocused').mockReturnValue(true);
+          try {
+            const send = pendingSend<boolean>();
+            const attachRef = React.createRef<ChatInputHandle>();
+            const cloud = { scope: 'cloud' as const, ownerId: 'account-a' };
+            const newChat = (draftProvenance: typeof local | typeof cloud) => (
+              <ChatInput
+                {...defaultProps}
+                onSend={send.onSend}
+                attachRef={attachRef}
+                draftKey="new-chat"
+                draftProvenance={draftProvenance}
+              />
+            );
+            const view = render(newChat(local));
+            fireEvent.changeText(view.getByLabelText('Message input'), sent);
+            fireEvent.press(view.getByTestId('send-button'));
+            act(() => attachRef.current?.handOverTypingTo?.('conversation-9'));
+            await act(async () => {
+              view.rerender(newChat(cloud));
+            });
+            fireEvent.changeText(view.getByLabelText('Message input'), 'Cloud words');
+            mockSetDraft.mockClear();
+
+            await act(async () => {
+              send.resolve(false);
+            });
+
+            expect(mockSetDraft).toHaveBeenCalledWith('new-chat', sent, local, []);
+            expect(view.getByLabelText('Message input').props.value).toBe('Cloud words');
+            expect(useComposerPrefillStore.getState().pending['conversation-9']).toBeUndefined();
           } finally {
             isFocused.mockRestore();
           }

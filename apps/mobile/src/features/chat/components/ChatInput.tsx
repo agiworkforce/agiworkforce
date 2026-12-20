@@ -1023,16 +1023,26 @@ export function ChatInput({
           updateText('');
         }
       };
-      // Once the chat this send opened has taken the composer, the person is in
-      // that chat: words it did not send go back there, not to this composer
-      // behind it.
+      // Once this send has opened a chat, the person is in that chat: words it did
+      // not send go back there, not to this composer behind it. The prefill waits
+      // for that chat's composer, so this holds even if it has not mounted yet.
       const giveBackToOpenedChat = (): boolean => {
         const opened = handOverTargetRef.current;
+        if (!opened || sentAttachmentIds.size > 0) return false;
         const echo = clearedSendRef.current;
-        if (!opened || echo?.handedOver !== 'mirrored' || echo.handedTo !== opened) return false;
-        if (sentAttachmentIds.size > 0) return false;
-        releaseHandOver();
-        prefillComposer(opened, sentText);
+        if (echo?.handedOver === 'mirrored' && echo.handedTo === opened) {
+          releaseHandOver();
+          prefillComposer(opened, sentText);
+          return true;
+        }
+        if (!mountedRef.current || previousDraftIdentityRef.current !== sentDraftIdentity) {
+          return false;
+        }
+        const typedAfterSend = textRef.current;
+        withdrawHandOverTake(opened);
+        clearedSendRef.current = null;
+        updateText('');
+        prefillComposer(opened, mergePrefill(typedAfterSend, sentText));
         return true;
       };
       const outgoingAttachments =

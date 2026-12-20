@@ -201,6 +201,7 @@ import {
   captureCloudAccountEpoch,
   hasCloudAccountOwner,
   isCloudAccountEpochCurrent,
+  type CloudAccountEpoch,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { hasCurrentCloudProviderConsent } from '@/services/providerConsent';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
@@ -229,7 +230,13 @@ import {
 } from '@/src/features/chat/actions/mediaGenerationError';
 import { resolveMobileVideoGenerationRequest } from '@/src/features/chat/actions/resolveMobileVideoGenerationRequest';
 import { useChatViewStore } from '@/stores/chat/chatViewStore';
-import { resolveMobileImageGenerationRequest } from '@/src/features/chat/actions/resolveMobileImageGenerationRequest';
+import {
+  isTypedPictureRequest,
+  resolveMobileImageGenerationRequest,
+  type MobileImageGenerationRequestDecision,
+} from '@/src/features/chat/actions/resolveMobileImageGenerationRequest';
+import { planForTypedPictureRequest } from '@/src/features/chat/actions/typedPicturePlan';
+import { isPlanKnown } from '@/src/features/model-picker/planLoad';
 import { alertBlockedImageRequest } from '@/src/features/chat/actions/alertBlockedImageRequest';
 import {
   freeImageOfferFor,
@@ -761,139 +768,185 @@ export default function ChatScreen() {
           });
       }
 
-      const imageRequest = resolveMobileImageGenerationRequest({
+      const draftCurrentFor = (account: CloudAccountEpoch) => {
+        const action = captureConversationAction();
+        const focusGeneration = composerFocusGenerationRef.current;
+        const imageModel = useChatViewStore.getState().selectedMediaModel.image;
+        return () =>
+          isCloudAccountEpochCurrent(account) &&
+          composerFocusedRef.current &&
+          composerFocusGenerationRef.current === focusGeneration &&
+          isConversationActionCurrent(action) &&
+          useChatViewStore.getState().mediaMode === mediaMode &&
+          useChatViewStore.getState().selectedMediaModel.image === imageModel;
+      };
+      const requestCurrentFor = (account: CloudAccountEpoch) => {
+        const draftCurrent = draftCurrentFor(account);
+        return () => draftCurrent() && useModelStore.getState().selectedModel === selectedModel;
+      };
+      const imageRequestInput = {
         executionMode: conversationExecutionMode,
         text: trimmedInput,
         mediaMode,
         selection: selectedModel,
-        subscriptionTier,
         attachments: attachments ?? [],
         globalImageGenerationEnabled: FEATURES.imageGen,
         imageGenerationEnabled,
         isClerkSignedIn,
         ownerId: clerkUserId,
-        grantedCapabilities,
         isOnline,
         aspectRatio: imageAspectRatio,
         transparentBackground: imageTransparentBackground,
-      });
-
-      if (imageRequest.status === 'blocked') {
-        if (imageRequest.code !== 'plan_required' || !imageRequest.prompt) {
-          alertBlockedImageRequest(imageRequest);
-          return false;
-        }
+      };
+      if (
+        isClerkSignedIn &&
+        isOnline &&
+        !isPlanKnown(useTierStore.getState()) &&
+        isTypedPictureRequest({ ...imageRequestInput, subscriptionTier })
+      ) {
         const account = captureCloudAccountEpoch();
-        if (!account || account.ownerId !== clerkUserId) {
-          Alert.alert(FREE_IMAGE_OFFER_UNKNOWN_ALERT.title, FREE_IMAGE_OFFER_UNKNOWN_ALERT.message);
-          return false;
-        }
-        const action = captureConversationAction();
-        const focusGeneration = composerFocusGenerationRef.current;
-        const imageModel = useChatViewStore.getState().selectedMediaModel.image;
-        const isRequestCurrent = () =>
-          isCloudAccountEpochCurrent(account) &&
-          composerFocusedRef.current &&
-          composerFocusGenerationRef.current === focusGeneration &&
-          isConversationActionCurrent(action) &&
-          useModelStore.getState().selectedModel === selectedModel &&
-          useChatViewStore.getState().mediaMode === mediaMode &&
-          useChatViewStore.getState().selectedMediaModel.image === imageModel;
-        return freeImageOfferFor(imageRequest, account).then(async (offer) => {
-          if (!isRequestCurrent()) return false;
-          if (offer.status === 'chat') return sendChatTurn();
-          if (offer.status !== 'offered') {
-            if (offer.status === 'unknown') {
-              Alert.alert(
-                FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
-                FREE_IMAGE_OFFER_UNKNOWN_ALERT.message,
-              );
-            } else {
-              alertBlockedImageRequest(imageRequest);
-            }
-            return false;
-          }
-          const onAccepted = () => {
-            if (!isRequestCurrent()) return;
-            clearError();
-            quotedMessageScopeRef.current = null;
-            setQuotedMessage(null);
-          };
-          if (dispatchOptions?.awaitCompletion) {
-            return sendMessage(id, offer.prompt, offer.model, undefined, { onAccepted });
-          }
-          return resolveOnAcceptedSend(
-            (accepted) =>
-              sendMessage(id, offer.prompt, offer.model, undefined, {
-                onAccepted: () => {
-                  onAccepted();
-                  accepted();
-                },
-              }),
-            () => {
-              if (isRequestCurrent())
-                setSendError('Image request could not be sent. Please try again.');
-            },
-          );
-        });
-      }
-      if (imageRequest.status === 'ready') {
-        const action = captureConversationAction();
-        return sharingWithProvidersAllowed(dispatchOptions?.onConsentDeclined)
-          .then((allowed) => {
-            if (!allowed || (action && !isConversationActionCurrent(action))) return false;
-            let started = false;
-            const imageTurn = runImageGenerationTurn({
-              conversationId: id,
-              displayText: finalText,
-              prompt: imageRequest.prompt,
-              model: imageRequest.model,
-              aspectRatio: imageRequest.aspectRatio,
-              transparentBackground: imageRequest.transparentBackground,
-              operation: imageRequest.operation,
-              sourceImage: imageRequest.sourceImage,
-              referenceImages: imageRequest.referenceImages,
-              ownerId: imageRequest.ownerId,
-              onStarted: () => {
-                started = true;
-                useChatViewStore.getState().resetMediaChoice('image');
-                clearError();
-                quotedMessageScopeRef.current = null;
-                setQuotedMessage(null);
-                dispatchOptions?.onAccepted?.();
-              },
-              begin: beginImageGeneration,
-              complete: completeImageGeneration,
-              fail: failImageGeneration,
-              remove: deleteMessage,
-              onPaywall: (error) => {
-                setPaywallError(paywallErrorStateFromApiError(error));
-              },
-              onUnexpectedError: (error) => {
-                console.warn('[ChatScreen] Image generation failed:', error);
-                setSendError(
-                  !started && error instanceof MediaGenerationAdmissionError
-                    ? error.userMessage
-                    : mediaGenerationFailureMessage('image'),
-                );
-              },
+        if (account && account.ownerId === clerkUserId) {
+          // The plan's arrival can change the shown model (the new-chat model comes
+          // back, or the thread's own model), so a changed selection does not end it.
+          const isDraftCurrent = draftCurrentFor(account);
+          const releasePlanWait = useChatExecutionStore.getState().holdForPlan(id, finalText);
+          return planForTypedPictureRequest()
+            .finally(releasePlanWait)
+            .then((plan) => {
+              if (!isDraftCurrent()) return false;
+              return plan
+                ? answerImageRequest(
+                    resolveMobileImageGenerationRequest({ ...imageRequestInput, ...plan }),
+                    draftCurrentFor,
+                  )
+                : sendChatTurn({ planNotLoaded: true });
             });
-            if (dispatchOptions?.awaitCompletion) {
-              return imageTurn.then((outcome) => outcome.assistantMessageId !== null);
-            }
-            void imageTurn;
-            return started;
-          })
-          .catch((error: unknown) => {
-            console.warn('[ChatScreen] Image generation failed:', error);
-            setSendError(mediaGenerationFailureMessage('image'));
+        }
+      }
+      return answerImageRequest(
+        resolveMobileImageGenerationRequest({
+          ...imageRequestInput,
+          subscriptionTier,
+          grantedCapabilities,
+        }),
+      );
+
+      function answerImageRequest(
+        imageRequest: MobileImageGenerationRequestDecision,
+        currentFor: (account: CloudAccountEpoch) => () => boolean = requestCurrentFor,
+      ): boolean | Promise<boolean> {
+        if (imageRequest.status === 'blocked') {
+          if (imageRequest.code !== 'plan_required' || !imageRequest.prompt) {
+            alertBlockedImageRequest(imageRequest);
             return false;
+          }
+          const account = captureCloudAccountEpoch();
+          if (!account || account.ownerId !== clerkUserId) {
+            Alert.alert(
+              FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
+              FREE_IMAGE_OFFER_UNKNOWN_ALERT.message,
+            );
+            return false;
+          }
+          const isRequestCurrent = currentFor(account);
+          return freeImageOfferFor(imageRequest, account).then(async (offer) => {
+            if (!isRequestCurrent()) return false;
+            if (offer.status === 'chat') return sendChatTurn();
+            if (offer.status !== 'offered') {
+              if (offer.status === 'unknown') {
+                Alert.alert(
+                  FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
+                  FREE_IMAGE_OFFER_UNKNOWN_ALERT.message,
+                );
+              } else {
+                alertBlockedImageRequest(imageRequest);
+              }
+              return false;
+            }
+            const onAccepted = () => {
+              if (!isRequestCurrent()) return;
+              clearError();
+              quotedMessageScopeRef.current = null;
+              setQuotedMessage(null);
+            };
+            if (dispatchOptions?.awaitCompletion) {
+              return sendMessage(id, offer.prompt, offer.model, undefined, { onAccepted });
+            }
+            return resolveOnAcceptedSend(
+              (accepted) =>
+                sendMessage(id, offer.prompt, offer.model, undefined, {
+                  onAccepted: () => {
+                    onAccepted();
+                    accepted();
+                  },
+                }),
+              () => {
+                if (isRequestCurrent())
+                  setSendError('Image request could not be sent. Please try again.');
+              },
+            );
           });
+        }
+        if (imageRequest.status === 'ready') {
+          const action = captureConversationAction();
+          return sharingWithProvidersAllowed(dispatchOptions?.onConsentDeclined)
+            .then((allowed) => {
+              if (!allowed || (action && !isConversationActionCurrent(action))) return false;
+              let started = false;
+              const imageTurn = runImageGenerationTurn({
+                conversationId: id,
+                displayText: finalText,
+                prompt: imageRequest.prompt,
+                model: imageRequest.model,
+                aspectRatio: imageRequest.aspectRatio,
+                transparentBackground: imageRequest.transparentBackground,
+                operation: imageRequest.operation,
+                sourceImage: imageRequest.sourceImage,
+                referenceImages: imageRequest.referenceImages,
+                ownerId: imageRequest.ownerId,
+                onStarted: () => {
+                  started = true;
+                  useChatViewStore.getState().resetMediaChoice('image');
+                  clearError();
+                  quotedMessageScopeRef.current = null;
+                  setQuotedMessage(null);
+                  dispatchOptions?.onAccepted?.();
+                },
+                begin: beginImageGeneration,
+                complete: completeImageGeneration,
+                fail: failImageGeneration,
+                remove: deleteMessage,
+                onPaywall: (error) => {
+                  setPaywallError(paywallErrorStateFromApiError(error));
+                },
+                onUnexpectedError: (error) => {
+                  console.warn('[ChatScreen] Image generation failed:', error);
+                  setSendError(
+                    !started && error instanceof MediaGenerationAdmissionError
+                      ? error.userMessage
+                      : mediaGenerationFailureMessage('image'),
+                  );
+                },
+              });
+              if (dispatchOptions?.awaitCompletion) {
+                return imageTurn.then((outcome) => outcome.assistantMessageId !== null);
+              }
+              void imageTurn;
+              return started;
+            })
+            .catch((error: unknown) => {
+              console.warn('[ChatScreen] Image generation failed:', error);
+              setSendError(mediaGenerationFailureMessage('image'));
+              return false;
+            });
+        }
+
+        return sendChatTurn();
       }
 
       // The ordinary send, declared here so the media branches above stay ahead of it in
       // the source and the free image offer can still end in it.
-      function sendChatTurn(): boolean | Promise<boolean> {
+      function sendChatTurn(plan?: { planNotLoaded: true }): boolean | Promise<boolean> {
         const runAsTask =
           conversationExecutionMode === 'cloud' &&
           useChatViewStore.getState().runAsTaskByConversation[id] === true;
@@ -971,6 +1024,7 @@ export default function ChatScreen() {
             ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
             : {}),
           ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
+          ...plan,
         };
         const settleRunAsTask = (accepted: boolean) => {
           if (accepted && runAsTask) useChatViewStore.getState().setRunAsTask(id, false);
@@ -1013,8 +1067,6 @@ export default function ChatScreen() {
           return accepted;
         });
       }
-
-      return sendChatTurn();
     },
     [
       id,
@@ -1076,6 +1128,7 @@ export default function ChatScreen() {
   );
 
   const handleFollowUp = useRowHandler((prompt: string) => {
+    if (useChatExecutionStore.getState().planWait?.conversationId === id) return;
     void handleSend(prompt);
   });
 
