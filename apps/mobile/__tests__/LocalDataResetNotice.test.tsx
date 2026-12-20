@@ -7,6 +7,11 @@ import {
   reportLocalDataReset,
   useLocalDataResetStore,
 } from '@/storage/localDataReset';
+import {
+  __resetPromptQueueForTests,
+  holdPrompts,
+  presentWhenIdle,
+} from '@/src/features/onboarding/promptCoordinator';
 
 jest.mock('@/lib/mmkv', () => {
   const values = new Map<string, string>();
@@ -30,6 +35,7 @@ function pressOk(call: unknown[] | undefined): void {
 let alerts: jest.SpyInstance;
 
 beforeEach(() => {
+  __resetPromptQueueForTests();
   alerts = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   acknowledgeLocalDataReset(['chats', 'memory']);
 });
@@ -39,6 +45,29 @@ afterEach(() => {
 });
 
 describe('Local data not restored from another phone', () => {
+  it('waits while a sheet or question holds the prompt queue, then shows', () => {
+    const release = holdPrompts('sheet');
+    reportLocalDataReset('chats');
+    render(<LocalDataResetNotice />);
+    expect(alerts).not.toHaveBeenCalled();
+
+    act(() => release());
+
+    expect(alerts).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps other queued prompts back until the person acknowledges it', () => {
+    reportLocalDataReset('chats');
+    render(<LocalDataResetNotice />);
+    const later = jest.fn();
+    act(() => presentWhenIdle('release-update', later));
+    expect(later).not.toHaveBeenCalled();
+
+    pressOk(alerts.mock.calls[0]);
+
+    expect(later).toHaveBeenCalledTimes(1);
+  });
+
   it('says once which Local data could not be restored and why', () => {
     reportLocalDataReset('chats');
     reportLocalDataReset('memory');

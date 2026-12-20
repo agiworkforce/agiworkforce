@@ -40,6 +40,27 @@ export function wireMenuArrowKeys(menu: HTMLElement): void {
   });
 }
 
+const MENU_VIEWPORT_MARGIN_PX = 8;
+
+/**
+ * Keeps an open menu inside the panel: a short panel, or a high zoom, leaves less room than the menu
+ * needs, and the rows past the edge could not be reached. The menu keeps its place and scrolls.
+ */
+export function fitMenuToViewport(menu: HTMLElement): void {
+  menu.style.maxHeight = '';
+  const rect = menu.getBoundingClientRect();
+  const room =
+    rect.bottom > window.innerHeight
+      ? window.innerHeight - Math.max(0, rect.top) - MENU_VIEWPORT_MARGIN_PX
+      : rect.top < 0
+        ? rect.bottom - MENU_VIEWPORT_MARGIN_PX
+        : null;
+  if (room === null) return;
+  menu.style.maxHeight = `${Math.max(0, Math.floor(room))}px`;
+  menu.style.overflowY = 'auto';
+  menu.style.overscrollBehavior = 'contain';
+}
+
 export function wirePopupMenu(trigger: HTMLElement, menu: HTMLElement): PopupMenuHandle {
   const items = (): HTMLElement[] => focusableItems(menu);
 
@@ -52,6 +73,7 @@ export function wirePopupMenu(trigger: HTMLElement, menu: HTMLElement): PopupMen
   function open(): void {
     if (!menu.hidden) return;
     menu.hidden = false;
+    fitMenuToViewport(menu);
     trigger.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', onOutsidePointer, true);
     items()[0]?.focus();

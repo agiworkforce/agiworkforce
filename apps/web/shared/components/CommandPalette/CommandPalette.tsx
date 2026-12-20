@@ -14,6 +14,7 @@ import {
   FileText,
   FolderOpen,
   ListChecks,
+  Lock,
   MessageSquare,
   Monitor,
   Moon,
@@ -48,6 +49,11 @@ import {
   WORK_HISTORY_LABEL,
   WORK_HISTORY_ROUTE,
 } from '@/features/chat/lib/agi-work';
+import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@/features/chat/lib/agiwork-access';
+import { useAgiWorkAccess } from '@/features/chat/lib/use-agi-work-access';
+import { planLockRowLabel } from '@/features/chat/lib/model-plan-admission';
+import { useModelPlanAdmission } from '@/features/chat/lib/use-model-plan-admission';
+import { resolvePlanLockLabel } from '@agiworkforce/unified-chat/model-picker';
 import { formatRelativeTime } from '@shared/utils/format';
 import { useIsWorkspaceAdmin } from '@shared/hooks/use-workspace-admin';
 import { useDisabledWorkspaceFeatures } from '@shared/hooks/use-workspace-policy';
@@ -146,6 +152,11 @@ function useCommands(
   const disabledFeatures = useDisabledWorkspaceFeatures();
   const hiddenNavIds = useSettingsStore((state) => state.hiddenNavIds) ?? EMPTY_HIDDEN_NAV_IDS;
   const healthSpaceAvailable = useHealthSpaceAvailable();
+  const admission = useModelPlanAdmission();
+  // The free plan is the composer's free trial, so New Work is judged the same way.
+  const agiWork = useAgiWorkAccess(admission.freePlan);
+  const upgrade = (detail?: Parameters<typeof openUpgrade>[1]) =>
+    openUpgrade((href) => router.push(href), detail);
 
   const themeLabel = theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System';
   const nextTheme = theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light';
@@ -172,21 +183,36 @@ function useCommands(
       icon: SquarePen,
       action: () => router.push('/chat'),
     },
-    ...(disabledFeatures.includes('work')
+    ...(disabledFeatures.includes('work') || !(agiWork.canUse || agiWork.needsUpgrade)
       ? []
       : [
-          {
-            id: 'new-agi-work',
-            title: `New ${AGI_WORK_LABEL}`,
-            group: 'Quick actions',
-            icon: ListChecks,
-            action: () => {
-              useChatStore
-                .getState()
-                .setComposerToggles({ workMode: 'agiwork' }, PENDING_CONVERSATION_KEY);
-              router.push('/chat');
-            },
-          },
+          agiWork.canUse
+            ? {
+                id: 'new-agi-work',
+                title: `New ${AGI_WORK_LABEL}`,
+                group: 'Quick actions',
+                icon: ListChecks,
+                action: () => {
+                  useChatStore
+                    .getState()
+                    .setComposerToggles({ workMode: 'agiwork' }, PENDING_CONVERSATION_KEY);
+                  router.push('/chat');
+                },
+              }
+            : {
+                id: 'new-agi-work',
+                title: `New ${AGI_WORK_LABEL}`,
+                subtitle: agiWorkUpgradeReason(),
+                group: 'Quick actions',
+                icon: Lock,
+                action: () => {
+                  const targetTier = agiWorkLowestPlan();
+                  upgrade({
+                    ...(targetTier ? { targetTier } : {}),
+                    reason: agiWorkUpgradeReason(),
+                  });
+                },
+              },
         ]),
   ];
 
@@ -262,29 +288,49 @@ function useCommands(
       icon: Search,
       action: () => router.push('/chat?search=true'),
     },
-    {
-      id: 'switch-model',
-      title: 'Switch AI Model',
-      subtitle: currentModelId,
-      group: 'Actions',
-      icon: Bot,
-      hasSubMenu: true,
-      action: () => onOpenSubMenu('model'),
-    },
+    // Until the plan is known no model can be offered, so the way in waits too.
+    ...(admission.knownTier === null
+      ? []
+      : [
+          {
+            id: 'switch-model',
+            title: 'Switch AI Model',
+            subtitle: currentModelId,
+            group: 'Actions',
+            icon: Bot,
+            hasSubMenu: true,
+            action: () => onOpenSubMenu('model'),
+          },
+        ]),
   ];
 
   // No command carries a keybinding hint: KEYBOARD_SHORTCUT_DOCS is the only
   // registry, and its bindings live on the chat page.
   const top: CommandOption[] = [...quickActions, ...recents, ...actions, ...preferences];
 
-  const modelCommands: CommandOption[] = AVAILABLE_MODELS.map((model: AIModel) => ({
-    id: `model-${model.id}`,
-    title: model.name,
-    subtitle: `${model.provider} · ${model.description}`,
-    group: model.provider,
-    icon: Bot,
-    action: () => setModelId(model.id),
-  }));
+  // The composer picker's locks: nothing is offered until the plan is known, a
+  // model the plan does not include asks for an upgrade instead of being chosen,
+  // and one that cannot run yet is left out.
+  const modelCommands: CommandOption[] =
+    admission.knownTier === null
+      ? []
+      : AVAILABLE_MODELS.flatMap((model: AIModel): CommandOption[] => {
+          const lock = admission.lockFor(model);
+          if (lock.locked && lock.kind !== 'tier') return [];
+          const planLabel = lock.locked ? resolvePlanLockLabel(model.id) : null;
+          return [
+            {
+              id: `model-${model.id}`,
+              title: model.name,
+              subtitle: planLabel
+                ? planLockRowLabel(planLabel)
+                : `${model.provider} · ${model.description}`,
+              group: model.provider,
+              icon: lock.locked ? Lock : Bot,
+              action: lock.locked ? () => upgrade() : () => setModelId(model.id),
+            },
+          ];
+        });
 
   return { top, modelCommands };
 }

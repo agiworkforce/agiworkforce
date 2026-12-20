@@ -7,7 +7,6 @@ let mockSearchParams: Record<string, string | undefined> = { id: 'project-1' };
 const mockSourcesTab = jest.fn();
 const mockCanGoBack = true;
 
-jest.mock('@/src/features/chat/components/WorkModeSwitch', () => ({ HEADER_TEXT_SCALE_LIMIT: 2 }));
 jest.mock('@/lib/mmkv', () => ({
   rehydrateWhenMmkvReady: jest.fn(),
   whenMmkvReady: jest.fn((cb: () => void) => cb()),

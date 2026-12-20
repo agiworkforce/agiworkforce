@@ -1,5 +1,7 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 const mockPush = jest.fn();
 const mockParams = { id: 'project-1', name: 'Launch research' };
@@ -127,6 +129,14 @@ describe('project notebook on mobile', () => {
     const files = [source('f1', 'interviews.md'), FAILED] as never;
     expect(searchNotebookSources(files, 'pricing tiers').map((file) => file.id)).toEqual(['f2']);
     expect(searchNotebookSources(files, '  ')).toHaveLength(2);
+  });
+
+  it('keeps the notebook in the reading column on a wide pane', async () => {
+    const screen = render(<ProjectNotebookScreen />);
+    await screen.findByLabelText('Create quiz');
+    expect(
+      StyleSheet.flatten(screen.getByTestId('project-notebook-scroll').props.contentContainerStyle),
+    ).toMatchObject(contentColumn('reading'));
   });
 
   it('starts a quiz as a new chat in the project and opens it', async () => {

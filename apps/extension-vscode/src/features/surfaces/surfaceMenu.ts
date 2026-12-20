@@ -64,6 +64,11 @@ export const SURFACE_MENU_ITEMS: readonly SurfaceMenuItem[] = [
 export const ACCOUNT_SURFACE_COMMANDS: Readonly<Record<string, string>> = {
   signIn: 'agi-workforce.signIn',
   signOut: 'agi-workforce.signOut',
+  // The signed-out empty state's "Use your own key" (E43).
+  providerKeys: 'agi-workforce.manageProviderKeys',
+  // The empty state's pending sign-in row; both copy only while a sign-in waits.
+  copySignInCode: 'agi-workforce.copySignInCode',
+  copySignInLink: 'agi-workforce.copySignInLink',
 };
 
 export function commandForSurface(surfaceId: string): string | undefined {

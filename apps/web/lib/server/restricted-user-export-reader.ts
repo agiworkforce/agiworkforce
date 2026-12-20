@@ -20,7 +20,7 @@ const supportHandoffSessionExportSchema = z.object({
   id: z.string(),
   reference_id: z.string(),
   surface: z.string(),
-  // Null for a conversation started after 0475 that never asked for a person.
+  // Null for a conversation started after 0477 that never asked for a person.
   reason: z.string().nullable(),
   status: z.string(),
   handler: z.string(),

@@ -3,7 +3,7 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 /**
- * The support email outbox (`support_notifications`, 0475). A notification is a row
+ * The support email outbox (`support_notifications`, 0477). A notification is a row
  * written in the same transaction as the change it reports, so a rolled-back change
  * never mails anyone; the dedupe key makes a retried request or a repeated event one
  * row and therefore one email. Delivery is separate (`dispatch.ts`).

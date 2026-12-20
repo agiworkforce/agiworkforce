@@ -498,6 +498,7 @@ class LanguageModelChatMessage {
 
 export const window = {
   state: { focused: true, active: true },
+  onDidChangeWindowState: vi.fn(() => new Disposable(() => undefined)),
   activeTextEditor: undefined as unknown,
   visibleTextEditors: [] as unknown[],
   showInformationMessage: vi.fn().mockResolvedValue(undefined),

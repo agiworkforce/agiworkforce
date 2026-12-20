@@ -315,6 +315,9 @@ export async function readSharedSessionSharerName(
   return row?.display_name?.trim() || row?.email?.trim() || null;
 }
 
+export const NO_WORKSPACE_AUDIENCE_MESSAGE =
+  'You are not a member of a workspace yet, so there is nobody to share this with.';
+
 export const SHARE_IN_OTHER_WORKSPACE_MESSAGE =
   'This chat belongs to another workspace. Switch to that workspace, then try again.';
 
@@ -373,9 +376,7 @@ export async function resolveSessionShareTarget(
     input.organizationId,
   );
   if (!membership) {
-    throw createError.forbidden(
-      'You are not a member of a workspace yet, so there is nobody to share this with.',
-    );
+    throw createError.forbidden(NO_WORKSPACE_AUDIENCE_MESSAGE);
   }
   const [row] = await db.query<{ id: string }>(
     `select id from public.shared_sessions

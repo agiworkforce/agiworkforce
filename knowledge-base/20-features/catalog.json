@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-19",
- "built_at_commit": "fe3adda210",
+ "built_on": "2026-12-20",
+ "built_at_commit": "98a67d3419",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -1403,7 +1403,7 @@
     "Mobile About you step",
     "First-run setup",
     "VS Code Get started walkthrough",
-    "Chrome welcome page"
+    "Chrome first-run pop-up"
    ],
    "description": "First-run setup that asks a preferred name and what the person's work is, offers starter prompts, and leads into a first chat. Web (and desktop through it) has a two-step wizard at /welcome; mobile has a name and work step inside local-first setup; CLI, VS Code and Chrome have setup without a name step.",
    "area": "3",

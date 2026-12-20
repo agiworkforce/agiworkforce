@@ -185,6 +185,27 @@ describe('UpgradeOrderPanel', () => {
     );
   });
 
+  it('does not report an upgrade done while its payment still waits on Stripe’s page', async () => {
+    paymentMocks.upgradePlanMidCycle.mockResolvedValue({
+      activation: 'payment_handed_off',
+      handoff: 'handed-off',
+    });
+    const onUpgraded = vi.fn();
+    render(<UpgradeOrderPanel plan="max" returnPath="/upgrade/max" onUpgraded={onUpgraded} />);
+
+    const subscribe = await screen.findByRole('button', { name: /subscribe to/i });
+    await waitFor(() => expect(screen.getByText('$92.56')).toBeVisible());
+    fireEvent.click(screen.getByRole('checkbox'));
+    await waitFor(() => expect(subscribe).toBeEnabled());
+    fireEvent.click(subscribe);
+
+    await waitFor(() => expect(paymentMocks.upgradePlanMidCycle).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /subscribe to/i })).toBeEnabled(),
+    );
+    expect(onUpgraded).not.toHaveBeenCalled();
+  });
+
   it('says so, and offers no purchase, on the page of the plan already held', async () => {
     render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 

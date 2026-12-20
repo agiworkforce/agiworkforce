@@ -78,6 +78,7 @@
         "device_registrations",
         "mobile_devices",
         "mobile_intent_tokens",
+        "mobile_push_session_lifetimes",
         "web_push_subscriptions"
       ]
     },

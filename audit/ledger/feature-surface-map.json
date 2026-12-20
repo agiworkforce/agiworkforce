@@ -2444,7 +2444,8 @@
           "reach": {
             "via": "module",
             "entry": "apps/cli/src/skills.rs",
-            "mount": "apps/cli/src/lib.rs"
+            "mount": "apps/cli/src/lib.rs",
+            "missing": "Coding sessions (CLI and VS Code) sync every catalog skill the account has not switched off, marketing skills included: no catalog field says which skills a coding surface gets by default, so only a budgeted index bounds the prompt cost (SKILLS-CODING-SURFACE-DEFAULTS-01, 2026-12-13)."
           }
         },
         "vscode": {
@@ -2935,7 +2936,8 @@
           "reach": {
             "via": "import",
             "entry": "apps/desktop/electron/runtime/developerSessionService.ts",
-            "mount": "apps/desktop/electron/main.ts"
+            "mount": "apps/desktop/electron/main.ts",
+            "missing": "Restore code (thread/revert) restores only the files this chat wrote and skips files changed after the turn or by another chat without naming them; VS Code lists them for the person to tick (DESKTOP-REVERT-SKIPPED-FILES-UNNAMED-01, 2026-12-13)."
           }
         },
         "mobile": {
@@ -2956,7 +2958,8 @@
           "reach": {
             "via": "import",
             "entry": "apps/extension-vscode/src/integrations/developerSessionHandoff.ts",
-            "mount": "apps/extension-vscode/src/core/commandSetup.ts"
+            "mount": "apps/extension-vscode/src/core/commandSetup.ts",
+            "missing": "VS Code turns reach the server labelled surface cli, not vscode, until the server offers the vscode surface the same coding tools; routing traces, cost events and surface rules cannot tell them from terminal turns (CLI-SURFACE-LABEL-VSCODE-01, 2026-12-13)."
           }
         },
         "chrome": {
@@ -4233,7 +4236,11 @@
           "absent": "Nothing under apps/extension-vscode/src creates a share link."
         },
         "chrome": {
-          "absent": "Nothing under apps/extension/src creates a share link."
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/cloud-bridge/shareClient.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
         },
         "api": {
           "reach": {
@@ -4244,6 +4251,10 @@
         }
       },
       "ledgerDisagreements": {
+        "chrome": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold. The cell was corrected from absent to present on 2026-12-19; the ledger was not changed."
+        },
         "mobile": {
           "kind": "ledger-has-no-support",
           "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."

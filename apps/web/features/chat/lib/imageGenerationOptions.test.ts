@@ -111,3 +111,83 @@ describe('fitEditImages', () => {
     ]);
   });
 });
+
+describe('image aspect ratios come from the model catalog (WEB-IMAGE-ASPECT-RATIO-CATALOG-01)', () => {
+  it('offers Auto first and then exactly the catalog shapes for every image model', async () => {
+    const { IMAGE_MODELS, getImageAspectOptionsForModel } =
+      await import('./imageGenerationOptions');
+    const { getImageAspectOptionsForModel: catalogOptions } = await import('@agiworkforce/types');
+    expect(IMAGE_MODELS.length).toBeGreaterThan(0);
+    for (const model of IMAGE_MODELS) {
+      const [first, ...rest] = getImageAspectOptionsForModel(model.id);
+      expect(first?.id).toBe('auto');
+      expect(rest).toEqual(catalogOptions(model.id));
+    }
+  });
+
+  it('offers the extreme Gemini shapes only for a model whose catalog entry records them', async () => {
+    const { IMAGE_MODELS, getImageAspectOptionsForModel } =
+      await import('./imageGenerationOptions');
+    const { getModelMetadataById } = await import('@agiworkforce/types');
+    const extreme = ['1:4', '4:1', '1:8', '8:1'];
+    const gemini = IMAGE_MODELS.filter((model) => model.imageApi === 'gemini');
+    expect(gemini.length).toBeGreaterThan(0);
+    for (const model of gemini) {
+      const recorded = getModelMetadataById(model.id)?.imageAspectRatios;
+      expect(recorded, model.id).toBeDefined();
+      const ids = getImageAspectOptionsForModel(model.id).map((option) => option.id);
+      for (const ratio of extreme) {
+        expect(
+          ids.some((id) => id === ratio),
+          `${model.id} ${ratio}`,
+        ).toBe(recorded!.includes(ratio));
+      }
+    }
+  });
+
+  it('never offers a Gemini model a shape its documentation omits', async () => {
+    const { IMAGE_MODELS, getImageAspectOptionsForModel } =
+      await import('./imageGenerationOptions');
+    const { getModelMetadataById } = await import('@agiworkforce/types');
+    const narrow = IMAGE_MODELS.filter(
+      (model) =>
+        model.imageApi === 'gemini' &&
+        getModelMetadataById(model.id)?.imageAspectRatios?.includes('1:4') === false,
+    );
+    expect(narrow.length).toBeGreaterThanOrEqual(2);
+    for (const model of narrow) {
+      const ids = getImageAspectOptionsForModel(model.id).map((option) => option.id);
+      for (const ratio of ['1:4', '4:1', '1:8', '8:1']) {
+        expect(ids, model.id).not.toContain(ratio);
+      }
+    }
+  });
+
+  it('never offers a shape no offered image model takes', async () => {
+    const { IMAGE_MODELS, getImageAspectOptionsForModel } =
+      await import('./imageGenerationOptions');
+    const { isImageAspectSupported } = await import('@agiworkforce/types');
+    const offered = new Set(
+      [undefined, ...IMAGE_MODELS.map((model) => model.id)].flatMap((id) =>
+        getImageAspectOptionsForModel(id).map((option) => option.id),
+      ),
+    );
+    for (const shape of offered) {
+      if (shape === 'auto') continue;
+      expect(IMAGE_MODELS.some((model) => isImageAspectSupported(model.id, shape))).toBe(true);
+    }
+  });
+
+  it('lists for Automatic only the shapes every image model takes', async () => {
+    const { IMAGE_MODELS, IMAGE_MODEL_AUTOMATIC, getImageAspectOptionsForModel } =
+      await import('./imageGenerationOptions');
+    const { isImageAspectSupported } = await import('@agiworkforce/types');
+    const automatic = getImageAspectOptionsForModel(IMAGE_MODEL_AUTOMATIC);
+    expect(automatic[0]?.id).toBe('auto');
+    for (const option of automatic.slice(1)) {
+      for (const model of IMAGE_MODELS) {
+        expect(isImageAspectSupported(model.id, option.id)).toBe(true);
+      }
+    }
+  });
+});

@@ -1,5 +1,6 @@
 import { t } from '../../i18n';
 import { el } from '../side-panel/dom';
+import { FOCUS_SIDE_PANEL_COMMAND, STOP_AGENT_COMMAND } from '../surface/panelCommands';
 
 export const KEYBOARD_SHORTCUTS_PAGE = 'chrome://extensions/shortcuts';
 
@@ -17,6 +18,8 @@ function commandLabels(): Readonly<Record<string, string>> {
   return {
     _execute_action: t('optShortcutOpenPanel'),
     capture_page: t('optShortcutCapturePage'),
+    [FOCUS_SIDE_PANEL_COMMAND]: t('optShortcutFocusPanel'),
+    [STOP_AGENT_COMMAND]: t('optShortcutStopAgent'),
   };
 }
 

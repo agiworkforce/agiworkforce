@@ -74,6 +74,54 @@ describe('AGI Cloud account presentation', () => {
     });
   });
 
+  it('names an organization only for a plan an organization owns', () => {
+    const base = { displayName: 'Ada', email: 'ada@example.com' } as const;
+    // A personal Ultra plan granted by hand: no billing surface to name, never "Organization-managed".
+    expect(
+      describeAccountPlan({
+        ...base,
+        accountType: 'Personal account',
+        planName: 'Ultra',
+        tier: 'ultra',
+        subscriptionSource: 'manual',
+        billingOwner: 'personal',
+      }),
+    ).toBe('Ultra plan');
+    // A Team member holds the organization's seat.
+    expect(
+      describeAccountPlan({
+        ...base,
+        accountType: 'Organization account',
+        planName: 'Team',
+        tier: 'team',
+        subscriptionSource: 'none',
+        billingOwner: 'organization',
+      }),
+    ).toBe('Team plan · Organization-managed');
+    // The Team owner pays by card, and the plan is still the organization's.
+    expect(
+      describeAccountPlan({
+        ...base,
+        accountType: 'Organization account',
+        planName: 'Team',
+        tier: 'team',
+        subscriptionSource: 'stripe',
+        billingOwner: 'organization',
+      }),
+    ).toBe('Team plan · Organization-managed');
+    // A personal plan on web billing names it.
+    expect(
+      describeAccountPlan({
+        ...base,
+        accountType: 'Personal account',
+        planName: 'Premium',
+        tier: 'premium',
+        subscriptionSource: 'stripe',
+        billingOwner: 'personal',
+      }),
+    ).toBe('Premium plan · Web billing');
+  });
+
   it('does not show cloud identity rows while signed out', () => {
     expect(buildAccountIdentityItems(false, undefined)).toEqual([]);
   });
@@ -89,7 +137,7 @@ describe('AGI Cloud account presentation', () => {
 
     expect(items.map((item) => item.label)).toEqual([
       'Trust & review',
-      '$(shield) Autonomy: Auto',
+      '$(shield) Autonomy: Edit and run',
       '$(warning) Review generated code and commands',
       '$(lock) Where each chat runs: shown in chat',
       '$(eye) Privacy & data controls',

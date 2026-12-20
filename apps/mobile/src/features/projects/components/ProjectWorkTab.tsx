@@ -17,6 +17,7 @@ import {
   cloudRunStateColor,
   cloudRunTimeLabel,
 } from '@/src/features/tasks/runPresentation';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 const PROJECT_WORK_PAGE_LIMIT = 50;
 
@@ -75,7 +76,7 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
 
   if (workExcluded) {
     return (
-      <View className="items-center justify-center py-16 px-6">
+      <View className="items-center justify-center py-16 px-6" style={contentColumn('reading')}>
         <View
           className="w-16 h-16 rounded-2xl items-center justify-center mb-4"
           style={{ backgroundColor: `${colors.textMuted}14` }}
@@ -103,7 +104,7 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
 
   if (state.status === 'error') {
     return (
-      <View className="items-center justify-center py-16 px-6">
+      <View className="items-center justify-center py-16 px-6" style={contentColumn('reading')}>
         <Text
           className="text-sm text-center leading-[19px] mb-4"
           style={{ color: colors.textSecondary }}
@@ -132,7 +133,7 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
 
   if (state.runs.length === 0) {
     return (
-      <View className="items-center justify-center py-16 px-6">
+      <View className="items-center justify-center py-16 px-6" style={contentColumn('reading')}>
         <View
           className="w-16 h-16 rounded-2xl items-center justify-center mb-4"
           style={{ backgroundColor: `${colors.textMuted}14` }}
@@ -158,7 +159,12 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
   return (
     <ScrollView
       className="flex-1"
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 }}
+      contentContainerStyle={{
+        ...contentColumn('reading'),
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        paddingBottom: 40,
+      }}
       showsVerticalScrollIndicator={false}
     >
       {state.runs.map((run) => {

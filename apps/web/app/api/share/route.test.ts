@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { MANAGED_CLOUD_ORGANIZATION_HEADER } from '@agiworkforce/cloud-contracts';
 type ScanModule0 = typeof import('@/lib/services/organization-policy-gate');
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+type ApiAuthModule = typeof import('@/lib/api-auth');
 
 const STORED_TRANSCRIPT = vi.hoisted(() => [
   { role: 'user', content: `use sk_live_${'a'.repeat(30)} to bill` },
@@ -33,10 +35,15 @@ const mocks = vi.hoisted(() => ({
   authUser: vi.fn(async (..._args: unknown[]) => ({ userId: 'user-1' })),
   rateLimit: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
   recordAuditEvent: vi.fn(async (..._args: unknown[]) => undefined),
+  scopedQuery: vi.fn(async (..._args: unknown[]): Promise<unknown[]> => []),
+  scopedOrganizationId: vi.fn((): string | null => null),
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/api-auth', () => ({ getClerkAuthUser: (...a: unknown[]) => mocks.authUser(...a) }));
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ApiAuthModule>()),
+  getClerkAuthUser: (...a: unknown[]) => mocks.authUser(...a),
+}));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: (...a: unknown[]) => mocks.rateLimit(...a) }));
 vi.mock('@/lib/server/neon-db', () => ({
@@ -48,6 +55,14 @@ vi.mock('@/lib/server/neon-db', () => ({
       return mocks.query(...args);
     },
     execute: (...args: unknown[]) => mocks.execute(...args),
+  })),
+}));
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
+  getUserScopedDb: vi.fn(async () => ({
+    db: { query: (...args: unknown[]) => mocks.scopedQuery(...args) },
+    userId: 'user-1',
+    organizationId: mocks.scopedOrganizationId(),
   })),
 }));
 vi.mock('@/lib/cors', () => ({
@@ -70,6 +85,8 @@ vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
 }));
 
 const { DELETE, GET, POST, PUT } = await import('./route');
+const { expiredShareHeldPredicate } = await import('@/lib/services/shared-session-revocation');
+const { logger } = await import('@/lib/logger');
 
 const CONVERSATION_ID = '4f0c2b8e-6a1d-4c3e-9b7a-2d5e8f1a3c6b';
 const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
@@ -168,8 +185,11 @@ describe('GET /api/share', () => {
     mocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('from shared_sessions')) return [row()];
       if (sql.includes('count(*) as member_count')) return [{ member_count: '3' }];
+      if (sql.includes('organization_member_permissions')) {
+        return [{ permissions: ['content.read', 'content.share'] }];
+      }
       if (sql.includes('from public.organization_members')) {
-        return [{ organization_id: organizationId }];
+        return [{ organization_id: organizationId, role: 'member' }];
       }
       return [];
     });
@@ -189,6 +209,55 @@ describe('GET /api/share', () => {
     expect(body.shares).toHaveLength(1);
     expect(body.workspace).toEqual({ memberCount: 3 });
     expect(body.complete).toBe(true);
+  });
+
+  describe('the workspace audience it offers', () => {
+    const organizationId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+    let permissions: string[];
+
+    beforeEach(() => {
+      permissions = ['content.read', 'content.share'];
+      mocks.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('from shared_sessions')) return [row()];
+        if (sql.includes('count(*) as member_count')) return [{ member_count: '2' }];
+        if (sql.includes('organization_member_permissions')) return [{ permissions }];
+        if (sql.includes('from public.organization_members')) {
+          return [{ organization_id: organizationId, role: 'member' }];
+        }
+        return [];
+      });
+    });
+
+    function list() {
+      return GET(
+        new NextRequest(`https://agiworkforce.com/api/share?conversation_id=${CONVERSATION_ID}`, {
+          headers: { [MANAGED_CLOUD_ORGANIZATION_HEADER]: organizationId },
+        }),
+      );
+    }
+
+    it('offers no workspace to a member who cannot share into it', async () => {
+      permissions = ['content.read'];
+
+      const response = await list();
+
+      expect(response.status).toBe(200);
+      expect((await response.json()).workspace).toBeNull();
+      expect(mocks.query.mock.calls.some((call) => String(call[0]).includes('member_count'))).toBe(
+        false,
+      );
+    });
+
+    it('counts only the active members who could open the link', async () => {
+      const response = await list();
+
+      expect((await response.json()).workspace).toEqual({ memberCount: 2 });
+      const [countSql, countParams] = mocks.query.mock.calls.find((call) =>
+        String(call[0]).includes('member_count'),
+      )!;
+      expect(String(countSql)).toMatch(/status = 'active'/);
+      expect(countParams).toEqual([organizationId]);
+    });
   });
 
   it.each([
@@ -247,8 +316,11 @@ describe('GET /api/share', () => {
     mocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('from shared_sessions')) return rows;
       if (sql.includes('count(*) as member_count')) return [{ member_count: '3' }];
+      if (sql.includes('organization_member_permissions')) {
+        return [{ permissions: ['content.read', 'content.share'] }];
+      }
       if (sql.includes('from public.organization_members')) {
-        return [{ organization_id: organizationId }];
+        return [{ organization_id: organizationId, role: 'member' }];
       }
       return [];
     });
@@ -324,7 +396,7 @@ describe('POST /api/share, link lifetime', () => {
 
   function insertedExpiryDays(): number {
     const params = insertCall();
-    const expiresAt = new Date(String(params[params.length - 1]));
+    const expiresAt = new Date(String(params[8]));
     return Math.round((expiresAt.getTime() - Date.now()) / 86_400_000);
   }
 
@@ -1456,7 +1528,10 @@ describe('DELETE /api/share?conversation_id', () => {
     mocks.authUser.mockResolvedValue({ userId: 'user-1' });
     mocks.query.mockImplementation(async (sql: unknown) =>
       /delete from shared_sessions/i.test(String(sql))
-        ? [{ id: 'share-newer' }, { id: 'share-older' }]
+        ? [
+            { id: 'share-newer', was_live: true },
+            { id: 'share-older', was_live: true },
+          ]
         : [],
     );
   });
@@ -1475,13 +1550,50 @@ describe('DELETE /api/share?conversation_id', () => {
     )!;
     expect(sql).toMatch(/owner_id = \$1/);
     expect(sql).toMatch(/conversation_id = \$2/);
-    expect(sql).toMatch(/expires_at > now\(\)/);
     expect(params).toEqual(['user-1', CONVERSATION_ID]);
     const revoked = mocks.recordAuditEvent.mock.calls
       .map((call) => call[0] as { eventType: string; detail: Record<string, unknown> })
       .filter((event) => event.eventType === 'share_link_revoked')
       .map((event) => event.detail['resourceId']);
     expect(revoked).toEqual(['share-newer', 'share-older']);
+  });
+
+  // WEB-EXPIRED-SHARE-RETAINS-TRANSCRIPT-01
+  it('also removes the chat’s expired links, whose rows still hold the transcript', async () => {
+    mocks.query.mockImplementation(async (sql: unknown) =>
+      /delete from shared_sessions/i.test(String(sql))
+        ? [
+            { id: 'share-live', was_live: true },
+            { id: 'share-expired', was_live: false },
+          ]
+        : [],
+    );
+
+    const response = await DELETE(
+      new NextRequest(`https://agiworkforce.com/api/share?conversation_id=${CONVERSATION_ID}`, {
+        method: 'DELETE',
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, revoked: 1 });
+    const [sql] = mocks.query.mock.calls.find((c) =>
+      /delete from shared_sessions/i.test(String(c[0])),
+    )!;
+    const where = String(sql).split('returning')[0]!;
+    expect(where).toMatch(/share\.owner_id = \$1/);
+    expect(where).toMatch(/share\.conversation_id = \$2/);
+    // A live link always goes; an expired copy goes unless a legal hold keeps it,
+    // asked through the same predicate the expiry sweep uses.
+    expect(where).toContain(
+      `and (share.expires_at > now() or not ${expiredShareHeldPredicate('share')})`,
+    );
+    expect(where).toMatch(/public\.legal_hold_preserves\(/);
+    const revoked = mocks.recordAuditEvent.mock.calls
+      .map((call) => call[0] as { eventType: string; detail: Record<string, unknown> })
+      .filter((event) => event.eventType === 'share_link_revoked')
+      .map((event) => event.detail['resourceId']);
+    expect(revoked).toEqual(['share-live']);
   });
 
   it('refuses to revoke without naming the conversation', async () => {
@@ -1550,7 +1662,7 @@ describe('POST and PUT /api/share, the workspace that stores the chat decides', 
     });
   });
 
-  function create(headers: Record<string, string> = {}) {
+  function create(headers: Record<string, string> = {}, extra: Record<string, unknown> = {}) {
     return POST(
       new NextRequest('https://agiworkforce.com/api/share', {
         method: 'POST',
@@ -1559,6 +1671,7 @@ describe('POST and PUT /api/share, the workspace that stores the chat decides', 
           conversation_id: CONVERSATION_ID,
           title: 'Workspace plan',
           messages: [{ role: 'user', content: 'workspace text' }],
+          ...extra,
         }),
       }),
     );
@@ -1638,6 +1751,170 @@ describe('POST and PUT /api/share, the workspace that stores the chat decides', 
     const write = mocks.query.mock.calls.find((c) => /update shared_sessions/i.test(String(c[0])));
     expect(write?.[0]).toMatch(/id = any\(\$9::uuid\[\]\)/);
     expect((write?.[1] as unknown[])[8]).toEqual(['share-live']);
+  });
+
+  // WEB-INTERNAL-SHARE-REQUIRES-PUBLICATION-01
+  describe('a workspace-only link', () => {
+    const workspaceOnly = { visibility: 'organization' };
+    let scopedMembership: boolean;
+
+    function grantWrites(): unknown[][] {
+      return mocks.scopedQuery.mock.calls.filter((call) =>
+        /insert into public\.organization_shared_sessions/i.test(String(call[0])),
+      );
+    }
+
+    beforeEach(() => {
+      scopedMembership = true;
+      mocks.scopedOrganizationId.mockImplementation(() => selectedWorkspace);
+      mocks.scopedQuery.mockImplementation(async (...args: unknown[]): Promise<unknown[]> => {
+        const [sql, params = []] = args as [unknown, unknown[]?];
+        if (/from public\.organization_members/i.test(String(sql))) {
+          return scopedMembership && params[0]
+            ? [{ organization_id: params[0], role: 'member' }]
+            : [];
+        }
+        if (/insert into public\.organization_shared_sessions/i.test(String(sql))) {
+          return [
+            {
+              organization_id: params[0],
+              shared_session_id: params[1],
+              shared_by_user_id: params[2],
+              created_at: '2026-12-19T00:00:00.000Z',
+              token: 'tok-new',
+              title: 'Workspace plan',
+              total_messages: 1,
+              visibility: 'organization',
+              expires_at: FUTURE,
+              owner_user_id: 'user-1',
+            },
+          ];
+        }
+        return [];
+      });
+    });
+
+    it('is created while the workspace keeps public sharing off, and never as a public row', async () => {
+      const response = await create({}, workspaceOnly);
+
+      expect(response.status).toBe(201);
+      const insert = mocks.query.mock.calls.find((c) =>
+        /insert into shared_sessions/i.test(String(c[0])),
+      )!;
+      expect(String(insert[0])).toMatch(/expires_at, visibility\)/);
+      expect((insert[1] as unknown[])[9]).toBe('organization');
+      expect(grantWrites()).toHaveLength(1);
+      expect(grantWrites()[0]![1]).toEqual([ORG, NEW_SHARE.id, 'user-1']);
+      const events = mocks.recordAuditEvent.mock.calls.map(
+        (call) => (call[0] as { eventType: string }).eventType,
+      );
+      expect(events).toContain('organization_share_granted');
+    });
+
+    it('still refuses a public link in the same workspace', async () => {
+      const response = await create();
+
+      expect(response.status).toBe(403);
+      expect((await response.json()).error.code).toBe('external_sharing_disabled');
+      expect(sharedSessionWrites()).toEqual([]);
+      expect(grantWrites()).toEqual([]);
+    });
+
+    it('needs share permission in the workspace before anything is written', async () => {
+      externalSharing = true;
+      permissions = ['content.read'];
+
+      const response = await create({}, workspaceOnly);
+
+      expect(response.status).toBe(403);
+      expect(sharedSessionWrites()).toEqual([]);
+      expect(grantWrites()).toEqual([]);
+    });
+
+    it('is refused when the sharer has no workspace to share with', async () => {
+      scopedMembership = false;
+
+      const response = await create({}, workspaceOnly);
+
+      expect(response.status).toBe(403);
+      expect(JSON.stringify(await response.json())).toContain('nobody to share this with');
+      expect(sharedSessionWrites()).toEqual([]);
+    });
+
+    it('is refused when the captured workspace is not the one that stores the chat', async () => {
+      externalSharing = true;
+      mocks.scopedOrganizationId.mockImplementation(() => '22222222-2222-4222-8222-222222222222');
+
+      const response = await create({}, workspaceOnly);
+
+      expect(response.status).toBe(403);
+      expect(sharedSessionWrites()).toEqual([]);
+      expect(grantWrites()).toEqual([]);
+    });
+
+    it('removes the row again when the database refuses the grant, so it never serves', async () => {
+      mocks.scopedQuery.mockImplementation(async (...args: unknown[]): Promise<unknown[]> => {
+        const [sql, params = []] = args as [unknown, unknown[]?];
+        if (/from public\.organization_members/i.test(String(sql))) {
+          return [{ organization_id: params[0], role: 'member' }];
+        }
+        throw new Error('new row violates row-level security policy');
+      });
+
+      const response = await create({}, workspaceOnly);
+
+      expect(response.status).toBeGreaterThanOrEqual(400);
+      expect(sharedSessionWrites()).toEqual([
+        expect.stringMatching(/insert into shared_sessions/i),
+        expect.stringMatching(/delete from shared_sessions/i),
+      ]);
+      const events = mocks.recordAuditEvent.mock.calls.map(
+        (call) => (call[0] as { eventType: string }).eventType,
+      );
+      expect(events).not.toContain('share_link_created');
+    });
+
+    it('leaves the row owner-only and answers a typed error when the grant and its cleanup both fail', async () => {
+      mocks.scopedQuery.mockImplementation(async (...args: unknown[]): Promise<unknown[]> => {
+        const [sql, params = []] = args as [unknown, unknown[]?];
+        if (/from public\.organization_members/i.test(String(sql))) {
+          return [{ organization_id: params[0], role: 'member' }];
+        }
+        throw new Error('new row violates row-level security policy');
+      });
+      const route = mocks.query.getMockImplementation()!;
+      mocks.query.mockImplementation(async (sql: string, params: unknown[] = []) => {
+        if (/delete from shared_sessions/i.test(sql)) {
+          throw new Error('connection terminated unexpectedly');
+        }
+        return route(sql, params);
+      });
+
+      const response = await create({}, workspaceOnly);
+
+      expect(response.status).toBe(500);
+      const body = await response.json();
+      expect(body.error).toEqual(
+        expect.objectContaining({ code: expect.any(String), message: expect.any(String) }),
+      );
+      expect(JSON.stringify(body)).not.toMatch(/row-level security|connection terminated/);
+      const writes = mocks.query.mock.calls.filter((call) =>
+        /(insert into|update|delete from) shared_sessions/i.test(String(call[0])),
+      );
+      expect(
+        writes.map((call) => String(call[0]).trim().split(/\s+/).slice(0, 2).join(' ')),
+      ).toEqual(['insert into', 'delete from']);
+      expect((writes[0]![1] as unknown[])[9]).toBe('organization');
+      const events = mocks.recordAuditEvent.mock.calls.map(
+        (call) => (call[0] as { eventType: string }).eventType,
+      );
+      expect(events).not.toContain('share_link_created');
+      expect(events).not.toContain('organization_share_granted');
+      expect(vi.mocked(logger.error)).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'user-1' }),
+        expect.stringMatching(/stays owner-only/),
+      );
+    });
   });
 
   it('needs share permission in the workspace to update a workspace-only link', async () => {

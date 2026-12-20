@@ -220,7 +220,8 @@ export function selectUsageWarning(
 
   if (!binding || bindingRemaining > USAGE_WARNING_REMAINING_PERCENT) return null;
 
-  const used = Math.round(100 - bindingRemaining);
+  // Only a window with nothing left reads as 100% used; 99.9 is not reached.
+  const used = bindingRemaining > 0 ? Math.min(99, Math.round(100 - bindingRemaining)) : 100;
   const extra = options.extraUsageCredits;
   if (
     bindingRemaining <= 0 &&

@@ -5,6 +5,7 @@ jest.mock('../lib/mmkv', () => ({
     getString: (k: string) => mockAccountStore.get(k),
     set: (k: string, v: string) => void mockAccountStore.set(k, v),
     delete: (k: string) => void mockAccountStore.delete(k),
+    getAllKeys: () => [...mockStore.keys()],
   },
   mmkvStorage: {
     getItem: (k: string) => (mockStore.has(k) ? mockStore.get(k)! : null),
@@ -18,7 +19,12 @@ import {
   getDraftAttachments,
   setDraft,
   clearDraft,
+  listDraftAttachmentUris,
 } from '../src/features/chat/draftStore';
+import {
+  clearComposerHandoff,
+  stageComposerAttachments,
+} from '../src/features/chat/composerHandoff';
 import {
   __resetCloudAccountSessionForTests,
   activateCloudAccount,
@@ -140,5 +146,32 @@ describe('files kept with a draft', () => {
     setDraft('conv-1', '', LOCAL_PROVENANCE, []);
     expect(mockStore.size).toBe(0);
     expect(getDraftAttachments('conv-1', LOCAL_PROVENANCE)).toEqual([]);
+  });
+
+  it('lists the files every stored draft points at, for a cache sweep to keep', () => {
+    const photo = {
+      id: 'a1',
+      uri: 'file:///cache/ImagePicker/one.jpg',
+      mimeType: 'image/jpeg',
+      fileName: 'one.jpg',
+    };
+    const doc = {
+      id: 'a2',
+      uri: 'file:///cache/DocumentPicker/two.pdf',
+      mimeType: 'application/pdf',
+      fileName: 'two.pdf',
+    };
+    setDraft('conv-1', 'look', LOCAL_PROVENANCE, [photo]);
+    setDraft('conv-2', '', LOCAL_PROVENANCE, [doc]);
+    setDraft('conv-3', 'text only', LOCAL_PROVENANCE);
+
+    expect(listDraftAttachmentUris().sort()).toEqual([doc.uri, photo.uri].sort());
+    clearDraft('conv-1', LOCAL_PROVENANCE);
+    expect(listDraftAttachmentUris()).toEqual([doc.uri]);
+
+    const shared = { ...photo, id: 'a3', uri: 'file:///cache/ImagePicker/shared.jpg' };
+    stageComposerAttachments('conv-4', [shared]);
+    expect(listDraftAttachmentUris()).toEqual([shared.uri, doc.uri]);
+    clearComposerHandoff();
   });
 });

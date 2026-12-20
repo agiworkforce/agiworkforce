@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { getRoutingSlotModel, listChatModels } from '@agiworkforce/types';
-import { resolveAutoRoute } from '@agiworkforce/routing';
 import {
   CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE,
   NO_ROUTE_MESSAGE,
   resolveChromeManagedChatRoute,
 } from '../src/features/cloud-bridge/managedChatRouting';
 import {
+  resolveAutoRoute,
   requestsPageAction,
   routingTaskTypeForPageTurn,
-} from '../src/features/cloud-bridge/pageActionIntent';
+} from '@agiworkforce/routing';
 import {
   CHAT_BROWSER_TASK_TOOL,
   CHAT_READ_PAGE_TOOL,
@@ -77,6 +77,43 @@ describe('Chrome Managed Cloud routing', () => {
 
     expect(decision.status).toBe('selected');
     if (decision.status === 'selected') expect(decision.taskType).toBe('computer-use');
+  });
+
+  it('sends a page action with act tools to the computer-use route and keeps a plain question on the general route', () => {
+    const tools = [{ function: { name: CHAT_BROWSER_TASK_TOOL } }] as never;
+    const action = resolveChromeManagedChatRoute({
+      selection: 'auto',
+      text: 'On the careers page open in my tab, click the QA Lead job link.',
+      subscriptionTier: 'max',
+      history: [],
+      tools,
+    });
+    expect(action.status).toBe('selected');
+    if (action.status === 'selected') {
+      expect(action.taskType).toBe('computer-use');
+      expect(action.modelKey).toBe(getRoutingSlotModel('computer_use_balanced'));
+    }
+    // The same turn without act tools (the page not yet approved) has nothing to act with, which is
+    // why the panel asks for the site before it sends one.
+    const toolless = resolveChromeManagedChatRoute({
+      selection: 'auto',
+      text: 'On the careers page open in my tab, click the QA Lead job link.',
+      subscriptionTier: 'max',
+      history: [],
+    });
+    if (toolless.status === 'selected') expect(toolless.taskType).not.toBe('computer-use');
+    const question = resolveChromeManagedChatRoute({
+      selection: 'auto',
+      text: 'What is the pay range for this role?',
+      subscriptionTier: 'max',
+      history: [],
+      tools,
+    });
+    expect(question.status).toBe('selected');
+    if (question.status === 'selected') {
+      expect(['general', 'simple_chat']).toContain(question.taskType);
+      expect(question.modelKey).not.toBe(getRoutingSlotModel('computer_use_balanced'));
+    }
   });
 
   it('fails closed for an unknown selection instead of crossing to Local or BYOK', () => {
@@ -206,6 +243,24 @@ describe('Chrome Managed Cloud routing', () => {
     });
   });
 
+  it('serves a page action on a model the user named, instead of refusing it as unroutable', () => {
+    const named = getRoutingSlotModel('browser_dom');
+    for (const text of [
+      'Find "closedby" on this page and scroll to where it is explained.',
+      'Click the apply button and fill in my details.',
+    ]) {
+      const decision = resolveChromeManagedChatRoute({
+        selection: named,
+        text,
+        subscriptionTier: 'enterprise',
+        history: [],
+        tools: [{ function: { name: CHAT_BROWSER_TASK_TOOL } }] as never,
+        admittedModelKeys: new Set([named]),
+      });
+      expect(decision.status, text).toBe('selected');
+    }
+  });
+
   describe('the intent a page turn states to routing', () => {
     const tools = [{ function: { name: CHAT_BROWSER_TASK_TOOL } }] as never;
     const readOnly = [{ function: { name: CHAT_READ_PAGE_TOOL } }] as never;
@@ -214,9 +269,13 @@ describe('Chrome Managed Cloud routing', () => {
       'Now add the phone number 555-0142 and submit the form.',
       'Click the apply button and fill in my details.',
       'Open the first job, then go to its application page.',
+      'Scroll down to the "Ecology" section on this page and quote its first sentence.',
+      'Find "coral bleaching" on this page.',
+      'Search the page for the word reef.',
+      'Type "Komodo dragon" into the search box and run the search.',
     ])('treats "%s" as acting on the page', (text) => {
       expect(requestsPageAction(text)).toBe(true);
-      expect(routingTaskTypeForPageTurn('simple_chat', { tools, text })).toBe('agentic');
+      expect(routingTaskTypeForPageTurn('simple_chat', { tools, text })).toBe('computer-use');
     });
 
     it.each([

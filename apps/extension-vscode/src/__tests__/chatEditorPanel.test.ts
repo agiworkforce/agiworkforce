@@ -2,8 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { activate } from '../extension';
 import { __resetSubsystemHealthForTests } from '../core/subsystemHealth';
-import { ChatEditorPanel } from '../providers/chatEditorPanel';
+import {
+  ChatEditorPanel,
+  migrateLegacyRestoreKey,
+  panelRestoreKey,
+} from '../providers/chatEditorPanel';
 import { DiffDecorationProvider } from '../providers/diffDecorationProvider';
+import { Config } from '../platform/config';
 
 function makeMockContext(): vscode.ExtensionContext {
   return {
@@ -96,6 +101,7 @@ describe('agi-workforce.openChatInEditor', () => {
       };
       const panel = {
         active: true,
+        title,
         webview: {
           options: {},
           html: '',
@@ -154,7 +160,7 @@ describe('agi-workforce.openChatInEditor', () => {
 
     const chatPanels = panelCreations.filter((p) => p.viewType === 'agi-workforce.chatPanel');
     expect(chatPanels).toHaveLength(1);
-    expect(chatPanels[0]!.title).toBe('AGI Chat');
+    expect(chatPanels[0]!.title).toBe('AGI Code');
   });
 
   it('creates independent, distinguishable tabs on repeated calls', () => {
@@ -164,8 +170,8 @@ describe('agi-workforce.openChatInEditor', () => {
 
     expect(panels).toHaveLength(2);
     expect(panelCreations.filter((panel) => panel.viewType === ChatEditorPanel.viewType)).toEqual([
-      { viewType: ChatEditorPanel.viewType, title: 'AGI Chat' },
-      { viewType: ChatEditorPanel.viewType, title: 'AGI Chat 2' },
+      { viewType: ChatEditorPanel.viewType, title: 'AGI Code' },
+      { viewType: ChatEditorPanel.viewType, title: 'AGI Code 2' },
     ]);
     expect(panels[0]!.reveal).not.toHaveBeenCalled();
     expect(panels[1]!.reveal).not.toHaveBeenCalled();
@@ -185,6 +191,61 @@ describe('agi-workforce.openChatInEditor', () => {
     expect(vscode.commands.executeCommand).toHaveBeenCalledWith('agi-workforce.setAgentMode');
     expect(panels[0]!.reveal).not.toHaveBeenCalled();
     expect(panels[1]!.reveal).not.toHaveBeenCalled();
+  });
+
+  it('offers Edit automatically in the palette and applies it to the focused editor chat', async () => {
+    const open = handlers.get('agi-workforce.openChatInEditor')!;
+    const setMode = handlers.get('agi-workforce.setAgentMode')!;
+    open();
+    panels[0]!.changeViewState?.(true);
+    let offered: string[] = [];
+    vi.mocked(vscode.window.showQuickPick).mockImplementationOnce((async (items: unknown) => {
+      const list = (await items) as Array<vscode.QuickPickItem>;
+      offered = list.map((item) => item.label);
+      return list.find((item) => item.label.includes('Edit automatically'));
+    }) as never);
+    panels[0]!.postMessage.mockClear();
+
+    await setMode();
+
+    expect(offered).toHaveLength(5);
+    expect(offered.some((label) => label.includes('Edit automatically'))).toBe(true);
+    expect(panels[0]!.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'modeChanged',
+        payload: expect.objectContaining({ mode: 'auto', editAutomatically: true }),
+      }),
+    );
+  });
+
+  it('runs session status on the focused editor chat, not the sidebar (VSCODE-COMMAND-PALETTE-SESSION-TARGET-01)', async () => {
+    const open = handlers.get('agi-workforce.openChatInEditor')!;
+    open();
+    panels[0]!.changeViewState?.(true);
+    const status = vi
+      .spyOn(ChatEditorPanel.prototype, 'showSessionStatus')
+      .mockResolvedValue(undefined);
+
+    await handlers.get('agi-workforce.showSessionStatus')!();
+
+    expect(status).toHaveBeenCalledOnce();
+    status.mockRestore();
+  });
+
+  it('cycles the focused chat to Bypass through the chat itself, where consent is asked', async () => {
+    const open = handlers.get('agi-workforce.openChatInEditor')!;
+    open();
+    panels[0]!.changeViewState?.(true);
+    const mode = vi.spyOn(Config, 'agentMode').mockReturnValue('plan');
+    const choose = vi
+      .spyOn(ChatEditorPanel.prototype, 'chooseAgentMode')
+      .mockResolvedValue(undefined);
+
+    await handlers.get('agi-workforce.cycleAgentMode')!();
+
+    expect(choose).toHaveBeenCalledWith('bypass', false);
+    choose.mockRestore();
+    mode.mockRestore();
   });
 
   it('keeps the agent-mode chooser available after an editor chat is disposed', async () => {
@@ -213,7 +274,7 @@ describe('agi-workforce.openChatInEditor', () => {
 
     expect(panelCreations.at(-1)).toEqual({
       viewType: ChatEditorPanel.viewType,
-      title: 'AGI Chat',
+      title: 'AGI Code',
     });
   });
 
@@ -381,5 +442,52 @@ describe('agi-workforce.openChatInEditor', () => {
       type: 'diffProposed',
       payload: { sessionId: 'diff-editor-1', filePath: 'src/app.ts' },
     });
+  });
+});
+
+// VSCODE-EDITOR-TAB-NAME-01: tabs are named for AGI Code, and one VS Code saved under the old
+// "AGI Chat" title restores with the conversation it showed.
+describe('editor chat tab names', () => {
+  function memento(
+    initial: Record<string, string>,
+  ): vscode.Memento & { data: Map<string, unknown> } {
+    const data = new Map<string, unknown>(Object.entries(initial));
+    return {
+      data,
+      keys: () => [...data.keys()],
+      get: ((key: string, fallback?: unknown) =>
+        data.has(key) ? data.get(key) : fallback) as vscode.Memento['get'],
+      update: (key: string, value: unknown) => {
+        if (value === undefined) data.delete(key);
+        else data.set(key, value);
+        return Promise.resolve();
+      },
+    };
+  }
+
+  it('keys a tab the same under its old and new title', () => {
+    expect(panelRestoreKey('AGI Chat 2')).toBe('panel:AGI Code 2');
+    expect(panelRestoreKey('AGI Code 2')).toBe('panel:AGI Code 2');
+    expect(panelRestoreKey('AGI Chat')).toBe('panel:AGI Code');
+    expect(panelRestoreKey('Something else')).toBe('panel:Something else');
+  });
+
+  it('moves the conversation an "AGI Chat 2" tab saved to the key its new title uses', () => {
+    const state = memento({ 'agiWorkforce.openThread.panel:AGI Chat 2': 'thread-42' });
+    migrateLegacyRestoreKey(state, 'AGI Chat 2');
+    expect(state.data.get('agiWorkforce.openThread.panel:AGI Code 2')).toBe('thread-42');
+    expect(state.data.has('agiWorkforce.openThread.panel:AGI Chat 2')).toBe(false);
+  });
+
+  it('leaves a tab already under the new title, and a newer saved conversation, alone', () => {
+    const state = memento({
+      'agiWorkforce.openThread.panel:AGI Chat 3': 'old-thread',
+      'agiWorkforce.openThread.panel:AGI Code 3': 'new-thread',
+    });
+    migrateLegacyRestoreKey(state, 'AGI Code 3');
+    expect(state.data.get('agiWorkforce.openThread.panel:AGI Code 3')).toBe('new-thread');
+    migrateLegacyRestoreKey(state, 'AGI Chat 3');
+    expect(state.data.get('agiWorkforce.openThread.panel:AGI Code 3')).toBe('new-thread');
+    expect(state.data.has('agiWorkforce.openThread.panel:AGI Chat 3')).toBe(false);
   });
 });

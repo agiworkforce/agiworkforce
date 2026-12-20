@@ -283,12 +283,16 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
         return;
       }
       if (!amountDue) throw new Error('Preview the upgrade price before subscribing.');
-      await upgradePlanMidCycle({
+      const upgrade = await upgradePlanMidCycle({
         plan,
         billingInterval: 'monthly',
         previewToken: amountDue.previewToken,
         ...(promotion ? { promotionCode: promotion.code } : {}),
       });
+      if (upgrade.activation === 'payment_handed_off') {
+        if (upgrade.handoff === 'handed-off') setConfirming(false);
+        return;
+      }
       onUpgraded?.();
     } catch (e) {
       setError(toUserMessage(e, 'Upgrade failed. Your current plan is unchanged.'));

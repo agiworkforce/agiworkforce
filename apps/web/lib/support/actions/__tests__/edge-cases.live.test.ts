@@ -208,7 +208,7 @@ beforeEach(() => {
   clearSettingsCache();
 });
 
-// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT_TOOLS=1 and AGI_LIVE_DATABASE_URL at a loopback Postgres holding the migration chain through 0482; every write runs in a transaction that is rolled back.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT_TOOLS=1 and AGI_LIVE_DATABASE_URL at a loopback Postgres holding the migration chain through 0484; every write runs in a transaction that is rolled back.
 describe.skipIf(!live)('refund edge cases through the assistant (live database)', () => {
   it('fails closed on a refund policy setting outside its bounds: review, a case, and the customer told', async () => {
     await inRolledBackTransaction(async (db) => {
