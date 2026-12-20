@@ -891,6 +891,11 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
         };
       }
 
+      // Read first: the bridge's carrier is marked isError only to pass the
+      // SDK's output-schema check, and is never returned as a result.
+      const task = takeBridgedTask?.(res) ?? parseCreateTaskResult(res);
+      if (task) return { ...(app ? { app } : {}), task, content: [] };
+
       if (isInputRequiredResult(res)) {
         const inputRequired = {
           inputRequests: asRecord(res.inputRequests),
@@ -912,9 +917,6 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
           ],
         };
       }
-
-      const task = takeBridgedTask?.(res) ?? parseCreateTaskResult(res);
-      if (task) return { ...(app ? { app } : {}), task, content: [] };
 
       const isError = typeof res.isError === 'boolean' ? res.isError : undefined;
       return {
