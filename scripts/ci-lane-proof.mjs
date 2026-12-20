@@ -306,11 +306,19 @@ function substitute(value, matrix) {
   });
 }
 
+// One matrix value compared with a quoted string or a whole number. Actions
+// compares a number with its digits as equal, and so does this.
+const MATRIX_EQUALS = /^matrix\.(\w+) == (?:'([^']*)'|(\d+))$/;
+
 function stepRuns(condition, matrix) {
   if (condition === undefined) return true;
   if (condition === 'github.event.repository.private == true') return false;
-  const match = /^matrix\.(\w+) == '([^']*)'$/.exec(condition);
-  if (match) return String(matrix[match[1]]) === match[2];
+  // Only a conjunction of matrix comparisons is read; anything else, `||`,
+  // parentheses or a quoted `&&` included, leaves a clause that does not match.
+  const clauses = condition.split(' && ').map((clause) => MATRIX_EQUALS.exec(clause));
+  if (clauses.every(Boolean)) {
+    return clauses.every((match) => String(matrix[match[1]]) === (match[2] ?? match[3]));
+  }
   throw new Error(`The proof runner cannot evaluate the condition ${condition}`);
 }
 
