@@ -75,6 +75,19 @@ dev account, the in-app browser.
   under "Engineering Pack"; the turn ran on a managed Claude model (its id is in the S54.14
   evidence record), the server log recorded the `skill` tool completing, and the chat persisted.
 
+- **Reasoning on a tool turn, 2026-12-19 (S56.03).** With the account's reasoning effort at medium
+  on a managed Claude model, a request to draft an email to the account's own address got through
+  its second step: it loaded the Contacts tool through the directory, read the profile and stopped
+  at the approval card for the Gmail draft. Before the adapter change the same request failed at
+  step two with the provider's 400 about a thinking block bound to a different conversation. A
+  capture of the three requests showed the system prompt and the tool list changing between steps,
+  which stays open as WEB-CHAT-MID-TURN-PREFIX-EDITS-01.
+- **Send from the email card, 2026-12-19 (S56.04).** After Allow once the draft was saved, and the
+  card's Send, behind a "Send this email?" confirmation that names the recipient, sent it. Before
+  the link fix a read-only count found that subject once in Drafts and once in Sent; after it,
+  none in Drafts and one in Sent. Both sends were self-addressed tests on the founder's Google
+  account, and the first run's draft is still in Drafts there.
+
 - **Automated, 2026-12-19, working tree.** Web (vitest): the connector, directory, plugin, project,
   settings, prompt, composer, trigger and chat-completions tests the change reaches, 618 files and
   8,306 tests, all passing after one test written during the run was corrected and rerun (42 files,
