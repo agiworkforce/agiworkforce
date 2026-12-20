@@ -1385,7 +1385,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       }
     });
 
-    it('leaves a caller transaction usable: it binds no claim on it and sends it nothing to refuse', async () => {
+    it('not covered, by design: inside a caller transaction (fixtures only) the stop is not read; the transaction stays usable and unclaimed', async () => {
       const warn = vi.spyOn(logger, 'warn');
       try {
         await pauseChat();
@@ -1395,6 +1395,9 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
 
             const summary = await getManagedUsageSummary(tx, OLD_ACCOUNT);
 
+            // Chat is paused, and the summary still says usage remains: the stop is lost here.
+            // No production caller hands the summary a transaction; admission still refuses.
+            expect(summary.has_usage_remaining).toBe(true);
             expect(summary).not.toHaveProperty('program_stop');
             expect(await tx.query<{ one: number }>('select 1 as one')).toEqual([{ one: 1 }]);
             expect(await claimOn(tx)).toEqual({ claim: null, role });

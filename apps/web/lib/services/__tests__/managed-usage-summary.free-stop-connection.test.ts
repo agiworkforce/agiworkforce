@@ -210,11 +210,13 @@ describe('Free program stop: the connection the admission preview runs on', () =
     );
   });
 
-  it('binds no claim on a caller transaction and sends it no statement that could abort it', async () => {
+  it('not covered, by design: inside a caller transaction (fixtures only) the stop is not read, no claim is bound and nothing is sent that could abort it', async () => {
     const callerTransaction = connection({ claimedFor: null, openTransaction: true });
 
     const summary = await getManagedUsageSummary(callerTransaction.db, CUSTOMER);
 
+    // The stop this connection would answer is lost: the summary says usage remains. No
+    // production caller hands the summary a transaction; admission still refuses the turn.
     expect(summary.has_usage_remaining).toBe(true);
     expect(summary).not.toHaveProperty('program_stop');
     expect(callerTransaction.statements.map((entry) => entry.sql)).toEqual([
