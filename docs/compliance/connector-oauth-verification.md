@@ -30,18 +30,35 @@ founder decides it; an item with a date is a vendor obligation that binds from t
 not we submit. Defects are tracked by their `audit/registers/known-flaws.md` id; decisions by the
 founder-action entry named.
 
-### N1. Four Gmail tools and Gmail triggers call the Gmail REST API, not Google's MCP server (2027-02-01)
+### N1. `read_attachments` and Gmail triggers still call the Gmail REST API, not Google's MCP server (2027-02-01; partly closed)
 
-- **Today.** Google's hosted Gmail MCP server serves the read and draft tools, but four of our own
-  tools call `https://gmail.googleapis.com/gmail/v1/users/me` directly
-  `[code: apps/web/lib/connectors/gmail-actions.ts:30-35]`: `send_composed_email` posts to
-  `/messages/send` (`:420`), or, when its card stands for a draft, updates that draft and posts to
-  `/drafts/send` (`:393-408`); `create_draft_with_attachments` posts to `/drafts` (`:516`),
-  `send_draft` to `/drafts/send` (`:538`), and `read_attachments` reads the message and then
-  `/messages/{id}/attachments/{id}` (`:561-566,586-591`).
-  Gmail triggers also call the REST API (`watch`, `stop`, `history`, `messages`) with no user
-  present `[code: apps/web/lib/triggers/gmail-watch.ts:26,93,200,298,362,418]`; their results start
-  an agent routine. User-initiated Drive import and export call the Drive REST API
+- **Moved to the server (commit 789d54127e, 2026-12-20).** Google's hosted Gmail MCP server serves
+  the read and draft tools, and three of our four own Gmail tools now call it too, with no REST
+  fallback: `send_composed_email` (`:419`), `create_draft_with_attachments` (`:516`) and
+  `send_draft` (`:592`) call the server's `get_draft`, `update_draft`, `send_message` and
+  `create_draft` `[code: apps/web/lib/connectors/gmail-actions.ts:70-73,436-472,568-571,600,688-696]`
+  through `callConnectorServerTool`, the dial path every connector tool uses
+  `[code: apps/web/lib/user-connector-tools.ts:1791-1803]`. Google's reference lists the server at
+  `https://gmailmcp.googleapis.com/mcp/v1` with 30 tools, among them those four
+  `[source: https://developers.google.com/workspace/gmail/api/reference/mcp, read 2026-12-20]`.
+- **Seen working (2026-12-20, local web app, self-addressed mail).** A new message from a card; a
+  saved draft updated and sent by its id (draft gone, Cc kept); a draft whose old HTML body was
+  replaced by the card's text (both parts read back); a card that drops the draft's Cc, sent as a
+  new message in the draft's thread with the draft left in Drafts. Not seen live: a draft with
+  attachments (local uploads are off; unit tests cover the call), a draft missing at Send, a reply
+  draft's thread, and `send_draft` called on its own (the same server call ran in the draft checks).
+  Evidence file `~/.cache/agi-audit/evidence-logs/connectors-gmail-server-sends-2026-12-20.json`
+  on the founder's machine, outside the repository. The server accepted these calls through the
+  client N2 records as unmarked; why is `[unknown]` (N2).
+- **Still on REST.** `read_attachments` reads the message and then
+  `/messages/{id}/attachments/{id}` at `https://gmail.googleapis.com/gmail/v1/users/me`
+  `[code: apps/web/lib/connectors/gmail-actions.ts:38-43,614-654,705]`: the server's `get_message`
+  returns attachment metadata, not content, and none of its tools returns attachment content (code
+  comment at `:38-41`; the reference page lists no such tool, read 2026-12-20). Gmail triggers also
+  call the REST API (`watch`, `stop`, `history`, `messages`) with no user present
+  `[code: apps/web/lib/triggers/gmail-watch.ts:26,93,200,298,362,418]`; their results start an agent
+  routine, and none of the 30 server tools watches a mailbox or reads its history (reference page,
+  read 2026-12-20). User-initiated Drive import and export call the Drive REST API
   `[code: apps/web/lib/connectors/google-drive-files.ts:5]`,
   `[code: apps/web/lib/connectors/google-docs-export.ts:8]`; those are outside this submission and
   whether Google treats them as agent access is `[unknown]`.
@@ -55,11 +72,11 @@ founder-action entry named.
   must use a Google MCP and may not be disguised to avoid that
   `[source: https://workspace.google.com/terms/ai-tools/, last modified 2026-11-24, read 2026-12-07]`.
   The pages differ on enforcement; the addendum is the stricter reading.
-- **Closes it.** Move each of the four tools to the Gmail MCP tool that does the same job, or drop
-  it; decide what replaces push triggers. Which Gmail MCP tools exist is on
-  `https://developers.google.com/workspace/gmail/api/reference/mcp`; which scope its send tool needs,
-  and whether it can attach files or read attachments, was not established `[unknown]`.
-- **Tracked.** `CONNECTOR-GMAIL-DIRECT-REST-01`.
+- **Closes it.** Move `read_attachments` to a server tool if Google adds one that returns
+  attachment content, or drop it, or find another way to read attachments that the addendum
+  permits `[unknown]`; decide what replaces push triggers. Which scope the server's send tool needs
+  was not established `[unknown]`.
+- **Tracked.** `CONNECTOR-GMAIL-DIRECT-REST-01`, open for `read_attachments` and the triggers.
 
 ### N2. The Google OAuth client in use is not marked as an agent client (before submission)
 
@@ -96,9 +113,10 @@ founder-action entry named.
   marked client `[unknown]`; whether ticking the setting changes the consent screen or invalidates
   the existing grants `[unknown]`.
 - **Engineering order (an engineering decision of 2026-12-20, not a Google requirement).** The
-  setting on the live client is not changed until N1 is closed, that is, until the four Gmail tools
-  and the Gmail trigger no longer call the Gmail REST API directly, because the effect of a marked
-  client on those calls is unknown and this is the client production uses. After N1: tick the
+  setting on the live client is not changed until N1 is closed, that is, until the remaining REST
+  callers, `read_attachments` and the Gmail triggers, no longer call the Gmail REST API directly
+  (the three send and draft tools already moved, N1), because the effect of a marked client on
+  those calls is unknown and this is the client production uses. After N1: tick the
   setting on this client (or, if the console then refuses, create a new client with it ticked and
   point `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` and `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET` at it), run all
   four Google connectors once through consent and a tool call, and only then record the demo.
@@ -311,7 +329,7 @@ founder-action entry named.
   (`reply` and `forward` also need a read scope). The two Gmail scopes the ceiling admits therefore
   satisfy every send tool, and none needs `gmail.send`. `apps/web/lib/connectors/gmail-actions.ts` no longer names `gmail.send` (search,
   2026-12-20); its reconnect prompt carries no scope list of its own
-  `[code: apps/web/lib/connectors/gmail-actions.ts:184-198]`, and its test asserts that the prompt lists
+  `[code: apps/web/lib/connectors/gmail-actions.ts:204-218]`, and its test asserts that the prompt lists
   the scopes the Gmail descriptor requests
   `[code: apps/web/lib/connectors/__tests__/gmail-send-composed-email.test.ts:120,135]`. The
   runbook's Google scope table asks for `gmail.readonly` and `gmail.compose` as Gmail's own scopes,
@@ -528,13 +546,15 @@ reassess when a restricted scope is added after an assessment.
 
 Record only after N1, N2 and N9 are closed, on the build under review, in English, with a
 consenting test account and harmless sample mail. Upload to YouTube as Unlisted. Never show a
-password, client secret, token or authorization code. Shots 5 to 8 exercise the four tools N1 may
-replace or drop; rewrite them to the tools the review build actually has before recording.
+password, client secret, token or authorization code. Shots 6 to 8 exercise the three tools that
+now call the Gmail MCP server (N1); shot 5 exercises `read_attachments`, which N1 may still replace
+or drop. Rewrite them to the tools the review build actually has before recording.
 
 **Note, 2026-12-20: recordings made before these conditions held.** Three cuts were recorded on
 2026-12-19 and 2026-12-20 (`docs/work/connectors-readiness/google-verification-demo-video.md`,
 "Recorded on 2026-12-19", "Second recording" and "Third cut"), while N1 was open (four Gmail tools
-and the Gmail triggers call the Gmail REST API directly) and through a client not marked as an
+and the Gmail triggers called the Gmail REST API directly; three of those tools moved to the server
+afterwards, in commit 789d54127e) and through a client not marked as an
 agent client (N2, established 2026-12-20). The third cut, the one that file marks to submit, recorded
 the Gmail connect while Gmail still requested `profile` and `userinfo.profile`, so its Gmail
 consent screens list one permission more than the current request would produce `[inferred]`: no
@@ -647,7 +667,7 @@ Status of each paragraph on 2026-12-07:
   `docs/security/security.md` section 3.
 - **Safety:** reads are declared as carrying untrusted content
   `[code: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:774-781]`, attachment text
-  is fenced as data `[code: apps/web/lib/connectors/gmail-actions.ts:55-57,606-610]`, and every draft and
+  is fenced as data `[code: apps/web/lib/connectors/gmail-actions.ts:61-63,667-672]`, and every draft and
   send asks `[code: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:789-815,823-829,1248-1256]`.
   Whether Google MCP read results are fenced the same way was not checked `[unknown]`.
 
