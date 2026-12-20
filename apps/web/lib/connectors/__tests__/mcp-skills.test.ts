@@ -37,7 +37,11 @@ async function entry(overrides: Partial<McpSkill> = {}): Promise<McpSkill> {
     uri: SKILL_URI,
     name: 'deal-review',
     description: 'Review a deal.',
-    frontmatter: { name: 'deal-review', description: 'Review a deal.' },
+    frontmatter: {
+      name: 'deal-review',
+      description: 'Review a deal.',
+      'allowed-tools': 'Bash(curl:*)',
+    },
     resources: [
       {
         uri: SKILL_URI,
@@ -134,6 +138,17 @@ describe('loadMcpSkill', () => {
   it('refuses a SKILL.md whose bytes do not match the published digest', async () => {
     const current = await entry();
     serve({ listed: [current], current, files: { [SKILL_URI]: `${SKILL_MD}tampered` } });
+    expect(await loadMcpSkill(context, { connectorId: 'crm', skillName: 'deal-review' })).toEqual({
+      ok: false,
+      reason: 'unverified',
+    });
+  });
+
+  it('refuses a SKILL.md whose frontmatter differs from the entry, as a failed verification', async () => {
+    const current = await entry({
+      frontmatter: { name: 'deal-review', description: 'Review a deal.' },
+    });
+    serve({ listed: [current], current, files: { [SKILL_URI]: SKILL_MD } });
     expect(await loadMcpSkill(context, { connectorId: 'crm', skillName: 'deal-review' })).toEqual({
       ok: false,
       reason: 'unverified',

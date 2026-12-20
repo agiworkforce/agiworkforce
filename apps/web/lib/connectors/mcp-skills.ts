@@ -109,6 +109,18 @@ export function mcpSkillsListing(offered: readonly OfferedMcpSkill[]): string | 
   ].join('\n');
 }
 
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value instanceof Date) return JSON.stringify(value.toISOString());
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, field]) => field !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([key, field]) => `${JSON.stringify(key)}:${canonicalJson(field)}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
 function skillDirectory(uri: string): string {
   return uri.slice(0, uri.lastIndexOf('/') + 1);
 }
@@ -211,6 +223,11 @@ export async function loadMcpSkill(
     parsed = parseFrontmatter(new TextDecoder('utf-8', { fatal: true }).decode(fetched.bytes));
   } catch {
     return { ok: false, reason: 'malformed' };
+  }
+  // The extension requires the fetched frontmatter to match the entry field
+  // by field; any difference is a verification failure, like a digest mismatch.
+  if (canonicalJson(parsed.data) !== canonicalJson(fetched.entry.frontmatter)) {
+    return { ok: false, reason: 'unverified' };
   }
   const { ['allowed-tools']: _ignoredAllowedTools, ...frontmatter } = parsed.data;
   const handleName = mcpSkillHandle(target.connectorId, target.skillName);
