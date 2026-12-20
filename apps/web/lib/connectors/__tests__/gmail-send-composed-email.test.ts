@@ -25,7 +25,7 @@ import {
   executeGmailAction,
   isGmailActionTool,
 } from '../gmail-actions';
-import { __resetConnectorOAuthRegistryCacheForTests } from '../oauth-registry';
+import * as oauthRegistry from '../oauth-registry';
 
 const GMAIL_APP_ENV = [
   'CONNECTOR_OAUTH_PROVIDERS_JSON',
@@ -121,7 +121,7 @@ describe('Gmail send_composed_email', () => {
         },
       ],
     });
-    __resetConnectorOAuthRegistryCacheForTests();
+    oauthRegistry.__resetConnectorOAuthRegistryCacheForTests();
     try {
       mocks.fetch.mockResolvedValue({ ok: true, response: { ok: false, status: 403 } });
       const result = await executeGmailAction('user-1', GMAIL_SEND_COMPOSED_EMAIL_ACTION, ARGS);
@@ -132,13 +132,16 @@ describe('Gmail send_composed_email', () => {
         reason: 'insufficient_scope',
         connectUrl: '/api/connectors/oauth/start?connectorId=gmail',
       });
-      expect(payload.scopes).toEqual(GMAIL_SIGN_IN_SCOPES);
+      expect(payload.scopes).toEqual(
+        oauthRegistry.authorizationRequestScopes(oauthRegistry.getConnectorOAuthProvider('gmail')!),
+      );
+      expect(payload.scopes).toEqual(expect.arrayContaining(GMAIL_SIGN_IN_SCOPES));
     } finally {
       for (const key of GMAIL_APP_ENV) {
         if (saved[key] === undefined) delete process.env[key];
         else process.env[key] = saved[key];
       }
-      __resetConnectorOAuthRegistryCacheForTests();
+      oauthRegistry.__resetConnectorOAuthRegistryCacheForTests();
     }
   });
 

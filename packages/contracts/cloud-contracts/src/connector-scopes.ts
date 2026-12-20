@@ -812,3 +812,33 @@ export function summarizeConnectorScopes(connectorId: string): ConnectorScopeSum
       : `${plural(readCount, 'read permission')} and ${plural(writeCount, 'permission')} that can change things in your account. Nothing outside this list is granted.`;
   return { readCount, writeCount, sentence };
 }
+
+/**
+ * Scopes every authorization for these connectors carries, whatever the operator's descriptor
+ * lists, so the token response includes an ID token whose email claim names the connected
+ * account. A person with two Google accounts can then tell which mailbox, Drive or calendar a
+ * connector reads. They grant no access to the person's data.
+ */
+const CONNECTOR_ACCOUNT_IDENTITY_SCOPES: Readonly<Record<string, readonly string[]>> = {
+  gmail: GOOGLE_IDENTITY_SCOPES,
+  'google-calendar': GOOGLE_IDENTITY_SCOPES,
+  'google-drive': GOOGLE_IDENTITY_SCOPES,
+  'google-contacts': GOOGLE_IDENTITY_SCOPES,
+  'google-sheets': GOOGLE_IDENTITY_SCOPES,
+  'google-analytics': GOOGLE_IDENTITY_SCOPES,
+  youtube: GOOGLE_IDENTITY_SCOPES,
+  bigquery: GOOGLE_IDENTITY_SCOPES,
+  gcp: GOOGLE_IDENTITY_SCOPES,
+};
+
+/**
+ * The identity scopes a connector's authorization request always carries, limited to its
+ * ceiling so this rule can never ask for more than the ceiling admits.
+ */
+export function getConnectorAccountIdentityScopes(connectorId: string): readonly string[] {
+  const identity = CONNECTOR_ACCOUNT_IDENTITY_SCOPES[connectorId];
+  const ceiling = getConnectorScopeCeiling(connectorId);
+  if (!identity || !Array.isArray(ceiling)) return [];
+  const permitted = new Set(ceiling);
+  return identity.filter((scope) => permitted.has(scope));
+}
