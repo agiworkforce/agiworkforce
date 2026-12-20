@@ -3802,8 +3802,8 @@ export function getWebviewContent(
       <strong id="accountNoticeTitle" tabindex="-1"></strong>
       <span id="accountNoticeMessage"></span>
       <div class="account-notice-actions">
-        <button type="button" id="accountNoticePrimary">Get help</button>
-        <button type="button" class="account-notice-secondary" id="accountNoticeSecondary">Sign out</button>
+        <button type="button" id="accountNoticePrimary">${escapeHtml(t('webview.accountNotice.getHelp'))}</button>
+        <button type="button" class="account-notice-secondary" id="accountNoticeSecondary">${escapeHtml(t('webview.accountNotice.signOut'))}</button>
       </div>
     </section>
     <div class="composer-card" id="composerCard">
@@ -4883,8 +4883,8 @@ export function getWebviewContent(
         // Signing out is the way on for a deleted account, so it is not offered twice.
         accountNoticeSecondaryBtn.hidden = accountNotice.action === 'sign-out';
         accountNoticeSecondaryBtn.textContent = activeAccountStatus === 'signed-out'
-          ? 'Dismiss'
-          : 'Sign out';
+          ? L10N.accountNoticeDismiss
+          : L10N.accountNoticeSignOut;
         accountNoticeEl.hidden = false;
         if (inputArea) inputArea.classList.add('account-blocked');
         if (focusWasInComposer) accountNoticeTitleEl.focus();
