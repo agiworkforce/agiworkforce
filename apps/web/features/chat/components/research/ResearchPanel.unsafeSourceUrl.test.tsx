@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { ResearchPanel, SourcesControl } from './ResearchPanel';
 import { useResearchPanelStore } from '../../stores/research-panel-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { sourceFaviconPathFor } from '@agiworkforce/unified-chat/message-sources';
 
 const CONVERSATION_ID = 'conv-research-unsafe-urls';
 const SAFE_URL = 'https://example.org/report?id=7';
@@ -56,7 +57,7 @@ describe('ResearchPanel · source urls that are not http(s)', () => {
     const faviconSources = [...document.querySelectorAll('img')].map((img) =>
       img.getAttribute('src'),
     );
-    expect(faviconSources.some((src) => src?.includes('cdn.example.net'))).toBe(false);
+    expect(faviconSources).toEqual([sourceFaviconPathFor('example.org')]);
   });
 
   it('draws no favicon for a refused source in the sources button preview', () => {
