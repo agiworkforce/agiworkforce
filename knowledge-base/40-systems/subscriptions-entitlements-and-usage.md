@@ -262,7 +262,7 @@ Rows 8 and 9 describe the retained Tauri build, which is internal code and not t
 | 6 | surface:mobile | settings/cloud-billing/index.tsx:155; model-picker/components/ModelPickerSheet.tsx:293 | Direct comparison `=== 'free'`. |
 | 7 | surface:mobile | store.ts | Falls back to `effectivePlanTier(plan.tier, plan.status)` when the server omits `effective_tier`. |
 | 8 | surface:desktop (retained Tauri code only) | apps/desktop/src/stores/auth.ts:796 | Sets `subscriptionStatus` locally to `none` for Free and `active` for everything else, without reading the server status. This is a client-side display value. |
-| 9 | surface:desktop (retained Tauri code only) | src-tauri/src/core/llm/llm_router.rs:757, 842 | A routing hint, not an entitlement check: `free`, `basic` or `hobby` count as a budget plan when choosing a route. |
+| 9 | surface:desktop (retained Tauri code only) | src-tauri/src/core/llm/llm_router.rs:586, 766, 851 | A routing hint, not an entitlement check: `free`, `basic` or `hobby` count as a budget plan when choosing a route, and the default Auto strategy also groups `standard` with them. |
 | 10 | surface:chrome | features/side-panel/freePlanNotices.ts; cloud-bridge/freeTrialClient.ts | Free-plan notices and a free-trial gateway client of its own (contents not read). [unknown] |
 | 11 | surface:web | many files (about 300 reference plan tiers under apps/web) | Direct `isFreeBillingPlanTier` checks for example in top-up route, LLM route, pricing page, voice allowance. |
 | 12 | all | Free vs paid | Free is admitted through a separate ledger (free-trial-service) from paid reservations. |
@@ -308,7 +308,7 @@ Established requirements, then proposals.
 - Free usage screens show only Upgrade, never meters (owner decision recorded in project memory; the UsageSection test holds it). [unknown] whether this is enforced on every app; only the web test is named.
 
 **Proposals (not decisions)**
-- [proposed] Move CLI, VS Code and Tauri status lists, tier ranks and alias maps to one shared function in `@agiworkforce/types` and generate the Rust copy through the existing protocol-type export, so there is one place to change a plan.
+- [proposed] Move the CLI and Tauri status lists and tier ranks, and the VS Code tier list, to one shared function in `@agiworkforce/types` and generate the Rust copy through the existing protocol-type export, so there is one place to change a plan.
 - [proposed] Have `/api/me` (or the handshake) carry a ready-made `is_free` and `is_paid` field so apps stop comparing to the string `free`.
 - [proposed] Limit the sales-gate redemption query to invites of the billing-upgrade kind, so a beta redemption does not silently open checkout, if that is not intended.
 - [proposed] Record a documented, audited operator path for plans granted by hand, so the `manual` source has a known writer.

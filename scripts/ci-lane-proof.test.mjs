@@ -46,6 +46,7 @@ const TREE = [
   { path: 'docs/development/ci-and-deploys.md', blob: sha('4') },
   { path: 'pnpm-lock.yaml', blob: sha('5') },
   { path: '.github/workflows/ci.yml', blob: sha('6') },
+  { path: 'scripts/ci-lane-proof.mjs', blob: sha('7') },
 ];
 const key = (overrides = {}) =>
   computeLaneKey({
@@ -94,6 +95,7 @@ test('the key changes with any input file, the command, the lockfile or a tool v
     ['a new input file', key({ tree: [...TREE, { path: 'apps/web/new.ts', blob: sha('8') }] })],
     ['the workflow file', key({ tree: replaceBlob('.github/workflows/ci.yml', sha('9')) })],
     ['the lockfile', key({ tree: replaceBlob('pnpm-lock.yaml', sha('9')) })],
+    ['the proof runner', key({ tree: replaceBlob('scripts/ci-lane-proof.mjs', sha('9')) })],
     [
       'the command',
       key({
@@ -157,6 +159,31 @@ test('the proof runner reproduces each lane job and refuses what it cannot', () 
     () => laneSteps({ steps: [{ run: 'x', if: "github.event_name == 'push'" }] }, {}),
     /cannot evaluate the condition/,
   );
+  const both = { steps: [{ run: 'x', if: "matrix.lane == 'web' && matrix.shard == 1" }] };
+  assert.equal(laneSteps(both, { lane: 'web', shard: 1 }).length, 1);
+  assert.equal(laneSteps(both, { lane: 'web', shard: 2 }).length, 0);
+  assert.equal(laneSteps(both, { lane: 'rest', shard: 1 }).length, 0);
+  const one = (condition, matrix) => laneSteps({ steps: [{ run: 'x', if: condition }] }, matrix);
+  assert.equal(one("matrix.lane == 'WEB'", { lane: 'web' }).length, 1, 'strings ignore case');
+  assert.equal(one("matrix.shard == '1'", { shard: 1 }).length, 1, 'a number equals its digits');
+  assert.equal(one('matrix.shard == 1', { shard: '1' }).length, 1, 'digits equal the number');
+  for (const [condition, matrix] of [
+    ["matrix.lane == 'web' || matrix.shard == 1", { lane: 'web', shard: 1 }],
+    ["(matrix.lane == 'web') && matrix.shard == 1", { lane: 'web', shard: 1 }],
+    ["matrix.lane == 'web' && github.event_name == 'push'", { lane: 'web', shard: 1 }],
+    ["matrix.lane=='web'", { lane: 'web' }],
+    ["matrix.lane != 'web'", { lane: 'web' }],
+    ["matrix.missing == ''", { lane: 'web' }],
+    ['matrix.missing == 0', { lane: 'web' }],
+    ["matrix.shard == '01'", { shard: 1 }],
+    ['matrix.shard == 1', { shard: '01' }],
+    ['matrix.shard == 1', { shard: 1.5 }],
+    ["matrix.flag == 'true'", { flag: true }],
+    ["matrix.empty == ''", { empty: null }],
+    ["matrix.lane == 'wéb'", { lane: 'wéb' }],
+  ]) {
+    assert.throws(() => one(condition, matrix), /cannot evaluate the condition/, condition);
+  }
 });
 
 test('a proof counts only for the exact commit, a pass, and the recomputed key', () => {
@@ -339,7 +366,12 @@ function fixtureRepository(t) {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
   git(['init', '--quiet']);
-  for (const file of ['.github/workflows/ci.yml', 'package.json', ALLOWED_SIGNERS_FILE]) {
+  for (const file of [
+    '.github/workflows/ci.yml',
+    'package.json',
+    'scripts/ci-lane-proof.mjs',
+    ALLOWED_SIGNERS_FILE,
+  ]) {
     fs.mkdirSync(path.dirname(path.join(directory, file)), { recursive: true });
     fs.copyFileSync(file, path.join(directory, file));
   }

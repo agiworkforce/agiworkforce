@@ -33,6 +33,7 @@ export const MCP_DISCOVERY_CAPABILITIES = [
   'resources',
   'resourceTemplates',
   'prompts',
+  'skills',
 ] as const;
 
 const CatalogItemSchema = z.object({

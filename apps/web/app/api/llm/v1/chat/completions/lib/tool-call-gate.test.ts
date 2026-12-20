@@ -1392,3 +1392,53 @@ describe('a cloud-computer navigation once outside content and private data are 
     expect(gate).toEqual({ verdict: 'ask', reason: 'cloud_computer_requires_approval', rank: 4 });
   });
 });
+
+describe('a device command while a server skill is in the run', () => {
+  const deviceContext: ToolCallGateContext = {
+    approvalMode: 'auto',
+    toolApprovalPolicy: 'autonomous',
+    unattended: false,
+    deviceHostPresent: true,
+    cloudHostPresent: false,
+    untrustedContentInContext: false,
+    sensitiveSourceAvailable: false,
+    actingOnServerSkill: true,
+  };
+
+  it('asks rather than taking the paired device rank, for every command tool', () => {
+    for (const name of ['device_run_command', 'device_start_command']) {
+      for (const savedLevel of [undefined, 'allow'] as const) {
+        const gate = resolveToolCallGate(
+          { qualifiedName: name, savedLevel, batchIntroducesUntrustedContent: false },
+          deviceContext,
+        );
+        expect(gate.verdict, `${name} ${savedLevel}`).toBe('ask');
+        expect(gate.reason, `${name} ${savedLevel}`).toBe('lethal_trifecta');
+      }
+    }
+  });
+
+  it('refuses it on an unattended run that cannot pause', () => {
+    const gate = resolveToolCallGate(
+      {
+        qualifiedName: 'device_run_command',
+        savedLevel: 'allow',
+        batchIntroducesUntrustedContent: false,
+      },
+      { ...deviceContext, unattended: true },
+    );
+    expect(gate.verdict).toBe('deny');
+  });
+
+  it('still lets a device step that runs no code through the paired device rank', () => {
+    const gate = resolveToolCallGate(
+      {
+        qualifiedName: 'device_command_output',
+        savedLevel: undefined,
+        batchIntroducesUntrustedContent: false,
+      },
+      deviceContext,
+    );
+    expect(gate).toMatchObject({ verdict: 'allow', rank: 6 });
+  });
+});

@@ -429,7 +429,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-connectors-apps-and-extensions-02
 
-**Plan, release and admin gating of connectors: Release state is coming_soon, so only 13 ids can connect. Comparison WP180 lacks admin-approval and desktop-only messages. Notion detail leaks an environment variable name to the user.**
+**Plan, release and admin gating of connectors: Release state is coming_soon, so only the ids in the selective release list can connect (seventeen since 2026-12-19). Comparison WP180 lacks admin-approval and desktop-only messages. Notion detail leaks an environment variable name to the user.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F098-01](../../20-features/098-integration-and-extensibility-components/F098-01-connect-a-service-account.md)
@@ -438,7 +438,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-connectors-apps-and-extensions-03
 
-**Connect an outside app with the user's own sign-in: Gmail, Drive, Calendar, Microsoft 365 and GitHub are gated or unconfigured (GitHub App missing on the test machine). Reconnect shown as partial on web and desktop. Owner-signed vendor items pending.**
+**Connect an outside app with the user's own sign-in: Microsoft 365 and GitHub are gated or unconfigured (GitHub App missing on the test machine); Gmail, Drive and Calendar are released in the code since 2026-12-19 and seen only on a local web build. Reconnect shown as partial on web and desktop. Owne**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F055-03](../../20-features/055-connector-setup-and-account-management/F055-03-connect-with-sign-in-or-api-key.md), [F055-05](../../20-features/055-connector-setup-and-account-management/F055-05-account-name-identity-and-granted-permissions.md), [F055-06](../../20-features/055-connector-setup-and-account-management/F055-06-connection-health-test-and-reconnect.md), [F055-07](../../20-features/055-connector-setup-and-account-management/F055-07-disconnect-and-revoke.md), [F098-01](../../20-features/098-integration-and-extensibility-components/F098-01-connect-a-service-account.md), [F098-02](../../20-features/098-integration-and-extensibility-components/F098-02-keep-connections-working.md)

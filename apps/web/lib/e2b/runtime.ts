@@ -44,6 +44,7 @@ import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-serv
 import {
   CODE_RUN_STOPPED_MESSAGE,
   MAX_EXECUTION_OUTPUT_BYTES,
+  type BoundedFileRead,
   type CommandExecutionResult,
   type E2BExecutor,
   type ExecutionResult,
@@ -422,7 +423,7 @@ function resolveHarnessEnvs(
   template: string | null,
   sandboxTimeoutMs: number,
 ): Record<string, string> | undefined {
-  if (!scope || !template) return undefined;
+  if (!scope || !template || scope.isolated) return undefined;
   if (scope.explicitCredential) {
     return { [scope.explicitCredential.envVar]: scope.explicitCredential.value };
   }
@@ -472,6 +473,10 @@ function resolveAllowOutHosts(
   return [...hosts];
 }
 
+const S_IFMT = 0o170000;
+const S_IFREG = 0o100000;
+const BOUNDED_READ_IDLE_MS = 5_000;
+
 function isWildcardHost(host: string): boolean {
   return host.includes('*');
 }
@@ -488,6 +493,7 @@ function createNetworkOptions(
   // SDK's internet-open default. This covers both a scope-less sandbox and a
   // scoped chat conversation that declares no networkAccess, so execute_code can
   // still install packages while arbitrary exfiltration stays blocked.
+  if (scope?.isolated) return { allowInternetAccess: false };
   const networkAccess = scope?.networkAccess ?? CHAT_SANDBOX_NETWORK_ACCESS;
   if (networkAccess === 'full') return { allowInternetAccess: true };
   const allowOut = resolveAllowOutHosts(networkAccess, extraHosts);
@@ -503,6 +509,7 @@ function updateNetworkOptions(
   allowOut?: string[];
   denyOut?: string[];
 } {
+  if (scope.isolated) return { allowInternetAccess: false };
   const networkAccess = scope.networkAccess ?? CHAT_SANDBOX_NETWORK_ACCESS;
   if (networkAccess === 'full') return { allowInternetAccess: true };
   const allowOut = resolveAllowOutHosts(networkAccess, extraHosts);
@@ -960,9 +967,14 @@ export const getE2BExecutor = tracedCodeAction(
     }
 
     const planLifetimeMs = planTtlMs || E2B_CONVERSATION_TIMEOUT_MS;
-    const plannedTimeoutMs = scope
+    const admittedTimeoutMs = scope
       ? admittedSandboxLifetimeMs(planLifetimeMs, scope.releaseByMs)
       : E2B_SANDBOX_TIMEOUT_MS;
+    // An isolated sandbox is admitted, billed and timed out for its own short life.
+    const plannedTimeoutMs =
+      scope?.isolated && scope.isolatedLifetimeMs
+        ? Math.min(admittedTimeoutMs, scope.isolatedLifetimeMs)
+        : admittedTimeoutMs;
     let sandboxTimeoutMs = plannedTimeoutMs;
     let lifetimeNotice: string | null = null;
     const metadata: Record<string, string> = {};
@@ -1098,7 +1110,8 @@ export const getE2BExecutor = tracedCodeAction(
     const createOpts = scope
       ? {
           timeoutMs: sandboxTimeoutMs,
-          lifecycle: { onTimeout: 'pause' as const },
+          // An isolated sandbox holds nothing worth keeping: it ends, unpaused.
+          lifecycle: { onTimeout: scope.isolated ? ('kill' as const) : ('pause' as const) },
           metadata,
           ...(harnessEnvs ? { envs: harnessEnvs } : {}),
           ...createNetworkOptions(scope, extraHosts),
@@ -1133,7 +1146,8 @@ export const getE2BExecutor = tracedCodeAction(
           // entirely until the day-old reaper catches up. Its state is a cache,
           // not the conversation, so the coldest one gives up its slot rather
           // than the turn giving up.
-          if (live >= limit) {
+          // An isolated sandbox never takes a slot from the person's own ones.
+          if (live >= limit && !scope.isolated) {
             const evicted = await evictColdestPausedSandbox(SandboxCtor, scope);
             if (evicted) live = await countUserSandboxes(SandboxCtor, scope.userId, limit);
           }
@@ -1223,6 +1237,12 @@ export const getE2BExecutor = tracedCodeAction(
       sandboxId = fresh.sandboxId;
     }
 
+    // A refused sandbox is paused for its session to resume, but an isolated
+    // one has no session and no executor will dispose it, and a paused sandbox
+    // is never killed at its timeout: it is killed now instead.
+    const endRefusedSandbox = (id: string): Promise<unknown> =>
+      scope?.isolated ? Sandbox.kill(id) : Sandbox.pause(id);
+
     if (scope?.resource?.kind === 'code_session') {
       try {
         await sandbox.updateNetwork(updateNetworkOptions(scope, extraHosts));
@@ -1233,7 +1253,7 @@ export const getE2BExecutor = tracedCodeAction(
         );
         refuse('policy');
         try {
-          await Sandbox.pause(sandboxId);
+          await endRefusedSandbox(sandboxId);
         } catch {
           // The plan timeout remains the billing and lifecycle backstop.
         }
@@ -1250,7 +1270,7 @@ export const getE2BExecutor = tracedCodeAction(
           '[e2b] sandbox start could not be recorded against its reservation, so its seconds could not be billed; refusing executor',
         );
         refuse('provider-error');
-        await Sandbox.pause(sandboxId).catch(() => undefined);
+        await endRefusedSandbox(sandboxId).catch(() => undefined);
         return abandonReservation('sandbox_start_unrecorded');
       }
     }
@@ -1676,6 +1696,50 @@ export const getE2BExecutor = tracedCodeAction(
       readFileOutcome,
       async listFiles(path): Promise<SandboxFileEntry[] | null> {
         return foundOrNull(await listFilesOutcome(path));
+      },
+      async readFileBounded(path, { maxBytes, signal }): Promise<BoundedFileRead> {
+        try {
+          const info = await sandbox.files.getInfo(path, { signal });
+          const typeBits = info.mode & S_IFMT;
+          if (
+            String(info.type) !== 'file' ||
+            info.symlinkTarget !== undefined ||
+            (typeBits !== 0 && typeBits !== S_IFREG)
+          ) {
+            return { ok: false, reason: 'not_regular' };
+          }
+          if (info.size > maxBytes) return { ok: false, reason: 'too_large' };
+          // Streamed and cut at the cap: the file can change after the size was read.
+          const stream = await sandbox.files.read(path, {
+            format: 'stream',
+            signal,
+            streamIdleTimeoutMs: BOUNDED_READ_IDLE_MS,
+          });
+          const reader = stream.getReader();
+          const chunks: Uint8Array[] = [];
+          let total = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            total += value.byteLength;
+            if (total > maxBytes) {
+              await reader.cancel().catch(() => undefined);
+              return { ok: false, reason: 'too_large' };
+            }
+            chunks.push(value);
+          }
+          const bytes = new Uint8Array(total);
+          let offset = 0;
+          for (const chunk of chunks) {
+            bytes.set(chunk, offset);
+            offset += chunk.byteLength;
+          }
+          return { ok: true, bytes };
+        } catch (err) {
+          if (signal.aborted) return { ok: false, reason: 'stopped' };
+          logger.warn({ err, path }, '[e2b] bounded read failed');
+          return { ok: false, reason: 'missing' };
+        }
       },
       async readFileBytes(path): Promise<Uint8Array | null> {
         return foundOrNull(await readFileOutcome(path));

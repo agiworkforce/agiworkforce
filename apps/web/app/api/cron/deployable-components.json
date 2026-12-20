@@ -100,7 +100,8 @@
         "file-processing",
         "research",
         "event-triggers",
-        "media-generation"
+        "media-generation",
+        "mcp-tasks"
       ],
       "inFlightWork": {
         "holds": "Jobs claimed for the length of this invocation's drain budget.",

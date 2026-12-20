@@ -62,7 +62,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Web and Desktop (hosted web): Connectors, 'Bank accounts' card; Finance page at /chat/finance with a 'Linked banks' section (apps/web/app/chat/finance/layout.tsx:5; apps/web/features/finance/components/LinkedBanks.tsx:101-110).
-- Mobile: Settings, Connectors shows 'Link a bank account' only when FEATURES.bankLinking is on; it is off (apps/mobile/lib/v1FeatureFlags.ts:30; cloud-connectors/index.tsx:1007-1022).
+- Mobile: Settings, Connectors shows 'Link a bank account' only when FEATURES.bankLinking is on; it is off (apps/mobile/lib/v1FeatureFlags.ts:30; cloud-connectors/index.tsx:1041-1056).
 - Health: a Health space route (apps/web/app/api/health-space/) and /chat/health page folder (apps/web/app/chat/health).
 - Phone notes and calendar: no screen; the assistant asks the OS for Calendar or Reminders permission in a chat turn (apps/mobile/src/features/integrations/services/phoneDeviceSteps.ts:62-80).
 - CLI, VS Code, Chrome: no screen of their own.
@@ -72,7 +72,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Bank: a managed cloud plan (Free included), United States, operator Plaid variables PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV, and the connector token encryption key (apps/web/lib/connectors/plaid-config.ts:45-58; oauth-setup.ts:130-142).
 - Health: US only, no workspace, HealthEx OAuth client configured, a Health space (apps/web/lib/services/health-space-service.ts:22-28).
 - Phone: the AGI Mobile app in Cloud mode and OS Calendar or Reminders permission.
-- All: the connector id must be released; bank-accounts and healthex are not (connector-release.ts:16-30).
+- All: the connector id must be released; bank-accounts and healthex are not (connector-release.ts:22-40).
 
 **Screens and controls**
 
@@ -109,8 +109,8 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Bank code: link token and hosted link creation, exchange, several banks per account, per-bank removal, account exclusion, balances and transactions tools, sealed tokens, row-level security (apps/web/lib/connectors/bank-accounts.ts:167-575, :583-830; apps/web/db/neon/0350_bank_account_items.sql).
-- Bank read tools are declared reads, so under auto_approve_read_only they can run unasked (tool-metadata.ts:814-818 and :1083).
-- Health code: HealthEx read tools declared (tool-metadata.ts:778-812), Health space service, region and workspace refusal, 30-minute authorization window (sensitive-data-connectors.ts:20-25; health-space-service.ts).
+- Bank read tools are declared reads, so under auto_approve_read_only they can run unasked (tool-metadata.ts:961-965 and :1083).
+- Health code: HealthEx read tools declared (tool-metadata.ts:925-959), Health space service, region and workspace refusal, 30-minute authorization window (sensitive-data-connectors.ts:20-25; health-space-service.ts).
 - Phone steps: calendar events, availability, create event, create reminder; writes need confirmation; permission-off messages; wrong-device guard (phone-steps.ts:5-45; phoneDeviceSteps.ts:259-279).
 - Desktop host refuses phone steps (apps/web/features/desktop-host/lib/device-steps.ts:432).
 
@@ -122,11 +122,11 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- bank-accounts and healthex are not released, so their tools are never offered (user-connector-tools.ts:2478-2484, :2537; connector-release.test.ts).
+- bank-accounts and healthex are not released, so their tools are never offered (user-connector-tools.ts:2679-2685, :2738; connector-release.test.ts).
 - The public page says connectors cannot be connected yet in any country (apps/web/app/supported-countries/page.tsx:75).
 - Mobile: bank tools are withheld for any turn the mobile app starts (plaid-config.ts:12-19; route.ts:856) and bank linking is off in the app (v1FeatureFlags.ts:30).
 - Health stays off by owner decision, pending vendor agreement and legal sign-off (doc: audit/partial/056-concrete-integration-families.md, S56.46 row; docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-08).
-- Health tools are offered only inside a Health space project (user-connector-tools.ts:2520-2521, :2540-2541).
+- Health tools are offered only inside a Health space project (user-connector-tools.ts:2721-2722, :2741-2742).
 
 **Not available**
 
@@ -200,7 +200,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Bank link: the person opens Plaid Link in the browser (web) or an in-app browser (mobile, hidden). | outside service | apps/web/lib/connectors/bank-accounts.ts:186-224; apps/mobile/services/connectors.ts:319-339 |
 | AGI exchanges the public token with Plaid, encrypts the access token and saves a bank item. | our servers | apps/web/lib/connectors/bank-accounts.ts:433-460, :360-380 |
-| In a chat turn, bank tools are added only if released, granted, Plaid is configured and the turn is not from mobile. | our servers | apps/web/lib/user-connector-tools.ts:2478-2484; plaid-config.ts:15-18 |
+| In a chat turn, bank tools are added only if released, granted, Plaid is configured and the turn is not from mobile. | our servers | apps/web/lib/user-connector-tools.ts:2679-2685; plaid-config.ts:15-18 |
 | The model calls a bank tool; AGI asks Plaid for balances or transactions now, per bank, skipping excluded accounts. | outside service | apps/web/lib/connectors/bank-accounts.ts:790-830 |
 | The text is fenced as untrusted bank data and returned to the model. | our servers | bank-accounts.ts:44-46 |
 | Phone: the Cloud run emits a device-step-requested event for the phone's device id; the phone checks the id, asks OS permission, reads or writes the calendar and returns the result. | device | apps/mobile/src/features/integrations/services/phoneDeviceSteps.ts:44-59, :259-279 |
@@ -302,7 +302,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **No device notes tool.** Affects: Mobile (and all other apps).. Evidence: packages/contracts/types/src/phone-steps.ts:5-10. Work needed: Decide scope; build or drop 'notes' from S56.45.
-- **Bank accounts is built but unreleased and hidden on mobile.** Affects: All apps.. Evidence: connector-release.ts:16-30; v1FeatureFlags.ts:30; plaid-config.ts:15. Work needed: Owner Plaid steps, legal review, release id, flip bankLinking and remove mobile exclusion.
+- **Bank accounts is built but unreleased and hidden on mobile.** Affects: All apps.. Evidence: connector-release.ts:22-40; v1FeatureFlags.ts:30; plaid-config.ts:15. Work needed: Owner Plaid steps, legal review, release id, flip bankLinking and remove mobile exclusion.
 - **Health is switched off and unconfigured; brief statuses 'mobile health done' and 'vscode health done' have no matching code.** Affects: All apps.. Evidence: sensitive-data-connectors.ts; apps/mobile/src/features/settings/cloud-connectors/index.tsx has no health code. Work needed: Correct the brief; owner decision on enabling.
 - **Phone steps not available on Desktop, CLI, VS Code, Chrome.** Affects: Those apps.. Evidence: apps/web/features/desktop-host/lib/device-steps.ts:432. Work needed: Decide if needed; Desktop local calendar would need its own host.
 - **Brief cites migration 0349 for bank items; the file is 0350.** Affects: Docs and audit.. Evidence: apps/web/db/neon/0350_bank_account_items.sql. Work needed: Correct the brief reference.

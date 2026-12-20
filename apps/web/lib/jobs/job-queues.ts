@@ -98,6 +98,21 @@ export const JOB_QUEUE_POLICIES = {
     retainDeadDays: 30,
   },
   /**
+   * Polling connector tool calls a remote MCP server runs as a task. One job
+   * is one poll; the next poll is a new job at the server's pollIntervalMs, so
+   * a slow server never holds a lease and the concurrency cap is the
+   * backpressure on every remote server at once.
+   */
+  'mcp-tasks': {
+    maxConcurrency: 8,
+    maxAttempts: 5,
+    backoffBaseSeconds: 15,
+    backoffMaxSeconds: 600,
+    leaseSeconds: 60,
+    retainFinishedDays: 2,
+    retainDeadDays: 30,
+  },
+  /**
    * Ending a live voice session at the provider once its funded time is up,
    * and finishing its settlement. Short backoff: every minute a session runs
    * unfunded is paid for by the company.
@@ -140,6 +155,7 @@ export const JOB_KINDS = {
   'webhooks.signaling-device-revoke': 'webhooks',
   'webhooks.identity-account-status': 'webhooks',
   'voice.funding-check': 'voice',
+  'mcp-tasks.poll': 'mcp-tasks',
 } as const satisfies Record<string, JobQueueName>;
 
 export type JobKind = keyof typeof JOB_KINDS;

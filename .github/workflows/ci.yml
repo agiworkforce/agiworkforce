@@ -419,6 +419,14 @@ jobs:
       - name: Prepare the test database
         run: pnpm db:migrate -- apply --target ci
 
+      - name: Verify MCP background task row-level security (0486)
+        # Runs this one live test against the database migrated above; no other
+        # live test reads this variable in this step.
+        if: matrix.lane == 'web' && matrix.shard == 1
+        env:
+          AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
+        run: pnpm --filter @agiworkforce/web exec vitest run db/neon/mcp-background-tasks-migration.live.test.ts
+
       - name: Verify both database driver contracts
         if: matrix.lane == 'rest'
         env:
@@ -741,6 +749,16 @@ jobs:
           ")
           echo "count=$findings" >> "$GITHUB_OUTPUT"
           echo "Semgrep ran successfully and reported $findings finding(s)."
+
+      # Counts, paths and times only. It turns a broken-scanner failure into
+      # something the job log can explain without downloading the report, and
+      # it never fails by itself: the Semgrep step has already failed the job.
+      - name: Summarize the report of a failed Semgrep run
+        if: failure() && steps.semgrep.outcome == 'failure'
+        shell: bash
+        run: |
+          node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json ||
+            echo "The report summary could not be produced."
 
       - name: Upload Semgrep findings
         if: always() && hashFiles('semgrep-results.json') != ''

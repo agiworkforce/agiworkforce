@@ -647,6 +647,7 @@ describe('the registry', () => {
         'event-triggers.fire',
         'file-processing.purge-upload-object',
         'media-generation.image-attempt',
+        'mcp-tasks.poll',
         'notifications.deferred-push',
         'notifications.product-update',
         'notifications.schedule-completed',

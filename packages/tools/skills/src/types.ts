@@ -1,5 +1,10 @@
+/**
+ * Where a skill came from. `mcp` is a skill a connected MCP server publishes
+ * (Skills over MCP): untrusted, tagged with its server, and never allowed to
+ * shadow a skill from any other origin.
+ */
 export type SkillSource =
-  'bundled' | 'managed-local' | 'personal' | 'project' | 'workspace' | 'extra';
+  'bundled' | 'managed-local' | 'personal' | 'project' | 'workspace' | 'extra' | 'mcp';
 
 export interface SkillMetadata {
   always?: boolean;

@@ -90,6 +90,11 @@ export interface StagedStorageMemory {
   save(record: StagedStorageRecord, forget?: readonly string[]): Promise<void>;
 }
 
+/** A read that never takes more than its cap, a non-regular file or past its signal. */
+export type BoundedFileRead =
+  | { ok: true; bytes: Uint8Array }
+  | { ok: false; reason: 'missing' | 'not_regular' | 'too_large' | 'stopped' };
+
 /**
  * One workspace read, carried in its own return value so concurrent reads on
  * one sandbox cannot see each other's failure. `failed` holds the fixed step
@@ -128,6 +133,10 @@ export interface E2BExecutor {
   git?: E2BGitExecutor;
   listFiles?(path: string): Promise<SandboxFileEntry[] | null>;
   readFileBytes?(path: string): Promise<Uint8Array | null>;
+  readFileBounded?(
+    path: string,
+    options: { maxBytes: number; signal: AbortSignal },
+  ): Promise<BoundedFileRead>;
   /** listFiles, telling a folder that is not there apart from a listing that failed. */
   listFilesOutcome?(path: string): Promise<SandboxReadOutcome<SandboxFileEntry[]>>;
   /** readFileBytes, telling a file that is not there apart from a read that failed. */

@@ -174,6 +174,8 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { recordManagedAutoMemoryTurn } from '@/lib/services/managed-auto-memory-service';
 import { settleFreeTrialRequest } from '@/lib/services/free-trial-service';
 import { servedOnIsolatedPromotionCredential } from '@/lib/server/free-model-promotion';
+import { mcpSkillsForTurn, offerMcpSkillsToTurn } from './lib/mcp-skill-offer';
+import { offerCodeModeToTurn } from './lib/code-mode-offer';
 
 /** Current Vercel Hobby maximum for the request-scoped managed agent stream. */
 export const maxDuration = 300;
@@ -1039,6 +1041,25 @@ async function dispatchChatCompletions(
     );
     const mcpTools = [...operatorTools, ...connectorTools];
     processed.connectorOffer = await connectorOfferPending;
+    // Skills over MCP: what the offered connectors publish, told to the model
+    // before either transport starts so both carry the same request.
+    // The listing is server-written text, so a turn that carries it has outside
+    // content in the run from the start.
+    if (
+      offerMcpSkillsToTurn(
+        processed.llmRequest,
+        mcpSkillsForTurn(
+          connectorCatalog.skills,
+          connectorTools,
+          processed.googleUserData === true,
+        ),
+      )
+    ) {
+      processed.untrustedContextPresent = true;
+    }
+    // Code Mode rides on the turn's sandbox tool: a turn that cannot run code
+    // is not offered it, and its model calls the connector tools one by one.
+    offerCodeModeToTurn(processed.llmRequest, connectorTools);
 
     // A provider-native search runs inside the provider's own turn, so it never
     // reaches the tool loop as a call and cannot be gated there. When the
@@ -1304,6 +1325,7 @@ async function dispatchChatCompletions(
         mcpTools,
         approvalMode: loopInputs.approvalMode,
         userId,
+        agentRunId: run.id,
         connectorExecutor,
         usage: toolLoopUsage,
         // Server-side enforcement of the user's saved verdicts,
