@@ -144,6 +144,29 @@ describe('useBottomSheetPresence', () => {
     expect(result.current[0]).toBe(false);
   });
 
+  it('reports closing from the start of a close slide until the sheet has closed', () => {
+    const { result } = renderHook(() => useBottomSheetPresence());
+    act(() => result.current[1].onChange(0));
+    expect(result.current[2]).toBe(false);
+
+    act(() => result.current[1].onAnimate(0, -1));
+    expect(result.current[2]).toBe(true);
+
+    act(() => result.current[1].onChange(-1));
+    expect(result.current[2]).toBe(false);
+  });
+
+  it('stops closing when the sheet is reopened during its close slide', () => {
+    const { result } = renderHook(() => useBottomSheetPresence());
+    act(() => result.current[1].onChange(0));
+    act(() => result.current[1].onAnimate(0, -1));
+
+    act(() => result.current[1].onAnimate(-1, 0));
+
+    expect(result.current[0]).toBe(true);
+    expect(result.current[2]).toBe(false);
+  });
+
   it('keeps the same handlers across renders', () => {
     const { result, rerender } = renderHook(() => useBottomSheetPresence());
     const first = result.current[1];

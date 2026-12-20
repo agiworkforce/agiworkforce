@@ -165,6 +165,8 @@
   "freeFeature1": "在 AGI 选择的模型或你的方案包含的其他模型上聊天",
   "freeFeature2": "无需信用卡",
   "freeCta": "免费开始",
+  "freeCtaPaid": "在账单中管理套餐",
+  "checkoutFailed": "无法开始结账，未产生任何扣费。请稍后重试。",
   "basicTierBody": "入门级付费云套餐，适合在 Web、移动端和桌面端进行常规的轻量工作。",
   "basicFeature2": "多提供商模型路由",
   "basicFeature3": "标准支持",

@@ -333,6 +333,39 @@ describe('handleNotificationResponse, no dead-end deep links', () => {
     });
   });
 
+  it.each([
+    [
+      'a query that would start voice',
+      '/(app)/chat/0190a000-0000-7000-8000-000000000123?voice=live',
+    ],
+    ['an encoded query', '/(app)/chat/0190a000-0000-7000-8000-000000000123%3Fvoice%3Dlive'],
+    ['a dot segment', '/(app)/chat/../settings/data-controls'],
+    ['a chat id that is not a conversation', '/(app)/chat/not-a-conversation'],
+    ['a look-alike prefix', '/(app)/settingsX'],
+  ])('opens nothing a chat notification route names with %s', (_label, route) => {
+    signIn();
+    fireNotification({ type: 'chat_message', route });
+    expect(mockRouterPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
+    expect(mockRouterPush).not.toHaveBeenCalledWith(route);
+  });
+
+  it('opens a bare allowlisted route a task notification names, and nothing with a query', () => {
+    signIn();
+    fireNotification({ type: 'task_completed', route: '/(app)/reports' });
+    expect(mockRouterPush).toHaveBeenCalledWith('/(app)/reports');
+
+    mockRouterPush.mockClear();
+    fireNotification({ type: 'task_completed', route: '/(app)/reports?voice=live' });
+    expect(mockRouterPush).toHaveBeenCalledWith({ pathname: '/(app)' });
+  });
+
+  it('opens a conversation route that names a real conversation id', () => {
+    signIn();
+    const route = '/(app)/chat/0190a000-0000-7000-8000-000000000123';
+    fireNotification({ type: 'chat_message', route });
+    expect(mockRouterPush).toHaveBeenCalledWith(route);
+  });
+
   it('routes agent lifecycle notifications to /(app)/tasks even without an agentId', () => {
     signIn();
     fireNotification({ type: 'agent_failed' });

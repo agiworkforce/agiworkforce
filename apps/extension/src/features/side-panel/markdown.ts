@@ -246,6 +246,18 @@ md.renderer.rules['footnote_anchor'] = (...args) => {
 };
 
 md.use(markdownItMath);
+// `$$…$$` written inside a sentence is part of that sentence, as it is in the web app's renderer:
+// only a span that is the whole line is set apart as a centred block. The source normalizer also
+// turns `\(…\)` holding an escaped dollar into `$$…$$`, so a formula like `x + \$1.00` arrives here.
+md.renderer.rules['math_inline_display'] = (tokens, index) => {
+  const standalone = tokens.every(
+    (token, position) =>
+      position === index ||
+      token.type === 'softbreak' ||
+      (token.type === 'text' && token.content.trim() === ''),
+  );
+  return `<span data-math="${standalone ? 'display' : 'inline'}">${escapeText((tokens[index]?.content ?? '').trim())}</span>`;
+};
 md.use(markdownItTaskLists);
 
 let renderSequence = 0;

@@ -1,5 +1,5 @@
 import type { Effort, InteractiveCard, RoutingTaskType } from '@agiworkforce/types';
-import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
+import type { AgentEvent, AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import type {
   ManagedCloudAgentRunReference,
   GeneratedFileWire,
@@ -55,6 +55,7 @@ export type NativeMessageType =
   | 'CANCEL_STREAM'
   | 'RESUME_CHAT_RUN'
   | 'ADOPT_CHAT_TURN'
+  | 'DETACH_CHAT_TURN'
   | 'RESOLVE_CHAT_APPROVAL'
   | 'RESOLVE_CHAT_INPUT'
   | 'RESOLVE_CHAT_TOOLS'
@@ -89,7 +90,6 @@ export type NativeMessageType =
   | 'FIND_ELEMENTS'
   | 'FILL_FIELDS'
   | 'BUILD_ACCESSIBILITY_TREE'
-  | 'BRIDGE_URL_CHANGED'
   | 'WEBMCP_DISCOVER_TOOLS'
   | 'WEBMCP_CALL_TOOL'
   | 'WEBMCP_CANCEL_TOOL'
@@ -238,6 +238,13 @@ export interface GetPageInfoMessage extends BaseMessage {
 export interface GetPageObservationMessage extends Omit<BaseMessage, 'type'> {
   type: 'GET_PAGE_OBSERVATION';
   pageUrl: string;
+  /**
+   * Reads one part of a long page from this character offset instead of the page's start. The
+   * answer carries `totalLength` and, when more follows, `nextStart`. Not with `find`.
+   */
+  start?: number;
+  /** Returns the places in the page's text containing this phrase (plain text, any case). */
+  find?: string;
 }
 
 export interface GetPageInfoResponse {
@@ -486,6 +493,8 @@ export interface ChatMessageMessage extends BaseMessage {
   quickMode?: boolean;
   workMode?: 'chat' | 'agiwork';
   agiWorkPlan?: string[];
+  /** Deep Research: the server adds its research prompt and searches many sources. */
+  research?: boolean;
   webSearch?: boolean;
   effort?: Effort;
   currentModelKey?: string;
@@ -497,6 +506,8 @@ export interface ChatMessageMessage extends BaseMessage {
   skillName?: string;
   browserToolTier?: ChatBrowserToolTier;
   browserHistory?: boolean;
+  /** No page tool rides on this turn because the person has not approved the site. */
+  pageAccessNeeded?: boolean;
 }
 
 export interface ChatToolHandoffMessage {
@@ -546,12 +557,22 @@ export interface CheckSiteOnceMessage extends Omit<BaseMessage, 'type'> {
   origin: string;
 }
 
+/** Asks the worker where a tab's page was loaded from, before a task relies on the one approval. */
+export interface CheckTaskSiteAddressMessage extends Omit<BaseMessage, 'type' | 'tabId'> {
+  type: 'CHECK_TASK_SITE_ADDRESS';
+  tabId: number;
+  /** false answers from what Chrome reported only, with no request to the site. */
+  probe?: boolean;
+}
+
 export interface CancelStreamMessage extends BaseMessage {
   type: 'CANCEL_STREAM';
   owner: ManagedCloudOwner;
   clientInstanceId: string;
   id: string;
   cloudRun?: ManagedCloudAgentRunReference;
+  /** For a reply no panel shows: why it stopped, written as its ending (at most 300 characters). */
+  endingText?: string;
 }
 
 export interface ChromeManagedRoutingMetadata {
@@ -585,12 +606,44 @@ export type AdoptedChatToolHandoff = Pick<
   'handoffId' | 'calls' | 'callerCheckpoint' | 'recoveryContext'
 >;
 
+/**
+ * A step of an adopted reply whose browser task has started. It is never handed to a panel to run
+ * again; the worker answers it from the task's own ending. `events` are the task's steps as raw
+ * activity events (BrowserRunActivityTranslator), from the start of the task.
+ */
+export interface LinkedBrowserRun {
+  handoffId: string;
+  toolCallId: string;
+  runId: string;
+  status: 'running' | 'completed' | 'stopped' | 'error';
+  browserContext?: CallerBrowserContext;
+  events: AgentEvent[];
+}
+
 export interface AdoptedChatTurn {
   id: string;
   text: string;
   cloudRun?: ManagedCloudAgentRunReference;
   assistantMessageId?: string;
   toolHandoffs?: AdoptedChatToolHandoff[];
+  linkedBrowserRuns?: LinkedBrowserRun[];
+}
+
+/** The panel moved to another conversation while this reply goes on; the worker writes its final turn. */
+export interface DetachChatTurnMessage extends BaseMessage {
+  type: 'DETACH_CHAT_TURN';
+  owner: ManagedCloudOwner;
+  clientInstanceId: string;
+  id: string;
+}
+
+/** The worker answered a reply's browser step itself; no panel may answer it again. */
+export interface ChatToolsResolvedMessage {
+  type: 'CHAT_TOOLS_RESOLVED';
+  owner: ManagedCloudOwner;
+  clientInstanceId: string;
+  id: string;
+  handoffId: string;
 }
 
 export interface ResolveChatApprovalMessage extends BaseMessage {
@@ -631,6 +684,11 @@ export interface ChatChunkMessage {
   quotaWarning?: ManagedQuotaWarningSignal;
   agentEvent?: AgentEventEnvelope;
   durableReplay?: true;
+  /**
+   * The reply the panel asked to resume is still running in the worker under this id: the panel
+   * follows it there (its turn takes this id), and no second copy of the run is started.
+   */
+  continuesAs?: string;
   cloudRun?: ManagedCloudAgentRunReference;
   routing?: ChromeManagedRoutingMetadata;
   generatedFiles?: GeneratedFileWire[];
@@ -775,11 +833,6 @@ export interface FindElementsMessage extends BaseMessage {
 export interface FillFieldsMessage extends BaseMessage {
   type: 'FILL_FIELDS';
   fields: Array<{ selector: string; value: string }>;
-}
-
-export interface BridgeUrlChangedMessage extends BaseMessage {
-  type: 'BRIDGE_URL_CHANGED';
-  url?: string;
 }
 
 export interface WebMCPToolInfo {
@@ -1194,9 +1247,27 @@ export interface ComputerUseCommandResponse {
   running?: boolean;
   paused?: boolean;
   pauseReason?: string;
+  /** The task a chat reply's step started; it belongs to that chat turn, not the Computer Use view. */
+  chatLinked?: boolean;
   tabId?: number;
   windowId?: number;
   error?: string;
+  /** The tab already has a browser task; the start was refused and the other task kept running. */
+  tabBusy?: boolean;
+  /** GET_COMPUTER_USE_STATE: every task now running and every start waiting for a slot. */
+  runs?: Array<{
+    runId: string;
+    runGeneration: number;
+    tabId: number;
+    windowId?: number;
+    status: 'running' | 'paused';
+    chatLinked?: boolean;
+    /** The chat the task was started from. */
+    historyConversationId?: string;
+  }>;
+  queued?: Array<{ runId: string; status: 'queued'; position: number }>;
+  /** CANCEL_COMPUTER_USE without a run: the tasks it stopped. */
+  runIds?: string[];
 }
 
 export interface ComputerUseApprovalRequestMessage extends BaseMessage {
@@ -1207,6 +1278,8 @@ export interface ComputerUseApprovalRequestMessage extends BaseMessage {
   tabId: number;
   toolName: string;
   description: string;
+  /** The selector the step was given, folded under the card; never its title. */
+  details?: string;
   uploadBinding?: BrowserUploadBinding;
 }
 
@@ -1330,12 +1403,14 @@ export type ExtensionMessage =
   | CancelStreamMessage
   | ResumeChatRunMessage
   | AdoptChatTurnMessage
+  | DetachChatTurnMessage
   | ResolveChatApprovalMessage
   | ResolveChatInputMessage
   | ResolveChatToolsMessage
   | GrantSiteOnceMessage
   | RevokeSiteOnceMessage
   | CheckSiteOnceMessage
+  | CheckTaskSiteAddressMessage
   | InPagePromptMessage
   | CancelInPagePromptMessage
   | OpenSidePanelMessage
@@ -1355,7 +1430,6 @@ export type ExtensionMessage =
   | RecordingActionMessage
   | FindElementsMessage
   | FillFieldsMessage
-  | BridgeUrlChangedMessage
   | WebMCPDiscoverToolsMessage
   | WebMCPCallToolMessage
   | WebMCPCancelToolMessage

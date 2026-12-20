@@ -251,6 +251,9 @@ function workerProgressCallback(current: { value: boolean }) {
   const dependencies = {
     lease: RUN_LEASE,
     computerUseRuns: { isCurrent: () => current.value },
+    progressReport: { note: () => undefined },
+    // The worker's own record of the step, for the task's chat turn; not under test here.
+    noteRunStep: () => undefined,
     sendComputerUseLifecycle: (message: unknown) => {
       void chrome.runtime.sendMessage(message);
     },

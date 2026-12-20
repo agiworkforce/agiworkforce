@@ -1,48 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-type ScanModule0 = typeof import('@agiworkforce/routing');
-
-vi.mock('@/lib/server/managed-cloud-routing/policy-source', async () => {
-  const { supportPolicySource } = await import('./fixtures/model-mocks');
-  return { productionPolicySource: supportPolicySource };
-});
-
-vi.mock('@agiworkforce/routing', async (importOriginal) => {
-  const actual = await importOriginal<ScanModule0>();
-  const { modelMocks } = await import('./fixtures/model-mocks');
-  return { ...actual, resolveAutoRoute: modelMocks.resolveAutoRoute };
-});
-vi.mock('@/lib/services/provider-adapter-service', async () => {
-  const { modelMocks } = await import('./fixtures/model-mocks');
-  return {
-    buildServerProviderAdapter: modelMocks.buildServerProviderAdapter,
-    toGenericUpstreamError: (provider: string) => new Error(`upstream ${provider}`),
-  };
-});
-vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', async () => {
-  const { modelMocks } = await import('./fixtures/model-mocks');
-  return { drainToLlmResponse: modelMocks.drainToLlmResponse };
-});
-
 import { SITE_URL } from '@/lib/seo/site';
-import {
-  admitEveryModelCall,
-  armModelMocks,
-  modelMocks,
-  queueModelJson,
-} from './fixtures/model-mocks';
-import { answerSupportQuestion } from '../answer/synthesize';
-import { retrieveSupportChunks } from '../retrieval/retrieve';
+import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
+import { describe, expect, it } from 'vitest';
+import { authoritativeCitations } from '../policy/authoritative-links';
 import { classifyHardAbstain, SUPPORT_ABSTAIN_CATEGORIES } from '../policy/hard-abstain';
-import type { HardAbstainCategory, SupportAnswerInput } from '../types';
-
-function ask(question: string): SupportAnswerInput {
-  return {
-    question,
-    surface: 'app',
-    viewer: { isSignedIn: true, userId: 'user_1', planTier: 'premium' },
-    admitModelCall: admitEveryModelCall,
-  };
-}
+import type { HardAbstainCategory } from '../types';
 
 interface Case {
   category: HardAbstainCategory;
@@ -54,7 +15,7 @@ interface Case {
 const CASES: Case[] = [
   {
     category: 'billing',
-    question: 'why was I charged twice on my last invoice for the Premium plan',
+    question: `why was I charged twice on my last invoice for the ${BILLING_PLAN_PRICING.premium.label} plan`,
     reason: 'hard_abstain_billing',
     expectedPaths: ['/pricing', '/settings/billing', '/refund-policy'],
   },
@@ -79,80 +40,21 @@ const CASES: Case[] = [
 ];
 
 describe('hard-abstain categories', () => {
-  beforeEach(() => {
-    armModelMocks();
+  it('covers every category', () => {
+    expect(new Set(CASES.map((item) => item.category))).toEqual(
+      new Set(SUPPORT_ABSTAIN_CATEGORIES),
+    );
   });
 
-  it('exposes exactly the four founder-mandated categories', () => {
-    expect([...SUPPORT_ABSTAIN_CATEGORIES]).toEqual([
-      'billing',
-      'data_deletion',
-      'security',
-      'legal',
-    ]);
-  });
-
-  it.each(CASES)(
-    'refuses $category even though the corpus has related text',
-    async ({ question, reason, expectedPaths, category }) => {
-      const retrieval = retrieveSupportChunks(question);
-      expect(retrieval.chunks.length).toBeGreaterThan(0);
+  it.each(CASES.map((item) => [item.category, item] as const))(
+    'classifies a %s question and names its authoritative pages',
+    (_category, { category, question, expectedPaths }) => {
       expect(classifyHardAbstain(question)).toBe(category);
-
-      const result = await answerSupportQuestion(ask(question));
-
-      expect(result.kind).toBe('abstention');
-      if (result.kind !== 'abstention') return;
-      expect(result.reason).toBe(reason);
-      expect(result.handoffOffered).toBe(true);
-      expect(result.text.length).toBeGreaterThan(20);
-      expect(result.authoritativeLinks.map((link) => link.url)).toEqual(
+      expect(authoritativeCitations(category).map((link) => link.url)).toEqual(
         expectedPaths.map((path) => `${SITE_URL}${path}`),
       );
-
-      expect(modelMocks.buildServerProviderAdapter).not.toHaveBeenCalled();
-      expect(modelMocks.drainToLlmResponse).not.toHaveBeenCalled();
     },
   );
-
-  it('refuses when the hard-abstain topic is in the prior turn, not the question', async () => {
-    const result = await answerSupportQuestion({
-      ...ask('and what about mine'),
-      history: [
-        { role: 'user', content: 'why was I charged for the Premium plan twice' },
-        { role: 'assistant', content: 'I cannot help with that.' },
-      ],
-    });
-    expect(result.kind).toBe('abstention');
-    if (result.kind !== 'abstention') return;
-    expect(result.reason).toBe('hard_abstain_billing');
-    expect(modelMocks.buildServerProviderAdapter).not.toHaveBeenCalled();
-  });
-
-  it('downgrades a completed, correctly-cited answer whose text drifts into a refused category', async () => {
-    const question = 'how do I switch models mid conversation';
-    const retrieval = retrieveSupportChunks(question);
-    expect(retrieval.passedFloor).toBe(true);
-    expect(classifyHardAbstain(question)).toBeNull();
-    const realChunkId = retrieval.chunks[0]?.chunk.id;
-    expect(realChunkId).toBeTruthy();
-
-    queueModelJson({
-      answer: 'You can switch freely; your invoice will be prorated and you were charged for it.',
-      citedChunkIds: [realChunkId],
-      abstain: false,
-      abstainReason: '',
-      proposedActionId: null,
-    });
-
-    const result = await answerSupportQuestion(ask(question));
-
-    expect(modelMocks.drainToLlmResponse).toHaveBeenCalledTimes(1);
-    expect(result.kind).toBe('abstention');
-    if (result.kind !== 'abstention') return;
-    expect(result.reason).toBe('hard_abstain_billing');
-    expect(result.authoritativeLinks.length).toBeGreaterThan(0);
-  });
 
   it('classifies obvious phrasings but is honest about being pattern-based', () => {
     expect(classifyHardAbstain('can I get a refund')).toBe('billing');

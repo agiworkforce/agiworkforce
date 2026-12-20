@@ -19,6 +19,8 @@ import { isStepUpCancelled, StepUpCancelledError } from '@/src/features/auth/ser
 import { SettingsGroup, SettingsRow } from '@/src/features/settings/Common';
 import { removeSignInKey, type SignInKey, type SignInKeys } from './service';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { useSheetPresentation } from '@/src/shared/layout/sheetPresentation';
+import { PageSheetSafeArea } from '@/src/features/chat/components/ModalSafeArea';
 
 const FOOTNOTE =
   'Use passkeys or security keys to sign in. They resist phishing better than passwords.';
@@ -132,6 +134,10 @@ export function PasskeysSection({
   onOpenWeb: () => void;
 }) {
   const colors = useThemeColors();
+  // A regular-width iPad window shows the page as a sheet over the app, like the
+  // usage limits sheet, rather than a full-screen cover over the sidebar.
+  const asPageSheet = useSheetPresentation().kind === 'form';
+  const PageFrame = asPageSheet ? PageSheetSafeArea : SafeAreaView;
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   if (keys?.state === 'unavailable') return null;
@@ -198,11 +204,18 @@ export function PasskeysSection({
       <Modal
         visible={open}
         animationType="slide"
+        presentationStyle={asPageSheet ? 'pageSheet' : undefined}
+        allowSwipeDismissal={asPageSheet}
         onRequestClose={() => onOpenChange(false)}
         accessibilityViewIsModal
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceBase }}>
-          <ScreenHeader title={PAGE_TITLE} onBack={() => onOpenChange(false)} coversWindow />
+        <PageFrame testID="passkeys-page" style={{ flex: 1, backgroundColor: colors.surfaceBase }}>
+          <ScreenHeader
+            title={PAGE_TITLE}
+            onBack={() => onOpenChange(false)}
+            coversWindow={!asPageSheet}
+            inSheet={asPageSheet}
+          />
           <ScrollView
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
@@ -269,7 +282,7 @@ export function PasskeysSection({
               />
             </SettingsGroup>
           </ScrollView>
-        </SafeAreaView>
+        </PageFrame>
         {stepUpModal}
       </Modal>
     </>

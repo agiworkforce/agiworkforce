@@ -1,5 +1,6 @@
 {
- "$generated": "Generated from the knowledge-base pages by scripts/generate-knowledge-base-index.mjs (pnpm generate:knowledge-base-index); pnpm check:knowledge-base-index compares the bytes.",
+ "built_on": "2026-12-20",
+ "built_at_commit": "bd22202604",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -18,7 +19,7 @@
    "type": "glossary",
    "title": "Glossary",
    "path": "00-start/glossary.md",
-   "words": 7957,
+   "words": 7962,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -188,7 +189,7 @@
    "type": "requirements",
    "title": "Requirement items: Model-selector interface",
    "path": "10-requirements/capabilities/015-model-selector-interface.md",
-   "words": 2099,
+   "words": 2103,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -808,7 +809,7 @@
    "type": "requirements",
    "title": "Requirement items: Routing and model-neutral orchestration",
    "path": "10-requirements/capabilities/079-routing-and-model-neutral-orchestration.md",
-   "words": 1631,
+   "words": 1637,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1108,7 +1109,7 @@
    "type": "requirements",
    "title": "Requirement items: Cross-product experiences to include in the product map",
    "path": "10-requirements/capabilities/110-cross-product-experiences-to-include-in-the-product-map.md",
-   "words": 1997,
+   "words": 1989,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1128,7 +1129,7 @@
    "type": "requirements",
    "title": "Established product requirements and decisions",
    "path": "10-requirements/established-requirements.md",
-   "words": 6525,
+   "words": 6516,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1208,7 +1209,7 @@
    "type": "feature",
    "title": "Skill, template and assistant directories",
    "path": "20-features/002-public-website-and-acquisition-screens/F002-06-skill-template-and-assistant-directories.md",
-   "words": 2695,
+   "words": 2694,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1328,7 +1329,7 @@
    "type": "feature",
    "title": "Social and work sign-in",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-05-social-and-work-sign-in.md",
-   "words": 3186,
+   "words": 3182,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1338,7 +1339,7 @@
    "type": "feature",
    "title": "Passkey sign-in and passkey setup",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-06-passkey-sign-in-and-passkey-setup.md",
-   "words": 2683,
+   "words": 2677,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1348,7 +1349,7 @@
    "type": "feature",
    "title": "Two-step sign-in and recovery codes",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-07-two-step-sign-in-and-recovery-codes.md",
-   "words": 4494,
+   "words": 4480,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1368,7 +1369,7 @@
    "type": "feature",
    "title": "Profile and first-chat setup",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-09-profile-and-first-chat-setup.md",
-   "words": 3440,
+   "words": 3450,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1528,7 +1529,7 @@
    "type": "feature",
    "title": "Skills, plugins and connected accounts",
    "path": "20-features/004-signed-in-application-destinations/F004-12-skills-plugins-and-connected-accounts.md",
-   "words": 2770,
+   "words": 2750,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1708,7 +1709,7 @@
    "type": "feature",
    "title": "Colour roles",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-01-colour-roles.md",
-   "words": 3777,
+   "words": 3767,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1718,7 +1719,7 @@
    "type": "feature",
    "title": "Type scale and fonts",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-02-type-scale-and-fonts.md",
-   "words": 2826,
+   "words": 2820,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1728,7 +1729,7 @@
    "type": "feature",
    "title": "Reply content spacing",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-03-reply-content-spacing.md",
-   "words": 2231,
+   "words": 2229,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1778,7 +1779,7 @@
    "type": "feature",
    "title": "Motion and reduced motion",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-08-motion-and-reduced-motion.md",
-   "words": 2990,
+   "words": 2986,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1788,7 +1789,7 @@
    "type": "feature",
    "title": "Light, dark and system themes",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-09-light-dark-and-system-themes.md",
-   "words": 2778,
+   "words": 2775,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1798,7 +1799,7 @@
    "type": "feature",
    "title": "High contrast",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-10-high-contrast.md",
-   "words": 2060,
+   "words": 2056,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2178,7 +2179,7 @@
    "type": "feature",
    "title": "Activity feed, notification inbox, command palette and integration cards",
    "path": "20-features/009-compound-interface-components/F009-11-activity-feed-notification-inbox-command-palette-a.md",
-   "words": 3502,
+   "words": 3501,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2258,7 +2259,7 @@
    "type": "feature",
    "title": "Connectors, plugins and skills",
    "path": "20-features/010-modal-and-dialog-inventory/F010-07-connectors-plugins-and-skills.md",
-   "words": 3618,
+   "words": 3617,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2368,7 +2369,7 @@
    "type": "feature",
    "title": "Text size, zoom and long-text layout",
    "path": "20-features/011-accessibility-and-localization-components/F011-05-text-size-zoom-and-long-text-layout.md",
-   "words": 2435,
+   "words": 2432,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2378,7 +2379,7 @@
    "type": "feature",
    "title": "Reduced motion",
    "path": "20-features/011-accessibility-and-localization-components/F011-06-reduced-motion.md",
-   "words": 2451,
+   "words": 2448,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2468,7 +2469,7 @@
    "type": "feature",
    "title": "Suggested prompts and recommendations",
    "path": "20-features/012-new-chat-experience/F012-02-suggested-prompts-and-recommendations.md",
-   "words": 2808,
+   "words": 2710,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2548,7 +2549,7 @@
    "type": "feature",
    "title": "First-use introduction",
    "path": "20-features/012-new-chat-experience/F012-10-first-use-introduction.md",
-   "words": 4031,
+   "words": 4107,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2868,7 +2869,7 @@
    "type": "feature",
    "title": "Browse and search the model list",
    "path": "20-features/015-model-selector-interface/F015-02-browse-and-search-the-model-list.md",
-   "words": 3813,
+   "words": 3791,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2878,7 +2879,7 @@
    "type": "feature",
    "title": "Favourites, recent models and recommended list",
    "path": "20-features/015-model-selector-interface/F015-03-favourites-recent-models-and-recommended-list.md",
-   "words": 2872,
+   "words": 2883,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2888,7 +2889,7 @@
    "type": "feature",
    "title": "Auto and default for new chats",
    "path": "20-features/015-model-selector-interface/F015-04-auto-and-default-for-new-chats.md",
-   "words": 3308,
+   "words": 3283,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2918,7 +2919,7 @@
    "type": "feature",
    "title": "Capability and cost badges",
    "path": "20-features/015-model-selector-interface/F015-07-capability-and-cost-badges.md",
-   "words": 3917,
+   "words": 3936,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2928,7 +2929,7 @@
    "type": "feature",
    "title": "Speed, status and plan labels",
    "path": "20-features/015-model-selector-interface/F015-08-speed-status-and-plan-labels.md",
-   "words": 3630,
+   "words": 3614,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3428,7 +3429,7 @@
    "type": "feature",
    "title": "Language label and syntax colours",
    "path": "20-features/021-code-blocks-and-executable-code-presentation/F021-01-language-label-and-syntax-colours.md",
-   "words": 3092,
+   "words": 3089,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4078,7 +4079,7 @@
    "type": "feature",
    "title": "Library, projects, copies, and handoff to another chat",
    "path": "20-features/026-artifact-container-and-panel/F026-08-library-projects-copies-and-handoff-to-another-cha.md",
-   "words": 3729,
+   "words": 3724,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4098,7 +4099,7 @@
    "type": "feature",
    "title": "Connected-data status, refresh, and artifact usage (not built per brief)",
    "path": "20-features/026-artifact-container-and-panel/F026-10-connected-data-status-refresh-and-artifact-usage-n.md",
-   "words": 3293,
+   "words": 3290,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4208,7 +4209,7 @@
    "type": "feature",
    "title": "Page layout, print, templates, brand and citations",
    "path": "20-features/027-document-and-writing-editor/F027-10-page-layout-print-templates-brand-and-citations.md",
-   "words": 2691,
+   "words": 2674,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4358,7 +4359,7 @@
    "type": "feature",
    "title": "Shared apps: fork and viewer sign-in",
    "path": "20-features/028-code-canvas-and-application-preview/F028-12-shared-apps-fork-and-viewer-sign-in.md",
-   "words": 2730,
+   "words": 2727,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4848,7 +4849,7 @@
    "type": "feature",
    "title": "Design system and brand library",
    "path": "20-features/032-design-workspace/F032-08-design-system-and-brand-library.md",
-   "words": 2602,
+   "words": 2585,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5668,7 +5669,7 @@
    "type": "feature",
    "title": "Summaries of what the assistant knows",
    "path": "20-features/039-memory-product/F039-07-summaries-of-what-the-assistant-knows.md",
-   "words": 3951,
+   "words": 3950,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6058,7 +6059,7 @@
    "type": "feature",
    "title": "Reflection and annual recap",
    "path": "20-features/042-proactive-assistance-briefings-and-reflection/F042-09-reflection-and-annual-recap.md",
-   "words": 2586,
+   "words": 2585,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6828,7 +6829,7 @@
    "type": "feature",
    "title": "Dictate into the message box",
    "path": "20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md",
-   "words": 4907,
+   "words": 4905,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6838,7 +6839,7 @@
    "type": "feature",
    "title": "Choose the dictation language",
    "path": "20-features/049-dictation-transcription-and-recording/F049-02-choose-the-dictation-language.md",
-   "words": 2360,
+   "words": 2356,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6868,7 +6869,7 @@
    "type": "feature",
    "title": "Live voice with streaming text",
    "path": "20-features/049-dictation-transcription-and-recording/F049-05-live-voice-with-streaming-text.md",
-   "words": 2417,
+   "words": 2415,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7328,7 +7329,7 @@
    "type": "feature",
    "title": "Skill directory and installed list",
    "path": "20-features/053-skill-creation-and-management/F053-01-skill-directory-and-installed-list.md",
-   "words": 4102,
+   "words": 4088,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7338,7 +7339,7 @@
    "type": "feature",
    "title": "Skill detail page and requirements",
    "path": "20-features/053-skill-creation-and-management/F053-02-skill-detail-page-and-requirements.md",
-   "words": 3028,
+   "words": 3026,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7348,7 +7349,7 @@
    "type": "feature",
    "title": "Using a skill in chat (manual and automatic)",
    "path": "20-features/053-skill-creation-and-management/F053-03-using-a-skill-in-chat-manual-and-automatic.md",
-   "words": 3683,
+   "words": 3690,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7358,7 +7359,7 @@
    "type": "feature",
    "title": "Install, turn on and off",
    "path": "20-features/053-skill-creation-and-management/F053-04-install-turn-on-and-off.md",
-   "words": 2792,
+   "words": 2790,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7368,7 +7369,7 @@
    "type": "feature",
    "title": "Personal skills (create, edit, delete)",
    "path": "20-features/053-skill-creation-and-management/F053-05-personal-skills-create-edit-delete.md",
-   "words": 3251,
+   "words": 3247,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7378,7 +7379,7 @@
    "type": "feature",
    "title": "Upload, import and export",
    "path": "20-features/053-skill-creation-and-management/F053-06-upload-import-and-export.md",
-   "words": 3339,
+   "words": 3337,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7388,7 +7389,7 @@
    "type": "feature",
    "title": "Bundled files and scripts",
    "path": "20-features/053-skill-creation-and-management/F053-07-bundled-files-and-scripts.md",
-   "words": 4873,
+   "words": 4872,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7398,7 +7399,7 @@
    "type": "feature",
    "title": "Project and organisation scope",
    "path": "20-features/053-skill-creation-and-management/F053-08-project-and-organisation-scope.md",
-   "words": 3441,
+   "words": 3440,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7468,7 +7469,7 @@
    "type": "feature",
    "title": "Browse and search the marketplace",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-02-browse-and-search-the-marketplace.md",
-   "words": 3479,
+   "words": 3480,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7478,7 +7479,7 @@
    "type": "feature",
    "title": "Add a git repository as a marketplace",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-03-add-a-git-repository-as-a-marketplace.md",
-   "words": 3185,
+   "words": 3186,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7488,7 +7489,7 @@
    "type": "feature",
    "title": "Organization private marketplace and admin assignment",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-04-organization-private-marketplace-and-admin-assignm.md",
-   "words": 3240,
+   "words": 3241,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7498,7 +7499,7 @@
    "type": "feature",
    "title": "Featured, recommended and categories",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-05-featured-recommended-and-categories.md",
-   "words": 2458,
+   "words": 2459,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7518,7 +7519,7 @@
    "type": "feature",
    "title": "Safety before install: permissions, scan, compatibility, dependencies",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-07-safety-before-install-permissions-scan-compatibili.md",
-   "words": 4270,
+   "words": 4272,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7528,7 +7529,7 @@
    "type": "feature",
    "title": "Install, configure and bundled connections",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-08-install-configure-and-bundled-connections.md",
-   "words": 3586,
+   "words": 3588,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7538,7 +7539,7 @@
    "type": "feature",
    "title": "Turn off, update, pin, uninstall",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-09-turn-off-update-pin-uninstall.md",
-   "words": 3631,
+   "words": 3633,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7548,7 +7549,7 @@
    "type": "feature",
    "title": "Customize a plugin (copy its skills)",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-10-customize-a-plugin-copy-its-skills.md",
-   "words": 3759,
+   "words": 3761,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7558,7 +7559,7 @@
    "type": "feature",
    "title": "Publish, review and moderate",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-11-publish-review-and-moderate.md",
-   "words": 3426,
+   "words": 3428,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7568,7 +7569,7 @@
    "type": "area",
    "title": "Plugin marketplace and customization",
    "path": "20-features/054-plugin-marketplace-and-customization/README.md",
-   "words": 1848,
+   "words": 1806,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7578,7 +7579,7 @@
    "type": "feature",
    "title": "Browse the connector catalogue",
    "path": "20-features/055-connector-setup-and-account-management/F055-01-browse-the-connector-catalogue.md",
-   "words": 3369,
+   "words": 3367,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7588,7 +7589,7 @@
    "type": "feature",
    "title": "Connector detail page",
    "path": "20-features/055-connector-setup-and-account-management/F055-02-connector-detail-page.md",
-   "words": 2760,
+   "words": 2759,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7598,7 +7599,7 @@
    "type": "feature",
    "title": "Connect with sign-in or API key",
    "path": "20-features/055-connector-setup-and-account-management/F055-03-connect-with-sign-in-or-api-key.md",
-   "words": 3363,
+   "words": 3362,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7618,7 +7619,7 @@
    "type": "feature",
    "title": "Account name, identity and granted permissions",
    "path": "20-features/055-connector-setup-and-account-management/F055-05-account-name-identity-and-granted-permissions.md",
-   "words": 2466,
+   "words": 2465,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7628,7 +7629,7 @@
    "type": "feature",
    "title": "Connection health, test and reconnect",
    "path": "20-features/055-connector-setup-and-account-management/F055-06-connection-health-test-and-reconnect.md",
-   "words": 3177,
+   "words": 3175,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7638,7 +7639,7 @@
    "type": "feature",
    "title": "Disconnect and revoke",
    "path": "20-features/055-connector-setup-and-account-management/F055-07-disconnect-and-revoke.md",
-   "words": 4010,
+   "words": 4007,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7648,7 +7649,7 @@
    "type": "feature",
    "title": "Tool permissions and write approval",
    "path": "20-features/055-connector-setup-and-account-management/F055-08-tool-permissions-and-write-approval.md",
-   "words": 3552,
+   "words": 3551,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7678,7 +7679,7 @@
    "type": "feature",
    "title": "Private-network connectors",
    "path": "20-features/055-connector-setup-and-account-management/F055-11-private-network-connectors.md",
-   "words": 2423,
+   "words": 2422,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7798,7 +7799,7 @@
    "type": "feature",
    "title": "Personal data: bank, health and device notes",
    "path": "20-features/056-concrete-integration-families/F056-10-personal-data-bank-health-and-device-notes.md",
-   "words": 3548,
+   "words": 3547,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7908,7 +7909,7 @@
    "type": "feature",
    "title": "Connected services: calendar and messages",
    "path": "20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md",
-   "words": 2625,
+   "words": 2624,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7938,7 +7939,7 @@
    "type": "feature",
    "title": "Tool call records: cards, details, errors and receipts",
    "path": "20-features/057-tool-catalog-and-invocation-experience/F057-12-tool-call-records-cards-details-errors-and-receipt.md",
-   "words": 2840,
+   "words": 2839,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7988,7 +7989,7 @@
    "type": "feature",
    "title": "Test a connection and read health and logs",
    "path": "20-features/058-mcp-and-interactive-extension-products/F058-04-test-a-connection-and-read-health-and-logs.md",
-   "words": 2672,
+   "words": 2670,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8008,7 +8009,7 @@
    "type": "feature",
    "title": "Resources and prompts",
    "path": "20-features/058-mcp-and-interactive-extension-products/F058-06-resources-and-prompts.md",
-   "words": 2768,
+   "words": 2766,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8088,7 +8089,7 @@
    "type": "feature",
    "title": "Remember a decision, review saved rules, and see history",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-03-remember-a-decision-review-saved-rules-and-see-his.md",
-   "words": 3085,
+   "words": 3084,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9928,7 +9929,7 @@
    "type": "feature",
    "title": "Limits, recovery, updates and accounts",
    "path": "20-features/074-browser-extension/F074-11-limits-recovery-updates-and-accounts.md",
-   "words": 3244,
+   "words": 3247,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10188,7 +10189,7 @@
    "type": "feature",
    "title": "Auto picks the model",
    "path": "20-features/079-routing-and-model-neutral-orchestration/F079-01-auto-picks-the-model.md",
-   "words": 4224,
+   "words": 4226,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10196,9 +10197,9 @@
   {
    "id": "F079-02",
    "type": "feature",
-   "title": "Fast, Best and Economy choices",
-   "path": "20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md",
-   "words": 3048,
+   "title": "Instant, Best and Economy choices",
+   "path": "20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md",
+   "words": 2807,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10248,7 +10249,7 @@
    "type": "feature",
    "title": "Health, fallback and switch offers",
    "path": "20-features/079-routing-and-model-neutral-orchestration/F079-07-health-fallback-and-switch-offers.md",
-   "words": 4026,
+   "words": 4044,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10588,7 +10589,7 @@
    "type": "feature",
    "title": "Billing history, invoices, receipts, refunds and credit purchases",
    "path": "20-features/083-billing-and-subscription-screens/F083-08-billing-history-invoices-receipts-refunds-and-cred.md",
-   "words": 3695,
+   "words": 3645,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10638,7 +10639,7 @@
    "type": "feature",
    "title": "Theme (light, dark or system)",
    "path": "20-features/084-general-and-appearance-settings/F084-01-theme-light-dark-or-system.md",
-   "words": 3850,
+   "words": 3848,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10648,7 +10649,7 @@
    "type": "feature",
    "title": "Accent colour",
    "path": "20-features/084-general-and-appearance-settings/F084-02-accent-colour.md",
-   "words": 2470,
+   "words": 2468,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10658,7 +10659,7 @@
    "type": "feature",
    "title": "Chat text size, interface density and motion",
    "path": "20-features/084-general-and-appearance-settings/F084-03-chat-text-size-interface-density-and-motion.md",
-   "words": 2555,
+   "words": 2552,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10668,7 +10669,7 @@
    "type": "feature",
    "title": "Code blocks: syntax theme and line wrapping",
    "path": "20-features/084-general-and-appearance-settings/F084-04-code-blocks-syntax-theme-and-line-wrapping.md",
-   "words": 1855,
+   "words": 1852,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10718,7 +10719,7 @@
    "type": "feature",
    "title": "Notifications, quiet hours and timezone",
    "path": "20-features/084-general-and-appearance-settings/F084-09-notifications-quiet-hours-and-timezone.md",
-   "words": 3624,
+   "words": 3623,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10918,7 +10919,7 @@
    "type": "feature",
    "title": "Sign-in methods and password",
    "path": "20-features/086-security-and-connected-access-settings/F086-01-sign-in-methods-and-password.md",
-   "words": 3373,
+   "words": 3370,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10928,7 +10929,7 @@
    "type": "feature",
    "title": "Passkeys",
    "path": "20-features/086-security-and-connected-access-settings/F086-02-passkeys.md",
-   "words": 2352,
+   "words": 2350,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10938,7 +10939,7 @@
    "type": "feature",
    "title": "Two-step sign-in and recovery codes",
    "path": "20-features/086-security-and-connected-access-settings/F086-03-two-step-sign-in-and-recovery-codes.md",
-   "words": 2768,
+   "words": 2767,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10948,7 +10949,7 @@
    "type": "feature",
    "title": "Advanced Account Security",
    "path": "20-features/086-security-and-connected-access-settings/F086-04-advanced-account-security.md",
-   "words": 3072,
+   "words": 3071,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10958,7 +10959,7 @@
    "type": "feature",
    "title": "Active sessions and sign-out",
    "path": "20-features/086-security-and-connected-access-settings/F086-05-active-sessions-and-sign-out.md",
-   "words": 2902,
+   "words": 2901,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10988,7 +10989,7 @@
    "type": "feature",
    "title": "Connected accounts and their granted permissions",
    "path": "20-features/086-security-and-connected-access-settings/F086-08-connected-accounts-and-their-granted-permissions.md",
-   "words": 2977,
+   "words": 2976,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11008,7 +11009,7 @@
    "type": "feature",
    "title": "Agent approval rules",
    "path": "20-features/086-security-and-connected-access-settings/F086-10-agent-approval-rules.md",
-   "words": 3358,
+   "words": 3357,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11198,7 +11199,7 @@
    "type": "feature",
    "title": "Contact support and support tickets",
    "path": "20-features/088-support-trust-and-policy-product/F088-02-contact-support-and-support-tickets.md",
-   "words": 2866,
+   "words": 2873,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11208,7 +11209,7 @@
    "type": "feature",
    "title": "Bug reports and diagnostic bundle",
    "path": "20-features/088-support-trust-and-policy-product/F088-03-bug-reports-and-diagnostic-bundle.md",
-   "words": 2918,
+   "words": 2928,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11278,7 +11279,7 @@
    "type": "feature",
    "title": "Security, accessibility and policy pages",
    "path": "20-features/088-support-trust-and-policy-product/F088-10-security-accessibility-and-policy-pages.md",
-   "words": 2632,
+   "words": 2641,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11288,7 +11289,7 @@
    "type": "feature",
    "title": "Support assistant (answers, email and WhatsApp, languages, analytics)",
    "path": "20-features/088-support-trust-and-policy-product/F088-11-support-assistant-answers-email-and-whatsapp-langu.md",
-   "words": 2811,
+   "words": 2847,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11308,7 +11309,7 @@
    "type": "area",
    "title": "Support, trust, and policy product",
    "path": "20-features/088-support-trust-and-policy-product/README.md",
-   "words": 1823,
+   "words": 1822,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11318,7 +11319,7 @@
    "type": "feature",
    "title": "Sign-in and account standing",
    "path": "20-features/089-account-and-access-components/F089-01-sign-in-and-account-standing.md",
-   "words": 3919,
+   "words": 3957,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11328,7 +11329,7 @@
    "type": "feature",
    "title": "Sessions and device sign-in credentials",
    "path": "20-features/089-account-and-access-components/F089-02-sessions-and-device-sign-in-credentials.md",
-   "words": 3202,
+   "words": 3201,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12018,7 +12019,7 @@
    "type": "feature",
    "title": "Personal recap and scheduled-run context",
    "path": "20-features/094-memory-and-personalization-components/F094-09-personal-recap-and-scheduled-run-context.md",
-   "words": 3513,
+   "words": 3493,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12278,7 +12279,7 @@
    "type": "feature",
    "title": "Connect a service account",
    "path": "20-features/098-integration-and-extensibility-components/F098-01-connect-a-service-account.md",
-   "words": 3992,
+   "words": 3990,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12288,7 +12289,7 @@
    "type": "feature",
    "title": "Keep connections working",
    "path": "20-features/098-integration-and-extensibility-components/F098-02-keep-connections-working.md",
-   "words": 2854,
+   "words": 2853,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12308,7 +12309,7 @@
    "type": "feature",
    "title": "Connect MCP servers and show their interactive apps",
    "path": "20-features/098-integration-and-extensibility-components/F098-04-connect-mcp-servers-and-show-their-interactive-app.md",
-   "words": 3091,
+   "words": 3090,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12478,7 +12479,7 @@
    "type": "feature",
    "title": "Invoices, refunds and disputes",
    "path": "20-features/100-commercial-and-administrative-components/F100-06-invoices-refunds-and-disputes.md",
-   "words": 3501,
+   "words": 3578,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12488,7 +12489,7 @@
    "type": "feature",
    "title": "Promotions and referrals",
    "path": "20-features/100-commercial-and-administrative-components/F100-07-promotions-and-referrals.md",
-   "words": 3667,
+   "words": 3656,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12528,7 +12529,7 @@
    "type": "feature",
    "title": "Support cases",
    "path": "20-features/100-commercial-and-administrative-components/F100-11-support-cases.md",
-   "words": 2651,
+   "words": 2660,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12598,7 +12599,7 @@
    "type": "feature",
    "title": "Conversation state, sync and agent tasks",
    "path": "20-features/101-shared-package-boundaries/F101-05-conversation-state-sync-and-agent-tasks.md",
-   "words": 2842,
+   "words": 2846,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12768,7 +12769,7 @@
    "type": "feature",
    "title": "Published artifacts and their sandbox",
    "path": "20-features/102-runtime-inventory/F102-12-published-artifacts-and-their-sandbox.md",
-   "words": 3510,
+   "words": 3508,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13498,7 +13499,7 @@
    "type": "feature",
    "title": "Shopping comparisons and travel planning",
    "path": "20-features/108-specialist-workspaces/F108-11-shopping-comparisons-and-travel-planning.md",
-   "words": 2966,
+   "words": 2965,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13728,7 +13729,7 @@
    "type": "feature",
    "title": "Skills and routines from a finished task",
    "path": "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-07-skills-and-routines-from-a-finished-task.md",
-   "words": 4343,
+   "words": 4333,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13768,7 +13769,7 @@
    "type": "feature",
    "title": "Usage limit recovery and reconnecting a connected account",
    "path": "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-11-usage-limit-recovery-and-reconnecting-a-connected.md",
-   "words": 3458,
+   "words": 3464,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13818,7 +13819,7 @@
    "type": "surface",
    "title": "chrome app",
    "path": "30-surfaces/chrome.md",
-   "words": 3726,
+   "words": 3697,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13848,9 +13849,9 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4254,
+   "words": 4360,
    "has_metadata": true,
-   "last_reviewed": "2026-12-05",
+   "last_reviewed": "2026-12-13",
    "revision": "a331aff2e6"
   },
   {
@@ -13858,17 +13859,17 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 5545,
+   "words": 7214,
    "has_metadata": true,
-   "last_reviewed": "2026-12-05",
-   "revision": "a331aff2e6"
+   "last_reviewed": "2026-12-13",
+   "revision": "aaedd36ae5"
   },
   {
    "id": "SURF-web",
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4455,
+   "words": 4407,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14008,7 +14009,7 @@
    "type": "system",
    "title": "Model catalog and routing",
    "path": "40-systems/model-catalog-and-routing.md",
-   "words": 7495,
+   "words": 7509,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14028,7 +14029,7 @@
    "type": "system",
    "title": "Repository layout and guards",
    "path": "40-systems/repository-and-guards.md",
-   "words": 4028,
+   "words": 4070,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14068,7 +14069,7 @@
    "type": "system",
    "title": "Sync, continuity and notifications",
    "path": "40-systems/sync-and-continuity.md",
-   "words": 5469,
+   "words": 5539,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14118,7 +14119,7 @@
    "type": "competitor-trace",
    "title": "Agent actions",
    "path": "50-competitors/agent-actions.md",
-   "words": 14347,
+   "words": 14351,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14178,7 +14179,7 @@
    "type": "competitor-trace",
    "title": "Connectors, apps, plugins and skills",
    "path": "50-competitors/connectors-apps-and-extensions.md",
-   "words": 15453,
+   "words": 15434,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14318,7 +14319,7 @@
    "type": "competitor-trace",
    "title": "Privacy and data controls",
    "path": "50-competitors/privacy-and-data-controls.md",
-   "words": 15032,
+   "words": 15030,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14508,7 +14509,7 @@
    "type": "engineering",
    "title": "Configuration",
    "path": "60-engineering/configuration.md",
-   "words": 5134,
+   "words": 5190,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14578,7 +14579,7 @@
    "type": "engineering",
    "title": "Troubleshooting",
    "path": "60-engineering/troubleshooting.md",
-   "words": 5539,
+   "words": 5514,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15268,7 +15269,7 @@
    "type": "test-plan",
    "title": "Chrome \u00b7 12. New-chat experience",
    "path": "70-qa/test-plans/chrome/012-new-chat-experience.md",
-   "words": 1180,
+   "words": 1195,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16608,7 +16609,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 3. Authentication and onboarding screens",
    "path": "70-qa/test-plans/desktop/003-authentication-and-onboarding-screens.md",
-   "words": 4058,
+   "words": 4038,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16618,7 +16619,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 4. Signed-in application destinations",
    "path": "70-qa/test-plans/desktop/004-signed-in-application-destinations.md",
-   "words": 4771,
+   "words": 4761,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16628,7 +16629,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 5. Application shell and navigation components",
    "path": "70-qa/test-plans/desktop/005-application-shell-and-navigation-components.md",
-   "words": 4340,
+   "words": 4331,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16638,7 +16639,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 6. Visual foundations and spacing conventions",
    "path": "70-qa/test-plans/desktop/006-visual-foundations-and-spacing-conventions.md",
-   "words": 3263,
+   "words": 3247,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16648,7 +16649,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 7. Layout systems",
    "path": "70-qa/test-plans/desktop/007-layout-systems.md",
-   "words": 3035,
+   "words": 3025,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16658,7 +16659,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 8. Basic interactive elements",
    "path": "70-qa/test-plans/desktop/008-basic-interactive-elements.md",
-   "words": 4912,
+   "words": 4879,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16668,7 +16669,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 9. Compound interface components",
    "path": "70-qa/test-plans/desktop/009-compound-interface-components.md",
-   "words": 4701,
+   "words": 4675,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16678,7 +16679,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 10. Modal and dialog inventory",
    "path": "70-qa/test-plans/desktop/010-modal-and-dialog-inventory.md",
-   "words": 5566,
+   "words": 5534,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16688,7 +16689,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 11. Accessibility and localization components",
    "path": "70-qa/test-plans/desktop/011-accessibility-and-localization-components.md",
-   "words": 2782,
+   "words": 2770,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16698,7 +16699,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 12. New-chat experience",
    "path": "70-qa/test-plans/desktop/012-new-chat-experience.md",
-   "words": 2647,
+   "words": 2642,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16708,7 +16709,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 13. Composer text interaction",
    "path": "70-qa/test-plans/desktop/013-composer-text-interaction.md",
-   "words": 4651,
+   "words": 4627,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16738,7 +16739,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 16. User-message components",
    "path": "70-qa/test-plans/desktop/016-user-message-components.md",
-   "words": 2217,
+   "words": 2213,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16748,7 +16749,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 17. Assistant-message components",
    "path": "70-qa/test-plans/desktop/017-assistant-message-components.md",
-   "words": 3832,
+   "words": 3799,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16758,7 +16759,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 18. Conversation-level controls",
    "path": "70-qa/test-plans/desktop/018-conversation-level-controls.md",
-   "words": 2614,
+   "words": 2589,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16768,7 +16769,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 19. Streaming and response-presentation states",
    "path": "70-qa/test-plans/desktop/019-streaming-and-response-presentation-states.md",
-   "words": 3524,
+   "words": 3499,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16778,7 +16779,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 20. Markdown and text rendering",
    "path": "70-qa/test-plans/desktop/020-markdown-and-text-rendering.md",
-   "words": 3338,
+   "words": 3329,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16798,7 +16799,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 22. Rich answers and structured result widgets",
    "path": "70-qa/test-plans/desktop/022-rich-answers-and-structured-result-widgets.md",
-   "words": 2346,
+   "words": 2332,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16838,7 +16839,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 26. Artifact container and panel",
    "path": "70-qa/test-plans/desktop/026-artifact-container-and-panel.md",
-   "words": 4379,
+   "words": 4374,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16868,7 +16869,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 29. Spreadsheet and data-analysis workspace",
    "path": "70-qa/test-plans/desktop/029-spreadsheet-and-data-analysis-workspace.md",
-   "words": 1279,
+   "words": 1275,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16918,7 +16919,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 34. Search experiences",
    "path": "70-qa/test-plans/desktop/034-search-experiences.md",
-   "words": 2164,
+   "words": 2160,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16928,7 +16929,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 35. Research workspace",
    "path": "70-qa/test-plans/desktop/035-research-workspace.md",
-   "words": 3361,
+   "words": 3345,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16968,7 +16969,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 39. Memory product",
    "path": "70-qa/test-plans/desktop/039-memory-product.md",
-   "words": 3724,
+   "words": 3709,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16988,7 +16989,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 41. Temporary and private experiences",
    "path": "70-qa/test-plans/desktop/041-temporary-and-private-experiences.md",
-   "words": 1874,
+   "words": 1869,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16998,7 +16999,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 42. Proactive assistance, briefings, and reflection",
    "path": "70-qa/test-plans/desktop/042-proactive-assistance-briefings-and-reflection.md",
-   "words": 1275,
+   "words": 1255,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17048,7 +17049,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 48. Voice conversation interface",
    "path": "70-qa/test-plans/desktop/048-voice-conversation-interface.md",
-   "words": 3408,
+   "words": 3403,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17058,7 +17059,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 49. Dictation, transcription, and recording",
    "path": "70-qa/test-plans/desktop/049-dictation-transcription-and-recording.md",
-   "words": 1504,
+   "words": 1497,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17078,7 +17079,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 53. Skill creation and management",
    "path": "70-qa/test-plans/desktop/053-skill-creation-and-management.md",
-   "words": 2084,
+   "words": 2000,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17088,7 +17089,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 54. Plugin marketplace and customization",
    "path": "70-qa/test-plans/desktop/054-plugin-marketplace-and-customization.md",
-   "words": 3321,
+   "words": 3385,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17098,7 +17099,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 55. Connector setup and account management",
    "path": "70-qa/test-plans/desktop/055-connector-setup-and-account-management.md",
-   "words": 2838,
+   "words": 2766,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17108,7 +17109,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 56. Concrete integration families",
    "path": "70-qa/test-plans/desktop/056-concrete-integration-families.md",
-   "words": 5758,
+   "words": 5616,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17118,7 +17119,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 57. Tool catalog and invocation experience",
    "path": "70-qa/test-plans/desktop/057-tool-catalog-and-invocation-experience.md",
-   "words": 3247,
+   "words": 3241,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17128,7 +17129,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 58. MCP and interactive extension products",
    "path": "70-qa/test-plans/desktop/058-mcp-and-interactive-extension-products.md",
-   "words": 2482,
+   "words": 2431,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17138,7 +17139,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 59. Approvals and human-in-the-loop UI",
    "path": "70-qa/test-plans/desktop/059-approvals-and-human-in-the-loop-ui.md",
-   "words": 4129,
+   "words": 4117,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17148,7 +17149,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 60. Agentic work product",
    "path": "70-qa/test-plans/desktop/060-agentic-work-product.md",
-   "words": 3139,
+   "words": 3134,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17168,7 +17169,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 63. Routines, schedules, and triggers",
    "path": "70-qa/test-plans/desktop/063-routines-schedules-and-triggers.md",
-   "words": 3265,
+   "words": 3216,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17198,7 +17199,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 66. Coding-workspace frontend",
    "path": "70-qa/test-plans/desktop/066-coding-workspace-frontend.md",
-   "words": 2587,
+   "words": 2577,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17208,7 +17209,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 67. Coding capabilities and developer workflows",
    "path": "70-qa/test-plans/desktop/067-coding-capabilities-and-developer-workflows.md",
-   "words": 4509,
+   "words": 4498,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17218,7 +17219,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 68. Session continuity and remote-session product",
    "path": "70-qa/test-plans/desktop/068-session-continuity-and-remote-session-product.md",
-   "words": 2180,
+   "words": 2166,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17248,7 +17249,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 76. Model-capability registry",
    "path": "70-qa/test-plans/desktop/076-model-capability-registry.md",
-   "words": 3131,
+   "words": 3125,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17258,7 +17259,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 78. UI gating and adaptation components",
    "path": "70-qa/test-plans/desktop/078-ui-gating-and-adaptation-components.md",
-   "words": 3399,
+   "words": 3382,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17268,7 +17269,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 79. Routing and model-neutral orchestration",
    "path": "70-qa/test-plans/desktop/079-routing-and-model-neutral-orchestration.md",
-   "words": 2201,
+   "words": 2183,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17278,7 +17279,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 81. Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "70-qa/test-plans/desktop/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 4038,
+   "words": 4023,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17288,7 +17289,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 82. Usage dashboard and limit UI",
    "path": "70-qa/test-plans/desktop/082-usage-dashboard-and-limit-ui.md",
-   "words": 3168,
+   "words": 3159,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17308,7 +17309,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 84. General and appearance settings",
    "path": "70-qa/test-plans/desktop/084-general-and-appearance-settings.md",
-   "words": 2040,
+   "words": 1992,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17328,7 +17329,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 86. Security and connected-access settings",
    "path": "70-qa/test-plans/desktop/086-security-and-connected-access-settings.md",
-   "words": 2678,
+   "words": 2629,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17348,7 +17349,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 88. Support, trust, and policy product",
    "path": "70-qa/test-plans/desktop/088-support-trust-and-policy-product.md",
-   "words": 3061,
+   "words": 3051,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17378,7 +17379,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 107. Discovery, social, and public-content products",
    "path": "70-qa/test-plans/desktop/107-discovery-social-and-public-content-products.md",
-   "words": 673,
+   "words": 668,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17388,7 +17389,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 108. Specialist workspaces",
    "path": "70-qa/test-plans/desktop/108-specialist-workspaces.md",
-   "words": 2344,
+   "words": 2338,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17408,7 +17409,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 110. Cross-product experiences to include in the product map",
    "path": "70-qa/test-plans/desktop/110-cross-product-experiences-to-include-in-the-product-map.md",
-   "words": 2809,
+   "words": 2803,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18888,7 +18889,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 2. Public website and acquisition screens",
    "path": "70-qa/test-plans/web/002-public-website-and-acquisition-screens.md",
-   "words": 4155,
+   "words": 4148,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18898,7 +18899,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 3. Authentication and onboarding screens",
    "path": "70-qa/test-plans/web/003-authentication-and-onboarding-screens.md",
-   "words": 3536,
+   "words": 3506,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18908,7 +18909,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 4. Signed-in application destinations",
    "path": "70-qa/test-plans/web/004-signed-in-application-destinations.md",
-   "words": 5094,
+   "words": 5089,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18918,7 +18919,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 5. Application shell and navigation components",
    "path": "70-qa/test-plans/web/005-application-shell-and-navigation-components.md",
-   "words": 4437,
+   "words": 4424,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18928,7 +18929,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 6. Visual foundations and spacing conventions",
    "path": "70-qa/test-plans/web/006-visual-foundations-and-spacing-conventions.md",
-   "words": 3437,
+   "words": 3360,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18948,7 +18949,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 8. Basic interactive elements",
    "path": "70-qa/test-plans/web/008-basic-interactive-elements.md",
-   "words": 5196,
+   "words": 5171,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18958,7 +18959,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 9. Compound interface components",
    "path": "70-qa/test-plans/web/009-compound-interface-components.md",
-   "words": 4664,
+   "words": 4648,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18968,7 +18969,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 10. Modal and dialog inventory",
    "path": "70-qa/test-plans/web/010-modal-and-dialog-inventory.md",
-   "words": 5443,
+   "words": 5409,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18978,7 +18979,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 11. Accessibility and localization components",
    "path": "70-qa/test-plans/web/011-accessibility-and-localization-components.md",
-   "words": 3096,
+   "words": 3080,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18998,7 +18999,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 13. Composer text interaction",
    "path": "70-qa/test-plans/web/013-composer-text-interaction.md",
-   "words": 4808,
+   "words": 4789,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19018,7 +19019,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 15. Model-selector interface",
    "path": "70-qa/test-plans/web/015-model-selector-interface.md",
-   "words": 4256,
+   "words": 4254,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19028,7 +19029,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 16. User-message components",
    "path": "70-qa/test-plans/web/016-user-message-components.md",
-   "words": 2203,
+   "words": 2194,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19038,7 +19039,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 17. Assistant-message components",
    "path": "70-qa/test-plans/web/017-assistant-message-components.md",
-   "words": 4505,
+   "words": 4467,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19048,7 +19049,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 18. Conversation-level controls",
    "path": "70-qa/test-plans/web/018-conversation-level-controls.md",
-   "words": 2735,
+   "words": 2725,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19058,7 +19059,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 19. Streaming and response-presentation states",
    "path": "70-qa/test-plans/web/019-streaming-and-response-presentation-states.md",
-   "words": 3697,
+   "words": 3673,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19068,7 +19069,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 20. Markdown and text rendering",
    "path": "70-qa/test-plans/web/020-markdown-and-text-rendering.md",
-   "words": 4275,
+   "words": 4270,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19088,7 +19089,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 22. Rich answers and structured result widgets",
    "path": "70-qa/test-plans/web/022-rich-answers-and-structured-result-widgets.md",
-   "words": 2670,
+   "words": 2660,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19158,7 +19159,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 29. Spreadsheet and data-analysis workspace",
    "path": "70-qa/test-plans/web/029-spreadsheet-and-data-analysis-workspace.md",
-   "words": 1134,
+   "words": 1126,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19258,7 +19259,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 39. Memory product",
    "path": "70-qa/test-plans/web/039-memory-product.md",
-   "words": 3733,
+   "words": 3718,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19268,7 +19269,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 40. Instructions, preferences, and personal style",
    "path": "70-qa/test-plans/web/040-instructions-preferences-and-personal-style.md",
-   "words": 3083,
+   "words": 3058,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19288,7 +19289,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 42. Proactive assistance, briefings, and reflection",
    "path": "70-qa/test-plans/web/042-proactive-assistance-briefings-and-reflection.md",
-   "words": 1550,
+   "words": 1507,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19348,7 +19349,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 49. Dictation, transcription, and recording",
    "path": "70-qa/test-plans/web/049-dictation-transcription-and-recording.md",
-   "words": 1499,
+   "words": 1493,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19368,7 +19369,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 53. Skill creation and management",
    "path": "70-qa/test-plans/web/053-skill-creation-and-management.md",
-   "words": 2309,
+   "words": 2259,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19378,7 +19379,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 54. Plugin marketplace and customization",
    "path": "70-qa/test-plans/web/054-plugin-marketplace-and-customization.md",
-   "words": 3557,
+   "words": 3588,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19388,7 +19389,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 55. Connector setup and account management",
    "path": "70-qa/test-plans/web/055-connector-setup-and-account-management.md",
-   "words": 2747,
+   "words": 2707,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19398,7 +19399,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 56. Concrete integration families",
    "path": "70-qa/test-plans/web/056-concrete-integration-families.md",
-   "words": 6137,
+   "words": 5927,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19408,7 +19409,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 57. Tool catalog and invocation experience",
    "path": "70-qa/test-plans/web/057-tool-catalog-and-invocation-experience.md",
-   "words": 3682,
+   "words": 3658,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19418,7 +19419,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 58. MCP and interactive extension products",
    "path": "70-qa/test-plans/web/058-mcp-and-interactive-extension-products.md",
-   "words": 1938,
+   "words": 1908,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19438,7 +19439,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 60. Agentic work product",
    "path": "70-qa/test-plans/web/060-agentic-work-product.md",
-   "words": 3238,
+   "words": 3228,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19458,7 +19459,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 63. Routines, schedules, and triggers",
    "path": "70-qa/test-plans/web/063-routines-schedules-and-triggers.md",
-   "words": 3795,
+   "words": 3732,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19478,7 +19479,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 66. Coding-workspace frontend",
    "path": "70-qa/test-plans/web/066-coding-workspace-frontend.md",
-   "words": 3001,
+   "words": 2991,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19488,7 +19489,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 67. Coding capabilities and developer workflows",
    "path": "70-qa/test-plans/web/067-coding-capabilities-and-developer-workflows.md",
-   "words": 4910,
+   "words": 4904,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19508,7 +19509,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 69. Web application",
    "path": "70-qa/test-plans/web/069-web-application.md",
-   "words": 2315,
+   "words": 2310,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19518,7 +19519,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 76. Model-capability registry",
    "path": "70-qa/test-plans/web/076-model-capability-registry.md",
-   "words": 3264,
+   "words": 3259,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19528,7 +19529,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 78. UI gating and adaptation components",
    "path": "70-qa/test-plans/web/078-ui-gating-and-adaptation-components.md",
-   "words": 3281,
+   "words": 3270,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19538,7 +19539,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 79. Routing and model-neutral orchestration",
    "path": "70-qa/test-plans/web/079-routing-and-model-neutral-orchestration.md",
-   "words": 2132,
+   "words": 2164,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19548,7 +19549,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 81. Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "70-qa/test-plans/web/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 3635,
+   "words": 3630,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19558,7 +19559,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 82. Usage dashboard and limit UI",
    "path": "70-qa/test-plans/web/082-usage-dashboard-and-limit-ui.md",
-   "words": 4002,
+   "words": 3978,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19578,7 +19579,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 84. General and appearance settings",
    "path": "70-qa/test-plans/web/084-general-and-appearance-settings.md",
-   "words": 2176,
+   "words": 2133,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19598,7 +19599,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 86. Security and connected-access settings",
    "path": "70-qa/test-plans/web/086-security-and-connected-access-settings.md",
-   "words": 2645,
+   "words": 2567,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19638,7 +19639,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 106. Office, collaboration-channel, and email surfaces",
    "path": "70-qa/test-plans/web/106-office-collaboration-channel-and-email-surfaces.md",
-   "words": 1078,
+   "words": 1091,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19838,7 +19839,7 @@
    "type": "gap-list",
    "title": "Gaps: Model-selector interface",
    "path": "80-gaps/by-area/015-model-selector-interface.md",
-   "words": 6869,
+   "words": 6929,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20458,7 +20459,7 @@
    "type": "gap-list",
    "title": "Gaps: Routing and model-neutral orchestration",
    "path": "80-gaps/by-area/079-routing-and-model-neutral-orchestration.md",
-   "words": 5604,
+   "words": 5489,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20548,7 +20549,7 @@
    "type": "gap-list",
    "title": "Gaps: Account and access components",
    "path": "80-gaps/by-area/089-account-and-access-components.md",
-   "words": 2454,
+   "words": 2515,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20758,7 +20759,7 @@
    "type": "gap-list",
    "title": "Gaps: Cross-product experiences to include in the product map",
    "path": "80-gaps/by-area/110-cross-product-experiences-to-include-in-the-product-map.md",
-   "words": 6478,
+   "words": 6395,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20778,7 +20779,7 @@
    "type": "coverage",
    "title": "Codebase coverage",
    "path": "90-meta/codebase-coverage.md",
-   "words": 891,
+   "words": 892,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20808,7 +20809,7 @@
    "type": "meta",
    "title": "Maintenance guide",
    "path": "90-meta/maintenance-guide.md",
-   "words": 1913,
+   "words": 1901,
    "has_metadata": true,
    "last_reviewed": "2026-12-12",
    "revision": ""
@@ -20818,7 +20819,7 @@
    "type": "meta",
    "title": "Project documents found out of date",
    "path": "90-meta/outdated-documents.md",
-   "words": 6385,
+   "words": 6478,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20858,7 +20859,7 @@
    "type": "readme",
    "title": "AGI Workforce knowledge base",
    "path": "README.md",
-   "words": 1204,
+   "words": 1251,
    "has_metadata": true,
    "last_reviewed": "2026-12-12",
    "revision": ""
@@ -20869,6 +20870,16 @@
    "title": "Relationship map",
    "path": "graph/README.md",
    "words": 384,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
+  },
+  {
+   "id": "INDEX",
+   "type": "index",
+   "title": "Index of every page",
+   "path": "index.md",
+   "words": 3226,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

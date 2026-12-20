@@ -2651,6 +2651,8 @@ export const UNEXPORTED_USER_TABLES: Readonly<Record<string, string>> = {
     'A counter of how many times a connector permission changed, used to refuse approvals made against an older setting; the settings themselves are exported as connector_tool_permissions and connector_account_states.',
   device_refresh_token_families:
     'Which refresh credential families have been ended; token state, not subject content. The devices themselves are exported as desktop_devices and mobile_devices.',
+  mobile_push_session_lifetimes:
+    'Which sign-in session on which phone may still register for push, and when it ended; session state, not subject content. The phones themselves are exported as mobile_devices.',
   feedback_screenshot_cleanups:
     'A short-lived record of a screenshot upload that has not yet been attached to a report, kept so the file can be removed; storage housekeeping, not subject content. Submitted reports are exported as feedback.',
   revoked_jwts:

@@ -1,5 +1,5 @@
 import { useCallback, useRef, forwardRef, useImperativeHandle } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import BottomSheet, {
   BottomSheetBackdrop,
@@ -15,6 +15,7 @@ import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumnInset } from '@/src/shared/layout/contentColumn';
 import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
 import { openExternalUrl } from '@/lib/safeOpenURL';
+import { API_URL } from '@/lib/constants';
 import { BILLING_PLAN_PRICING, PAYWALL_FEATURE_COPY, isBillingPlanTier } from '@agiworkforce/types';
 import type { PaywallRecoveryAction } from '@/src/features/chat/utils/paywallRecovery';
 import { useWebBillingLinksAllowed } from '@/src/features/billing/webBillingLinks';
@@ -119,7 +120,7 @@ export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
     const router = useRouter();
     const { contentWidth } = useResponsiveLayout();
     const sheetRef = useRef<BottomSheet>(null);
-    const [presented, sheetPresence] = useBottomSheetPresence();
+    const [presented, sheetPresence, closing] = useBottomSheetPresence();
     useHardwareBackDismiss(presented, () => sheetRef.current?.close());
     const webBillingLinksAllowed = useWebBillingLinksAllowed();
 
@@ -187,9 +188,9 @@ export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
         return;
       }
       if (salesTier) {
-        void openExternalUrl(
-          `https://agiworkforce.com/contact-sales?plan=${encodeURIComponent(salesTier)}`,
-        );
+        const salesPage = new URL('/contact-sales', API_URL);
+        salesPage.searchParams.set('plan', salesTier);
+        void openExternalUrl(salesPage.toString());
         return;
       }
       router.push('/(app)/settings/cloud-billing' as Parameters<typeof router.push>[0]);
@@ -209,16 +210,24 @@ export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
     }, [router]);
 
     const renderBackdrop = useCallback(
-      (props: BottomSheetBackdropProps) => (
-        <BottomSheetBackdrop
-          {...props}
-          disappearsOnIndex={-1}
-          appearsOnIndex={0}
-          opacity={0.6}
-          pressBehavior="close"
-        />
-      ),
-      [],
+      (props: BottomSheetBackdropProps) =>
+        presented || closing ? (
+          <View
+            style={StyleSheet.absoluteFill}
+            pointerEvents={presented && !closing ? 'box-none' : 'none'}
+            accessibilityElementsHidden={!presented || closing}
+            importantForAccessibility={presented && !closing ? 'auto' : 'no-hide-descendants'}
+          >
+            <BottomSheetBackdrop
+              {...props}
+              disappearsOnIndex={-1}
+              appearsOnIndex={0}
+              opacity={0.6}
+              pressBehavior="close"
+            />
+          </View>
+        ) : null,
+      [closing, presented],
     );
 
     return (

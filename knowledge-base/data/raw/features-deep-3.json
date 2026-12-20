@@ -112120,9 +112120,9 @@
               },
               {
                 "kind": "screen",
-                "name": "Welcome page",
-                "path": "apps/extension/src/welcome.ts",
-                "role": "First-install page (welcome.html and welcome.ts exist; contents not read)."
+                "name": "First-run pop-up",
+                "path": "apps/extension/src/first_run.ts",
+                "role": "One-time toolbar pop-up at install with an Open side panel button (first_run.html)."
               },
               {
                 "kind": "service",
@@ -128227,7 +128227,7 @@
               },
               {
                 "state": "No samples for a route",
-                "behaviour": "No penalty; never tried is not treated as never failed.",
+                "behaviour": "No failure penalty; its latency band is the best among measured peers, so an untried route neither beats a measured healthy route nor loses to a failing one.",
                 "evidence": "packages/ai/routing/src/__tests__/observed-health-ranking.test.ts:49,90 (test names)"
               },
               {

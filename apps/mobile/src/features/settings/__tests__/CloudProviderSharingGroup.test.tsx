@@ -175,7 +175,10 @@ function sharingSwitch() {
 function sharingState(): { on: boolean; disabled: boolean } {
   const props = sharingSwitch().props;
   return Platform.OS === 'android'
-    ? { on: props.on === true, disabled: props.enabled === false }
+    ? {
+        on: props.accessibilityState?.checked === true,
+        disabled: props.accessibilityState?.disabled === true,
+      }
     : { on: props.value === true, disabled: props.disabled === true };
 }
 
@@ -231,8 +234,8 @@ describe('the Share with AI providers switch', () => {
 
     const toggle = sharingSwitch();
     expect(toggle.props.value).toBe(true);
-    expect(toggle.props.accessibilityLabel).toBe(`${CLOUD_PROVIDER_SHARING_LABEL}. On`);
-    expect(screen.getByRole('switch', { name: `${CLOUD_PROVIDER_SHARING_LABEL}. On` })).toBe(
+    expect(toggle.props.accessibilityLabel).toBe(CLOUD_PROVIDER_SHARING_LABEL);
+    expect(screen.getByRole('switch', { name: CLOUD_PROVIDER_SHARING_LABEL, checked: true })).toBe(
       toggle,
     );
     expect(screen.getByText(CLOUD_PROVIDER_SHARING_CAPTION)).toBeTruthy();
@@ -243,7 +246,8 @@ describe('the Share with AI providers switch', () => {
     render(<CloudProviderSharingGroup />);
 
     expect(sharingState().on).toBe(false);
-    expect(sharingSwitch().props.accessibilityLabel).toBe(`${CLOUD_PROVIDER_SHARING_LABEL}. Off`);
+    expect(sharingSwitch().props.accessibilityLabel).toBe(CLOUD_PROVIDER_SHARING_LABEL);
+    expect(sharingSwitch().props.accessibilityState).toMatchObject({ checked: false });
   });
 
   it('withdraws when turned off, without a confirmation, and the next send asks again', async () => {

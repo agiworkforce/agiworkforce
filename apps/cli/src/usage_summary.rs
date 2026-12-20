@@ -29,7 +29,7 @@ const USAGE_WORKLOAD_LABELS: [(&str, &str); 6] = [
     ("research", "Deep Research"),
     ("code", "AGI Code"),
     ("browser", "Browser"),
-    ("unknown", "Not attributed"),
+    ("unknown", "Other"),
 ];
 const HISTORY_PERIOD_LIMIT: usize = 7;
 const SECONDS_PER_DAY: i64 = 86_400;
@@ -398,7 +398,7 @@ impl std::fmt::Display for UsageFetchError {
 
 pub enum UsageMode {
     Managed(String),
-    LocalOnly(&'static str),
+    LocalOnly(std::borrow::Cow<'static, str>),
 }
 
 pub fn usage_mode() -> UsageMode {
@@ -406,21 +406,28 @@ pub fn usage_mode() -> UsageMode {
     match cached_tier {
         Some(UserTier::Byok) => {
             return UsageMode::LocalOnly(
-                "this account runs in BYOK mode, so provider spend is billed by the provider",
+                "this account runs in BYOK mode, so provider spend is billed by the provider"
+                    .into(),
             )
         }
         Some(UserTier::LocalOnly) => {
             return UsageMode::LocalOnly(
-                "this account runs in Local Mode, so it has no managed usage",
+                "this account runs in Local Mode, so it has no managed usage".into(),
             )
         }
         _ => {}
     }
     match tier_cache::load_jwt() {
         Some(jwt) if !jwt.is_empty() => UsageMode::Managed(jwt),
-        _ => UsageMode::LocalOnly(
-            "no AGI credential, so this session runs local or BYOK, run `agi login` to see account usage",
-        ),
+        _ => match tier_cache::grant_deployment_mismatch() {
+            Some((signed_in, using)) => UsageMode::LocalOnly(
+                crate::auth::other_deployment_message(&signed_in, &using).into(),
+            ),
+            None => UsageMode::LocalOnly(
+                "no AGI credential, so this session runs local or BYOK, run `agi login` to see account usage"
+                    .into(),
+            ),
+        },
     }
 }
 
@@ -692,7 +699,7 @@ async fn managed_account_report() -> AccountReport {
     let jwt = match usage_mode() {
         UsageMode::Managed(jwt) => jwt,
         UsageMode::LocalOnly(reason) => {
-            return AccountReport::unavailable(unavailable_lines(reason))
+            return AccountReport::unavailable(unavailable_lines(&reason))
         }
     };
     let (usage, history) = tokio::join!(fetch_account_usage(&jwt), fetch_usage_history(&jwt));
@@ -1908,7 +1915,7 @@ mod tests {
                 "  By product area:",
                 "    Chat: 1,000 credits, 30 requests",
                 "    AGI Work: 200.5 credits, 10 requests",
-                "    Not attributed: 30 credits, 1 request",
+                "    Other: 30 credits, 1 request",
                 "    Spreadsheets: 4 credits, 1 request",
                 "  By model:",
                 "    fixture-unlisted-model: 1,200 credits, 40 requests",

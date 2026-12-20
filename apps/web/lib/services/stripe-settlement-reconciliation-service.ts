@@ -3,6 +3,7 @@ import 'server-only';
 import type Stripe from 'stripe';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { logger } from '@/lib/logger';
+import { storedCancelAtPeriodEnd } from '@/lib/billing/stored-cancel-at-period-end';
 import { getSubscriptionPeriod } from '@/lib/stripe-types';
 import { toStoredSubscriptionStatus } from '@/app/api/stripe-webhook/lib/subscription-status';
 import { updateSubscriptionFromStripeSubscription } from '@/app/api/stripe-webhook/lib/db';
@@ -93,7 +94,9 @@ function compare(
   if (period && epochOf(stored.current_period_end) !== period.end) {
     fields.push('current_period_end');
   }
-  if ((stored.cancel_at_period_end ?? false) !== subscription.cancel_at_period_end) {
+  if (
+    (stored.cancel_at_period_end ?? false) !== storedCancelAtPeriodEnd(subscription, period?.end)
+  ) {
     fields.push('cancel_at_period_end');
   }
 

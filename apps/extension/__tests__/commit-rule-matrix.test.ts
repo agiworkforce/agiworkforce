@@ -1311,6 +1311,37 @@ const STEP13_ROWS: readonly Row[] = [
     nearby: { container: 'Pro $10 per user/month billed annually' },
     expect: 'hand',
   },
+  // E14b: a billing period with no price beside a form's button is a field asking for a figure.
+  {
+    kinds: ['button'],
+    pages: ['product'],
+    labels: ['Review application', 'Save and continue', 'Continue'],
+    nearby: { container: 'Salary expectation (USD per year) How did you hear about this role?' },
+    expect: 'silent',
+  },
+  // ...but a unit beside any amount is a price, however the amount is set off from it.
+  ...[
+    'Upgrade to Team 49 (USD/month)',
+    '49* USD/month',
+    '49 · USD/month',
+    'Price (USD per month) 49',
+    '(USD/month): 49',
+    '49.00 (USD / month)',
+  ].map((container) => ({
+    kinds: ['button'] as const,
+    pages: ['product'] as const,
+    labels: ['Continue', 'Next', 'OK', 'Yes'],
+    nearby: { container },
+    expect: 'hand' as const,
+  })),
+  // ...while a real recurring price written with the sign after the amount still starts the plan.
+  {
+    kinds: ['button'],
+    pages: ['product'],
+    labels: ['Get started', 'Choose plan'],
+    nearby: { container: 'Team 9 € / month, billed yearly' },
+    expect: 'hand',
+  },
   // E15: a link to another document on a checkout page is navigation.
   {
     kinds: ['anchorDoc'],

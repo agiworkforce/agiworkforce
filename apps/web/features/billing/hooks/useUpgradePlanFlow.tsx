@@ -14,7 +14,9 @@ import {
   type UpgradeConfirmRequest,
 } from '@features/billing/components/UpgradeConfirmDialog';
 import {
+  AgeConfirmationRequiredError,
   UpgradeAccessRequiredError,
+  ageConfirmationHref,
   upgradeToBasicPlan,
   upgradeToPremiumPlan,
   upgradeToMaxPlan,
@@ -128,6 +130,13 @@ export function useUpgradePlanFlow({
       } catch (error) {
         if (error instanceof UpgradeAccessRequiredError) {
           setWaitlist({ request, join: false });
+          return;
+        }
+        if (error instanceof AgeConfirmationRequiredError) {
+          // Age is confirmed before Stripe is reached; the buyer returns to this page afterwards.
+          window.location.assign(
+            ageConfirmationHref(`${window.location.pathname}${window.location.search}`),
+          );
           return;
         }
         toast.error(toUserMessage(error, 'Failed to start checkout.'));

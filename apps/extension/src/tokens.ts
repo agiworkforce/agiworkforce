@@ -38,6 +38,8 @@ export function getExtensionTokensCssAuto(selector = ':root'): string {
     '    --agi-ext-bg: Canvas;',
     '    --agi-ext-surface: Canvas;',
     '    --agi-ext-overlay: Canvas;',
+    '    --agi-ext-raised: Canvas;',
+    '    --agi-ext-raised-hover: Highlight;',
     '    --agi-ext-hover: Highlight;',
     '    --agi-ext-text: CanvasText;',
     '    --agi-ext-text-muted: CanvasText;',

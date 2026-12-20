@@ -19,7 +19,7 @@ import {
 import type { MobilePermissionKind } from './types';
 import { openWebContentPage } from '@/src/platform/webContentPage';
 
-const PERMISSIONS_HELP_URL = 'https://agiworkforce.com/help?q=permissions+microphone+camera';
+const PERMISSIONS_HELP_PATH = '/help?q=permissions+microphone+camera';
 const PERMISSION_READ_FAILURE =
   'Could not read some permissions from your device. The statuses shown may be out of date.';
 const DEVICE_DEPENDENT_KINDS = PERMISSION_KINDS.filter(
@@ -176,7 +176,7 @@ export default function PermissionsScreen() {
   );
 
   return (
-    // Reached from Settings → Safety & Security and from Capabilities, so the
+    // Reached from Settings → Safety & security and from Capabilities, so the
     <SettingsScreenShell title="Permissions" backHref="/(app)/settings/safety-security">
       <View style={{ marginTop: 10, marginBottom: 12 }}>
         <Text
@@ -241,7 +241,7 @@ export default function PermissionsScreen() {
           AGI asks only when a feature you started needs access.
         </Text>
         <Pressable
-          onPress={() => void openWebContentPage(PERMISSIONS_HELP_URL)}
+          onPress={() => void openWebContentPage(PERMISSIONS_HELP_PATH)}
           accessibilityRole="link"
           accessibilityLabel="Get help with permissions, opens the help centre"
           style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}

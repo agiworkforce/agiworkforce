@@ -64,42 +64,6 @@ vi.mock('@shared/stores/model-store', () => ({
   isSelectableModelId: (id: string) => FIXTURE_AVAILABLE_MODELS.some((model) => model['id'] === id),
 }));
 
-const SECONDARY_ENTRY = vi.hoisted(() => ({
-  id: 'fixture-secondary-model',
-  displayName: 'Secondary Model',
-  provider: 'anthropic',
-  providerLabel: 'anthropic',
-  developer: 'anthropic',
-  developerLabel: 'anthropic',
-  routes: [],
-  family: null,
-  isRouter: false,
-  releasedOn: null,
-  stage: null,
-  openWeight: false,
-  contextTokens: null,
-  maxOutputTokens: null,
-  inputPerMillion: 0,
-  outputPerMillion: 0,
-  priceBand: null,
-  capabilities: {},
-  admitted: true,
-  minimumPlanLabel: null,
-  availability: 'live',
-  requiresEnvironment: null,
-}));
-
-vi.mock('@features/chat/lib/use-model-catalogue', () => ({
-  useModelCatalogue: () => ({
-    status: 'ready',
-    entries: [SECONDARY_ENTRY],
-    developers: [{ key: 'anthropic', label: 'anthropic', admittedCount: 1, totalCount: 1 }],
-    count: 1,
-    planLabel: 'Max',
-    retry: () => undefined,
-  }),
-}));
-
 vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -168,20 +132,17 @@ describe('ComposerFooter · model selector integration', () => {
     expect(screen.queryByRole('button', { name: /change model/i })).not.toBeInTheDocument();
   });
 
-  it('names the selected model on the way into More models', async () => {
+  it('renders grouped model options (an All models section) when the selector is opened', async () => {
     render(<ComposerFooter />);
     await userEvent.click(screen.getByRole('button', { name: /change model/i }));
-    const dialog = screen.getByRole('dialog', { name: 'Models' });
-    expect(
-      within(dialog).getByRole('button', { name: 'More models, Primary Model selected' }),
-    ).toBeVisible();
+    expect(await screen.findByRole('button', { name: /^All models/ })).toBeInTheDocument();
   });
 
-  it('names the selector dialog without rendering a visible heading', () => {
+  it('names the selector dialog and titles it, as on AGI Mobile', () => {
     render(<ComposerFooter />);
     const dialog = screen.getByRole('dialog', { name: 'Models' });
     expect(dialog).toHaveAttribute('aria-label', 'Models');
-    expect(within(dialog).queryByRole('heading')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Models' })).toBeInTheDocument();
   });
 
   it('shows a saving state and keeps the prior model when durable persistence fails', async () => {
@@ -195,8 +156,7 @@ describe('ComposerFooter · model selector integration', () => {
     render(<ComposerFooter onModelChange={onModelChange} />);
 
     await userEvent.click(screen.getByRole('button', { name: /change model/i }));
-    await userEvent.click(screen.getByRole('button', { name: /More models/ }));
-    await userEvent.click(screen.getByRole('option', { name: /secondary model/i }));
+    await userEvent.click(screen.getByRole('button', { name: /secondary model/i }));
 
     expect(onModelChange).toHaveBeenCalledWith('fixture-secondary-model');
     expect(screen.getByRole('button', { name: /saving model selection/i })).toBeDisabled();

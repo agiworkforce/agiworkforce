@@ -3,7 +3,8 @@
 // in one. The caller stages it here in memory and navigates; the screen takes
 // it once.
 
-export type RouteHandoffSlot = `cloud-code-goal:${string}` | 'companion-pairing-code';
+export type RouteHandoffSlot =
+  `cloud-code-goal:${string}` | 'companion-pairing-code' | `voice-start:${string}`;
 
 const pending = new Map<RouteHandoffSlot, string>();
 const listeners = new Set<() => void>();

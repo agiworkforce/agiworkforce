@@ -1,20 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const stripeJsMocks = vi.hoisted(() => ({
-  confirmPayment: vi.fn(),
-  loadStripe: vi.fn(),
-}));
-
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: vi.fn(async () => 'token') }));
 vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: vi.fn(async (headers) => headers) }));
-vi.mock('@stripe/stripe-js/pure', () => ({
-  loadStripe: (...args: unknown[]) => stripeJsMocks.loadStripe(...args),
-}));
 
 import { finishBrowserHandoff } from '@/features/desktop-host/lib/browser-handoff';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import {
+  AgeConfirmationRequiredError,
   UpgradeAccessRequiredError,
+  ageConfirmationHref,
   fetchSavedPaymentMethods,
   openBillingPortal,
   previewUpgrade,
@@ -28,15 +22,6 @@ import {
 describe('stripe payments', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    stripeJsMocks.confirmPayment.mockReset();
-    stripeJsMocks.loadStripe.mockReset();
-    stripeJsMocks.loadStripe.mockResolvedValue({
-      confirmPayment: stripeJsMocks.confirmPayment,
-    });
-    stripeJsMocks.confirmPayment.mockResolvedValue({
-      paymentIntent: { status: 'succeeded' },
-    });
-    process.env['NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY'] = 'pk_test_example';
     Object.defineProperty(window, 'location', {
       configurable: true,
       value: { href: '' },
@@ -93,6 +78,33 @@ describe('stripe payments', () => {
 
     await expect(refusal).rejects.toBeInstanceOf(UpgradeAccessRequiredError);
     await expect(refusal).rejects.toThrow('Paid upgrades are opening in stages.');
+  });
+
+  it('names a checkout refused for an unconfirmed age, so the caller can send the buyer to confirm it', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({
+        error: { code: 'age_confirmation_required', message: 'Confirm your age to continue.' },
+      }),
+    } as Response);
+
+    await expect(upgradeToBasicPlan()).rejects.toBeInstanceOf(AgeConfirmationRequiredError);
+    expect(ageConfirmationHref('/pricing?seats=3#pricing-team-title')).toBe(
+      '/login/complete?redirectTo=%2Fpricing%3Fseats%3D3%23pricing-team-title',
+    );
+  });
+
+  it('answers a gateway timeout with a message that says nothing was charged', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 504,
+      json: async () => {
+        throw new SyntaxError('Unexpected token < in JSON');
+      },
+    } as unknown as Response);
+
+    await expect(upgradeToBasicPlan()).rejects.toThrow('Nothing was charged');
   });
 
   it('keeps any other checkout refusal a plain error', async () => {
@@ -349,6 +361,25 @@ describe('stripe payments', () => {
       expect(openExternal).toHaveBeenCalledTimes(2);
       expect(window.location.href).toBe('');
     });
+
+    it('sends an upgrade payment that needs confirmation to the browser and keeps this page', async () => {
+      vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: false,
+        status: 402,
+        json: async () => ({
+          paymentActionRequired: true,
+          paymentUrl: 'https://invoice.stripe.com/i/acct_test/test_invoice',
+        }),
+      } as Response);
+
+      await expect(
+        upgradePlanMidCycle({ plan: 'max', previewToken: 'signed-preview-token' }),
+      ).resolves.toEqual({ activation: 'payment_handed_off', handoff: 'handed-off' });
+      expect(openExternal).toHaveBeenCalledWith(
+        'https://invoice.stripe.com/i/acct_test/test_invoice',
+      );
+      expect(window.location.href).toBe('');
+    });
   });
 
   it('starts a top-up checkout with only the selected whole-dollar amount', async () => {
@@ -367,33 +398,40 @@ describe('stripe payments', () => {
     expect(window.location.href).toBe('https://checkout.example/top-up');
   });
 
-  it('completes required card authentication before reporting an upgrade as pending activation', async () => {
+  it('hands an upgrade payment that needs confirmation to Stripe’s hosted invoice page, with no on-page Stripe.js', async () => {
+    // Stripe.js frames cannot load under this app's Cross-Origin-Embedder-Policy, so an on-page
+    // confirmation never settled and the order page sat on "Subscribing…" (seen 2026-12-13).
     const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue({
       ok: false,
       status: 402,
       json: async () => ({
         paymentActionRequired: true,
+        paymentUrl: 'https://invoice.stripe.com/i/acct_test/test_invoice',
         clientSecret: 'pi_upgrade_secret',
       }),
     } as Response);
 
     await expect(
       upgradePlanMidCycle({ plan: 'max', previewToken: 'signed-preview-token' }),
-    ).resolves.toEqual({
-      activation: 'webhook_pending',
-    });
+    ).resolves.toEqual({ activation: 'payment_handed_off', handoff: 'navigated' });
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
       previewToken: 'signed-preview-token',
     });
-    expect(stripeJsMocks.loadStripe).toHaveBeenCalledWith('pk_test_example');
-    // A card that demands a full redirect rather than an inline challenge gets
-    // handed to the issuer's page, and Stripe refuses to confirm without
-    // somewhere to come back to. /pricing is where the upgrade started and it
-    // re-reads the plan on focus.
-    expect(stripeJsMocks.confirmPayment).toHaveBeenCalledWith({
-      clientSecret: 'pi_upgrade_secret',
-      confirmParams: { return_url: `${window.location.origin}/pricing` },
-      redirect: 'if_required',
-    });
+    expect(window.location.href).toBe('https://invoice.stripe.com/i/acct_test/test_invoice');
+  });
+
+  it('says the plan is unchanged when a payment needs confirmation but no safe payment page came back', async () => {
+    for (const paymentUrl of [undefined, 'http://invoice.example/plain', 'javascript:alert(1)']) {
+      vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: false,
+        status: 402,
+        json: async () => ({ paymentActionRequired: true, paymentUrl }),
+      } as Response);
+
+      await expect(
+        upgradePlanMidCycle({ plan: 'max', previewToken: 'signed-preview-token' }),
+      ).rejects.toThrow('Your current plan is unchanged');
+      expect(window.location.href).toBe('');
+    }
   });
 });

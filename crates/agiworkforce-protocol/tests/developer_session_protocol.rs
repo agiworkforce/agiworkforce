@@ -886,6 +886,8 @@ fn worktree_and_checkpoint_params_read_the_shapes_clients_send() {
         turn_id: "u".to_string(),
         preview: false,
         restore: ThreadRevertRestore::Both,
+        also_restore: None,
+        checkpoint_index: None,
     };
     assert_eq!(
         serde_json::to_value(&revert).expect("serialize"),

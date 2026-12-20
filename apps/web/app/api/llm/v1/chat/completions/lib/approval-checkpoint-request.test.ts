@@ -740,3 +740,64 @@ describe('the page fetch a resumed turn is offered', () => {
     expect(toolNames(processed)).toEqual(['web_fetch_20260209']);
   });
 });
+
+describe('the turn context a checkpoint keeps', () => {
+  const turn = {
+    messages: [],
+    model: 'fixture-model',
+    stream: true,
+  } as unknown as ChatCompletionRequest;
+  const firstLeg = { text: 'Current time: 2026-12-13 09:00 UTC', afterMessages: 4 };
+  const build = (turnContext?: { text: string; afterMessages: number }) =>
+    buildApprovalCheckpointRequest(
+      turn,
+      {},
+      [],
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      turnContext,
+    );
+  const resumed = () =>
+    ({
+      chatRequest: { ...turn },
+      // What request processing builds for the resume request: a new time, anchored after every
+      // restored message.
+      llmRequest: {
+        messages: [],
+        turnContext: { text: 'Current time: 2026-12-13 09:05 UTC', afterMessages: 9 },
+      },
+    }) as unknown as ProcessedRequest;
+
+  it('resumes with the text and anchor the turn began with', () => {
+    const processed = resumed();
+    restoreCheckpointedTurn(
+      processed,
+      JSON.parse(JSON.stringify({ request: build(firstLeg), messages: [] })),
+    );
+    expect(processed.llmRequest.turnContext).toEqual(firstLeg);
+  });
+
+  it('stays out of the request a resume replays', () => {
+    for (const freeTier of [true, false]) {
+      expect(checkpointRequestForResume(build(firstLeg), freeTier)).not.toHaveProperty(
+        'x_turn_context',
+      );
+    }
+  });
+
+  it.each([undefined, { text: '', afterMessages: 4 }, { text: 'x', afterMessages: -1 }, 'text'])(
+    'leaves a checkpoint without a valid saved context on what processing built',
+    (saved) => {
+      const processed = resumed();
+      restoreCheckpointedTurn(processed, { request: { x_turn_context: saved }, messages: [] });
+      expect(processed.llmRequest.turnContext).toEqual({
+        text: 'Current time: 2026-12-13 09:05 UTC',
+        afterMessages: 9,
+      });
+    },
+  );
+});
