@@ -378,3 +378,31 @@ If main has to be merged again, besides the steps above:
 - Another session relayed an owner instruction on 2026-12-19: everything on main by the end of the
   day, then only `main` left. Deleting this run's branches and worktrees needs the owner's
   confirmation in this session first; do not delete what other sessions made.
+
+### 2026-12-19, later: main merged again, the citation fix, and the trust-claims date
+
+- f5775103b2 merged main d903c5a940 (the web-flaws stack and the gate fix, pushed straight to
+  main). One conflict, `apps/web/lib/workflows/cloud-agent-workflow.settle.test.ts`: kept main's
+  `readPersistedAssistantTurn` import and its "how a leg ended" block, then this branch's partial
+  completion test. Knowledge base and feature matrix rebuilt. Checks on the merged tree: web
+  Vitest in three shards, 57,582 pass and 0 fail; mobile `pnpm test`, all but one.
+- That one was `MessageContentRenderer.surfaces.test.tsx`, "asks before handing a mailto citation
+  to Mail". Main's bf37bc6586 (WEB-CITATION-BLOCK-URL-VALIDATION-01) made `parseCitation` keep
+  http and https only, so the phone lost the mailto citation; the test failed on main too.
+  03d9db5f0b keeps the unchecked address beside `href` and lets only `assistantFence` apply
+  `safeHref`: the web card still links http and https only, and the native path keeps mailto
+  behind its question. Pull request 705 carries the same commit as d68b9c60e0. Pull request 710,
+  which widened the parser instead, was closed by its session.
+- CI on 03d9db5f0b: 59 checks passed, 1 failed. "JS tests (web 3 of 3)" failed only on
+  `apps/web/app/trust/trust-claims-index.test.ts`: 28 rows of `docs/compliance/trust-claims.json`
+  were last reviewed 2026-09-21 and passed the 90-day limit at 00:00 UTC on 2026-12-20, while the
+  shard was running. `pnpm check:trust-claims` fails the same way on every tree, main included, so
+  the push hook and a merge-queue run fail too. A rerun cannot pass.
+- The connectors session owns the fix (branch `chore/trust-claims-review-1220`); do not edit that
+  file here. When the integration session sends the fix's commit: merge it, or main if it has
+  landed; run `pnpm check:trust-claims` and the trust-claims web test; record the verification
+  with `pnpm evidence:record`; push once; then claim 0475 when "CI complete" is green.
+- Code scanning on 03d9db5f0b: CodeQL green and no alert added. Alerts 1081 to 1084
+  (`apps/cli/src/tui/tui_app.rs`) are fixed in pull request 705. Alert 1075
+  (`apps/web/lib/server/email-pseudonym.ts`) hashes an email address, not a password; the
+  integration session leaves it to the owner to dismiss.
