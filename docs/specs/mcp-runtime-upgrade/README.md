@@ -1,7 +1,8 @@
 # MCP and agent runtime upgrade
 
 Status: Waves 1 (MCP Tasks), 2 (Skills over MCP) and 3 (Code Mode) implemented and tested on the
-hosted runtime on branch `feat/mcp-runtime-upgrade-1219`, not merged, not seen working in a running app
+hosted runtime on branch `feat/mcp-runtime-upgrade-1219`, not merged, not seen working in a running app;
+protocol tested against the official server SDK, Code Mode run once in a real sandbox
 Owner: Agent runtime (hosted tool loop and gate)
 Last updated: 2026-12-19
 
@@ -13,14 +14,18 @@ Three capabilities, built on the runtime we already have rather than beside it:
 
 ## Status (2026-12-19)
 
-|                           | Background tasks                                                                                 | Server skills                                                              | Code Mode                                                                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Built                     | Hosted chat and agent runs: tracking, polling, cancel, delivery as tool output, task rows on web | Discovery, listing in the skill tool, verified load and bounded file reads | Per-script isolated sandbox, gated connector reads, caps                                                                                               |
-| A user can reach it today | Only with a connected MCP server that runs tool calls as tasks                                   | Only with a connected server that publishes skills                         | On a turn that runs code in the sandbox and offers a declared read: Notion, Jira, Confluence (released); Microsoft and GitHub reads (not yet released) |
-| Never run live            | A real MCP server's task; the 0475 migration and its live RLS test                               | A real server's skills                                                     | E2B: the script sandbox, its network policy and bounded reads                                                                                          |
+|                           | Background tasks                                                                                                                                                     | Server skills                                                              | Code Mode                                                                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Built                     | Hosted chat and agent runs: tracking, polling, cancel, delivery as tool output, task rows on web                                                                     | Discovery, listing in the skill tool, verified load and bounded file reads | Per-script isolated sandbox, gated connector reads, caps                                                                                               |
+| A user can reach it today | Only with a connected MCP server that runs tool calls as tasks                                                                                                       | Only with a connected server that publishes skills                         | On a turn that runs code in the sandbox and offers a declared read: Notion, Jira, Confluence (released); Microsoft and GitHub reads (not yet released) |
+| Run against real software | Tasks over real streamable HTTP against a server on the official server SDK (2.4.0); the tasks methods in that server follow the spec page, since no SDK serves them | The official SDK's own skills extension over real streamable HTTP          | One script in a real isolated E2B sandbox: no network, dependent and parallel calls, bounded read refusal, stop, sandbox gone                          |
+| Never run live            | A vendor's MCP server running a task; the 0475 migration and its live RLS test (a CI step now runs it, not yet seen passing)                                         | A vendor's server publishing skills                                        | The hosted tool loop driving a script; a real connector called from one; the office chat template                                                      |
 
-Every behaviour above is tested against fakes and recorded fixtures only. 0475 is unapplied and its
-number provisional. CLI and desktop local MCP have none of the three (CAP-110).
+The hosted tool loop and the web app were not part of any live run: the protocol test drives the
+client path and the poll and skill functions directly, and the sandbox run drives `runToolScript`
+with stub connector callbacks (evidence `test:apps/web/lib/code-execution/code-mode.live.test.ts`,
+opt-in with `AGI_TEST_LIVE_CODE_MODE=1`). 0475 is unapplied and its number provisional. CLI and
+desktop local MCP have none of the three (CAP-110).
 
 ## Sources and what they settle
 
@@ -198,7 +203,12 @@ Read 2026-12-19; these pages are the only authority.
 - `notifications/tasks` subscriptions are not used; the spec makes polling sufficient.
 - The delivered text is not stored with the conversation, so a later turn cannot read it again.
 - The per-surface rows above are read from code, not seen working on any surface.
-- `mcp-background-tasks-migration.live.test.ts` needs a local `_test` Postgres and has not run.
+- `mcp-background-tasks-migration.live.test.ts` needs a `_test` Postgres; CI runs it in the web
+  shard 1 job against the migrated `agiworkforce_test` database. It has not yet been seen passing.
+- The SDK client (2.4.0) cannot decode a `resultType: "task"` reply, so for a server that declares
+  Tasks, `tools/call` goes out on the SDK's transport and its reply is read before the SDK's router
+  (`createTaskAwareToolCaller` in `packages/tools/mcp/src/tasks.ts`); progress and other messages
+  sent during that call still reach the SDK.
 
 ## Limitations (wave 2)
 
@@ -267,10 +277,9 @@ HOME=/tmp node runner.mjs`. `tools.call` writes a request file; the host polls, 
 
 ## Limitations (wave 3)
 
-- Not seen working against a live sandbox: the runner and protocol are tested with a real Node
-  process on a temporary directory, not in E2B. Node comes from the base the office chat template
-  builds on (`code-interpreter-v1` in `scripts/build-e2b-office-template.mjs`, whose published
-  definition installs Node 20); that was not run. A template without `node` fails the run with the
+- Run once in a real isolated E2B sandbox on the default template (`code-mode.live.test.ts`), not
+  from the hosted tool loop and not on the office chat template (`code-interpreter-v1` base in
+  `scripts/build-e2b-office-template.mjs`). A template without `node` fails the run with the
   runner's error and withdraws only `run_tool_script` for the turn.
 - Only declared connector reads are callable: Outlook, OneDrive, SharePoint and Teams reads,
   GitHub `get_pull_request_diff`, Notion `notion-search` and `notion-fetch`, Jira `getJiraIssue`
@@ -290,7 +299,7 @@ HOME=/tmp node runner.mjs`. `tools.call` writes a request file; the host polls, 
 
 | Surface                 | Code Mode today                                             | Still needs                                                         |
 | ----------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------- |
-| Web                     | Hosted turns with the sandbox and a declared connector read | Seen working in a live sandbox                                      |
+| Web                     | Hosted turns with the sandbox and a declared connector read | Seen working from a hosted turn                                     |
 | Desktop                 | Same as web for hosted chats                                | Local MCP: a local runner on the desktop's sandbox seam             |
 | Mobile, Chrome, VS Code | Hosted chats get it; calls show as progress rows            | A native label for script rows                                      |
 | CLI                     | None                                                        | Code Mode over the Rust MCP client and local sandbox (cli-engineer) |
