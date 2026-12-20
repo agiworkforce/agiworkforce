@@ -33,8 +33,10 @@ vi.mock('@/lib/server/key-value', () => ({
   getKeyValueRateLimiter: vi.fn(() => null),
   getKeyValueProvider: vi.fn(() => 'memory'),
 }));
+type GitHubAppModule = typeof import('@/lib/github-app');
+
 vi.mock('@/lib/github-app', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/github-app')>()),
+  ...(await importOriginal<GitHubAppModule>()),
   isGitHubAppConfigured: mockAppConfigured,
   isGitHubInstallationLinkingAvailable: mockLinkingAvailable,
   listInstallationRepositories: mockListInstallationRepositories,
