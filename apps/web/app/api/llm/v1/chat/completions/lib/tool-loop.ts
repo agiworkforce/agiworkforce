@@ -253,6 +253,7 @@ import {
 } from '@/lib/e2b/execution-tools';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import {
+  CODE_MODE_LIMITS,
   RUN_TOOL_SCRIPT_TOOL,
   runToolScript,
   type CodeModeCallRecord,
@@ -984,6 +985,9 @@ export function providerAttemptOperationKey(step: number, attempt: number): stri
 export type ToolLoopProviderExecutor = (
   input: ToolLoopProviderExecution,
 ) => Promise<ToolLoopProviderStepResult>;
+
+/** How much longer than the script's own limit its sandbox may live before it is killed. */
+const SCRIPT_SANDBOX_MARGIN_MS = 60_000;
 
 interface ScriptSandbox {
   executor: E2BExecutor | null;
@@ -3195,7 +3199,7 @@ async function runCodeModeScript(
   if (!sandbox.executor) {
     await sandbox.release();
     return {
-      content: codeExecutionUnavailableMessage(sandbox.cause),
+      content: `${codeExecutionUnavailableMessage(sandbox.cause)} Call the connector tools directly instead.`,
       isError: true,
       unavailable: true,
     };
@@ -6668,6 +6672,7 @@ export async function* runToolLoop(
       ...managedCloudChatRunE2BSessionScope(options.userId, `script-${crypto.randomUUID()}`),
       networkAccess: 'none',
       isolated: true,
+      isolatedLifetimeMs: CODE_MODE_LIMITS.wallMs + SCRIPT_SANDBOX_MARGIN_MS,
       ...(e2bSessionScope.releaseByMs ? { releaseByMs: e2bSessionScope.releaseByMs } : {}),
       ...(e2bSessionScope.freeTurnHold ? { freeTurnHold: e2bSessionScope.freeTurnHold } : {}),
       ...(e2bSessionScope.parentManagedUsageKey

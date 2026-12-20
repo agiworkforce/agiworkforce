@@ -115,7 +115,9 @@ on the same turn, gets the outside-content legs in full.
 with an emptied environment in a sandbox created for that one script
 (`openScriptSandbox` in `tool-loop.ts`: its own run scope, never the
 conversation's, with no network at all and no credential, `isolated` in
-`E2BSessionScope`) and killed when the script ends, so it holds no credential,
+`E2BSessionScope`) and killed when the script ends (and by the provider at the
+script's limit plus a minute if that kill fails; it never takes a slot from the
+person's own sandboxes and is refused when the plan's count is full), so it holds no credential,
 dials nothing, and no process an earlier run left behind can read or plant its
 reply files. No reply is written after the run stops, and every file the host
 reads from it is a regular file read with a byte cap under the run's wall-clock

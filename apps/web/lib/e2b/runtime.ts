@@ -886,9 +886,14 @@ export const getE2BExecutor = tracedCodeAction(
     }
 
     const planLifetimeMs = planTtlMs || E2B_CONVERSATION_TIMEOUT_MS;
-    const plannedTimeoutMs = scope
+    const admittedTimeoutMs = scope
       ? admittedSandboxLifetimeMs(planLifetimeMs, scope.releaseByMs)
       : E2B_SANDBOX_TIMEOUT_MS;
+    // An isolated sandbox is admitted, billed and timed out for its own short life.
+    const plannedTimeoutMs =
+      scope?.isolated && scope.isolatedLifetimeMs
+        ? Math.min(admittedTimeoutMs, scope.isolatedLifetimeMs)
+        : admittedTimeoutMs;
     let sandboxTimeoutMs = plannedTimeoutMs;
     let lifetimeNotice: string | null = null;
     const metadata: Record<string, string> = {};
@@ -1013,7 +1018,8 @@ export const getE2BExecutor = tracedCodeAction(
     const createOpts = scope
       ? {
           timeoutMs: sandboxTimeoutMs,
-          lifecycle: { onTimeout: 'pause' as const },
+          // An isolated sandbox holds nothing worth keeping: it ends, unpaused.
+          lifecycle: { onTimeout: scope.isolated ? ('kill' as const) : ('pause' as const) },
           metadata,
           ...(harnessEnvs ? { envs: harnessEnvs } : {}),
           ...createNetworkOptions(scope, extraHosts),
@@ -1048,7 +1054,8 @@ export const getE2BExecutor = tracedCodeAction(
           // entirely until the day-old reaper catches up. Its state is a cache,
           // not the conversation, so the coldest one gives up its slot rather
           // than the turn giving up.
-          if (live >= limit) {
+          // An isolated sandbox never takes a slot from the person's own ones.
+          if (live >= limit && !scope.isolated) {
             const evicted = await evictColdestPausedSandbox(SandboxCtor, scope);
             if (evicted) live = await countUserSandboxes(SandboxCtor, scope.userId, limit);
           }
