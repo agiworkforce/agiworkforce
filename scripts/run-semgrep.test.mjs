@@ -660,22 +660,26 @@ test('one report limit holds for the wrapper and the summary, below what the gat
 });
 
 test('the summary states the share of the limit and warns within a tenth of it', () => {
+  const limit = 1000;
   const report = (bytes) => {
     const shell = '{"version":"1.0.0","results":[],"pad":""}';
     return Buffer.from(shell.replace('""}', `"${'x'.repeat(bytes - shell.length)}"}`));
   };
   const warning =
     '::warning::The Semgrep report is within a tenth of its size limit; the scan fails when it passes it (CI-SEMGREP-REPORT-SIZE-GROWS-01).';
-  const below = Math.floor(REPORT_LIMIT_BYTES * 0.9) - 1;
-  assert.ok(!summarizeSemgrepReport(report(below)).includes(warning));
-  const near = summarizeSemgrepReport(report(Math.ceil(REPORT_LIMIT_BYTES * 0.9)));
-  assert.equal(near[0], sizeLine(Math.ceil(REPORT_LIMIT_BYTES * 0.9)));
-  assert.equal(near[1], warning);
-  assert.equal(near[2], 'Engine version in the report: 1.0.0.');
-  assert.deepEqual(summarizeSemgrepReport(Buffer.alloc(REPORT_LIMIT_BYTES + 1, 0x20)), [
-    sizeLine(REPORT_LIMIT_BYTES + 1),
+  assert.ok(!summarizeSemgrepReport(report(899), limit).includes(warning));
+  assert.deepEqual(summarizeSemgrepReport(report(900), limit).slice(0, 3), [
+    'Report size: 900 bytes, 0.90 of the 1000-byte limit.',
+    warning,
+    'Engine version in the report: 1.0.0.',
+  ]);
+  assert.equal(summarizeSemgrepReport(report(1000), limit)[1], warning);
+  assert.deepEqual(summarizeSemgrepReport(report(1001), limit), [
+    'Report size: 1001 bytes, 1.00 of the 1000-byte limit.',
     'Report is over the size limit and was not read.',
   ]);
+  // Without a limit the summary uses the wrapper's.
+  assert.equal(summarizeSemgrepReport(report(100))[0], sizeLine(100));
 });
 
 test('the summary runs after every finished scan, before the upload, and never fails the job', () => {

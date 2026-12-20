@@ -55,10 +55,10 @@ function tally(values) {
   return counts;
 }
 
-export function summarizeSemgrepReport(bytes) {
-  const share = bytes.length / REPORT_LIMIT_BYTES;
+export function summarizeSemgrepReport(bytes, limit = REPORT_LIMIT_BYTES) {
+  const share = bytes.length / limit;
   const lines = [
-    `Report size: ${bytes.length} bytes, ${share.toFixed(2)} of the ${REPORT_LIMIT_BYTES}-byte limit.`,
+    `Report size: ${bytes.length} bytes, ${share.toFixed(2)} of the ${limit}-byte limit.`,
   ];
   if (share > 1) return [...lines, 'Report is over the size limit and was not read.'];
   if (share >= NEAR_LIMIT_SHARE)
