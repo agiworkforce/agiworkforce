@@ -3161,20 +3161,22 @@ async function runCodeModeScript(
     callTool: runScriptToolCall,
     ...(executionContext?.signal ? { signal: executionContext.signal } : {}),
   });
-  const fenced =
-    !script.isError && script.untrustedContent
-      ? fenceUntrustedContent(
-          script.content.replaceAll('<', '&lt;'),
-          UNTRUSTED_SCRIPT_RESULT_TAG,
-          UNTRUSTED_SCRIPT_RESULT_SENTINEL,
-        )
-      : null;
+  // Fenced whenever a call returned outside content, failed runs included: a
+  // script can print what it read and then throw.
+  const fenced = script.untrustedContent
+    ? fenceUntrustedContent(
+        script.content.replaceAll('<', '&lt;'),
+        UNTRUSTED_SCRIPT_RESULT_TAG,
+        UNTRUSTED_SCRIPT_RESULT_SENTINEL,
+      )
+    : null;
   return {
     content: fenced ?? script.content,
     isError: script.isError,
     untrustedContent: script.untrustedContent,
     ...(script.calls.length > 0 ? { scriptCalls: script.calls } : {}),
-    ...(script.unavailable ? { unavailable: true, unavailableFamily: 'execution' as const } : {}),
+    // Only this tool is withdrawn when its runner cannot start; execute_code stays.
+    ...(script.unavailable ? { unavailable: true } : {}),
   };
 }
 
@@ -3230,11 +3232,10 @@ async function runMcpTool(
     /** The server skill handles this turn's listing names; a load or read takes no other. */
     offeredServerSkills?: ReadonlySet<string>;
     /** Code Mode: runs one call a script made, through the loop's gate. */
-    runScriptToolCall?: (call: {
-      seq: number;
-      name: string;
-      args: Record<string, unknown>;
-    }) => Promise<CodeModeToolReply>;
+    runScriptToolCall?: (
+      call: { seq: number; name: string; args: Record<string, unknown> },
+      signal: AbortSignal,
+    ) => Promise<CodeModeToolReply>;
     /** This call was made by a Code Mode script, whose result goes to the script. */
     fromScript?: boolean;
     officeAttachments?: readonly TurnAttachment[];
@@ -7388,6 +7389,7 @@ export async function* runToolLoop(
       tc: PendingToolCall,
       inCallOrder?: CallOrderTurn['run'],
       fromScript = false,
+      scriptSignal?: AbortSignal,
     ): Promise<ToolLoopToolResult> => {
       const numberingDeadlineAt =
         now() + nestedDeadlineMs(TOOL_CALL_DEADLINE_MS, inFlightWindowMs, now() - startedAt);
@@ -7515,9 +7517,11 @@ export async function* runToolLoop(
       }
       const searchCallOrdinal = webSearchCallsUsed;
       const callAbort = new AbortController();
-      const callSignal = options.signal
-        ? AbortSignal.any([options.signal, callAbort.signal])
-        : callAbort.signal;
+      const callSignal = AbortSignal.any(
+        [options.signal, scriptSignal, callAbort.signal].filter(
+          (signal): signal is AbortSignal => signal !== undefined,
+        ),
+      );
       const executeUntraced = async (): Promise<ToolLoopToolResult> => {
         if (connectorPermissions.isSessionGranted?.(tc.qualifiedName)) {
           if (!options.sessionGrantRefusal)
@@ -7641,11 +7645,10 @@ export async function* runToolLoop(
               ...(fromScript
                 ? { fromScript: true }
                 : {
-                    runScriptToolCall: (call: {
-                      seq: number;
-                      name: string;
-                      args: Record<string, unknown>;
-                    }) => callToolFromScript(tc, call),
+                    runScriptToolCall: (
+                      call: { seq: number; name: string; args: Record<string, unknown> },
+                      signal: AbortSignal,
+                    ) => callToolFromScript(tc, call, signal),
                   }),
               healthSpaceProjectId: processed.healthSpaceProjectId ?? null,
               latestUserMessage: lastUserTurnText(processed.chatRequest?.messages),
@@ -7758,6 +7761,7 @@ export async function* runToolLoop(
     const callToolFromScript = async (
       script: PendingToolCall,
       call: { seq: number; name: string; args: Record<string, unknown> },
+      signal: AbortSignal,
     ): Promise<CodeModeToolReply> => {
       const nested: PendingToolCall = {
         id: `${script.id}:script:${call.seq}`,
@@ -7773,7 +7777,17 @@ export async function* runToolLoop(
         return { ok: false, refused: true, error: refusal };
       }
       const startedAtMs = Date.now();
-      const result = await executeTool(nested, undefined, true);
+      const result = await executeTool(nested, undefined, true, signal);
+      // The turn's call cap or a withdrawn tool: the call never ran.
+      if (callsNotRun.has(nested)) return { ok: false, refused: true, error: result.content };
+      // What the call returned is in the run now, as a direct call's would be,
+      // so every later call is gated with it in reach.
+      turnTrust.noteToolResult(call.name, {
+        isError: result.isError,
+        ...(result.untrustedContent === undefined
+          ? {}
+          : { untrustedContent: result.untrustedContent }),
+      });
       const text = await applyToolResultSecretPolicy(options.userId, call.name, result.content);
       await auditToolCall(
         call.name,

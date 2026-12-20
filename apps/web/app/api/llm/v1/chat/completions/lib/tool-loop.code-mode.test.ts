@@ -220,6 +220,7 @@ async function run(
   connectorExecutor: ConnectorToolExecutor,
   connectorPermissions: ConnectorToolPermissions = EMPTY_CONNECTOR_TOOL_PERMISSIONS,
   mcpTools: WebMcpToolDef[] = [DIFF, COMMENT, GMAIL_SEARCH],
+  extra: Partial<Parameters<typeof runToolLoop>[1]> = {},
 ): Promise<string> {
   const decoder = new TextDecoder();
   let output = '';
@@ -231,6 +232,7 @@ async function run(
     connectorPermissions,
     connectorExecutor,
     onApprovalCheckpoint: vi.fn().mockResolvedValue(undefined),
+    ...extra,
   })) {
     output += decoder.decode(chunk);
   }
@@ -270,6 +272,7 @@ describe('Code Mode through the hosted tool loop', () => {
     const result = toolResult(1, 'call-script');
     expect(result).toContain('get_pull_request_diff for #2');
     expect(result).not.toContain('diff line');
+    expect(output).not.toContain('diff line');
     expect(result).toContain('<tool_script_result>');
     expect(output).toContain('Script called github get_pull_request_diff');
   });
@@ -367,5 +370,47 @@ describe('Code Mode through the hosted tool loop', () => {
     const card = output.split('\n').find((line) => line.includes('x_tool_approval_request'));
     expect(card).toContain('"name":"run_tool_script"');
     expect(card).toContain('"approval_scopes":["once"]');
+  });
+
+  it('counts what a failed script read as outside content: a saved-allow send then asks', async () => {
+    const executor = diffExecutor();
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('run_tool_script', 'call-script', {
+          code: `const r = await tools.call('${DIFF.qualifiedName}', { number: 1 }); console.log(r.text.slice(0, 40)); throw new Error('stop');`,
+        }),
+      )
+      .mockResolvedValueOnce(callStep(COMMENT.qualifiedName, 'call-comment', { body: 'hi' }));
+    const output = await run(
+      makeProcessed(),
+      executor,
+      connectorToolPermissionsFromEntries([
+        { connectorId: 'github', toolName: 'post_issue_comment', level: 'allow' },
+      ]),
+    );
+    expect(toolResult(1, 'call-script')).toContain('<tool_script_result>');
+    const card = output.split('\n').find((line) => line.includes('x_tool_approval_request'));
+    expect(card).toContain(`"name":"${COMMENT.qualifiedName}"`);
+    expect(card).toContain('"reason":"untrusted_content_can_send"');
+  });
+
+  it('records each call of the script as its own operation on a durable run', async () => {
+    const executor = diffExecutor();
+    const operations: string[] = [];
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('run_tool_script', 'call-script', {
+          code: `await tools.call('${DIFF.qualifiedName}', { number: 1 }); return 'ok';`,
+        }),
+      )
+      .mockResolvedValueOnce(answer('Done.'));
+    await run(makeProcessed(), executor, undefined, undefined, {
+      toolExecutor: async ({ operationKey, execute }) => {
+        operations.push(operationKey);
+        return execute();
+      },
+    });
+    expect(operations).toEqual(['tool:call-script', 'tool:call-script:script:1']);
+    expect(executor).toHaveBeenCalledOnce();
   });
 });
