@@ -13,6 +13,7 @@ import {
 
 vi.mock('@/app/settings/_lib/preferences-client', () => ({
   fetchStoredPreferenceNamespace: vi.fn().mockResolvedValue({}),
+  invalidatePreferencesSnapshot: vi.fn(),
   savePreferenceNamespace: vi.fn().mockResolvedValue(undefined),
 }));
 

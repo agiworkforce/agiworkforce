@@ -28,6 +28,8 @@ export interface CoworkFolderState {
 export interface CoworkFolderActions {
   pickFolder: () => Promise<void>;
   clearFolder: () => void;
+  /** A folder one account picked is never offered to the next. */
+  resetOnLogout: () => void;
 }
 
 export type CoworkFolderStore = CoworkFolderState & CoworkFolderActions;
@@ -47,4 +49,6 @@ export const useCoworkFolderStore = create<CoworkFolderStore>()((set) => ({
   },
 
   clearFolder: () => set({ handle: null, folderName: null }),
+
+  resetOnLogout: () => set({ handle: null, folderName: null }),
 }));

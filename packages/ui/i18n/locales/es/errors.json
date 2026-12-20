@@ -376,5 +376,8 @@
       "message": "Tu sesión ha caducado. Tu trabajo guardado no se ha visto afectado.",
       "suggestion": "Inicia sesión de nuevo para continuar."
     }
+  },
+  "account": {
+    "changedBeforeSave": "Cambiaste de cuenta antes de que se guardara este cambio."
   }
 }

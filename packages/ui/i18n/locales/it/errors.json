@@ -379,5 +379,8 @@
       "message": "La sessione è scaduta. Il lavoro salvato non è stato toccato.",
       "suggestion": "Accedi di nuovo per continuare."
     }
+  },
+  "account": {
+    "changedBeforeSave": "Hai cambiato account prima che questa modifica venisse salvata."
   }
 }

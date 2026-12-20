@@ -537,8 +537,10 @@ describe('GitHub App user authorization ownership proof', () => {
       Buffer.from(TEST_PRIVATE_KEY, 'utf8').toString('base64'),
     );
 
-    await expect(github.getInstallationAccessToken(987654)).rejects.toThrow(
-      /installation token response.*invalid/i,
+    // A success status with a body that is not a token says nothing about the
+    // installation, so it is a temporary failure, never a reason to reconnect.
+    await expect(github.getInstallationAccessToken(987654)).rejects.toBeInstanceOf(
+      github.GitHubTemporarilyUnavailableError,
     );
     expect(mocks.dbExecute).not.toHaveBeenCalled();
   });

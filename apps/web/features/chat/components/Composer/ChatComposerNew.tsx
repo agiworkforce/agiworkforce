@@ -184,6 +184,7 @@ import {
   resolveThinkingSendPolicy,
   type Effort,
 } from '@agiworkforce/types';
+import { useAccountResponseStyles } from '@features/chat/hooks/useAccountResponseStyles';
 import { useStyleStore, getStyleInstruction } from '@features/chat/stores/style-store';
 import { containsSecrets } from '@/lib/security/secrets-audit';
 import {
@@ -2095,11 +2096,8 @@ const ChatComposerNewComponent = ({
   // Thinking / effort store
   // Styles and response length live on the account, not just in localStorage,
   // so they follow the user to another device. The store renders immediately
-  // from its local cache and reconciles here once per mount.
-  const hydrateStylesFromServer = useStyleStore((s) => s.hydrateFromServer);
-  useEffect(() => {
-    void hydrateStylesFromServer();
-  }, [hydrateStylesFromServer]);
+  // from its local cache and reconciles with the signed-in account here.
+  useAccountResponseStyles(billingUserId);
 
   const bindStyleConversation = useStyleStore((s) => s.bindConversation);
   useLayoutEffect(() => {

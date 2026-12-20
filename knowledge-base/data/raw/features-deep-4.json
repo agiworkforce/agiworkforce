@@ -228,7 +228,7 @@
                 "kind": "service",
                 "name": "shared-session-revocation",
                 "path": "apps/web/lib/services/shared-session-revocation.ts",
-                "role": "Deletes shared_sessions rows of deleted chats."
+                "role": "Expires the live share links of deleted chats; the nightly sweep later empties and removes them."
               },
               {
                 "kind": "job",
@@ -516,7 +516,7 @@
                     "Delete all chats.",
                     "Open the URL signed out."
                   ],
-                  "expected": "The link no longer shows the chat; shared_sessions row gone."
+                  "expected": "The link no longer shows the chat; its shared_sessions row is expired at once, and the nightly sweep later empties and removes it."
                 },
                 {
                   "name": "Window expiry",
@@ -688,7 +688,7 @@
               "Revoke link",
               "S85.19"
             ],
-            "summary": "A person can list the public or workspace-only links they created for chats, see when each expires, copy or open them, and revoke any of them. Web, Desktop, Mobile and the CLI have this. VS Code and Chrome do not. Revoking deletes the share record so the link stops working.",
+            "summary": "A person can list the public or workspace-only links they created for chats, see when each expires, copy or open them, and revoke any of them. Web, Desktop, Mobile and the CLI have this. VS Code and Chrome do not. Revoking deletes the share record, or expires it when a legal hold covers the copy, so the link stops working.",
             "purpose": {
               "what_it_does": "Lists the account's chat share links (title, audience, expiry) and lets the person turn a link off. On Web it also lists published pages and lets the person unpublish them (apps/web/features/settings/sections/SharedLinksSection.tsx:173; PublishedArtifactsSection.tsx).",
               "why_it_exists": "A share link is public to anyone who has it, so the owner needs one place to see and withdraw them. The product definition lists 'shared chats' under privacy settings (doc: docs/product/definition.md:283).",
@@ -742,7 +742,7 @@
             "current_implementation": {
               "working": [
                 "GET /api/share lists the owner's links, newest first, up to 200, with a 'complete' flag (apps/web/app/api/share/route.ts:64, :753-785).",
-                "DELETE /api/share/<token> deletes the row where token and owner match, returns 404 for anyone else, and records a share_link_revoked audit event (apps/web/app/api/share/[token]/route.ts:100-146).",
+                "DELETE /api/share/<token> deletes the row where token and owner match, or expires it when a legal hold covers the copy, returns 404 for anyone else, and records a share_link_revoked audit event (apps/web/app/api/share/[token]/route.ts; apps/web/lib/services/shared-session-revocation.ts: revokeShareLink).",
                 "Web list, copy, open, revoke with identity and workspace safety (apps/web/features/settings/sections/SharedLinksSection.tsx).",
                 "Mobile fetch and revoke (apps/mobile/src/features/shared-links/service.ts:68-97).",
                 "CLI list and revoke with sanitised terminal output and an 'incomplete' notice (apps/cli/src/cloud/shares.rs:29-80).",
@@ -904,7 +904,7 @@
                   "evidence": "conversation-data-service.ts:283-303; apps/cli/src/cloud/shares.rs:33-42"
                 },
                 {
-                  "what_happens": "Server deletes the shared_sessions row where token and owner match; 404 if none.",
+                  "what_happens": "Server deletes the shared_sessions row where token and owner match, or expires it when a legal hold covers the copy; 404 if none.",
                   "runs_on": "our servers",
                   "evidence": "apps/web/app/api/share/[token]/route.ts:122-137"
                 },
@@ -924,7 +924,7 @@
                   "what": "Share row (token, title, model, provider, message count, visibility, expiry)",
                   "where_stored": "table shared_sessions",
                   "synced": "Server only; every app reads it from the server",
-                  "retained_or_deleted": "Deleted on revoke or when the chat is deleted; links also expire (expires_at)"
+                  "retained_or_deleted": "Deleted on revoke unless a legal hold keeps the copy; expired when the chat is deleted; links also expire (expires_at). The nightly sweep empties an expired copy and removes the row 30 days after expiry, skipping a copy a legal hold covers"
                 },
                 {
                   "what": "Audit event share_link_revoked",
@@ -33739,7 +33739,7 @@
                 "Created: link URL, expiry, message count, visibility. (apps/web/app/api/share/route.ts:621-629)",
                 "Refusal copy: 'Only a chat saved to your account can be shared. Turn on sync for this chat, then share it again.' (apps/web/app/api/share/route.ts:203-204)",
                 "Refusal copy: 'This chat has changes that are not saved to your account yet. Wait for them to save, then share again.' (apps/web/app/api/share/route.ts:205-206)",
-                "Reader of an expired or revoked link sees the not-found page (web page). The JSON API returns 410 'SHARE_EXPIRED'. (apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:71-82)",
+                "Reader of an expired or revoked link sees the not-found page (web page). The JSON API answers 404 NOT_FOUND ('Not found'), the same as a missing token, so a link a legal hold keeps cannot be told from a deleted one; the readers skip a row the database clock counts as expired. (apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:70-76; apps/web/lib/services/org-shared-session-service.ts:272,297)",
                 "Mobile failure alert 'Could not create the link'. (apps/mobile/src/features/shared-links/shareConversation.ts:48-51)"
               ],
               "settings": [
@@ -33755,7 +33755,7 @@
                 "Server verifies the submitted messages against the stored messages and refuses a mismatch with 409. (apps/web/app/api/share/route.ts:331-372)",
                 "Local-path pattern and tool-call fields are sanitised, then secrets are redacted; if a credential cannot be removed the share is refused. (apps/web/app/api/share/route.ts:96-135,288-310)",
                 "Every create, update and revoke writes an audit event. (apps/web/app/api/share/route.ts:496-530; apps/web/app/api/share/[token]/route.ts:142-153)",
-                "Expired link: page shows not found; JSON gives 410. (apps/web/app/share/[token]/page.tsx:78-80,109; apps/web/app/api/share/[token]/route.ts:71-82)",
+                "Expired link: page shows not found; JSON gives 404, the same as a missing token. (apps/web/app/share/[token]/page.tsx:78-80,109; apps/web/app/api/share/[token]/route.ts:70-76)",
                 "Mobile and CLI list and revoke. (apps/mobile/src/features/shared-links/service.ts:66-103; apps/cli/src/cloud/shares.rs:31-46)"
               ],
               "incomplete": [
@@ -33808,7 +33808,7 @@
                 "Sharing after an unsynced local edit is refused with 409 and no share row is created.",
                 "A message containing a local path like ~/b shows '[local-path]' in the shared copy.",
                 "After revoke, the same URL shows not found and GET /api/share/<token> returns 404.",
-                "After an expiry time passes, /share/<token> shows not found and the API returns 410.",
+                "After an expiry time passes, /share/<token> shows not found and the API returns 404, the same as for a token that never existed.",
                 "Switching to 'Everyone in this workspace' makes a signed-out visitor unable to read the link; switching back restores the same URL.",
                 "Deleting the chat from another device removes its links."
               ],
@@ -33974,7 +33974,7 @@
                   "what": "Snapshot (title, model id, provider label, sanitized messages, count, expiry, visibility)",
                   "where_stored": "table shared_sessions (apps/web/app/api/share/route.ts:598-612)",
                   "synced": "No sync to devices; fetched through the share API only.",
-                  "retained_or_deleted": "Deleted on revoke (delete statement) and when the chat is deleted through sync; expired rows are hidden by the reader but a purge job was not found. (apps/web/app/api/share/[token]/route.ts:126; apps/web/lib/services/shared-session-revocation.ts:12-22)"
+                  "retained_or_deleted": "Deleted on revoke unless a legal hold keeps the copy, which then stays expired and unreachable. Deleting the chat expires its live links. A nightly sweep empties the transcript of links that expired in the last 30 days and removes older rows, skipping a copy a legal hold covers. (apps/web/lib/services/shared-session-revocation.ts: revokeShareLink, revokeSharesOfDeletedConversations, sweepExpiredSharedSessions; apps/web/app/api/cron/purge-temporary-chats/route.ts)"
                 },
                 {
                   "what": "Workspace grant",
@@ -34024,8 +34024,8 @@
               },
               {
                 "state": "Expired",
-                "behaviour": "Page not found; API 410; refresh says link expired, create a new link.",
-                "evidence": "apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:71-82; apps/web/app/api/share/route.ts:384-390"
+                "behaviour": "Page not found; API 404, the same as a missing token; refresh says link expired, create a new link.",
+                "evidence": "apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:70-76; apps/web/app/api/share/route.ts:384-390"
               },
               {
                 "state": "Revoke by someone who only holds the link",
@@ -34169,10 +34169,10 @@
                 "work_needed": "Add controls that call the same contract fields."
               },
               {
-                "gap": "No purge of expired shared_sessions rows found",
+                "gap": "An operator takedown, the deletion of a custom agent and the workspace retention sweep delete shared copies without asking whether a legal hold covers the owner",
                 "affects": "Data retention",
-                "evidence": "readers only hide expired rows (apps/web/app/share/[token]/page.tsx:78-80)",
-                "work_needed": "Confirm whether a cron job exists; if not, add one."
+                "evidence": "the takedown deletes a live row with no hold check (apps/web/app/api/admin/takedown/route.ts); the agent delete trigger deletes thread shares with no hold check (apps/web/db/neon/0454_agi_agents.sql: clean_up_deleted_agent); the retention sweep deletes the shares of swept chats after asking only about holds on conversations (apps/web/lib/services/retention-service.ts). Owner revocation, Revoke all, chat delete and the nightly sweep keep a held copy (apps/web/lib/services/shared-session-revocation.ts)",
+                "work_needed": "Make every path that deletes a shared copy ask the same hold rule, and decide whether a takedown refuses, expires or overrides a held copy with an audit event."
               },
               {
                 "gap": "Brief says 'expiry is set in days'; code limits the choice to 1/7/30",
@@ -34279,7 +34279,7 @@
               }
             ],
             "unknowns": [
-              "Whether any job purges expired shared_sessions rows.",
+              "Whether an operator takedown should refuse, expire or override a shared copy a legal hold covers.",
               "Whether Local-only chats on Mobile or Desktop can reach any share path (none found).",
               "Audit event retention period.",
               "Which app screens offer Share on VS Code (none found, not searched exhaustively).",
@@ -99428,7 +99428,7 @@
                 "POST /api/share creates a token with random bytes, snapshot messages, owner, expiry and visibility (apps/web/app/api/share/route.ts:572-608).",
                 "Expiry choices are 1, 7 or 30 days (apps/web/app/api/share/route.ts:80).",
                 "Refresh (PUT) updates a link only while expires_at is in the future (apps/web/app/api/share/route.ts:401).",
-                "Revoke (DELETE) hard-deletes the live link rows for a conversation (apps/web/app/api/share/route.ts:817) and records a share_link_revoked event.",
+                "Revoke all (DELETE) deletes every link row of the conversation, live or expired, except a copy a legal hold covers, which is expired and kept (apps/web/lib/services/shared-session-revocation.ts: revokeConversationShares), and records a share_link_revoked event.",
                 "Published pages: kinds html, react, svg, mermaid, markdown, text, code; content up to 1,000,000 characters; unique per user and artifact id, so publishing again updates the same row (apps/web/db/neon/0095_published_artifacts.sql:47; apps/web/lib/services/published-artifact-service.ts:421).",
                 "Unpublish deletes the row by token and user (apps/web/lib/services/published-artifact-service.ts:563).",
                 "No expiry column or expiry check was found for published pages (search of apps/web/lib/services/published-artifact-service.ts for 'expires' returned nothing).",
@@ -99485,7 +99485,7 @@
                 "A share for a chat not saved to the account is refused."
               ],
               "inferred": [
-                "Because revoke deletes rows, a revoked link cannot be distinguished from a never-existing one on the viewer page [inferred from apps/web/app/api/share/route.ts:817]."
+                "A revoked, expired or missing link answers the same 404 and shows the same not-found page, so a viewer cannot tell them apart (apps/web/app/api/share/[token]/route.ts; apps/web/app/share/[token]/page.tsx)."
               ],
               "proposed": [
                 "[proposed] Keep revoked links as rows with a revoked time so audit can show them.",
@@ -99652,7 +99652,7 @@
                   "what": "Shared snapshot",
                   "where_stored": "shared_sessions (messages as jsonb)",
                   "synced": "Server only; viewers read by token.",
-                  "retained_or_deleted": "Until expiry or revoke (hard delete)."
+                  "retained_or_deleted": "Until revoke (deleted, or expired and kept when a legal hold covers it) or expiry; the nightly sweep empties an expired copy and removes the row 30 days after expiry, skipping a copy a legal hold covers."
                 },
                 {
                   "what": "Published page content",
@@ -123070,7 +123070,7 @@
               ],
               "feedback_and_outputs": [
                 "Not-found page 'Shared conversation unavailable' for invalid, revoked, expired or workspace-denied links (ExpiredShareBanner.tsx:4-24; apps/web/app/share/[token]/page.tsx:112-114).",
-                "Copy step shows 'This shared conversation has expired.' on a 410 response (ContinueSharedSession.tsx:107-110, 157-160).",
+                "Copy step shows 'This shared conversation could not be found.' for an expired, revoked or missing link, which all answer 404 (ContinueSharedSession.tsx:175-178).",
                 "Copy step shows 'This shared conversation has no messages to continue from.' when empty (ContinueSharedSession.tsx:153-160).",
                 "Failure text tells whether the half copy was removed or may remain (ContinueSharedSession.tsx:144-155)."
               ],
@@ -123084,14 +123084,14 @@
                 "Web read-only viewer with title, model badge, sharer name for workspace shares, count and expiry (SharedSessionViewer.tsx:86-108; apps/web/app/share/[token]/page.tsx:51-72).",
                 "Public rows read first; workspace-only rows read through the row-security path and gated by an admission check (page.tsx:30-49; org-shared-session-service.ts:223-247).",
                 "Invalid token or missing or expired share returns the not-found page (page.tsx:101-114).",
-                "GET /api/share/[token] returns 410 with code SHARE_EXPIRED when expired (apps/web/app/api/share/[token]/route.ts:67-80).",
+                "GET /api/share/[token] returns 404 NOT_FOUND ('Not found') for an expired or revoked link, the same as a missing token (apps/web/app/api/share/[token]/route.ts:70-76).",
                 "Copy step: creates conversation with title and model, retries without the model if refused, batches of 200, 100,000-character message cap, deletes the new conversation if a batch fails and reports a possible partial copy if the delete fails (ContinueSharedSession.tsx:20-22, 120-165).",
                 "Attachments are shown as omitted placeholders and carried into the copy as metadata 'sharedAttachments', not as files (ContinueSharedSession.tsx:34-44; SharedSessionViewer.tsx:128-142).",
                 "System messages are stripped from the shared view and copy (page.tsx:61-65; shared-conversation-snapshot import in route.ts:33).",
                 "Mobile: 'Continue in a new chat' fetches /api/share/<token>, creates a conversation, copies in batches of 200 with a 100,000-character cap, deletes it on failure (apps/mobile/src/features/shared-links/continueSharedChat.ts:3-70; SharedWithYouScreen.tsx:193-225)."
               ],
               "incomplete": [
-                "Public share page never shows an 'expired notice' of its own; an expired share is a not-found page. Only the copy step shows the expired message (page.tsx:112-114; ContinueSharedSession.tsx:157-160).",
+                "No reader shows an 'expired notice': an expired share is a not-found page, and the copy step says it could not be found (page.tsx:112-114; ContinueSharedSession.tsx:175-178).",
                 "Public shares show no 'Shared by' name: sharedBy is set only for organization-visibility shares (page.tsx:44-48).",
                 "'Where it came from' is limited to sharer name and model; no source-chat or version lineage field is shown (SharedSessionViewer.tsx:86-108) [inferred from absence].",
                 "Copied conversation keeps no link back to the share beyond attachment and artifact derivation metadata (ContinueSharedSession.tsx:34-44) [inferred].",
@@ -123118,7 +123118,7 @@
                   "source": "brief S107.13"
                 },
                 {
-                  "statement": "Invalid token, missing or non-public share returns not-found; expired share is refused at the copy step with 410; copy retries without the model; batches of 200; messages over 100,000 characters refused; partial copy is deleted and the user told if the delete fails.",
+                  "statement": "Invalid token, missing, non-public or expired share returns not-found (404) at the copy step; copy retries without the model; batches of 200; messages over 100,000 characters refused; partial copy is deleted and the user told if the delete fails.",
                   "source": "task feature draft, checked against code (ContinueSharedSession.tsx:20-22, 120-165)"
                 },
                 {
@@ -123141,7 +123141,7 @@
               ],
               "proposed": [
                 "Show 'Shared by' on public shares if the owner agrees to show a name [proposed].",
-                "Show an expired message on /share/<token> instead of generic not-found [proposed].",
+                "Keep the generic not-found page on /share/<token> for an expired or revoked link, so a link a legal hold keeps cannot be told from a deleted one [code].",
                 "Carry model and artifacts in the mobile copy [proposed]."
               ]
             },
@@ -123186,7 +123186,7 @@
                 "kind": "endpoint",
                 "name": "GET/DELETE/PATCH /api/share/[token]",
                 "path": "apps/web/app/api/share/[token]/route.ts",
-                "role": "Read (410 when expired), revoke by owner, switch audience."
+                "role": "Read (404 when expired, the same as missing), revoke by owner, switch audience."
               },
               {
                 "kind": "endpoint",
@@ -123287,7 +123287,7 @@
                   "what": "Shared snapshot (title, messages, model, provider, expiry)",
                   "where_stored": "table shared_sessions in our database",
                   "synced": "Server only; read by link",
-                  "retained_or_deleted": "Deleted on revoke (DELETE) or operator takedown; expires by date (apps/web/app/api/share/[token]/route.ts:150-157; apps/web/app/api/admin/takedown/route.ts:100-118). Cleanup of expired rows: unknown."
+                  "retained_or_deleted": "Deleted on revoke unless a legal hold keeps the copy, which then stays expired and unreachable, or by operator takedown of a live link; expires by date (apps/web/lib/services/shared-session-revocation.ts: revokeShareLink; apps/web/app/api/admin/takedown/route.ts). A nightly sweep empties a copy once its link has expired and removes the row 30 days after expiry, skipping a copy a legal hold covers (sweepExpiredSharedSessions)."
                 },
                 {
                   "what": "New conversation and messages",
@@ -123322,8 +123322,8 @@
               },
               {
                 "state": "Expired",
-                "behaviour": "/share page: not-found. Copy step: expired message and Start a new chat link.",
-                "evidence": "page.tsx:112-114; ContinueSharedSession.tsx:157-160"
+                "behaviour": "/share page: not-found. Copy step: not-found message and Start a new chat link.",
+                "evidence": "page.tsx:112-114; ContinueSharedSession.tsx:175-178, 252-262"
               },
               {
                 "state": "Invalid or missing",
@@ -123365,7 +123365,7 @@
               "existing_tests": [
                 {
                   "path": "apps/web/app/chat/from-share/[token]/__tests__/fork-from-share.test.tsx",
-                  "covers": "Copy step: copy all messages, system messages excluded, empty share, expired, not found, partial copy cleanup and warning, workspace header, failure text."
+                  "covers": "Copy step: copy all messages, system messages excluded, empty share, expired (answered as not found), not found, partial copy cleanup and warning, workspace header, failure text."
                 },
                 {
                   "path": "apps/web/app/share/[token]/page.test.tsx",
@@ -123415,7 +123415,7 @@
                     "Set a share's expiry in the past in a test database.",
                     "Open /share and /chat/from-share."
                   ],
-                  "expected": "/share shows unavailable page; copy step shows 'has expired'."
+                  "expected": "/share shows unavailable page; copy step shows 'could not be found'."
                 },
                 {
                   "name": "Failure mid-copy",
@@ -123441,7 +123441,7 @@
                 }
               ],
               "diagnostics": [
-                "Look for 410 SHARE_EXPIRED responses and 'Failed to revoke shared session' log (apps/web/app/api/share/[token]/route.ts:76, 128).",
+                "Look for 404 responses from GET /api/share/[token] (an expired link answers as a missing one) and the 'Failed to revoke shared session' log (apps/web/app/api/share/[token]/route.ts:74-76).",
                 "Tables shared_sessions and organization_shared_sessions.",
                 "Audit events share_link_revoked, organization_share_granted, organization_share_revoked."
               ]
@@ -123460,10 +123460,10 @@
                 "work_needed": "Decide what attribution public shares should show and add it."
               },
               {
-                "gap": "No expired notice on /share itself.",
+                "gap": "/share shows one not-found page for an expired, revoked or missing link.",
                 "affects": "Web readers",
-                "evidence": "page.tsx:112-114",
-                "work_needed": "Optional expired-specific page."
+                "evidence": "apps/web/app/share/[token]/page.tsx answers notFound() for all three",
+                "work_needed": "None by design: an expired notice would tell a link a legal hold keeps from a deleted one."
               },
               {
                 "gap": "CLI has no way to view or copy a share.",
@@ -123568,7 +123568,7 @@
               "Whether mobile Local mode allows the /api/share request through the egress guard.",
               "What readSnapshotMessages does with an over-length message (refuses versus truncates).",
               "Plan rules inside the external-sharing gate.",
-              "Whether expired share rows are cleaned up by a job.",
+              "Whether a shared copy stays protected by a legal hold after its workspace share grant is withdrawn.",
               "What CLI shows for share attribution."
             ]
           },
@@ -144594,7 +144594,7 @@
                 "Workspace sharing: choose a project and an audience and share; members open it from the shared sections; 'Stop sharing' withdraws it."
               ],
               "feedback_and_outputs": [
-                "Fork errors: 'This shared conversation has expired.', 'This shared conversation could not be found.', 'The shared messages could not be copied, so no new conversation was kept.' (ContinueSharedSession.tsx:147-155, 201-212, 217-221).",
+                "Fork errors: 'This shared conversation could not be found.' (for an expired, revoked or missing link alike) and 'The shared messages could not be copied, so no new conversation was kept.' (apps/web/app/chat/from-share/[token]/ContinueSharedSession.tsx).",
                 "Copy errors: 'A chat was created, but saving this copy could not be confirmed...' (PublishedArtifactView.tsx:187-196).",
                 "History errors: 'Failed to load the publish history' and the unconfirmed put-live message (PublishedArtifactsSection.tsx:375-380, 425-430).",
                 "Audit event share_link_updated with status version_restored (versions/[version]/route.ts:110-118)."
@@ -144662,7 +144662,7 @@
                 "'Put live' on version N makes the public page show version N's content and adds a new version; the older versions remain.",
                 "Unpublish asks for confirmation, then the link stops working.",
                 "A signed-out viewer pressing 'Save a copy to my chats' is sent to sign in; a signed-in viewer ends in a new chat containing the artifact.",
-                "Opening /chat/from-share/<token> signed in creates a new conversation with the shared messages; an expired share shows 'This shared conversation has expired.'",
+                "Opening /chat/from-share/<token> signed in creates a new conversation with the shared messages; an expired, revoked or missing share shows 'This shared conversation could not be found.'",
                 "Sharing a project with the organization as read-only is visible to members; 'Stop sharing' removes it.",
                 "An artifact that uses connected apps cannot be published at 'Anyone with the link' and shows the public-share message."
               ],

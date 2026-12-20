@@ -48,6 +48,8 @@ import { topLevelStatements } from '../../../scripts/lib/sql-statements.mjs';
 import * as projectReadAccess from '../lib/server/project-read-access.ts';
 import {
   revokeConversationShares,
+  revokeShareLink,
+  revokeSharesOfDeletedConversations,
   sweepExpiredSharedSessions,
 } from '../lib/services/shared-session-revocation.ts';
 
@@ -1851,6 +1853,21 @@ try {
     async function shareRow(id) {
       return (await db.query('select messages from shared_sessions where id=$1', [id])).rows[0];
     }
+    async function shareIsLive(id) {
+      return (
+        await db.query('select expires_at > now() as live from shared_sessions where id=$1', [id])
+      ).rows[0].live;
+    }
+    async function shareExpiry(id) {
+      return (
+        await db.query('select expires_at::text as expiry from shared_sessions where id=$1', [id])
+      ).rows[0].expiry;
+    }
+    async function ownerToken(id) {
+      const row = (await db.query('select token, owner_id from shared_sessions where id=$1', [id]))
+        .rows[0];
+      return { userId: row.owner_id, token: row.token };
+    }
     const sweepShares = () =>
       sweepExpiredSharedSessions(queue, { maxBatches: 5, stepBudgetMs: 60_000 });
     const personalChat = await shareChat('user-a', null);
@@ -1872,7 +1889,13 @@ try {
     const personalRecent = await shareLink('user-a', personalChat, '-1 day');
     const personalOld = await shareLink('user-a', personalChat, '-40 days');
     const personalLive = await shareLink('user-a', personalChat, '1 day');
-    assert.deepEqual(await sweepShares(), { redacted: 1, removed: 2, remaining: false });
+    assert.deepEqual(await sweepShares(), {
+      revokedForDeletedChats: 0,
+      redacted: 1,
+      removed: 2,
+      remaining: false,
+      failures: [],
+    });
     assert.deepEqual((await shareRow(personalRecent)).messages, []);
     assert.equal(await shareRow(personalOld), undefined);
     assert.equal(await shareRow(otherOwnerOld), undefined);
@@ -1880,14 +1903,26 @@ try {
       assert.deepEqual((await shareRow(kept)).messages, sharedTranscript);
     }
     await releaseHold(shareHold);
-    assert.deepEqual(await sweepShares(), { redacted: 1, removed: 2, remaining: false });
+    assert.deepEqual(await sweepShares(), {
+      revokedForDeletedChats: 0,
+      redacted: 1,
+      removed: 2,
+      remaining: false,
+      failures: [],
+    });
     assert.deepEqual((await shareRow(heldRecent)).messages, []);
     assert.equal(await shareRow(heldOld), undefined);
     assert.equal(await shareRow(grantOnlyOld), undefined);
     for (const live of [personalLive, heldLive]) {
       assert.deepEqual((await shareRow(live)).messages, sharedTranscript);
     }
-    assert.deepEqual(await sweepShares(), { redacted: 0, removed: 0, remaining: false });
+    assert.deepEqual(await sweepShares(), {
+      revokedForDeletedChats: 0,
+      redacted: 0,
+      removed: 0,
+      remaining: false,
+      failures: [],
+    });
 
     const revokeChat = await shareChat('user-a', shareOrg);
     const revokeLive = await shareLink('user-a', revokeChat, '1 day');
@@ -1898,11 +1933,15 @@ try {
     const keptChatLive = await shareLink('user-a', heldChat, '2 days');
     const byRow = (rows) => [...rows].sort((left, right) => left.id.localeCompare(right.id));
     const revokeHold = await placeHold('custodian', ['project_file'], shareOrg);
+    // WEB-SHARE-REVOKE-LEGAL-HOLD-01: a held live link is revoked, it stops opening at once,
+    // and its copy stays for the sweep, which keeps it until the hold is released.
     assert.deepEqual(
       await revokeConversationShares(queue, { userId: 'user-a', conversationId: revokeChat }),
-      [{ id: revokeLive, was_live: true }],
+      [{ id: revokeLive, was_live: true, kept: true, legal_hold_organization_id: shareOrg }],
     );
     assert.deepEqual((await shareRow(revokeExpired)).messages, sharedTranscript);
+    assert.deepEqual((await shareRow(revokeLive)).messages, sharedTranscript);
+    assert.equal(await shareIsLive(revokeLive), false);
     assert.deepEqual(
       byRow(
         await revokeConversationShares(queue, {
@@ -1911,19 +1950,114 @@ try {
         }),
       ),
       byRow([
-        { id: revokePersonalLive, was_live: true },
-        { id: revokePersonalExpired, was_live: false },
+        { id: revokePersonalLive, was_live: true, kept: false, legal_hold_organization_id: null },
+        {
+          id: revokePersonalExpired,
+          was_live: false,
+          kept: false,
+          legal_hold_organization_id: null,
+        },
       ]),
     );
     assert.deepEqual(
       await revokeConversationShares(queue, { userId: 'user-b', conversationId: revokeChat }),
       [],
     );
-    await releaseHold(revokeHold);
-    assert.deepEqual(
-      await revokeConversationShares(queue, { userId: 'user-a', conversationId: revokeChat }),
-      [{ id: revokeExpired, was_live: false }],
+    // The single-link DELETE: a held live link is cut and kept, a held expired one keeps its
+    // expiry, an unheld one in the same chat is deleted, and nobody else's link is touched.
+    const tokenChat = await shareChat('user-a', shareOrg);
+    const tokenHeldLive = await shareLink('user-a', tokenChat, '1 day');
+    const tokenHeldExpired = await shareLink('user-a', tokenChat, '-2 days');
+    const tokenPersonalLive = await shareLink('user-a', revokePersonalChat, '1 day');
+    assert.deepEqual(await revokeShareLink(queue, await ownerToken(tokenHeldLive)), {
+      id: tokenHeldLive,
+      outcome: 'kept',
+      legalHoldOrganizationId: shareOrg,
+    });
+    assert.deepEqual((await shareRow(tokenHeldLive)).messages, sharedTranscript);
+    assert.equal(await shareIsLive(tokenHeldLive), false);
+    const heldExpiry = await shareExpiry(tokenHeldExpired);
+    assert.deepEqual(await revokeShareLink(queue, await ownerToken(tokenHeldExpired)), {
+      id: tokenHeldExpired,
+      outcome: 'unchanged',
+    });
+    // Revoking the held link again changes nothing either, so the route records nothing.
+    assert.deepEqual(await revokeShareLink(queue, await ownerToken(tokenHeldLive)), {
+      id: tokenHeldLive,
+      outcome: 'unchanged',
+    });
+    assert.equal(await shareExpiry(tokenHeldExpired), heldExpiry);
+    assert.deepEqual(await revokeShareLink(queue, await ownerToken(tokenPersonalLive)), {
+      id: tokenPersonalLive,
+      outcome: 'deleted',
+    });
+    assert.equal(await shareRow(tokenPersonalLive), undefined);
+    assert.equal(
+      await revokeShareLink(queue, { ...(await ownerToken(keptChatLive)), userId: 'user-b' }),
+      null,
     );
+    assert.equal(await shareIsLive(keptChatLive), true);
+
+    // The cleanup after a chat is deleted only expires live links and deletes nothing, held or
+    // not: the chat delete routes run it on app_rls, which has no delete policy on shared_sessions
+    // (the restricted connection itself is driven in route.delete-revokes-share.live.test.ts).
+    // For a public link with no grant row, the chat in Recently deleted still names the
+    // workspace, so the sweep keeps the held copy and empties the unheld one.
+    const deletedChat = await shareChat('user-a', shareOrg);
+    const deletedChatLive = await shareLink('user-a', deletedChat, '1 day');
+    const deletedPersonalChat = await shareChat('user-a', null);
+    const deletedPersonalLive = await shareLink('user-a', deletedPersonalChat, '1 day');
+    await db.query('update web_conversations set deleted_at=now() where id = any($1::uuid[])', [
+      [deletedChat, deletedPersonalChat],
+    ]);
+    assert.equal(
+      await revokeSharesOfDeletedConversations(queue, {
+        userId: 'user-a',
+        organizationId: shareOrg,
+        conversationId: deletedChat,
+      }),
+      1,
+    );
+    assert.equal(
+      await revokeSharesOfDeletedConversations(queue, {
+        userId: 'user-a',
+        organizationId: null,
+        conversationId: deletedPersonalChat,
+      }),
+      1,
+    );
+    for (const expired of [deletedChatLive, deletedPersonalLive]) {
+      assert.deepEqual((await shareRow(expired)).messages, sharedTranscript);
+      assert.equal(await shareIsLive(expired), false);
+    }
+    // A chat deleted while the cleanup was a DELETE on app_rls kept its link live; the sweep's
+    // first step expires it, held or not, and deletes nothing.
+    const missedChat = await shareChat('user-a', shareOrg, true);
+    const missedLive = await shareLink('user-a', missedChat, '1 day');
+
+    assert.equal((await sweepShares()).revokedForDeletedChats, 1);
+    assert.equal(await shareIsLive(missedLive), false);
+    for (const kept of [revokeLive, tokenHeldLive, tokenHeldExpired, deletedChatLive, missedLive]) {
+      assert.deepEqual((await shareRow(kept)).messages, sharedTranscript);
+    }
+    assert.deepEqual((await shareRow(deletedPersonalLive)).messages, []);
+
+    await releaseHold(revokeHold);
+    // Once released, Revoke all removes what the hold kept, the link it cut included.
+    assert.deepEqual(
+      byRow(
+        await revokeConversationShares(queue, { userId: 'user-a', conversationId: revokeChat }),
+      ),
+      byRow([
+        { id: revokeLive, was_live: false, kept: false, legal_hold_organization_id: null },
+        { id: revokeExpired, was_live: false, kept: false, legal_hold_organization_id: null },
+      ]),
+    );
+    // And the sweep empties the other copies it kept, which expired within its window.
+    await sweepShares();
+    for (const emptied of [tokenHeldLive, tokenHeldExpired, deletedChatLive, missedLive]) {
+      assert.deepEqual((await shareRow(emptied)).messages, []);
+    }
     for (const kept of [keptChatLive, heldLive, personalLive]) {
       assert.deepEqual((await shareRow(kept)).messages, sharedTranscript);
     }
