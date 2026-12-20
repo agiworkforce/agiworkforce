@@ -48,7 +48,10 @@ export const CODE_MODE_LIMITS: Readonly<CodeModeLimits> = Object.freeze({
 
 const MAX_LISTED_TOOLS = 60;
 const MAX_LOG_CHARS = 4_000;
-const MAX_RESULT_FILE_BYTES = 1_000_000;
+/** Bytes of result.json read; a value within the character cap fits well inside it. */
+const MAX_RESULT_FILE_BYTES = 256_000;
+/** How long reading the result may take once the runner has ended. */
+const RESULT_READ_MS = 10_000;
 const POLL_FIRST_MS = 100;
 const POLL_IDLE_MS = 500;
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.:-]{1,160}$/;
@@ -208,7 +211,7 @@ export interface CodeModeCallRecord {
 
 export type CodeModeExecutor = Pick<
   E2BExecutor,
-  'writeFile' | 'runCommand' | 'listFiles' | 'readFileBytes'
+  'writeFile' | 'runCommand' | 'listFiles' | 'readFileBounded'
 >;
 
 export interface RunToolScriptInput {
@@ -316,12 +319,12 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
     );
   }
   const { executor } = input;
-  if (!executor.runCommand || !executor.listFiles || !executor.readFileBytes) {
+  if (!executor.runCommand || !executor.listFiles || !executor.readFileBounded) {
     return fail('Tool scripts cannot run in this sandbox.', { unavailable: true });
   }
   const runCommand = executor.runCommand.bind(executor);
   const listFiles = executor.listFiles.bind(executor);
-  const readFileBytes = executor.readFileBytes.bind(executor);
+  const readFileBounded = executor.readFileBounded.bind(executor);
 
   const dir = codeModeRunDirectory(input.runId);
   for (const [name, content] of [
@@ -350,6 +353,12 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
   const waiting: ParsedRequest[] = [];
   const inFlight = new Set<Promise<void>>();
   let stopReason: 'time' | 'stopped' | 'flood' | null = null;
+  // The wall clock stops the run on its own, so a read or a call that hangs
+  // cannot hold the host past the limit: each takes `stop.signal`.
+  const wallTimer = setTimeout(() => {
+    stopReason ??= 'time';
+    stop.abort();
+  }, limits.wallMs);
   // A failure of the host itself (not a refused or failed call) ends the run
   // and is raised to the loop once the sandbox is cleaned up.
   let hostFailure: { error: unknown } | null = null;
@@ -399,7 +408,7 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
   let accepted = 0;
   while (finished === null) {
     if (stop.signal.aborted) {
-      stopReason = 'stopped';
+      stopReason ??= 'stopped';
       break;
     }
     if (now() - startedAt >= limits.wallMs) {
@@ -431,12 +440,20 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
         });
         continue;
       }
-      const bytes = await readFileBytes(`${dir}/out/${seq}.json`);
-      const parsed = parseCodeModeRequest(
-        bytes ? Buffer.from(bytes).toString('utf8') : '',
-        seq,
-        limits,
-      );
+      const read = await readFileBounded(`${dir}/out/${seq}.json`, {
+        maxBytes: limits.maxArgsChars + REQUEST_ENVELOPE_BYTES,
+        signal: stop.signal,
+      });
+      if (!read.ok && read.reason === 'stopped') break;
+      const parsed = read.ok
+        ? parseCodeModeRequest(Buffer.from(read.bytes).toString('utf8'), seq, limits)
+        : {
+            seq,
+            problem:
+              read.reason === 'too_large'
+                ? `The call request is over the ${limits.maxArgsChars}-character argument limit.`
+                : 'The call request was not a readable file.',
+          };
       if ('problem' in parsed) {
         calls.push({ name: 'unknown', status: 'refused', elapsedMs: 0 });
         await reply(seq, { ok: false, error: parsed.problem, refused: true });
@@ -458,6 +475,7 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
     pollMs = fresh.length > 0 ? POLL_FIRST_MS : Math.min(POLL_IDLE_MS, pollMs * 2);
     await Promise.race([run, new Promise((resolve) => setTimeout(resolve, pollMs))]);
   }
+  clearTimeout(wallTimer);
   input.signal?.removeEventListener('abort', onOuterAbort);
   waiting.length = 0;
   if (stopReason !== null) stop.abort();
@@ -500,29 +518,28 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
     return fail('The script was stopped before it finished.');
   }
 
-  const resultSize =
-    (await listFiles(dir))?.find((entry) => entry.name === 'result.json')?.byteSize ?? 0;
-  if (resultSize > MAX_RESULT_FILE_BYTES) {
-    await cleanUp();
+  const resultRead = await readFileBounded(`${dir}/result.json`, {
+    maxBytes: MAX_RESULT_FILE_BYTES,
+    signal: AbortSignal.any(
+      [input.signal, AbortSignal.timeout(RESULT_READ_MS)].filter(
+        (signal): signal is AbortSignal => signal !== undefined,
+      ),
+    ),
+  });
+  await cleanUp();
+  if (!resultRead.ok && resultRead.reason === 'too_large') {
     return fail(
-      `The script returned about ${resultSize} bytes, over the ${limits.maxResultChars}-character limit. ` +
+      `The script returned more than ${MAX_RESULT_FILE_BYTES} bytes, over the ${limits.maxResultChars}-character limit. ` +
         'Return only what you need, such as a summary or the matching items.',
     );
   }
-  const resultBytes = await readFileBytes(`${dir}/result.json`);
-  await cleanUp();
+  const resultBytes = resultRead.ok ? resultRead.bytes : null;
   if (!resultBytes) {
     const ended = finished as { stderr?: string; error?: string } | null;
     const detail = redactSandboxVendor(boundedText(ended?.stderr || ended?.error || '', 2_000));
     return fail(
       `The script runner did not finish${detail ? `: ${detail}` : '.'}`,
       calls.length === 0 ? { unavailable: true } : {},
-    );
-  }
-  if (resultBytes.byteLength > MAX_RESULT_FILE_BYTES) {
-    return fail(
-      `The script returned about ${resultBytes.byteLength} bytes, over the ${limits.maxResultChars}-character limit. ` +
-        'Return only what you need, such as a summary or the matching items.',
     );
   }
   let outcome: unknown;

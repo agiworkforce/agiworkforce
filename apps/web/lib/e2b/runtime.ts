@@ -44,6 +44,7 @@ import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-serv
 import {
   CODE_RUN_STOPPED_MESSAGE,
   MAX_EXECUTION_OUTPUT_BYTES,
+  type BoundedFileRead,
   type CommandExecutionResult,
   type E2BExecutor,
   type ExecutionResult,
@@ -439,6 +440,10 @@ function resolveAllowOutHosts(
   }
   return [...hosts];
 }
+
+const S_IFMT = 0o170000;
+const S_IFREG = 0o100000;
+const BOUNDED_READ_IDLE_MS = 5_000;
 
 function isWildcardHost(host: string): boolean {
   return host.includes('*');
@@ -1547,6 +1552,50 @@ export const getE2BExecutor = tracedCodeAction(
         } catch (err) {
           logger.warn({ err, path }, '[e2b] listFiles failed');
           return null;
+        }
+      },
+      async readFileBounded(path, { maxBytes, signal }): Promise<BoundedFileRead> {
+        try {
+          const info = await sandbox.files.getInfo(path, { signal });
+          const typeBits = info.mode & S_IFMT;
+          if (
+            String(info.type) !== 'file' ||
+            info.symlinkTarget !== undefined ||
+            (typeBits !== 0 && typeBits !== S_IFREG)
+          ) {
+            return { ok: false, reason: 'not_regular' };
+          }
+          if (info.size > maxBytes) return { ok: false, reason: 'too_large' };
+          // Streamed and cut at the cap: the file can change after the size was read.
+          const stream = await sandbox.files.read(path, {
+            format: 'stream',
+            signal,
+            streamIdleTimeoutMs: BOUNDED_READ_IDLE_MS,
+          });
+          const reader = stream.getReader();
+          const chunks: Uint8Array[] = [];
+          let total = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            total += value.byteLength;
+            if (total > maxBytes) {
+              await reader.cancel().catch(() => undefined);
+              return { ok: false, reason: 'too_large' };
+            }
+            chunks.push(value);
+          }
+          const bytes = new Uint8Array(total);
+          let offset = 0;
+          for (const chunk of chunks) {
+            bytes.set(chunk, offset);
+            offset += chunk.byteLength;
+          }
+          return { ok: true, bytes };
+        } catch (err) {
+          if (signal.aborted) return { ok: false, reason: 'stopped' };
+          logger.warn({ err, path }, '[e2b] bounded read failed');
+          return { ok: false, reason: 'missing' };
         }
       },
       async readFileBytes(path): Promise<Uint8Array | null> {
