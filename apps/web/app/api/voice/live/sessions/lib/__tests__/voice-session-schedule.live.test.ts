@@ -30,10 +30,10 @@ const state = vi.hoisted(() => ({
   db: undefined as DatabaseAdapter | undefined,
   afterTasks: [] as Array<() => unknown>,
   fundingChecks: 0,
-  /** Milliseconds the next timer wakes before it was asked to, as a host timer can. */
-  wakeEarlyOnceMs: 0,
   /** Every timer resolves at once, so the in-process loop meets only its own bound. */
   wakeAtOnce: false,
+  /** Run in order, one per timer, in place of waiting: each timer resolves once its action has. */
+  wakeActions: [] as Array<() => Promise<void>>,
 }));
 
 vi.mock('server-only', () => ({}));
@@ -48,12 +48,10 @@ vi.mock('node:timers/promises', async (importOriginal) => {
   return {
     ...actual,
     setTimeout: (ms?: number, value?: unknown) => {
+      const action = state.wakeActions.shift();
+      if (action) return action().then(() => value);
       let wait = Math.max(0, ms ?? 0);
       if (state.wakeAtOnce) wait = 0;
-      else if (state.wakeEarlyOnceMs > 0) {
-        wait = Math.max(0, wait - state.wakeEarlyOnceMs);
-        state.wakeEarlyOnceMs = 0;
-      }
       return actual.setTimeout(wait, value);
     },
   };
@@ -216,7 +214,6 @@ async function sessionRow(session: Session) {
   return row!;
 }
 
-/** Sleeps until the database's own clock is past the session's deadline for `fundedSeconds`. */
 /**
  * Moves the session's start back until its funded deadline is a millisecond
  * behind the database's now(), the one clock a test cannot move forward.
@@ -337,7 +334,7 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
     vi.restoreAllMocks();
     state.afterTasks.length = 0;
     state.fundingChecks = 0;
-    state.wakeEarlyOnceMs = 0;
+    state.wakeActions.length = 0;
     state.wakeAtOnce = false;
   });
 
@@ -417,12 +414,16 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
   });
 
   it('checks again after the time the database still reports when the timer wakes early', async () => {
+    // The deadline is half a minute away; the first timer fires at once, well before it, and the
+    // second moves the deadline into the past on the database clock before it resolves.
     const session = await openSession({
-      ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 2,
+      ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 30,
       fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
     });
-    // The first timer fires at once, seconds before the database deadline, however slow the runner.
-    state.wakeEarlyOnceMs = 60_000;
+    state.wakeActions.push(
+      async () => undefined,
+      () => moveDatabaseDeadlineIntoPast(session, LIVE_VOICE_BLOCK_SECONDS),
+    );
 
     await scheduleVoiceFundingCheck({
       db: control,
@@ -436,6 +437,7 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
       close_reason: 'funded_time_ended',
     });
     expect(state.fundingChecks).toBe(2);
+    expect(state.wakeActions).toHaveLength(0);
   });
 
   it('stops re-arming after a small bound when every wake comes early', async () => {
