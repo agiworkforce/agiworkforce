@@ -66,6 +66,25 @@ this record.
     fails is removed from the list in that change with its own register row. The open work is
     `CONNECTOR-SELF-REGISTERING-UNPROVEN-01` in `audit/registers/known-flaws.md`, which closes
     when each of the thirteen is proven or off the list.
-  - **If the founder would rather not release them with the key.** Say so before setting it:
-    holding the thirteen back is the same change that held the registered-app connectors back on
-    2026-12-19, and the Google connectors do not depend on them.
+  - **What holding them back takes.** A code change, for one connector or for all thirteen: the
+    ids come off `SELECTIVELY_RELEASED_CONNECTOR_IDS` in
+    `packages/contracts/types/src/connector-release.ts`, with the tests that use them as the
+    released example and the texts built from the list, then review, merge and deploy. It is the
+    change that held the registered-app connectors back on 2026-12-19, and the Google connectors
+    do not depend on it. No environment value, flag or admin setting names a single connector.
+    Asked for before the connectors branch has its final head, it goes in that branch at no extra
+    deploy; after that it is its own change and deploy.
+  - **What exists without a deploy.** Only all seventeen together. Leaving the token key unset
+    keeps every connector unconnectable, which is production today. Once the key is set, the
+    connectors kill switch (`capability.can_use_connectors`, the Kill switches panel of the admin
+    console, a platform admin with step-up; read in code, not operated here) closes connecting and
+    connector tools for everyone on every surface, the Google four included. It is the incident
+    stop, not a staged release. Removing the key is not a stop: grants sealed with it could no
+    longer be read.
+  - **The order that releases nothing unseen.** The proof does not need production. On
+    2026-12-20 all thirteen vendors accepted a registration whose callback is the local server,
+    so the founder's thirteen sign-ins can happen on the local app before the key is set, a
+    connector that fails comes off the list in that change, and the key is set after. What a
+    local proof leaves unseen is production's own registration with each vendor and the callback
+    on the production host; the first production connect of each shows that. Setting the key
+    before the proof releases the thirteen at the level above.
