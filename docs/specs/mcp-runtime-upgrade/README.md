@@ -315,9 +315,12 @@ HOME=/tmp node runner.mjs`. `tools.call` writes a request file; the host polls, 
 - Only declared connector reads are callable: Outlook, OneDrive, SharePoint and Teams reads,
   GitHub `get_pull_request_diff`, Notion `notion-search` and `notion-fetch`, Jira `getJiraIssue`
   and `searchJiraIssuesUsingJql`, Confluence `getConfluenceContent` and `searchConfluence`, each
-  classified from the vendor's documented tool list. Canva's documentation does not classify its
-  tools, and custom connectors' tools are undeclared, so none of those can be called from a
-  script.
+  classified from the vendor's documented tool list (read 2026-12-20). `notion-fetch` also opens
+  items in the person's other connected sources by an id or URL, and Notion does not say which
+  addresses it refuses, so it keeps the egress leg: under `auto_approve_read_only`, and under any
+  level but `autonomous` once outside content is in the run (a script always counts as that), it
+  asks and a script's call to it is refused. Canva's documentation does not classify its tools,
+  and custom connectors' tools are undeclared, so none of those can be called from a script.
 - A connector call that becomes a background task inside a script is recorded and delivered at a
   later step, but gets no task row and does not hold the end of the turn.
 - A long script does not run as a background task; it is bounded at 90 seconds.

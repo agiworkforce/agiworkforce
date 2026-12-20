@@ -794,7 +794,7 @@ const GITHUB_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.free
 });
 
 // Reads of released connectors, each classified from the vendor's own
-// documented tool list (read 2026-12-19); a tool the documentation does not
+// documented tool list (read 2026-12-20); a tool the documentation does not
 // settle as read-only stays undeclared. Their results are other people's
 // pages and issues, so they carry outside content.
 const DOCUMENTED_CONNECTOR_READ: ToolMetadata = Object.freeze({
@@ -805,19 +805,37 @@ const DOCUMENTED_CONNECTOR_READ: ToolMetadata = Object.freeze({
   declared: true,
 });
 
-// developers.notion.com/guides/mcp/tools-search and its reference: notion-search
-// "Searches Notion pages and databases, or looks up a workspace user";
-// notion-fetch "retrieves content from a Notion page, database, data source, or
-// saved view". notion-ai-search (no statement on changes), notion-list-agents
+// A documented read that also opens items outside the connector's own
+// workspace by an id or URL the model passes, where the documentation does not
+// say which targets it refuses. Kept on the egress leg: the read-only level
+// asks for it, and with outside content and a private source in reach the
+// injection check asks for it under every level but autonomous, where only an
+// outward call completes the triple.
+const DOCUMENTED_CONNECTOR_READ_REACHING_OTHER_SOURCES: ToolMetadata = Object.freeze({
+  ...DOCUMENTED_CONNECTOR_READ,
+  createsEgressPath: true,
+});
+
+// developers.notion.com/guides/mcp/tools-search-reference: notion-search
+// "Searches Notion pages and databases, or looks up a workspace user" (on a
+// workspace-owned connection with AI search it searches connected sources too);
+// notion-fetch "Retrieves content from a Notion page, database, data source, or
+// saved database view by its URL or ID", and also opens connected-source
+// results (Slack, Google Drive, GitHub, Jira, Gmail and others) "by their id or
+// url" through the person's own connection to that source. The page does not
+// say whether a URL that no search returned is refused, so notion-fetch keeps
+// the egress leg. notion-ai-search (no statement on changes), notion-list-agents
 // (not documented under that name) and the writing tools stay undeclared.
 const NOTION_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
   'notion-search': DOCUMENTED_CONNECTOR_READ,
-  'notion-fetch': DOCUMENTED_CONNECTOR_READ,
+  'notion-fetch': DOCUMENTED_CONNECTOR_READ_REACHING_OTHER_SOURCES,
 });
 
-// support.atlassian.com/atlassian-ai-gateway/docs/supported-tools: getJiraIssue
-// (read_jira group, "Get a Jira work item by ID or key") and
-// searchJiraIssuesUsingJql (search_jira group, "Search Jira work items using JQL").
+// support.atlassian.com/atlassian-ai-gateway/docs/supported-tools (read
+// 2026-12-20): getJiraIssue (read_jira group, "Get a Jira work item by ID or
+// key") and searchJiraIssuesUsingJql (search_jira group, "Search Jira work items
+// using JQL"); the server runs read_ and search_ tools through executeRead,
+// apart from executeWrite and executeDestructive. Both stay inside the site.
 const JIRA_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
   getJiraIssue: DOCUMENTED_CONNECTOR_READ,
   searchJiraIssuesUsingJql: DOCUMENTED_CONNECTOR_READ,

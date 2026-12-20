@@ -11,7 +11,7 @@ import { resolveConnectorToolMetadata } from './tool-metadata';
 // as declared reads, become callable from a Code Mode script, and nothing the
 // documentation leaves open is declared.
 const DOCUMENTED_READS: Record<string, readonly string[]> = {
-  notion: ['notion-search', 'notion-fetch'],
+  notion: ['notion-search'],
   jira: ['getJiraIssue', 'searchJiraIssuesUsingJql'],
   confluence: ['getConfluenceContent', 'searchConfluence'],
 };
@@ -40,20 +40,28 @@ function tool(serverId: string, toolName: string): WebMcpToolDef {
   };
 }
 
-function gate(serverId: string, toolName: string) {
+function gate(
+  serverId: string,
+  toolName: string,
+  options: {
+    policy?: 'auto_approve_read_only' | 'autonomous';
+    untrustedContentInContext?: boolean;
+    savedLevel?: 'allow';
+  } = {},
+) {
   return resolveToolCallGate(
     {
       qualifiedName: `mcp__${serverId}__${toolName}`,
-      savedLevel: undefined,
+      savedLevel: options.savedLevel,
       batchIntroducesUntrustedContent: false,
     },
     {
       approvalMode: 'manual',
-      toolApprovalPolicy: 'auto_approve_read_only',
+      toolApprovalPolicy: options.policy ?? 'auto_approve_read_only',
       unattended: false,
       deviceHostPresent: false,
       cloudHostPresent: false,
-      untrustedContentInContext: false,
+      untrustedContentInContext: options.untrustedContentInContext ?? false,
       sensitiveSourceAvailable: true,
     },
   );
@@ -93,3 +101,41 @@ describe.each(Object.entries(LEFT_OPEN))(
     });
   },
 );
+
+// notion-fetch also opens connected-source items (Slack, Google Drive, GitHub,
+// Gmail and others) by an id or URL, and Notion's reference does not say which
+// URLs it refuses, so it is a read that keeps the egress leg.
+describe('notion-fetch, a documented read that reaches other sources', () => {
+  it('is a declared read with an egress path', () => {
+    expect(resolveConnectorToolMetadata('notion', 'notion-fetch')).toMatchObject({
+      actionClass: 'read',
+      reversible: true,
+      acceptsUntrustedContent: true,
+      createsEgressPath: true,
+      declared: true,
+    });
+  });
+
+  it('asks under the read-only level, which runs only reads without egress', () => {
+    expect(gate('notion', 'notion-fetch')).toMatchObject({
+      verdict: 'ask',
+      reason: 'manual_approval_mode',
+    });
+  });
+
+  it('asks again with outside content and a private source in reach, even after a saved allow', () => {
+    expect(
+      gate('notion', 'notion-fetch', { untrustedContentInContext: true, savedLevel: 'allow' }),
+    ).toMatchObject({ verdict: 'ask', reason: 'lethal_trifecta' });
+    // notion-search stays outside the triple: it opens nothing by a model-built address.
+    expect(
+      gate('notion', 'notion-search', { untrustedContentInContext: true, savedLevel: 'allow' }),
+    ).toMatchObject({ verdict: 'allow', reason: 'always_allow' });
+  });
+
+  it('stays a read under autonomous, where only an outward call completes the triple', () => {
+    expect(
+      gate('notion', 'notion-fetch', { policy: 'autonomous', untrustedContentInContext: true }),
+    ).toMatchObject({ verdict: 'allow' });
+  });
+});
