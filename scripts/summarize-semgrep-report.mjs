@@ -7,7 +7,10 @@ import { fileURLToPath } from 'node:url';
 const SLOWEST_TARGETS = 15;
 const ERROR_GROUPS = 20;
 const KILLED_NAMES = 10;
-const PARSE_LIMIT_BYTES = 256 * 1024 * 1024;
+// Equal to REPORT_LIMIT_BYTES in scripts/run-semgrep.py, which refuses a larger
+// report before this script or the gate reads it.
+export const REPORT_LIMIT_BYTES = 384 * 1024 * 1024;
+const NEAR_LIMIT_SHARE = 0.9;
 const KERNEL_LOG_LIMIT_BYTES = 16 * 1024 * 1024;
 const GIBIBYTE = 1024 ** 3;
 
@@ -53,9 +56,15 @@ function tally(values) {
 }
 
 export function summarizeSemgrepReport(bytes) {
-  const lines = [`Report size: ${bytes.length} bytes.`];
-  if (bytes.length > PARSE_LIMIT_BYTES)
-    return [...lines, 'Report is over the size limit and was not read.'];
+  const share = bytes.length / REPORT_LIMIT_BYTES;
+  const lines = [
+    `Report size: ${bytes.length} bytes, ${share.toFixed(2)} of the ${REPORT_LIMIT_BYTES}-byte limit.`,
+  ];
+  if (share > 1) return [...lines, 'Report is over the size limit and was not read.'];
+  if (share >= NEAR_LIMIT_SHARE)
+    lines.push(
+      '::warning::The Semgrep report is within a tenth of its size limit; the scan fails when it passes it (CI-SEMGREP-REPORT-SIZE-GROWS-01).',
+    );
   let report;
   try {
     report = JSON.parse(bytes.toString('utf8'));
