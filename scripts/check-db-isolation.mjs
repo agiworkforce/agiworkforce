@@ -21,14 +21,11 @@ const SCOPE_TOKENS = [
   'owner_id',
   'owner_session_key',
   'organization_id',
-  'conversation_id',
   'task_id',
-  'artifact_id',
   'project_id',
   'ticket_id',
   'installation_id',
   'device_id',
-  'run_id',
   'session_id',
 ];
 
@@ -37,6 +34,10 @@ const SCOPE_TOKENS = [
 // list, a RETURNING list, a quoted value or a SQL comment it constrains nothing.
 function constrainsByScope(sql, table) {
   if (sqlConstrainsColumn(sql, SCOPE_TOKENS)) return true;
+  // web_messages has no owner column: its only owner path is its conversation,
+  // the same path its row security policy takes. On any other table a
+  // conversation id names a chat, not who may read the row.
+  if (table === 'web_messages' && sqlConstrainsColumn(sql, ['conversation_id'])) return true;
   const conditions = sqlPredicateRegions(sql).join('\n');
   if (SELF_ID_TABLES.has(table) && SELF_ID_PREDICATE_RE.test(conditions)) return true;
   const ownerColumn = TABLE_OWNER_COLUMNS.get(table);
@@ -298,6 +299,15 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'candidate select and run only from api/cron/purge-deleted-media, and only a workspace id is ' +
       'returned',
   },
+  {
+    match: /lib\/services\/shared-session-revocation\.ts$/,
+    functions: ['sweepExpiredSharedSessions'],
+    reason:
+      'the nightly sweep, reached only from api/cron/purge-temporary-chats, expires the live share ' +
+      'links of chats in Recently deleted in every workspace at once; it joins each link to its ' +
+      'own chat by id and owner and returns a count, so a workspace predicate would only leave ' +
+      'some deleted chats still shared',
+  },
 ];
 
 // An entry with `functions` covers only statements inside those functions; the same file's
@@ -434,6 +444,16 @@ const ALLOWLIST = [
       'caller to constrain by: it empties the transcript of share links past their expiry and ' +
       'deletes the rows of links expired past the retention window, selected by expiry alone. ' +
       'revokeSharesOfDeletedConversations in the same file stays policed by owner_id.',
+  },
+  {
+    match: /lib\/connectors\/google-user-data-runs\.ts$/,
+    tables: ['published_artifacts', 'web_conversations'],
+    functions: ['publishedArtifactSourceHoldsGoogleUserData'],
+    reason:
+      "cross-user by design: a viewer runs the owner's published app, so the caller is not the " +
+      'row owner. The artifact id comes from readRunnableArtifact, which resolves the runtime ' +
+      'token and checks the owner may still serve it, and the statement returns one boolean ' +
+      '(whether the source chat holds Google user data), never a row.',
   },
   {
     match: /lib\/slack\/slack-installations\.ts$/,

@@ -420,12 +420,12 @@ revision: "f51d16e747"
 
 ## GAP-F090-07-03
 
-**No purge of expired shared_sessions rows found**
+**An operator takedown, the deletion of a custom agent and the workspace retention sweep delete shared copies without asking whether a legal hold covers the owner**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F090-07](../../20-features/090-conversation-and-synchronization-components/F090-07-sharing-a-chat-by-link.md)
-- Detail: Affects: Data retention. Work needed: Confirm whether a cron job exists; if not, add one.
-- Evidence: readers only hide expired rows (apps/web/app/share/[token]/page.tsx:78-80)
+- Detail: Affects: Data retention. Work needed: Make every path that deletes a shared copy ask the same hold rule, and decide whether a takedown refuses, expires or overrides a held copy with an audit event.
+- Evidence: the takedown deletes a live row with no hold check (apps/web/app/api/admin/takedown/route.ts); the agent delete trigger deletes thread shares with no hold check (apps/web/db/neon/0454_agi_agents.sql: clean_up_deleted_agent); the retention sweep deletes the shares of swept chats after asking only about holds on conversations (apps/web/lib/services/retention-service.ts). Owner revocation, Revoke all
 
 ## GAP-F090-07-04
 

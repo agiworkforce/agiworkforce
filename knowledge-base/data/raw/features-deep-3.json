@@ -80928,7 +80928,7 @@
                 "kind": "component",
                 "name": "ExpiredShareBanner",
                 "path": "apps/web/features/chat/components/share/ExpiredShareBanner.tsx",
-                "role": "Expired share notice"
+                "role": "Unavailable notice shared by expired, revoked and missing share links"
               },
               {
                 "kind": "component",

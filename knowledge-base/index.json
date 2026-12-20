@@ -9279,7 +9279,7 @@
    "type": "feature",
    "title": "Public share and preview pages",
    "path": "20-features/069-web-application/F069-12-public-share-and-preview-pages.md",
-   "words": 2282,
+   "words": 2289,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9289,7 +9289,7 @@
    "type": "area",
    "title": "Web application",
    "path": "20-features/069-web-application/README.md",
-   "words": 2314,
+   "words": 2316,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10839,7 +10839,7 @@
    "type": "feature",
    "title": "Archived and deleted chats",
    "path": "20-features/085-personalization-and-data-settings/F085-07-archived-and-deleted-chats.md",
-   "words": 3923,
+   "words": 3946,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10849,7 +10849,7 @@
    "type": "feature",
    "title": "Shared links",
    "path": "20-features/085-personalization-and-data-settings/F085-08-shared-links.md",
-   "words": 2549,
+   "words": 2610,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11519,7 +11519,7 @@
    "type": "feature",
    "title": "Sharing a chat by link",
    "path": "20-features/090-conversation-and-synchronization-components/F090-07-sharing-a-chat-by-link.md",
-   "words": 3393,
+   "words": 3570,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12829,7 +12829,7 @@
    "type": "feature",
    "title": "Generated content, sharing and publishing",
    "path": "20-features/103-data-and-persistence-categories/F103-05-generated-content-sharing-and-publishing.md",
-   "words": 2754,
+   "words": 2805,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13329,7 +13329,7 @@
    "type": "feature",
    "title": "Shared chats: read, copy into my account, and attribution",
    "path": "20-features/107-discovery-social-and-public-content-products/F107-07-shared-chats-read-copy-into-my-account-and-attribu.md",
-   "words": 3400,
+   "words": 3522,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13389,7 +13389,7 @@
    "type": "area",
    "title": "Discovery, social, and public-content products",
    "path": "20-features/107-discovery-social-and-public-content-products/README.md",
-   "words": 2072,
+   "words": 2098,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13779,7 +13779,7 @@
    "type": "feature",
    "title": "Sharing, forking and publishing",
    "path": "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-12-sharing-forking-and-publishing.md",
-   "words": 3564,
+   "words": 3571,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13919,7 +13919,7 @@
    "type": "system",
    "title": "Authorization, workspaces and sharing",
    "path": "40-systems/authorization-and-workspaces.md",
-   "words": 5579,
+   "words": 5610,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14409,7 +14409,7 @@
    "type": "competitor-trace",
    "title": "Sharing and collaboration",
    "path": "50-competitors/sharing-and-collaboration.md",
-   "words": 11172,
+   "words": 11203,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20379,7 +20379,7 @@
    "type": "gap-list",
    "title": "Gaps: Web application",
    "path": "80-gaps/by-area/069-web-application.md",
-   "words": 2378,
+   "words": 2380,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20559,7 +20559,7 @@
    "type": "gap-list",
    "title": "Gaps: Conversation and synchronization components",
    "path": "80-gaps/by-area/090-conversation-and-synchronization-components.md",
-   "words": 3823,
+   "words": 3900,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20729,7 +20729,7 @@
    "type": "gap-list",
    "title": "Gaps: Discovery, social, and public-content products",
    "path": "80-gaps/by-area/107-discovery-social-and-public-content-products.md",
-   "words": 3367,
+   "words": 3393,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
