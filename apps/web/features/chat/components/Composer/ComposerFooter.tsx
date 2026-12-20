@@ -88,17 +88,18 @@ import {
   getMinimumRequiredTier,
   getModelMetadataById,
   getNextUpgradeTier,
-  isFreeBillingPlanTier,
   isModelNew,
-  normalizeBillingPlanTier,
   resolveReasoningSettings,
   type ModelEnvironment,
 } from '@agiworkforce/types';
 import { useBillingStore } from '@shared/stores/web-auth-store';
-import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { getBestAutoModeForTier, getModelReasoning, isAutoModeModelId } from '@shared/config/llm';
-import { environmentAvailability, modelLock } from '@features/chat/lib/model-plan-admission';
-import { useFreeModelPromotion } from '@features/chat/hooks/use-free-model-promotion';
+import {
+  environmentAvailability,
+  modelLock,
+  planLockRowLabel,
+} from '@features/chat/lib/model-plan-admission';
+import { useModelPlanAdmission } from '@features/chat/lib/use-model-plan-admission';
 import { FREE_MODEL_PROMOTION_PICKER_LABEL } from '@features/chat/lib/free-model-promotion-copy';
 import {
   ROUTING_PROFILE_CHOICE_OPTIONS,
@@ -266,7 +267,6 @@ const MANAGED_CLOUD_PROVIDER_KEY = 'managed_cloud';
 const COMING_SOON_LOCK_LABEL = 'Coming soon';
 const ENVIRONMENT_LOCK_LABEL = 'Beta';
 const autoContinuityGuidance = (displayName: string) => `Stays on ${displayName} for this chat`;
-const lockedRowLabel = (planLabel: string) => `${planLabel} and above`;
 
 type ProviderAvailability = { state: 'degraded'; reason: string; until: string };
 
@@ -662,10 +662,10 @@ function ModelRow({
   const fallbackPlanLabel = isLocked && lockKind === 'tier' ? resolvePlanLockLabel(model.id) : null;
   const planLockLabel = row?.lock
     ? row.lock.kind === 'plan'
-      ? lockedRowLabel(row.lock.label)
+      ? planLockRowLabel(row.lock.label)
       : row.lock.label
     : fallbackPlanLabel
-      ? lockedRowLabel(fallbackPlanLabel)
+      ? planLockRowLabel(fallbackPlanLabel)
       : null;
   const isEnvLocked = isLocked && lockKind === 'env';
   const isComingSoon = isLocked && lockKind === 'coming_soon';
@@ -849,6 +849,11 @@ function ModelRow({
 
 interface ComposerFooterProps {
   conversationId?: string | null;
+  /**
+   * Where a new-chat composer that is not the home composer keeps its thinking
+   * choice (a project page's). Read only while `conversationId` is null.
+   */
+  thinkingScope?: string;
   showModelSelector?: boolean;
   onUpgradeRequest?: () => void;
   /**
@@ -881,6 +886,7 @@ interface ComposerFooterProps {
 
 export function ComposerFooter({
   conversationId,
+  thinkingScope,
   showModelSelector = true,
   onUpgradeRequest,
   onModelChange,
@@ -1082,7 +1088,8 @@ export function ComposerFooter({
         : ROUTING_PROFILE_CHOICE_OPTIONS.find((option) => option.choice === routingProfile)?.label
       : undefined;
   const getSelectedModel = useModelStore((s) => s.getSelectedModel);
-  const thinkingScopeKey = conversationId === null ? PENDING_CONVERSATION_KEY : conversationId;
+  const thinkingScopeKey =
+    conversationId === null ? (thinkingScope ?? PENDING_CONVERSATION_KEY) : conversationId;
   const globalThinkingEnabled = useThinkingStore((s) => s.enabled);
   const globalThinkingEffort = useThinkingStore((s) => s.effort) ?? undefined;
   const conversationThinking = useThinkingStore((s) =>
@@ -1105,18 +1112,16 @@ export function ComposerFooter({
   };
   const fastEnabled = useThinkingStore((s) => s.fast);
   const setFastEnabled = useThinkingStore((s) => s.setFast);
-  const subscription = useBillingStore((s) => s.subscription);
-  const billingPolicyReady = useBillingStore(isBillingPolicyReady);
-  const billingUnauthenticated = useBillingStore((s) => s.unauthenticated === true);
-  const tier = normalizeBillingPlanTier(subscription?.tier);
-  // Free is the right answer for a signed-out visitor and for a resolved Free
-  // subscription; it is a guess in every other state, and this picker turns a
-  // guess into an "requires upgrade" claim against paying subscribers.
-  const knownTier = billingPolicyReady || billingUnauthenticated ? tier : null;
-  const freePlan = isFreeBillingPlanTier(knownTier);
+  const {
+    tier,
+    knownTier,
+    billingPolicyReady,
+    freePlan,
+    promotionReady,
+    promotion,
+    promotedModelId,
+  } = useModelPlanAdmission();
   freePlanRef.current = freePlan;
-  const { ready: promotionReady, promotion } = useFreeModelPromotion(freePlan);
-  const promotedModelId = promotion?.modelId ?? null;
   const planResolved = knownTier !== null;
   const paidPlan = planResolved && !freePlan;
   // Free has no Quick choice, and Auto is already held to the economy profile there.
