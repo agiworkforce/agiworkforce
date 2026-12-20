@@ -314,7 +314,7 @@ Main's red CI, and how this branch gets past it:
   needs 3.10).
 
 Landing rule from the integration session (2026-12-19): first ready lands first. Pull requests
-698 (support, migrations 0475 to 0483), 700 (Chrome) and 707 (this branch) each need a migration
+698 (support, nine migrations, since renumbered to 0476 through 0484), 700 (Chrome) and 707 (this branch) each need a migration
 number, and the chain must be contiguous (`scripts/lib/neon-migrations.mjs:63`), so numbers are
 taken in landing order. The first with required checks green and nothing left to push sends the
 integration session "claim" with its pull request number, gets its number back and queues. Each of
@@ -362,7 +362,8 @@ What a trial merge against the open pull requests showed (2026-12-19, read-only)
 agiWorkPlanReview?.awaitingApproval === true`, with `rendersResearchPlan: Boolean(research)`;
   then run `MessageBubbleMounts.test.tsx` and `messageTurnNotices.test.ts`.
 - Pull request 700 (Chrome, owned by the session named "Agent teams capability") adds the same
-  `0475_stripe_event_utc_and_unprocessable.sql` as 698 and `0476_free_usage_admission_preview.sql`.
+  stripe-event migration as 698 (`0476_stripe_event_utc_and_unprocessable.sql` since 698 renumbered)
+  and its own free-usage admission migration; both take their numbers after this branch's 0475.
 
 If main has to be merged again, besides the steps above:
 
@@ -415,3 +416,38 @@ If main has to be merged again, besides the steps above:
   (`apps/cli/src/tui/tui_app.rs`) are fixed in pull request 705. Alert 1075
   (`apps/web/lib/server/email-pseudonym.ts`) hashes an email address, not a password; the
   integration session leaves it to the owner to dismiss.
+
+### 2026-12-20: 0475 confirmed, the fixed landing order, and the merges of 708 and 705
+
+- CI on 3bfde5810e finished green at 23:49 CST on 2026-12-19: 61 checks passed, none failed, and
+  CodeQL added no alert. The integration session confirmed `0475_mobile_push_session_lifetimes`
+  for this branch. Pull request 698 has since renumbered to 0476 through 0484.
+- 707 was not queued. Pull request 708 was first in the merge queue and both append to
+  `audit/ledger/verification-records.jsonl`, so the queue could not build main, 708 and 707
+  together. GitHub shows a pull request as clean against main only; before queueing, trial-merge
+  the head against whatever is queued ahead (`git merge-tree --write-tree --name-only`).
+- The integration session trial-merged every pair of the eleven open pull requests (41 of 55
+  conflict) and fixed the order: 708, 705, 707, 698, 700, 706, 711, 709, 714, 715, 680. Each
+  merges its predecessors' heads before it pushes, so its CI overlaps their landings.
+- 98a67d3419 merged 708 (5218a9db67). One conflict, the evidence ledger. Rule for every later
+  merge: take the incoming side's lines first and append this branch's own after them, so merges
+  differ by a suffix only; a whole line must never repeat.
+- 4cf7bae5fa merged 705 (f7546cc6cf). `MessageSkeleton.tsx` keeps both imports. `MessageBubble.tsx`
+  passes `rendersResearchPlan: Boolean(research)` and 705's `rendersWorkPlan` with this branch's
+  awaiting-approval condition inside it; the shared notice treats the two flags alike. The five
+  knowledge base index files were regenerated with `04_build_indexes.py` and `06_finalize.mjs`.
+- Do not run a full knowledge base rebuild on a tree that holds 708 until pull request 714 lands:
+  708 edited `knowledge-base/40-systems/connectors-plugins-and-skills.md` by hand with no build
+  input, so a full rebuild reverts that page and `pnpm test:knowledge-base` fails on its last
+  test. The page is kept here as 708 wrote it and no build input was added on this branch.
+- Checks on 4cf7bae5fa: mobile type check clean; mobile `pnpm test`, 1,225 Jest suites and 14,945
+  tests pass, 0 fail; CLI `usage_summary` tests, 46 pass; unified-chat suite, 3,891 pass; web
+  Vitest in three shards, 57,640 pass and 0 fail. `pnpm test:knowledge-base` passes 11 of 12; its last
+  test names only the connectors page and the three index files that depend on it. No evidence
+  record was added for this merge, so that the ledger stays a suffix for the branches that have
+  already merged this head; the pull request body carries the numbers.
+- Next: push once, send the pushed head to the integration session, claim again when "CI
+  complete" is green, and queue only after 708 and 705 are on main or ahead of 707 in the queue.
+- CROSS-CITATION-CARD-LINK-POLICY-01 (41778a4ed6) records that the web citation card links http
+  and https only while the web's other links and the cards on mobile, VS Code and Chrome also
+  admit mailto. It is an open product choice, not a blocker.
