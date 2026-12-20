@@ -789,39 +789,47 @@ const GMAIL_READ_METADATA: ToolMetadata = Object.freeze({
   retrySafety: 'idempotent',
 });
 
+const GMAIL_DRAFT_METADATA: ToolMetadata = Object.freeze({
+  actionClass: 'write',
+  reversible: false,
+  acceptsUntrustedContent: true,
+  createsEgressPath: true,
+  declared: true,
+  externalDelivery: 'draft',
+  retrySafety: 'at_most_once',
+});
+
+const GOOGLE_SEND_METADATA: ToolMetadata = Object.freeze({
+  actionClass: 'external_send',
+  reversible: false,
+  acceptsUntrustedContent: false,
+  createsEgressPath: true,
+  declared: true,
+  externalDelivery: 'send',
+  retrySafety: 'at_most_once',
+});
+
+/*
+ * Google's Gmail server names the tools; the names here were read from its
+ * tools/list. Its `send_message`, `reply` and `forward` deliver on the call, so
+ * they carry the send posture. Label, filter, trash and spam tools stay
+ * undeclared and ask.
+ */
 const GMAIL_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
   search_threads: GMAIL_READ_METADATA,
   get_thread: GMAIL_READ_METADATA,
   get_message: GMAIL_READ_METADATA,
   list_drafts: GMAIL_READ_METADATA,
+  get_draft: GMAIL_READ_METADATA,
   list_labels: GMAIL_READ_METADATA,
-  create_draft: {
-    actionClass: 'write',
-    reversible: false,
-    acceptsUntrustedContent: true,
-    createsEgressPath: true,
-    declared: true,
-    externalDelivery: 'draft',
-    retrySafety: 'at_most_once',
-  },
-  send_draft: {
-    actionClass: 'external_send',
-    reversible: false,
-    acceptsUntrustedContent: false,
-    createsEgressPath: true,
-    declared: true,
-    externalDelivery: 'send',
-    retrySafety: 'at_most_once',
-  },
-  send_composed_email: {
-    actionClass: 'external_send',
-    reversible: false,
-    acceptsUntrustedContent: false,
-    createsEgressPath: true,
-    declared: true,
-    externalDelivery: 'send',
-    retrySafety: 'at_most_once',
-  },
+  list_filters: GMAIL_READ_METADATA,
+  create_draft: GMAIL_DRAFT_METADATA,
+  update_draft: GMAIL_DRAFT_METADATA,
+  send_message: GOOGLE_SEND_METADATA,
+  reply: GOOGLE_SEND_METADATA,
+  forward: GOOGLE_SEND_METADATA,
+  send_draft: GOOGLE_SEND_METADATA,
+  send_composed_email: GOOGLE_SEND_METADATA,
   read_attachments: {
     actionClass: 'read',
     reversible: true,
@@ -836,6 +844,47 @@ const GMAIL_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freez
     createsEgressPath: true,
     declared: true,
   },
+});
+
+const GOOGLE_WORKSPACE_READ_METADATA: ToolMetadata = Object.freeze({
+  actionClass: 'read',
+  reversible: true,
+  acceptsUntrustedContent: true,
+  createsEgressPath: false,
+  declared: true,
+  retrySafety: 'idempotent',
+});
+
+/*
+ * Drive's writes (create, copy, update, share, trash, comments, request
+ * access) stay undeclared, so each one asks.
+ */
+const GOOGLE_DRIVE_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
+  search_files: GOOGLE_WORKSPACE_READ_METADATA,
+  list_recent_files: GOOGLE_WORKSPACE_READ_METADATA,
+  read_file_content: GOOGLE_WORKSPACE_READ_METADATA,
+  download_file_content: GOOGLE_WORKSPACE_READ_METADATA,
+  get_file_metadata: GOOGLE_WORKSPACE_READ_METADATA,
+  get_file_permissions: GOOGLE_WORKSPACE_READ_METADATA,
+  list_file_revisions: GOOGLE_WORKSPACE_READ_METADATA,
+  list_shared_drives: GOOGLE_WORKSPACE_READ_METADATA,
+  get_shared_drive_metadata: GOOGLE_WORKSPACE_READ_METADATA,
+});
+
+/*
+ * Creating, changing or answering an event can mail its guests, so those carry
+ * the send posture like Outlook's `create_event`. `delete_event` stays
+ * undeclared; the server marks it destructive, which raises it to a delete.
+ */
+const GOOGLE_CALENDAR_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
+  list_calendars: GOOGLE_WORKSPACE_READ_METADATA,
+  list_events: GOOGLE_WORKSPACE_READ_METADATA,
+  search_events: GOOGLE_WORKSPACE_READ_METADATA,
+  get_event: GOOGLE_WORKSPACE_READ_METADATA,
+  suggest_time: GOOGLE_WORKSPACE_READ_METADATA,
+  create_event: GOOGLE_SEND_METADATA,
+  update_event: GOOGLE_SEND_METADATA,
+  respond_to_event: GOOGLE_SEND_METADATA,
 });
 
 const GOOGLE_CONTACTS_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
@@ -962,6 +1011,8 @@ const CONNECTOR_TOOL_METADATA: Readonly<Record<string, Readonly<Record<string, T
     sharepoint: SHAREPOINT_TOOL_METADATA,
     teams: TEAMS_TOOL_METADATA,
     'google-contacts': GOOGLE_CONTACTS_TOOL_METADATA,
+    'google-drive': GOOGLE_DRIVE_TOOL_METADATA,
+    'google-calendar': GOOGLE_CALENDAR_TOOL_METADATA,
     healthex: HEALTHEX_TOOL_METADATA,
     'bank-accounts': BANK_ACCOUNTS_TOOL_METADATA,
     github: GITHUB_TOOL_METADATA,

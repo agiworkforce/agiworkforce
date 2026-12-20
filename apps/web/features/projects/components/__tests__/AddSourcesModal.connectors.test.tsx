@@ -43,7 +43,7 @@ describe('AddSourcesModal Google Drive while connectors are coming soon', () => 
     fireEvent.click(drive);
     expect(onAddFromGoogleDrive).not.toHaveBeenCalled();
     expect(screen.getByTestId('add-sources-connectors-coming-soon').textContent).toBe(
-      'Connecting Gmail, Google Drive, Calendar and other apps is coming soon.',
+      'Adding sources from Google Drive is coming soon.',
     );
     expect(screen.queryByRole('button', { name: /Set up connectors/ })).toBeNull();
   });
