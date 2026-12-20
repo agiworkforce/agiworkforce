@@ -550,6 +550,49 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
       .mockResolvedValueOnce(answer('ok'));
     await run(processed, [CRM_SEARCH]);
     expect(skills.load).not.toHaveBeenCalled();
-    expect(toolResult(1, 'call-skill')).toContain('used its loads and file reads');
+    expect(toolResult(1, 'call-skill')).toContain("used this turn's skill loads and file reads");
+  });
+
+  it('spends one budget per connector across all its skills, counting failed attempts', async () => {
+    const processed = makeProcessed(false, true, ['crm']);
+    // Six reads on six different skills of the same server, each of which the
+    // server failed: attempts, not successes, are what count.
+    const earlier = Array.from({ length: 6 }, (_, index) => [
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          {
+            id: `call-read-${index}`,
+            type: 'function',
+            function: {
+              name: 'skill',
+              arguments: JSON.stringify({
+                action: 'read',
+                name: `mcp__crm__skill-${index}`,
+                path: 'notes.md',
+              }),
+            },
+          },
+        ],
+      },
+      { role: 'tool', tool_call_id: `call-read-${index}`, content: 'The server failed the read.' },
+    ]).flat();
+    processed.llmRequest.messages = [
+      ...processed.llmRequest.messages,
+      ...earlier,
+    ] as ProcessedRequest['llmRequest']['messages'];
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', {
+          action: 'read',
+          name: 'mcp__crm__deal-review',
+          path: 'notes.md',
+        }),
+      )
+      .mockResolvedValueOnce(answer('ok'));
+    await run(processed, [CRM_SEARCH]);
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain("used this turn's skill loads and file reads");
   });
 });

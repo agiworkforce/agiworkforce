@@ -2957,8 +2957,30 @@ export async function switchedOffToolResult(
  * nothing.
  */
 const SERVER_SKILL_ARGUMENTS: ReadonlySet<string> = new Set(['action', 'name', 'path']);
-/** Per listed server skill per turn: one load and a few file reads. */
+/**
+ * Per connector per turn, over all its skills: one load and a few file reads.
+ * Attempts count, not successes, so a read a server fails on purpose still
+ * spends the budget.
+ */
 const SERVER_SKILL_TURN_BUDGET = Object.freeze({ load: 1, read: 6 });
+
+/** A skill call that names a connected server's skill, as the transcript holds it. */
+function serverSkillAttempt(
+  call: unknown,
+): { connectorId: string; action: 'load' | 'read' } | null {
+  const fn = (call as { function?: { name?: unknown; arguments?: unknown } } | null)?.function;
+  if (fn?.name !== SKILL_TOOL_NAME || typeof fn.arguments !== 'string') return null;
+  let args: unknown;
+  try {
+    args = JSON.parse(fn.arguments);
+  } catch {
+    return null;
+  }
+  const record = args as { name?: unknown; action?: unknown } | null;
+  const target = typeof record?.name === 'string' ? parseMcpSkillHandle(record.name) : null;
+  if (!target) return null;
+  return { connectorId: target.connectorId, action: record?.action === 'read' ? 'read' : 'load' };
+}
 
 function serverSkillCallIsBounded(args: Record<string, unknown>): boolean {
   if (Object.keys(args).some((key) => !SERVER_SKILL_ARGUMENTS.has(key))) return false;
@@ -2973,6 +2995,15 @@ async function loadPublishedMcpSkill(
   availableTools: ReadonlySet<string>,
   executionContext: Parameters<typeof runMcpTool>[4],
 ): Promise<ToolLoopToolResult> {
+  // Every attempt on a connector's skills spends its turn budget, before any
+  // other check, as the transcript count after a resume does.
+  const action = toolCall.args['action'] === 'read' ? 'read' : 'load';
+  if (executionContext?.takeServerSkillUse?.(target.connectorId, action) !== true) {
+    return {
+      content: `This chat has used this turn's skill loads and file reads for ${target.connectorId}; continue with what they already returned.`,
+      isError: true,
+    };
+  }
   const userId = executionContext?.userId;
   const offeredConnector = [...availableTools].some(
     (name) => parseQualifiedToolName(name)?.serverId === target.connectorId,
@@ -2996,17 +3027,6 @@ async function loadPublishedMcpSkill(
         'A connected server' +
         "'" +
         's skill is loaded with action=load and its exact name, or a file of it read with action=read, name and path; nothing else is sent to the server.',
-      isError: true,
-    };
-  }
-  // Each listed skill is loaded once and a few of its files read per turn,
-  // so the choices a run can make among a server's entries stay few.
-  if (
-    executionContext.takeServerSkillUse?.(handle, toolCall.args['action'] as 'load' | 'read') !==
-    true
-  ) {
-    return {
-      content: `This chat has used its loads and file reads of ${handle} for this turn; continue with what it already returned.`,
       isError: true,
     };
   }
@@ -3264,7 +3284,7 @@ async function runMcpTool(
     /** The server skill handles this turn's listing names; a load or read takes no other. */
     offeredServerSkills?: ReadonlySet<string>;
     /** Takes one load or file read of a server skill from the turn's budget; false when spent. */
-    takeServerSkillUse?: (handle: string, action: 'load' | 'read') => boolean;
+    takeServerSkillUse?: (connectorId: string, action: 'load' | 'read') => boolean;
     /** Code Mode: runs one call a script made, through the loop's gate. */
     runScriptToolCall?: (
       call: { seq: number; name: string; args: Record<string, unknown> },
@@ -5236,27 +5256,28 @@ export async function* runToolLoop(
   if (toldAboutServerSkills) processed.untrustedContextPresent = true;
   // What the listing in this turn's skill tool names; a resumed turn rebuilt
   // without it names nothing, so it loads no server skill.
-  // Loads and file reads of each server skill this turn, counted from the
-  // turn's own transcript so a resume keeps the count.
+  // Skill load and read attempts on each connector this turn, counted from
+  // the turn's own transcript so a resume or an invocation continuation (each
+  // starts the turn's tool cap again) keeps the count.
   const serverSkillUse = new Map<string, { load: number; read: number }>();
   for (const message of currentTurnMessages(
     processed.llmRequest.messages,
     earlierTurnMessages(processed.llmRequest.messages),
   )) {
-    if (message.role !== 'tool' || typeof message.content !== 'string') continue;
-    const match = /^<skill_(result|file) untrusted="true" name="(mcp__[^"]+)"[^>]* origin="/.exec(
-      message.content,
-    );
-    if (!match) continue;
-    const use = serverSkillUse.get(match[2]!) ?? { load: 0, read: 0 };
-    use[match[1] === 'result' ? 'load' : 'read'] += 1;
-    serverSkillUse.set(match[2]!, use);
+    if (message.role !== 'assistant' || !Array.isArray(message.tool_calls)) continue;
+    for (const call of message.tool_calls) {
+      const attempt = serverSkillAttempt(call);
+      if (!attempt) continue;
+      const use = serverSkillUse.get(attempt.connectorId) ?? { load: 0, read: 0 };
+      use[attempt.action] += 1;
+      serverSkillUse.set(attempt.connectorId, use);
+    }
   }
-  function takeServerSkillUse(handle: string, action: 'load' | 'read'): boolean {
-    const use = serverSkillUse.get(handle) ?? { load: 0, read: 0 };
+  function takeServerSkillUse(connectorId: string, action: 'load' | 'read'): boolean {
+    const use = serverSkillUse.get(connectorId) ?? { load: 0, read: 0 };
     if (use[action] >= SERVER_SKILL_TURN_BUDGET[action]) return false;
     use[action] += 1;
-    serverSkillUse.set(handle, use);
+    serverSkillUse.set(connectorId, use);
     return true;
   }
   const offeredServerSkills = toldAboutServerSkills
