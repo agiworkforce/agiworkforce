@@ -14,6 +14,7 @@ import type {
 
 import { toUserMessage } from '@/lib/user-error-message';
 import type { AgentsApi } from '../services/agents-client';
+import { currentRosterAccount } from '../stores/agent-roster-store';
 import { agentSlug } from '@/lib/agents/agent-slug';
 
 const SECTION = 'flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5';
@@ -190,10 +191,16 @@ export function AgentManagePanel({
     };
   }, [api, agent.id, agent.organizationId]);
 
-  const run = async (key: string, work: () => Promise<void>, failure: string) => {
+  /** `work` acts on its reply only while `accountHolds()`, so a reply for the previous account changes nothing. */
+  const run = async (
+    key: string,
+    work: (accountHolds: () => boolean) => Promise<void>,
+    failure: string,
+  ) => {
+    const account = currentRosterAccount();
     setBusy(key);
     try {
-      await work();
+      await work(() => currentRosterAccount() === account);
     } catch (reason) {
       toast.error(toUserMessage(reason, failure));
     } finally {
@@ -202,7 +209,14 @@ export function AgentManagePanel({
   };
 
   const setStatus = (status: ManagedCloudAgent['status'], failure: string) =>
-    run(status, async () => onAgentChange(await api.setStatus(agent.id, status)), failure);
+    run(
+      status,
+      async (accountHolds) => {
+        const next = await api.setStatus(agent.id, status);
+        if (accountHolds()) onAgentChange(next);
+      },
+      failure,
+    );
 
   const retire = () =>
     confirm({
@@ -225,8 +239,9 @@ export function AgentManagePanel({
       onConfirm: () =>
         run(
           'transfer',
-          async () => {
+          async (accountHolds) => {
             await api.transfer(agent.id, target.userId);
+            if (!accountHolds()) return;
             toast.success(`${target.name} now owns ${agent.name}.`);
             onTransferred();
           },
@@ -238,8 +253,9 @@ export function AgentManagePanel({
   const remove = () =>
     run(
       'delete',
-      async () => {
+      async (accountHolds) => {
         await api.remove(agent.id);
+        if (!accountHolds()) return;
         toast.success(`Deleted ${agent.name}.`);
         onDeleted();
       },
@@ -249,7 +265,10 @@ export function AgentManagePanel({
   const exportFile = () =>
     run(
       'export',
-      async () => downloadText(await api.exportMarkdown(agent.id), `${agentSlug(agent.name)}.md`),
+      async (accountHolds) => {
+        const text = await api.exportMarkdown(agent.id);
+        if (accountHolds()) downloadText(text, `${agentSlug(agent.name)}.md`);
+      },
       'The agent could not be exported.',
     );
 

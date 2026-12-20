@@ -71,6 +71,21 @@ const MODULE_ACCOUNT_CLEANUP_METHODS = new Set([
   'forgetFreeModelPromotionAccount',
 ]);
 
+/**
+ * Called after the account cleanup's storage step. A module that reads its
+ * saved entry lazily would cache the leaving account's entry again if a read
+ * landed between the forget and the purge.
+ */
+const MODULE_ACCOUNT_STORAGE_CLEARED_METHODS = new Set(['forgetLastPickedModelAccount']);
+
+function collectStorageClearedMethods(mod: Record<string, unknown>, into: Array<() => void>): void {
+  for (const [exportName, exported] of Object.entries(mod)) {
+    if (MODULE_ACCOUNT_STORAGE_CLEARED_METHODS.has(exportName) && typeof exported === 'function') {
+      into.push(exported as () => void);
+    }
+  }
+}
+
 /** Called once the next account has resolved after the account cleanups above ran. */
 const MODULE_ACCOUNT_RESOLVED_METHODS = new Set(['readManagedUsageForAccount']);
 
@@ -173,6 +188,7 @@ const USER_SCOPED_STORE_MODULES: ReadonlyArray<{ label: string; load: () => Prom
     load: () => import('@/features/chat/hooks/use-free-model-promotion'),
   },
   { label: 'free-trial-store', load: () => import('@/features/chat/stores/freeTrialStore') },
+  { label: 'last-picked-model', load: () => import('@/features/chat/lib/last-picked-model') },
 ];
 
 const WORKSPACE_SCOPED_STORE_LABELS = new Set([
@@ -291,6 +307,7 @@ export async function cleanupAllStores(options: { isCurrent?: () => boolean } = 
   _moduleCachesForgotten = true;
   // This fences publication work across common cleanup, not cookie/session identity.
   const finishPublicationCleanup = beginPublicationCleanup();
+  const afterStorage: Array<() => void> = [];
   try {
     const results = await Promise.allSettled(
       USER_SCOPED_STORE_MODULES.map(async ({ label, load }) => {
@@ -310,6 +327,7 @@ export async function cleanupAllStores(options: { isCurrent?: () => boolean } = 
               (exported as () => void)();
             }
           }
+          collectStorageClearedMethods(mod as Record<string, unknown>, afterStorage);
         } catch (error) {
           logger.error(`Error cleaning up ${label} on logout:`, error);
           throw error;
@@ -323,6 +341,7 @@ export async function cleanupAllStores(options: { isCurrent?: () => boolean } = 
       purgeAppOwnedStorage(window.sessionStorage);
       // What other tabs wrote before this purge is gone; nothing may put it back.
       forgetOtherTabWrites();
+      for (const forget of afterStorage) forget();
     }
 
     if (!isCurrent()) {
@@ -569,6 +588,7 @@ async function resetAccountStoreModulesInMemory(reset: InMemoryReset): Promise<v
   const storeLoads: Array<(since: number) => Promise<void>> = [];
   const rawLoads: Array<() => void> = [];
   const storeNames = new Set<string>();
+  const afterStorage: Array<() => void> = [];
   await Promise.allSettled(
     USER_SCOPED_STORE_MODULES.map(async ({ label, load }) => {
       try {
@@ -594,12 +614,14 @@ async function resetAccountStoreModulesInMemory(reset: InMemoryReset): Promise<v
             (exported as () => void)();
           }
         }
+        collectStorageClearedMethods(mod as Record<string, unknown>, afterStorage);
       } catch (error) {
         logger.error(`Error resetting ${label} on account change:`, error);
       }
     }),
   );
   keepOnlyOtherTabEntries();
+  for (const forget of afterStorage) forget();
   const since = reset.loadNextAccount ? nextAccountRecordedSince(reset.leavingAccountId) : null;
   if (since === null) return;
   if (rawEntriesWrittenSince(since, storeNames)) for (const reload of rawLoads) reload();
