@@ -40,6 +40,34 @@ Resume from this file.
 | Slack                                                                 | Not started; needs a Slack app by the founder and an HTTPS redirect                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | The thirteen registered-app connectors                                | Built and covered by tests, never connected end to end, so held out of the selective release list (`CONNECTOR-REGISTERED-APP-UNPROVEN-01`): Slack, GitHub, GitHub MCP, Microsoft 365, Outlook, OneDrive, SharePoint, Teams, Asana, HubSpot, Dropbox, Docusign and Stripe. Each joins the list after one recorded run (authorization, callback, stored token, one tool call)                                                                                                                                  |
 
+## What a user can connect once this branch is deployed
+
+Read on 2026-12-20 from `SELECTIVELY_RELEASED_CONNECTOR_IDS` and from `describeConnectorSetup`
+(`apps/web/lib/connectors/oauth-setup.ts`) run with no connector variable set, then with the token
+key, then with the token key and a public origin. Run it again on the final tree before the
+deploy; the release list is the authority, not this table.
+
+| Connectors                                                                                                             | What production must hold                                                                                                                                                                                        | Limits                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Airtable, Canva, ClickUp, Cloudflare, Confluence, Datadog, Jira, Linear, monday, Notion, PostHog, Sentry, Todoist (13) | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` and a public origin (`CONNECTOR_OAUTH_REDIRECT_BASE_URL` or `NEXT_PUBLIC_APP_URL`). No vendor app: each registers itself with the vendor's server when a person connects | None of ours                                                                                                                                                |
+| Gmail, Google Calendar, Google Contacts, Google Drive (4)                                                              | The same two, plus `CONNECTOR_OAUTH_PROVIDERS_JSON` naming the four and each one's `CONNECTOR_OAUTH_<ID>_CLIENT_ID` and `_CLIENT_SECRET`                                                                         | Google's unverified-app page before consent; new Google accounts stop at `CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT` (80 by default) until Google verifies the app |
+
+- **Production on 2026-12-20, variable names only (`vercel env ls production`):** the four Google
+  client pairs, `CONNECTOR_OAUTH_PROVIDERS_JSON`, `CONNECTOR_OAUTH_REDIRECT_BASE_URL` and
+  `NEXT_PUBLIC_APP_URL` are set. `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` is not, so after a deploy
+  as things stand none of the seventeen can be connected: each reads as needing setup, and nothing
+  else breaks. Adding that key is the owner's action (runbook, token storage). Whether the
+  production descriptor names all four Google connectors with the scopes in the runbook's table was
+  not read, because reading a value means pulling the secrets beside it.
+- **Plans:** every plan, Free included (`connectors` in `packages/contracts/types/src/billing-catalog.ts`;
+  D-2026-12-07-04). The per-turn connector tool limit differs: Free 25, Basic 50, Premium 150,
+  Max 300, Ultra 500, Team 150, Enterprise by contract.
+- **Where they work:** connecting in Settings and use in chat. Schedules, agents, Gmail and
+  Calendar triggers, Google Drive as a project source and connector calls from artifacts stay
+  locked on the global release state and say so in the product.
+- **Not connectable:** the thirteen registered-app connectors (Slack, GitHub, Microsoft and the
+  rest), custom connectors and directory listings.
+
 ## Evidence
 
 Local run on 2026-12-19: `next dev` on `http://localhost:3000`, local Postgres, the seeded Ultra
