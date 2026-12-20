@@ -66,7 +66,7 @@ const ANNEX_I: readonly LedgerRow[] = [
   {
     label: 'Special categories',
     value:
-      'None are requested and none are required to use the service. The Customer must not submit special-category personal data under GDPR Art. 9, criminal-conviction data under Art. 10, payment card numbers, or records subject to HIPAA or comparable regimes. AGI is not configured for those regimes and makes no representation that it is. This exclusion governs what a Customer submits under this DPA. The HealthEx connector is a separate, personal feature: an individual may choose to connect it to read their own health records. Like every connector it is coming soon and cannot be connected yet. When it opens, it is offered only in the United States and is not available inside an organisation workspace, so it is outside this DPA, and AGI is not a HIPAA covered entity or business associate for it.',
+      'None are requested and none are required to use the service. The Customer must not submit special-category personal data under GDPR Art. 9, criminal-conviction data under Art. 10, payment card numbers, or records subject to HIPAA or comparable regimes. AGI is not configured for those regimes and makes no representation that it is. This exclusion governs what a Customer submits under this DPA. The HealthEx connector is a separate, personal feature: an individual may choose to connect it, where it is offered, to read their own health records. It is offered only in the United States and is not available inside an organisation workspace, so it is outside this DPA, and AGI is not a HIPAA covered entity or business associate for it.',
   },
   {
     label: 'Frequency',
