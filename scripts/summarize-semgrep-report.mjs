@@ -152,12 +152,45 @@ export function kernelMemoryKills(log) {
   return lines;
 }
 
-function systemLines(kernelLog) {
+// What the wrapper sampled while the scanner ran. This is the line that says
+// whether memory was the pressure: the totals above are read after it ended.
+export function scanMemoryLine(text) {
+  let sampled;
+  try {
+    sampled = JSON.parse(text);
+  } catch {
+    return 'Memory during the scan: not recorded.';
+  }
+  const whole = (value) => Number.isSafeInteger(value) && value >= 0;
+  if (!record(sampled) || !whole(sampled.samples)) return 'Memory during the scan: not recorded.';
+  const gibibytes = (kibibytes) => (kibibytes / 1024 ** 2).toFixed(1);
+  const peak = whole(sampled.largestChildPeakKib)
+    ? ` Largest scanner process: ${gibibytes(sampled.largestChildPeakKib)} GiB.`
+    : '';
+  if (
+    sampled.samples === 0 ||
+    !whole(sampled.lowestAvailableKib) ||
+    !whole(sampled.highestSwapUsedKib)
+  )
+    return `Memory during the scan: no samples.${peak}`;
+  return `Memory during the scan: lowest available ${gibibytes(sampled.lowestAvailableKib)} GiB, highest swap in use ${gibibytes(sampled.highestSwapUsedKib)} GiB, ${sampled.samples} sample(s).${peak}`;
+}
+
+function systemLines(kernelLog, scanMemory) {
   const lines = [runnerLine()];
   try {
     lines.push(memoryLine(fs.readFileSync('/proc/meminfo', 'utf8')));
   } catch {
     // Only Linux has it; the runner line above already gives the totals.
+  }
+  if (scanMemory !== undefined) {
+    let text = '';
+    try {
+      if (fs.statSync(scanMemory).size <= 4096) text = fs.readFileSync(scanMemory, 'utf8');
+    } catch {
+      // Reported as not recorded.
+    }
+    lines.push(scanMemoryLine(text));
   }
   if (kernelLog === undefined) return lines;
   try {
@@ -171,7 +204,7 @@ function systemLines(kernelLog) {
 }
 
 function main() {
-  for (const line of systemLines(process.argv[3])) console.log(line);
+  for (const line of systemLines(process.argv[3], process.argv[4])) console.log(line);
   const file = process.argv[2];
   if (!file || !fs.existsSync(file)) {
     console.log('The scanner left no report.');
