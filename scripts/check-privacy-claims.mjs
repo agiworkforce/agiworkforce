@@ -7,7 +7,9 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { withoutComments } from './check-security-claims.mjs';
+import ts from 'typescript';
+
+import { scriptKindFor, withoutComments } from './check-security-claims.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -29,6 +31,80 @@ export function publishedCopy(source) {
     .replace(/\{'\s*'\}/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ');
+}
+
+/**
+ * The code with comments and inert text blanked, offsets kept. An expression
+ * statement that runs nothing (a bare string, `void '...'`, `'...'.length`), or
+ * the plain-data value of a constant nothing in the file reads (exported or
+ * not), executes nothing, so a backing file reduced to such text still
+ * contains every needle and backs none of them.
+ */
+export function withoutInertText(source, fileName) {
+  const code = withoutComments(source, fileName);
+  const kind = scriptKindFor(fileName);
+  if (kind === undefined) return code;
+  const sourceFile = ts.createSourceFile(fileName, code, ts.ScriptTarget.Latest, true, kind);
+  const uses = new Map();
+  const countUses = (node) => {
+    if (ts.isIdentifier(node)) uses.set(node.text, (uses.get(node.text) ?? 0) + 1);
+    ts.forEachChild(node, countUses);
+  };
+  countUses(sourceFile);
+  const out = [...code];
+  const blank = (node) => {
+    for (let index = node.getStart(sourceFile); index < node.end; index += 1) {
+      if (out[index] !== '\n') out[index] = ' ';
+    }
+  };
+  const isAssignment = (kind) =>
+    kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment;
+  // Whether evaluating the node can run anything: a call, construction, await,
+  // assignment, update, delete, yield or tagged template. A function body is
+  // not evaluated by writing it down, so it is not searched.
+  const runsSomething = (node) => {
+    if (
+      ts.isCallExpression(node) ||
+      ts.isNewExpression(node) ||
+      ts.isAwaitExpression(node) ||
+      ts.isTaggedTemplateExpression(node) ||
+      ts.isDeleteExpression(node) ||
+      ts.isYieldExpression(node) ||
+      ts.isJsxElement(node) ||
+      ts.isJsxSelfClosingElement(node) ||
+      ts.isJsxFragment(node)
+    ) {
+      return true;
+    }
+    if (ts.isBinaryExpression(node) && isAssignment(node.operatorToken.kind)) return true;
+    if (
+      (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+      (node.operator === ts.SyntaxKind.PlusPlusToken ||
+        node.operator === ts.SyntaxKind.MinusMinusToken)
+    ) {
+      return true;
+    }
+    if (ts.isFunctionLike(node) || ts.isClassLike(node)) return false;
+    return ts.forEachChild(node, runsSomething) === true;
+  };
+  // Plain data: nothing in it runs, and it is not a function or class whose
+  // body another file might call through the export.
+  const isInertData = (node) =>
+    node !== undefined && !ts.isFunctionLike(node) && !ts.isClassLike(node) && !runsSomething(node);
+  const visit = (node) => {
+    if (ts.isExpressionStatement(node) && !runsSomething(node.expression)) blank(node);
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      isInertData(node.initializer) &&
+      uses.get(node.name.text) === 1
+    ) {
+      blank(node.initializer);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return out.join('');
 }
 
 function read(root, relative, failures) {
@@ -136,7 +212,7 @@ export function runPrivacyClaimsCheck(root) {
       for (const { file, needle, why } of claim.backing ?? []) {
         const source = read(root, file, failures);
         if (source === null) continue;
-        if (!withoutComments(source, file).includes(needle)) {
+        if (!withoutInertText(source, file).includes(needle)) {
           failures.push(
             `${COOKIES_PAGE} states "${claim.sentence}" but ${file} no longer shows that ${why} ("${needle}")`,
           );

@@ -14,7 +14,7 @@
     "text": "Download generated file"
    }
   ],
-  "needs": "a Free account or a paid account (plan gating for office file creation not confirmed in code)",
+  "needs": "a Free account or a paid account (office files are on every cloud plan, Free included, D-2026-12-07-04)",
   "note": "The plan's Code line is stale: the cited quoted code is not in apps/web/lib/services/managed-office-file-service.ts. The PPTX is created by the create_office_file chat tool (apps/web/lib/services/managed-office-file-service.ts, pptxgenjs) and downloaded from the chat file card, not from an Export menu; no Export control was found in apps/desktop or apps/web. The exact prompt wording that triggers the tool and the Free-plan limit were not confirmed.",
   "reachable": "yes",
   "steps": [

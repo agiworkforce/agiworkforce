@@ -254,7 +254,7 @@ describe('LiveVoiceBar', () => {
     });
     getByText('what is on my calendar');
     getByText('Two meetings');
-    getByText('YOU');
+    getByText('You');
     getByText('AGI');
   });
 

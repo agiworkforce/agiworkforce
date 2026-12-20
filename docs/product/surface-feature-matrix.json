@@ -396,6 +396,112 @@
       }
     },
     {
+      "id": "home-starters",
+      "label": "Starters on the empty chat home, from the shared registry",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S12.04"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 1
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 1
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "absent",
+          "why": "The mobile empty chat shows no prompt starters (MOBILE-HOME-NO-STARTERS-01); apps/mobile/src/features/chat/components/ChatEmptyState.tsx shows connector suggestions only. The registry in packages/ui/unified-chat/src/lib/homeStarterDefinitions.ts and the homeStarters keys in the shared catalog are ready to reuse.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "The CLI has no chat home screen; a session opens straight at its prompt.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "The VS Code chat panel has its own empty state and does not read the shared starter registry.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "The Chrome side panel offers its own page prompts in apps/extension/src/side_panel.ts and does not read the shared starter registry.",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "absent",
+          "why": "A screen on the chat home; no API behaviour reads the starters.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
       "id": "history",
       "label": "History",
       "group": "core-consumer",
@@ -1853,6 +1959,118 @@
       }
     },
     {
+      "id": "routing-choice",
+      "label": "Routing choice under Auto",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S79.04",
+        "S79.05",
+        "S79.06",
+        "S79.07",
+        "S15.07"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+          "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
+          "ledger": {
+            "items": 5,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 3,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+          "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
+          "ledger": {
+            "items": 5,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 3,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "absent",
+          "why": "The mobile picker offers Auto alone with filters (D-2026-11-12-07) and sends no routing choice; Auto and Fast with More models is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01 (D-2026-12-02-25).",
+          "ledger": {
+            "items": 5,
+            "done": 1,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 3,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "The CLI /route command in apps/cli/src/agent/mod.rs sets auto, speed, quality or cost, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
+          "ledger": {
+            "items": 5,
+            "done": 4,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "The VS Code quick pick in apps/extension-vscode/src/features/model-picker/modelConstants.ts lists Auto, Fast, Best and Economy rows, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
+          "ledger": {
+            "items": 5,
+            "done": 4,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "The Chrome side panel has a Quick toggle that routes a turn on the economy alias (apps/extension/src/features/cloud-bridge/managedModelPicker.ts), which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
+          "ledger": {
+            "items": 5,
+            "done": 3,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts",
+          "mount": "apps/web/app/api/llm/v1/chat/completions/route.ts",
+          "ledger": {
+            "items": 5,
+            "done": 4,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
       "id": "show-model-name",
       "label": "Show model name under responses",
       "group": "core-consumer",
@@ -2196,11 +2414,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "partial",
+          "state": "present",
           "via": "import",
-          "entry": "apps/mobile/services/api.ts",
-          "mount": "apps/mobile/src/features/agents/service.ts",
-          "missing": "An alert with the server's sentence and an Open on the web button to the recovery path, not a screen; it also signs the account out, so the appeal is made on the web rather than in the app.",
+          "entry": "apps/mobile/src/features/auth/components/AccountAccessNotice.tsx",
+          "mount": "apps/mobile/app/_layout.tsx",
           "ledger": {
             "items": 0,
             "done": 0,
@@ -2212,11 +2429,10 @@
           "verification": null
         },
         "cli": {
-          "state": "partial",
+          "state": "present",
           "via": "module",
-          "entry": "apps/cli/src/models/gateway_models.rs",
-          "mount": "apps/cli/src/models/mod.rs",
-          "missing": "Prints the server's sentence for the refusal but never reads details.recoveryPath, so no appeal or recovery address is printed.",
+          "entry": "apps/cli/src/account_refusal.rs",
+          "mount": "apps/cli/src/lib.rs",
           "ledger": {
             "items": 0,
             "done": 0,
@@ -2228,11 +2444,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "partial",
+          "state": "present",
           "via": "import",
-          "entry": "apps/extension-vscode/src/features/sidebar-webview/errorPresentation.ts",
+          "entry": "apps/extension-vscode/src/features/account-notice/accountNotice.ts",
           "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
-          "missing": "The refusal shows as a chat error row carrying the server's sentence, with no appeal or recovery link (details.recoveryPath is never read) and a composer that stays open.",
           "ledger": {
             "items": 0,
             "done": 0,
@@ -2661,8 +2876,8 @@
             "items": 3,
             "done": 0,
             "partial": 1,
-            "missing": 1,
-            "n/a": 1,
+            "missing": 2,
+            "n/a": 0,
             "unverified": 0
           },
           "verification": null
@@ -3948,11 +4163,11 @@
             "unverified": 6
           },
           "verification": {
-            "records": 2,
+            "records": 11,
             "latest": {
               "outcome": "pass",
-              "testedOn": "2026-12-19",
-              "buildTested": "aaedd36ae584978b3b20dcae5ea851ce72621d4d"
+              "testedOn": "2026-12-20",
+              "buildTested": "0728fa19e6e6f2ef3e6b5b4cb80a64de76d19c15"
             }
           }
         },
@@ -3972,10 +4187,11 @@
           "verification": null
         },
         "mobile": {
-          "state": "present",
+          "state": "partial",
           "via": "route",
           "entry": "apps/mobile/app/(app)/connectors/index.tsx",
           "mount": "apps/mobile/app/(app)/_layout.tsx",
+          "missing": "a connected connector's tool permissions honouring the tool availability the capabilities route returns. apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx lists every catalog tool with Allow, Ask and Deny, including tools the grant cannot run, which the web settings page keeps out of its controls and names in a group of its own.",
           "ledger": {
             "items": 79,
             "done": 37,
@@ -4045,6 +4261,120 @@
             "partial": 0,
             "missing": 1,
             "n/a": 78,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
+      "id": "connector-google-account-gate",
+      "label": "Google account limit before verification",
+      "group": "integrations",
+      "featureId": null,
+      "ledgerItems": [
+        "S55.07",
+        "S55.08"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/directory/services/connectors-directory.ts",
+          "mount": "apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": {
+            "records": 6,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-20",
+              "buildTested": "0728fa19e6e6f2ef3e6b5b4cb80a64de76d19c15"
+            }
+          }
+        },
+        "desktop": {
+          "state": "unverified",
+          "settledBy": "The public Desktop shows the hosted web app, so it shows what the web cell describes; no Desktop-specific code reads the refusal.",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "unverified",
+          "settledBy": "Whether the mobile app says why a Google connector cannot be connected at the limit: its connected list reads only the available ids (packages/client/client-runtime/src/connectors/parse.ts keeps no setup entries), so the connector drops out without the reason, while the listings it browses (browseConnectorListings in apps/mobile/services/connectors.ts) come from the deployment-wide directory snapshot and can still show it as connectable; Connect then gets the server's 403 with code google_account_cap, and whether the screen shows that message was not read.",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "Nothing under apps/cli/src lists or authorizes a connector, so the CLI has nothing to hold back.",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "The VS Code tree lists only connected and pending connectors and sends every new connection to the web app (apps/extension-vscode/src/features/connectors/connectorsTree.ts), so it offers no Google connection to hold back; the web app shows the limit.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "Nothing under apps/extension/src lists or authorizes a connector.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/lib/connectors/google-account-gate.ts",
+          "mount": "apps/web/app/api/connectors/route.ts",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
             "unverified": 0
           },
           "verification": null

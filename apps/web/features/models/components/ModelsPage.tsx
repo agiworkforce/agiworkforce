@@ -16,7 +16,7 @@ export function ModelsPage() {
   const { favouriteModelIds, toggleFavourite } = useModelFavourites();
   const setSelectedModelId = useModelStore((state) => state.setSelectedModelId);
   const recentModelIds = useChatModelStore((state) => state.recentModelIds);
-  const recordRecentModel = useChatModelStore((state) => state.selectModel);
+  const recordRecentModel = useChatModelStore((state) => state.recordRecentModel);
 
   const handleTry = useCallback(
     (modelId: string) => {

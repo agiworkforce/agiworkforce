@@ -13,6 +13,14 @@ describe('cardLeadsProse', () => {
     expect(cardLeadsProse(IMAGE, { 'card-image': 0 })).toBe(true);
   });
 
+  it.each(['itinerary.v1', 'places.v1', 'product-comparison.v1', 'quiz.v1', 'answer-ui.v1'])(
+    'puts the answer own card %s above the prose even when the model wrote a sentence first',
+    (kind) => {
+      expect(cardLeadsProse({ cardId: 'card-answer', kind }, { 'card-answer': 120 })).toBe(true);
+      expect(cardLeadsProse({ cardId: 'card-answer', kind }, { 'card-answer': 0 })).toBe(true);
+    },
+  );
+
   it('keeps the kind rule for a turn saved before offsets were recorded', () => {
     expect(cardLeadsProse(IMAGE, undefined)).toBe(true);
     expect(cardLeadsProse({ cardId: 'card-map', kind: 'map-search.v1' }, {})).toBe(false);

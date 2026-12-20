@@ -256,6 +256,11 @@ async fn request_pairing(base: &str, jwt: &str) -> Result<Pairing> {
     let status = response.status();
     let body: Value = response.json().await.unwrap_or(Value::Null);
     if !status.is_success() {
+        if status == reqwest::StatusCode::FORBIDDEN {
+            if let Some(refusal) = crate::account_refusal::AccountRefusal::from_api_value(&body) {
+                return Err(crate::errors::CliError::account_unavailable(refusal).into());
+            }
+        }
         let refusal = pairing_refusal(status, &body);
         bail!("{refusal}");
     }

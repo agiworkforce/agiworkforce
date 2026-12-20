@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ACCOUNT_DELETION_CANCELLATION_WINDOW_MS } from '@/lib/account-deletion-window';
 type ScanModule0 = typeof import('@/lib/server/account-erasure');
 
 vi.mock('server-only', () => ({}));
@@ -274,6 +275,18 @@ describe('DELETE /api/user/delete-account', () => {
       status: 'pending',
       reason: expect.stringContaining(body.scheduledFor),
     });
+  });
+
+  it('sets the cancellation deadline from the window the dialog states', async () => {
+    mockExecute.mockResolvedValue(1);
+    const before = Date.now();
+
+    const response = await DELETE(deleteRequest());
+    const { scheduledFor } = await response.json();
+
+    const deadline = new Date(scheduledFor).getTime();
+    expect(deadline).toBeGreaterThanOrEqual(before + ACCOUNT_DELETION_CANCELLATION_WINDOW_MS);
+    expect(deadline).toBeLessThanOrEqual(Date.now() + ACCOUNT_DELETION_CANCELLATION_WINDOW_MS);
   });
 
   describe('existing deletion schedules', () => {

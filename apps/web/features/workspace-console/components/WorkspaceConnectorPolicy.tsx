@@ -49,7 +49,7 @@ function EffectiveChip({ state }: { state: Effective }) {
 
   return (
     <span
-      className="shrink-0 rounded-sm border px-1.5 py-0.5 text-caption uppercase tracking-[0.08em]"
+      className="shrink-0 rounded-sm border px-1.5 py-0.5 text-caption"
       style={{
         color: alarming ? 'var(--settings-destructive-text)' : 'var(--text-3)',
         borderColor: alarming ? 'currentColor' : 'var(--settings-border)',
@@ -92,7 +92,7 @@ function EntryList({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-caption uppercase tracking-[0.08em]" style={{ color: 'var(--text-3)' }}>
+      <p className="text-caption" style={{ color: 'var(--text-3)' }}>
         {label}
       </p>
       {entries.length === 0 ? (

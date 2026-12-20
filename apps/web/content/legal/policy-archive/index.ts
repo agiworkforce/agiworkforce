@@ -4,6 +4,7 @@ import terms_2026_10_08 from './terms/2026-10-08.json';
 import terms_2026_11_11 from './terms/2026-11-11.json';
 import terms_2026_11_13 from './terms/2026-11-13.json';
 import terms_2026_11_21 from './terms/2026-11-21.json';
+import terms_2026_12_04 from './terms/2026-12-04.json';
 import privacy_2026_09_12 from './privacy/2026-09-12.json';
 import privacy_2026_09_21 from './privacy/2026-09-21.json';
 import privacy_2026_09_22 from './privacy/2026-09-22.json';
@@ -19,6 +20,7 @@ import privacy_2026_11_16 from './privacy/2026-11-16.json';
 import privacy_2026_11_21 from './privacy/2026-11-21.json';
 import privacy_2026_12_04 from './privacy/2026-12-04.json';
 import privacy_2026_12_08 from './privacy/2026-12-08.json';
+import privacy_2026_12_13 from './privacy/2026-12-13.json';
 import acceptableUse_2026_08_05 from './acceptableUse/2026-08-05.json';
 import acceptableUse_2026_09_22 from './acceptableUse/2026-09-22.json';
 import acceptableUse_2026_09_27 from './acceptableUse/2026-09-27.json';
@@ -26,6 +28,7 @@ import dpa_2026_08_17 from './dpa/2026-08-17.json';
 import dpa_2026_10_08 from './dpa/2026-10-08.json';
 import dpa_2026_11_11 from './dpa/2026-11-11.json';
 import dpa_2026_11_13 from './dpa/2026-11-13.json';
+import dpa_2026_11_21 from './dpa/2026-11-21.json';
 import cookies_2026_09_12 from './cookies/2026-09-12.json';
 import cookies_2026_09_23 from './cookies/2026-09-23.json';
 import cookies_2026_10_08 from './cookies/2026-10-08.json';
@@ -92,6 +95,7 @@ import dataUse_2026_10_15 from './dataUse/2026-10-15.json';
 import dataUse_2026_11_10 from './dataUse/2026-11-10.json';
 import dataUse_2026_11_11 from './dataUse/2026-11-11.json';
 import dataUse_2026_11_13 from './dataUse/2026-11-13.json';
+import dataUse_2026_12_04 from './dataUse/2026-12-04.json';
 import disclaimer_2026_09_02 from './disclaimer/2026-09-02.json';
 import agentPermissions_2026_09_02 from './agentPermissions/2026-09-02.json';
 import agentPermissions_2026_09_22 from './agentPermissions/2026-09-22.json';
@@ -100,6 +104,9 @@ import agentPermissions_2026_10_08 from './agentPermissions/2026-10-08.json';
 import agentPermissions_2026_11_01 from './agentPermissions/2026-11-01.json';
 import agentPermissions_2026_11_11 from './agentPermissions/2026-11-11.json';
 import agentPermissions_2026_11_13 from './agentPermissions/2026-11-13.json';
+import agentPermissions_2026_12_04 from './agentPermissions/2026-12-04.json';
+import supportedCountries_2026_10_08 from './supportedCountries/2026-10-08.json';
+import governmentRequests_2026_10_08 from './governmentRequests/2026-10-08.json';
 
 export const ARCHIVED_POLICY_TEXT = {
   terms: {
@@ -109,6 +116,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-11': terms_2026_11_11,
     '2026-11-13': terms_2026_11_13,
     '2026-11-21': terms_2026_11_21,
+    '2026-12-04': terms_2026_12_04,
   },
   privacy: {
     '2026-09-12': privacy_2026_09_12,
@@ -126,6 +134,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-21': privacy_2026_11_21,
     '2026-12-04': privacy_2026_12_04,
     '2026-12-08': privacy_2026_12_08,
+    '2026-12-13': privacy_2026_12_13,
   },
   acceptableUse: {
     '2026-08-05': acceptableUse_2026_08_05,
@@ -137,6 +146,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-10-08': dpa_2026_10_08,
     '2026-11-11': dpa_2026_11_11,
     '2026-11-13': dpa_2026_11_13,
+    '2026-11-21': dpa_2026_11_21,
   },
   cookies: {
     '2026-09-12': cookies_2026_09_12,
@@ -233,6 +243,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-10': dataUse_2026_11_10,
     '2026-11-11': dataUse_2026_11_11,
     '2026-11-13': dataUse_2026_11_13,
+    '2026-12-04': dataUse_2026_12_04,
   },
   disclaimer: {
     '2026-09-02': disclaimer_2026_09_02,
@@ -245,5 +256,12 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-01': agentPermissions_2026_11_01,
     '2026-11-11': agentPermissions_2026_11_11,
     '2026-11-13': agentPermissions_2026_11_13,
+    '2026-12-04': agentPermissions_2026_12_04,
+  },
+  supportedCountries: {
+    '2026-10-08': supportedCountries_2026_10_08,
+  },
+  governmentRequests: {
+    '2026-10-08': governmentRequests_2026_10_08,
   },
 } as const;

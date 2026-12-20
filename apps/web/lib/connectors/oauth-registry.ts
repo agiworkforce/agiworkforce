@@ -9,7 +9,10 @@ import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { CUSTOM_SERVER_PREFIX, ORG_SHARED_SERVER_PREFIX } from '@/lib/connectors/custom-server-ids';
 import { isSelfServiceConnector } from '@/lib/connectors/mcp-endpoints';
-import { filterConnectorScopes } from '@/lib/connectors/oauth-scope-allowlist';
+import {
+  filterConnectorScopes,
+  withAccountIdentityScopes,
+} from '@/lib/connectors/oauth-scope-allowlist';
 
 /**
  * Both broker addresses are cross-surface contract values (mobile and the
@@ -82,6 +85,7 @@ const providerDescriptorSchema = z.object({
       (headers) => headers === undefined || Object.keys(headers).length <= MAX_MCP_OPTION_HEADERS,
       `mcpHeaders may name at most ${MAX_MCP_OPTION_HEADERS} headers`,
     ),
+  sharedGrantGroup: z.string().min(1).max(64).optional(),
   enabled: z.boolean().optional().default(true),
 });
 
@@ -154,7 +158,7 @@ function loadConnectorOAuthRegistry(): Map<string, ConnectorOAuthProvider> {
         }
         const { scopes, dropped } = filterConnectorScopes(
           descriptor.connectorId,
-          descriptor.scopes,
+          withAccountIdentityScopes(descriptor.connectorId, descriptor.scopes),
         );
         if (dropped.length > 0) {
           logger.warn(
@@ -188,6 +192,28 @@ export function __resetConnectorOAuthRegistryCacheForTests(): void {
 
 export function getConnectorOAuthProvider(connectorId: string): ConnectorOAuthProvider | null {
   return loadConnectorOAuthRegistry().get(connectorId) ?? null;
+}
+
+/**
+ * The other configured connectors whose provider-side grant one revocation could end: those
+ * using the same OAuth client at the same token endpoint, or naming the same
+ * `sharedGrantGroup` there. Google, for one, answers a token revocation by ending the person's
+ * grant for the client, and for every client in the same Cloud project, so separate client ids
+ * in one project declare a shared group.
+ */
+export function connectorsSharingOAuthClient(connectorId: string): string[] {
+  const provider = getConnectorOAuthProvider(connectorId);
+  if (!provider) return [];
+  return [...loadConnectorOAuthRegistry().values()]
+    .filter(
+      (other) =>
+        other.connectorId !== connectorId &&
+        other.tokenUrl === provider.tokenUrl &&
+        (other.clientId === provider.clientId ||
+          (provider.sharedGrantGroup !== undefined &&
+            other.sharedGrantGroup === provider.sharedGrantGroup)),
+    )
+    .map((other) => other.connectorId);
 }
 
 export function hasConnectorOAuthDescriptor(connectorId: string): boolean {
@@ -279,6 +305,14 @@ export function sanitizeConnectorReturnPath(candidate: string | null | undefined
   return RETURN_PATH_RE.test(resolved) ? resolved : fallback;
 }
 
+/**
+ * The scopes the authorization request for a pre-registered connector carries. The start
+ * route's request and the permissions the connector list says it will ask for both read this.
+ */
+export function authorizationRequestScopes(provider: ConnectorOAuthProvider): string[] {
+  return [...provider.scopes];
+}
+
 export function buildAuthorizationUrl(params: {
   provider: ConnectorOAuthProvider;
   redirectUri: string;
@@ -298,7 +332,8 @@ export function buildAuthorizationUrl(params: {
   url.searchParams.set('client_id', provider.clientId);
   url.searchParams.set('redirect_uri', redirectUri);
   url.searchParams.set('state', state);
-  if (provider.scopes.length > 0) url.searchParams.set('scope', provider.scopes.join(' '));
+  const scopes = authorizationRequestScopes(provider);
+  if (scopes.length > 0) url.searchParams.set('scope', scopes.join(' '));
   url.searchParams.set('code_challenge', codeChallenge);
   url.searchParams.set('code_challenge_method', 'S256');
   if (provider.resourceIndicator !== false) url.searchParams.set('resource', resource);

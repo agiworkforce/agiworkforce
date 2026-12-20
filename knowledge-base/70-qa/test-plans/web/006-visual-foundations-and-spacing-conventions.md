@@ -20,7 +20,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** no screen of its own. The per-token naming is inner code; only the Theme switch is a visible control.
 - **Steps:**
   1. Click Account menu at the bottom of the sidebar, then Settings.
-  2. Click Appearance in the Settings list, then Light under Theme.
+  2. Click General in the left list and scroll to Appearance, then Light under Theme.
   3. Look at the page background, sidebar and panels.
   4. Click Dark under Theme and compare the backgrounds again with Expected.
 
@@ -42,7 +42,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** no screen of its own. Text tokens are defined in CSS; I did not open a specific screen that shows only muted text.
 - **Steps:**
   1. Open the sidebar and read the conversation titles.
-  2. Compare primary text with muted text such as hints in Settings > Appearance.
+  2. Compare primary text with muted text such as hints in Settings > General > Appearance.
   3. Switch Theme between Light and Dark and check both stay readable.
 
 ## S6.04 Border and divider colors.
@@ -51,7 +51,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/design-tokens/src/foundation.css:191; apps/web/app/globals.css:768
 - **Where to find it:** no screen of its own. Subtle and strong rule tokens are inner CSS names; the check is visual.
 - **Steps:**
-  1. Click Settings from the Account menu, then Appearance.
+  1. Click Settings from the Account menu, then General, then scroll to Appearance.
   2. Look at the borders around the Theme buttons.
   3. Switch between Light and Dark and compare the border strength.
   4. Compare with the border on the selected Theme button.
@@ -60,9 +60,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Accent and selection colours have separate fill, text and on-fill roles that each meet contrast on the backgrounds they are drawn on.
 - **Code:** done. Evidence moved: packages/ui/design-tokens/src/foundation.css:151 (quoted code not found in the file now); apps/web/app/globals.css:725; apps/web/shared/components/__tests__/theme-contrast.test.ts:606
-- **Where to find it:** Settings > Appearance > Accent colour (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Accent colour (some labels not found in the code; trust the screen)
 - **Steps:**
-  1. Click Account menu, then Settings, then Appearance.
+  1. Click Account menu, then Settings, then General, then scroll to Appearance.
   2. Click each colour swatch under Accent colour.
   3. Check the selected swatch shows a ring and a check mark.
   4. Look at buttons and selected controls: their fill changes with the accent, and text on them stays readable.
@@ -80,9 +80,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The surface declares its UI (sans), editorial and monospace font families once and loads the faces it names.
 - **Code:** done. Evidence present: packages/ui/design-tokens/src/chat.css:28; apps/web/app/globals.css:115
-- **Where to find it:** Settings > Appearance > Chat font (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Chat font (labels found in the code)
 - **Steps:**
-  1. Click Account menu, then Settings, then Appearance.
+  1. Click Account menu, then Settings, then General, then scroll to Appearance.
   2. Choose Serif under Chat font (options are Default, Sans, Serif, Dyslexic friendly).
   3. Send a message and read the reply text.
   4. Compare the reply text with the font before the change, and check code in the reply stays monospace.
@@ -93,7 +93,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/design-tokens/src/tailwind.css:7; packages/ui/ui/src/cn.ts:8
 - **Where to find it:** no screen of its own. The Appearance page h1 is hidden on wide screens (md:hidden), so the title may be seen only at phone width.
 - **Steps:**
-  1. Open Settings, then Appearance.
+  1. Open Settings, then General, then scroll to Appearance.
   2. Compare the size and weight of the page title and section titles.
   3. Open another Settings section and check its headings use the same sizes.
 
@@ -101,9 +101,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Body text uses a defined base size (and small variant) applied consistently, respecting the user's text-size preference where offered.
 - **Code:** done. Evidence present: apps/web/app/globals.css:932; apps/web/shared/components/AppearancePreferences.tsx:20; apps/web/app/globals.css:856
-- **Where to find it:** Settings > Appearance > Chat text size (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Chat text size (labels found in the code)
 - **Steps:**
-  1. Click Account menu, then Settings, then Appearance.
+  1. Click Account menu, then Settings, then General, then scroll to Appearance.
   2. Choose Large under Chat text size.
   3. Open or send a chat and read a reply.
   4. Choose Small, read the reply again, and compare the size with Default and Large.
@@ -114,7 +114,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/design-tokens/src/tailwind.css:32; packages/ui/ui/src/primitives/TrustBadge.tsx:33; apps/web/shared/components/__tests__/theme-contrast.test.ts:1460
 - **Where to find it:** no screen of its own. The 12px floor and AA contrast are inner rules; the visible check is the hint text.
 - **Steps:**
-  1. Open Settings, then Appearance.
+  1. Open Settings, then General, then scroll to Appearance.
   2. Read the hint text under Contrast, for example System follows your device setting.
   3. Compare the hint text size and contrast with the row labels above it.
 
@@ -122,9 +122,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Code and technical text use a declared monospace family and size distinct from body text.
 - **Code:** done. Evidence present: packages/ui/design-tokens/src/chat.css:40; apps/web/app/globals.css:905
-- **Where to find it:** Settings > Appearance > Code theme (code is shown in a chat reply) (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Code theme (code is shown in a chat reply) (labels found in the code)
 - **Steps:**
-  1. Click Account menu, then Settings, then Appearance.
+  1. Click Account menu, then Settings, then General, then scroll to Appearance.
   2. Look at Code theme and pick a different theme if you want to compare.
   3. Ask the chat for a short code snippet and read the code block.
   4. Compare the code font with the reply text font, and change Chat font to Serif to check code stays monospace.
@@ -164,7 +164,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** no screen of its own. The padding value is inner CSS; the visible check is the space around code text.
 - **Steps:**
   1. Ask the chat for a code snippet and look at the space inside the code block edges.
-  2. Open Settings, then Appearance, and turn Wrap long code lines on.
+  2. Open Settings, then General, then scroll to Appearance, and turn Wrap long code lines on.
   3. Ask for a code line that is long and compare how it wraps inside the block padding.
 
 ## S6.16 Table-cell padding.
@@ -215,7 +215,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/app/globals.css:843; apps/web/features/chat/pages/WebChatPage.tsx:7651; apps/web/app/settings/voice/page.tsx:7 (quoted code not found in the file now)
 - **Where to find it:** no screen of its own. Gutter values are inner CSS; the check is the visible margin.
 - **Steps:**
-  1. Open Settings, then Appearance.
+  1. Open Settings, then General, then scroll to Appearance.
   2. Resize the browser window to a wide width and note the left and right margin.
   3. Narrow the window to phone width and check the margin gets smaller in steps, not jumps.
 
@@ -318,9 +318,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When the user asks for reduced motion (OS setting or in-app), looping and travelling animation stops or is replaced with a gentle equivalent.
 - **Code:** done. Evidence moved: apps/web/app/globals.css:1928; apps/web/shared/components/AppearancePreferences.tsx:51; apps/web/features/settings/sections/GeneralSection.tsx:1091 (quoted code not found in the file now)
-- **Where to find it:** Settings > Appearance > Motion > Reduced (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Motion > Reduced (labels found in the code)
 - **Steps:**
-  1. Open Settings from the account menu and choose Appearance.
+  1. Open Settings from the account menu and choose General, then scroll to Appearance.
   2. Under Motion, click Reduced.
   3. Open a chat and send a message, then watch the reply and any loading animation.
   4. Compare what moves with Expected: looping or travelling animation should stop or become gentle. Set Motion back to System afterwards.
@@ -329,9 +329,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can use light, dark, or follow-the-system appearance, and the whole surface (including code) follows it.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:47 (quoted code not found in the file now); apps/web/features/settings/sections/GeneralSection.tsx:831 (quoted code not found in the file now)
-- **Where to find it:** Settings > Appearance > Theme > Light, Dark or System (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Theme > Light, Dark or System (labels found in the code)
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Under Theme, click Light and look at the whole page, including a code block in a reply.
   3. Click Dark and look again, then click System.
   4. Compare with Expected: each choice should change the whole surface, including code.
@@ -340,9 +340,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A high-contrast treatment exists (OS setting and/or in-app) that strengthens text, borders and focus.
 - **Code:** done. Evidence present: apps/web/app/globals.css:1298; apps/web/app/globals.css:1322; apps/web/shared/components/AppearancePreferences.tsx:41
-- **Where to find it:** Settings > Appearance > Contrast > High (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Contrast > High (labels found in the code)
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Set Contrast to High.
   3. Look at text, borders and dividers on the chat page and in a menu.
   4. Press Tab to move focus across buttons and compare the focus ring with Expected. Set Contrast back to System afterwards.
@@ -353,7 +353,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: packages/ui/ui/src/primitives/Button.tsx:13; packages/ui/ui/src/primitives/Button.tsx:17; packages/ui/ui/src/primitives/Button.tsx:20
 - **Where to find it:** no screen of its own. States are styled in packages/ui/ui/src/primitives/Button.tsx; there is no separate control for them.
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Move the pointer over a Theme button, then press Tab to focus one.
   3. Click and hold a button to see its pressed look, then compare the states with Expected.
 

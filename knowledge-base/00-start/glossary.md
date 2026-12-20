@@ -9,7 +9,7 @@ revision: "f51d16e747"
 ---
 # Glossary
 
-Glossary of about 150 terms that reconciles the user-facing name, the interface label and the code name for AGI Workforce: apps, plans (tier ids versus labels such as pro = Premium), the three modes (local, byok, managed shown as Local, BYOK, Cloud), features such as Scheduled, agents and tools, billing terms and repository jargon. Every row cites code. Nothing was run.
+Glossary of about 150 terms that reconciles the user-facing name, the interface label and the code name for AGI Workforce: apps, plans (tier ids versus labels such as local-only = Local Mode), the three modes (local, byok, managed shown as Local, BYOK, Cloud), features such as Scheduled, agents and tools, billing terms and repository jargon. Every row cites code. Nothing was run.
 
 ## How to read this glossary
 
@@ -19,7 +19,7 @@ This page lines up three vocabularies for the same thing:
 2. **Interface label**: the exact string a person sees on a button, tab or menu. These strings live in the English locale files.
 3. **Internal name**: the identifier in code (a type, a tier id, a route, a table, a panel id).
 
-The three often differ. Example: the plan whose internal tier id is `pro` is labelled "Premium" (T/billing-catalog.ts:191, I/pricing.json:5).
+The three often differ. Example: the plan whose internal tier id is `local-only` is labelled "Local Mode" in the catalog and "Local-only" on the pricing page (T/billing-catalog.ts:166-168, I/pricing.json:3).
 
 **Path shortcuts used in every table.**
 
@@ -35,7 +35,7 @@ The three often differ. Example: the plan whose internal tier id is `pro` is lab
 
 **Implementation status versus verification status.** Implementation status says whether code exists and is wired. Verification status says whether anyone ran it. I ran nothing and read no project document that records a run of these screens, so the verification status of every row is `[unknown]`. Where a row says "defined", it means only that the code is present.
 
-**Plan spelling.** Plans are written as the tier id in backticks, for example `max_15x`, followed by the label in quotes when it differs. Relationship names use `plan:<tier id>`.
+**Plan spelling.** Plans are written as the tier id in backticks, for example `team_premium`, followed by the label in quotes when it differs. Relationship names use `plan:<tier id>`.
 
 **Modes.** Three trust modes exist. Their internal ids are `local`, `byok`, `managed`. Their labels are "Local", "BYOK", "Cloud". In relationship names they are `mode:local`, `mode:own-key`, `mode:cloud`. The word "mode" is overloaded; see the Modes section for every separate meaning.
 
@@ -86,18 +86,18 @@ One tier type, `BillingPlanTier`, names every plan (T/billing-catalog.ts:5-15). 
 | `byok` | BYOK | "Local Mode + BYOK" (catalog); "BYOK" (pricing page) | Free of charge; the user's own provider key pays the provider | T/billing-catalog.ts:173; I/pricing.json:4 |
 | `free` | Free | "Free" | Entry Cloud plan with a managed allowance | T/billing-catalog.ts:179; I/pricing.json:2 |
 | `basic` | Basic | "Basic" | First paid plan (catalog price 8 USD a month) | T/billing-catalog.ts:185 |
-| `pro` | Premium | "Premium" | Renamed label; the id still says `pro` (catalog price 20 USD a month) | T/billing-catalog.ts:191; I/pricing.json:5 |
+| `premium` | Premium | "Premium" | Catalog id since the 2026-12-12 rename; the earlier key `pro` is still read as `premium` (catalog price 20 USD a month) | T/billing-catalog.ts:189-193; T/renamed-plan-keys.ts:8-11; I/pricing.json:5 |
 | `max` | Max | "Max" | 100 USD a month in the catalog | T/billing-catalog.ts:197; I/pricing.json:26 |
-| `max_15x` | Ultra | "Ultra" | Top individual plan, 200 USD a month in the catalog; the id carries the old multiplier name | T/billing-catalog.ts:203 |
+| `ultra` | Ultra | "Ultra" | Top individual plan, 200 USD a month in the catalog; the earlier key `max_15x` is still read as `ultra` | T/billing-catalog.ts:199-203; T/renamed-plan-keys.ts:8-11 |
 | `team` | Team | "Team" | Per-seat plan, standard seat; yearly billing offered | T/billing-catalog.ts:209 |
 | `team_premium` | Team Premium | "Team Premium"; seat type label "Premium" | A premium seat inside a Team; wire form is `team` plus `seat_type: premium` | T/billing-catalog.ts:62-65, 73-76, 218 |
 | `enterprise` | Enterprise | "Enterprise" | Contract priced; sold by sales | T/billing-catalog.ts:225; I/pricing.json:27 |
-| Legacy tier spellings | hobby, pro_plus | none | `hobby` folds to `basic`; `pro_plus` folds to `max` | T/billing-catalog.ts:1029-1033 |
-| Unknown tier | Free | none | `normalizeBillingPlanTier` returns `free` for anything unknown | T/billing-catalog.ts:1035-1041 |
+| Retired tier spellings | hobby, pro_plus, max_20x | none | Not read as a plan: migration 0442 rewrote them in every stored row (to `basic`, `max` and `max_15x`, a key since renamed and read as `ultra`), and `parseBillingPlanTier` reads every key that is neither a catalog key nor a renamed key (`pro`, `max_15x`) as unrecognized | T/billing-catalog.ts:1558-1574 (parseBillingPlanTier); T/renamed-plan-keys.ts:8-11; apps/web/db/neon/0442_canonical_plan_keys.sql:78-86 |
+| Unknown tier | Free only where nothing is granted | none | `normalizeBillingPlanTier` returns the plan `parseBillingPlanTier` reads and `free` for an absent or unrecognized key; it is for input nothing is granted on, such as a pricing page query or a selector. Account decisions use `requireBillingPlanTier`, which reads an absent key as `free` and throws on an unrecognized one | T/billing-catalog.ts:1609-1629 (requireBillingPlanTier, normalizeBillingPlanTier) |
 | Self-serve ladder | Basic, Premium, Max, Ultra | none | `SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER`; `getNextUpgradeTier` walks it | T/billing-catalog.ts:32-37, 847 |
 | Team seat type | Standard, Premium | "Standard", "Premium" | `TeamSeatType` `standard` or `premium` | T/billing-catalog.ts:57-76 |
 | Plan catalog version | n/a | n/a | `BILLING_PLAN_CATALOG_VERSION` (4); stored with each subscription | T/billing-plan-catalog.ts:18 |
-| Grandfathered yearly | "yearly billing no longer available" notice | notice text | `WITHDRAWN_BILLING_INTERVALS` withdraws yearly for `pro` | T/billing-plan-catalog.ts:43-46 |
+| Grandfathered yearly | "yearly billing no longer available" notice | notice text | `WITHDRAWN_BILLING_INTERVALS` withdraws yearly for `premium` | T/billing-plan-catalog.ts:43-46 |
 
 ### Entitlements, limits and capabilities
 
@@ -108,10 +108,10 @@ One tier type, `BillingPlanTier`, names every plan (T/billing-catalog.ts:5-15). 
 | Policy | n/a | n/a | `WORKSPACE_FEATURES` | What an organization lets members do, whatever the plan | T/terminology.json (`policy`) |
 | Permission | n/a | n/a | `ADMIN_PERMISSION_AREAS` | What a member's role may administer | T/terminology.json (`permission`) |
 | Cloud chat | "Cloud chat on web, desktop, mobile and Chrome" | same | capability `managed_chat` | Available on `free` and every paid tier | T/billing-catalog.ts:343-350, 402-404 |
-| AGI Work (billing) | "AGI Work" | same | capability `agi_work` | Needs `pro` or above; note the billing label keeps the "AGI" prefix while the app label is "Work" | T/billing-catalog.ts:354, 412 |
+| AGI Work (billing) | "AGI Work" | same | capability `agi_work` | Needs `premium` or above; note the billing label keeps the "AGI" prefix while the app label is "Work" | T/billing-catalog.ts:354, 412 |
 | Remote Control (billing) | "Remote Control" | same | capability `remote_control` | Paid tiers only | T/billing-catalog.ts:352 |
-| Cloud in the CLI and VS Code | same | same | capability `developer_surfaces` | `pro` and above | T/billing-catalog.ts:359, 417 |
-| Video generation | "Video generation" | same | capability `video_generation` | Only `max_15x` and `enterprise` | T/billing-catalog.ts:357 |
+| Cloud in the CLI and VS Code | same | same | capability `developer_surfaces` | `premium` and above | T/billing-catalog.ts:359, 417 |
+| Video generation | "Video generation" | same | capability `video_generation` | Only `ultra` and `enterprise` | T/billing-catalog.ts:357 |
 | Team administration | same | same | capability `team_admin` | team, team_premium, enterprise | T/billing-catalog.ts:361 |
 | AGI Code (plan test) | "AGI Code" in usage breakdown | "AGI Code" | `planIncludesAgiCode`, `agiCodeMinimumPlan` | True when a plan has sandboxes and a daily coding budget; a different test from the `developer_surfaces` capability | T/billing-catalog.ts:449-456, 839-845 |
 | Usage workload | Chat, AGI Work, Deep Research, AGI Code, Browser, Other (usage recorded without a product area) | same | `USAGE_WORKLOAD_LABELS` keys chat, work, research, code, browser, unknown | Labels in usage breakdowns | T/billing-catalog.ts:449-456 |
@@ -196,7 +196,7 @@ Implementation status: defined and consumed in the cited files. Verification sta
 | Auto | Auto | "Auto (Recommended)", "Best (auto)" | alias `auto` (profile `balanced`) | Routes each message to a model by task, plan and cost | I/models.json:20, 47; packages/ai/model-registry/catalog/routing-policies.json:384-410, 538-560 |
 | Economy, Balanced, Best | not selectable directly | Economy, Balanced, Best | aliases `auto-economy`, `auto-balanced`, `auto-premium` | The three Auto profiles; `premium` is shown as "Best" | packages/ai/model-registry/catalog/routing-policies.json:538-560 |
 | Picker tier | economy, balanced, premium | n/a | `PickerModelTier` | Model tier in pickers; a different "tier" from plan tiers | T/model-catalog.ts:249 |
-| Subscription access tier | free, basic, pro, max, enterprise | n/a | `SubscriptionAccessTier` | Plan level a model requires; a second spelling of plan tiers, flagged for merge by 2026-12-01 | T/model-catalog.ts:1962; T/concept-registry.json:1415-1425 |
+| Subscription access tier | free, basic, premium, max, enterprise | n/a | `SubscriptionAccessTier` | Plan level a model requires; a second spelling of plan tiers, flagged for merge by 2026-12-01 | T/model-catalog.ts:2176; T/concept-registry.json:1415-1425 |
 | Task Routing | "Task Routing" | "Configure different models for different task types" | `taskRouting` | Settings for per-task model choice | I/models.json:35-36 |
 | Model family slot | n/a | n/a | `family:<provider>/<family>` | Which generation of a model family is live | packages/ai/model-registry/catalog/model-families.json; AGENTS.md:69 |
 | Local runtime names | Ollama, LM Studio | "Set up a local model" | `provider:ollama`, `provider:lmstudio`; on-device runtimes in `OnDeviceRuntime` | Where Local mode finds models | T/on-device-models.ts:1; I/models.json:76-78 |
@@ -346,8 +346,8 @@ Verification status of all guards named here: `[unknown]` (I did not run them).
 | Three trust modes exist with internal ids local, byok, managed and user labels Local, BYOK, Cloud. | read in the code | `packages/contracts/types/src/suite-contracts.ts:18`; `packages/contracts/types/src/suite-contracts.ts:67-83` |
 | The chat execution mode ids are local_only, byok and cloud_managed, labelled 'Local Mode + Local LLMs', 'Local Mode + BYOK' and 'Cloud'. Provider modes are Local, DirectByok, ManagedGateway and ManagedNative. | read in the code | `packages/contracts/types/src/suite-contracts.ts:20-24`; `packages/contracts/types/src/suite-contracts.ts:91-140` |
 | Local mode never reaches Cloud and never syncs; own-key mode bills the user's key and fails over only inside its trust boundary; Cloud uses the platform key and syncs across devices. | read in the code | `packages/contracts/types/src/trust-mode-contract.ts:50-84` |
-| Plan tier ids differ from labels: pro is Premium, max_15x is Ultra, team_premium is Team Premium. Legacy hobby maps to basic and pro_plus maps to max. | read in the code | `packages/contracts/types/src/billing-catalog.ts:166-232`; `packages/contracts/types/src/billing-catalog.ts:1029-1033`; `packages/ui/i18n/locales/en/pricing.json:5` |
-| Ten tiers exist: local-only, byok, free, basic, pro, max, max_15x, team, team_premium, enterprise. Unknown values normalise to free. | read in the code | `packages/contracts/types/src/billing-catalog.ts:5-15`; `packages/contracts/types/src/billing-catalog.ts:1035-1041` |
+| Plan tier ids differ from labels: local-only is Local Mode, byok is Local Mode + BYOK, team_premium is Team Premium. The catalog ids premium and ultra match their labels; pro and max_15x are the renamed keys, still read as premium and ultra. The retired ids hobby and pro_plus are no longer read as a plan: migration 0442 rewrote them in every stored row (to basic and max), and any key that is neither a catalog key nor a renamed key reads as unrecognized. | read in the code | `packages/contracts/types/src/billing-catalog.ts:165-224`; `packages/contracts/types/src/billing-catalog.ts:1558-1574`; `packages/contracts/types/src/renamed-plan-keys.ts:8-11`; `apps/web/db/neon/0442_canonical_plan_keys.sql:78-86`; `packages/ui/i18n/locales/en/pricing.json:5` |
+| Ten tiers exist: local-only, byok, free, basic, premium, max, ultra, team, team_premium, enterprise. normalizeBillingPlanTier turns an absent or unrecognized key into free, for input nothing is granted on; requireBillingPlanTier, used for account decisions, throws on an unrecognized key. | read in the code | `packages/contracts/types/src/billing-catalog.ts:6-16`; `packages/contracts/types/src/billing-catalog.ts:1609-1629` |
 | Team premium is a seat type; on the wire it is the team plan with seat_type premium. | read in the code | `packages/contracts/types/src/billing-catalog.ts:57-76`; `packages/contracts/types/src/billing-catalog.ts:95-103` |
 | Product names (AGI Chat, AGI Mobile, AGI Desktop, AGI CLI, AGI Extension, AGI Code, AGI Work) come from PRODUCT_NAMES; the website wordmark is AGIWORKFORCE and the company name is AGI Workforce. | read in the code | `packages/contracts/types/src/product-names.ts:1-15` |
 | Only Web is marked 'Available now' in the web site status map; Desktop, CLI, Mobile, VS Code and Chrome are 'Coming soon'. Desktop platform list is macOS only. | read in the code | `apps/web/lib/surface-status.ts:6-13`; `apps/web/lib/surface-status.ts:40-47` |
@@ -382,7 +382,7 @@ Verification status of all guards named here: `[unknown]` (I did not run them).
 - Routines and Operator: the Routines nav label and the /operator page exist; I did not trace what they do or whether they are wired.
 - Mobile store top-up amounts (10, 20, 50, 100) differ from web presets (20, 50, 100, 250, 1000); I did not check whether that is intended.
 - Cloud availability on Desktop strings: v3.json says Cloud is available on Desktop and Local runs in the CLI; whether this copy matches shipped behaviour was not tested.
-- Two AGI Code tests: planIncludesAgiCode (sandboxes plus coding budget, basic and up) and the developer_surfaces capability (pro and up) can disagree for a plan; not traced which one each screen uses.
+- Two AGI Code tests: planIncludesAgiCode (sandboxes plus coding budget, basic and up) and the developer_surfaces capability (premium and up) can disagree for a plan; not traced which one each screen uses.
 - Verification status of every row is unknown; no run records were found.
 
 ## Project documents found out of date

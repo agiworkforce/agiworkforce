@@ -81,10 +81,9 @@ export function SharedWithYouSection({ emptyMessage }: { emptyMessage?: string }
           color: colors.textMuted,
           fontSize: typeScale.caption,
           fontWeight: '700',
-          letterSpacing: 0.7,
         }}
       >
-        SHARED WITH YOU
+        Shared with you
       </Text>
       {projects.map((project) => (
         <Pressable

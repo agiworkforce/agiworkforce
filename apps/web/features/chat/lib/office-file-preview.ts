@@ -170,6 +170,114 @@ async function slideImages(
   return out;
 }
 
+const CHART_TYPES: Record<string, string> = {
+  barChart: 'bar',
+  bar3DChart: 'bar',
+  lineChart: 'line',
+  line3DChart: 'line',
+  areaChart: 'line',
+  pieChart: 'pie',
+  pie3DChart: 'pie',
+  doughnutChart: 'donut',
+};
+const MAX_PREVIEW_CHART_POINTS = 200;
+
+function chartPoints(container: Element | undefined): Map<number, string> {
+  const points = new Map<number, string>();
+  if (!container) return points;
+  for (const point of elementsByLocalName(container, 'pt')) {
+    const index = Number(point.getAttribute('idx'));
+    const value = elementsByLocalName(point, 'v')[0]?.textContent ?? '';
+    if (Number.isInteger(index) && index >= 0 && index < MAX_PREVIEW_CHART_POINTS) {
+      points.set(index, value);
+    }
+  }
+  return points;
+}
+
+/**
+ * A native chart part as the deck's chart block, from the numbers the chart
+ * caches, so the preview draws the chart the slide shows rather than nothing.
+ */
+function chartBlock(chartXml: string): string | null {
+  const chart = parseXml(chartXml);
+  const plot = elementsByLocalName(chart, 'plotArea')[0];
+  if (!plot) return null;
+  const typed = Array.from(plot.children).find((child) => CHART_TYPES[child.localName]);
+  if (!typed) return null;
+  const series = elementsByLocalName(typed, 'ser').map((entry, index) => {
+    const name = elementsByLocalName(elementsByLocalName(entry, 'tx')[0] ?? entry, 'v')[0]
+      ?.textContent;
+    return {
+      key: `s${index + 1}`,
+      name: name?.trim() || `Series ${index + 1}`,
+      categories: chartPoints(elementsByLocalName(entry, 'cat')[0]),
+      values: chartPoints(elementsByLocalName(entry, 'val')[0]),
+    };
+  });
+  const labels = series[0]?.categories ?? new Map<number, string>();
+  const count = Math.max(0, ...series.map((entry) => Math.max(-1, ...entry.values.keys()) + 1));
+  if (series.length === 0 || count === 0) return null;
+  const data = Array.from({ length: count }, (_, index) => ({
+    label: labels.get(index) ?? String(index + 1),
+    ...Object.fromEntries(
+      series.flatMap((entry) => {
+        const value = Number(entry.values.get(index));
+        return entry.values.has(index) && Number.isFinite(value) ? [[entry.key, value]] : [];
+      }),
+    ),
+  }));
+  const heading = elementsByLocalName(chart, 'title').find(
+    (element) => element.parentElement?.localName === 'chart',
+  );
+  const title = heading
+    ? elementsByLocalName(heading, 't')
+        .map((node) => node.textContent ?? '')
+        .join('')
+        .trim()
+    : '';
+  return JSON.stringify({
+    type: CHART_TYPES[typed.localName],
+    ...(title ? { title } : {}),
+    xKey: 'label',
+    series: series.map((entry) => ({ dataKey: entry.key, name: entry.name })),
+    data,
+  });
+}
+
+async function slideCharts(
+  archive: OfficeArchive,
+  slidePath: string,
+  slide: Document,
+  budget: PresentationTextBudget,
+): Promise<string[]> {
+  const references = elementsByLocalName(slide, 'chart');
+  if (references.length === 0) return [];
+  const relsPath = slidePath.replace(/slides\/(slide\d+\.xml)$/, 'slides/_rels/$1.rels');
+  const relsXml = await officeMemberText(archive, relsPath);
+  if (!relsXml) return [];
+  const targets = new Map(
+    elementsByLocalName(parseXml(relsXml), 'Relationship').map((relation) => [
+      relation.getAttribute('Id') ?? '',
+      relation.getAttribute('Target') ?? '',
+    ]),
+  );
+  const out: string[] = [];
+  for (const reference of references) {
+    const id = reference.getAttributeNS(RELATIONSHIP_NS, 'id') ?? reference.getAttribute('r:id');
+    const target = id ? targets.get(id) : undefined;
+    if (!target) continue;
+    const path = target.startsWith('/') ? target.slice(1) : resolveTarget(slidePath, target);
+    const xml = await officeMemberText(archive, path);
+    const block = xml ? chartBlock(xml) : null;
+    if (!block) continue;
+    const fenced = `\`\`\`chart\n${block}\n\`\`\``;
+    budget.spend(fenced.length + 2);
+    out.push(fenced);
+  }
+  return out;
+}
+
 const FOOTER_BAND_START = 0.88;
 const MAX_FOOTER_CHARS = 80;
 const FOOTER_PLACEHOLDERS = new Set(['dt', 'sldNum', 'ftr']);
@@ -264,11 +372,13 @@ export async function pptxToSlidesMarkdown(data: ArrayBuffer): Promise<string> {
       .map((table) => tableMarkdown(table, budget))
       .filter(Boolean);
     const images = await slideImages(archive, slide.path, document, budget);
+    const charts = await slideCharts(archive, slide.path, document, budget);
     rendered.push(
       [
         `${titleSlide ? '#' : '##'} ${title}`,
         ...(titleSlide ? lines.flatMap((line) => ['', line]) : lines.map((line) => `- ${line}`)),
         ...tables.map((table) => `\n${table}`),
+        ...charts.map((chart) => `\n${chart}`),
         ...images.map((image) => `\n${image}`),
       ].join('\n'),
     );

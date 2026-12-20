@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-02
+Last updated: 2026-12-09
 
 The founder's direction and decisions of 2026-12-02, taken while reviewing five audits of the
 repository (contradictions, documentation, models and routing, architecture, organization). Plan
@@ -61,6 +61,24 @@ numbers are owned by code: `packages/contracts/types/src/managed-usage-limits.ts
 - **D-2026-12-02-13 No test spend for models already serving.** Models that serve without a safety
   screen or eval gate keep serving under dated founder exemptions recorded on their catalog rows.
 - **D-2026-12-02-14 Google's top Gemini model (the Argon row) moves from Premium to Max.**
+
+- **D-2026-12-02-25 The model picker offers two choices, Auto and Fast, with More models under
+  them.** The founder said the picker gives too many options and should offer two; asked whether
+  to keep the full list he answered "Yes, keep More models" and added "but that should be based on
+  the plan". Auto stays the default and picks a model for each message. Fast answers with the
+  quickest model the plan includes. Thinking stays the switch beside the picker, not a picker row.
+  More models opens the full list: models in the plan can be used, higher ones read "Upgrade to
+  use" with the plan's name. It applies to all six apps, built one at a time. A new chat opens on Auto until the person
+  chooses, then on their last choice. Built on the web app on 2026-12-09 (Fast is the shared
+  routing choice `speed`, the economy routing profile, and the Best and Economy choices stay valid
+  for stored chats and API callers); the other apps follow under
+  `PICKER-AUTO-FAST-OTHER-SURFACES-01` in `audit/registers/known-flaws.md`. D-2026-11-12-07 is not
+  withdrawn: the mobile picker keeps Auto alone with its filters, and no routing choice is sent,
+  until its Auto and Fast rebuild is made; whether the filters stay beside Fast is open there. Leaders checked on
+  2026-12-02: ChatGPT simplified its picker and put legacy models behind Configure; Gemini offers
+  Fast, Thinking and Pro, and its Free users see only Auto. The web picker follows that: on Free it
+  shows Auto and More models, since Auto is already held to the economy profile there. Voice settings offer the same two choices
+  as the picker, Auto and Fast, and a chat keeps the routing choice made in it.
 
 ## Brand, data and repository
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ConnectorCapabilityCatalogSchema,
   connectorCapabilitiesPath,
@@ -47,14 +47,27 @@ export function invalidateConnectorCapabilityCatalog(connectorRef?: string): voi
   inFlight.clear();
 }
 
-export function useConnectorCapabilities(connectorRef: string | null, enabled = true) {
+/**
+ * `revision` names the grant the catalog was read under, such as its scopes; when it changes
+ * the cached catalog is dropped, so a reconnect that added a permission shows at once.
+ */
+export function useConnectorCapabilities(
+  connectorRef: string | null,
+  enabled = true,
+  revision?: string,
+) {
   const [catalog, setCatalog] = useState<ConnectorCapabilityCatalog | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const readRevision = useRef(revision);
 
   useEffect(() => {
     let cancelled = false;
+    if (readRevision.current !== revision) {
+      readRevision.current = revision;
+      if (connectorRef) invalidateConnectorCapabilityCatalog(connectorRef);
+    }
     if (!enabled || !connectorRef) {
       setCatalog(null);
       setLoading(false);
@@ -81,7 +94,7 @@ export function useConnectorCapabilities(connectorRef: string | null, enabled = 
     return () => {
       cancelled = true;
     };
-  }, [attempt, connectorRef, enabled]);
+  }, [attempt, connectorRef, enabled, revision]);
 
   const retry = useCallback(() => {
     if (connectorRef) invalidateConnectorCapabilityCatalog(connectorRef);

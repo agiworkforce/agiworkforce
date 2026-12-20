@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings > Skills; header actions 'Create with AGI' ('Describe it in a chat and get a draft.') and 'Create a skill' ('Write the instructions yourself.') or the label 'New skill' (apps/web/features/directory/hooks/useDirectoryAdapter.ts:250-255; apps/web/features/skills/hooks/useSkillsSettingsAdapter.tsx:17, 232-236).
+- Web and Desktop: Settings > Plugins > Skills; header actions 'Create with AGI' ('Describe it in a chat and get a draft.') and 'Create a skill' ('Write the instructions yourself.') or the label 'New skill' (apps/web/features/directory/hooks/useDirectoryAdapter.ts:250-255; apps/web/features/skills/hooks/useSkillsSettingsAdapter.tsx:17, 232-236).
 - Web edit: open an own skill and use its settings action; delete: 'Delete skill' at the bottom of the detail (packages/ui/ui/src/directory/SkillDetailView.tsx:289-312).
 - Mobile: 'New skill' on the Skills screen (apps/mobile/src/features/skills/SkillsScreen.tsx:873-879); 'Edit instructions', 'Delete skill', 'Use as a template' on the detail screen (apps/mobile/src/features/skills/SkillDetailScreen.tsx:378-398).
 - CLI: files in ~/.agiworkforce/skills or the project's .agiworkforce/skills; /create-skill and /save-skill ask the model to write a project skill file (apps/cli/src/claude_parity.rs:319-320, 879-898).
@@ -145,7 +145,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. Creating 'weekly-report' on web shows it in Settings > Skills as 'Created by you' and in the slash menu under 'Your skills'.
+1. Creating 'weekly-report' on web shows it in Settings > Plugins > Skills as 'Created by you' and in the slash menu under 'Your skills'.
 2. Creating a name that a built-in skill uses returns 409.
 3. Creating the same name twice returns 409 'You already have a skill named'.
 4. Saving a name with capital letters is refused with the name message.

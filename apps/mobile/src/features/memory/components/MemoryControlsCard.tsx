@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 import {
   Brain,
+  History,
   LockKeyhole,
   MessageSquareText,
-  Sparkles,
   TriangleAlert,
   X,
 } from 'lucide-react-native';
@@ -53,11 +53,10 @@ export function MemoryControlsCard({
           color: colors.textMuted,
           fontSize: typeScale.caption,
           fontWeight: '700',
-          letterSpacing: 0.7,
           marginBottom: 8,
         }}
       >
-        MEMORY CONTROLS
+        Memory controls
       </Text>
       <SettingsGroup>
         <SettingsSwitchRow
@@ -85,7 +84,7 @@ export function MemoryControlsCard({
         <SettingsSwitchRow
           label="Generate memory from chat history"
           description="Learn lasting details from chats, except temporary ones."
-          icon={Sparkles}
+          icon={History}
           value={generateMemoryFromHistory}
           onValueChange={onGenerateMemoryFromHistoryChange}
           disabled={!memoryEnabled}

@@ -138,6 +138,13 @@ async fn fetch_from_endpoint(
     }
     if matches!(status.as_u16(), 403 | 503) {
         let body: serde_json::Value = response.json().await.unwrap_or_default();
+        if status.as_u16() == 403 {
+            // The account itself is refused: its heading and the page that
+            // resolves it, not only the sentence a missing scope also sends.
+            if let Some(refusal) = crate::account_refusal::AccountRefusal::from_api_value(&body) {
+                return Err(crate::errors::CliError::account_unavailable(refusal).into());
+            }
+        }
         let refusal = refusal_message(status.as_u16(), &body);
         anyhow::bail!("{refusal}");
     }
@@ -483,6 +490,35 @@ mod tests {
         let text = error.to_string();
         assert!(text.contains("locked down"), "{text}");
         assert!(!text.contains("scope"), "{text}");
+    }
+
+    #[tokio::test]
+    async fn a_suspended_account_is_told_what_happened_and_where_to_appeal() {
+        let router = Router::new().route(
+            "/models",
+            get(|| async move {
+                (
+                    StatusCode::FORBIDDEN,
+                    Json(serde_json::json!({"error": {
+                        "code": "account_unavailable",
+                        "message": "Your account has been suspended.",
+                        "details": {"reason": "suspended", "recoveryPath": "/appeal"}
+                    }})),
+                )
+                    .into_response()
+            }),
+        );
+        let (endpoint, server) = spawn_server(router).await;
+        let error = fetch_from_endpoint(&reqwest::Client::new(), &endpoint, Some("token"))
+            .await
+            .expect_err("403 must be surfaced");
+        server.abort();
+        let text = crate::errors::terminal_text(&error);
+        assert!(text.starts_with("This account is suspended\nYour account has been suspended.\nAppeal this suspension: "), "{text}");
+        assert!(text.contains("/appeal"), "{text}");
+        assert!(!text.contains("agi login"), "{text}");
+        let cli = crate::errors::cli_cause(&error).expect("a typed refusal");
+        assert!(!cli.is_retryable());
     }
 
     #[test]

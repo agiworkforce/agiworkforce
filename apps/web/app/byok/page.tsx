@@ -53,21 +53,10 @@ export default function ByokPage() {
               </ButtonRow>
             </div>
             <div className="agi-lp-hero-stage">
-              <div className="agi-lp-console" aria-label="BYOK key custody by surface">
-                <div className="agi-lp-console-bar">
-                  <span>BYOK &middot; key custody</span>
-                </div>
+              <div className="agi-lp-console" role="group" aria-label="BYOK key custody by surface">
                 <div className="agi-lp-console-body">
                   <Ledger caption="Provider and account key storage" rows={CUSTODY_ROWS} />
                 </div>
-                <p className="agi-lp-receipt">
-                  <span className="agi-lp-receipt-mark" aria-hidden="true">
-                    &#9671;
-                  </span>
-                  <span className="agi-lp-receipt-part">provider key</span>
-                  <span className="agi-lp-receipt-part">CLI runtime</span>
-                  <span className="agi-lp-receipt-part">separate account sign-in</span>
-                </p>
               </div>
             </div>
           </div>
@@ -75,30 +64,29 @@ export default function ByokPage() {
 
         <section className="agi-lp-section" aria-labelledby="agi-byok-scope-title">
           <div className="agi-ds-container">
-            <h2 className="agi-ds-h2" id="agi-byok-scope-title">
-              What BYOK covers.
-            </h2>
-            <Prose>
-              Bring your own API keys to AGI {BYOK_SURFACES.label}. {BYOK_SURFACES.availability}
-            </Prose>
-            <div style={{ marginTop: '2rem' }}>
-              <Ledger
-                caption="BYOK scope"
-                rows={[
-                  { label: 'Surfaces', value: BYOK_SURFACES.compact },
-                  { label: 'Availability', value: BYOK_SURFACES.availability },
-                  { label: 'Provider-key storage', value: 'CLI runtime' },
-                  { label: 'Account sign-in', value: 'Separate from provider-key login' },
-                ]}
-              />
+            <div className="agi-lp-heading">
+              <h2 className="agi-ds-h2" id="agi-byok-scope-title">
+                What BYOK covers.
+              </h2>
+              <Prose>
+                Bring your own API keys to AGI {BYOK_SURFACES.label}. {BYOK_SURFACES.availability}
+              </Prose>
             </div>
+            <Ledger
+              caption="BYOK scope"
+              rows={[
+                { label: 'Surfaces', value: BYOK_SURFACES.compact },
+                { label: 'Availability', value: BYOK_SURFACES.availability },
+                { label: 'Provider-key storage', value: 'CLI runtime' },
+                { label: 'Account sign-in', value: 'Separate from provider-key login' },
+              ]}
+            />
           </div>
         </section>
 
         <section className="agi-lp-section" aria-labelledby="agi-byok-custody-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>Key custody</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-byok-custody-title">
                 Provider keys use the CLI runtime.
               </h2>
@@ -108,14 +96,12 @@ export default function ByokPage() {
                 token rather than a saved provider API key.
               </Prose>
             </div>
-            <Ledger caption="Key custody by surface" rows={CUSTODY_ROWS} />
           </div>
         </section>
 
         <section className="agi-lp-section" aria-labelledby="agi-byok-env-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>Provider-key setup</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-byok-env-title">
                 Add and inspect a provider key.
               </h2>
@@ -149,7 +135,6 @@ export default function ByokPage() {
         <section className="agi-lp-section" aria-labelledby="agi-byok-boundary-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>Surface boundary</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-byok-boundary-title">
                 Check the surface before adding a key.
               </h2>

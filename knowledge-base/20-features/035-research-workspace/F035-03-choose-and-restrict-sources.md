@@ -196,7 +196,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in. |
 | Permissions | Connector tool permissions (allow, ask, deny) and per-chat switches decide which apps are read; temporary chats drop standing approvals; workspace and agent site rules limit sites [research-run-options.ts:46-63,150]. |
-| Subscription | Connectors need a paid tier in the billing catalog (connectors: PAID_TIERS) [billing-catalog.ts:348]; research needs pro and above. |
+| Subscription | Connectors are on every cloud plan, Free included (connectors: CLOUD_CHAT_TIERS) [billing-catalog.ts:351]; Deep Research needs Basic or above (deep_research: PAID_TIERS) [billing-catalog.ts:355]. |
 | Limits and metering | Up to 32 site rules per list, 8 connectors, 12 file sources; connector reads are limited per app (3 queries, 6 sources, 3 fetches). |
 | Feature flags | None specific. |
 | Model compatibility | Not tied to a model. |

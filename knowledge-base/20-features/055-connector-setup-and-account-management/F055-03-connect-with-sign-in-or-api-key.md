@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Connectors, open connector, press Connect or Add API key (packages/ui/ui/src/directory/constants.ts:123,364).
+- Web and Desktop: Settings, Plugins, Connectors, open connector, press Connect or Add API key (packages/ui/ui/src/directory/constants.ts:123,364).
 - Mobile: Settings, Connectors, open connector, button 'Connect' (shows 'Connecting...' while working) (ConnectorDetailScreen.tsx:1250-1280).
 - CLI: `agi mcp add <name> --url <URL> --header "Name: value"` registers a remote MCP server with a key header; `agi mcp login <name>` runs OAuth; the CLI cloud list only prints a browser link to connect (apps/cli/src/lib.rs:2126-2160,5359-5367; apps/cli/src/cloud/connectors.rs:169-176,205-210).
 - VS Code: Manage Connectors opens the web app; connecting happens in the browser (connectorPresentation.ts:68-69).
@@ -125,7 +125,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Every connector outside the 13-id list is refused: the gate returns connectors_coming_soon 'Connectors are coming soon.' (connector-policy-gate.ts:146-153; connector-release.ts:14-30).
+- Every connector outside the selective release list is refused: the gate returns connectors_coming_soon 'Connectors are coming soon.' (connector-policy-gate.ts:148-155; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34).
 - The OAuth callback returns status unavailable for an unreleased connector even after the provider approved. (finish-authorization.ts:69)
 
 **Not available**
@@ -284,7 +284,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Finish in the system browser, return to the app.
   - Expected: Toast tells to finish in the browser; list reloads on window focus.
 - **Unreleased connector**
-  1. Try to connect one outside the 13-id list (API call).
+  1. Try to connect one outside the selective release list (API call).
   - Expected: 403 'Connectors are coming soon.'
 
 **Where to look when it fails**
@@ -303,7 +303,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Connect is refused for all but 13 connectors by the release constant, so most of the flow cannot be used in the current build.** Affects: All apps. Evidence: connector-release.ts:14-30; connector-policy-gate.ts:146-153. Work needed: Owner decision to release; per connector live checks.
+- **Connect is refused for all but the selectively released connectors by the release constant, so most of the flow cannot be used in the current build.** Affects: All apps. Evidence: connector-release.ts:14-30; connector-policy-gate.ts:148-155. Work needed: Owner decision to release; per connector live checks.
 - **CLI does not run cloud connector authorization; it prints a link.** Affects: CLI users. Evidence: cloud/connectors.rs:169-176. Work needed: Device sign-in flow or update the brief.
 - **501 device-local connectors say 'connect from the CLI' but no CLI path for them was found.** Affects: Web users of local connectors. Evidence: route.ts:585-595. Work needed: Verify or reword.
 - **Cancel inside Electron's external browser is not detected; list reloads only on focus.** Affects: Desktop users. Evidence: open-connector-authorization.ts:44. Work needed: Optional pending-state hint.
@@ -329,7 +329,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether the 13 released connectors have real OAuth apps configured in production (configuration not readable here).
+- Whether the selectively released connectors have real OAuth apps configured in production (configuration not readable here).
 - Pending authorization default lifetime.
 - Whether CLI offers device-local connectors named in the web 501 message.
 - How the Tauri internal desktop connect flow compares; not read.

@@ -47,7 +47,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see usage broken down by model (at least the flagship-model cap and per-model spend).
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/UsageSection.tsx:1140; apps/web/features/settings/sections/UsageSection.tsx:1383; apps/web/features/settings/sections/UsageSection.tsx:216 (quoted code not found in the file now)
-- **Where to find it:** Settings > Usage > Where your usage went > By model (labels found in the code)
+- **Where to find it:** Settings > Usage > Where your usage went > By model (some labels not found in the code; trust the screen)
 - **Needs:** a paid account with some settled usage
 - **Steps:**
   1. Open Settings and click Usage.
@@ -71,7 +71,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see their voice usage (minutes used against any voice allowance).
 - **Code:** done. Evidence moved: apps/web/app/api/usage/limits/route.ts:109; apps/web/features/settings/sections/UsageSection.tsx:107 (quoted code not found in the file now)
-- **Where to find it:** Settings > Usage > Plan usage limits > Voice (labels found in the code)
+- **Where to find it:** Settings > Usage > Plan usage limits > Voice (path not confirmed in the code; trust the screen)
 - **Needs:** a paid account
 - **Steps:**
   1. Open Settings and click Usage.

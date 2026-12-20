@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings > Reflect; heading 'Reflect', range selector aria-label 'Reflect range', 'Refresh' button (apps/web/features/settings/sections/ReflectSection.tsx:76-120; apps/web/features/settings/components/WebSettingsModal.tsx:298).
+- Web: Settings > Wellbeing > Reflect; heading 'Reflect', range selector aria-label 'Reflect range', 'Refresh' button (apps/web/features/settings/sections/ReflectSection.tsx:76-120; apps/web/features/settings/components/WebSettingsModal.tsx:298).
 - Desktop: Cloud account settings > Reflect (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:1241; apps/desktop/src/features/settings/cloud/CloudReflectSection.tsx:86).
 - Mobile: Settings > Reflect, Cloud mode and signed in (apps/mobile/src/features/settings/index.tsx:838-844; apps/mobile/app/(app)/settings/reflect.tsx:136).
 - Schedules (web): the schedule form has a block 'What Each Run Can Use' with a 'Sources' group (apps/web/features/schedules/components/ScheduleAccessFields.tsx:97-104; ScheduleForm.tsx:731).
@@ -82,7 +82,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Reflect: open Settings > Reflect; the page builds the recap when opened (copy: 'Built only when you open this page.') (ReflectSection.tsx:88-90).
+1. Reflect: open Settings > Wellbeing > Reflect and press 'Show Reflect' (or open /settings/reflect, which opens it); the recap is built then, not when Wellbeing opens (copy: 'Built only when you open this page.') (ReflectSection.tsx:88-90; WebSettingsModal.tsx DEFERRED_SECTIONS).
 2. Choose a range or press 'Refresh'.
 3. Read the summary, stats, topics and notes; open an ongoing chat from the list.
 4. Schedules: open the schedule form, tick sources, save.
@@ -269,7 +269,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Memory-off Reflect**
   1. Turn off 'Save memories from chats'.
-  2. Open Settings > Reflect.
+  2. Open Settings > Wellbeing > Reflect.
   - Expected: 'Memory is off' state; GET /api/reflect returns 409 memory_required.
 - **Range change**
   1. With memory on, open Reflect.

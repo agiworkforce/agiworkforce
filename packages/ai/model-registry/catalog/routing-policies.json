@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 74,
+    "policyVersion": 79,
     "records": [
       {
         "version": 1,
@@ -691,6 +691,46 @@
           "verdict": "held",
           "measuredOn": "2026-12-13"
         }
+      },
+      {
+        "version": 75,
+        "artifact": "prompt",
+        "id": "chat.system@35",
+        "channel": "internal",
+        "effectiveOn": "2026-12-19",
+        "reason": "chat.system@34 (product facts and the phone plan line named both ways) with five sections changed from the 2026-12-07 blind benchmark and comparison runs against claude.ai and ChatGPT Free on Sonnet 5.5 and Haiku 5.5, first written as an unmerged chat.system@32 and renumbered onto main's chain: a result that takes more than one step to work out (a calculation that chains several quantities, a logic puzzle) follows its working instead of opening the answer, while a one-step question is still answered in its first sentence and no reply says which kind of answer it is giving, in format_and_length and sourcing, since both models opened an arithmetic and a logic answer with a wrong bolded result under 'answer first'; an edit or rewrite gives one version and no word, character or percentage counts of its own text unless asked, in plain_terms; a possible accidental overdose is compared with the label and prescription limits, with poison control or the emergency number as fits and the emergency signs, naming no amount as fatal, its urgency matched to those facts, in professional_advice, deferring to the wellbeing rules when it may have been on purpose; and on a turn with search, a named product, model, version, paper or event is confirmed by a reliable source, ideally its maker or publisher, before it gets figures, a spec aggregator, store listing, price comparison or rumor page not counting, and a table cell only a weak source supports reads not confirmed, since a comparison filled a column for a phone that does not exist from aggregator pages. The wellbeing, safety limits, refusal and privacy sections render as chat.system@26 and every other section as chat.system@34, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 76,
+        "artifact": "prompt",
+        "id": "chat.system@36",
+        "channel": "internal",
+        "effectiveOn": "2026-12-19",
+        "reason": "chat.system@35 with two rules in the inline fence list for what the shared chat renderer draws from the text alone, first written as an unmerged chat.system@33: a mermaid flowchart keeps to about ten nodes with labels of four words or fewer and no long hyphenated word, draws a yes or no question as a decision node with Yes and No edges, and marks an escalation, exception, error or resolved branch with a class line using those names and no classDef colours, which the sanitiser drops; and a map block for a trip over several days starts each stop's note with its day, in order, the only place a map fence can carry a day, so the map shows one button and one route per day, while an itinerary card keeps its day in its own field. Every other section renders as chat.system@35, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 77,
+        "artifact": "prompt",
+        "id": "chat.system@37",
+        "channel": "internal",
+        "effectiveOn": "2026-12-19",
+        "reason": "chat.system@36 with the mermaid line tightened, first written as an unmerged chat.system@34: a mind map keeps to a centre, four to six branches and at most three leaves on each unless the user asks for more detail, with labels of one to three words, since a 32-node mind map scaled to the label floor still overflowed its column where claude.ai drew 13 nodes; and the decision-node example is D{Solved at tier 1?}, which obeys the four-word label rule it sits in. Every other section renders as chat.system@36, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 78,
+        "artifact": "prompt",
+        "id": "chat.system@38",
+        "channel": "internal",
+        "effectiveOn": "2026-12-19",
+        "reason": "chat.system@37 with settings_help_web and settings_help_account naming the entries web Settings has since skills, connectors and plugins became one Plugins entry (D-2026-12-09-05): connected apps, skills and plugins are sent to Plugins, and Connectors and Skills, which are no longer Settings entries, are not named. settings_help_mobile is unchanged because the phone keeps its own Connectors screen. The pinned chat.system@26 and chat.system@27 to @37 still name the removed entries (WEB-SETTINGS-PROMPT-NAMES-01), so promote this version or a later one rather than any of them. Every other section renders as chat.system@37, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 79,
+        "artifact": "prompt",
+        "id": "chat.system@39",
+        "channel": "internal",
+        "effectiveOn": "2026-12-20",
+        "reason": "chat.system@38 plus connector_reads, sent in the cached body whenever connected apps are on for the chat: a connected app's search returns previews, so a request for what an email, message, document, file or event says, or for a summary or quote, opens the item with the app's read tool first, and a preview answers only a find, list or count request or an app with no read tool, said as a preview. On 2026-12-20 the web app answered what one email said from the mail search preview with no read of the message. The line names no app or tool, so it holds for any connector with a search and a read, and approval of a read is unchanged. Every other section renders as chat.system@38 and chat.system@26 to @38 render no connector_reads, which deterministic tests check. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

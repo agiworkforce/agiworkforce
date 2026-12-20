@@ -77,7 +77,7 @@
     "runtimeAllow": "許可",
     "runtimeDecline": "許可しない",
     "runtimeConnectorsLoading": "接続済みのアプリを確認しています",
-    "runtimeConnectorNotConnected": "未接続です。このアプリのこの部分を使うには、設定の「コネクタ」で接続してください。",
+    "runtimeConnectorNotConnected": "未接続です。このアプリのこの部分を使うには、設定の「プラグイン」の「コネクタ」で接続してください。",
     "runtimeToolNeedsApproval": "使うたびに確認が必要なため、このアプリでは使えません。",
     "runtimeToolBlocked": "設定でブロックされています。",
     "runtimeManageConnectors": "接続済みのアプリ",
@@ -196,6 +196,7 @@
     "stopCurrentResponse": "現在の応答を停止",
     "stopGeneration": "生成を停止",
     "suggestedSkills": "おすすめのスキル",
+    "allSkills": "すべてのスキル",
     "voiceAwaitingApproval": "音声アクションが承認待ちです",
     "voiceExecuting": "音声アクションを実行中",
     "voiceIdle": "音声入力",
@@ -522,7 +523,31 @@
     "openImage": "画像を新しいタブで開く",
     "openImageLabel": "画像を新しいタブで開く: {{alt}}",
     "retryImage": "再試行",
-    "downloadImage": "画像をダウンロード"
+    "downloadImage": "画像をダウンロード",
+    "diagramTitle": "図表",
+    "copyDiagramSource": "図表のソースをコピー",
+    "diagramCopied": "ソースをコピーしました",
+    "diagramCopyFailed": "コピーに失敗しました",
+    "showDiagramSource": "ソースを表示",
+    "hideDiagramSource": "ソースを非表示",
+    "expandDiagram": "図表を拡大",
+    "closeExpandedDiagram": "拡大した図表を閉じる",
+    "closeDiagram": "閉じる",
+    "diagramActualSize": "実際のサイズ",
+    "diagramFitWindow": "ウィンドウに合わせる"
+  },
+  "answerSurface": {
+    "map": "地図",
+    "mapImage": "記載した場所の地図",
+    "openInMaps": "マップで開く",
+    "openStopInMaps": "{{name}}をマップで開く",
+    "mapAllDays": "すべての日",
+    "mapDays": "日程",
+    "openRoute": "ルートを開く",
+    "openRouteFor": "ルートを開く、{{part}}",
+    "routeStops": "地点{{from}}から{{to}}",
+    "highlightStop": "地点{{number}}、{{name}}を地図で表示",
+    "opensInNewTab": "（新しいタブで開きます）"
   },
   "richBlock": {
     "email": "メール",
@@ -540,6 +565,8 @@
     "writingCopied": "テキストをコピーしました",
     "copyFailed": "コピーできませんでした。クリップボードを利用できません",
     "openInMail": "メールアプリで開く",
+    "connect": "接続",
+    "connectMailComingSoon": "{{connector}}の接続は近日公開です。",
     "bodyCopiedForMail": "本文がメールリンクには長すぎるため、コピーしました。新しいメールに貼り付けてください。",
     "mailCopyFailed": "このメッセージはメールリンクには長すぎ、コピーもできなかったため、メールアプリは開きませんでした。もう一度お試しください。",
     "expandWriting": "大きく開いて読む・編集する",
@@ -597,6 +624,38 @@
     "withTitle": "{{title}} からの続き",
     "earlier": "以前のチャットからの続き",
     "summary": "要約"
+  },
+  "connectorOffer": {
+    "needsApp": "続けるには{{app}}が必要です",
+    "needsOneOf": "続けるにはこれらのアプリのいずれかが必要です",
+    "notNow": "今はしない",
+    "connect": "接続",
+    "connecting": "接続中…",
+    "upgrade": "アップグレード",
+    "comingSoon": "近日公開",
+    "continuesWhenConnected": "{{app}}が接続されると、この返信の続きを作成します。ただし、すでに変更を行った場合は除きます。",
+    "retryAfterConnect": "接続後、このリクエストをもう一度実行してください。"
+  },
+  "homeStarters": {
+    "label": "提案",
+    "image": {
+      "label": "画像を作成"
+    },
+    "write": {
+      "label": "文章作成を手伝って",
+      "prompt": "文章作成を手伝ってください。内容:"
+    },
+    "connect": {
+      "label": "アプリを接続"
+    },
+    "summarize": {
+      "label": "ファイルを要約",
+      "prompt": "このファイルを要約してください。"
+    },
+    "explain": {
+      "label": "トピックを説明",
+      "prompt": "次について説明してください:"
+    }
   },
   "shareAudience": {
     "label": "開けるユーザー",

@@ -26,6 +26,26 @@ const tokenErrorSchema = z.object({
   error: z.string().min(1).max(120),
 });
 
+/**
+ * Slack's token endpoint reports a refused exchange as HTTP 200 with `ok: false`
+ * (https://docs.slack.dev/reference/methods/oauth.v2.user.access). These codes name a code or
+ * refresh token that can never succeed again, which RFC 6749 calls `invalid_grant`.
+ */
+const okFalseErrorSchema = z.object({
+  ok: z.literal(false),
+  error: z.string().min(1).max(120),
+});
+
+const INVALID_GRANT_EQUIVALENTS: ReadonlySet<string> = new Set([
+  'invalid_code',
+  'invalid_refresh_token',
+  'token_revoked',
+  'token_expired',
+]);
+
+/** Space-delimited per RFC 6749; Slack returns its granted scopes comma-delimited. */
+const GRANTED_SCOPE_SEPARATOR = /[\s,]+/;
+
 /** Names the host and the reason, never the secret that was being sent. */
 function tokenTransportError(refusal: string, endpoint: URL): ConnectorOAuthTokenError {
   if (refusal === 'redirect_refused') {
@@ -143,6 +163,16 @@ async function postToTokenEndpoint(
     );
   }
 
+  const refused = okFalseErrorSchema.safeParse(rawBody);
+  if (refused.success) {
+    const code = refused.data.error;
+    throw new ConnectorOAuthTokenError(
+      `Token endpoint ${endpoint.host} refused the request (${code})`,
+      400,
+      INVALID_GRANT_EQUIVALENTS.has(code) ? 'invalid_grant' : code,
+    );
+  }
+
   const parsed = tokenResponseSchema.safeParse(rawBody);
   if (!parsed.success) {
     throw new ConnectorOAuthTokenError('Token endpoint returned an unexpected shape', 502, null);
@@ -154,7 +184,9 @@ async function postToTokenEndpoint(
     refreshToken: data.refresh_token ?? null,
     tokenType: data.token_type ?? 'Bearer',
     accessTokenExpiresAt: data.expires_in ? new Date(Date.now() + data.expires_in * 1000) : null,
-    grantedScopes: data.scope ? data.scope.split(/\s+/).filter(Boolean) : requestedScopes,
+    grantedScopes: data.scope
+      ? data.scope.split(GRANTED_SCOPE_SEPARATOR).filter(Boolean)
+      : requestedScopes,
     accountLabel: accountLabelFromIdToken(data.id_token),
   };
 }

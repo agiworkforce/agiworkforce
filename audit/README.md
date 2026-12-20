@@ -8,10 +8,8 @@ remain. This file is the index: every live tracker is listed once below, with
 what it holds, who writes it and how an item closes. A tracker that is not
 listed here is not a tracker; add it here or delete it.
 
-Start with [`plan/waves.md`](plan/waves.md) for the order of engineering work,
-[`registers/known-flaws.md`](registers/known-flaws.md) for open defects, and
-[`decisions/founder-actions.md`](decisions/founder-actions.md) for what only
-the founder can do.
+Agents start at [`docs/agent-context/README.md`](../docs/agent-context/README.md); work order is
+[`plan/waves.md`](plan/waves.md), founder-only work [`decisions/founder-actions.md`](decisions/founder-actions.md).
 
 The UI gap campaign of 2026-10-21 to 2026-10-23 ran outside the repository: of
 its 3,427 rows, 594 were fixed, 1,210 already met, 1,535 recorded as intentional
@@ -164,11 +162,13 @@ whose cited code has changed since.
 `pnpm check:audit-worklist` (part of `pnpm check:llm-operability`) fails when a
 generated file is stale or an emptied file was left behind.
 `node scripts/check-audit-progress.mjs`, step 7 of
-`scripts/launch-readiness-check.sh`, fails a release while any file remains in
-`blockers/` or any row in `registers/known-flaws.md` is release-blocking: every
-Critical and High row, and any row of any severity whose section, ID or summary
-touches security, privacy, authorization, billing or data integrity
-(D-2026-11-28-31). Other Medium rows default to important and Low rows to
+`scripts/launch-readiness-check.sh`, fails a release while any `.md` file remains
+in `blockers/` on disk, whether git tracks it, sees it as untracked or ignores it
+(local-only blockers kept out of the public repository count too; a folder it
+cannot read fails the gate), or any row in `registers/known-flaws.md` is
+release-blocking: every Critical and High row, and any row of any severity
+whose section, ID or summary touches security, privacy, authorization, billing
+or data integrity (D-2026-11-28-31). Other Medium rows default to important and Low rows to
 post-release. `registers/release-classification.csv` records reviewed
 classifications (`demo-blocking`, `release-blocking`, `important`,
 `post-release`, `optional`): a protected row can only be shown not to be

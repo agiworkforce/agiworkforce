@@ -20,7 +20,11 @@ vi.mock('@/lib/connectors/oauth-registry', async (importOriginal) => ({
 }));
 
 import { parseConnectorAuthorizationRequired } from '../connect-required';
-import { executeGmailAction, GMAIL_SEND_DRAFT_ACTION } from '../gmail-actions';
+import {
+  executeGmailAction,
+  GMAIL_READ_ATTACHMENTS_ACTION,
+  GMAIL_SEND_DRAFT_ACTION,
+} from '../gmail-actions';
 import { executeGraphTool, graphAdapterToolNames } from '../microsoft-graph';
 
 beforeEach(() => {
@@ -42,10 +46,12 @@ describe('a transient token refresh failure in the first-party adapters', () => 
     });
   });
 
-  it('tells Gmail users to try again rather than to reconnect', async () => {
-    const result = await executeGmailAction('user-1', GMAIL_SEND_DRAFT_ACTION, {
-      draft_id: 'draft-1',
-    });
+  it.each([
+    [GMAIL_SEND_DRAFT_ACTION, { draft_id: 'draft-1' }],
+    [GMAIL_READ_ATTACHMENTS_ACTION, { message_id: 'message-1' }],
+  ])('tells Gmail users to try again rather than to reconnect (%s)', async (tool, args) => {
+    const callServerTool = vi.fn().mockResolvedValue({ kind: 'unreachable' });
+    const result = await executeGmailAction('user-1', tool, args, undefined, callServerTool);
 
     expect(parseConnectorAuthorizationRequired(result.content)).toBeNull();
     expect(result).toEqual({

@@ -51,9 +51,9 @@ describe('getConnectorScopeDescriptions', () => {
     const descriptions = getConnectorScopeDescriptions('gmail');
     expect(descriptions.status).toBe('known');
     if (descriptions.status !== 'known') return;
-    const send = descriptions.entries.find((entry) => entry.scope.endsWith('gmail.send'));
+    const compose = descriptions.entries.find((entry) => entry.scope.endsWith('gmail.compose'));
     const readonly = descriptions.entries.find((entry) => entry.scope.endsWith('gmail.readonly'));
-    expect(send?.access).toBe('write');
+    expect(compose?.access).toBe('write');
     expect(readonly?.access).toBe('read');
   });
 });

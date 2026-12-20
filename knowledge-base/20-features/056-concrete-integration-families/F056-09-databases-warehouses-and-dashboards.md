@@ -42,7 +42,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Why it exists.** Analysts and developers want answers from their data inside chat. The founder decision says Snowflake and Databricks are added by account URL, and the Google-hosted BigQuery server is not pinned because it needs a broader scope than the read-only ceiling (doc: docs/decisions/2026-09-27-founder-decisions.md, D-2026-09-28-08).
 
-**Who uses it.** Analysts, developers and data teams on a paid managed plan.
+**Who uses it.** Analysts, developers and data teams on a managed cloud plan, Free included.
 
 **Problems it solves**
 
@@ -67,7 +67,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Before you start**
 
-- Paid managed plan.
+- A managed cloud plan, Free included.
 - A vendor MCP server URL for the warehouse (for Snowflake: https://<account>.snowflakecomputing.com/api/v2/databases/<database>/schemas/<schema>/mcp-servers/<server>; for Databricks: https://<workspace-hostname>/api/2.0/mcp/sql) (account-url-connectors.ts:12-31).
 - Sign-in with an admin OAuth client or a personal access token (useConnectorsSettingsAdapter.tsx:347).
 - Release of the connector id or of connectors in general (user-connector-tools.ts:2491-2493).
@@ -207,7 +207,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in AGI account. |
 | Permissions | Per-tool allow, ask, deny; organization connector policy and approved hosts. |
-| Subscription | Connectors capability on paid managed plans (billing-catalog.ts:351); custom MCP server count is limited by plan (getCustomRemoteMcpLimit used at route.ts:848). |
+| Subscription | Connectors capability on every managed cloud plan, Free included (billing-catalog.ts:351); custom MCP server count is limited by plan (getCustomRemoteMcpLimit used at route.ts:848). |
 | Limits and metering | Connector tool limit per plan (billing-catalog.ts:626-700); query cost is on the person's warehouse account; AGI metering of connector calls: none found in the code read. |
 | Feature flags | connector-release.ts; kill switch canUseConnectors. |
 | Model compatibility | Model must support tools (route.ts:788-791). |

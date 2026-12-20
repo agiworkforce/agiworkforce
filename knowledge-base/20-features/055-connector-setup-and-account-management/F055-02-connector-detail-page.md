@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop (Electron): Settings, Connectors, then open a card (ConnectorDetailView.tsx; routed through SettingsModal.tsx:1967).
+- Web and Desktop (Electron): Settings, Plugins, Connectors, then open a card (ConnectorDetailView.tsx; routed through SettingsModal.tsx:1967).
 - Mobile: Settings, Connectors, then a row opens apps/mobile/app/(app)/connectors/[id].tsx (ConnectorDetailScreen.tsx).
 - CLI: no detail page for cloud connectors; for registered MCP servers the REPL has /mcp info <server> and /mcp tools (apps/cli/src/repl/registry.rs:1603,1686-1700).
 - VS Code: tooltip on a tree item (connectorPresentation.ts:62-70).
@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed in.
-- Web and Desktop: the capability must not be plan-locked; for a plan-locked unconnected connector the detail shows the upgrade message as listing note (connectors-directory.ts:986-1006).
+- Web and Desktop: the capability must not be plan-locked; for a plan-locked unconnected connector the detail shows the upgrade message as listing note (planLockConnectorDetail, apps/web/features/directory/services/connectors-directory.ts:1008-1020).
 - Mobile: Cloud app mode (index.tsx:519).
 
 **Screens and controls**
@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Detail shows Coming soon for every connector outside the 13-id selective list. (connector-release-lock.ts:30-50; ConnectorDetailScreen.tsx:1248-1252)
+- Detail shows Coming soon for every connector outside the selective release list. (connector-release-lock.ts:30-50; ConnectorDetailScreen.tsx:1248-1252)
 
 **Not available**
 
@@ -201,7 +201,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in. Capabilities route resolves the user with getUserScopedDb (capabilities/route.ts:65). |
 | Permissions | Per-user; no admin role needed to view. Workspace connector policy may hide the connector when evaluated at connect or discovery (apps/web/lib/user-connector-tools.ts:1648-1675). |
-| Subscription | Same as F055-01: connectors capability on paid tiers; plan-locked unconnected detail shows the upgrade message (connectors-directory.ts:986-1006). |
+| Subscription | Same as F055-01: connectors capability on every cloud plan, Free included; for a plan without it (own-key, local-only) the unconnected detail shows the upgrade message (planLockConnectorDetail, apps/web/features/directory/services/connectors-directory.ts:1008-1020). |
 | Limits and metering | Capabilities route uses rate bucket chat-conversation (capabilities/route.ts:57). No metering found. |
 | Feature flags | Release state and selective list (connector-release.ts). The capabilities route loads with allowSelective true (capabilities/route.ts:67-71). |
 | Model compatibility | none found in the code. |
@@ -292,7 +292,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether the live capability list works for the 13 released connectors against real servers (no run record).
+- Whether the live capability list works for the selectively released connectors against real servers (no run record).
 - Exact retention length for data a connector returns; copy says it follows chat retention and the chat retention policy was not traced.
 - Which per-connector links the directory record fills in.
 - Test contents; files not opened.

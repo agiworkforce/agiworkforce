@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 
@@ -85,11 +85,42 @@ describe('MermaidDiagram', () => {
     expect(inline?.dataset['size']).toBe('fit');
     expect(inline?.style.getPropertyValue('--mermaid-natural-width')).toBe('1201px');
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Expand diagram' }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Expand diagram' }));
     const expanded = screen.getByRole('dialog', { name: 'Diagram' });
-    expect(expanded.querySelector<HTMLElement>('.mermaid-diagram')?.dataset['size']).toBe(
-      'natural',
-    );
+    const drawing = () => expanded.querySelector<HTMLElement>('.mermaid-diagram');
+    expect(drawing()?.dataset['size']).toBe('natural');
+
+    await user.click(within(expanded).getByRole('button', { name: 'Fit to window' }));
+    expect(drawing()?.dataset['size']).toBe('window');
+    await user.click(within(expanded).getByRole('button', { name: 'Actual size' }));
+    expect(drawing()?.dataset['size']).toBe('natural');
+  });
+
+  it('keeps a 16-step vertical flow inside the reading column, scrolling in place with Expand to see it whole', async () => {
+    renderMock.mockResolvedValue({
+      svg: '<svg width="100%" viewBox="0 0 300 1737"><g><text>Customer submits ticket</text></g></svg>',
+    });
+    const { container } = render(<MermaidDiagram source={FLOWCHART} />);
+    await waitFor(() => expect(container.querySelector('[data-mermaid="ready"]')).toBeTruthy());
+
+    const inline = screen.getByRole('region', { name: 'Diagram' });
+    expect(inline.dataset['size']).toBe('fit');
+    const expand = screen.getByRole('button', { name: 'Expand diagram' });
+    expect(expand.dataset['clipped']).toBeUndefined();
+    expect(container.querySelector('[data-scroll-cue]')).toBeNull();
+
+    Object.defineProperty(inline, 'scrollHeight', { configurable: true, value: 1737 });
+    Object.defineProperty(inline, 'clientHeight', { configurable: true, value: 544 });
+    fireEvent.scroll(inline);
+    expect(container.querySelector('[data-scroll-cue="bottom"]')).not.toBeNull();
+    expect(container.querySelector('[data-scroll-cue="top"]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Expand diagram' }).dataset['clipped']).toBe('true');
+
+    inline.scrollTop = 1193;
+    fireEvent.scroll(inline);
+    expect(container.querySelector('[data-scroll-cue="bottom"]')).toBeNull();
+    expect(container.querySelector('[data-scroll-cue="top"]')).not.toBeNull();
   });
 
   it('shows the sideways edge cue on a diagram wider than its column and keeps it keyboard reachable', async () => {

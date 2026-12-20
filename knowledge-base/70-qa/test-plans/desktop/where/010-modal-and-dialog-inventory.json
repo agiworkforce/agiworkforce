@@ -362,12 +362,12 @@
   "note": "Some services show \"Available on desktop and CLI\" instead of a connect button.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and then Connectors.",
+   "Open Settings and then Plugins, then the Connectors filter.",
    "Open a service and click \"Connect\" (or \"Add API key\" for key-based services).",
    "Complete the service's sign-in or key entry in the window or form that opens.",
    "Check the service now shows as connected; compare with Expected."
   ],
-  "where": "Settings > Connectors > (choose a service) > Connect"
+  "where": "Settings > Plugins > Connectors > (choose a service) > Connect"
  },
  "S10.19": {
   "labels": [
@@ -380,12 +380,12 @@
   "note": "The reconnect text reads \"needs reconnecting. Its tools stop until you do; its settings are kept.\" An expired connection is needed, and the tester cannot easily create one.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and then Connectors.",
+   "Open Settings and then Plugins, then the Connectors filter.",
    "Find a service whose text says it needs reconnecting.",
    "Click \"Reconnect\" and complete the authorization again.",
    "Check the service is connected again and its settings are still there; compare with Expected."
   ],
-  "where": "Settings > Connectors > (service that needs reconnecting) > Reconnect"
+  "where": "Settings > Plugins > Connectors > (service that needs reconnecting) > Reconnect"
  },
  "S10.20": {
   "labels": [],
@@ -468,12 +468,12 @@
   "note": "The button that opens the New skill dialog was not found in the files read.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Skills.",
+   "Open Settings, then Plugins, then the Skills filter.",
    "Click the control that creates a new skill, which opens the \"New skill\" dialog.",
    "Click \"Import a SKILL.md\" and pick a SKILL.md file (.md or text).",
    "Check the name, description and instructions fields fill from the file; then click \"Create skill\" and compare with Expected."
   ],
-  "where": "Settings > Skills > New skill > Import a SKILL.md"
+  "where": "Settings > Plugins > Skills > New skill > Import a SKILL.md"
  },
  "S10.25": {
   "labels": [],

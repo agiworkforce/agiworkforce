@@ -5,7 +5,12 @@ import { SettingsModal } from '@agiworkforce/ui';
 
 import { AppearanceSection } from '../../sections/AppearanceSection';
 import { GeneralSection } from '../../sections/GeneralSection';
-import { HOSTED_SETTINGS_NAV_GROUPS, WEB_SETTINGS_NAV_GROUPS } from '../web-settings-navigation';
+import {
+  HOSTED_SETTINGS_NAV_GROUPS,
+  WEB_SETTINGS_NAV_FIELDS,
+  WEB_SETTINGS_NAV_GROUPS,
+} from '../web-settings-navigation';
+import { StackedSettingsPane } from '../StackedSettingsPane';
 
 type SettingsStoreModule = typeof import('@shared/stores/web-settings-store');
 
@@ -115,8 +120,16 @@ function WebSettingsSearchHarness() {
       onSectionChange={setSection}
       navGroups={WEB_SETTINGS_NAV_GROUPS}
       sectionContent={{
-        general: <GeneralSection />,
-        appearance: <AppearanceSection />,
+        general: (
+          <StackedSettingsPane
+            anchor={null}
+            epoch={0}
+            sections={[
+              { key: 'general', heading: 'General', content: <GeneralSection /> },
+              { key: 'appearance', heading: 'Appearance', content: <AppearanceSection /> },
+            ]}
+          />
+        ),
         billing: <p>Billing content</p>,
       }}
     />
@@ -155,15 +168,13 @@ function matchedFields(nav: HTMLElement): Record<string, string | null> {
   );
 }
 
-function navFields(key: string) {
-  return (
-    WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find((item) => item.key === key)
-      ?.fields ?? []
-  );
-}
+const GENERAL_FIELDS = WEB_SETTINGS_NAV_FIELDS.general ?? [];
+const APPEARANCE_FIELDS = WEB_SETTINGS_NAV_FIELDS.appearance ?? [];
 
-const GENERAL_FIELDS = navFields('general');
-const APPEARANCE_FIELDS = navFields('appearance');
+/** The General entry holds Appearance, so its search index holds both sections' controls. */
+const GENERAL_ENTRY_FIELDS =
+  WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find((item) => item.key === 'general')
+    ?.fields ?? [];
 
 describe('web settings search reaches the chat font controls', () => {
   let scrollIntoView: MockInstance<HTMLElement['scrollIntoView']>;
@@ -187,14 +198,14 @@ describe('web settings search reaches the chat font controls', () => {
     ['text size', 'Chat text size'],
     ['Chat text size', 'Chat text size'],
     ['font size', 'Chat text size'],
-  ])('"%s" lists Appearance and selecting it focuses %s', (query, control) => {
+  ])('"%s" lists General and selecting it focuses %s', (query, control) => {
     render(<WebSettingsSearchHarness />);
     const nav = searchSettings(query);
 
-    expect(resultLabels(nav)).toEqual(['Appearance']);
+    expect(resultLabels(nav)).toEqual(['General']);
     expect(within(nav).queryByText('No matches.')).toBeNull();
 
-    fireEvent.click(within(nav).getByRole('button', { name: 'Appearance' }));
+    fireEvent.click(within(nav).getByRole('button', { name: 'General' }));
 
     const target = screen.getByRole('combobox', { name: control });
     expect(document.activeElement).toBe(target);
@@ -212,6 +223,17 @@ describe('web settings search reaches the chat font controls', () => {
       expect(within(nav).queryByText('No matches.')).toBeNull();
     },
   );
+
+  it('indexes the controls of both sections the General entry holds', () => {
+    // Each folded section is also a field of its own, named like its heading, so
+    // a search for the section reaches the heading and not only the entry.
+    expect(GENERAL_ENTRY_FIELDS.map((field) => field.label)).toEqual([
+      ...GENERAL_FIELDS.map((field) => field.label),
+      'Appearance',
+      ...APPEARANCE_FIELDS.map((field) => field.label),
+      'Keyboard',
+    ]);
+  });
 
   it('indexes only controls the General section really renders', () => {
     render(<GeneralSection />);
@@ -255,18 +277,18 @@ describe('web settings search reaches the chat font controls', () => {
     'font',
     'text size',
     'code theme',
-  ])('"%s" lists Appearance and no longer lists General', (query) => {
+  ])('"%s" lists General, which holds Appearance', (query) => {
     render(<WebSettingsSearchHarness />);
 
-    expect(resultLabels(searchSettings(query))).toEqual(['Appearance']);
+    expect(resultLabels(searchSettings(query))).toEqual(['General']);
   });
 
   it('shows the matched control under its section, and describes the result with it', () => {
     render(<WebSettingsSearchHarness />);
     const nav = searchSettings('text size');
 
-    expect(matchedFields(nav)).toEqual({ Appearance: 'Chat text size' });
-    expect(within(nav).getByRole('button', { name: 'Appearance' })).toHaveAccessibleDescription(
+    expect(matchedFields(nav)).toEqual({ General: 'Chat text size' });
+    expect(within(nav).getByRole('button', { name: 'General' })).toHaveAccessibleDescription(
       'Chat text size',
     );
   });
@@ -281,11 +303,11 @@ describe('web settings search reaches the chat font controls', () => {
   it('lists each section that holds a matching control, one best match per section', () => {
     render(<WebSettingsSearchHarness />);
 
-    expect(matchedFields(searchSettings('motion'))).toEqual({ Appearance: 'Motion' });
+    expect(matchedFields(searchSettings('motion'))).toEqual({ General: 'Motion' });
     expect(resultLabels(searchSettings('remo'))).toEqual([]);
     expect(matchedFields(searchSettings('language'))).toEqual({
       Personalization: 'Response language',
-      Voice: 'Dictation language',
+      Capabilities: 'Dictation language',
     });
   });
 
@@ -324,10 +346,10 @@ describe('web settings search reaches the chat font controls', () => {
     expect(resultLabels(searchSettings('custom instructions'))).toEqual(['Personalization']);
     expect(resultLabels(searchSettings('profile'))).toEqual(['General']);
     expect(resultLabels(searchSettings('invoice'))).toEqual(['Billing']);
-    expect(resultLabels(searchSettings('dictation'))).toEqual(['Voice']);
+    expect(resultLabels(searchSettings('dictation'))).toEqual(['Capabilities']);
     expect(resultLabels(searchSettings('remember'))).toEqual(['Personalization']);
     expect(resultLabels(searchSettings('memory'))).toEqual(['Personalization']);
-    expect(resultLabels(searchSettings('referral link'))).toEqual(['Referrals']);
+    expect(resultLabels(searchSettings('referral link'))).toEqual(['Billing']);
 
     const nav = searchSettings('no such setting');
     expect(resultLabels(nav)).toEqual([]);
@@ -345,17 +367,14 @@ describe('web settings search reaches the chat font controls', () => {
     expect(scrollIntoView).not.toHaveBeenCalledWith({ block: 'center' });
   });
 
-  it.each(['General', 'Appearance'])(
-    'moves focus to no control when %s is picked without a search',
-    (section) => {
-      render(<WebSettingsSearchHarness />);
-      const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+  it('moves focus to no control when General is picked without a search', () => {
+    render(<WebSettingsSearchHarness />);
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
 
-      fireEvent.click(within(nav).getByRole('button', { name: section }));
+    fireEvent.click(within(nav).getByRole('button', { name: 'General' }));
 
-      expect(screen.getAllByRole('combobox').length).toBeGreaterThan(0);
-      expect(document.activeElement?.tagName).not.toBe('SELECT');
-      expect(scrollIntoView).not.toHaveBeenCalledWith({ block: 'center' });
-    },
-  );
+    expect(screen.getAllByRole('combobox').length).toBeGreaterThan(0);
+    expect(document.activeElement?.tagName).not.toBe('SELECT');
+    expect(scrollIntoView).not.toHaveBeenCalledWith({ block: 'center' });
+  });
 });

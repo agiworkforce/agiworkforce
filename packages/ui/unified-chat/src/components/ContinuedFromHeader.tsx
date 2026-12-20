@@ -39,7 +39,10 @@ function PlainLink({ href, className, children }: ContinuedFromLinkProps) {
 /**
  * The top of a chat that continues a full one: "Continued from <title>" linking
  * back, or "Continued from an earlier chat" when the original was deleted, and
- * the summary the new chat carries, readable under Summary.
+ * the summary the new chat carries, readable under Summary. A chat that
+ * continues nothing (the read's `continued_from` is null) gets no header: the
+ * "earlier chat" wording is for an original that was deleted, which arrives as
+ * an object with both fields null.
  */
 export function ContinuedFromHeader({
   continuedFrom,

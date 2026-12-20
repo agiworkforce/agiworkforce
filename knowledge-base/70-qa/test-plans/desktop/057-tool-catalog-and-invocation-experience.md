@@ -277,10 +277,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** After tool calls run, the user can later review a record of which tool ran, with what input, and its outcome.
 - **Code:** done. Evidence present: apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377; apps/web/app/api/connectors/calls/route.ts:34
-- **Where to find it:** Settings > Connectors > [a connected connector] > "Tool permissions" > "Recent calls" (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > "Tool permissions" > "Recent calls" (labels found in the code)
 - **Needs:** a connected connector that has been called before, for example from a chat
 - **Steps:**
-  1. Open Settings and click "Connectors".
+  1. Open Settings and click Plugins, then the Connectors filter.
   2. Open a connector that is already connected and has been used in a chat.
   3. Click "Tool permissions" in its details.
   4. Scroll to "Recent calls" and look at each entry's status ("Worked", "Failed" or "Blocked here") and its time; compare with Expected.

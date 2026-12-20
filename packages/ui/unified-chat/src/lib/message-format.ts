@@ -50,11 +50,57 @@ const WHITESPACE = /\s/;
 const ARITHMETIC_OPERATORS: ReadonlySet<string> = new Set(['+', '-', '*', '/', '^']);
 const NUMBER_CHARACTER = /[-\d.,]/;
 
-function hasEquationBetween(text: string, open: string, close: string): boolean {
-  const start = text.indexOf(open);
-  if (start < 0) return false;
-  const equals = text.indexOf('=', start + open.length + 1);
-  return equals >= 0 && text.indexOf(close, equals + 2) >= 0;
+const LATEX_ENVIRONMENT_TAG = /\\(?:begin|end)\{[^}\\]*\}(?:\{[^}]*\})?/g;
+const LATEX_UNIT_OR_SPACING = /\\(?:text|mathrm|mathbf)\{[^}]*\}|\\[,;:! %$]|[\s%$&]/g;
+const NUMBER = /^[-+]?\d[\d,]*(?:\.\d+)?$/;
+
+/**
+ * What a display equation works out to, when that is a number: the right of the last `=` on its
+ * last line ("A = P(1+r)^t = 1628.89 \text{ USD}" gives "1628.89 \text{ USD}"). A derivation ends
+ * in a formula, not a number, and has no result to show; nor does a proof.
+ */
+export function numericEquationResult(expression: string): string | null {
+  const lastLine =
+    expression
+      .replace(LATEX_ENVIRONMENT_TAG, '')
+      .split('\\\\')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .pop() ?? '';
+  const parts = lastLine.split('=');
+  if (parts.length < 2) return null;
+  const result = (parts[parts.length - 1] ?? '').replace(/&/g, '').trim();
+  return NUMBER.test(result.replace(LATEX_UNIT_OR_SPACING, '')) ? result : null;
+}
+
+interface DisplayBlock {
+  at: number;
+  body: string;
+}
+
+function displayBlocks(text: string, open: string, close: string): DisplayBlock[] {
+  const blocks: DisplayBlock[] = [];
+  let start = text.indexOf(open);
+  while (start >= 0) {
+    const bodyStart = start + open.length;
+    const end = text.indexOf(close, bodyStart);
+    if (end < 0) break;
+    blocks.push({ at: start, body: text.slice(bodyStart, end) });
+    start = text.indexOf(open, end + close.length);
+  }
+  return blocks;
+}
+
+/**
+ * Whether the last display equation of the answer works out to a number. A computation ends on
+ * its result; a derivation ends on a formula even when an early step is "= 0", and a proof has
+ * no result at all. Each block is read once.
+ */
+function lastDisplayEquationIsNumeric(text: string): boolean {
+  const last = [...displayBlocks(text, '$$', '$$'), ...displayBlocks(text, '\\[', '\\]')]
+    .filter((block) => block.body.trim() !== '')
+    .sort((a, b) => b.at - a.at)[0];
+  return last !== undefined && numericEquationResult(last.body) !== null;
 }
 
 function spanHasArithmeticResult(span: string): boolean {
@@ -137,9 +183,8 @@ export function detectCardType(content: string): CardType {
     /(?:^|\n)[^\S\n\r\u2028\u2029]*(?:result|answer|total|sum|difference|product|quotient)\s*[:=]\s*[-\d.,]+/im.test(
       prose,
     ) ||
-    hasEquationBetween(prose, '$$', '$$') ||
-    hasInlineCodeArithmetic(prose) ||
-    hasEquationBetween(prose, '\\[', '\\]');
+    lastDisplayEquationIsNumeric(prose) ||
+    hasInlineCodeArithmetic(prose);
   if (hasCalcHeader && hasCalcPattern) return 'calculation';
   const latexBlocks = prose.match(/\$\$[\s\S]+?\$\$/g);
   if (latexBlocks && latexBlocks.length >= 2 && hasCalcPattern) return 'calculation';

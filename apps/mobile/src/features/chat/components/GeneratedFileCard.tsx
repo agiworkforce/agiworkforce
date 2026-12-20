@@ -98,8 +98,6 @@ function StatusBadge({
           fontSize: typeScale.caption,
           fontWeight: '600',
           color: fg,
-          textTransform: 'uppercase',
-          letterSpacing: 0.5,
         }}
       >
         {presentation.statusLabel}

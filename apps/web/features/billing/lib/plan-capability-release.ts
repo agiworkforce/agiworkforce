@@ -1,14 +1,17 @@
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
+  billingPlanCapabilityPartOfLine,
   billingPlanCapabilityPlanLabels,
   CONNECTOR_RELEASE_STATE,
   CONNECTORS_COMING_SOON_MESSAGE,
   connectorsReleased,
+  lowestSelfServePlanWith,
   REMOTE_CONTROL_RELEASE_STATE,
   remoteControlReleased,
   type BillingPlanCapability,
   type ConnectorReleaseState,
   type RemoteControlReleaseState,
+  type SelfServeIndividualPlanTier,
 } from '@agiworkforce/types';
 import {
   isReleased,
@@ -104,4 +107,18 @@ export function connectorFeatureNote(
 
 export function planCapabilityEntitlementHint(capability: BillingPlanCapability): string {
   return `${planCapabilityLabel(capability)} is available on ${billingPlanCapabilityPlanLabels(capability)}.`;
+}
+
+/**
+ * What the Upgrade dialog opens on when a plan leaves a capability out: the
+ * cheapest plan with it, and the reason in one line.
+ */
+export function planCapabilityUpgradeRequest(capability: BillingPlanCapability): {
+  target: SelfServeIndividualPlanTier | null;
+  context: { reason: string };
+} {
+  return {
+    target: lowestSelfServePlanWith(capability),
+    context: { reason: billingPlanCapabilityPartOfLine(capability) },
+  };
 }

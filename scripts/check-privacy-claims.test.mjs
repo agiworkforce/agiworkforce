@@ -11,6 +11,7 @@ import {
   STORAGE_TABLE_TEST,
   publishedCopy,
   runPrivacyClaimsCheck,
+  withoutInertText,
 } from './check-privacy-claims.mjs';
 import { makeTempDir } from './lib/test-temp-dir.mjs';
 
@@ -39,6 +40,9 @@ function tree() {
 export const NON_ESSENTIAL = PURPOSES.filter((p) => !p.necessaryForRequest);
 export function readBrowserGlobalPrivacyControl() {
   return navigator.globalPrivacyControl === true;
+}
+export function readHeader(headers) {
+  return headers.get(GLOBAL_PRIVACY_CONTROL_HEADER) === '1';
 }
 `,
     [COOKIE_CONSENT]: `import { readBrowserGlobalPrivacyControl } from '@/lib/consent-signals';
@@ -204,4 +208,72 @@ test('a comment on the page does not hide a published sentence', () => {
     }),
     [],
   );
+});
+
+// AUDIT-PRIVACY-CLAIM-INERT-BACKING-01: a string that runs nothing is not behaviour.
+test('a backing file reduced to one dead string literal backs nothing', () => {
+  for (const file of [
+    CONSENT_SIGNALS,
+    COOKIE_CONSENT,
+    COOKIE_CONSENT_COMPONENT,
+    CONSENT_CENTRE,
+    STORAGE_TABLE_TEST,
+  ]) {
+    const failures = failuresFor((files) => {
+      files[file] = `'${files[file].replace(/'/g, '').replace(/\s+/g, ' ')}';\n`;
+    });
+    assert.ok(failures.length > 0, `${file} backed the page from a dead string`);
+    assert.ok(
+      failures.every((failure) => failure.includes(file)),
+      failures.join('\n'),
+    );
+  }
+});
+
+test('a needle held only by a local constant nothing reads backs nothing', () => {
+  const failures = failuresFor((files) => {
+    files[COOKIE_CONSENT] =
+      `const dead = 'isAnalyticsLockedByOptOutSignal()) return NECESSARY_ONLY_PREFERENCES readBrowserGlobalPrivacyControl';\n`;
+  });
+  assert.ok(failures.length > 0);
+});
+
+test('a string a program actually reads still counts', () => {
+  assert.match(
+    withoutInertText(`const header = 'sec-gpc';\nexport const get = () => header;\n`, 'x.ts'),
+    /sec-gpc/,
+  );
+  assert.doesNotMatch(withoutInertText(`'sec-gpc';\nconst dead = 'sec-gpc';\n`, 'x.ts'), /sec-gpc/);
+});
+
+test('an exported constant holding every needle that nothing in the file reads backs nothing', () => {
+  const failures = failuresFor((files) => {
+    files[CONSENT_SIGNALS] =
+      `export const note = 'sec-gpc globalPrivacyControl necessaryForRequest';\n`;
+  });
+  assert.ok(failures.some((failure) => failure.includes('the header name is read')));
+});
+
+test('a needle written as void, a property read or an unread data constant backs nothing', () => {
+  for (const dead of [
+    `void 'sec-gpc';`,
+    `'sec-gpc'.length;`,
+    `const dead = ['sec-gpc'];`,
+    `const dead = { header: 'sec-gpc' };`,
+    `(('sec-gpc'));`,
+    `export const dead = ['sec-gpc'].map;`,
+  ]) {
+    assert.doesNotMatch(withoutInertText(`${dead}\n`, 'x.ts'), /sec-gpc/, dead);
+  }
+});
+
+test('a needle inside code that runs is kept', () => {
+  for (const live of [
+    `export function read(r) { return r.headers.get('sec-gpc'); }`,
+    `const header = ['sec-gpc'];\nexport const get = () => header;`,
+    `register('sec-gpc');`,
+    `export const handler = () => 'sec-gpc';`,
+  ]) {
+    assert.match(withoutInertText(`${live}\n`, 'x.ts'), /sec-gpc/, live);
+  }
 });

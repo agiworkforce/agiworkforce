@@ -443,7 +443,7 @@ included in your plan" (or that the plan's allowance is used up for now) and
 offers **Close**, plus **Choose a standard model** when the locked item is a
 model, with no upgrade button, plan comparison or link
 (`src/features/chat/components/PaywallBottomSheet.tsx`). A screen whose feature
-the plan leaves out, such as Connectors on the Free plan, reads **Not on your
+the plan leaves out reads **Not on your
 plan** and "Your current plan does not include this." (`src/lib/Capabilities.tsx`).
 Server messages are shown without any sentence or alternative about upgrading,
 pricing, access codes, the waitlist or credits (`services/failureCopy.ts`), and

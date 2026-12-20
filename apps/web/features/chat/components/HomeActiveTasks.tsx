@@ -10,6 +10,7 @@ import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import { isLiveTaskState, taskStateLabel } from '@agiworkforce/unified-chat';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
+import { cn } from '@shared/lib/utils';
 import {
   createWebCloudTasksClient,
   setWebCloudTaskArchived,
@@ -60,7 +61,11 @@ function failedRestoreMessage(count: number): string {
     : `Could not restore ${count} tasks. Find them under Archived in Tasks.`;
 }
 
-export function HomeActiveTasks() {
+interface HomeActiveTasksProps {
+  className?: string;
+}
+
+export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
   const { t } = useTranslation('v3');
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const client = useMemo(() => createWebCloudTasksClient(), []);
@@ -150,7 +155,7 @@ export function HomeActiveTasks() {
     return (
       <section
         aria-label={t('agiWork.home.active')}
-        className="mt-6 flex items-center gap-3 px-1 text-sm text-muted-foreground"
+        className={cn('mt-6 flex items-center gap-3 px-1 text-sm text-muted-foreground', className)}
         data-testid="home-active-tasks-error"
       >
         <p className="min-w-0 flex-1">Could not load your active tasks.</p>
@@ -175,7 +180,7 @@ export function HomeActiveTasks() {
   return (
     <section
       aria-labelledby="home-active-tasks-heading"
-      className="mt-6 w-full"
+      className={cn('mt-6 w-full', className)}
       data-testid="home-active-tasks"
     >
       <div className="flex min-h-9 items-center gap-3 px-1">

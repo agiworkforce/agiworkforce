@@ -25,6 +25,10 @@ import { recordConfigurationState } from './observability/metrics';
 import { DEFAULT_OTEL_SERVICE_NAME } from './observability/otel-config';
 import { totpKeysourceValidationError } from './crypto/totp-keysource';
 import { parseMaintenanceWindow } from './service-notices/maintenance-window';
+import {
+  DEFAULT_GOOGLE_NEW_ACCOUNT_LIMIT,
+  googleNewAccountLimitProblem,
+} from './connectors/google-account-gate-config';
 
 interface ValidationResult {
   valid: boolean;
@@ -1646,6 +1650,26 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     defaultValue: null,
     requiredIn: [],
     description: 'the browser API key the Google Picker loads with to add Drive files to a project',
+  }),
+  published('CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT', {
+    type: 'integer',
+    owner: 'apps/web/lib/connectors',
+    defaultValue: String(DEFAULT_GOOGLE_NEW_ACCOUNT_LIMIT),
+    requiredIn: [],
+    validate: googleNewAccountLimitProblem,
+    description:
+      'how many Google accounts may hold a Google connector grant before new Google ' +
+      'connections stop being offered, while Google has not verified the OAuth app',
+  }),
+  published('CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED', {
+    type: 'boolean',
+    owner: 'apps/web/lib/connectors',
+    defaultValue: '0',
+    requiredIn: [],
+    validate: isBooleanish,
+    description:
+      'whether Google has verified the Google connectors OAuth app; on turns the new account ' +
+      'limit off',
   }),
   published('GOOGLE_PICKER_APP_ID', {
     type: 'string',

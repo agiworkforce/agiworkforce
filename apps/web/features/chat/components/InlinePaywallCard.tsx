@@ -158,7 +158,7 @@ interface TierBadgeProps {
 
 const TierBadge = memo(function TierBadge({ tier }: TierBadgeProps) {
   return (
-    <Badge variant="secondary" className="ms-2 text-xs font-semibold tracking-wide uppercase">
+    <Badge variant="secondary" className="ms-2 text-xs font-semibold">
       {getBillingPlanPricing(tier).label}
     </Badge>
   );

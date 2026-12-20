@@ -198,7 +198,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The coding surface shows how much plan usage or money the user has spent.
 - **Code:** done. Evidence present: apps/web/features/code/components/CodeComposer.tsx:1521; apps/web/lib/hooks/useManagedUsageSummary.ts:73
-- **Where to find it:** Code > composer > Usage ring button > "Plan usage limits" (labels found in the code)
+- **Where to find it:** Code > composer > Usage ring button > "Plan usage limits" (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open the composer in Code.
@@ -246,7 +246,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user moves an ongoing coding session to another client (terminal, editor, desktop, phone) and continues it there.
 - **Code:** done. Evidence present: apps/desktop/electron/runtime/dispatcher.ts:2659; apps/web/features/desktop-host/components/RemoteControlSection.tsx:67
-- **Where to find it:** Code > session > Session actions > Open in > Desktop app (or Open in > Terminal) (labels found in the code)
+- **Where to find it:** Code > session > Session actions > Open in > Desktop app (or Open in > Terminal) (some labels not found in the code; trust the screen)
 - **Needs:** a paired desktop app signed into the same account
 - **Steps:**
   1. Open a session in Code in the web app or Desktop app.

@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-    "text": "All models"
+    "text": "More models"
    },
    {
     "file": "apps/web/features/chat/components/Composer/ModelCatalogue.tsx",
@@ -20,11 +20,11 @@
   "steps": [
    "Sign in and look at the composer at the bottom of a chat.",
    "Click the model name button in the composer footer.",
-   "Click All models.",
+   "Click More models.",
    "Open the info button of a model row (its name is \"About\" followed by the model name).",
    "Read the Capabilities section. A model with no other capability shows \"Text only\". Compare with Expected: text input is recorded per model, and chat models accept text."
   ],
-  "where": "Model name button in the composer footer > All models > info button on a model row > Capabilities"
+  "where": "Model name button in the composer footer > More models > info button on a model row > Capabilities"
  },
  "S76.02": {
   "labels": [],
@@ -56,13 +56,13 @@
   "note": "The round + button has no text label in the code. I did not confirm that the chat shows the server refusal text word for word.",
   "reachable": "yes",
   "steps": [
-   "Click the model name button in the composer footer, then click All models.",
+   "Click the model name button in the composer footer, then click More models.",
    "Click the Vision chip under Filter by capability. Each listed model should show Vision under Capabilities.",
    "Pick a model that does not show Vision, click the round + button at the left of the composer, and click Add photos & files.",
    "Choose a photo, type a question about it, and send.",
    "Compare with Expected: the app should refuse the image turn or reroute it. The server refusal text is \"The selected model cannot read images. Choose a vision-capable model.\""
   ],
-  "where": "Model name button in the composer footer > All models > Vision chip under Filter by capability"
+  "where": "Model name button in the composer footer > More models > Vision chip under Filter by capability"
  },
  "S76.04": {
   "labels": [
@@ -113,19 +113,19 @@
    },
    {
     "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-    "text": "All models"
+    "text": "More models"
    }
   ],
   "needs": "none",
   "note": "I did not trace how the composer handles an audio file attachment. The check here covers only the picker filter and the capability card.",
   "reachable": "yes",
   "steps": [
-   "Click the model name button in the composer footer, then click All models.",
+   "Click the model name button in the composer footer, then click More models.",
    "Click the Audio in chip under Filter by capability.",
    "Open the info button of a listed model and read Capabilities. It should show Audio in.",
    "Compare with Expected: the list shows only models that accept audio input."
   ],
-  "where": "Model name button in the composer footer > All models > Audio in chip"
+  "where": "Model name button in the composer footer > More models > Audio in chip"
  },
  "S76.08": {
   "labels": [
@@ -227,7 +227,7 @@
    "Click Create image.",
    "Type a picture prompt and send.",
    "Check that an image appears in the reply.",
-   "Open All models and click the Image out chip to see which models make images, then compare with Expected."
+   "Open More models and click the Image out chip to see which models make images, then compare with Expected."
   ],
   "where": "Round + button at the left of the composer > Create image"
  },
@@ -321,12 +321,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Click the model name button in the composer footer, then click All models.",
+   "Click the model name button in the composer footer, then click More models.",
    "Click the Tools chip under Filter by capability.",
    "Open the info button of a listed model and read Capabilities. It should show Tools.",
    "Compare with Expected: tool-dependent turns go only to tool-capable models. A model without tools shows the refusal \"The selected model cannot load skills. Choose a tool-capable model.\" when a skill is used."
   ],
-  "where": "Model name button in the composer footer > All models > Tools chip under Filter by capability"
+  "where": "Model name button in the composer footer > More models > Tools chip under Filter by capability"
  },
  "S76.22": {
   "labels": [],
@@ -387,12 +387,12 @@
   "note": "Trimming or refusing over-long chats happens on the server and shows no visible notice in the code I read. Only a server log line was found.",
   "reachable": "yes",
   "steps": [
-   "Click the model name button in the composer footer, then click All models.",
+   "Click the model name button in the composer footer, then click More models.",
    "Open the info button of a model row.",
    "Read the Context ceiling value (for example in K or M).",
    "Compare with Expected: the value shows the model's context window."
   ],
-  "where": "Model name button in the composer footer > All models > info button on a model row > Context ceiling"
+  "where": "Model name button in the composer footer > More models > info button on a model row > Context ceiling"
  },
  "S76.29": {
   "labels": [
@@ -405,12 +405,12 @@
   "note": "The cap on requests is applied on the server. I found no visible message for it.",
   "reachable": "yes",
   "steps": [
-   "Click the model name button in the composer footer, then click All models.",
+   "Click the model name button in the composer footer, then click More models.",
    "Open the info button of a model row.",
    "Read the Output ceiling value.",
    "Compare with Expected: the value shows the model's output-token limit."
   ],
-  "where": "Model name button in the composer footer > All models > info button on a model row > Output ceiling"
+  "where": "Model name button in the composer footer > More models > info button on a model row > Output ceiling"
  },
  "S76.31": {
   "labels": [],
@@ -476,12 +476,12 @@
   "note": "Models past their retirement date are dropped from the picker. The code comment at apps/web/features/chat/components/Composer/ComposerFooter.tsx (around line 312) says so.",
   "reachable": "yes",
   "steps": [
-   "Click the model name button in the composer footer, then click All models.",
+   "Click the model name button in the composer footer, then click More models.",
    "Look at each row's tags for Preview, Experimental, Beta or Alpha, and for Coming soon.",
    "Look for grey text \"Leaving <date>\" under a row name. It appears only within 30 days before retirement.",
    "Try to pick a \"Coming soon\" model and check it does not start, as Expected says pickers exclude or label such models."
   ],
-  "where": "Model name button in the composer footer > All models, then look at row tags and the \"Leaving\" note"
+  "where": "Model name button in the composer footer > More models, then look at row tags and the \"Leaving\" note"
  },
  "S76.38": {
   "labels": [

@@ -8,7 +8,7 @@ available_on: ["web", "desktop", "mobile", "cli"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "missing", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S34.06"]
-depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "mode:cloud", "plan:basic", "plan:pro", "plan:max", "SYS-connectors-plugins-and-skills", "SYS-subscriptions-entitlements-and-usage", "SYS-authorization-and-workspaces", "SYS-chat-turn-pipeline", "SYS-agents-tools-and-automation"]
+depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "mode:cloud", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "plan:team", "plan:team_premium", "plan:enterprise", "SYS-connectors-plugins-and-skills", "SYS-subscriptions-entitlements-and-usage", "SYS-authorization-and-workspaces", "SYS-chat-turn-pipeline", "SYS-agents-tools-and-automation"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F034-05 Search connected company sources
 
-The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and only paid plans can use them, so most of the brief's examples are not live.
+The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with a named list of released connectors, which includes Drive, Gmail and Notion but not Slack, and every cloud plan, Free included, can use the released ones.
 
 Area: [34. Search experiences](README.md). Requirement items: [S34.06](../../10-requirements/capabilities/034-search-experiences.md#s3406).
 
@@ -42,7 +42,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Why it exists.** ChatGPT and Claude let people search their work apps from chat; the product competes with them (doc: AGENTS.md section 10).
 
-**Who uses it.** Paid users with work apps connected.
+**Who uses it.** Signed-in people on any cloud plan, Free included, with work apps connected.
 
 **Problems it solves**
 
@@ -68,7 +68,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - Connectors released for that connector id (see current implementation).
-- A paid plan: basic, pro, max, max_15x, team, team_premium or enterprise (packages/contracts/types/src/billing-catalog.ts:332-351).
+- A cloud plan with the connectors capability: every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.
 - The connector is connected (OAuth grant) and not denied in the user's permissions.
 - A model that accepts tools (apps/web/app/api/llm/v1/chat/completions/route.ts:792).
 
@@ -89,7 +89,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Tool call activity in the chat.
 - The Cloud turn adds header X-AGI-Connector-Tools-Dropped naming connectors cut by the plan limit (route.ts:930-933); no client was found that reads it.
-- Coming-soon text 'Connectors are coming soon.' when not released (packages/contracts/types/src/connector-release.ts:44).
+- Coming-soon text 'Connectors are coming soon.' when not released (CONNECTORS_COMING_SOON_MESSAGE, packages/contracts/types/src/connector-release.ts:45).
 
 **Settings**
 
@@ -111,7 +111,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Only 13 connectors are released: airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry, todoist (packages/contracts/types/src/connector-release.ts:16-30). Drive, Gmail and Slack are not in the list.
+- Only the connectors in the selective release list can be used (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34). Google Drive, Gmail and Notion are in it; Slack is not.
 - Agent turns get no connectors in the coarse path: allowSelective is false when an agent turn is active (route.ts:795-805).
 
 **Present but disconnected or switched off**
@@ -121,7 +121,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Free plan: connectors need a paid tier (billing-catalog.ts:351).
+- Own-key and local-only plans: no connectors capability; Free has it, with up to 25 connector tools a turn (billing-catalog.ts:351, 860).
 - Local mode: connector tools are loaded by the Cloud chat route only [inferred].
 - VS Code and Chrome: no confirmed connector search UI; the brief says done through the shared Cloud service (doc: area brief S34.06).
 
@@ -135,9 +135,9 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With a paid account and Notion connected, asking for a page by name makes the assistant call a Notion search tool.
-2. With a Free account, no connector tools are offered.
-3. With Drive connected but not released, no Drive tool is offered and the app shows coming-soon state.
+1. With a cloud account (Free or paid) and Notion connected, asking for a page by name makes the assistant call a Notion search tool.
+2. With a Free account, the tools of connected, released connectors are offered, up to 25 a turn.
+3. With Slack not released (it is not in the selective release list, connector-release.ts:16-34), the web connectors directory marks Slack as coming soon and offers no Connect action (apps/web/features/connectors/lib/connector-release-lock.ts:23-28, 41-51; packages/ui/ui/src/directory/ConnectorDetailView.tsx:184, 187-190, 263-268; packages/ui/ui/src/directory/DirectoryPanel.tsx:398), a direct connect request is refused with 'Connectors are coming soon.' (apps/web/lib/services/connector-policy-gate.ts:148-155), and no Slack tool is offered.
 4. Switching a connector off for one chat prevents its tools in that chat only.
 5. A tool set to deny is absent from the tool list sent to the model.
 6. In the CLI a tool set to ask shows 'Allow connector action ...?' before running.
@@ -149,7 +149,7 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Update the brief to say Drive, Gmail and Slack are not released.
+- [proposed] Update the brief to say Slack is not released; Google Drive and Gmail are in the selective release list (connector-release.ts:23, 26).
 - [proposed] Show a notice in each app when the dropped-tools header arrives.
 - [proposed] Verify VS Code and Chrome connector flows before listing them as built.
 
@@ -160,7 +160,7 @@ From reading the code. Not a test result.
 | endpoint | POST chat completions (connector catalog) | `apps/web/app/api/llm/v1/chat/completions/route.ts` | Builds connector tools, permissions, per-turn opt-out and the dropped header (lines 792-933). |
 | service | connectorsAllowedForTurn | `apps/web/lib/connectors/connector-capability.ts` | Release, plan and kill-switch gate. |
 | config | connector-release | `packages/contracts/types/src/connector-release.ts` | Release state and selective list. |
-| config | billing plan capabilities | `packages/contracts/types/src/billing-catalog.ts` | connectors capability allowed for paid tiers (line 351). |
+| config | billing plan capabilities | `packages/contracts/types/src/billing-catalog.ts` | connectors capability allowed for every cloud tier, Free included (line 351). |
 | service | loadUserConnectorToolCatalog | `apps/web/lib/user-connector-tools.ts` | Loads and filters tools from connected apps, enforces plan limit and denies. |
 | config | first-party connector directory | `apps/web/lib/connectors/directory/sources/first-party.json` | Names each connector's tools, for example search_files, search_threads, search_events. |
 | hook | useChatStream | `apps/web/lib/hooks/useChatStream.ts` | Sends disabled_connector_ids (line 831). |
@@ -198,7 +198,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in Cloud account with the app connected. |
 | Permissions | Saved per tool allow, ask or deny; workspace connector policy; per-chat opt-out. |
-| Subscription | Paid tiers only: basic, pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:332-351). Free has none. |
+| Subscription | Every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)). Free is offered up to 25 connector tools a turn (billing-catalog.ts:860). Own-key and local-only plans have no connectors capability. |
 | Limits and metering | Plan tool ceiling via resolveConnectorToolLimit and a custom connector limit (user-connector-tools.ts:2437-2450; route.ts:846-850). |
 | Feature flags | CONNECTOR_RELEASE_STATE coming_soon plus selective list; kill switch canUseConnectors (connector-capability.ts:31-42). |
 | Model compatibility | Models whose registry capability tools is false get no connector tools (route.ts:792-793). |
@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Connectors not released | No tools; message 'Connectors are coming soon.' in connector flows. | connector-release.ts:44; connector-capability.ts:19-21 |
+| Connectors not released | No tools; message 'Connectors are coming soon.' in connector flows. | connector-release.ts:45 (CONNECTORS_COMING_SOON_MESSAGE); connector-capability.ts:19-21 |
 | Plan lacks connectors | No tools offered. | connector-capability.ts:52 |
 | Kill switch unreadable | Tools withheld and an error logged. | connector-capability.ts:31-42 |
 | Reauthorization needed | A reconnect tool is offered instead. | user-connector-tools.ts:2548-2552 |
@@ -232,17 +232,17 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Released connector**
-  1. Paid test account; connect Notion; ask for a page by name.
+  1. Free or paid test account; connect Notion; ask for a page by name.
   - Expected: A Notion tool call appears and the answer uses it.
 - **Unreleased connector**
-  1. Same with Drive.
-  - Expected: No tool; coming-soon state.
+  1. On web, open Slack in the connectors directory, then ask the assistant to search Slack.
+  - Expected: Slack's card shows a greyed icon and, where the add control would be, a disabled lock button reading 'Coming soon' (packages/ui/ui/src/directory/DirectoryGrid.tsx:117-119, 139-142, 186-197); its page shows 'Coming soon' with a lock where Connect would be, with no Connect action; no Slack tool is called.
 - **Per-chat off**
   1. Turn the connector off for one chat; ask the same question; open another chat.
   - Expected: No call in the first chat; call in the second.
 - **Free plan**
   1. Free account asks the same.
-  - Expected: No connector tools.
+  - Expected: The tools of connected, released connectors are offered, as on a paid plan, up to 25 a turn.
 - **CLI approval**
   1. Set a connector tool to ask; run a managed turn.
   - Expected: 'Allow connector action' prompt.
@@ -265,7 +265,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Release state is coming soon; Drive, Gmail, Slack not released although the brief says done.** Affects: All apps. Evidence: packages/contracts/types/src/connector-release.ts:14-30. Work needed: Release decision by the owner; update the brief.
+- **Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done.** Affects: All apps. Evidence: packages/contracts/types/src/connector-release.ts:14-34 (gmail :23, google-drive :26, no slack). Work needed: Release decision by the owner; update the brief.
 - **Dropped-tool header has no client reader.** Affects: Web, Mobile, CLI, VS Code, Chrome. Evidence: Only route.ts:930 mentions it. Work needed: Read and show it in each app.
 - **Agent turns get no connectors in the coarse path.** Affects: Agent users. Evidence: route.ts:795-805. Work needed: Confirm intent.
 - **VS Code and Chrome connector UI not confirmed.** Affects: VS Code and Chrome. Evidence: ChatStateManager.ts:2469 only; managedChatHandler.ts has no connector code. Work needed: Verify and, if absent, mark partial.
@@ -278,9 +278,14 @@ What has actually been seen by a person is in the Status table above. This secti
 - surface:mobile
 - surface:cli
 - mode:cloud
+- plan:free
 - plan:basic
-- plan:pro
+- plan:premium
 - plan:max
+- plan:ultra
+- plan:team
+- plan:team_premium
+- plan:enterprise
 - SYS-connectors-plugins-and-skills
 - SYS-subscriptions-entitlements-and-usage
 - SYS-authorization-and-workspaces

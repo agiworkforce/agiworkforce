@@ -12,6 +12,14 @@ import { CardExtraSections } from './CardExtras';
 import { parseCalculation } from '@agiworkforce/unified-chat/message-format-cards';
 import 'katex/dist/katex.min.css';
 
+/**
+ * KaTeX draws a radical, a stretchy arrow or a wide accent as an inline SVG path. The HTML
+ * profile alone drops it, and a formula under it loses its square-root sign: the quadratic
+ * formula read as "-b ± b^2 - 4ac over 2a". The formula's name for screen readers is the
+ * wrapper's aria-label, so the MathML copy stays out.
+ */
+const KATEX_SANITIZE_PROFILES = { html: true, svg: true } as const;
+
 function FormulaDisplay({
   expression,
   isLatex,
@@ -40,7 +48,7 @@ function FormulaDisplay({
         // llm-guardrail-allow: KaTeX emits markup, sanitized below before it reaches the DOM.
         // eslint-disable-next-line no-restricted-syntax -- WEB-37: KaTeX markup passes DOMPurify first
         dangerouslySetInnerHTML={{
-          __html: DOMPurify.sanitize(rendered, { USE_PROFILES: { html: true } }),
+          __html: DOMPurify.sanitize(rendered, { USE_PROFILES: KATEX_SANITIZE_PROFILES }),
         }}
         role="math"
         aria-label={expression}
@@ -85,9 +93,7 @@ export function CalculationCard({ content }: CalculationCardProps) {
     <Card className="calculation-card overflow-hidden border-[var(--chat-border)]">
       <CardHeader className="border-b border-[var(--chat-border-subtle)] bg-[var(--chat-surface-hover)] pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--chat-surface-elevated)]">
-            <Calculator className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
-          </div>
+          <Calculator className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div>
             <h3 className="text-h3">{calc.title}</h3>
             {calc.description && (
@@ -155,9 +161,7 @@ export function CalculationCard({ content }: CalculationCardProps) {
         {calc.result && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--chat-border-strong)] bg-[var(--chat-surface-hover)] p-4">
             <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                {calc.resultLabel}
-              </p>
+              <p className="text-xs font-medium text-muted-foreground">{calc.resultLabel}</p>
               <div className="mt-1 text-2xl font-bold tracking-tight">
                 {calc.resultIsLatex ? (
                   <FormulaDisplay expression={calc.result} isLatex displayMode={false} />

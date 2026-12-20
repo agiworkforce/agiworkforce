@@ -9,17 +9,48 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GATE = join(REPO_ROOT, 'scripts', 'check-audit-progress.mjs');
 
-function runOn({ register, blockers = [], classification, args = [] }) {
+// A hook or an outer worktree can export these; the fixture must be its own repository.
+const fixtureEnv = Object.fromEntries(
+  Object.entries(process.env).filter(
+    ([name]) => !['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE'].includes(name),
+  ),
+);
+
+function runOn({
+  register,
+  blockers = [],
+  ignoredBlockers = [],
+  excludedBlockers = [],
+  classification,
+  args = [],
+}) {
   const dir = mkdtempSync(join(tmpdir(), 'audit-progress-'));
   try {
+    const init = spawnSync('git', ['init', '--quiet'], { cwd: dir, env: fixtureEnv });
+    assert.equal(init.status, 0, String(init.stderr));
     if (register !== undefined) {
       mkdirSync(join(dir, 'audit', 'registers'), { recursive: true });
       writeFileSync(join(dir, 'audit/registers/known-flaws.md'), register, 'utf8');
     }
-    if (blockers.length > 0) {
+    const local = [...ignoredBlockers, ...excludedBlockers];
+    if (blockers.length > 0 || local.length > 0) {
       mkdirSync(join(dir, 'audit', 'blockers'), { recursive: true });
-      for (const name of blockers) {
+      for (const name of [...blockers, ...local]) {
         writeFileSync(join(dir, 'audit/blockers', name), '# blocker\n', 'utf8');
+      }
+      if (ignoredBlockers.length > 0) {
+        writeFileSync(
+          join(dir, '.gitignore'),
+          ignoredBlockers.map((name) => `/audit/blockers/${name}\n`).join(''),
+          'utf8',
+        );
+      }
+      if (excludedBlockers.length > 0) {
+        writeFileSync(
+          join(dir, '.git', 'info', 'exclude'),
+          excludedBlockers.map((name) => `/audit/blockers/${name}\n`).join(''),
+          'utf8',
+        );
       }
     }
     if (classification !== undefined) {
@@ -30,7 +61,11 @@ function runOn({ register, blockers = [], classification, args = [] }) {
         'utf8',
       );
     }
-    return spawnSync(process.execPath, [GATE, ...args], { cwd: dir, encoding: 'utf8' });
+    return spawnSync(process.execPath, [GATE, ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: fixtureEnv,
+    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -150,6 +185,54 @@ test('fails while a release blocker file remains, even with an empty register', 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /1 release blocker file/);
   assert.match(result.stderr, /audit\/blockers\/14-cli\.md/);
+});
+
+test('a local-only blocker file that git ignores still counts', () => {
+  const result = runOn({
+    register: register(),
+    blockers: ['14-cli.md'],
+    ignoredBlockers: ['90-local-gitignore.md'],
+    excludedBlockers: ['91-local-exclude.md'],
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /3 release blocker files/);
+  assert.match(result.stderr, /audit\/blockers\/90-local-gitignore\.md/);
+  assert.match(result.stderr, /audit\/blockers\/91-local-exclude\.md/);
+
+  const onlyExcluded = runOn({ register: register(), excludedBlockers: ['91-local-exclude.md'] });
+  assert.equal(onlyExcluded.status, 1, 'a blocker kept out of git must still stop a release');
+  assert.match(onlyExcluded.stderr, /1 release blocker file/);
+
+  const json = runOn({
+    register: register(),
+    blockers: ['14-cli.md'],
+    excludedBlockers: ['91-local-exclude.md'],
+    args: ['--json'],
+  });
+  assert.equal(json.status, 0, json.stderr);
+  assert.deepEqual(JSON.parse(json.stdout).blockers, [
+    'audit/blockers/14-cli.md',
+    'audit/blockers/91-local-exclude.md',
+  ]);
+});
+
+test('fails closed when the blockers folder cannot be read', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'audit-progress-unreadable-'));
+  try {
+    mkdirSync(join(dir, 'audit', 'registers'), { recursive: true });
+    writeFileSync(join(dir, 'audit/registers/known-flaws.md'), register(), 'utf8');
+    // A file where the folder should be cannot be listed, whatever the user's permissions.
+    writeFileSync(join(dir, 'audit/blockers'), '', 'utf8');
+    const result = spawnSync(process.execPath, [GATE], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: fixtureEnv,
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /cannot list audit\/blockers \(ENOTDIR\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('fails closed when the register is missing', () => {

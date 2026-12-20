@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   asset: vi.fn(),
   read: vi.fn(),
   fetch: vi.fn(),
+  call: vi.fn(),
   db: {},
 }));
 
@@ -93,7 +94,11 @@ beforeEach(() => {
   mocks.read.mockResolvedValue({ data: Buffer.from('fixture contents') });
   mocks.fetch.mockResolvedValue({
     ok: true,
-    response: { ok: true, json: async () => ({ id: 'fixture-draft' }) },
+    response: { ok: true, json: async () => ({ payload: {} }) },
+  });
+  mocks.call.mockResolvedValue({
+    kind: 'result',
+    result: { structuredContent: { id: 'fixture-draft' }, content: [] },
   });
 });
 
@@ -104,6 +109,7 @@ describe('Gmail draft attachment workspace authority', () => {
       GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
       args,
       ORGANIZATION_ID,
+      mocks.call,
     );
     expect(result.isError).toBe(false);
     expect(mocks.activeOrganization).not.toHaveBeenCalled();
@@ -112,7 +118,7 @@ describe('Gmail draft attachment workspace authority', () => {
       organizationId: ORGANIZATION_ID,
     });
     expect(mocks.read).toHaveBeenCalledWith('media/fixture.txt', 20_971_520);
-    expect(mocks.fetch).toHaveBeenCalledOnce();
+    expect(mocks.call).toHaveBeenCalledOnce();
   });
 
   it('keeps explicit Personal authority without consulting saved selection', async () => {
@@ -122,6 +128,7 @@ describe('Gmail draft attachment workspace authority', () => {
       GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
       args,
       null,
+      mocks.call,
     );
     expect(result.isError).toBe(false);
     expect(mocks.activeOrganization).not.toHaveBeenCalled();
@@ -131,10 +138,13 @@ describe('Gmail draft attachment workspace authority', () => {
 
   it('resolves omitted legacy context once for the entire draft', async () => {
     mocks.asset.mockResolvedValue(asset(OTHER_ORGANIZATION_ID));
-    const result = await executeGmailAction(USER_ID, GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION, {
-      ...args,
-      files: [...args.files, ...args.files],
-    });
+    const result = await executeGmailAction(
+      USER_ID,
+      GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
+      { ...args, files: [...args.files, ...args.files] },
+      undefined,
+      mocks.call,
+    );
     expect(result.isError).toBe(false);
     expect(mocks.activeOrganization).toHaveBeenCalledExactlyOnceWith(mocks.db, USER_ID);
     expect(mocks.asset).toHaveBeenCalledTimes(2);
@@ -157,10 +167,11 @@ describe('Gmail draft attachment workspace authority', () => {
       GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
       args,
       ORGANIZATION_ID,
+      mocks.call,
     );
     expect(result.isError).toBe(true);
     expect(mocks.read).not.toHaveBeenCalled();
-    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.call).not.toHaveBeenCalled();
   });
 
   it('does not attach an organization asset to a Personal draft', async () => {
@@ -169,11 +180,12 @@ describe('Gmail draft attachment workspace authority', () => {
       GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
       args,
       null,
+      mocks.call,
     );
     expect(result.isError).toBe(true);
     expect(mocks.activeOrganization).not.toHaveBeenCalled();
     expect(mocks.read).not.toHaveBeenCalled();
-    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.call).not.toHaveBeenCalled();
   });
 
   it.each(['revoked', 'unavailable'])('fails closed when membership is %s', async (failure) => {
@@ -184,26 +196,94 @@ describe('Gmail draft attachment workspace authority', () => {
       GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
       args,
       ORGANIZATION_ID,
+      mocks.call,
     );
     expect(result.isError).toBe(true);
     expect(mocks.activeOrganization).not.toHaveBeenCalled();
     expect(mocks.asset).not.toHaveBeenCalled();
     expect(mocks.read).not.toHaveBeenCalled();
-    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.call).not.toHaveBeenCalled();
   });
 
   it.each([
-    [GMAIL_SEND_DRAFT_ACTION, { draft_id: 'fixture-draft' }],
-    [GMAIL_READ_ATTACHMENTS_ACTION, { message_id: 'fixture-message' }],
-  ])('leaves %s independent of local attachment scope', async (action, input) => {
+    [GMAIL_SEND_DRAFT_ACTION, { draft_id: 'fixture-draft' }, 1, 0],
+    [GMAIL_READ_ATTACHMENTS_ACTION, { message_id: 'fixture-message' }, 0, 1],
+  ])('leaves %s independent of local attachment scope', async (action, input, calls, fetches) => {
     mocks.membership.mockRejectedValue(new Error('must not run'));
-    const result = await executeGmailAction(USER_ID, action, input, ORGANIZATION_ID);
+    const result = await executeGmailAction(USER_ID, action, input, ORGANIZATION_ID, mocks.call);
     expect(result.isError).toBe(false);
     expect(mocks.activeOrganization).not.toHaveBeenCalled();
     expect(mocks.membership).not.toHaveBeenCalled();
     expect(mocks.asset).not.toHaveBeenCalled();
     expect(mocks.read).not.toHaveBeenCalled();
-    expect(mocks.fetch).toHaveBeenCalledOnce();
+    expect(mocks.call).toHaveBeenCalledTimes(calls);
+    expect(mocks.fetch).toHaveBeenCalledTimes(fetches);
+  });
+});
+
+// CONNECTOR-GMAIL-DIRECT-REST-01: the draft is created by the Gmail MCP server's create_draft,
+// with each file in the server's attachment item shape.
+describe('Gmail create_draft_with_attachments through the server', () => {
+  it('passes each file as filename, MIME type and standard base64 content', async () => {
+    const result = await executeGmailAction(
+      USER_ID,
+      GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
+      { ...args, cc: ['copy@example.com'] },
+      ORGANIZATION_ID,
+      mocks.call,
+    );
+    expect(JSON.parse(result.content)).toEqual({
+      created: true,
+      draftId: 'fixture-draft',
+      attached: ['fixture.txt'],
+    });
+    expect(mocks.call).toHaveBeenCalledExactlyOnceWith('create_draft', {
+      to: ['recipient@example.com'],
+      cc: ['copy@example.com'],
+      subject: 'Fixture',
+      body: 'Fixture attachment',
+      attachments: [
+        {
+          filename: 'fixture.txt',
+          mimeType: 'text/plain',
+          content: Buffer.from('fixture contents').toString('base64'),
+        },
+      ],
+    });
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('falls back to a generic MIME type for an unusable stored type', async () => {
+    mocks.asset.mockResolvedValue({ ...asset(), mimeType: 'not a type' });
+    await executeGmailAction(
+      USER_ID,
+      GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
+      args,
+      ORGANIZATION_ID,
+      mocks.call,
+    );
+    const sent = mocks.call.mock.calls[0]?.[1] as { attachments: { mimeType: string }[] };
+    expect(sent.attachments[0]?.mimeType).toBe('application/octet-stream');
+  });
+
+  it.each([
+    [
+      { kind: 'authorization', reason: 'insufficient_scope' },
+      /agi_connector_authorization_required/,
+    ],
+    [{ kind: 'unreachable' }, /^Couldn't reach Gmail just now/],
+    [{ kind: 'refused', content: 'Connector tool error: x' }, /^Connector tool error: x$/],
+  ])('renders the server outcome %o in the tool error contract', async (outcome, pattern) => {
+    mocks.call.mockResolvedValue(outcome);
+    const result = await executeGmailAction(
+      USER_ID,
+      GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
+      args,
+      ORGANIZATION_ID,
+      mocks.call,
+    );
+    expect(result.isError).toBe(true);
+    expect(result.content).toMatch(pattern);
   });
 });
 
@@ -219,11 +299,12 @@ describe('Gmail aggregate attachment read budget', () => {
       GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
       twoFiles,
       ORGANIZATION_ID,
+      mocks.call,
     );
     expect(result.isError).toBe(false);
     expect(mocks.read).toHaveBeenNthCalledWith(1, 'media/fixture.txt', limit);
     expect(mocks.read).toHaveBeenNthCalledWith(2, 'media/fixture.txt', limit - 5);
-    expect(mocks.fetch).toHaveBeenCalledOnce();
+    expect(mocks.call).toHaveBeenCalledOnce();
   });
 
   it.each([undefined, limit + 1])(
@@ -235,12 +316,13 @@ describe('Gmail aggregate attachment read budget', () => {
         GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
         twoFiles,
         ORGANIZATION_ID,
+        mocks.call,
       );
       expect(result.isError).toBe(true);
       expect(result.content).toContain(`${limit}-byte limit`);
       expect(result.content).not.toContain('add up to');
       expect(mocks.read).toHaveBeenCalledOnce();
-      expect(mocks.fetch).not.toHaveBeenCalled();
+      expect(mocks.call).not.toHaveBeenCalled();
     },
   );
 
@@ -255,11 +337,12 @@ describe('Gmail aggregate attachment read budget', () => {
         files: [...twoFiles.files, ...args.files],
       },
       ORGANIZATION_ID,
+      mocks.call,
     );
     expect(result.isError).toBe(true);
     expect(mocks.read).toHaveBeenCalledTimes(2);
     expect(mocks.read).toHaveBeenNthCalledWith(2, 'media/fixture.txt', limit - 5);
-    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.call).not.toHaveBeenCalled();
   });
 
   it('allows an exact-cap attachment followed by an empty attachment', async () => {
@@ -270,10 +353,11 @@ describe('Gmail aggregate attachment read budget', () => {
       GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
       twoFiles,
       ORGANIZATION_ID,
+      mocks.call,
     );
     expect(result.isError).toBe(false);
     expect(mocks.read).toHaveBeenNthCalledWith(2, 'media/fixture.txt', 0);
-    expect(mocks.fetch).toHaveBeenCalledOnce();
+    expect(mocks.call).toHaveBeenCalledOnce();
   });
 });
 

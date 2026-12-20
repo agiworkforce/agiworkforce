@@ -161,7 +161,37 @@ beforeEach(() => {
 
 describe('pushing an edited Cloud artifact', () => {
   // MOB-SYNC-PUSH-HEAD-OF-LINE-01
-  it('keeps reporting a refused artifact without resending it, and still pulls', async () => {
+  it('keeps reporting a refused artifact without resending it once another request was accepted, and still pulls', async () => {
+    const OTHER_ID = '55555555-5555-4555-8555-555555555555';
+    seedEditedArtifact();
+    seedEditedArtifact(pushItem({ id: OTHER_ID }));
+    mockPost.mockImplementation((async (_path: string, body: SyncPushBody) => {
+      if (body.artifacts?.some((artifact) => artifact.id === ARTIFACT_ID)) {
+        throw new ApiHttpError('Invalid sync payload', 400);
+      }
+      return pushResponse(body, { applied: [{ id: OTHER_ID, server_version: '12' }] });
+    }) as never);
+
+    await syncNow();
+    const postsAfterFirstCycle = chatSyncBodies().length;
+    await syncNow();
+
+    expect(chatSyncBodies()).toHaveLength(postsAfterFirstCycle);
+    expect(
+      chatSyncBodies()
+        .slice(postsAfterFirstCycle)
+        .flatMap((body) => body.artifacts ?? []),
+    ).toEqual([]);
+    expect(
+      mockGet.mock.calls.filter(([path]) => String(path).startsWith('/api/chat/sync')),
+    ).toHaveLength(2);
+    expect(Object.keys(useArtifactStore.getState().pendingCloudPushes)).toEqual([ARTIFACT_ID]);
+    expect(useCloudSyncStateStore.getState().status).toBe('error');
+    expect(useCloudSyncStateStore.getState().lastError).toContain('Invalid sync payload');
+  });
+
+  // MOB-SYNC-PUSH-HEAD-OF-LINE-01
+  it('sends a lone refused artifact again next cycle, since nothing shows the artifact is the cause, and still pulls', async () => {
     seedEditedArtifact();
     mockPost.mockRejectedValue(new ApiHttpError('Invalid sync payload', 400));
 
@@ -170,7 +200,7 @@ describe('pushing an edited Cloud artifact', () => {
     await syncNow();
 
     expect(postsAfterFirstCycle).toBe(1);
-    expect(chatSyncBodies()).toHaveLength(1);
+    expect(chatSyncBodies()).toHaveLength(2);
     expect(
       mockGet.mock.calls.filter(([path]) => String(path).startsWith('/api/chat/sync')),
     ).toHaveLength(2);

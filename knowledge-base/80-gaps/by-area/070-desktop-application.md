@@ -737,9 +737,9 @@ revision: "f51d16e747"
 
 ## GAP-F070-12-05
 
-**Plan check for local MCP not found although docs say paid only**
+**Per-plan custom MCP counts (Free 1) have no check for local MCP, and the docs do not say whether they apply to it**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F070-12](../../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md)
 - Detail: Affects: Subscription consistency. Work needed: Confirm where it is enforced or add it
-- Evidence: docs/product/definition.md:303; no check in LocalMcpSettings.tsx
+- Evidence: docs/product/definition.md:449-481; no check in LocalMcpSettings.tsx

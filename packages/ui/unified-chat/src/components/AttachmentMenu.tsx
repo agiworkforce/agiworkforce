@@ -10,7 +10,7 @@ import {
   FolderPlus,
   HardDrive,
   GitBranch,
-  Sparkles,
+  Library,
   Plug,
   Puzzle,
   BookOpen,
@@ -659,7 +659,7 @@ export function AttachmentMenu({
             sideOffset={8}
             className={cn(
               'z-[var(--z-dropdown)] w-64 max-h-[70vh] overflow-y-auto rounded-xl border border-[var(--chat-border)]',
-              'bg-[var(--chat-surface-elevated)] shadow-xl',
+              'bg-[var(--chat-surface-elevated)] shadow-e4',
               'p-1.5',
               'data-[state=open]:animate-in data-[state=closed]:animate-out',
               'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
@@ -787,7 +787,7 @@ export function AttachmentMenu({
 
             {/* Group 3: Capabilities */}
             <MenuItem
-              icon={<Sparkles size={15} />}
+              icon={<Library size={15} />}
               label="Skills"
               onClick={() => {
                 window.dispatchEvent(

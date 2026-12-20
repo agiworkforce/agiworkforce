@@ -238,7 +238,6 @@ describe('POST /api/voice/live/sessions/[sessionId]/tools', () => {
         conversationId: 'conv-1',
         modelId: 'gpt-realtime',
         offeredTools: ['web_search'],
-        textFilesOnly: false,
         call,
       }),
     );
@@ -268,16 +267,26 @@ describe('POST /api/voice/live/sessions/[sessionId]/tools', () => {
     });
   });
 
-  it('holds a Free caller to text files, from the plan resolved for this call', async () => {
+  it("hands a Free caller's tool call to the runner as it does a paid one, apart from the plan", async () => {
+    await POST(request(call), context);
     mocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'free' });
-
     const response = await POST(request(call), context);
 
     expect(response.status).toBe(200);
-    expect(mocks.resolveEntitlementBundle).toHaveBeenCalledWith(db, 'user-1');
-    expect(mocks.handleLiveVoiceToolCall).toHaveBeenCalledWith(
-      expect.objectContaining({ textFilesOnly: true }),
+    expect(mocks.resolveEntitlementBundle).toHaveBeenLastCalledWith(db, 'user-1');
+    const [paid, free] = mocks.handleLiveVoiceToolCall.mock.calls.map(
+      ([input]) => input as Record<string, unknown>,
     );
+    const apartFromPlan = ({
+      signal: _signal,
+      killSwitchSubject,
+      ...rest
+    }: Record<string, unknown>) => ({
+      ...rest,
+      killSwitchSubject: { ...(killSwitchSubject as object), plan: null },
+    });
+    expect(apartFromPlan(free!)).toEqual(apartFromPlan(paid!));
+    expect(free!['killSwitchSubject']).toMatchObject({ plan: 'free' });
   });
 
   it('audits an approval decision once the tool has run', async () => {

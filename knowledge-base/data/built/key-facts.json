@@ -1034,16 +1034,16 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Code plan tiers are free, basic, pro, max, max_15x, team, team_premium, enterprise (plus local-only and byok at zero price). Labels shown to people: basic is Basic, pro is Premium, max is Max, max_15x is Ultra. PAID_TIERS means basic and above; PRO_TIERS means pro, max, max_15x, team, team_premium, enterprise.",
+  "fact": "Code plan tiers are free, basic, premium, max, ultra, team, team_premium, enterprise (plus local-only and byok at zero price); each id is the label it is sold under. PAID_TIERS means basic and above; PREMIUM_AND_ABOVE_TIERS means premium, max, ultra, team, team_premium, enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:5-16",
-   "packages/contracts/types/src/billing-catalog.ts:332-341"
+   "packages/contracts/types/src/billing-catalog.ts:315-342"
   ]
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Plan capabilities: chat, tools, projects, memory, skills and sync are in every tier from free; connectors and remote control are PAID_TIERS; AGI Work, deep research, image generation, managed API and developer surfaces are PRO_TIERS; video only max_15x and enterprise.",
+  "fact": "Plan capabilities: chat, tools, projects, memory, skills, connectors and sync are in every tier from free; remote control, deep research and image generation are PAID_TIERS; AGI Work, managed API, developer surfaces, Slack app and artifact connectors are PREMIUM_AND_ABOVE_TIERS; video only ultra and enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:343-364"
@@ -1051,29 +1051,29 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Which plan capability a Cloud chat needs depends on the calling app: web, mobile, desktop and Chrome need managed_chat (all tiers from free); CLI and VS Code need developer_surfaces (PRO_TIERS); the open API needs managed_api. A token bound to no app gets none. So a Free or Basic account gets Cloud chat on four apps and not on CLI or VS Code: not one uniform subscription check.",
+  "fact": "Which plan capability a Cloud chat needs depends on the calling app: web, mobile, desktop and Chrome need managed_chat (all tiers from free); CLI and VS Code need developer_surfaces (PREMIUM_AND_ABOVE_TIERS); the open API needs managed_api. A token bound to no app gets none. So a Free or Basic account gets Cloud chat on four apps and not on CLI or VS Code: not one uniform subscription check.",
   "basis": "code",
   "evidence": [
    "apps/web/lib/free-chat-surface-policy.ts:42-52",
    "apps/web/lib/free-chat-surface-policy.ts:96-113",
-   "apps/cli/src/model_catalog.rs:925-960"
+   "apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)"
   ]
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Plan limits by tier: Free has 5 projects, 5 uploads per day, 0 custom MCP servers, 0 connector tools, 2 sandboxes, 0 scheduled tasks and no coding-agent budget; Basic has 3 scheduled tasks and 5 sandboxes; Premium (pro) has 5 scheduled tasks and 10 sandboxes. local-only and byok tiers have 0 sandboxes and 0 scheduled tasks.",
+  "fact": "Plan limits by tier: Free has 5 projects, 5 uploads per day, 1 custom MCP server, 25 connector tools, 2 sandboxes, 0 scheduled tasks and no coding-agent budget; Basic has 0 scheduled tasks and 5 sandboxes; Premium has 10 scheduled tasks and 10 sandboxes. local-only and byok tiers have 0 sandboxes and 0 scheduled tasks.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:583-680"
+   "packages/contracts/types/src/billing-catalog.ts:811-909"
   ]
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "AGI Code (cloud coding) is included when a plan has both a sandbox allowance and a daily coding-agent budget above zero, which starts at Basic. This differs from the PRO_TIERS rule for CLI and VS Code Cloud models.",
+  "fact": "AGI Code (cloud coding) is included when a plan has both a sandbox allowance and a daily coding-agent budget above zero, which starts at Basic. This differs from the PREMIUM_AND_ABOVE_TIERS rule for CLI and VS Code Cloud models.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:839-842",
-   "apps/cli/src/model_catalog.rs:925-960"
+   "packages/contracts/types/src/billing-catalog.ts:1237-1239 (planIncludesAgiCode)",
+   "apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)"
   ]
  },
  {
@@ -1119,7 +1119,7 @@
   "basis": "code",
   "evidence": [
    "apps/cli/src/local_models.rs:5-6",
-   "apps/cli/src/model_catalog.rs:925-960"
+   "apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)"
   ]
  },
  {
@@ -1155,11 +1155,11 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Plan tiers are local-only, byok, free, basic, pro, max, max_15x, team, team_premium, enterprise; pro is shown as Premium and max_15x as Ultra.",
+  "fact": "Plan tiers are local-only, byok, free, basic, premium, max, ultra, team, team_premium, enterprise; stored keys written before the rename (pro, max_15x) are read as premium and ultra.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:5-15",
-   "packages/contracts/types/src/billing-catalog.ts:191-208"
+   "packages/contracts/types/src/billing-catalog.ts:6-16",
+   "packages/contracts/types/src/renamed-plan-keys.ts:8-11"
   ]
  },
  {
@@ -1313,10 +1313,10 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Capabilities by tier: connectors and Remote Control from Basic; AGI Work, Deep Research, images, managed API, developer surfaces from Premium; video only Ultra and Enterprise; team admin on team plans and Enterprise.",
+  "fact": "Capabilities by tier: connectors on every cloud plan, Free included; Remote Control, Deep Research and images from Basic; AGI Work, managed API, developer surfaces, Slack app and artifact connectors from Premium; video only Ultra and Enterprise; team admin on team plans and Enterprise.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:322-364"
+   "packages/contracts/types/src/billing-catalog.ts:315-364"
   ]
  },
  {
@@ -1339,7 +1339,7 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Free accounts are admitted through a separate Free ledger (free_daily_usage_reservations and website_auto_economy_trial_usage); the paid ledger helpers give Free a zero budget. Free product limits include 5 projects, 0 custom MCP servers, 0 connector tools, 0 scheduled tasks, 5 daily attachment uploads and 2 sandboxes.",
+  "fact": "Free accounts are admitted through a separate Free ledger (free_daily_usage_reservations and website_auto_economy_trial_usage); the paid ledger helpers give Free a zero budget. Free product limits include 5 projects, 1 custom MCP server, 25 connector tools, 0 scheduled tasks, 5 daily attachment uploads and 2 sandboxes.",
   "basis": "code",
   "evidence": [
    "apps/web/lib/services/free-trial-service.ts:40-46",
@@ -1441,10 +1441,11 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Apps with their own plan logic include the CLI tier enum, the VS Code alias map and mobile direct free comparisons. The retained Tauri code (not the public Desktop) derives subscription status locally and uses a free/basic/hobby budget-plan routing hint, which is not an entitlement check.",
+  "fact": "Apps with their own plan logic include the CLI tier enum, the VS Code tier list (`VALID_TIERS` in tierResolver.ts, which reads each key through the shared parser) and mobile direct free comparisons. The retained Tauri code (not the public Desktop) derives subscription status locally and uses a free/basic/hobby budget-plan routing hint, which is not an entitlement check.",
   "basis": "code",
   "evidence": [
    "apps/cli/src/tier_cache.rs:184-252",
+   "apps/extension-vscode/src/integrations/tierResolver.ts:22-42",
    "apps/desktop/src/stores/auth.ts:796",
    "apps/desktop/src-tauri/src/core/llm/llm_router.rs:757",
    "apps/mobile/src/features/settings/cloud-billing/index.tsx:155",
@@ -5116,10 +5117,11 @@
  },
  {
   "page": "SURF-web",
-  "fact": "Web chat is managed Cloud only for all signed-in tiers including free; managed_chat capability is granted to free, basic, pro, max, max_15x, team, team_premium and enterprise.",
+  "fact": "Web chat is managed Cloud only for all signed-in tiers including free; managed_chat capability is granted to free, basic, premium, max, ultra, team, team_premium and enterprise.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:322-346",
+   "packages/contracts/types/src/billing-catalog.ts:315-324",
+   "packages/contracts/types/src/billing-catalog.ts:346",
    "apps/web/lib/free-chat-surface-policy.ts:97-112"
   ]
  },
@@ -5145,18 +5147,19 @@
  },
  {
   "page": "SURF-web",
-  "fact": "Plan ids differ from display labels: pro is labelled Premium, max_15x is labelled Ultra; local-only and byok plan ids exist and are free.",
+  "fact": "Plan ids match their labels (premium is Premium, ultra is Ultra; stored keys pro and max_15x are read as premium and ultra); local-only and byok plan ids exist and are free.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:166-232"
+   "packages/contracts/types/src/billing-catalog.ts:6-16",
+   "packages/contracts/types/src/renamed-plan-keys.ts:8-11"
   ]
  },
  {
   "page": "SURF-web",
-  "fact": "Capability tiers: connectors from any paid plan; agi_work, deep_research, image_generation, managed_api, developer_surfaces from pro up; video_generation only max_15x and enterprise.",
+  "fact": "Capability tiers: connectors on every cloud plan, Free included; remote_control, deep_research and image_generation from basic up; agi_work, managed_api, developer_surfaces, slack_app and artifact_connectors from premium up; video_generation only ultra and enterprise.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:346-361"
+   "packages/contracts/types/src/billing-catalog.ts:343-364"
   ]
  },
  {
@@ -8374,21 +8377,23 @@
  },
  {
   "page": "REF-glossary",
-  "fact": "Plan tier ids differ from labels: pro is Premium, max_15x is Ultra, team_premium is Team Premium. Legacy hobby maps to basic and pro_plus maps to max.",
+  "fact": "Plan tier ids differ from labels: local-only is Local Mode, byok is Local Mode + BYOK, team_premium is Team Premium. The catalog ids premium and ultra match their labels; pro and max_15x are the renamed keys, still read as premium and ultra. The retired ids hobby and pro_plus are no longer read as a plan: migration 0442 rewrote them in every stored row (to basic and max), and any key that is neither a catalog key nor a renamed key reads as unrecognized.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:166-232",
-   "packages/contracts/types/src/billing-catalog.ts:1029-1033",
+   "packages/contracts/types/src/billing-catalog.ts:165-224",
+   "packages/contracts/types/src/billing-catalog.ts:1558-1574",
+   "packages/contracts/types/src/renamed-plan-keys.ts:8-11",
+   "apps/web/db/neon/0442_canonical_plan_keys.sql:78-86",
    "packages/ui/i18n/locales/en/pricing.json:5"
   ]
  },
  {
   "page": "REF-glossary",
-  "fact": "Ten tiers exist: local-only, byok, free, basic, pro, max, max_15x, team, team_premium, enterprise. Unknown values normalise to free.",
+  "fact": "Ten tiers exist: local-only, byok, free, basic, premium, max, ultra, team, team_premium, enterprise. normalizeBillingPlanTier turns an absent or unrecognized key into free, for input nothing is granted on; requireBillingPlanTier, used for account decisions, throws on an unrecognized key.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:5-15",
-   "packages/contracts/types/src/billing-catalog.ts:1035-1041"
+   "packages/contracts/types/src/billing-catalog.ts:6-16",
+   "packages/contracts/types/src/billing-catalog.ts:1609-1629"
   ]
  },
  {
@@ -8764,7 +8769,7 @@
  },
  {
   "page": "REF-product-requirements-sources",
-  "fact": "Model picker on mobile: Auto only, with Instant, Economy, Images, Files filters from the catalog; web and desktop keep Instant, Best, Economy.",
+  "fact": "Model picker on mobile: Auto only, with Instant, Economy, Images, Files filters from the catalog; web offers Auto and Fast with More models (D-2026-12-02-25).",
   "basis": "requirement",
   "evidence": [
    "docs/decisions/2026-11-12-founder-decisions.md D-2026-11-12-07"

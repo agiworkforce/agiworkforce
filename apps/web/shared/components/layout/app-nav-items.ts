@@ -13,6 +13,7 @@
 import {
   Activity,
   BookOpen,
+  Bot,
   CalendarClock,
   FolderOpen,
   Globe,
@@ -20,7 +21,6 @@ import {
   MessageSquare,
   PanelsTopLeft,
   ShieldCheck,
-  Sparkles,
 } from '@agiworkforce/icons';
 import type { SidebarIconComponent, SidebarNavItem } from '@agiworkforce/ui';
 import type { WorkspaceFeature } from '@agiworkforce/types';
@@ -197,7 +197,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     id: 'agents',
     label: 'Agents',
     labelKey: 'navAgents',
-    icon: Sparkles,
+    icon: Bot,
     href: '/chat/agents',
     isActive: (pathname) => isUnder(pathname, '/chat/agents'),
     hideable: true,

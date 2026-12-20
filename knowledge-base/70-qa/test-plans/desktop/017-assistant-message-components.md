@@ -143,15 +143,15 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 ## S17.14 Follow-up suggestions.
 
-- **Expected:** After an answer the product offers relevant follow-up prompts the user can pick.
+- **Expected:** After an answer that used web search the product offers relevant follow-up prompts the user can pick.
 - **Code:** partial. Evidence present: apps/web/features/chat/components/messages/ChatMessageList.tsx:1093
-- **Known to be unfinished:** switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1048; generator and settings toggle are built
-- **Where to find it:** Settings > General > "Show follow-up suggestions in chats" (switch on). (labels found in the code)
+- **Known to be unfinished:** switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1223 (a turn that searched the web shows follow-ups without it); generator and settings toggle are built
+- **Where to find it:** Settings > General > "Suggest follow-ups after web searches" (switch on). (labels found in the code)
 - **Needs:** a Free or paid account
 - **Steps:**
   1. Open Settings and go to General.
-  2. Turn on "Show follow-up suggestions in chats".
-  3. Send a question, wait for the answer, and check that suggested follow-up prompts appear below it and can be clicked.
+  2. Turn on "Suggest follow-ups after web searches".
+  3. Ask a question that needs a web search (for example today's headlines), wait for the answer, and check that suggested follow-up prompts appear below it and can be clicked.
 
 ## S17.15 Copy plain text.
 
@@ -284,7 +284,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can share an answer or the conversation (link or system share sheet).
 - **Code:** done. Evidence moved: apps/web/features/chat/pages/WebChatPage.tsx:7502; apps/web/features/chat/pages/WebChatPage.tsx:7916; apps/web/features/chat/hooks/use-share-conversation.ts:177 (quoted code not found in the file now)
-- **Where to find it:** Open a chat that has messages > top bar "Share" button (its label is "Share conversation") > dialog titled "Share conversation". For one answer: hover the answer > "More message actions" > "Share answer". (labels found in the code)
+- **Where to find it:** Open a chat that has messages > top bar "Share" button (its label is "Share conversation") > dialog titled "Share conversation". For one answer: hover the answer > "More message actions" > "Share answer". (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account with a chat that has messages
 - **Steps:**
   1. Sign in and open a chat that already has at least one question and answer.
@@ -334,7 +334,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An answer the user stopped (or that was interrupted) is marked as stopped, keeps what arrived, and offers to try again.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/messages/ChatMessageList.tsx:1957; apps/web/features/chat/components/messages/ChatMessageList.tsx:1207 (quoted code not found in the file now)
-- **Where to find it:** Send a message, then press the stop control while the answer is still being written. The notice "Response stopped." appears with a "Try again" button. (labels found in the code)
+- **Where to find it:** Send a message, then press the stop control while the answer is still being written. The notice "Response stopped." appears with a "Try again" button. (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Sign in, send a message that gives a long answer.

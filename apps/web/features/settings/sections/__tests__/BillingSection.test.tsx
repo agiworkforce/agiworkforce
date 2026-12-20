@@ -777,8 +777,7 @@ describe('BillingSection credit history', () => {
           transaction_type: 'deduction',
           amount_cents: -10,
           balance_effect_cents: 10,
-          description: 'Managed usage reservation release',
-          label: null,
+          label: 'Usage credits returned',
           created_at: '2026-11-10T00:00:01.000Z',
         },
         {
@@ -786,7 +785,6 @@ describe('BillingSection credit history', () => {
           transaction_type: 'deduction',
           amount_cents: 10,
           balance_effect_cents: -10,
-          description: 'Managed usage reservation: provider/model',
           label: 'Usage: A model',
           created_at: '2026-11-10T00:00:00.000Z',
         },
@@ -799,7 +797,7 @@ describe('BillingSection credit history', () => {
 
     render(<BillingSection />);
 
-    const release = (await screen.findByText('Managed usage reservation release')).closest('tr');
+    const release = (await screen.findByText('Usage credits returned')).closest('tr');
     const reserve = screen.getByText('Usage: A model').closest('tr');
     expect(release).toHaveTextContent('+20 credits');
     expect(reserve).toHaveTextContent('-20 credits');
@@ -814,7 +812,6 @@ describe('BillingSection credit history', () => {
           amount_cents: 0,
           balance_effect_cents: 0,
           credits: -0.2006,
-          description: 'Managed usage reservation: provider/model',
           label: 'Usage: A model',
           created_at: '2026-11-26T04:28:33.961Z',
         },

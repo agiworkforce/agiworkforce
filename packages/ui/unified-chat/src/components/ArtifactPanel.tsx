@@ -302,7 +302,7 @@ function DropdownMenu({
             className={cn(
               'absolute end-0 top-full mt-1 z-[var(--z-dropdown)] min-w-[140px]',
               'rounded-md border border-[var(--chat-border)]',
-              'bg-[var(--chat-surface-elevated)] shadow-lg',
+              'bg-[var(--chat-surface-elevated)] shadow-e3',
               'py-1',
             )}
           >
@@ -884,7 +884,7 @@ export function ArtifactPanel({
               value={editDraft}
               onChange={(e) => setEditDraft(e.target.value)}
               spellCheck={false}
-              className="h-full w-full resize-none bg-[var(--chat-surface-overlay)] px-4 py-3 font-mono text-[13px] leading-relaxed text-[var(--chat-text-primary)] outline-none"
+              className="h-full w-full resize-none bg-[var(--chat-surface-overlay)] px-4 py-3 font-mono text-[13px] leading-relaxed text-[var(--chat-text-primary)] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]"
               aria-label="Edit artifact content"
             />
           </div>

@@ -186,17 +186,18 @@ test('status guard still refuses a missing registered document', (t) => {
   assert.match(result.stderr, /Current doc is missing/);
 });
 
-test('registry admits the explicitly owned launch QA ledger at its required path', (t) => {
+test('registry refuses the retired launch QA ledger path; the ledger lives in docs/work', (t) => {
   const f = fixture(t);
   f.write(
     'docs/launch/QA_LEDGER.md',
     '# Application QA ledger\nStatus: In progress\nOwner: Application QA\n',
   );
   const result = f.run('check-doc-registry.mjs');
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /docs\/launch\/QA_LEDGER\.md.*not a documentation tier/);
 });
 
-test('registering the launch QA ledger does not admit other launch documents', (t) => {
+test('registry refuses other documents outside a documentation tier', (t) => {
   const f = fixture(t);
   f.write('docs/launch/unowned.md', '# Unowned\n');
   const result = f.run('check-doc-registry.mjs');

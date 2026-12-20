@@ -16,7 +16,11 @@ import {
 } from '../chat-system-prompt-assembly';
 import { productFactValues } from '../product-facts';
 import { promptReleaseChannel } from '../prompt-release';
-import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
+import {
+  STACKED_SECTION_HEADINGS,
+  WEB_SETTINGS_NAV_GROUPS,
+  webSettingsEntryHeldLabels,
+} from '@/features/settings/components/web-settings-navigation';
 import { estimateTokens } from '@agiworkforce/routing';
 
 const v26 = chatSystemPromptSections(26);
@@ -168,6 +172,35 @@ describe('product facts come from the registries', () => {
     for (const item of WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items)) {
       expect(facts.settingsSections).toContain(item.label);
     }
+  });
+
+  it('says beside each entry which sections its pane holds, so none of them is lost', () => {
+    const facts = productFactValues({ settingsGuidance: 'web', connectorAccess: 'granted' });
+    for (const [label, key] of Object.entries(STACKED_SECTION_HEADINGS)) {
+      const holder = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
+        (item) => item.key !== key && webSettingsEntryHeldLabels(item.key).includes(label),
+      );
+      if (!holder) continue;
+      expect(facts.settingsSections).toMatch(
+        new RegExp(`${holder.label} \\(holds [^)]*\\b${label}\\b[^)]*\\)`, 'u'),
+      );
+    }
+    expect(facts.settingsSections).toContain('Account (holds Security)');
+    expect(facts.settingsSections).toContain('Plugins (holds Connectors, Skills)');
+  });
+
+  it('adds nothing to a navigation the caller supplies unless the caller says what it holds', () => {
+    const groups = WEB_SETTINGS_NAV_GROUPS.map((group) => ({ ...group }));
+    const input = { settingsGuidance: 'web', connectorAccess: 'granted' } as const;
+    expect(productFactValues(input, { navGroups: groups }).settingsSections).not.toContain(
+      '(holds',
+    );
+    expect(
+      productFactValues(input, {
+        navGroups: groups,
+        heldLabels: (key) => (key === 'account' ? ['Sign-in'] : []),
+      }).settingsSections,
+    ).toContain('Account (holds Sign-in)');
   });
 
   it('gives the phone no web pane names', () => {

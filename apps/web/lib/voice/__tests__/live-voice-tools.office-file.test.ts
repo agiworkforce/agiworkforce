@@ -26,13 +26,15 @@ vi.mock('@/lib/e2b/gate', async (importOriginal) => ({
   e2bProvisioningReady: () => false,
 }));
 
-const { liveVoiceTextFilesOnly, resolveLiveVoiceFunctionTools } =
-  await import('../live-voice-tools');
-const { TEXT_FILE_FORMATS } = await import('@/lib/services/managed-office-file-service');
+const { resolveLiveVoiceFunctionTools } = await import('../live-voice-tools');
+const { createManagedOfficeFileToolDefinition } =
+  await import('@/lib/services/managed-office-file-service');
+
+const CHAT_FILE_TOOL = createManagedOfficeFileToolDefinition().function;
 
 const BACKEND_MODEL = getModelMetadataById(getRoutingSlotModel('voice_live_backend'))!;
 
-async function offeredFormats(planTier: string | null): Promise<unknown> {
+async function offeredFileTool(planTier: string): Promise<Record<string, unknown> | undefined> {
   const offered = await resolveLiveVoiceFunctionTools({
     db: {} as DatabaseAdapter,
     userId: 'user-1',
@@ -42,25 +44,20 @@ async function offeredFormats(planTier: string | null): Promise<unknown> {
     connectorsAllowed: false,
     clientHandoffs: [],
   });
-  const tool = offered.tools.find((entry) => entry['name'] === MANAGED_OFFICE_FILE_TOOL_NAME) as
-    { parameters: { properties: { format: { enum: unknown } } } } | undefined;
-  return tool?.parameters.properties.format.enum;
+  return offered.tools.find((entry) => entry['name'] === MANAGED_OFFICE_FILE_TOOL_NAME);
 }
 
 describe('the file tool a live voice session is offered', () => {
-  it('offers the Free plan only text files, as chat does', async () => {
-    await expect(offeredFormats('free')).resolves.toEqual([...TEXT_FILE_FORMATS]);
-  });
+  it.each(['free', 'premium'])('offers the %s plan the file tool chat offers', async (plan) => {
+    const tool = await offeredFileTool(plan);
 
-  it('offers a paid plan Office and PDF files', async () => {
-    const formats = (await offeredFormats('premium')) as string[];
-    expect(formats).toEqual(expect.arrayContaining(['docx', 'pdf']));
-  });
-
-  it('holds an unknown or missing plan to text files', () => {
-    expect(liveVoiceTextFilesOnly(null)).toBe(true);
-    expect(liveVoiceTextFilesOnly('not-a-plan')).toBe(true);
-    expect(liveVoiceTextFilesOnly('free')).toBe(true);
-    expect(liveVoiceTextFilesOnly('premium')).toBe(false);
+    expect(tool).toMatchObject({
+      description: CHAT_FILE_TOOL.description,
+      parameters: CHAT_FILE_TOOL.parameters,
+    });
+    expect(
+      (tool?.['parameters'] as { properties: { format: { enum: string[] } } }).properties.format
+        .enum,
+    ).toEqual(expect.arrayContaining(['docx', 'pptx', 'xlsx', 'pdf']));
   });
 });

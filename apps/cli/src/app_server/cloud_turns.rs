@@ -880,7 +880,7 @@ async fn execute(active: Arc<Active>, surface: &str) -> Result<(), DeveloperSess
                 crate::cloud::CloudError::Api {
                     status: 400 | 401 | 403 | 413 | 422 | 429,
                     ..
-                }
+                } | crate::cloud::CloudError::AccountUnavailable(_)
             ) {
                 active.update(|snapshot| snapshot.rejected = true);
                 if let Some(target) = &attachment_target {

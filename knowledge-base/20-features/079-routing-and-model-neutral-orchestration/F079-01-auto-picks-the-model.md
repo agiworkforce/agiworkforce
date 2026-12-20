@@ -76,7 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web: 'Auto' row plus separate rows for Instant, Best, Economy (see F079-02).
+- Web: 'Auto' and 'Fast' rows plus More models (see F079-02).
 - VS Code: 'Auto' row; locked rows grouped under a plan lock (modelConstants.ts:213-240).
 - CLI: --auto is mutually exclusive with --model and --provider (lib.rs:477, test lib.rs:10798-10805); /route prints 'Routing: <alias> is choosing the model for each message; now <model>' (agent/mod.rs:2276-2284).
 

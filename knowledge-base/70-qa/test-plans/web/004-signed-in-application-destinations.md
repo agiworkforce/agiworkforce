@@ -194,7 +194,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A scheduled-task manager lists the user's schedules with cadence/status and lets them create, edit, pause/resume, run now and delete.
 - **Code:** done. Evidence moved: apps/web/shared/components/layout/app-nav-items.ts:156; apps/web/app/chat/schedules/page.tsx:15; apps/web/features/schedules/components/SchedulesPage.tsx:683 (quoted code not found in the file now); apps/web/features/schedules/components/SchedulesPage.tsx:334
 - **Earlier check in the running app:** PASS: E054 [PASS; destination and empty state]: Schedules loaded no schedules yet; creation requires Basic or higher. No automation created.
-- **Where to find it:** Sidebar > Scheduled (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled (some labels not found in the code; trust the screen)
 - **Needs:** a Basic or higher account to create schedules; a test schedule
 - **Steps:**
   1. Click "Scheduled" in the sidebar rail.
@@ -358,12 +358,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A skills manager lists installed and available skills and lets the user install, enable/disable, author and remove them.
 - **Code:** done. Evidence present: apps/web/app/skills/page.tsx:44; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1407; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1508; apps/web/features/directory/services/skills-directory.ts:295
 - **Earlier check in the running app:** PASS: E018 [PASS; empty-state interaction]: Personal skill manager loads with no user skills and Browse/Add controls; no installation or imported executable content used.
-- **Where to find it:** Account menu > Settings > Customize > Skills (labels found in the code)
+- **Where to find it:** Account menu > Settings > Plugins > Skills (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Click your account at the bottom of the left rail.
   2. Click Settings.
-  3. Under Customize, click Skills.
+  3. Click Plugins, then the Skills filter.
   4. Compare with Expected: installed and available skills are listed, with controls to install, enable or disable, author and remove.
 
 ## S4.36 Plugins manager.
@@ -371,12 +371,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A plugins manager lists installed and available plugins and lets the user install, configure, update and remove them.
 - **Code:** done. Evidence present: apps/web/app/chat/customize/page.tsx:5; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1509; apps/web/features/directory/services/plugins-directory.ts:1433; apps/web/features/directory/services/plugins-directory.ts:1491
 - **Earlier check in the running app:** PASS: E021 [PASS; empty-state interaction]: Plugin manager loads with Browse/Add and an empty installed list. No third-party software installed.
-- **Where to find it:** Account menu > Settings > Customize > Plugins (labels found in the code)
+- **Where to find it:** Account menu > Settings > Plugins (labels found in the code)
 - **Needs:** a signed-in account; Free accounts may see a notice instead of controls
 - **Steps:**
   1. Click your account at the bottom of the left rail.
   2. Click Settings.
-  3. Under Customize, click Plugins.
+  3. Click Plugins.
   4. Compare with Expected: installed and available plugins are listed, with install, configure, update and remove controls.
 
 ## S4.37 Connected accounts.
@@ -384,12 +384,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A connected-accounts destination lists the third-party services the user has connected and lets them connect, reconnect and disconnect each.
 - **Code:** done. Evidence moved: apps/web/app/settings/connections/page.tsx:13; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:998; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:686 (quoted code not found in the file now); apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:780 (quoted code not found in the file now)
 - **Earlier check in the running app:** UI_ONLY: E016 [UI_ONLY; directory UI]: After search settled, github narrowed the curated list to exactly GitHub (Showing 1 of 1). The wider directory reports 0 indexed connectors and incomplete indexing. External authorization and connection testing remain blocked by setup/permission.
-- **Where to find it:** Account menu > Settings > Customize > Connectors (labels found in the code)
+- **Where to find it:** Account menu > Settings > Plugins > Connectors (labels found in the code)
 - **Needs:** a signed-in account; an outside account (for example GitHub) to really connect
 - **Steps:**
   1. Click your account at the bottom of the left rail.
   2. Click Settings.
-  3. Under Customize, click Connectors.
+  3. Click Plugins, then the Connectors filter.
   4. Compare with Expected: connected services are listed, with connect, reconnect and disconnect actions.
 
 ## S4.38 Model catalog.

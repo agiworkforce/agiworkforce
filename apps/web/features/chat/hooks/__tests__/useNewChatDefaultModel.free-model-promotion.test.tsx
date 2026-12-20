@@ -29,7 +29,10 @@ vi.mock('@features/chat/hooks/use-free-model-promotion', async (importOriginal) 
 }));
 
 import { useNewChatDefaultModel } from '../use-new-chat-default-model';
-import { resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
+import {
+  resetLastPickedModelForTest,
+  selectWithoutPicking,
+} from '@features/chat/lib/last-picked-model';
 import { AVAILABLE_MODELS, useModelStore } from '@shared/stores/model-store';
 
 const FREE_MODEL = getDefaultModelFor('free', 'chat');
@@ -44,7 +47,7 @@ describe('the model a new Free chat opens on', () => {
     state.savedDefault = FREE_MODEL;
     state.promotion = { modelId: PROMOTED, endsAt: ENDS_AT };
     resetLastPickedModelForTest();
-    useModelStore.getState().setSelectedModelId(FREE_MODEL);
+    selectWithoutPicking(() => useModelStore.getState().setSelectedModelId(FREE_MODEL));
   });
 
   afterEach(() => {

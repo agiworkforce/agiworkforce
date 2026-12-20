@@ -176,11 +176,10 @@ export function SharedProjectScreen({ projectId }: { projectId: string }) {
           color: colors.textMuted,
           fontSize: typeScale.caption,
           fontWeight: '700',
-          letterSpacing: 0.7,
           marginBottom: 8,
         }}
       >
-        FILES
+        Files
       </Text>
       {filesState.status === 'loading' ? (
         <LoadingIndicator accessibilityLabel="Loading project files" />

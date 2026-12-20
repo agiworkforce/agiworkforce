@@ -57,12 +57,12 @@ export function EmptyState({
         </div>
       )}
 
-      {/* Display headline, single line, serif display per spec §8.1 + §2 */}
+      {/* Display headline, single line */}
       <h1
         className="text-display font-normal"
         style={{
           color: 'var(--chat-text-primary)',
-          fontFamily: "'Crimson Pro', 'IBM Plex Serif', Georgia, 'Times New Roman', serif",
+          fontFamily: 'var(--chat-font-greeting)',
         }}
       >
         {headline ?? 'What can I help with?'}

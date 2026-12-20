@@ -229,10 +229,10 @@ impl AccountService {
                         pending.interval += std::time::Duration::from_secs(5);
                         continue;
                     }
-                    crate::oauth::DeviceCodePoll::AccountUnavailable(reason) => {
+                    crate::oauth::DeviceCodePoll::AccountUnavailable(refusal) => {
                         return Ok(AccountLoginWaitResponse {
                             outcome: AccountLoginOutcome::Failed,
-                            message: Some(reason),
+                            message: Some(refusal.render()),
                             account: account_response(account::account_status(false).await),
                         });
                     }

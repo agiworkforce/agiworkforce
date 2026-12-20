@@ -13,6 +13,10 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
 }));
 
+const memberPolicy = vi.hoisted(() => ({ assert: vi.fn(async (): Promise<void> => undefined) }));
+vi.mock('@/lib/connectors/member-connector-policy', () => ({
+  assertMemberConnectorAllowed: memberPolicy.assert,
+}));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
@@ -73,6 +77,25 @@ beforeEach(() => {
 });
 
 describe('POST /api/artifacts/save-to-drive', () => {
+  // WEB-CONNECTOR-EXPORT-WORKSPACE-POLICY-01
+  it('refuses before using the stored grant when the workspace policy blocks Drive', async () => {
+    const { createError } = await import('@/lib/errors');
+    memberPolicy.assert.mockRejectedValueOnce(
+      createError.forbidden('Your workspace does not allow Google Drive.').asUserSafe(),
+    );
+
+    const response = await call();
+
+    expect(response.status).toBe(403);
+    expect(JSON.stringify(await response.json())).toContain(
+      'Your workspace does not allow Google Drive.',
+    );
+    expect(mocks.access).not.toHaveBeenCalled();
+    expect(memberPolicy.assert).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-1', connectorId: 'google-drive' }),
+    );
+  });
+
   it('stores the file in its own format through the Drive multipart upload', async () => {
     mocks.access.mockResolvedValue(granted);
     mocks.fetch.mockResolvedValue(

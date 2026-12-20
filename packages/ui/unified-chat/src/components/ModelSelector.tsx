@@ -1,16 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Settings,
-  Zap,
-  Star,
-  Cpu,
-  Brain,
-  Sparkles,
-} from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Settings, Zap, Star, Cpu, Brain } from 'lucide-react';
 import { AgiMark, useUiTranslation } from '@agiworkforce/ui';
 import {
   siAnthropic,
@@ -359,7 +349,6 @@ function BestAutoRow({ isSelected, onSelect, disabled = false }: BestAutoRowProp
           {/* Routing decision badge, shown after first auto-routed message */}
           {isSelected && routedModel ? (
             <div className="mt-0.5 flex items-center gap-1">
-              <Sparkles size={9} className="shrink-0 text-[var(--chat-accent-primary-text)]" />
               <span className="text-caption text-[var(--chat-accent-primary-text)]">
                 {routedModel.name}
               </span>
@@ -646,7 +635,7 @@ export function ModelSelector({
         >
           {/* Provider count badge, surfaces differentiator */}
           <div className="flex items-center justify-between border-b border-[var(--chat-border)] px-3 py-2">
-            <span className="text-caption font-semibold uppercase tracking-wider text-[var(--chat-text-muted)]">
+            <span className="text-caption font-semibold text-[var(--chat-text-muted)]">
               {t('selector.model', 'Model')}
             </span>
             <span className="rounded-full bg-[var(--chat-accent-primary)]/10 px-2 py-0.5 text-caption font-semibold text-[var(--chat-accent-primary-text)]">
@@ -807,7 +796,7 @@ export function ModelSelector({
                     className="flex w-full items-center gap-1.5 rounded-compact px-2 py-1.5 text-start transition-colors hover:bg-[var(--chat-surface-hover)]"
                   >
                     <ProviderLogo providerKey={providerKey} size={14} />
-                    <p className="flex-1 text-caption font-semibold uppercase tracking-wider text-[var(--chat-text-muted)]">
+                    <p className="flex-1 text-caption font-semibold text-[var(--chat-text-muted)]">
                       {label}
                     </p>
                     <ChevronRight
@@ -877,14 +866,14 @@ export function ModelSelector({
                                     {m.name}
                                   </span>
                                   {m.isLocal && (
-                                    <span className="shrink-0 rounded-compact px-1 py-0.5 text-caption font-semibold uppercase tracking-wide bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]">
-                                      local
+                                    <span className="shrink-0 rounded-compact px-1 py-0.5 text-caption font-semibold bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]">
+                                      Local
                                     </span>
                                   )}
                                   <NewModelBadge modelId={m.id} />
                                   <TopPlanBadge modelId={m.id} />
                                   {!isSelectable && (
-                                    <span className="shrink-0 rounded-compact px-1 py-0.5 text-caption font-semibold uppercase tracking-wide bg-[var(--chat-warning-bg)] text-[var(--chat-warning-fg)]">
+                                    <span className="shrink-0 rounded-compact px-1 py-0.5 text-caption font-semibold bg-[var(--chat-warning-bg)] text-[var(--chat-warning-fg)]">
                                       {m.availability === 'coming_soon'
                                         ? t('selector.comingSoon', 'Coming soon')
                                         : t('selector.unavailable', 'Unavailable')}
@@ -938,8 +927,8 @@ export function ModelSelector({
                           </Popover.Close>
 
                           {isSelected && reasoningIsMandatory && (
-                            <span className="self-center pe-1 text-caption font-semibold uppercase tracking-wide text-[var(--chat-accent-primary-text)]">
-                              always
+                            <span className="self-center pe-1 text-caption font-semibold text-[var(--chat-accent-primary-text)]">
+                              Always
                             </span>
                           )}
 

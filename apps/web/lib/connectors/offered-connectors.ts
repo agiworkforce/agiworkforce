@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { connectorReleased } from '@agiworkforce/types';
 import { getOperatorMappedConnectorIds } from '@/lib/user-connector-tools';
 import {

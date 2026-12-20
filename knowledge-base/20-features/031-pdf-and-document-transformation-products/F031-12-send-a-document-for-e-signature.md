@@ -8,7 +8,7 @@ available_on: ["web", "desktop"]
 implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "missing", vscode: "missing", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S31.23"]
-depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "plan:paid", "SYS-connectors-plugins-and-skills", "SYS-authentication-and-identity", "SYS-authorization-and-workspaces", "SYS-subscriptions-entitlements-and-usage", "SYS-security-and-privacy", "SYS-execution-boundaries", "api:GET /api/connectors/oauth/start", "api:GET /api/connectors/oauth/callback", "file:apps/web/lib/connectors/catalog.ts"]
+depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "plan:team", "plan:team_premium", "plan:enterprise", "SYS-connectors-plugins-and-skills", "SYS-authentication-and-identity", "SYS-authorization-and-workspaces", "SYS-subscriptions-entitlements-and-usage", "SYS-security-and-privacy", "SYS-execution-boundaries", "api:GET /api/connectors/oauth/start", "api:GET /api/connectors/oauth/callback", "file:apps/web/lib/connectors/catalog.ts"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -60,12 +60,12 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: connectors page, Docusign entry (apps/web/features/connectors/data/connectors.ts:917). While connectors are coming soon the product shows the label 'Coming soon' (packages/contracts/types/src/connector-release.ts:40-46). Exact visible label for the entry is 'Docusign' per the directory name (apps/web/lib/connectors/directory/sources/first-party.json:500).
 - Desktop: the public Desktop shows the hosted web app (doc: AGENTS.md section 5). The desktop's own catalog entry for Docusign is marked comingSoon and filtered out of the live directory (apps/desktop/src/features/connectors/connectorDefinitions.ts:729-741,940).
-- Mobile: a cloud-connectors settings screen exists and marks unreleased connectors with the 'Coming soon' label (apps/mobile/src/features/settings/cloud-connectors/index.tsx:162; label from packages/contracts/types/src/connector-release.ts:40-46). Whether the Docusign row shows there depends on the directory returned by the server; not traced.
+- Mobile: a cloud-connectors settings screen exists; it lists a connector only when it is released or already connected and draws no 'Coming soon' label, so Docusign, which is not released, is not listed there unless the person already holds a connection to it (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710).
 - CLI, VS Code, Chrome: not available.
 
 **Before you start**
 
-- A paid plan with connectors: the capability list is paid tiers (packages/contracts/types/src/billing-catalog.ts:351).
+- A cloud plan with connectors: the capability list is every cloud tier, Free included (packages/contracts/types/src/billing-catalog.ts:351).
 - A confirmed email on the account (apps/web/lib/services/connector-policy-gate.ts, unconfirmedEmailRefusal).
 - Connectors released for this connector: not true now; Docusign is not in the released list (packages/contracts/types/src/connector-release.ts:14-30).
 - The owner has registered a Docusign app and set the operator credentials (docs/runbooks/connector-oauth-apps.md:368-377).
@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. 1. Open the connectors page on web and choose Docusign (blocked today with a 'Connectors are coming soon.' refusal, apps/web/lib/services/connector-policy-gate.ts:147-153).
+1. 1. Open the connectors page on web and choose Docusign (blocked today with a 'Connectors are coming soon.' refusal, apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser).
 2. 2. Read the consent dialog and choose Allow.
 3. 3. The app starts sign-in at /api/connectors/oauth/start and the person signs in at Docusign (packages/contracts/cloud-contracts/src/connectors.ts:241-243).
 4. 4. Back in the app, ask in chat to send a document for signature.
@@ -117,7 +117,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connectors are globally 'coming_soon' (packages/contracts/types/src/connector-release.ts:14) and Docusign is not in the selective list (lines 16-30). Connection is refused with code 'connectors_coming_soon' (apps/web/lib/services/connector-policy-gate.ts:147-153). So the brief's 'partial' for web is narrower than it reads: even with credentials set, release is off.
+- Connectors are globally 'coming_soon' (packages/contracts/types/src/connector-release.ts:14) and Docusign is not in the selective list (lines 16-34). Connection is refused with code 'connectors_coming_soon' (apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser). So the brief's 'partial' for web is narrower than it reads: even with credentials set, release is off.
 - Desktop catalog entry has comingSoon: true and is filtered from the live list (apps/desktop/src/features/connectors/connectorDefinitions.ts:738,940; test apps/desktop/src/features/connectors/__tests__/connectorDefinitions.test.ts:8-12).
 
 **Not available**
@@ -136,11 +136,11 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With the credentials set and Docusign released, a paid user on web can connect Docusign and the consent dialog titled 'Connect Docusign?' appears.
+1. With the credentials set and Docusign released, a user on any cloud plan, Free included, can connect Docusign on web and the consent dialog titled 'Connect Docusign?' appears.
 2. After connecting, asking the assistant to send a named file for signature creates an envelope visible in the person's Docusign account.
 3. Each state-changing Docusign tool asks for approval on first use and can be blocked in tool permissions.
 4. With no credentials configured, the page says it cannot be connected here, and the assistant does not retry.
-5. Free-plan users and users with unconfirmed email are refused with a clear reason.
+5. Users with an unconfirmed email, and plans without the connectors capability (own-key, local-only), are refused with a clear reason; a Free-plan user is not refused for the plan.
 6. Disconnecting removes the grant and the assistant is told to ask for reconnection.
 7. The same flow works from mobile and desktop or a stated reason is shown.
 
@@ -176,7 +176,7 @@ From reading the code. Not a test result.
 | endpoint | Connectors list and connect route | `apps/web/app/api/connectors/route.ts` | Lists connectors, applies release and policy checks (imports at lines 1-60). |
 | service | Connect-required payload | `apps/web/lib/connectors/connect-required.ts` | Messages when a tool needs authorization or the deployment has no OAuth app (lines 22-38). |
 | component | Consent dialog | `apps/web/features/connectors/components/ConnectorConsentDialog.tsx` | 'Connect Docusign?' dialog with Allow and Deny. |
-| component | Mobile cloud connectors screen | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Lists server directory and shows the coming soon label for unreleased connectors (line 162). |
+| component | Mobile cloud connectors screen | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Lists the server directory, keeping only connectors that are released or already connected (listingShown, lines 705-710). |
 | other | Operator runbook | `docs/runbooks/connector-oauth-apps.md` | Steps to register the Docusign app (section 8, lines 368-377). |
 | other | Connector setup doc | `docs/development/connectors-setup.md` | Environment names, endpoints and scope rules (lines 645, 661-675). |
 | test | Catalog endpoint tests | `apps/web/lib/connectors/__tests__/catalog-endpoints.test.ts` | Checks hosted MCP endpoints are OAuth and risk classes match the shared table (lines 1-40). |
@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account with a confirmed email (apps/web/lib/services/connector-policy-gate.ts:100-125). |
 | Permissions | Workspace administrators can restrict connectors by policy (apps/web/lib/services/connector-policy-gate.ts:101-136, 195-200). Each Docusign tool asks for approval on first use (apps/web/content/support/connectors-and-mcp.md). Risk class is high-impact (packages/contracts/cloud-contracts/src/connector-trust-copy.ts:144). |
-| Subscription | Connectors are a paid-tier capability (packages/contracts/types/src/billing-catalog.ts:351); a plan lacking it is refused with 'plan_upgrade_required' (apps/web/lib/services/connector-policy-gate.ts:182). Exact plan names are in that file's PAID_TIERS; not copied here. |
+| Subscription | Connectors are a capability of every cloud plan, Free included (packages/contracts/types/src/billing-catalog.ts:351); a plan lacking it (own-key, local-only) is refused with 'plan_upgrade_required' (apps/web/lib/services/connector-policy-gate.ts:182-189). Exact plan names are in that file's CLOUD_CHAT_TIERS; not copied here. |
 | Limits and metering | none found for Docusign specifically; general connector call logging exists (apps/web/lib/services/connector-call-log-service.ts). |
 | Feature flags | Global release state 'coming_soon' (packages/contracts/types/src/connector-release.ts:14); kill switch capability canUseConnectors (apps/web/lib/connectors/connector-capability.ts:23-30); operator OAuth environment names CONNECTOR_OAUTH_DOCUSIGN_CLIENT_ID, CONNECTOR_OAUTH_DOCUSIGN_CLIENT_SECRET, CONNECTOR_OAUTH_PROVIDERS_JSON, CONNECTOR_OAUTH_REDIRECT_BASE_URL. |
 | Model compatibility | Needs a model route that supports tool calls [inferred]; no Docusign-specific model rule found. |
@@ -220,13 +220,13 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Connectors coming soon | Connect refused with 'Connectors are coming soon.' | apps/web/lib/services/connector-policy-gate.ts:147-153 |
+| Connectors coming soon | Connect refused with 'Connectors are coming soon.' | apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser |
 | No OAuth app configured on the deployment | Tool result tells the model the connector is unavailable and not to retry. | apps/web/lib/connectors/connect-required.ts:25-26 |
 | Not connected | Model is told to ask the person to connect, then retry the tool. | apps/web/lib/connectors/connect-required.ts:28-29 |
 | Authorization expired or revoked | Model is told to ask for reconnection. | apps/web/lib/connectors/connect-required.ts:30-31 |
 | Insufficient scope | Ask to reconnect with the extra permission. | apps/web/lib/connectors/connect-required.ts:32-33 |
 | Account lacks a Docusign product the scopes ask for | Docusign refuses the whole grant; documented, so request only needed scopes. | docs/development/connectors-setup.md:671-675 |
-| Unconfirmed email, free plan, policy forbids | Refused with codes email_unconfirmed, plan_upgrade_required or policy denial. | apps/web/lib/services/connector-policy-gate.ts:100-125,182 |
+| Unconfirmed email, plan without the connectors capability (own-key, local-only), policy forbids | Refused with codes email_unconfirmed, plan_upgrade_required or policy denial. | apps/web/lib/services/connector-policy-gate.ts:119-138, 182-189 |
 | Policy service unreadable | Connection refused with 'Workspace connector policy is unavailable. Try again.' | apps/web/lib/services/connector-policy-gate.ts:93-97 |
 | Offline, timeout, cancel mid-send | not traced for Docusign calls | unknown |
 | Accessibility of consent dialog | Uses the shared alert dialog component from the UI package | apps/web/features/connectors/components/ConnectorConsentDialog.tsx:3-12 |
@@ -248,7 +248,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Connect attempt while coming soon**
-  1. Sign in on web with a paid plan and confirmed email.
+  1. Sign in on web with a cloud plan (Free or paid) and a confirmed email.
   2. Open connectors and choose Docusign.
   3. Try to connect.
   - Expected: Refusal 'Connectors are coming soon.' (current behaviour).
@@ -262,10 +262,10 @@ What has actually been seen by a person is in the Status table above. This secti
   3. Ask to send a test PDF to a test email for signature.
   4. Check Docusign.
   - Expected: An envelope exists for the test recipient.
-- **Free plan refusal**
+- **Free plan**
   1. Sign in on a free account.
   2. Try to connect Docusign.
-  - Expected: An upgrade message (plan_upgrade_required).
+  - Expected: The same as on a paid plan: 'Connectors are coming soon.' while Docusign is not released, and no plan_upgrade_required once it is.
 - **Revoke**
   1. Revoke the app in Docusign.
   2. Ask for an envelope list.
@@ -288,7 +288,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Docusign is not released: global state is coming soon and Docusign is not on the selective list.** Affects: All users on web, desktop (hosted app) and mobile.. Evidence: packages/contracts/types/src/connector-release.ts:14-30; apps/web/lib/services/connector-policy-gate.ts:147-153. Work needed: Owner decision to release, after a live test.
+- **Docusign is not released: global state is coming soon and Docusign is not on the selective list.** Affects: All users on web, desktop (hosted app) and mobile.. Evidence: packages/contracts/types/src/connector-release.ts:14-34; apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser. Work needed: Owner decision to release, after a live test.
 - **Owner has not registered the Docusign app or confirmed credentials and descriptor in production.** Affects: Web and everything using the hosted app.. Evidence: audit/partial/031-pdf-and-document-transformation-products.md S31.23 row; docs/runbooks/connector-oauth-apps.md:368-377. Work needed: Register the app and set CONNECTOR_OAUTH_DOCUSIGN_CLIENT_ID/SECRET and the descriptor.
 - **The brief names DOCUSIGN_* environment variables but the code reads CONNECTOR_OAUTH_DOCUSIGN_*.** Affects: Operators and documentation readers.. Evidence: apps/web/lib/connectors/oauth-registry.ts:96-107; docs/development/connectors-setup.md:645. Work needed: Correct the brief and audit text.
 - **Desktop catalog entry is comingSoon, so the brief's 'partial' for desktop is not a visible feature.** Affects: Tauri desktop catalog users.. Evidence: apps/desktop/src/features/connectors/connectorDefinitions.ts:738,940. Work needed: Decide whether the desktop catalog is still used; match the web release state.
@@ -303,7 +303,14 @@ What has actually been seen by a person is in the Status table above. This secti
 - surface:desktop
 - surface:mobile
 - mode:cloud
-- plan:paid
+- plan:free
+- plan:basic
+- plan:premium
+- plan:max
+- plan:ultra
+- plan:team
+- plan:team_premium
+- plan:enterprise
 - SYS-connectors-plugins-and-skills
 - SYS-authentication-and-identity
 - SYS-authorization-and-workspaces
@@ -320,5 +327,4 @@ What has actually been seen by a person is in the Status table above. This secti
 - Whether the mobile directory returns a Docusign row and how it shows.
 - How a chat-attached file is passed to Docusign's createEnvelope tool.
 - Retention of stored grants and the call log.
-- Exact plan names inside PAID_TIERS were not copied here.
 - Behaviour on timeout or offline during a Docusign tool call.

@@ -164,7 +164,7 @@ function transcriptItems(transcript: readonly CodeTranscriptItem[]): CloudCodeSe
     const reason = item.stopReason === null ? '' : CLOUD_CODE_STOP_REASON_LABELS[item.stopReason];
     return [
       {
-        label: `$(${failure ? 'error' : 'sparkle'}) ${firstLine(item.text) || reason}`,
+        label: `$(${failure ? 'error' : 'comment'}) ${firstLine(item.text) || reason}`,
         ...(reason ? { description: reason } : {}),
       },
     ];

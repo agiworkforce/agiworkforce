@@ -3731,7 +3731,7 @@
 {"id": "file:apps/web/app/gallery/[templateId]/page.tsx", "type": "file", "title": "apps/web/app/gallery/[templateId]/page.tsx", "path": "apps/web/app/gallery/[templateId]/page.tsx"}
 {"id": "file:apps/web/app/skills/page.tsx", "type": "file", "title": "apps/web/app/skills/page.tsx", "path": "apps/web/app/skills/page.tsx"}
 {"id": "file:apps/web/app/skills/SignedOutSkills.tsx", "type": "file", "title": "apps/web/app/skills/SignedOutSkills.tsx", "path": "apps/web/app/skills/SignedOutSkills.tsx"}
-{"id": "file:apps/web/app/skills/public-skill-summary.ts", "type": "file", "title": "apps/web/app/skills/public-skill-summary.ts", "path": "apps/web/app/skills/public-skill-summary.ts"}
+{"id": "file:apps/web/features/skills/lib/public-skill-summary.ts", "type": "file", "title": "apps/web/features/skills/lib/public-skill-summary.ts", "path": "apps/web/features/skills/lib/public-skill-summary.ts"}
 {"id": "file:apps/web/lib/services/skill-catalog-service.ts", "type": "file", "title": "apps/web/lib/services/skill-catalog-service.ts", "path": "apps/web/lib/services/skill-catalog-service.ts"}
 {"id": "file:apps/web/features/settings/components/SettingsModalRedirect.tsx", "type": "file", "title": "apps/web/features/settings/components/SettingsModalRedirect.tsx", "path": "apps/web/features/settings/components/SettingsModalRedirect.tsx"}
 {"id": "file:apps/web/shared/components/marketing/SignedOutSurface.tsx", "type": "file", "title": "apps/web/shared/components/marketing/SignedOutSurface.tsx", "path": "apps/web/shared/components/marketing/SignedOutSurface.tsx"}
@@ -3745,7 +3745,7 @@
 {"id": "file:apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx", "type": "file", "title": "apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx", "path": "apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx"}
 {"id": "file:apps/web/app/gallery/GalleryClient.test.tsx", "type": "file", "title": "apps/web/app/gallery/GalleryClient.test.tsx", "path": "apps/web/app/gallery/GalleryClient.test.tsx"}
 {"id": "test:apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx", "type": "test", "title": "apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx", "path": "apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx"}
-{"id": "test:apps/web/app/skills/__tests__/public-skill-summary.test.ts", "type": "test", "title": "apps/web/app/skills/__tests__/public-skill-summary.test.ts", "path": "apps/web/app/skills/__tests__/public-skill-summary.test.ts"}
+{"id": "test:apps/web/features/skills/lib/public-skill-summary.test.ts", "type": "test", "title": "apps/web/features/skills/lib/public-skill-summary.test.ts", "path": "apps/web/features/skills/lib/public-skill-summary.test.ts"}
 {"id": "test:apps/web/app/skills/__tests__/skills-detail-route-orphan.test.ts", "type": "test", "title": "apps/web/app/skills/__tests__/skills-detail-route-orphan.test.ts", "path": "apps/web/app/skills/__tests__/skills-detail-route-orphan.test.ts"}
 {"id": "test:apps/web/app/gallery/GalleryClient.test.tsx", "type": "test", "title": "apps/web/app/gallery/GalleryClient.test.tsx", "path": "apps/web/app/gallery/GalleryClient.test.tsx"}
 {"id": "test:apps/web/app/gallery/[templateId]/TemplatePreview.test.tsx", "type": "test", "title": "apps/web/app/gallery/[templateId]/TemplatePreview.test.tsx", "path": "apps/web/app/gallery/[templateId]/TemplatePreview.test.tsx"}
@@ -4620,6 +4620,9 @@
 {"id": "test:apps/mobile/src/features/skills/__tests__/SkillDetail.test.tsx", "type": "test", "title": "apps/mobile/src/features/skills/__tests__/SkillDetail.test.tsx", "path": "apps/mobile/src/features/skills/__tests__/SkillDetail.test.tsx"}
 {"id": "test:apps/mobile/__tests__/CloudConnectorsPage.test.tsx", "type": "test", "title": "apps/mobile/__tests__/CloudConnectorsPage.test.tsx", "path": "apps/mobile/__tests__/CloudConnectorsPage.test.tsx"}
 {"id": "table:user_skills", "type": "table", "title": "", "path": ""}
+{"id": "plan:premium", "type": "plan", "title": "", "path": ""}
+{"id": "plan:ultra", "type": "plan", "title": "", "path": ""}
+{"id": "plan:team_premium", "type": "plan", "title": "", "path": ""}
 {"id": "api:GET /api/skills", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:POST /api/skills", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:POST /api/plugins/installations", "type": "endpoint", "title": "", "path": ""}
@@ -5970,11 +5973,13 @@
 {"id": "F012-02", "type": "feature", "title": "Suggested prompts and recommendations", "path": "20-features/012-new-chat-experience/F012-02-suggested-prompts-and-recommendations.md"}
 {"id": "file:apps/extension-vscode/src/features/sidebar-webview/startSuggestions.ts", "type": "file", "title": "apps/extension-vscode/src/features/sidebar-webview/startSuggestions.ts", "path": "apps/extension-vscode/src/features/sidebar-webview/startSuggestions.ts"}
 {"id": "file:apps/mobile/src/features/chat/components/NewChatConnectorSuggestions.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/NewChatConnectorSuggestions.tsx", "path": "apps/mobile/src/features/chat/components/NewChatConnectorSuggestions.tsx"}
-{"id": "file:apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx", "type": "file", "title": "apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx", "path": "apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx"}
+{"id": "file:apps/web/features/chat/components/HomeStarters/HomeStarters.tsx", "type": "file", "title": "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx", "path": "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx"}
+{"id": "file:apps/web/features/chat/hooks/use-home-starter-eligibility.ts", "type": "file", "title": "apps/web/features/chat/hooks/use-home-starter-eligibility.ts", "path": "apps/web/features/chat/hooks/use-home-starter-eligibility.ts"}
 {"id": "file:apps/web/features/connectors/hooks/use-connectors.ts", "type": "file", "title": "apps/web/features/connectors/hooks/use-connectors.ts", "path": "apps/web/features/connectors/hooks/use-connectors.ts"}
 {"id": "file:apps/web/features/connectors/data/connectors.ts", "type": "file", "title": "apps/web/features/connectors/data/connectors.ts", "path": "apps/web/features/connectors/data/connectors.ts"}
 {"id": "file:apps/extension/src/features/content/in-page-panel/pageActions.ts", "type": "file", "title": "apps/extension/src/features/content/in-page-panel/pageActions.ts", "path": "apps/extension/src/features/content/in-page-panel/pageActions.ts"}
-{"id": "test:apps/web/features/chat/components/NewChat/__tests__/NewChatConnectorSuggestions.test.tsx", "type": "test", "title": "apps/web/features/chat/components/NewChat/__tests__/NewChatConnectorSuggestions.test.tsx", "path": "apps/web/features/chat/components/NewChat/__tests__/NewChatConnectorSuggestions.test.tsx"}
+{"id": "test:apps/web/features/chat/hooks/__tests__/useHomeStarterEligibility.test.tsx", "type": "test", "title": "apps/web/features/chat/hooks/__tests__/useHomeStarterEligibility.test.tsx", "path": "apps/web/features/chat/hooks/__tests__/useHomeStarterEligibility.test.tsx"}
+{"id": "test:apps/web/features/chat/components/HomeStarters/__tests__/HomeStarters.test.tsx", "type": "test", "title": "apps/web/features/chat/components/HomeStarters/__tests__/HomeStarters.test.tsx", "path": "apps/web/features/chat/components/HomeStarters/__tests__/HomeStarters.test.tsx"}
 {"id": "test:apps/mobile/__tests__/ChatEmptyStateConnectorDiscovery.test.tsx", "type": "test", "title": "apps/mobile/__tests__/ChatEmptyStateConnectorDiscovery.test.tsx", "path": "apps/mobile/__tests__/ChatEmptyStateConnectorDiscovery.test.tsx"}
 {"id": "test:apps/extension-vscode/src/__tests__/recentConversations.webview.test.ts", "type": "test", "title": "apps/extension-vscode/src/__tests__/recentConversations.webview.test.ts", "path": "apps/extension-vscode/src/__tests__/recentConversations.webview.test.ts"}
 {"id": "F012-03", "type": "feature", "title": "", "path": ""}
@@ -7623,7 +7628,6 @@
 {"id": "test:apps/web/lib/services/__tests__/managed-usage-request-service.artifact-cap.test.ts", "type": "test", "title": "apps/web/lib/services/__tests__/managed-usage-request-service.artifact-cap.test.ts", "path": "apps/web/lib/services/__tests__/managed-usage-request-service.artifact-cap.test.ts"}
 {"id": "test:apps/web/db/neon/artifact-runtime-usage-cap-migration.test.ts", "type": "test", "title": "apps/web/db/neon/artifact-runtime-usage-cap-migration.test.ts", "path": "apps/web/db/neon/artifact-runtime-usage-cap-migration.test.ts"}
 {"id": "test:apps/web/app/shared-artifact/[token]/usePublishedArtifactRuntime.test.tsx", "type": "test", "title": "apps/web/app/shared-artifact/[token]/usePublishedArtifactRuntime.test.tsx", "path": "apps/web/app/shared-artifact/[token]/usePublishedArtifactRuntime.test.tsx"}
-{"id": "plan:team_premium", "type": "plan", "title": "", "path": ""}
 {"id": "api:PUT /api/artifacts/live/[artifactId]", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:POST /api/artifacts/runtime/[token]/connectors", "type": "endpoint", "title": "", "path": ""}
 {"id": "table:live_artifacts", "type": "table", "title": "", "path": ""}
@@ -8025,7 +8029,6 @@
 {"id": "test:apps/web/lib/connectors/__tests__/connect-required.test.ts", "type": "test", "title": "apps/web/lib/connectors/__tests__/connect-required.test.ts", "path": "apps/web/lib/connectors/__tests__/connect-required.test.ts"}
 {"id": "test:apps/desktop/src/features/connectors/__tests__/connectorDefinitions.test.ts", "type": "test", "title": "apps/desktop/src/features/connectors/__tests__/connectorDefinitions.test.ts", "path": "apps/desktop/src/features/connectors/__tests__/connectorDefinitions.test.ts"}
 {"id": "test:apps/web/lib/connectors/__tests__/scope-descriptions.completeness.test.ts", "type": "test", "title": "apps/web/lib/connectors/__tests__/scope-descriptions.completeness.test.ts", "path": "apps/web/lib/connectors/__tests__/scope-descriptions.completeness.test.ts"}
-{"id": "plan:paid", "type": "plan", "title": "", "path": ""}
 {"id": "api:GET /api/connectors/oauth/start", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:GET /api/connectors/oauth/callback", "type": "endpoint", "title": "", "path": ""}
 {"id": "F031-99", "type": "feature", "title": "Other items in PDF and document-transformation products", "path": "20-features/031-pdf-and-document-transformation-products/F031-99-other-items.md"}
@@ -9044,7 +9047,6 @@
 {"id": "test:apps/mobile/__tests__/imagegen-idempotency.test.ts", "type": "test", "title": "apps/mobile/__tests__/imagegen-idempotency.test.ts", "path": "apps/mobile/__tests__/imagegen-idempotency.test.ts"}
 {"id": "test:apps/mobile/__tests__/media-mode.test.ts", "type": "test", "title": "apps/mobile/__tests__/media-mode.test.ts", "path": "apps/mobile/__tests__/media-mode.test.ts"}
 {"id": "test:apps/cli/src/cloud/image.rs", "type": "test", "title": "apps/cli/src/cloud/image.rs", "path": "apps/cli/src/cloud/image.rs"}
-{"id": "plan:premium", "type": "plan", "title": "", "path": ""}
 {"id": "api:GET /api/media/image/status", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:GET /api/media/availability", "type": "endpoint", "title": "", "path": ""}
 {"id": "table:image_generation_jobs", "type": "table", "title": "", "path": ""}
@@ -10323,7 +10325,6 @@
 {"id": "test:apps/mobile/__tests__/CustomConnectorAccountIsolation.test.tsx", "type": "test", "title": "apps/mobile/__tests__/CustomConnectorAccountIsolation.test.tsx", "path": "apps/mobile/__tests__/CustomConnectorAccountIsolation.test.tsx"}
 {"id": "test:apps/desktop/src/features/connectors/__tests__/CustomRemoteMcpConnectorDialog.test.tsx", "type": "test", "title": "apps/desktop/src/features/connectors/__tests__/CustomRemoteMcpConnectorDialog.test.tsx", "path": "apps/desktop/src/features/connectors/__tests__/CustomRemoteMcpConnectorDialog.test.tsx"}
 {"id": "test:apps/desktop/src/api/__tests__/cloudConnectors.test.ts", "type": "test", "title": "apps/desktop/src/api/__tests__/cloudConnectors.test.ts", "path": "apps/desktop/src/api/__tests__/cloudConnectors.test.ts"}
-{"id": "plan:ultra", "type": "plan", "title": "", "path": ""}
 {"id": "F058-03", "type": "feature", "title": "", "path": ""}
 {"id": "api:POST /api/connectors/custom", "type": "endpoint", "title": "", "path": ""}
 {"id": "store:~/.agiworkforce/mcp.json", "type": "store", "title": "", "path": ""}
@@ -12059,7 +12060,7 @@
 {"id": "F079-03", "type": "feature", "title": "", "path": ""}
 {"id": "F079-06", "type": "feature", "title": "", "path": ""}
 {"id": "provider:vercel-gateway", "type": "provider", "title": "", "path": ""}
-{"id": "F079-02", "type": "feature", "title": "Instant, Best and Economy choices", "path": "20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md"}
+{"id": "F079-02", "type": "feature", "title": "Fast, Best and Economy choices", "path": "20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md"}
 {"id": "file:apps/cli/src/routing/profile.rs", "type": "file", "title": "apps/cli/src/routing/profile.rs", "path": "apps/cli/src/routing/profile.rs"}
 {"id": "file:packages/contracts/types/src/routing-profile-choice.ts", "type": "file", "title": "packages/contracts/types/src/routing-profile-choice.ts", "path": "packages/contracts/types/src/routing-profile-choice.ts"}
 {"id": "file:packages/ai/routing/src/speed-first-slots.ts", "type": "file", "title": "packages/ai/routing/src/speed-first-slots.ts", "path": "packages/ai/routing/src/speed-first-slots.ts"}
@@ -15269,7 +15270,7 @@
 {"id": "file:.claude/hooks/heavy-job-gate.py", "type": "file", "title": "", "path": ""}
 {"id": "file:crates/agiworkforce-protocol", "type": "file", "title": "", "path": ""}
 {"id": "file:docs/agent-context/README.md", "type": "file", "title": "", "path": ""}
-{"id": "file:docs/development/agent-operability.md", "type": "file", "title": "", "path": ""}
+{"id": "file:docs/development/agent-workflow.md", "type": "file", "title": "", "path": ""}
 {"id": "file:.github/CODEOWNERS", "type": "file", "title": "", "path": ""}
 {"id": "file:apps/desktop/check-wiring.sh", "type": "file", "title": "", "path": ""}
 {"id": "file:apps/cli", "type": "file", "title": "", "path": ""}
@@ -15348,7 +15349,6 @@
 {"id": "file:services/upload-scanner/.env.example", "type": "file", "title": "", "path": ""}
 {"id": "file:apps/web/config/free-model-promotion.json", "type": "file", "title": "", "path": ""}
 {"id": "ENG-build-and-test", "type": "engineering page", "title": "", "path": ""}
-{"id": "file:docs/development/agent-workflow.md", "type": "file", "title": "", "path": ""}
 {"id": "pnpm test:l1", "type": "other", "title": "", "path": ""}
 {"id": "file:scripts/run-priority-tier.mjs", "type": "file", "title": "", "path": ""}
 {"id": "pnpm check:llm-operability", "type": "other", "title": "", "path": ""}
@@ -17355,16 +17355,15 @@
 {"id": "GAP-F015-06-05", "type": "gap", "title": "CLI and VS Code have no per-turn override.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-07-NOTBUILT", "type": "gap", "title": "Capability and cost badges: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-07-PARTLY", "type": "gap", "title": "Capability and cost badges: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-01", "type": "gap", "title": "Short-list rows carry no visible capability badges; capabilities are screen-reader text only.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-02", "type": "gap", "title": "No video-input or document-input chips, though the brief lists them.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-03", "type": "gap", "title": "Mobile has no output, tool, context or cost information.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-04", "type": "gap", "title": "CLI picker rows lack input and tool badges; only /models has them. Local rows have blank context.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-05", "type": "gap", "title": "VS Code lacks input, output and tool badges; the brief's cite for a usage hint points at the plan label, not a cost hint.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-06", "type": "gap", "title": "Chrome shows only a capability filter, no context or cost.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-07", "type": "gap", "title": "The usage-rate hint exists only on the Web short list.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-08", "type": "gap", "title": "Brief line cites for this feature are stale (for example tui_app.rs:3454-3458, modelConstants.ts:94).", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-01", "type": "gap", "title": "No video-input or document-input chips, though the brief lists them.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-02", "type": "gap", "title": "Mobile has no output, tool, context or cost information.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-03", "type": "gap", "title": "CLI picker rows lack input and tool badges; only /models has them. Local rows have blank context.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-04", "type": "gap", "title": "VS Code lacks input, output and tool badges; the brief's cite for a usage hint points at the plan label, not a cost hint.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-05", "type": "gap", "title": "Chrome shows only a capability filter, no context or cost.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-06", "type": "gap", "title": "The usage-rate hint exists only on the Web More models catalogue.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-07", "type": "gap", "title": "Brief line cites for this feature are stale (for example tui_app.rs:3454-3458, modelConstants.ts:94).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-08-NOTBUILT", "type": "gap", "title": "Speed, status and plan labels: not built on Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-08-01", "type": "gap", "title": "Web short-list rows of a degraded provider stay selectable.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-08-01", "type": "gap", "title": "Web fallback row of a degraded provider stays selectable.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-08-02", "type": "gap", "title": "Web catalogue shows no leaving date although the data is present.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-08-03", "type": "gap", "title": "No dedicated speed label on Web; CLI uses the quality tier as speed.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-08-04", "type": "gap", "title": "Mobile lock names no plan and has no preview badge; with store purchases off the tap is a dead end.", "path": "80-gaps/gaps.jsonl"}
@@ -18495,7 +18494,7 @@
 {"id": "GAP-F034-04-04", "type": "gap", "title": "Mobile and Desktop Local modes have no web search route.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F034-04-05", "type": "gap", "title": "Brief says Chrome shows no freshness; the side panel renders publishedDate.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F034-05-NOTBUILT", "type": "gap", "title": "Search connected company sources: not built on VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F034-05-01", "type": "gap", "title": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F034-05-01", "type": "gap", "title": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F034-05-02", "type": "gap", "title": "Dropped-tool header has no client reader.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F034-05-03", "type": "gap", "title": "Agent turns get no connectors in the coarse path.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F034-05-04", "type": "gap", "title": "VS Code and Chrome connector UI not confirmed.", "path": "80-gaps/gaps.jsonl"}
@@ -19779,7 +19778,7 @@
 {"id": "GAP-F054-11-07", "type": "gap", "title": "No installation approval request (S54.31) for plugins blocked by policy.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-11-08", "type": "gap", "title": "Moderation exists only on web; desktop depends on the hosted page.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-01-NOTBUILT", "type": "gap", "title": "Browse the connector catalogue: not built on CLI", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F055-01-01", "type": "gap", "title": "All connectors except 13 are coming soon because the release state constant is coming_soon.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F055-01-01", "type": "gap", "title": "All connectors except the selectively released ones are coming soon because the release state constant is coming_soon.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-01-02", "type": "gap", "title": "Directory API reads no session while the brief says signed-in only.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-01-03", "type": "gap", "title": "No catalogue on CLI, VS Code or Chrome.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-01-04", "type": "gap", "title": "Brief names a Developer category; code has Code.", "path": "80-gaps/gaps.jsonl"}
@@ -19789,12 +19788,12 @@
 {"id": "GAP-F055-02-02", "type": "gap", "title": "Retention is explained only as one consent point, not per connector or with a duration.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-02-03", "type": "gap", "title": "VS Code and CLI have no detail page.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-02-04", "type": "gap", "title": "Brief says only three of six consent points were reviewed; code has six.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F055-03-01", "type": "gap", "title": "Connect is refused for all but 13 connectors by the release constant, so most of the flow cannot be used in the current build.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F055-03-01", "type": "gap", "title": "Connect is refused for all but the selectively released connectors by the release constant, so most of the flow cannot be used in the current build.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-03-02", "type": "gap", "title": "CLI does not run cloud connector authorization; it prints a link.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-03-03", "type": "gap", "title": "501 device-local connectors say 'connect from the CLI' but no CLI path for them was found.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-03-04", "type": "gap", "title": "Cancel inside Electron's external browser is not detected; list reloads only on focus.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-03-05", "type": "gap", "title": "Brief says live checks were not run; no record exists of a live OAuth run.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F055-04-01", "type": "gap", "title": "Share is refused while the whole-connector release state is coming_soon, even for the 13 selectively released.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F055-04-01", "type": "gap", "title": "Share is refused while the whole-connector release state is coming_soon, even for the selectively released ones.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-04-02", "type": "gap", "title": "OAuth-based connectors cannot be shared; only custom or key rows.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-04-03", "type": "gap", "title": "No member-side listing found in the member's own Connectors screen.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F055-04-04", "type": "gap", "title": "Brief marks Mobile, CLI, VS Code as not applicable; no sharing there.", "path": "80-gaps/gaps.jsonl"}
@@ -19844,7 +19843,7 @@
 {"id": "GAP-F055-12-05", "type": "gap", "title": "Brief marks mobile account display as missing, but mobile shows account rows.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-01-NOTBUILT", "type": "gap", "title": "Email (search, read, draft, attach, send): not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-01-PARTLY", "type": "gap", "title": "Email (search, read, draft, attach, send): partly built on Web, Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-01-01", "type": "gap", "title": "Gmail and Outlook are not released, so email cannot be used on any app today.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-01-01", "type": "gap", "title": "Outlook is not released, so Outlook mail cannot be used on any app today; Gmail is in the selective release list.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-01-02", "type": "gap", "title": "Operator setup (descriptor, client pair, Google verification, security assessment) is not evidenced as done.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-01-03", "type": "gap", "title": "No live verification of any mail journey is recorded in the repository.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-01-04", "type": "gap", "title": "Brief per-app statuses (CLI 'reading missing', VS Code 'send missing') do not match code, which gives CLI and VS Code the same server tools.", "path": "80-gaps/gaps.jsonl"}
@@ -19853,18 +19852,18 @@
 {"id": "GAP-F056-01-07", "type": "gap", "title": "No guarantee the assistant offers to connect a mailbox when none is connected.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-NOTBUILT", "type": "gap", "title": "Calendar (search, free/busy, create, edit, invitations): not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-PARTLY", "type": "gap", "title": "Calendar (search, free/busy, create, edit, invitations): partly built on Web, Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-02-01", "type": "gap", "title": "Calendar is not released.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-02-02", "type": "gap", "title": "Calendar read tools ask for approval because no metadata is declared.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-02-01", "type": "gap", "title": "Outlook calendar is not released (google-calendar is in the selective release list).", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-02-02", "type": "gap", "title": "Calendar read tools are declared reads, yet the one recorded list_events read asked for approval; the root cause is not found (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-03", "type": "gap", "title": "No evidence the Google Calendar OAuth client and descriptor exist in production.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-04", "type": "gap", "title": "Outlook lacks free/busy, edit, cancel and invitation responses.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-05", "type": "gap", "title": "Brief per-app statuses (cli done, vscode missing) cannot be reproduced from code.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-02-06", "type": "gap", "title": "No recorded live run of any calendar journey.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-02-06", "type": "gap", "title": "One calendar run is recorded, a list_events read on a local web build (S55.08); no create, edit, cancel or invitation run is recorded, and none in production or on the other apps.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-NOTBUILT", "type": "gap", "title": "Contacts lookup: not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-PARTLY", "type": "gap", "title": "Contacts lookup: partly built on Web, Desktop, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-03-01", "type": "gap", "title": "Not released.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-03-01", "type": "gap", "title": "Released in the code and seen working only once, on a local web build with an unverified Google OAuth app (consent, callback and one search_contacts read, S55.08); not seen in production or on the other apps, and whether production has its sign-in client configured was not read.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-02", "type": "gap", "title": "Brief cites mobile index.tsx:44 as listing Contacts; that line is an import.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-03", "type": "gap", "title": "People MCP is a Developer Preview and may not be usable in public apps.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-03-04", "type": "gap", "title": "No evidence of descriptor and client in production, and no live run.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-03-04", "type": "gap", "title": "No evidence of descriptor and client in production, and no run in production; the one recorded run was on a local web build (S55.08).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-05", "type": "gap", "title": "CLI and VS Code brief 'missing' unverified against shared server tool list.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-04-NOTBUILT", "type": "gap", "title": "Cloud files (search, download, create, edit, folders and sharing): not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-04-PARTLY", "type": "gap", "title": "Cloud files (search, download, create, edit, folders and sharing): partly built on Web, Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
@@ -19958,7 +19957,7 @@
 {"id": "GAP-F057-09-PARTLY", "type": "gap", "title": "Connected services: calendar and messages: partly built on Web, Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F057-09-01", "type": "gap", "title": "Brief says messaging is done on all apps; in code it is switched off for every unreleased connector.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F057-09-02", "type": "gap", "title": "Google Calendar OAuth client is not created.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F057-09-03", "type": "gap", "title": "Google Calendar and Slack tools have no risk metadata.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F057-09-03", "type": "gap", "title": "Slack tools have no risk metadata, so even reads ask; Google Calendar declares it for every tool but delete_event, yet the one recorded Calendar read still asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F057-09-04", "type": "gap", "title": "No Teams or other messaging send tool.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F057-10-PARTLY", "type": "gap", "title": "Agents, questions and approvals: partly built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F057-10-01", "type": "gap", "title": "Desktop may not be offered the clarify tool.", "path": "80-gaps/gaps.jsonl"}
@@ -20749,7 +20748,7 @@
 {"id": "GAP-F070-12-02", "type": "gap", "title": "MCP tools reach only the coding agent, not the chat assistant", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-03", "type": "gap", "title": "No active-app context for the assistant (title, selection, contents)", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-04", "type": "gap", "title": "Local model panel code ships in the web app but is unreachable on Electron", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F070-12-05", "type": "gap", "title": "Plan check for local MCP not found although docs say paid only", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F070-12-05", "type": "gap", "title": "Per-plan custom MCP counts (Free 1) have no check for local MCP, and the docs do not say whether they apply to it", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-01-01", "type": "gap", "title": "Phones cannot use landscape in chat although the brief wants landscape adaptation.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-01-02", "type": "gap", "title": "No hinge or fold-state handling.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-01-03", "type": "gap", "title": "Brief names 768 and 1024 as the tablet switch, but the permanent drawer starts at 1000 points.", "path": "80-gaps/gaps.jsonl"}
@@ -21060,11 +21059,12 @@
 {"id": "GAP-F079-01-04", "type": "gap", "title": "Free plan has no Auto and the product premise says Auto is the default.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-01-05", "type": "gap", "title": "No test found for the Web 'Auto' picker rows being hidden on Free in combination with the server swap.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-01-06", "type": "gap", "title": "Deployed values of routing kill switches are not recorded in the repository.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F079-02-01", "type": "gap", "title": "Mobile has no Instant, Best or Economy routing choice.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F079-02-NOTBUILT", "type": "gap", "title": "Fast, Best and Economy choices: not built on Mobile", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F079-02-01", "type": "gap", "title": "Mobile has no Fast routing choice yet.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-02-02", "type": "gap", "title": "Speed and Economy both use the economy band and differ only by slot order.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F079-02-03", "type": "gap", "title": "Best row on tiers whose ceiling is economy is not verified to be hidden or explained on Web.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F079-02-04", "type": "gap", "title": "Name clash: the picker's Instant is not the named profile 'instant' in packages/ai/routing/src/profiles/index.ts.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F079-02-05", "type": "gap", "title": "No Web test found for the profile rows.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F079-02-03", "type": "gap", "title": "A stored Best choice on a tier whose ceiling is economy is clamped silently by the router.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F079-02-04", "type": "gap", "title": "Name clash: the picker's Fast is not the named profile 'instant' in packages/ai/routing/src/profiles/index.ts, and it sits beside the separate Fast mode pill, whose visible label now reads Fast mode.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F079-02-05", "type": "gap", "title": "No end-to-end check that Fast changes the answering model.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-03-01", "type": "gap", "title": "The research pattern contains the year 2026.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-03-02", "type": "gap", "title": "Classification is English keywords only.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-03-03", "type": "gap", "title": "Header comment says 5-turn sticky logic; code uses 3.", "path": "80-gaps/gaps.jsonl"}
@@ -21135,7 +21135,7 @@
 {"id": "GAP-F081-03-05", "type": "gap", "title": "Effort and manual model gating on mobile, CLI and VS Code is not established; only web and Chrome effort splits were found", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-03-06", "type": "gap", "title": "Desktop upload and storage limits for the Tauri build are not traced; the public desktop uses web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-04-PARTLY", "type": "gap", "title": "Feature access by plan: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F081-04-01", "type": "gap", "title": "Connectors are included on paid plans in the table but are 'coming soon' in the release state, so the plan lists disagree with the capability table", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F081-04-01", "type": "gap", "title": "Connectors are on every Cloud plan in the table, Free included, but only 17 are released, so the pricing comparison says 'For the apps available now' rather than included", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-04-02", "type": "gap", "title": "Capabilities such as agi_work, deep_research and memory have no direct server gate found by grep", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-04-03", "type": "gap", "title": "CLI keeps its own copy of the capability table and labels", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-04-04", "type": "gap", "title": "Chrome feature explanations unverified; no plan list in the extension", "path": "80-gaps/gaps.jsonl"}
@@ -21606,8 +21606,7 @@
 {"id": "GAP-F088-11-06", "type": "gap", "title": "The brief status says web missing while the assistant itself works for the in-scope parts.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F088-99-NOTBUILT", "type": "gap", "title": "Other items in Support, trust, and policy product: not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F089-01-01", "type": "gap", "title": "Brief says adapters cover password, social, passkey and SSO; the code has one provider adapter (Clerk).", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F089-01-02", "type": "gap", "title": "No record of how each app renders the denial notice.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F089-01-03", "type": "gap", "title": "The status cache TTL and its invalidation on lock/suspend were not read.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F089-01-02", "type": "gap", "title": "The status cache TTL and its invalidation on lock/suspend were not read.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F089-02-01", "type": "gap", "title": "The brief and first draft describe revoke-all as ending other sessions; code ends all including this one.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F089-02-02", "type": "gap", "title": "Heartbeat gating by mode on Desktop, Mobile, VS Code and Chrome not established.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F089-02-03", "type": "gap", "title": "Web Security section links to Account instead of listing sessions.", "path": "80-gaps/gaps.jsonl"}
@@ -21941,7 +21940,7 @@
 {"id": "GAP-F096-03-04", "type": "gap", "title": "No live multi-user editing", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-03-05", "type": "gap", "title": "Comments and selection edit absent outside web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-03-06", "type": "gap", "title": "Assistant-authored comments have no writer", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F096-04-01", "type": "gap", "title": "No plan or quota rule for file creation found; Free routes block it by schema", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F096-04-01", "type": "gap", "title": "Every cloud plan, Free included, gets the Office file tool and no plan refusal (D-2026-12-07-04). Two plan-keyed differences skip Free: the server turns the sandbox on by itself, and a sandbox turn holds the file tool back at first. Free-offering requests and tool-refusing turns get no file tool.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-02", "type": "gap", "title": "Voice cannot do formulas, render checks or attached-file edits", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-03", "type": "gap", "title": "Three distinct persist failures share one message", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-04", "type": "gap", "title": "Brief says voice path only wired; chat loop is the main path", "path": "80-gaps/gaps.jsonl"}
@@ -22647,6 +22646,8 @@
 {"id": "GAP-F110-10-02", "type": "gap", "title": "No test found that desktop and VS Code read the same session store as the CLI.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-10-03", "type": "gap", "title": "CLI cannot start a task on another computer.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-10-04", "type": "gap", "title": "Empty, waiting and failure states for the session lists were not established.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F110-11-NOTBUILT", "type": "gap", "title": "Usage limit recovery and reconnecting a connected account: not built on Mobile, CLI", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F110-11-PARTLY", "type": "gap", "title": "Usage limit recovery and reconnecting a connected account: partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-11-01", "type": "gap", "title": "No connector connect card in VS Code and Chrome; the brief points at MCP reconnect code in VS Code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-11-02", "type": "gap", "title": "No automatic resume after reconnect.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-11-03", "type": "gap", "title": "Reset reminder only on web (not desktop host).", "path": "80-gaps/gaps.jsonl"}

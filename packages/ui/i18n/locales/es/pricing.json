@@ -278,5 +278,14 @@
   "faqSeatsQuestion": "¿Cómo funcionan los puestos de {{team}}?",
   "faqSeatsAnswer": "Un plan {{team}} requiere al menos {{seats}} puestos. Un mismo equipo puede combinar puestos Standard y Premium, y un propietario o administrador asigna el puesto de cada miembro.",
   "faqTrainingQuestion": "¿Entrenan sus modelos con mi contenido?",
-  "faqTrainingAnswer": "No. AGI no entrena sus modelos con tu contenido. El proveedor de cada modelo sigue sus propias condiciones; para usar solo proveedores que no entrenan con los chats, actívalo en Configuración, Privacidad."
+  "faqTrainingAnswer": "No. AGI no entrena sus modelos con tu contenido. El proveedor de cada modelo sigue sus propias condiciones; para usar solo proveedores que no entrenan con los chats, actívalo en Configuración, Privacidad.",
+  "cardFreeMemory": "Memoria que se mantiene entre tus chats",
+  "cardFreeVoice": "Conversaciones de voz",
+  "cardFreeSkillsAndFiles": "Skills y archivos de Word, Excel, PowerPoint, PDF y texto",
+  "cardFreeConnectors": "Conectores para las apps disponibles ahora",
+  "cardFreeSandbox": "Código que se ejecuta en un sandbox",
+  "compareRowOfficeFiles": "Archivos de Word, Excel, PowerPoint, PDF y texto",
+  "compareRowVoice": "Conversaciones de voz",
+  "compareVoiceMinutes": "{{minutes}} min al mes",
+  "compareConnectorsSomeApps": "Para las apps disponibles ahora"
 }

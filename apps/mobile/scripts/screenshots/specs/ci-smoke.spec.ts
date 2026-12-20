@@ -1,6 +1,12 @@
 import { by, device, element, waitFor } from 'detox';
 
 const COLD_SIMULATOR_LAUNCH_TIMEOUT_MS = 5 * 60 * 1000;
+// launchApp resolves when the app process connects, not when React has drawn. On a hosted
+// simulator the first screen has followed it by more than a minute, so this wait carries
+// that time itself and does not depend on how long the recorder takes to start.
+const FIRST_SCREEN_TIMEOUT_MS = 4 * 60 * 1000;
+const NEXT_SCREEN_TIMEOUT_MS = 60 * 1000;
+const ACTIONS_ALLOWANCE_MS = 2 * 60 * 1000;
 
 describe('Mobile first-run shell', () => {
   beforeAll(async () => {
@@ -16,23 +22,31 @@ describe('Mobile first-run shell', () => {
     await device.terminateApp();
   });
 
-  it('asks for an age before onboarding', async () => {
-    await waitFor(element(by.id('age-gate-root')))
-      .toBeVisible()
-      .withTimeout(20_000);
-    await element(by.id('age-gate-input')).typeText('30');
-    await element(by.id('age-gate-continue-btn')).tap();
-  });
+  it(
+    'asks for an age before onboarding',
+    async () => {
+      await waitFor(element(by.id('age-gate-root')))
+        .toBeVisible()
+        .withTimeout(FIRST_SCREEN_TIMEOUT_MS);
+      await element(by.id('age-gate-input')).typeText('30');
+      await element(by.id('age-gate-continue-btn')).tap();
+    },
+    FIRST_SCREEN_TIMEOUT_MS + ACTIONS_ALLOWANCE_MS,
+  );
 
-  it('lands on the local-first onboarding hero', async () => {
-    await waitFor(element(by.id('onboarding-hero-screen')))
-      .toBeVisible()
-      .withTimeout(20_000);
-    await waitFor(element(by.text('Your AI workspace for everyday work.')))
-      .toBeVisible()
-      .withTimeout(5_000);
-    await waitFor(element(by.id('hero-start-chatting-btn')))
-      .toBeVisible()
-      .withTimeout(5_000);
-  });
+  it(
+    'lands on the local-first onboarding hero',
+    async () => {
+      await waitFor(element(by.id('onboarding-hero-screen')))
+        .toBeVisible()
+        .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
+      await waitFor(element(by.text('Your AI workspace for everyday work.')))
+        .toBeVisible()
+        .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
+      await waitFor(element(by.id('hero-start-chatting-btn')))
+        .toBeVisible()
+        .withTimeout(NEXT_SCREEN_TIMEOUT_MS);
+    },
+    3 * NEXT_SCREEN_TIMEOUT_MS + ACTIONS_ALLOWANCE_MS,
+  );
 });

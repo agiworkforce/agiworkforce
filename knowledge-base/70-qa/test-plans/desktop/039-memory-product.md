@@ -76,10 +76,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can read a summary of the ongoing work or projects the assistant knows they are pursuing.
 - **Code:** done. Evidence present: apps/web/lib/services/reflect-service.ts:97; apps/web/features/settings/sections/ReflectSection.tsx:293
-- **Where to find it:** Settings > Reflect > Work in progress (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Reflect > Work in progress (labels found in the code)
 - **Needs:** a signed-in account with memory on and ongoing chats
 - **Steps:**
-  1. Open Settings and choose Reflect.
+  1. Open Settings and choose Wellbeing, then scroll to Reflect and press Show Reflect.
   2. Wait for the recap to load, then scroll down.
   3. Look for a section titled Work in progress that lists chat titles with short descriptions.
   4. Compare: it should list the projects or ongoing work the assistant knows about.
@@ -266,7 +266,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When saved memory or past chats shaped a reply, the reply shows it (and which memories), so the user can tell remembered facts from invented ones.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/research/ResearchPanel.tsx:161; apps/web/features/chat/components/messages/MessageBubble.tsx:3854; apps/web/lib/services/turn-context-service.ts:216; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5408 (quoted code not found in the file now); apps/web/lib/chat-project-sources.ts:57; apps/web/app/api/models/free-quota/completions/route.ts:690 (quoted code not found in the file now); apps/web/lib/hooks/useChatStream.ts:2030; apps/web/lib/hooks/useChatStream.ts:2702
-- **Where to find it:** Chat > a reply that used saved memory: the note under the reply, or the Memory section in the Research panel (labels found in the code)
+- **Where to find it:** Chat > a reply that used saved memory: the note under the reply, or the Memory section in the Research panel (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account with saved memories
 - **Steps:**
   1. Save a memory, such as I work as a nurse, then open a new chat.

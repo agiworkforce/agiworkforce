@@ -95,7 +95,7 @@
   "labels": [
    {
     "file": "packages/contracts/types/src/routing-profile-choice.ts",
-    "text": "Instant"
+    "text": "Fast"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
@@ -103,15 +103,15 @@
    }
   ],
   "needs": "a signed-in AGI account",
-  "note": "The row is called Instant, and its description reads Answers fastest, on the quickest models your plan includes.",
+  "note": "The row is called Fast, and its description reads Quickest model on your plan.",
   "reachable": "yes",
   "steps": [
    "Click the model pill.",
-   "Under Recommended, choose Auto \u00b7 Instant.",
+   "Under Recommended, choose Auto \u00b7 Fast.",
    "Send a short question.",
-   "Check that the pill keeps Auto \u00b7 Instant and the answer comes back quickly. Compare with Expected: the fastest eligible route is used."
+   "Check that the pill keeps Auto \u00b7 Fast and the answer comes back quickly. Compare with Expected: the fastest eligible route is used."
   ],
-  "where": "Model pill > Recommended > Auto \u00b7 Instant"
+  "where": "Model pill > Recommended > Auto \u00b7 Fast"
  },
  "S79.06": {
   "labels": [
@@ -160,7 +160,7 @@
  "S79.08": {
   "labels": [],
   "needs": "a local model running in Ollama or LM Studio (for the nearest control)",
-  "note": "No privacy-first profile is in the Auto rows (only Auto, Instant, Best, Economy). The nearest visible controls are the On this device group in the model pill and the trust-boundary warning in Code: Select Model. Searched the model-picker folder and the routing profile list for privacy.",
+  "note": "No privacy-first profile is in the Auto rows (only Auto, Fast, Best, Economy). The nearest visible controls are the On this device group in the model pill and the trust-boundary warning in Code: Select Model. Searched the model-picker folder and the routing profile list for privacy.",
   "reachable": "unsure",
   "steps": [],
   "where": ""

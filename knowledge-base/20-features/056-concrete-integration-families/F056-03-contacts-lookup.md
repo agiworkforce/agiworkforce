@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F056-03 Contacts lookup
 
-Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. It is not released, so no app can use it yet.
+Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and it has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one search_contacts read, which ran without asking (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.
 
 Area: [56. Concrete integration families](README.md). Requirement items: [S56.12](../../10-requirements/capabilities/056-concrete-integration-families.md#s5612).
 
@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** ChatGPT's Google Contacts connector does the same, and the assistant needs a recipient's address before drafting or inviting. [doc: docs/development/connectors-setup.md]
 
-**Who uses it.** Paid-plan users who connect Google and ask for a person's address.
+**Who uses it.** Cloud-plan users, Free included, who connect Google and ask for a person's address.
 
 **Problems it solves**
 
@@ -66,8 +66,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Signed-in, paid plan, Cloud mode.
-- google-contacts released (not today) and configured with CONNECTOR_OAUTH_GOOGLE_CONTACTS_CLIENT_ID and _CLIENT_SECRET. [doc: docs/development/connectors-setup.md]
+- Signed-in, a cloud plan (Free included), Cloud mode.
+- google-contacts released (it is in the selective release list, connector-release.ts:16-34) and configured with CONNECTOR_OAUTH_GOOGLE_CONTACTS_CLIENT_ID and _CLIENT_SECRET. [doc: docs/development/connectors-setup.md]
 - People API and People MCP API enabled in the Google project. [doc: docs/development/connectors-setup.md]
 
 **Screens and controls**
@@ -107,14 +107,14 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- google-contacts is not in the released list; every gate refuses it. [code] (connector-release.ts:14-30; user-connector-tools.ts:2492)
+- No release refusal: google-contacts is in the selective release list, so the tool catalog and the executor pass the release check; the tools are still offered only for a connected grant on a no-training turn, and whether production has the Google Contacts sign-in client configured was not read. [code] (connector-release.ts:16-34; user-connector-tools.ts:2542, 2771-2773)
 - Needs descriptor and client pair; Google's People MCP is a Developer Preview. [doc: docs/development/connectors-setup.md]
 
 **Not available**
 
 - CLI and VS Code: brief says missing; code gives them no contacts tool of their own, but they use the same account tool list. [inferred]
 - Mobile 'done' in the brief is not supported by the cited line. [code] (index.tsx:44)
-- Local and own-key modes; free plan.
+- Local and own-key modes.
 
 ## 4. Required behaviour
 
@@ -126,7 +126,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. After release and connect, 'find the email for X' returns the right address from the user's contacts.
+1. After connecting Google Contacts, 'find the email for X' returns the right address from the user's contacts.
 2. No write tool for contacts exists in the tool list.
 3. Under 'Run read-only actions without asking' no approval prompt appears for search_contacts.
 4. If there is no match the assistant says so and does not invent an address.
@@ -149,7 +149,7 @@ From reading the code. Not a test result.
 | config | Scope ceiling | `packages/contracts/cloud-contracts/src/connector-scopes.ts` | contacts.readonly and directory.readonly only. |
 | config | Tool metadata | `apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts` | Declares three reads. |
 | config | Catalog | `apps/web/lib/connectors/catalog.ts` | google-contacts record. |
-| config | Release gate | `packages/contracts/types/src/connector-release.ts` | Not released. |
+| config | Release gate | `packages/contracts/types/src/connector-release.ts` | google-contacts is in the selective release list. |
 | service | Tool catalog builder | `apps/web/lib/user-connector-tools.ts` | Builds People tool defs for a connected grant. |
 | service | Google data rules | `apps/web/lib/connectors/google-user-data.ts` | Contacts is a Google user data connector. |
 | service | OAuth registry | `apps/web/lib/connectors/oauth-registry.ts` | Reads descriptor and credential env names. |
@@ -166,7 +166,7 @@ From reading the code. Not a test result.
 | Server checks release, plan, kill switch; Contacts tools offered only for a connected, released grant on a no-training turn. | our servers | user-connector-tools.ts:2536-2565 |
 | Gate allows reads under read-only or autonomous policy. | our servers | tool-metadata.ts:1083-1100 |
 | Our server calls Google's People MCP server with the token; Google answers. | outside service | first-party.json:69-72 |
-| Result returns to the model and the person. | our servers | user-connector-tools.ts:2766-2830 |
+| Result returns to the model and the person. | our servers | user-connector-tools.ts:2768-2820 (guarded, in makeUserConnectorExecutor) |
 
 **Data**
 
@@ -183,7 +183,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | contacts.readonly, directory.readonly. [code] (connector-scopes.ts:50-53) |
-| Subscription | Paid plans only. [code] (billing-catalog.ts:332-351) |
+| Subscription | Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | none found in the code. |
 | Feature flags | Release state, kill switch, workspace policy, per-chat switch. |
 | Model compatibility | Tool support required; no-training provider. |
@@ -194,7 +194,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Not released | Refused with 'Connectors are coming soon.' | user-connector-tools.ts:2766-2768 |
+| Taken off the release list | google-contacts is on the selective release list today; a connector id that is not on it is refused with 'Connectors are coming soon.' | connector-release.ts:16-34; user-connector-tools.ts:2771-2773 |
 | No match | Depends on Google's tool answer and the model; not handled in the code. | not found |
 | Expired authorization | Reconnect tool offered in place of real tools. | user-connector-tools.ts:2551-2556 |
 | Tool returns untrusted text | Declared as accepting untrusted content, which feeds the injection escalation rule. | tool-metadata.ts:754-760; tool-call-gate.ts:112-130 |
@@ -228,7 +228,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Prompt appears in the first, not in the second.
 - **Mobile entry**
   1. Open mobile Settings, Connectors, search 'contacts'.
-  - Expected: Row appears with 'Coming soon' while unreleased.
+  - Expected: A Google Contacts row appears with no 'Coming soon' label, since google-contacts is released.
 
 **Where to look when it fails**
 
@@ -245,10 +245,10 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Not released.** Affects: All apps. Evidence: connector-release.ts:14-30. Work needed: Owner release decision.
+- **Released in the code and seen working only once, on a local web build with an unverified Google OAuth app (consent, callback and one search_contacts read, S55.08); not seen in production or on the other apps, and whether production has its sign-in client configured was not read.** Affects: All apps. Evidence: connector-release.ts:16-34; audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64. Work needed: Confirm the client is configured in production and record a run on a review build.
 - **Brief cites mobile index.tsx:44 as listing Contacts; that line is an import.** Affects: Mobile status 'done'. Evidence: apps/mobile/src/features/settings/cloud-connectors/index.tsx:44. Work needed: Correct brief; verify mobile row appears.
 - **People MCP is a Developer Preview and may not be usable in public apps.** Affects: All. Evidence: docs/development/connectors-setup.md. Work needed: Owner checks preview eligibility.
-- **No evidence of descriptor and client in production, and no live run.** Affects: All. Evidence: none found. Work needed: Setup and recorded run.
+- **No evidence of descriptor and client in production, and no run in production; the one recorded run was on a local web build (S55.08).** Affects: All. Evidence: none found for production; audit/ledger/verification-records.jsonl (S55.08, local web build only). Work needed: Setup and recorded run.
 - **CLI and VS Code brief 'missing' unverified against shared server tool list.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2772-2774. Work needed: Re-audit.
 - Not built on: CLI, VS Code (from the capability ledger).
 

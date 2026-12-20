@@ -15,7 +15,7 @@ import {
 
 describe('managed cloud resource entitlements', () => {
   it.each([
-    ['free', 5, 0],
+    ['free', 5, 1],
     ['basic', null, 5],
     ['premium', null, 25],
     ['team', null, 25],

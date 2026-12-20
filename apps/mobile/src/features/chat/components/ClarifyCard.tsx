@@ -223,8 +223,6 @@ export function ClarifyCard({
                 style={{
                   fontSize: typeScale.caption,
                   fontWeight: '600',
-                  letterSpacing: 0.4,
-                  textTransform: 'uppercase',
                   color: colors.textMuted,
                 }}
               >

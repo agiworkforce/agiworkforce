@@ -18,16 +18,30 @@ const {
   sweepExpiredSharedSessions,
 } = await import('./shared-session-revocation');
 
+/** What the database answers for a run's start: its own clock, to the microsecond. */
+const DATABASE_START = '2026-12-01T00:00:00.000456Z';
+
+function isStartRead(sql: string): boolean {
+  return /^\s*select to_char\(clock_timestamp\(\)/i.test(sql);
+}
+
+function isRevoke(sql: string): boolean {
+  return /set expires_at = now\(\)/i.test(sql);
+}
+
 function dbReturning(counts: { revoke?: number[]; redact: number[]; remove: number[] }) {
   const revoke = counts.revoke ?? [];
-  const query = vi.fn(async (sql: string, _params?: unknown[]) => {
-    const queue = /set expires_at = now\(\)/i.test(sql)
-      ? revoke
-      : /set messages = /i.test(sql)
-        ? counts.redact
-        : counts.remove;
-    return [{ count: queue.shift() ?? 0 }];
-  });
+  const query = vi.fn(
+    async (sql: string, _params?: unknown[]): Promise<Array<Record<string, unknown>>> => {
+      if (isStartRead(sql)) return [{ started_at: DATABASE_START }];
+      const queue = isRevoke(sql)
+        ? revoke
+        : /set messages = /i.test(sql)
+          ? counts.redact
+          : counts.remove;
+      return [{ count: queue.shift() ?? 0 }];
+    },
+  );
   return Object.assign({ query } as unknown as Pick<DatabaseAdapter, 'query'>, { query });
 }
 
@@ -39,7 +53,12 @@ function statements(db: ReturnType<typeof dbReturning>): Array<[string, unknown[
 
 /** The emptying and the removal, the two steps that destroy a copy. */
 function destroyingStatements(db: ReturnType<typeof dbReturning>): Array<[string, unknown[]]> {
-  return statements(db).filter(([sql]) => !/set expires_at = now\(\)/i.test(sql));
+  return statements(db).filter(([sql]) => /set messages = |delete from/i.test(sql));
+}
+
+/** Every batch of every step, without the one read of the database clock that opens a run. */
+function batchStatements(db: ReturnType<typeof dbReturning>): Array<[string, unknown[]]> {
+  return statements(db).filter(([sql]) => !isStartRead(sql));
 }
 
 // WEB-EXPIRED-SHARE-RETAINS-TRANSCRIPT-01
@@ -88,12 +107,8 @@ describe('sweepExpiredSharedSessions', () => {
   // on a connection with no delete policy left its link serving.
   it('first expires the live links of chats in Recently deleted, and only those', async () => {
     const db = dbReturning({ revoke: [4], redact: [0], remove: [0] });
-    const startedAt = '2026-12-01T00:00:00.000Z';
 
-    const result = await sweepExpiredSharedSessions(db, {
-      ...BUDGET,
-      now: () => Date.parse(startedAt),
-    });
+    const result = await sweepExpiredSharedSessions(db, BUDGET);
 
     expect(result).toEqual({
       revokedForDeletedChats: 4,
@@ -102,7 +117,7 @@ describe('sweepExpiredSharedSessions', () => {
       remaining: false,
       failures: [],
     });
-    const [revokeSql, revokeParams] = statements(db)[0]!;
+    const [revokeSql, revokeParams] = batchStatements(db)[0]!;
     expect(revokeSql).toMatch(/update public\.shared_sessions session\s+set expires_at = now\(\)/);
     expect(revokeSql).toMatch(/candidate\.expires_at > now\(\)/);
     expect(revokeSql).toMatch(/chat\.id = candidate\.conversation_id/);
@@ -115,15 +130,82 @@ describe('sweepExpiredSharedSessions', () => {
     // Expiring a held link destroys nothing, so this step asks no hold.
     expect(revokeSql).not.toMatch(/legal_hold_preserves/);
     // Its own parameters: a statement that never names $3 cannot be sent three.
-    expect(revokeParams).toEqual([500, startedAt]);
+    expect(revokeParams).toEqual([500, DATABASE_START]);
   });
+
+  // deleted_at is written by the database's now() to the microsecond. A start taken from this
+  // process's clock, another machine's and a millisecond at best, lands before a chat deleted in
+  // that millisecond, so its link stayed live for another day.
+  it('bounds that step by the database clock, read once, and never by this process’s clock', async () => {
+    const db = dbReturning({ revoke: [500, 3], redact: [0], remove: [0] });
+
+    await sweepExpiredSharedSessions(db, {
+      ...BUDGET,
+      now: () => Date.parse('2031-05-05T05:05:05.005Z'),
+    });
+
+    const [startSql, startParams] = statements(db)[0]!;
+    expect(isStartRead(startSql)).toBe(true);
+    // Not now(): a caller's transaction freezes that at its own start.
+    expect(startSql).toMatch(/clock_timestamp\(\) at time zone 'UTC'/);
+    expect(startSql).toMatch(/SS\.US"Z"/);
+    expect(startSql).not.toMatch(/\bnow\(\)|\bupdate\b|\bdelete\b|\binsert\b|\$1/i);
+    expect(startParams ?? []).toEqual([]);
+    expect(statements(db).filter(([sql]) => isStartRead(sql))).toHaveLength(1);
+    expect(
+      statements(db)
+        .filter(([sql]) => isRevoke(sql))
+        .map(([, params]) => params),
+    ).toEqual([
+      [500, DATABASE_START],
+      [500, DATABASE_START],
+    ]);
+  });
+
+  it.each<[string, () => Promise<Array<Record<string, unknown>>>]>([
+    [
+      'cannot be read',
+      async () => {
+        throw Object.assign(new Error('terminating connection'), { code: '57P01' });
+      },
+    ],
+    ['answers no row', async () => []],
+    ['answers no timestamp', async () => [{ started_at: null }]],
+  ])(
+    'sends no revoke, names the step and still empties and removes when the database clock %s',
+    async (_name, answer) => {
+      const db = dbReturning({ revoke: [9], redact: [3], remove: [2] });
+      const query = db.query.getMockImplementation()!;
+      db.query.mockImplementation(async (sql: string, params?: unknown[]) =>
+        isStartRead(sql) ? answer() : query(sql, params),
+      );
+      loggerError.mockClear();
+
+      const result = await sweepExpiredSharedSessions(db, BUDGET);
+
+      expect(result).toEqual({
+        revokedForDeletedChats: 0,
+        redacted: 3,
+        removed: 2,
+        remaining: false,
+        failures: ['revokedForDeletedChats'],
+      });
+      expect(statements(db).some(([sql]) => isRevoke(sql))).toBe(false);
+      expect(destroyingStatements(db)).toHaveLength(2);
+      expect(loggerError).toHaveBeenCalledWith(
+        expect.objectContaining({ step: 'revokedForDeletedChats' }),
+        expect.any(String),
+      );
+    },
+  );
 
   it('never destroys a link that has not expired', async () => {
     const db = dbReturning({ redact: [0], remove: [0] });
 
     await sweepExpiredSharedSessions(db, BUDGET);
 
-    expect(statements(db)).toHaveLength(3);
+    expect(batchStatements(db)).toHaveLength(3);
+    expect(statements(db)).toHaveLength(4);
     expect(destroyingStatements(db)).toHaveLength(2);
     for (const [sql] of destroyingStatements(db)) {
       expect(sql).toMatch(/expires_at <= now\(\)/);
@@ -155,13 +237,14 @@ describe('sweepExpiredSharedSessions', () => {
       remaining: true,
       failures: [],
     });
-    expect(db.query).toHaveBeenCalledTimes(5);
+    expect(batchStatements(db)).toHaveLength(5);
   });
 
   it('stops a step when its budget has passed and says work remains', async () => {
     const db = dbReturning({ redact: [500, 500], remove: [] });
     let clock = 0;
-    db.query.mockImplementation(async () => {
+    db.query.mockImplementation(async (sql: string) => {
+      if (isStartRead(sql)) return [{ started_at: DATABASE_START }];
       clock += 20_000;
       return [{ count: 500 }];
     });
@@ -174,7 +257,7 @@ describe('sweepExpiredSharedSessions', () => {
 
     expect(result.remaining).toBe(true);
     // One batch per step: each overruns its own budget, and none starves the next.
-    expect(db.query).toHaveBeenCalledTimes(3);
+    expect(batchStatements(db)).toHaveLength(3);
   });
 
   it('still removes old rows when the redact backlog spends its whole budget', async () => {
@@ -209,7 +292,7 @@ describe('sweepExpiredSharedSessions', () => {
     const db = dbReturning({ redact: [3], remove: [2] });
     const query = db.query.getMockImplementation()!;
     db.query.mockImplementation(async (sql: string, params?: unknown[]) => {
-      if (/set expires_at = now\(\)/i.test(sql)) {
+      if (isRevoke(sql)) {
         throw Object.assign(new Error('canceling statement due to statement timeout'), {
           code: '57014',
         });

@@ -28,7 +28,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A request that cannot start yet (queued behind a running turn or a server queue) is shown as waiting/queued.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/SendButton.tsx:114; apps/web/features/chat/components/Composer/SendButton.tsx:25
-- **Where to find it:** Chat > while a reply is still running, type a message > click the Add message to queue button (clock icon) > look at the composer (labels found in the code)
+- **Where to find it:** Chat > while a reply is still running, type a message > click the Add message to queue button (clock icon) > look at the composer (some labels not found in the code; trust the screen)
 - **Needs:** a message that produces a long reply
 - **Steps:**
   1. Send a message that gets a long answer.
@@ -156,7 +156,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A finished turn is clearly shown as completed (indicator stops; completion is announced/labelled).
 - **Code:** done. Evidence moved: apps/web/features/chat/components/messages/ChatMessageList.tsx:1052 (quoted code not found in the file now); packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:353; apps/web/features/chat/components/messages/ChatMessageList.tsx:1750
-- **Where to find it:** Chat > send a message > wait until the reply stops > look at the Agent activity line under the reply (labels found in the code)
+- **Where to find it:** Chat > send a message > wait until the reply stops > look at the Agent activity line under the reply (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Send any message and wait for the answer to finish.
   2. Check that the spinning mark and Generating response line have stopped.
@@ -174,7 +174,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** After the user presses stop, the surface shows the stop is in progress until it takes effect.
 - **Code:** done. Evidence present: apps/web/features/chat/lib/cancel-cloud-run.ts:7; apps/web/lib/hooks/useChatStream.ts:5417; apps/web/lib/hooks/useChatStream.ts:5406; apps/web/features/chat/components/messages/StreamPhaseNotice.tsx:14
-- **Where to find it:** Chat > send a message > click the Stop the current response button (square icon) while the reply runs > look under the reply (labels found in the code)
+- **Where to find it:** Chat > send a message > click the Stop the current response button (square icon) while the reply runs > look under the reply (some labels not found in the code; trust the screen)
 - **Needs:** a message that gives a long answer
 - **Steps:**
   1. Send a message that gives a long answer.
@@ -186,7 +186,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A stopped turn ends in a clear cancelled/stopped state that keeps what arrived.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/messages/ChatMessageList.tsx:1957; apps/web/features/chat/components/messages/ChatMessageList.tsx:1207 (quoted code not found in the file now)
-- **Where to find it:** Chat > send a message > click the Stop the current response button while the reply runs > look under the reply for Response stopped. (labels found in the code)
+- **Where to find it:** Chat > send a message > click the Stop the current response button while the reply runs > look under the reply for Response stopped. (some labels not found in the code; trust the screen)
 - **Needs:** a message that gives a long answer
 - **Steps:**
   1. Send a message that gives a long answer.
@@ -293,7 +293,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A turn that fails after producing useful output keeps that output and marks the failure.
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/ChatMessageList.tsx:117; apps/web/features/chat/components/messages/ChatMessageList.tsx:1817
-- **Where to find it:** Chat screen > send a long message > if the reply stops part way, read the notice under the reply > click "Retry" (labels found in the code)
+- **Where to find it:** Chat screen > send a long message > if the reply stops part way, read the notice under the reply > click "Retry" (some labels not found in the code; trust the screen)
 - **Needs:** a Free or paid account and a way to make the reply fail after it starts (for example a dropped network connection)
 - **Steps:**
   1. Open the chat and send a long request that asks for a long answer.

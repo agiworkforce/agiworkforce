@@ -284,7 +284,7 @@ describe('PP-24, the custom-command editor is reachable', () => {
       resolve(ROOT, 'features/settings/components/WebSettingsModal.tsx'),
       'utf8',
     );
-    expect(modal).toContain('<GeneralSection />');
+    expect(modal).toMatch(/<GeneralSection\b/);
   });
 
   it('AppearanceSection is rendered by the settings modal', () => {
@@ -292,7 +292,7 @@ describe('PP-24, the custom-command editor is reachable', () => {
       resolve(ROOT, 'features/settings/components/WebSettingsModal.tsx'),
       'utf8',
     );
-    expect(modal).toContain('<AppearanceSection />');
+    expect(modal).toMatch(/<AppearanceSection\b/);
   });
 
   it('the composer still consumes the commands that editor writes', () => {

@@ -28,6 +28,10 @@ import {
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { memoWhenClosed } from '@shared/lib/memo-when-closed';
 import { useHostShortcuts } from '@/features/desktop-host';
+import {
+  COMMAND_PALETTE_SHORTCUT,
+  COMMAND_PALETTE_SHORTCUT_DESCRIPTION,
+} from '@shared/components/CommandPalette/command-palette-shortcut';
 
 const EMPTY_SHORTCUT_IDS: string[] = [];
 const EMPTY_SHORTCUT_BINDINGS: Readonly<Record<string, ShortcutChord>> = {};
@@ -225,7 +229,9 @@ export function KeyboardShortcutsPane({
   const visibleHostShortcuts = hostShortcuts.filter((shortcut) =>
     matchesQuery(shortcut.description, [shortcut.chord], query),
   );
-  const noResults = groups.length === 0 && visibleHostShortcuts.length === 0;
+  const paletteKeys = formatShortcutKeys(COMMAND_PALETTE_SHORTCUT, isMac);
+  const paletteVisible = matchesQuery(COMMAND_PALETTE_SHORTCUT_DESCRIPTION, paletteKeys, query);
+  const noResults = groups.length === 0 && visibleHostShortcuts.length === 0 && !paletteVisible;
 
   const restore = () => {
     if (changedCount === 0) {
@@ -299,6 +305,28 @@ export function KeyboardShortcutsPane({
           </ul>
         </section>
       ))}
+
+      {paletteVisible ? (
+        <section aria-labelledby="shortcut-group-everywhere" className="mt-6">
+          <h2 id="shortcut-group-everywhere" className={GROUP_LABEL_CLASS}>
+            Everywhere
+          </h2>
+          {/*
+            The command palette claims its chord before any page handler runs, so
+            there is no switch or recorder here: the key cannot be turned off.
+          */}
+          <ul className="divide-y divide-border">
+            <li className={SHORTCUT_ROW_CLASS}>
+              <span className="text-sm text-foreground">
+                {COMMAND_PALETTE_SHORTCUT_DESCRIPTION}
+              </span>
+              <div className={`ms-auto ${KEY_GROUP_CLASS}`}>
+                <KeyBadges keys={paletteKeys} />
+              </div>
+            </li>
+          </ul>
+        </section>
+      ) : null}
 
       {visibleHostShortcuts.length > 0 ? (
         <section aria-labelledby="shortcut-group-desktop" className="mt-6">

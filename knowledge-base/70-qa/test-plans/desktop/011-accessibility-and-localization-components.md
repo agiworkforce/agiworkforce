@@ -125,9 +125,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Text scales with the user's text-size setting (browser, OS or app) up to at least 200% without being cut off.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:1186 (quoted code not found in the file now); apps/web/shared/components/AppearancePreferences.tsx:20
-- **Where to find it:** Settings > Appearance > Chat text size (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Chat text size (labels found in the code)
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Set Chat text size to Large.
   3. Look at the chat text and check it grows without being cut off, compared with Expected.
 
@@ -144,10 +144,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** With the OS or app reduced-motion preference on, looping and travelling animation stops or is replaced.
 - **Code:** done. Evidence moved: apps/web/app/globals.css:1928; apps/web/shared/components/AppearancePreferences.tsx:51; apps/web/features/settings/sections/GeneralSection.tsx:1091 (quoted code not found in the file now)
-- **Where to find it:** Settings > Appearance > Motion > Reduced (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Motion > Reduced (labels found in the code)
 - **Needs:** none (optionally turn on Reduce motion in the operating system)
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Under Motion, choose Reduced.
   3. Send a chat message and watch the reply animations and any looping indicators, compared with Expected.
 

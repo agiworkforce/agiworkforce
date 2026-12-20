@@ -9,6 +9,7 @@ import {
   Bot,
   CalendarClock,
   CheckSquare,
+  CircleArrowUp,
   ChevronRight,
   Code2,
   Gauge,
@@ -16,7 +17,6 @@ import {
   MessageSquare,
   Moon,
   Clock,
-  Sparkles,
   Sunrise,
   Telescope,
   Vibrate,
@@ -93,7 +93,7 @@ function getCategories(c: ColorScheme, announced: readonly AnnouncedPushGroup[])
       iconColor: c.teal,
     },
     product_updates: {
-      icon: Sparkles,
+      icon: CircleArrowUp,
       iconColor: c.teal,
     },
     product: {
@@ -395,11 +395,8 @@ export default function NotificationPreferencesScreen() {
       </View>
 
       <View className="mt-3 mb-2">
-        <Text
-          className="text-sm uppercase mb-3"
-          style={{ color: colors.textMuted, letterSpacing: 0 }}
-        >
-          Device Permission
+        <Text className="text-sm mb-3" style={{ color: colors.textMuted, letterSpacing: 0 }}>
+          Device permission
         </Text>
       </View>
       <PushPermissionCard
@@ -410,11 +407,8 @@ export default function NotificationPreferencesScreen() {
       />
 
       <View className="mt-3 mb-2">
-        <Text
-          className="text-sm uppercase mb-3"
-          style={{ color: colors.textMuted, letterSpacing: 0 }}
-        >
-          Notification Types
+        <Text className="text-sm mb-3" style={{ color: colors.textMuted, letterSpacing: 0 }}>
+          Notification types
         </Text>
       </View>
       <Card>
@@ -467,11 +461,8 @@ export default function NotificationPreferencesScreen() {
           once registered, by the sender; this switch is the account-level
           consent the cloud agent sender reads before it calls Expo at all. */}
       <View className="mt-6 mb-2">
-        <Text
-          className="text-sm uppercase mb-3"
-          style={{ color: colors.textMuted, letterSpacing: 0 }}
-        >
-          Agent Runs
+        <Text className="text-sm mb-3" style={{ color: colors.textMuted, letterSpacing: 0 }}>
+          Agent runs
         </Text>
       </View>
       <Card>
@@ -528,10 +519,7 @@ export default function NotificationPreferencesScreen() {
       ) : null}
 
       <View className="mt-6 mb-2">
-        <Text
-          className="text-sm uppercase mb-3"
-          style={{ color: colors.textMuted, letterSpacing: 0 }}
-        >
+        <Text className="text-sm mb-3" style={{ color: colors.textMuted, letterSpacing: 0 }}>
           Reminders
         </Text>
       </View>
@@ -671,10 +659,7 @@ export default function NotificationPreferencesScreen() {
       {Platform.OS !== 'android' ? null : (
         <>
           <View className="mt-6 mb-2">
-            <Text
-              className="text-sm uppercase mb-3"
-              style={{ color: colors.textMuted, letterSpacing: 0 }}
-            >
+            <Text className="text-sm mb-3" style={{ color: colors.textMuted, letterSpacing: 0 }}>
               Vibration
             </Text>
           </View>

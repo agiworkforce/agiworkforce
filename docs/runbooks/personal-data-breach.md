@@ -3,7 +3,7 @@
 Status: Draft, **not reviewed by counsel**
 Legal review: pending-counsel
 Owner: Founder (no incident commander is designated; see [Open gaps](#open-gaps))
-Last updated: 2026-10-03
+Last updated: 2026-12-19
 Applies to: AGI Automation LLC, all surfaces (web, desktop, mobile, extensions, CLI, signaling server)
 
 This runbook exists because India's Digital Personal Data Protection Act, 2023
@@ -128,7 +128,7 @@ far and are updated.
 | Which surface / trust boundary?         | Local, BYOK and Managed Cloud are separate. **Local-mode data never reaches us**, so a server-side breach cannot expose it, say so explicitly, because it materially narrows scope                                                                                                                                                                                                                                 |
 | Was it encrypted or pseudonymised?      | Object storage split: new uploads (generated media, chat attachments, knowledge files) are in the private bucket; the public bucket holds profile pictures and objects stored before uploads moved to the private bucket (`lib/server/object-storage.ts`, `lib/server/media-storage.ts`). BYOK keys are encrypted on-device. `waitlist.email` is a SHA-256 digest; `cloud_managed_waitlist.email` is **plaintext** |
 | Third parties involved?                 | `apps/web/app/subprocessors/page.tsx`, **but that page is currently incomplete**, see [Open gaps](#open-gaps). Cross-check `resend-client.ts`, the video and geocoding providers, and the model providers in `lib/server/provider-endpoints.ts`                                                                                                                                                                    |
-| Did any of it leave India?              | All hosting is in the United States. For an Indian data principal, that is already a cross-border transfer under the Act and should be stated in the notice                                                                                                                                                                                                                                                        |
+| Did any of it leave India?              | The primary database (Neon) and the sign-in service (Clerk) are in the United States; every other recipient's region is the one `apps/web/app/subprocessors/page.tsx` gives, several of them Global edge. Do not name a region the page does not give. For an Indian data principal, storage is already a cross-border transfer under the Act and should be stated in the notice                                   |
 | Root cause and remediation              | The incident record from §2                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ---

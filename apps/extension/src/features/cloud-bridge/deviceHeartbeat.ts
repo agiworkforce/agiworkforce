@@ -22,14 +22,24 @@ export interface ChromeHostFacts {
   browserVersion: string | null;
 }
 
+/**
+ * The extension reads no operating-system version, so the registry's OS version
+ * stays empty and the browser, which is what the user runs it in, is named
+ * with the extension's own version in the app version.
+ */
+function extensionAppVersion(facts: ChromeHostFacts): string {
+  const extension = facts.extensionVersion.trim();
+  const browser = facts.browserVersion ? `Chrome ${facts.browserVersion}` : null;
+  return (browser ? `${extension} (${browser})` : extension).slice(0, 64);
+}
+
 export function buildChromeHeartbeat(facts: ChromeHostFacts): DeviceHeartbeatRequest | null {
   const candidate = {
     surface: 'chrome',
     installId: facts.installId,
     os: deviceOperatingSystem(facts.os),
-    ...(facts.browserVersion ? { osVersion: facts.browserVersion.slice(0, 64) } : {}),
     architecture: deviceArchitecture(facts.arch),
-    appVersion: facts.extensionVersion.slice(0, 64),
+    appVersion: extensionAppVersion(facts),
     capabilities: {
       browser: true,
       computerUse: false,

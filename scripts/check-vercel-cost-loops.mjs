@@ -55,7 +55,8 @@ function routeFiles(root) {
 export function fetchDestinations(source, fileName = 'route.ts') {
   return outboundFetchCalls(source, fileName).map((call) => {
     const sourceFile = call.targetNode.getSourceFile();
-    return hostBearingExpressions(call.targetNode)
+    // The self-origin patterns read the accessor too (`nextUrl.origin`), so it stays in the text.
+    return hostBearingExpressions(call.targetNode, { retainAccessors: true })
       .map((part) => hostBearingText(part, sourceFile))
       .join(' ');
   });

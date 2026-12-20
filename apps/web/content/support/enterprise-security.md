@@ -4,7 +4,7 @@ title: Security review of AGI for an enterprise
 path: /enterprise
 category: administration
 tags: enterprise, security review, questionnaire, soc 2, hipaa, certification, audit export, siem, trust ledger, data residency, procurement, evaluation
-updated: 2026-10-12
+updated: 2026-12-19
 description: What to evaluate before you sign: what is claimed, administrator controls, audit evidence and data residency.
 scope: public
 ---
@@ -50,8 +50,10 @@ batches drained to a SIEM endpoint every thirty minutes.
 
 ## Data residency
 
-Hosted data lives in the United States. EU and UK residency hosting is on the
-roadmap and is not available today. Local conversations never leave the device
+Our primary database and sign-in service are in the United States. The other
+providers that handle hosted data, and the region each one gives, are listed on
+[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK
+residency hosting is on the roadmap and is not available today. Local conversations never leave the device
 in the first place, which is the residency answer for the strictest cases.
 
 Local mode runs in the CLI, which is {{STATUS.cli}}.

@@ -65,7 +65,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Web bell: top of the sidebar beside the wordmark (apps/web/shared/components/layout/SidebarBrandRow.tsx:4-10).
 - Web palette: Ctrl+K or Cmd+K on any page (CommandPaletteProvider.tsx:16), mounted in apps/web/app/AppRuntimeMounts.tsx:19.
 - Activity: Settings, Account, panel 'Recent activity' under sessions (apps/web/features/settings/sections/AccountSection.tsx:883).
-- Connectors: Settings, Connectors, or the connector directory detail view (packages/ui/ui/src/settings-modal/SettingsModal.tsx:1967 per brief; ConnectorDetailView.tsx).
+- Connectors: Settings, Plugins, Connectors, or the connector directory detail view (packages/ui/ui/src/settings-modal/SettingsModal.tsx:1967 per brief; ConnectorDetailView.tsx).
 - Mobile: Notifications screen (apps/mobile/app/(app)/notifications/index.tsx); Account security activity list (apps/mobile/src/features/settings/account-security/index.tsx:790-830); Cloud connectors screen (apps/mobile/src/features/settings/cloud-connectors/index.tsx).
 - CLI: palette opened by the OpenPalette key (apps/cli/src/tui/tui_app.rs:2449); connectors list command (apps/cli/src/lib.rs:7387).
 - Chrome: side panel palette with sections Go and Chats (apps/extension/src/features/side-panel/commandPalette.ts:9-17).

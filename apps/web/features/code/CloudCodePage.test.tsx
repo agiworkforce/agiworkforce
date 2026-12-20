@@ -1099,7 +1099,9 @@ describe('CloudCodePage', () => {
     const microphone = await screen.findByRole('button', { name: CODE_COPY.startDictation });
     expect(microphone).toBeVisible();
     expect(microphone).toBeDisabled();
-    expect(microphone).toHaveAccessibleDescription('Dictation is off in Voice settings');
+    expect(microphone).toHaveAccessibleDescription(
+      'Dictation is off. Turn it on in Settings, Capabilities, Voice.',
+    );
   });
 
   it('shows the microphone beside the draft and only adds Send when the draft has content', async () => {
@@ -3496,7 +3498,8 @@ describe('CloudCodePage', () => {
       resolvePolicy({ defaultPolicy: 'auto_approve_read_only' });
     });
 
-    await waitFor(() => expect(trigger).toHaveTextContent('Ask for changes'));
+    await waitFor(() => expect(trigger).toHaveTextContent('Approval mode: Ask for changes'));
+    expect(trigger).toHaveAccessibleName('Approval mode: Ask for changes');
     expect(trigger).toHaveAttribute('aria-busy', 'false');
   });
 

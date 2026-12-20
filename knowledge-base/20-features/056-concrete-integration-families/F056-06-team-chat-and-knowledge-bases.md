@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Teams keep decisions in chat and wikis; the leaders connect to both. [doc: docs/runbooks/connector-oauth-apps.md]
 
-**Who uses it.** Paid-plan users and teams with Slack, Notion or Confluence.
+**Who uses it.** Cloud-plan users, Free included, and teams with Slack, Notion or Confluence.
 
 **Problems it solves**
 
@@ -62,15 +62,15 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: Settings 'Connectors' and directory; Notion and Confluence connectable, Slack 'Coming soon'. [code] (connector-release.ts:16-30; connector-release-lock.ts:19-24)
 - Desktop: hosted web app. [doc: AGENTS.md section 5]
-- Mobile: Settings 'Connectors' with release labels. [code] (index.tsx:156-166)
-- CLI: 'agi connectors'; its text names Google Drive, Slack and Notion as examples. [code] (apps/cli/src/claude_parity.rs:2774)
+- Mobile: Settings 'Connectors'; it lists a connector only when it is released or already connected, with no release label. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710)
+- CLI: 'agi connectors'; its text names Google Drive, Slack and Notion as examples. [code] (apps/cli/src/claude_parity.rs:2788, availability())
 - VS Code: 'Connectors' tree. [code] (connectorsTree.ts)
 - Chrome: 'Connectors' attach menu. [code] (side_panel.ts:14811)
 - Separate: the AGI Slack app installed from Settings > Slack, which answers messages inside Slack. [doc: docs/runbooks/connector-oauth-apps.md]
 
 **Before you start**
 
-- Signed in, paid plan, Cloud mode. [code] (billing-catalog.ts:332-351)
+- Signed in, a cloud plan (Free included), Cloud mode. [code] (billing-catalog.ts:315-324, 351)
 - Notion and Confluence: released; Notion needs no operator credentials because it registers by metadata URL. [code] (mcp-endpoints.ts:37-42; oauth-registry.ts:1376-1378)
 - Slack: released status no; operator must register the Slack app with the search scopes and add its entry. [doc: docs/runbooks/connector-oauth-apps.md]
 - Only ordinary account chat; not agent, voice, schedule or artifact. [doc: docs/runbooks/connector-oauth-apps.md]
@@ -121,7 +121,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Local and own-key modes; free plan. [code] (claude_parity.rs:2775-2779)
+- Local and own-key modes. [code] (claude_parity.rs:2789-2792, availability())
 - Teams posting.
 
 ## 4. Required behaviour
@@ -201,18 +201,18 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | Slack scopes in the ceiling; Notion none; Confluence agent-interface scopes. [code] (connector-scopes.ts:96-110, 139-145) |
-| Subscription | Paid plans. [code] (billing-catalog.ts:332-351) |
+| Subscription | Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | none found in the code beyond the connector tool-count ceiling. [code] (user-connector-tools.ts:2441) |
 | Feature flags | Release state, kill switch, workspace policy (an admin can block a connector). [code] (apps/cli/src/claude_parity.rs:4272-4277) |
 | Model compatibility | Tool support required. |
 | Provider restrictions | none found in the code for these connectors. |
-| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2775-2779) |
+| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2789-2792, availability()) |
 
 ## 8. States and edge cases
 
 | State | Behaviour | Source |
 |---|---|---|
-| Slack not released | 'Connectors are coming soon.' / 'Coming soon' label. | user-connector-tools.ts:2766-2768 |
+| Slack not released | Tool calls return 'Connectors are coming soon.'; the web card shows 'Coming soon'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label. | user-connector-tools.ts:2771-2773; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810 |
 | Blocked by workspace admin | Message 'Your workspace administrator has blocked the connector.' | apps/cli/src/claude_parity.rs:4277; apps/web/lib/services/connector-policy-gate.ts:147 |
 | Expired authorization | Reconnect card or CLI notice. | connect-required.ts; apps/cli/src/cloud/connectors.rs:29-41 |
 | Approval refused | Declined step; nothing posted. | connector-step-sentence.ts:100-107 |
@@ -273,7 +273,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Slack posting tool name and behaviour unknown from the repository.** Affects: Slack users. Evidence: first-party.json Slack entry. Work needed: Inspect Slack's tool list at run time and declare posts as external sends.
 - **Teams cannot search or post.** Affects: Teams users. Evidence: catalog.ts:183-186. Work needed: Out of scope per brief; confirm.
 - **No live verification recorded for Notion or Confluence though released.** Affects: All apps. Evidence: none found. Work needed: Record a run.
-- **Brief per-app statuses cannot be reproduced.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2772-2774. Work needed: Re-audit.
+- **Brief per-app statuses cannot be reproduced.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2788, availability(). Work needed: Re-audit.
 
 **Depends on**
 

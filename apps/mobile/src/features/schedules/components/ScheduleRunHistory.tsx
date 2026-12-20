@@ -283,7 +283,7 @@ export function ScheduleRunHistory({ scheduleId, maxRuns = 5 }: ScheduleRunHisto
   return (
     <Animated.View entering={FadeIn.duration(motion.quick)}>
       <View className="flex-row items-center justify-between mb-2">
-        <Text className="text-sm text-white/40 uppercase tracking-wider">Run History</Text>
+        <Text className="text-sm text-white/40">Run history</Text>
         <Pressable
           onPress={handleRefresh}
           className="p-1 rounded active:opacity-60"

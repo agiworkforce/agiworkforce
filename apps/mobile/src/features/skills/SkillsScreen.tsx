@@ -19,7 +19,7 @@ import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthI
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { FeatureUnavailable } from '@/src/shared/components/FeatureUnavailable';
 import { useTheme, useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { radii, typeScale } from '@/src/ui/theme/tokens';
 import {
   fetchInstalledSkillNames,
   fetchSkillCatalog,
@@ -156,7 +156,7 @@ function SkillsGate({
           style={{
             width: 72,
             height: 72,
-            borderRadius: 24,
+            borderRadius: radii.xl,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: colors.accentSurface,

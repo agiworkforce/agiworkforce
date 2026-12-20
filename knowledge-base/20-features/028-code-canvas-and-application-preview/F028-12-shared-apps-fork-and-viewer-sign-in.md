@@ -65,7 +65,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - Copy: sign in (signed out, the button sends you to sign in and back: PublishedArtifactView.tsx:147-150).
-- Connected apps: connectors released (they are not), a plan with the artifact_connectors capability, the app published with connectors for workspace or invited audience, and the viewer's connections set up in Settings, Connectors (apps/web/lib/services/artifact-connector-gate.ts:14-31; apps/web/app/api/artifacts/runtime/artifact-completion.ts:262-269).
+- Connected apps: connectors released (they are not), a plan with the artifact_connectors capability, the app published with connectors for workspace or invited audience, and the viewer's connections set up in Settings, Plugins, Connectors (apps/web/lib/services/artifact-connector-gate.ts:14-31; apps/web/app/api/artifacts/runtime/artifact-completion.ts:262-269).
 
 **Screens and controls**
 
@@ -79,11 +79,11 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Copy error: 'This copy could not be confirmed. Check your chats before trying again.' or 'A chat was created, but saving this copy could not be confirmed. Check your chats before trying again.' (PublishedArtifactView.tsx:184-194).
-- Connector refusals: 'Connectors are coming soon.'; 'This app uses <names>. Connect them in Settings, Connectors, and let their tools run without asking, to use this part of the app.' (packages/contracts/types/src/connector-release.ts:37; artifact-completion.ts:264-268).
+- Connector refusals: 'Connectors are coming soon.'; 'This app uses <names>. Connect them in Settings, Plugins, Connectors, and let their tools run without asking, to use this part of the app.' (packages/contracts/types/src/connector-release.ts:37; artifact-completion.ts:264-268).
 
 **Settings**
 
-- Settings, Connectors (viewer's connections); consent is remembered per browser, user, link and code version (usePublishedArtifactRuntime.ts:42-80,148-153).
+- Settings, Plugins, Connectors (viewer's connections); consent is remembered per browser, user, link and code version (usePublishedArtifactRuntime.ts:42-80,148-153).
 
 ## 3. Current implementation
 

@@ -221,9 +221,7 @@ describe('RecipeCard from a two-batch answer', () => {
 });
 
 describe('message format classification', () => {
-  it('classifies a general answer carrying display math as a calculation', () => {
-    // Not a bug report about detection so much as the reason the default
-    // matters: this specimen is a renderer test, not a calculation.
+  it('offers no calculation view on an answer whose display math is formulas, not a worked number', () => {
     const specimen = [
       '# Heading',
       '',
@@ -238,6 +236,6 @@ describe('message format classification', () => {
       '| 1 | 2 |',
     ].join('\n');
 
-    expect(detectCardType(specimen)).toBe('calculation');
+    expect(detectCardType(specimen)).toBeNull();
   });
 });

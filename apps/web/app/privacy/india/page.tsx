@@ -232,7 +232,9 @@ const RIGHTS: readonly LedgerRow[] = [
         <PageLink href={CANONICAL_POLICY_ROUTES.dataRights} className="agi-ds-link">
           /privacy/requests
         </PageLink>
-        , per purpose, immediately, without contacting anyone.
+        , per purpose, immediately, without contacting anyone, for consent held against your
+        account. Consent you gave without an account, as on an early-access form, is withdrawn by a
+        request on the form on that page.
       </>
     ),
   },
@@ -357,14 +359,16 @@ export default function IndiaDpdpNoticePage() {
                   </div>
                   <Ledger caption="Consent purposes" rows={consentRows()} />
                   <Prose size="sm">
-                    Withdrawing is as easy as giving: change any of them at{' '}
+                    For consent held against your account, withdrawing is as easy as giving: change
+                    any of them at{' '}
                     <PageLink href={CANONICAL_POLICY_ROUTES.dataRights} className="agi-ds-link">
                       /privacy/requests
                     </PageLink>
-                    , with no email and no support ticket. Withdrawal stops the future processing
-                    that depended on it; it does not undo processing that already lawfully happened,
-                    and it does not delete your account. That is a separate request on the same
-                    page.{' '}
+                    , with no email and no support ticket. Consent you gave without an account, as
+                    on an early-access form, is withdrawn by a request on the form on that page.
+                    Withdrawal stops the future processing that depended on it; it does not undo
+                    processing that already lawfully happened, and it does not delete your account.
+                    That is a separate request on the same page.{' '}
                     <strong>
                       AGI is not registered with a Consent Manager under section 6(7), so consent is
                       given to us directly rather than through one.
@@ -557,9 +561,12 @@ export default function IndiaDpdpNoticePage() {
                     notification, and what you would receive) is written down and runs against a
                     72-hour clock. It has not yet been rehearsed. The product sends email to one
                     account at a time, and no procedure for emailing a set of affected users has
-                    been built or exercised, so a user-facing breach notice would be delivered
-                    in-product and at a public URL rather than by email. We would rather tell you
-                    that now than discover it during an incident.
+                    been built or exercised, so a user-facing breach notice would be delivered as an
+                    in-product message and at a dated public address rather than by email, with
+                    direct email only where we hold your address and a person sends it by hand.
+                    Neither that in-product notice nor that public page exists as a built feature
+                    today; they would be put up during the incident. We would rather tell you that
+                    now than discover it during an incident.
                   </Prose>
                 </Stack>
               </Section>

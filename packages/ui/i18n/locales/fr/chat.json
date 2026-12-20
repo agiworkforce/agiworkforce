@@ -77,7 +77,7 @@
     "runtimeAllow": "Autoriser",
     "runtimeDecline": "Ne pas autoriser",
     "runtimeConnectorsLoading": "Vérification de vos applications connectées",
-    "runtimeConnectorNotConnected": "Non connectée. Connectez-la dans Paramètres, Connecteurs, pour utiliser cette partie de l'application.",
+    "runtimeConnectorNotConnected": "Non connectée. Connectez-la dans Paramètres, Plugins, Connecteurs, pour utiliser cette partie de l'application.",
     "runtimeToolNeedsApproval": "Demande une confirmation avant chaque utilisation, donc cette application ne peut pas l'utiliser.",
     "runtimeToolBlocked": "Bloquée dans vos paramètres.",
     "runtimeManageConnectors": "Applications connectées",
@@ -198,6 +198,7 @@
     "stopCurrentResponse": "Arrêter la réponse en cours",
     "stopGeneration": "Arrêter la génération",
     "suggestedSkills": "Compétences suggérées",
+    "allSkills": "Toutes les compétences",
     "voiceAwaitingApproval": "Action vocale en attente d'approbation",
     "voiceExecuting": "Exécution de l'action vocale",
     "voiceIdle": "Entrée vocale",
@@ -524,7 +525,31 @@
     "openImage": "Ouvrir l'image dans un nouvel onglet",
     "openImageLabel": "Ouvrir l'image dans un nouvel onglet: {{alt}}",
     "retryImage": "Réessayer",
-    "downloadImage": "Télécharger l'image"
+    "downloadImage": "Télécharger l'image",
+    "diagramTitle": "Diagramme",
+    "copyDiagramSource": "Copier la source du diagramme",
+    "diagramCopied": "Source copiée",
+    "diagramCopyFailed": "Échec de la copie",
+    "showDiagramSource": "Afficher la source",
+    "hideDiagramSource": "Masquer la source",
+    "expandDiagram": "Agrandir le diagramme",
+    "closeExpandedDiagram": "Fermer le diagramme agrandi",
+    "closeDiagram": "Fermer",
+    "diagramActualSize": "Taille réelle",
+    "diagramFitWindow": "Ajuster à la fenêtre"
+  },
+  "answerSurface": {
+    "map": "Carte",
+    "mapImage": "Carte des lieux indiqués",
+    "openInMaps": "Ouvrir dans Maps",
+    "openStopInMaps": "Ouvrir {{name}} dans Maps",
+    "mapAllDays": "Tous les jours",
+    "mapDays": "Jours",
+    "openRoute": "Ouvrir l'itinéraire",
+    "openRouteFor": "Ouvrir l'itinéraire, {{part}}",
+    "routeStops": "étapes {{from}} à {{to}}",
+    "highlightStop": "Afficher l'étape {{number}}, {{name}}, sur la carte",
+    "opensInNewTab": "(s'ouvre dans un nouvel onglet)"
   },
   "richBlock": {
     "email": "E-mail",
@@ -542,6 +567,8 @@
     "writingCopied": "Texte copié",
     "copyFailed": "Échec de la copie, presse-papiers indisponible",
     "openInMail": "Ouvrir dans l’app de messagerie",
+    "connect": "Connecter",
+    "connectMailComingSoon": "La connexion de {{connector}} arrive bientôt.",
     "bodyCopiedForMail": "Ce message est trop long pour un lien e-mail, il a donc été copié. Collez-le dans le nouvel e-mail.",
     "mailCopyFailed": "Ce message est trop long pour un lien e-mail et n'a pas pu être copié, l'application de messagerie n'a donc pas été ouverte. Réessayez.",
     "expandWriting": "Agrandir pour lire et modifier",
@@ -599,6 +626,38 @@
     "withTitle": "Suite de {{title}}",
     "earlier": "Suite d'une discussion précédente",
     "summary": "Résumé"
+  },
+  "connectorOffer": {
+    "needsApp": "{{app}} est nécessaire pour continuer",
+    "needsOneOf": "Une de ces apps est nécessaire pour continuer",
+    "notNow": "Pas maintenant",
+    "connect": "Connecter",
+    "connecting": "Connexion…",
+    "upgrade": "Passer à un forfait supérieur",
+    "comingSoon": "Bientôt disponible",
+    "continuesWhenConnected": "Cette réponse reprendra une fois {{app}} connecté, sauf si elle a déjà modifié quelque chose.",
+    "retryAfterConnect": "Après la connexion, relancez cette demande."
+  },
+  "homeStarters": {
+    "label": "Suggestions",
+    "image": {
+      "label": "Créer une image"
+    },
+    "write": {
+      "label": "Aidez-moi à écrire",
+      "prompt": "Aidez-moi à écrire "
+    },
+    "connect": {
+      "label": "Connectez vos applications"
+    },
+    "summarize": {
+      "label": "Résumer un fichier",
+      "prompt": "Résumez ce fichier."
+    },
+    "explain": {
+      "label": "Expliquer un sujet",
+      "prompt": "Expliquez-moi "
+    }
   },
   "shareAudience": {
     "label": "Qui peut l’ouvrir",

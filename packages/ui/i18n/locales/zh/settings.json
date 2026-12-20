@@ -90,6 +90,7 @@
     "notifications": "通知",
     "reflect": "Reflect",
     "time-focus": "时间与专注",
+    "wellbeing": "身心健康",
     "help": "帮助",
     "skills": "技能",
     "connectors": "连接器",
@@ -104,7 +105,12 @@
     "storage": "存储",
     "groupSettings": "设置",
     "groupCustomize": "自定义",
-    "groupDesktop": "桌面应用"
+    "groupDesktop": "桌面应用",
+    "groupAccount": "账户与账单",
+    "groupAddons": "工作区与附加功能"
+  },
+  "stacked": {
+    "show": "显示{{name}}"
   },
   "counts": {
     "customCommands_one": "{{count}} 个自定义命令",

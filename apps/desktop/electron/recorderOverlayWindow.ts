@@ -1,4 +1,5 @@
 import { BrowserWindow, nativeTheme, type Display } from 'electron';
+import { REMOTE_SESSION_PARTITION } from './config';
 import { shellDataUrl, shellPaletteCss } from './shellPage';
 import { pageBackgroundColor } from './windowChrome';
 
@@ -97,6 +98,7 @@ export function openRecorderOverlay(options: {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      partition: REMOTE_SESSION_PARTITION,
       javascript: true,
       spellcheck: false,
     },

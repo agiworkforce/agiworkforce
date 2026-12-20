@@ -34,7 +34,7 @@
     "text": "Add attachment"
    }
   ],
-  "needs": "an outside account (Google, Slack or Notion) and a paid or entitled account where connectors are available",
+  "needs": "an outside account (Google, Slack or Notion) and a signed-in cloud account (connectors are on every cloud plan, Free included, D-2026-12-07-04) with that connector released",
   "note": "The search itself runs on the server during the chat; the side panel only links to the connectors page. The code at side_panel.ts:8133 has moved, so this path comes from the + menu code near side_panel.ts:14818.",
   "reachable": "yes",
   "steps": [
