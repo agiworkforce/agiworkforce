@@ -9,6 +9,7 @@ import {
   isTeamPlanTier,
   isTeamSeatUpgradeTier,
   connectorsReleased,
+  hasReleasedConnectors,
   type BillingPlanTier,
 } from '@agiworkforce/types';
 
@@ -196,7 +197,13 @@ function metadata(
   });
 }
 
-const CONNECTOR_DOC: DocMetadataOptions = Object.freeze({ featureReleased: connectorsReleased() });
+// A connector article is released once any connector is, which is when its body
+// says some apps connect today (connectorsAvailabilityNote), and it stays beta
+// until every connector is released.
+const CONNECTOR_DOC: DocMetadataOptions = Object.freeze({
+  featureReleased: hasReleasedConnectors(),
+});
+const CONNECTOR_DOC_MATURITY: DocMaturity = connectorsReleased() ? 'ga' : 'beta';
 
 /**
  * Applicability per help-centre document. Keyed by corpus document id, so a new
@@ -253,10 +260,16 @@ export const SUPPORT_DOC_METADATA: Readonly<Record<string, DocMetadata>> = Objec
   configuration: metadata('beta', 'developer', ['cli', 'vscode'], ALL_DOC_PLANS, {
     featureIds: ['F072-04', 'F072-10', 'F098-11'],
   }),
-  'connectors-and-mcp': metadata('ga', 'user', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, {
-    ...CONNECTOR_DOC,
-    featureIds: ['F055-03', 'F055-07', 'F055-08'],
-  }),
+  'connectors-and-mcp': metadata(
+    CONNECTOR_DOC_MATURITY,
+    'user',
+    ALL_DOC_PLATFORMS,
+    CLOUD_DOC_PLANS,
+    {
+      ...CONNECTOR_DOC,
+      featureIds: ['F055-03', 'F055-07', 'F055-08'],
+    },
+  ),
   'crisis-resources': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
   'custom-instructions': metadata('beta', 'developer', ['cli', 'vscode'], ALL_DOC_PLANS, {
     featureIds: ['F040-06', 'F067-10'],
@@ -302,10 +315,16 @@ export const SUPPORT_DOC_METADATA: Readonly<Record<string, DocMetadata>> = Objec
     CLOUD_DOC_PLANS,
     { apiVersions: ['v1'], featureIds: ['F076-13'] },
   ),
-  'mcp-connections': metadata('ga', 'developer', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, {
-    ...CONNECTOR_DOC,
-    featureIds: ['F058-01', 'F058-02', 'F058-04', 'F098-04', 'F098-05'],
-  }),
+  'mcp-connections': metadata(
+    CONNECTOR_DOC_MATURITY,
+    'developer',
+    ALL_DOC_PLATFORMS,
+    CLOUD_DOC_PLANS,
+    {
+      ...CONNECTOR_DOC,
+      featureIds: ['F058-01', 'F058-02', 'F058-04', 'F098-04', 'F098-05'],
+    },
+  ),
   personalization: metadata('ga', 'user', ['web', 'desktop'], ALL_DOC_PLANS, {
     featureIds: ['F085-02'],
   }),
