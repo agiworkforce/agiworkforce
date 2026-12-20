@@ -111,6 +111,17 @@ Its undecided calls were answered on 2026-11-28 in
 
 ## [Connectors] Set the token key in production: it turns seventeen connectors on (2026-12-20)
 
+**Read this first** Setting this key turns on all seventeen released connectors at once, for
+every plan including Free. Four of them (Gmail, Google Calendar, Google Contacts, Google Drive)
+have been seen working end to end. Thirteen have never been connected end to end. So wait until
+#714 is deployed, do the proving session on the local app first (you sign in at each vendor
+once; the steps are in `docs/work/connectors-readiness/README.md`), and set the key after it. Or
+set the key first and accept that the thirteen go live unproven. Once the key is set, the stop
+is the connectors kill switch in the admin console, which closes all seventeen for everyone;
+never remove the key. The first connect of each connector in production is also the first time
+production's own registration with that vendor and its callback are seen, so make it yourself or
+have engineering make it with the review account before anyone is told the connector works.
+
 **Why founder assistance is required**
 The production environment and its secrets are yours, and setting this key is a release: it is
 the one thing that stops every released connector from being connected in production today.
