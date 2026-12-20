@@ -509,7 +509,58 @@ describe('MCP background tasks in the tool loop', () => {
     await run(vi.fn<ConnectorToolExecutor>());
     const sent = JSON.stringify(sentMessages(0));
     expect(sent).not.toContain('stale secret');
-    expect(sent).toContain('no longer connected or allowed');
+    expect(sent).toContain('no longer offered in this chat');
+    expect(sent).not.toContain('"tool_call_id":"mcp-task-');
     expect(tasks.confirm).toHaveBeenCalled();
+  });
+
+  it('delivers a result as its own tool call and result, never inside another tool output', async () => {
+    tasks.has.mockResolvedValue(true);
+    tasks.take
+      .mockResolvedValueOnce([row({ status: 'completed', result_text: 'Report ready.' })])
+      .mockResolvedValue([]);
+    const processed = makeProcessed();
+    processed.llmRequest.messages = [
+      { role: 'user', content: 'Earlier question.' },
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          {
+            id: 'call-other',
+            type: 'function',
+            function: { name: SEND.qualifiedName, arguments: '{}' },
+          },
+        ],
+      },
+      { role: 'tool', tool_call_id: 'call-other', content: 'Sent.' },
+      { role: 'assistant', content: 'Done earlier.' },
+      { role: 'user', content: 'Research Acme for me.' },
+    ] as ProcessedRequest['llmRequest']['messages'];
+    provider.stream.mockResolvedValueOnce(answerStep('ok'));
+    await run(vi.fn<ConnectorToolExecutor>(), processed);
+    const sent = sentMessages(0) as {
+      role: string;
+      content: unknown;
+      tool_call_id?: string;
+      tool_calls?: { id: string }[];
+    }[];
+    const other = sent.find((message) => message.tool_call_id === 'call-other');
+    expect(other?.content).toBe('Sent.');
+    const own = sent.findIndex((message) => message.tool_call_id?.startsWith('mcp-task-'));
+    expect(String(sent[own]?.content)).toContain('Report ready.');
+    const caller = sent.findIndex((message) =>
+      message.tool_calls?.some((call) => call.id === sent[own]?.tool_call_id),
+    );
+    expect(caller).toBeGreaterThanOrEqual(0);
+    expect(caller).toBeLessThan(own);
+    // Before the person's message, which stays as they wrote it.
+    const person = sent.findIndex((message) => message.content === 'Research Acme for me.');
+    expect(own).toBeLessThan(person);
+    for (let index = 1; index < sent.length; index += 1) {
+      expect(sent[index - 1]?.role === 'assistant' && sent[index]?.role === 'assistant').toBe(
+        false,
+      );
+    }
   });
 });
