@@ -1,4 +1,4 @@
-import { ErrorCode } from '@agiworkforce/types';
+import { ErrorCode, isInAppPath } from '@agiworkforce/types';
 
 export const ACCOUNT_DENIAL_REASONS = ['locked', 'recovery', 'suspended', 'deleted'] as const;
 
@@ -22,11 +22,8 @@ function isDenialReason(value: unknown): value is AccountDenialReason {
   return (ACCOUNT_DENIAL_REASONS as readonly unknown[]).includes(value);
 }
 
-/** Only a path on our own origin: a protocol-relative `//host` is another site. */
 function sameOriginPath(value: unknown): string | null {
-  if (typeof value !== 'string' || !value.startsWith('/')) return null;
-  if (value.startsWith('//') || value.startsWith('/\\')) return null;
-  return value;
+  return typeof value === 'string' && isInAppPath(value) ? value : null;
 }
 
 export function parseAccountUnavailableRefusal(body: unknown): AccountUnavailableRefusal | null {
