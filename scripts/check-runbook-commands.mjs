@@ -239,7 +239,7 @@ function segmentMatcher(segment) {
 export function globMatches(root, relative) {
   const segments = relative.replace(/\/$/, '').split('/').filter(Boolean);
   const visit = (directory, index) => {
-    if (index === segments.length) return true;
+    if (index === segments.length) return !ignoredByGit(root, directory);
     const segment = segments[index];
     const absolute = path.join(root, directory);
     if (!segment.includes('*')) {
@@ -272,9 +272,41 @@ export function globMatches(root, relative) {
   return visit('', 0);
 }
 
-function existsOnDisk(root, relative) {
-  if (relative.includes('*')) return globMatches(root, relative);
-  return fs.existsSync(path.join(root, relative.replace(/\/$/, '')));
+const ignoredPaths = new Map();
+
+// A path git ignores is on one machine only: a local environment file, a build
+// output. A fresh clone and CI do not have it, so it cannot stand for a path
+// that exists. Git never reports a tracked path as ignored, and outside a
+// repository nothing is.
+function ignoredByGit(root, relative) {
+  if (relative === '' || !fs.existsSync(path.join(root, '.git'))) return false;
+  const key = `${root}\0${relative}`;
+  if (!ignoredPaths.has(key)) {
+    let ignored = true;
+    try {
+      execFileSync('git', ['check-ignore', '--quiet', '--', relative], {
+        cwd: root,
+        stdio: 'ignore',
+      });
+    } catch (error) {
+      // 1 is git's answer for "not ignored"; anything else is git failing.
+      if (error.status !== 1) throw error;
+      ignored = false;
+    }
+    ignoredPaths.set(key, ignored);
+  }
+  return ignoredPaths.get(key);
+}
+
+const MISSING = 'does not exist';
+const IGNORED = 'is ignored by git, so a fresh clone does not have it';
+
+/** Why a path cannot be relied on, or null when a fresh clone has it. */
+function missingReason(root, relative) {
+  if (relative.includes('*')) return globMatches(root, relative) ? null : MISSING;
+  const cleaned = relative.replace(/\/$/, '');
+  if (!fs.existsSync(path.join(root, cleaned))) return MISSING;
+  return ignoredByGit(root, cleaned) ? IGNORED : null;
 }
 
 /** A script the manifest itself defines; an inherited `toString` is not a script. */
@@ -360,16 +392,17 @@ export function runRunbookCommandsCheck(root) {
       const target = resolveCommandTarget(command);
       if (!target) continue;
       if (target.kind === 'file') {
-        if (!existsOnDisk(root, target.value)) {
+        const reason = missingReason(root, target.value);
+        if (reason) {
           failures.push(
-            `${runbook.file}: tells an operator to run "${command}" but ${target.value} does not exist`,
+            `${runbook.file}: tells an operator to run "${command}" but ${target.value} ${reason}`,
           );
         }
         continue;
       }
       if (target.kind === 'workflow') {
         const named = target.value.endsWith('.yml') || target.value.endsWith('.yaml');
-        if (named && !existsOnDisk(root, `${WORKFLOW_DIR}/${target.value}`)) {
+        if (named && missingReason(root, `${WORKFLOW_DIR}/${target.value}`)) {
           failures.push(
             `${runbook.file}: names workflow "${target.value}", which ${WORKFLOW_DIR} does not hold`,
           );
@@ -397,9 +430,8 @@ export function runRunbookCommandsCheck(root) {
       }
       const cleaned = token.replace(/:\d+(?:-\d+)?$/, '');
       if (!PATH_SHAPE.test(cleaned)) continue;
-      if (!existsOnDisk(root, cleaned)) {
-        failures.push(`${runbook.file}: points at ${cleaned}, which does not exist`);
-      }
+      const reason = missingReason(root, cleaned);
+      if (reason) failures.push(`${runbook.file}: points at ${cleaned}, which ${reason}`);
     }
   }
 
