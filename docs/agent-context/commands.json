@@ -240,6 +240,7 @@
     "repoWide.structureConventions": "light",
     "repoWide.mobileHygiene": "light",
     "repoWide.envContract": "light",
+    "repoWide.envGatedTests": "light",
     "repoWide.noHexMobile": "light",
     "repoWide.serviceLayer": "light",
     "repoWide.laneOwnership": "light",
