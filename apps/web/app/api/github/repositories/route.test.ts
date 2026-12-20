@@ -33,7 +33,8 @@ vi.mock('@/lib/server/key-value', () => ({
   getKeyValueRateLimiter: vi.fn(() => null),
   getKeyValueProvider: vi.fn(() => 'memory'),
 }));
-vi.mock('@/lib/github-app', () => ({
+vi.mock('@/lib/github-app', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/github-app')>()),
   isGitHubAppConfigured: mockAppConfigured,
   isGitHubInstallationLinkingAvailable: mockLinkingAvailable,
   listInstallationRepositories: mockListInstallationRepositories,
@@ -42,7 +43,9 @@ vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: mockGetSubscription },
 }));
 
+import { GitHubTemporarilyUnavailableError } from '@/lib/github-app';
 import { GitHubInstallationAccessError } from '@/lib/github-installation-access';
+import { SERVICE_UNAVAILABLE_RETRY_AFTER_SECONDS } from '@/lib/service-unavailable-retry';
 import { GET } from './route';
 
 function listRequest(search?: string): NextRequest {
@@ -286,7 +289,7 @@ describe('GET /api/github/repositories', () => {
 
   it('asks for reconnection when every installation refuses access', async () => {
     mockListInstallationRepositories.mockRejectedValue(
-      new GitHubInstallationAccessError(401, 'token'),
+      new GitHubInstallationAccessError(403, 'token'),
     );
 
     const response = await GET(listRequest());
@@ -329,6 +332,46 @@ describe('GET /api/github/repositories', () => {
     mockListInstallationRepositories.mockRejectedValue(new Error('GitHub is down'));
     const response = await GET(listRequest());
     expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe(
+      String(SERVICE_UNAVAILABLE_RETRY_AFTER_SECONDS),
+    );
+  });
+
+  // WEB-RETRY-AFTER-CONSTANT-01: a GitHub outage was answered with a plain 503
+  // that carried the default wait and no sentence for the reader.
+  it('passes on the wait GitHub gave when it is rate limiting every installation', async () => {
+    mockListInstallationRepositories.mockRejectedValue(
+      new GitHubTemporarilyUnavailableError(429, 240),
+    );
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('240');
+    await expect(response.json()).resolves.toMatchObject({
+      error: { message: 'GitHub is not answering right now. Try again in about 4 minutes.' },
+    });
+  });
+
+  it('answers with the longest wait when installations are rate limited for different times', async () => {
+    mockGetUserScopedDb.mockResolvedValue({
+      userId: 'user-1',
+      organizationId: null,
+      db: {
+        query: vi.fn(async () => [
+          { installation_id: '11', account_login: 'acme', verified_repositories: [] },
+          { installation_id: '12', account_login: 'other', verified_repositories: [] },
+        ]),
+      },
+    });
+    mockListInstallationRepositories.mockImplementation(async (installationId: number) => {
+      throw new GitHubTemporarilyUnavailableError(429, installationId === 12 ? 600 : 60);
+    });
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('600');
   });
 
   it('serves a cached catalogue without calling GitHub again', async () => {

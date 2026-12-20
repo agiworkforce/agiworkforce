@@ -3,7 +3,6 @@ import 'server-only';
 import { posix } from 'node:path';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { CloudCodeSession } from '@agiworkforce/types';
-import { getE2BExecutor } from '@/lib/e2b/runtime';
 import { managedCloudCodeSessionScope } from '@/lib/e2b/session-store';
 import type { CommandExecutionResult, E2BExecutor } from '@/lib/e2b/types';
 import { logger } from '@/lib/logger';
@@ -11,7 +10,9 @@ import {
   CloudCodeConflictError,
   CloudCodeUnavailableError,
   CloudCodeValidationError,
+  attachCloudCodeSessionSandbox,
   claimCloudCodeSessionForRun,
+  endCloudCodeSessionWithEndedEnvironment,
   getCloudCodeSession,
   readCloudCodeSessionScanHead,
   recordCloudCodeSessionScanHead,
@@ -101,7 +102,7 @@ export async function withSecurityScanWorkspace<T>(
 
   let executor: E2BExecutor | null = null;
   try {
-    executor = await getE2BExecutor(
+    const attached = await attachCloudCodeSessionSandbox(
       managedCloudCodeSessionScope(
         owner.userId,
         sessionId,
@@ -112,7 +113,13 @@ export async function withSecurityScanWorkspace<T>(
         claim.session.extraHosts,
       ),
     );
+    executor = attached.executor;
     if (!hasWorkspaceTools(executor)) {
+      // Its clone went with the sandbox, so the session ends rather than refusing
+      // every later scan and turn the same way.
+      if (attached.ended) {
+        await endCloudCodeSessionWithEndedEnvironment(db, owner, sessionId, claim.leaseToken);
+      }
       throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
     }
     const tools = executor;

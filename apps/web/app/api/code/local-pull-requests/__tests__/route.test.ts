@@ -116,6 +116,7 @@ vi.mock('@/lib/services/cloud-code-local-pull-request', () => ({
 
 import { createError } from '@/lib/errors';
 import { GitHubTemporarilyUnavailableError } from '@/lib/github-app';
+import { GitHubWriteAccessError } from '@/lib/github-write-access';
 import { LocalPullRequestError } from '@/lib/services/cloud-code-local-pull-request';
 import { GET, POST } from '../route';
 
@@ -178,7 +179,7 @@ describe('GET /api/code/local-pull-requests', () => {
     const response = await GET(getRequest('?remoteUrl=x'));
 
     expect(response.status).toBe(503);
-    expect(response.headers.get('retry-after')).not.toBeNull();
+    expect(response.headers.get('retry-after')).toBe('5');
     expect((await response.json()).error.message).toBe(
       'GitHub is not answering right now. Try again shortly.',
     );
@@ -238,10 +239,16 @@ describe('POST /api/code/local-pull-requests', () => {
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
-  it('carries the reconnect reason so the caller can offer the reconnect action', async () => {
+  // The service refuses a link whose push access does not reach the repository
+  // before GitHub is asked, raising the write access error's sentence and reason
+  // with no GitHub refusal, so the route answers 400 with the reconnect reason.
+  // A refusal GitHub gave answers 422 (route.github-failures.test.ts).
+  it('keeps a push access refusal a 400 that carries the reconnect reason', async () => {
+    const refused = new GitHubWriteAccessError(7, true, 'acme/app');
     mocks.openLocalPullRequest.mockRejectedValue(
-      Object.assign(new LocalPullRequestError('Reconnect GitHub to push or open pull requests.'), {
-        reason: 'github_reconnect_required',
+      Object.assign(new LocalPullRequestError(refused.message), {
+        reason: refused.reason,
+        refusal: null,
       }),
     );
 
@@ -249,11 +256,9 @@ describe('POST /api/code/local-pull-requests', () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
-      error: {
-        message: 'Reconnect GitHub to push or open pull requests.',
-        details: { reason: 'github_reconnect_required' },
-      },
+      error: { message: refused.message, details: { reason: 'github_reconnect_required' } },
     });
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it("names GitHub's wait for a rate-limited open, and audits nothing", async () => {
@@ -262,6 +267,7 @@ describe('POST /api/code/local-pull-requests', () => {
     const response = await POST(postRequest(body));
 
     expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('300');
     expect((await response.json()).error.message).toBe(
       'GitHub is not answering right now. Try again in about 5 minutes.',
     );

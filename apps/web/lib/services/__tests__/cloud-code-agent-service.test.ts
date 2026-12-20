@@ -86,6 +86,7 @@ import { dirname, join, sep } from 'node:path';
 import { SLOT_REGISTRY, listCanonicalModels } from '@agiworkforce/types';
 import { getE2BExecutor } from '@/lib/e2b/runtime';
 import {
+  CLOUD_CODE_SESSION_FAILURES,
   CloudCodeConflictError,
   claimCloudCodeSessionForRun,
   getCloudCodeAgentTurn,
@@ -1378,5 +1379,88 @@ describe('a Code request sent again under the same key follows the turn it start
     expect(outcome.turnId).toBe('turn-1');
     expect(vi.mocked(runCloudCodeAgentTurn)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(getCloudCodeAgentTurn)).not.toHaveBeenCalled();
+  });
+});
+
+describe('a Code turn whose session sandbox is gone', () => {
+  const ENDED = CLOUD_CODE_SESSION_FAILURES.environmentEnded;
+  const NOT_ATTACHED = 'Managed Code environment could not be attached';
+
+  function sessionDb() {
+    return {
+      query: vi.fn(async (sql: string, _params?: unknown[]) =>
+        sql.includes('update cloud_code_sessions') ? [] : [{ id: 'turn-1' }],
+      ),
+    };
+  }
+
+  function refuseAttach(cause: 'sandbox-ended' | 'provider-error'): void {
+    vi.mocked(getE2BExecutor).mockImplementation(async (_scope, onUnavailable) => {
+      onUnavailable?.(cause as never);
+      return null;
+    });
+  }
+
+  async function runTurnOn(db: ReturnType<typeof sessionDb>) {
+    vi.mocked(claimCloudCodeSessionForRun).mockResolvedValueOnce({
+      state: 'running',
+      leaseToken: 'session-lease',
+    } as never);
+    return executePersistedAgentTurn({
+      db: db as never,
+      owner: { userId: 'user-1', organizationId: null },
+      session: {
+        state: 'ready',
+        repositoryUrl: null,
+        networkAccess: 'none',
+        workspacePath: '/workspace',
+        runtimeId: null,
+      } as never,
+      sessionId: 'session-1',
+      turnId: 'turn-1',
+      goal: 'Fix the failing test',
+      model: STANDARD_MODEL,
+      provider: 'anthropic',
+      planTier: 'premium',
+      idempotencyKey: '11111111-1111-4111-8111-111111111111',
+      signal: new AbortController().signal,
+    });
+  }
+
+  function sessionUpdates(db: ReturnType<typeof sessionDb>): unknown[][] {
+    return db.query.mock.calls
+      .filter(([sql]) => sql.includes('update cloud_code_sessions'))
+      .map(([, params]) => params ?? []);
+  }
+
+  function turnFailures(db: ReturnType<typeof sessionDb>): unknown[] {
+    return db.query.mock.calls
+      .filter(([sql]) => sql.includes('update cloud_code_agent_turns'))
+      .map(([, params]) => (params ?? [])[1]);
+  }
+
+  // Leaving the session ready refused every later turn the same way, with no
+  // word that its files were gone or that a new session was the way on.
+  it('ends the session and says its files are gone', async () => {
+    const db = sessionDb();
+    refuseAttach('sandbox-ended');
+
+    await expect(runTurnOn(db)).rejects.toThrow(ENDED);
+
+    expect(sessionUpdates(db)).toContainEqual(
+      expect.arrayContaining(['session-1', 'failed', ENDED, 'session-lease']),
+    );
+    expect(turnFailures(db)).toContain(ENDED);
+    expect(runCloudCodeAgentTurn).not.toHaveBeenCalled();
+  });
+
+  it('keeps the session when the sandbox could only not be reached', async () => {
+    const db = sessionDb();
+    refuseAttach('provider-error');
+
+    await expect(runTurnOn(db)).rejects.toThrow(NOT_ATTACHED);
+
+    expect(sessionUpdates(db)).toEqual([]);
+    expect(turnFailures(db)).toContain(NOT_ATTACHED);
   });
 });
