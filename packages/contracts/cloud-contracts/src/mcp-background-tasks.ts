@@ -1,3 +1,4 @@
+import { stripTrailingSlashes } from '@agiworkforce/types';
 import { z } from 'zod';
 
 /**
@@ -120,7 +121,7 @@ export interface McpBackgroundTasksClient {
 export function createMcpBackgroundTasksClient(
   options: McpBackgroundTasksClientOptions,
 ): McpBackgroundTasksClient {
-  const base = (options.baseUrl ?? '').replace(/\/+$/, '');
+  const base = stripTrailingSlashes(options.baseUrl ?? '');
   const headers = async () => (options.headers ? await options.headers() : {});
   return {
     async list(conversationId, signal) {
