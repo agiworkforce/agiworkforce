@@ -29,6 +29,7 @@ const ACCOUNT = 'person@example.test';
 
 const state = vi.hoisted(() => ({
   released: true,
+  providers: true,
   origin: 'managed' as string | null,
   conversation: { is_temporary: false } as { is_temporary: boolean } | null,
   accounts: {} as Record<string, unknown[]>,
@@ -157,9 +158,9 @@ vi.mock('@/lib/connectors/oauth-store', async (importOriginal) => ({
 }));
 vi.mock('@/lib/connectors/oauth-registry', async (importOriginal) => ({
   ...(await importOriginal<OAuthRegistryModule>()),
-  isConnectorOAuthSupported: () => true,
+  isConnectorOAuthSupported: () => state.providers,
   getConnectorOAuthProvider: (connectorId: string) =>
-    connectorId === 'gmail' || connectorId === 'outlook'
+    (state.providers && connectorId === 'gmail') || connectorId === 'outlook'
       ? { connectorId, displayName: connectorId === 'gmail' ? 'Gmail' : 'Outlook', scopes: [] }
       : null,
 }));
@@ -254,6 +255,7 @@ function auditTypes(): unknown[] {
 
 beforeEach(() => {
   state.released = true;
+  state.providers = true;
   state.origin = 'managed';
   state.conversation = { is_temporary: false };
   state.accounts = {};
@@ -328,7 +330,6 @@ describe('GET /api/chat/conversations/[id]/mail', () => {
   });
 
   it.each([
-    ['no mail connector is released', () => (state.released = false)],
     ['the chat ran on a local model', () => (state.origin = 'local')],
     ['the chat ran on a BYOK key', () => (state.origin = 'byok')],
     ['the chat origin is unknown', () => (state.origin = null)],
@@ -337,6 +338,66 @@ describe('GET /api/chat/conversations/[id]/mail', () => {
     ['sending is blocked in connector permissions', () => (state.level = 'deny')],
   ])('offers nothing when %s', async (_label, arrange) => {
     connectGmail();
+    arrange();
+    expect(await (await GET(getRequest(), routeContext)).json()).toEqual({ capability: null });
+  });
+
+  it('says connecting is coming soon, naming the first mail connector, while none is released', async () => {
+    state.released = false;
+    const response = await GET(getRequest(), routeContext);
+    expect(await response.json()).toEqual({
+      capability: { state: 'coming_soon', connectorName: 'Gmail' },
+    });
+  });
+
+  it('says coming soon even for a connected account while the connector is unreleased', async () => {
+    connectGmail();
+    state.released = false;
+    expect((await (await GET(getRequest(), routeContext)).json()).capability.state).toBe(
+      'coming_soon',
+    );
+  });
+
+  it('says coming soon with no provider descriptor or OAuth support configured', async () => {
+    state.released = false;
+    state.providers = false;
+    expect(await (await GET(getRequest(), routeContext)).json()).toEqual({
+      capability: { state: 'coming_soon', connectorName: 'Gmail' },
+    });
+  });
+
+  it('says coming soon to a plan whose workspace gate refuses connectors, without asking the gate', async () => {
+    state.released = false;
+    spies.policy.mockResolvedValue({
+      allowed: false,
+      code: 'plan_required',
+      reason: 'Upgrade',
+      organizationId: null,
+    });
+    expect(await (await GET(getRequest(), routeContext)).json()).toEqual({
+      capability: { state: 'coming_soon', connectorName: 'Gmail' },
+    });
+    expect(spies.policy).not.toHaveBeenCalled();
+  });
+
+  it('offers nothing when the send tool is denied, even while unreleased', async () => {
+    state.released = false;
+    state.level = 'deny';
+    expect(await (await GET(getRequest(), routeContext)).json()).toEqual({ capability: null });
+  });
+
+  it('keeps the released checks: no provider means no Connect', async () => {
+    state.providers = false;
+    expect(await (await GET(getRequest(), routeContext)).json()).toEqual({ capability: null });
+  });
+
+  it.each([
+    ['the chat ran on a local model', () => (state.origin = 'local')],
+    ['the chat ran on a BYOK key', () => (state.origin = 'byok')],
+    ['the chat is temporary', () => (state.conversation = { is_temporary: true })],
+    ['sending is blocked in connector permissions', () => (state.level = 'deny')],
+  ])('does not say coming soon when %s', async (_label, arrange) => {
+    state.released = false;
     arrange();
     expect(await (await GET(getRequest(), routeContext)).json()).toEqual({ capability: null });
   });
@@ -386,7 +447,13 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
       }),
     );
     expect(spies.gmail).toHaveBeenCalledTimes(1);
-    expect(spies.gmail).toHaveBeenCalledWith('user-1', 'send_composed_email', DRAFT, null);
+    expect(spies.gmail).toHaveBeenCalledWith(
+      'user-1',
+      'send_composed_email',
+      DRAFT,
+      null,
+      expect.any(Function),
+    );
     expect(auditTypes()).toEqual(['tool_approval_decided', 'tool_executed']);
     expect(spies.audit.mock.calls[0]?.[0]).toMatchObject({
       detail: { status: 'approved', source: 'mail_card', conversationId: CONVERSATION_ID },
@@ -394,6 +461,36 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
     expect(spies.audit.mock.calls[1]?.[0]).toMatchObject({
       detail: { status: 'sent', connectorId: 'gmail' },
     });
+  });
+
+  // WEB-MAIL-CARD-SEND-LEAVES-DRAFT-01
+  it('sends the Gmail draft this answer created instead of a new message', async () => {
+    connectGmail();
+    state.messages.set(MESSAGE_ID, {
+      conversationId: CONVERSATION_ID,
+      role: 'assistant',
+      metadata: {
+        model: 'stored-model',
+        tools: [
+          {
+            name: 'mcp__gmail__create_draft',
+            status: 'completed',
+            result: JSON.stringify({ id: 'draft-1', subject: 'Lunch', threadId: 'thread-1' }),
+          },
+        ],
+      },
+    });
+
+    const response = await POST(postRequest(sendBody()), routeContext);
+
+    expect(response.status).toBe(200);
+    expect(spies.gmail).toHaveBeenCalledWith(
+      'user-1',
+      'send_composed_email',
+      { ...DRAFT, draft_id: 'draft-1' },
+      null,
+      expect.any(Function),
+    );
   });
 
   it('refuses a retried request as already sent, naming when it went', async () => {

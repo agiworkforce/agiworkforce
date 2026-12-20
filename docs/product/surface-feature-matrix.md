@@ -44,6 +44,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Feature | Declared maturity | web | desktop | mobile | cli | vscode | chrome | api |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Chat | general_availability | Unverified | Present | Present | Present | Present | Present | Present |
+| Starters on the empty chat home, from the shared registry | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Absent |
 | History | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Projects | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Files and artifacts | general_availability | Present | Present | Present | Present | Present | Present | Present |
@@ -53,9 +54,10 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Work | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Settings | not in the feature registry | Present | Present | Present | Present | Unverified | Unverified | Present |
 | Media model preference | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Present |
+| Routing choice under Auto | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Present |
 | Show model name under responses | not in the feature registry | Present | Absent | Absent | Absent | Absent | Absent | Absent |
 | Plan status | not in the feature registry | Present | Unverified | Present | Present | Present | Unverified | Present |
-| Suspended or locked account notice | not in the feature registry | Present | Present | Partial | Partial | Partial | Present | Present |
+| Suspended or locked account notice | not in the feature registry | Present | Present | Present | Present | Present | Present | Present |
 | Help | not in the feature registry | Present | Unverified | Unverified | Present | Unverified | Present | Present |
 | Support messenger and cases | not in the feature registry | Present | Present | Present | Absent | Absent | Absent | Present |
 | Sponsored cards | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Absent |
@@ -79,7 +81,8 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 | Feature | Declared maturity | web | desktop | mobile | cli | vscode | chrome | api |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Connectors | general_availability | Present | Present | Present | Absent | Present | Absent | Present |
+| Connectors | general_availability | Present | Present | Partial | Absent | Present | Absent | Present |
+| Google account limit before verification | not in the feature registry | Present | Unverified | Unverified | Absent | Absent | Absent | Present |
 | Skills | general_availability | Present | Present | Present | Partial | Absent | Absent | Present |
 | Plugins | beta | Present | Present | Present | Present | Absent | Absent | Present |
 | MCP | beta | Present | Absent | Absent | Unverified | Unverified | Partial | Present |
@@ -129,14 +132,16 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-26 of 58 rows name no feature in
+29 of 61 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
 
+- Starters on the empty chat home, from the shared registry
 - Memory
 - Settings
 - Media model preference
+- Routing choice under Auto
 - Show model name under responses
 - Plan status
 - Suspended or locked account notice
@@ -146,6 +151,7 @@ this document.
 - Analyze
 - Camera
 - Screen sharing
+- Google account limit before verification
 - Repository context
 - Local runtime
 - BYOK
@@ -172,6 +178,16 @@ this document.
 - **vscode**: present. `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts`, reached by `apps/extension-vscode/src/providers/chatEditorPanel.ts` (import). Ledger: 184 mapped (96 done, 1 partial, 69 missing, 16 n/a, 2 unverified). Verified: pass on 2026-12-13 at aaedd36ae5.
 - **chrome**: present. `apps/extension/src/features/side-panel/chat-state.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 184 mapped (91 done, 3 partial, 80 missing, 10 n/a). Verified: pass on 2026-12-05 at 2a321c7b5f.
 - **api**: present. `apps/web/app/api/llm/v1/chat/completions/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 184 mapped (20 done, 164 n/a). Verified: no record.
+
+### Starters on the empty chat home, from the shared registry
+
+- **web**: present. `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 1 mapped (1 unverified). Verified: no record.
+- **desktop**: present. `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 1 mapped (1 unverified). Verified: no record.
+- **mobile**: absent. The mobile empty chat shows no prompt starters (MOBILE-HOME-NO-STARTERS-01); apps/mobile/src/features/chat/components/ChatEmptyState.tsx shows connector suggestions only. The registry in packages/ui/unified-chat/src/lib/homeStarterDefinitions.ts and the homeStarters keys in the shared catalog are ready to reuse. Ledger: 1 mapped (1 missing). Verified: no record.
+- **cli**: absent. The CLI has no chat home screen; a session opens straight at its prompt. Ledger: 1 mapped (1 missing). Verified: no record.
+- **vscode**: absent. The VS Code chat panel has its own empty state and does not read the shared starter registry. Ledger: 1 mapped (1 missing). Verified: no record.
+- **chrome**: absent. The Chrome side panel offers its own page prompts in apps/extension/src/side_panel.ts and does not read the shared starter registry. Ledger: 1 mapped (1 done). Verified: no record.
+- **api**: absent. A screen on the chat home; no API behaviour reads the starters. Ledger: 1 mapped (1 n/a). Verified: no record.
 
 ### History
 
@@ -263,6 +279,16 @@ this document.
 - **chrome**: absent. No control for it under apps/extension. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207). Ledger: 1 mapped (1 missing). Verified: no record.
 - **api**: present. `apps/web/app/api/me/routing-preferences/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 1 mapped (1 done). Verified: no record.
 
+### Routing choice under Auto
+
+- **web**: present. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 5 mapped (2 done, 3 n/a). Verified: no record.
+- **desktop**: present. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 5 mapped (2 done, 3 n/a). Verified: no record.
+- **mobile**: absent. The mobile picker offers Auto alone with filters (D-2026-11-12-07) and sends no routing choice; Auto and Fast with More models is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01 (D-2026-12-02-25). Ledger: 5 mapped (1 done, 1 missing, 3 n/a). Verified: no record.
+- **cli**: absent. The CLI /route command in apps/cli/src/agent/mod.rs sets auto, speed, quality or cost, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01. Ledger: 5 mapped (4 done, 1 missing). Verified: no record.
+- **vscode**: absent. The VS Code quick pick in apps/extension-vscode/src/features/model-picker/modelConstants.ts lists Auto, Fast, Best and Economy rows, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01. Ledger: 5 mapped (4 done, 1 n/a). Verified: no record.
+- **chrome**: absent. The Chrome side panel has a Quick toggle that routes a turn on the economy alias (apps/extension/src/features/cloud-bridge/managedModelPicker.ts), which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01. Ledger: 5 mapped (3 done, 2 n/a). Verified: no record.
+- **api**: present. `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`, reached by `apps/web/app/api/llm/v1/chat/completions/route.ts` (import). Ledger: 5 mapped (4 done, 1 n/a). Verified: no record.
+
 ### Show model name under responses
 
 - **web**: present. `apps/web/features/settings/sections/GeneralSection.tsx`, reached by `apps/web/features/settings/components/WebSettingsModal.tsx` (import). Ledger: 1 mapped (1 done). Verified: no record.
@@ -287,9 +313,9 @@ this document.
 
 - **web**: present. `apps/web/features/auth/AccountStandingGate.tsx`, reached by `apps/web/app/ProductRuntimeProviders.tsx` (import). Ledger: no mapped item. Verified: no record.
 - **desktop**: present. `apps/web/features/auth/AccountStandingGate.tsx`, reached by `apps/web/app/ProductRuntimeProviders.tsx` (import). Ledger: no mapped item. Verified: no record.
-- **mobile**: partial. `apps/mobile/services/api.ts`, reached by `apps/mobile/src/features/agents/service.ts` (import). Missing: An alert with the server's sentence and an Open on the web button to the recovery path, not a screen; it also signs the account out, so the appeal is made on the web rather than in the app. Ledger: no mapped item. Verified: no record.
-- **cli**: partial. `apps/cli/src/models/gateway_models.rs`, reached by `apps/cli/src/models/mod.rs` (module). Missing: Prints the server's sentence for the refusal but never reads details.recoveryPath, so no appeal or recovery address is printed. Ledger: no mapped item. Verified: no record.
-- **vscode**: partial. `apps/extension-vscode/src/features/sidebar-webview/errorPresentation.ts`, reached by `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` (import). Missing: The refusal shows as a chat error row carrying the server's sentence, with no appeal or recovery link (details.recoveryPath is never read) and a composer that stays open. Ledger: no mapped item. Verified: no record.
+- **mobile**: present. `apps/mobile/src/features/auth/components/AccountAccessNotice.tsx`, reached by `apps/mobile/app/_layout.tsx` (import). Ledger: no mapped item. Verified: no record.
+- **cli**: present. `apps/cli/src/account_refusal.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: no mapped item. Verified: no record.
+- **vscode**: present. `apps/extension-vscode/src/features/account-notice/accountNotice.ts`, reached by `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` (import). Ledger: no mapped item. Verified: no record.
 - **chrome**: present. `apps/extension/src/features/cloud-bridge/freeTrialClient.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: no mapped item. Verified: no record.
 - **api**: present. `apps/web/lib/api-auth.ts`, reached by `apps/web/app/api/me/route.ts` (import). Ledger: no mapped item. Verified: no record.
 
@@ -327,7 +353,7 @@ this document.
 
 - **web**: present. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 3 mapped (2 done, 1 partial). Verified: no record.
 - **desktop**: present. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 3 mapped (2 done, 1 partial). Verified: no record.
-- **mobile**: absent. The mobile composer has no Fast mode control, and InitialStreamRequest in apps/mobile/services/streaming.ts carries thinking and effort but no provider speed field. Ledger: 3 mapped (1 partial, 1 missing, 1 n/a). Verified: no record.
+- **mobile**: absent. The mobile composer has no Fast mode control, and InitialStreamRequest in apps/mobile/services/streaming.ts carries thinking and effort but no provider speed field. Ledger: 3 mapped (1 partial, 2 missing). Verified: no record.
 - **cli**: absent. The CLI /fast command in apps/cli/src/repl/slash_commands.rs reaches AgentSession::toggle_fast_mode in apps/cli/src/agent/mod.rs and switches to a faster model within the current session authority. That is a different control from the registered same-model provider tier: managed_cloud_spec_for_base in apps/cli/src/models/streaming.rs sends no provider speed field. Ledger: 3 mapped (1 done, 1 partial, 1 missing). Verified: no record.
 - **vscode**: absent. The VS Code extension has no provider Fast mode control. buildCloudUtilityChatCompletionRequest in apps/extension-vscode/src/utils/api.ts sends thinking and effort but no provider speed field; the auto-speed model picker selects a routing profile instead. Ledger: 3 mapped (1 done, 2 missing). Verified: no record.
 - **chrome**: absent. The Chrome composer has no provider Fast mode control. The managed request body in apps/extension/src/features/cloud-bridge/freeTrialClient.ts sends thinking and effort but no provider speed field; model speed labels describe catalog metadata. Ledger: 3 mapped (1 missing, 2 n/a). Verified: no record.
@@ -415,13 +441,23 @@ this document.
 
 ### Connectors
 
-- **web**: present. `apps/web/app/connectors/page.tsx`, reached by `apps/web/app/connectors/layout.tsx` (route). Ledger: 79 mapped (43 done, 19 partial, 4 missing, 7 n/a, 6 unverified). Verified: pass on 2026-12-19 at aaedd36ae5.
+- **web**: present. `apps/web/app/connectors/page.tsx`, reached by `apps/web/app/connectors/layout.tsx` (route). Ledger: 79 mapped (43 done, 19 partial, 4 missing, 7 n/a, 6 unverified). Verified: pass on 2026-12-20 at 0728fa19e6.
 - **desktop**: present. `apps/desktop/src/features/connectors/ConnectorGallery.tsx`, reached by `apps/desktop/src/features/settings/tabs/Connectors/index.tsx` (import). Ledger: 79 mapped (43 done, 19 partial, 5 missing, 6 n/a, 6 unverified). Verified: no record.
-- **mobile**: present. `apps/mobile/app/(app)/connectors/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 79 mapped (37 done, 15 partial, 9 missing, 12 n/a, 6 unverified). Verified: pass on 2026-12-06 at 628f2cbcc9.
+- **mobile**: partial. `apps/mobile/app/(app)/connectors/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Missing: a connected connector's tool permissions honouring the tool availability the capabilities route returns. apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx lists every catalog tool with Allow, Ask and Deny, including tools the grant cannot run, which the web settings page keeps out of its controls and names in a group of its own. Ledger: 79 mapped (37 done, 15 partial, 9 missing, 12 n/a, 6 unverified). Verified: pass on 2026-12-06 at 628f2cbcc9.
 - **cli**: absent. Nothing under apps/cli/src lists or authorizes a connector; the CLI reaches third parties through MCP instead. Ledger: 79 mapped (39 done, 33 missing, 7 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/connectors/connectorsTree.ts`, reached by `apps/extension-vscode/src/features/connectors/index.ts` (import). Ledger: 79 mapped (21 done, 34 missing, 24 n/a). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src lists or authorizes a connector. Ledger: 79 mapped (21 done, 18 partial, 4 missing, 30 n/a, 6 unverified). Verified: no record.
 - **api**: present. `apps/web/app/api/connectors/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 79 mapped (1 missing, 78 n/a). Verified: no record.
+
+### Google account limit before verification
+
+- **web**: present. `apps/web/features/directory/services/connectors-directory.ts`, reached by `apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx` (import). Ledger: 2 mapped (2 done). Verified: pass on 2026-12-20 at 0728fa19e6.
+- **desktop**: unverified. Settled by: The public Desktop shows the hosted web app, so it shows what the web cell describes; no Desktop-specific code reads the refusal. Ledger: 2 mapped (2 done). Verified: no record.
+- **mobile**: unverified. Settled by: Whether the mobile app says why a Google connector cannot be connected at the limit: its connected list reads only the available ids (packages/client/client-runtime/src/connectors/parse.ts keeps no setup entries), so the connector drops out without the reason, while the listings it browses (browseConnectorListings in apps/mobile/services/connectors.ts) come from the deployment-wide directory snapshot and can still show it as connectable; Connect then gets the server's 403 with code google_account_cap, and whether the screen shows that message was not read. Ledger: 2 mapped (2 done). Verified: no record.
+- **cli**: absent. Nothing under apps/cli/src lists or authorizes a connector, so the CLI has nothing to hold back. Ledger: 2 mapped (2 done). Verified: no record.
+- **vscode**: absent. The VS Code tree lists only connected and pending connectors and sends every new connection to the web app (apps/extension-vscode/src/features/connectors/connectorsTree.ts), so it offers no Google connection to hold back; the web app shows the limit. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **chrome**: absent. Nothing under apps/extension/src lists or authorizes a connector. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **api**: present. `apps/web/lib/connectors/google-account-gate.ts`, reached by `apps/web/app/api/connectors/route.ts` (import). Ledger: 2 mapped (2 n/a). Verified: no record.
 
 ### Skills
 

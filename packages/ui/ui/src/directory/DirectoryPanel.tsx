@@ -930,10 +930,7 @@ function DirectorySectionPanel({
           ) : null}
           {filtersHideEverything ? null : quickAdd.length > 0 && quickAddInstall ? (
             <section aria-labelledby={quickAddHeadingId} className="flex flex-col gap-2">
-              <h3
-                id={quickAddHeadingId}
-                className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-              >
+              <h3 id={quickAddHeadingId} className="text-sm font-semibold text-muted-foreground">
                 {DIRECTORY_QUICK_ADD_HEADING}
               </h3>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -952,7 +949,7 @@ function DirectorySectionPanel({
 
           {custom.length > 0 ? (
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-sm font-semibold text-muted-foreground">
                 {DIRECTORY_CUSTOM_HEADING}
               </h3>
               <DirectoryGrid section={section} entries={custom} {...gridActions} />
@@ -961,7 +958,7 @@ function DirectorySectionPanel({
 
           {installed.length > 0 ? (
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-sm font-semibold text-muted-foreground">
                 {DIRECTORY_INSTALLED_HEADINGS[section]}
               </h3>
               <DirectoryGrid section={section} entries={installed} {...gridActions} />
@@ -970,7 +967,7 @@ function DirectorySectionPanel({
 
           {popular.length > 0 ? (
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-sm font-semibold text-muted-foreground">
                 {DIRECTORY_POPULAR_HEADINGS[section]}
               </h3>
               <DirectoryGrid section={section} entries={popular} {...gridActions} />
@@ -979,9 +976,7 @@ function DirectorySectionPanel({
 
           {grouped.map((group) => (
             <section key={group.id} className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                {group.heading}
-              </h3>
+              <h3 className="text-sm font-semibold text-muted-foreground">{group.heading}</h3>
               <DirectoryGrid section={section} entries={group.entries} {...gridActions} />
             </section>
           ))}
@@ -990,9 +985,7 @@ function DirectorySectionPanel({
           (ungrouped.length > 0 || data.loading || data.error || !groupedAbove) ? (
             <section className="flex flex-col gap-2">
               {trailingHeading ? (
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                  {trailingHeading}
-                </h3>
+                <h3 className="text-sm font-semibold text-muted-foreground">{trailingHeading}</h3>
               ) : null}
               <DirectoryGrid
                 section={section}

@@ -16,7 +16,6 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { handleLiveVoiceToolCall } from '@/lib/voice/live-voice-tool-runner';
-import { liveVoiceTextFilesOnly } from '@/lib/voice/live-voice-tools';
 import { touchVoiceSession } from '../../lib/voice-session-store';
 
 async function handleVoiceToolCall(
@@ -67,7 +66,6 @@ async function handleVoiceToolCall(
     conversationId: session.conversationId,
     modelId: session.modelId,
     offeredTools: session.activeTools,
-    textFilesOnly: liveVoiceTextFilesOnly(entitlement.plan),
     call: parsed.data,
     killSwitchSubject: buildFlagSubject(request, {
       userId,

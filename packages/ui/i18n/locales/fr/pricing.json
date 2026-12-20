@@ -278,5 +278,14 @@
   "faqSeatsQuestion": "Comment fonctionnent les sièges {{team}} ?",
   "faqSeatsAnswer": "Une offre {{team}} demande au moins {{seats}} sièges. Une même équipe peut combiner des sièges Standard et Premium, et un propriétaire ou un administrateur attribue le siège de chaque membre.",
   "faqTrainingQuestion": "Entraînez-vous vos modèles sur mes contenus ?",
-  "faqTrainingAnswer": "Non. AGI n’entraîne pas ses modèles sur vos contenus. Le fournisseur de chaque modèle applique ses propres conditions ; pour n’utiliser que des fournisseurs qui n’entraînent pas leurs modèles sur les conversations, activez cette option dans Paramètres, Confidentialité."
+  "faqTrainingAnswer": "Non. AGI n’entraîne pas ses modèles sur vos contenus. Le fournisseur de chaque modèle applique ses propres conditions ; pour n’utiliser que des fournisseurs qui n’entraînent pas leurs modèles sur les conversations, activez cette option dans Paramètres, Confidentialité.",
+  "cardFreeMemory": "Une mémoire qui vous suit d'une conversation à l'autre",
+  "cardFreeVoice": "Conversations vocales",
+  "cardFreeSkillsAndFiles": "Skills et fichiers Word, Excel, PowerPoint, PDF et texte",
+  "cardFreeConnectors": "Connecteurs pour les apps disponibles dès maintenant",
+  "cardFreeSandbox": "Du code exécuté dans un sandbox",
+  "compareRowOfficeFiles": "Fichiers Word, Excel, PowerPoint, PDF et texte",
+  "compareRowVoice": "Conversations vocales",
+  "compareVoiceMinutes": "{{minutes}} min par mois",
+  "compareConnectorsSomeApps": "Pour les apps disponibles dès maintenant"
 }

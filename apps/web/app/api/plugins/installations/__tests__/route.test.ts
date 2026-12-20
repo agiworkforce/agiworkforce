@@ -65,6 +65,8 @@ vi.mock('@/lib/workspace-audit', () => ({
   recordWorkspaceAuditEvent: recordWorkspaceAuditEventMock,
 }));
 vi.mock('@/lib/services/connector-policy-gate', () => ({
+  connectableConnectorIdsForUser: vi.fn(),
+  evaluateConnectorAuthorizationStart: vi.fn(),
   evaluateConnectorPolicyForUser: vi.fn(),
   evaluatePluginPolicyForUser: pluginPolicyMock,
 }));

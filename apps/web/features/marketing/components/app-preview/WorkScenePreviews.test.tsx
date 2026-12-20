@@ -430,7 +430,7 @@ describe('file edit waiting for approval', () => {
       '{TOOL_APPROVAL_ACTION_LABELS.allow}',
       '{TOOL_APPROVAL_ACTION_LABELS.allowForChat}',
       '{TOOL_APPROVAL_ACTION_LABELS.deny}',
-      'Request\n              </p>',
+      '>Request</p>',
       'const requestDiff = useMemo(() => (codeBlock ? null : detectFileDiff(args)), [codeBlock, args]);',
       '<FileDiffBlock {...requestDiff} />',
       'data-testid="tool-file-diff"',

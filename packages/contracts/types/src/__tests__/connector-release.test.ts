@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CONNECTOR_RELEASE_STATE,
+  CONNECTORS_COMING_SOON_DETAIL,
   SELECTIVELY_RELEASED_CONNECTOR_IDS,
   connectorReleased,
+  connectorsAvailabilityNote,
   connectorsReleased,
   hasReleasedConnectors,
 } from '../connector-release';
@@ -18,6 +20,12 @@ describe('selective connector release', () => {
     expect(Object.isFrozen(SELECTIVELY_RELEASED_CONNECTOR_IDS)).toBe(true);
   });
 
+  it('says some apps connect today while only named connectors are released', () => {
+    expect(connectorsAvailabilityNote()).toBe(CONNECTORS_COMING_SOON_DETAIL);
+    expect(connectorsAvailabilityNote('coming_soon')).toBe(CONNECTORS_COMING_SOON_DETAIL);
+    expect(connectorsAvailabilityNote('released')).toBe('');
+  });
+
   it.each(SELECTIVELY_RELEASED_CONNECTOR_IDS)('releases the exact %s ID', (connectorId) => {
     expect(connectorReleased(connectorId)).toBe(true);
     expect(connectorReleased(connectorId.toUpperCase())).toBe(false);
@@ -27,19 +35,40 @@ describe('selective connector release', () => {
     expect(connectorReleased(`custom-${connectorId}`)).toBe(false);
   });
 
+  // Built and tested but never connected end to end, so a deployment that holds their
+  // credentials must not offer them yet.
+  it.each([
+    'asana',
+    'docusign',
+    'dropbox',
+    'github',
+    'github-mcp',
+    'hubspot',
+    'microsoft-365',
+    'onedrive',
+    'outlook',
+    'sharepoint',
+    'slack',
+    'stripe',
+    'teams',
+  ])('holds %s back until it has been connected once', (connectorId) => {
+    expect(connectorReleased(connectorId)).toBe(false);
+  });
+
   it.each([
     'google-mail',
     'drive',
     'calendar',
     'contacts',
-    'outlook',
-    'github',
+    'box',
+    'figma',
     'huggingface',
+    'intercom',
     'paypal',
     'plaid',
-    'stripe',
+    'salesforce',
     'bank-accounts',
-    'slack',
+    'square',
     'vercel',
     'io.notion/mcp',
     'org-notion',

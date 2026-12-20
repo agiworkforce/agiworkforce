@@ -167,7 +167,7 @@ describe('/features/tools, the approval card', () => {
   });
 
   it('says a high-risk approval drops the chat-wide answer because the card and the chat do', () => {
-    expect(loop).toContain("const egressEscalation = gate.reason === 'lethal_trifecta';");
+    expect(loop).toContain('const egressEscalation = gateHeldForInjection(gate);');
     expect(loop).toContain("...(egressEscalation ? { riskLevel: 'high' as const } : {})");
     expect(card).toContain('{onApproveForChat && !highRiskApproval && (');
     expect(card).toContain('TOOL_APPROVAL_HIGH_RISK_NOTICE');
@@ -222,5 +222,14 @@ describe('/features/tools, the CLI rows', () => {
     expect(mcp).toContain('Stdio is the only Local transport');
     expect(mcp).toContain('fn local_privacy_allows_stdio_mcp_but_rejects_remote_transports()');
     expect(page).toContain('Inside Local mode the CLI will only open a stdio MCP server');
+  });
+});
+
+describe('/features/tools, what it says about connectors being open', () => {
+  it('reads the connector note from the release registry instead of the blanket sentence', () => {
+    expect(page).toContain('const CONNECTORS_AVAILABILITY = connectorsAvailabilityNote();');
+    expect(page).toContain('const CONNECTORS_STATUS_LABEL = hasReleasedConnectors() ?');
+    expect(page).not.toContain('CONNECTORS_COMING_SOON_MESSAGE');
+    expect(page).not.toContain('CONNECTORS_COMING_SOON_DETAIL');
   });
 });

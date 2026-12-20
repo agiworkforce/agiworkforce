@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { AdsRetentionResult } from '@/lib/ads/retention';
+import type { ExpiredShareSweepResult } from '@/lib/services/shared-session-revocation';
+
 type ObjectStorageModule = typeof import('@agiworkforce/object-storage');
 
 vi.mock('server-only', () => ({}));
@@ -38,7 +41,27 @@ vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => mocks.db.current }));
 type RevocationModule = typeof import('@/lib/services/shared-session-revocation');
 vi.mock('@/lib/services/shared-session-revocation', async (importOriginal) => ({
   ...(await importOriginal<RevocationModule>()),
-  sweepExpiredSharedSessions: vi.fn(async () => ({ redacted: 0, removed: 0, remaining: false })),
+  sweepExpiredSharedSessions: vi.fn(async (): Promise<ExpiredShareSweepResult> => ({
+    revokedForDeletedChats: 0,
+    redacted: 0,
+    removed: 0,
+    remaining: false,
+    failures: [],
+  })),
+}));
+// The ads retention step rides the same cron and its statements are beyond this
+// fake too; a failed step fails the run. It holds no user content to keep.
+type AdsRetentionModule = typeof import('@/lib/ads/retention');
+vi.mock('@/lib/ads/retention', async (importOriginal) => ({
+  ...(await importOriginal<AdsRetentionModule>()),
+  runAdsRetention: vi.fn(async (): Promise<AdsRetentionResult> => ({
+    rolledUpRows: 0,
+    cohortRows: 0,
+    purged: { ad_events: 0, ad_decisions: 0, ad_turn_facts: 0 },
+    remaining: false,
+    backlog: 0,
+    failures: [],
+  })),
 }));
 vi.mock('@agiworkforce/object-storage', async (importOriginal) => ({
   ...(await importOriginal<ObjectStorageModule>()),
@@ -57,6 +80,12 @@ import { permanentlyDeleteMediaAsset } from '@/lib/server/media-assets';
 import { purgeTemporaryChatFiles } from '@/lib/server/temporary-files/purge';
 import { deleteMessages } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import { createDomainSweepers } from '../domain-retention-service';
+import {
+  expiredShareHeldPredicate,
+  revokeConversationShares,
+  revokeShareLink,
+  revokeSharesOfDeletedConversations,
+} from '../shared-session-revocation';
 import {
   HELD_DELETION_REFUSAL,
   HELD_MESSAGE_DELETION_REFUSAL,
@@ -357,6 +386,56 @@ describe('every destructive path carries the gate inside its own statement', () 
       statusCode: 403,
     });
     expect(mocks.deleteStoredMedia).not.toHaveBeenCalled();
+  });
+});
+
+// WEB-SHARE-REVOKE-LEGAL-HOLD-01: the owner's revocation succeeds and a held copy
+// is kept, unreachable, for the expiry sweep, which keeps it while the hold lasts.
+describe('every share revocation deletes only what no hold keeps and expires the rest', () => {
+  const cases: Array<[string, (db: DatabaseAdapter) => Promise<unknown>]> = [
+    [
+      'one link, from DELETE /api/share/[token]',
+      (db) => revokeShareLink(db, { userId: 'owner', token: 'tok' }),
+    ],
+    [
+      'Revoke all for one chat',
+      (db) => revokeConversationShares(db, { userId: 'owner', conversationId: 'conv-1' }),
+    ],
+  ];
+
+  for (const [name, revoke] of cases) {
+    it(name, async () => {
+      const { db, calls } = recorder(() => []);
+
+      await revoke(db);
+
+      // One statement: its delete asks the hold, and the cut that expires what
+      // the delete left needs no answer, so a held link still stops opening.
+      expect(calls).toHaveLength(1);
+      const [doomed, cut] = (calls[0]?.sql ?? '').split(/\bcut as \(/u);
+      expect(doomed).toMatch(/delete from (public\.)?shared_sessions share/u);
+      expect(doomed).toContain(`and not ${expiredShareHeldPredicate('share')}`);
+      expect(cut).toMatch(/set expires_at = now\(\)/u);
+      expect(cut).toMatch(/and share\.expires_at > now\(\)/u);
+      expect(cut).toMatch(/share\.id not in \(select doomed\.id from doomed\)/u);
+      expect(cut).not.toMatch(/legal_hold_preserves/u);
+    });
+  }
+});
+
+// WEB-SHARE-REVOKE-LEGAL-HOLD-01: the chat delete routes run this on app_rls, which
+// may update a share row it owns and may not delete one, so it destroys nothing.
+describe('the share cleanup after a chat is deleted keeps every copy and expires the live links', () => {
+  it('the cleanup after a chat is deleted', async () => {
+    const { db, calls } = recorder(() => []);
+
+    await revokeSharesOfDeletedConversations(db, { userId: 'owner', organizationId: ORG });
+
+    expect(calls).toHaveLength(1);
+    const sql = calls[0]?.sql ?? '';
+    expect(sql).not.toMatch(/delete from/iu);
+    expect(sql).toMatch(/update public\.shared_sessions share\s+set expires_at = now\(\)/u);
+    expect(sql).toMatch(/and share\.expires_at > now\(\)/u);
   });
 });
 

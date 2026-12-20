@@ -297,6 +297,10 @@ import WebChatPage from '../WebChatPage';
 const workspaceFixture = createWebChatWorkspaceFixture();
 import { getBestAutoModeForTier } from '@shared/config/llm';
 import { useModelStore } from '@shared/stores/model-store';
+import {
+  recordPickedModel,
+  resetLastPickedModelForTest,
+} from '@features/chat/lib/last-picked-model';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import {
@@ -381,6 +385,8 @@ describe('the notice before a free model run by a named provider answers', () =>
     originalModelId = useModelStore.getState().selectedModelId;
     originalSubscription = useBillingStore.getState().subscription;
     useBillingStore.setState({ subscription: FREE_SUBSCRIPTION });
+    resetLastPickedModelForTest();
+    recordPickedModel(FREE_MODEL);
     useModelStore.getState().setSelectedModelId(FREE_MODEL);
     vi.stubGlobal(
       'fetch',

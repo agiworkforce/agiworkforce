@@ -725,7 +725,6 @@ const styles = StyleSheet.create({
   sublabel: {
     color: colors.textMuted,
     fontSize: typeScale.footnote,
-    letterSpacing: 0.3,
   },
   orbWrapper: {
     width: 220,

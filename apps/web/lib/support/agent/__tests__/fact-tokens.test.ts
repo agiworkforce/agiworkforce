@@ -8,9 +8,11 @@ import {
   CONNECTORS_COMING_SOON_MESSAGE,
   billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
+  connectorsAvailabilityNote,
   connectorsReleased,
   getBillingPlanPricing,
   getPlanCreditAllowance,
+  hasReleasedConnectors,
   type BillingPlanCapability,
   type BillingPlanTier,
 } from '@agiworkforce/types';
@@ -125,11 +127,25 @@ describe('help article fact tokens', () => {
 
   it('states the connector release status, and says nothing once connectors are released', () => {
     expect(interpolateFacts('{{AVAILABILITY.connectors}}', 'probe')).toBe(
-      connectorsReleased() ? '' : CONNECTORS_COMING_SOON_MESSAGE,
+      connectorsAvailabilityNote(),
     );
     expect(interpolateFacts('{{AVAILABILITY.connectorApps}}', 'probe')).toBe(
-      connectorsReleased() ? '' : CONNECTORS_COMING_SOON_DETAIL,
+      connectorsAvailabilityNote(),
     );
+  });
+
+  it('never says connectors are coming soon while some can be connected', () => {
+    expect(connectorsAvailabilityNote()).toBe(
+      connectorsReleased()
+        ? ''
+        : hasReleasedConnectors()
+          ? CONNECTORS_COMING_SOON_DETAIL
+          : CONNECTORS_COMING_SOON_MESSAGE,
+    );
+    if (hasReleasedConnectors() && !connectorsReleased()) {
+      expect(rendered('chat-basics')).not.toContain(CONNECTORS_COMING_SOON_MESSAGE);
+      expect(rendered('chat-basics')).toContain(CONNECTORS_COMING_SOON_DETAIL);
+    }
   });
 
   it('resolves every token a help article uses', () => {
@@ -212,14 +228,14 @@ describe('help articles follow the release registries', () => {
     'billing-and-plans',
   ])('%s carries the connector release status beside its connector steps', (id) => {
     expect(article(id)).toContain('{{AVAILABILITY.connectors}}');
-    if (!connectorsReleased()) expect(rendered(id)).toContain(CONNECTORS_COMING_SOON_MESSAGE);
+    expect(rendered(id)).toContain(connectorsAvailabilityNote());
   });
 
   it.each(['schedules-and-triggers', 'projects'])(
     '%s carries the connected-apps release status beside what needs a connector',
     (id) => {
       expect(article(id)).toContain('{{AVAILABILITY.connectorApps}}');
-      if (!connectorsReleased()) expect(rendered(id)).toContain(CONNECTORS_COMING_SOON_DETAIL);
+      expect(rendered(id)).toContain(connectorsAvailabilityNote());
     },
   );
 
@@ -296,7 +312,7 @@ describe('help articles follow the plan catalogue', () => {
   it('keeps the authenticator sentence true whichever way the enrollment switch is set', () => {
     const security = article('account-security').replace(/\s+/g, ' ');
     expect(security).toContain(
-      'can be switched off for a time: while it is, Settings, Security on the web shows',
+      'can be switched off for a time: while it is, Settings, Account, Security on the web shows',
     );
     expect(security).toContain('the AGI Mobile app leaves out those options');
     expect(security).not.toMatch(/backup codes are temporarily unavailable:/);

@@ -176,7 +176,7 @@ const PLAN_CAPABILITY_TIERS: [(&str, &[&str]); 18] = [
     ("projects", CLOUD_CHAT_TIERS),
     ("memory_personalization", CLOUD_CHAT_TIERS),
     ("skills", CLOUD_CHAT_TIERS),
-    ("connectors", PAID_TIERS),
+    ("connectors", CLOUD_CHAT_TIERS),
     ("remote_control", PAID_TIERS),
     ("cloud_sync", CLOUD_CHAT_TIERS),
     ("agi_work", PREMIUM_AND_ABOVE_TIERS),
@@ -452,10 +452,10 @@ mod tests {
     }
 
     #[test]
-    fn remote_control_and_connectors_need_a_paid_plan_while_skills_and_memory_stay_on_free() {
+    fn remote_control_needs_a_paid_plan_while_connectors_skills_and_memory_stay_on_free() {
         let free = plan_capabilities("free");
         assert!(!free.contains(&"remote_control"));
-        assert!(!free.contains(&"connectors"));
+        assert!(free.contains(&"connectors"));
         assert!(free.contains(&"skills"));
         assert!(free.contains(&"memory_personalization"));
         for plan in PLAN_ORDER.iter().filter(|plan| **plan != "free") {
@@ -539,12 +539,7 @@ mod tests {
             rows[1].1,
             format!(
                 "    Everything in Free, plus {}",
-                labels(&[
-                    "connectors",
-                    "remote_control",
-                    "deep_research",
-                    "image_generation"
-                ])
+                labels(&["remote_control", "deep_research", "image_generation"])
             )
         );
         assert!(

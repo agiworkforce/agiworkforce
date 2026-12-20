@@ -523,7 +523,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F031-12](../../20-features/031-pdf-and-document-transformation-products/F031-12-send-a-document-for-e-signature.md)
 - Detail: Affects: All users on web, desktop (hosted app) and mobile.. Work needed: Owner decision to release, after a live test.
-- Evidence: packages/contracts/types/src/connector-release.ts:14-30; apps/web/lib/services/connector-policy-gate.ts:147-153
+- Evidence: packages/contracts/types/src/connector-release.ts:14-34; apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser
 
 ## GAP-F031-12-02
 

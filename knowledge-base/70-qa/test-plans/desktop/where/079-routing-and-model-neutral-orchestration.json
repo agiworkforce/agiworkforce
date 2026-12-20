@@ -21,19 +21,18 @@
   "labels": [
    {
     "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-    "text": "Recommended"
+    "text": "More models"
    }
   ],
-  "needs": "a paid account (free plans see fewer models)",
-  "note": "Individual model row labels were not read from the file; the picker trigger label was not found.",
+  "needs": "a paid account",
+  "note": "Model names are read from the catalogue at runtime, so no fixed model name is written in the code. The picker's first level has no Recommended section (D-2026-12-02-25).",
   "reachable": "yes",
   "steps": [
    "Open the model picker from the chat composer.",
-   "Choose a specific model from the list (for example under Recommended).",
-   "Send a message.",
-   "Check the answer is from the chosen model: no \"Moved to\" line should appear."
+   "Click More models, then click any model row, for example by typing its name in 'Search models'.",
+   "Send a message and check that the model name shown in the composer button is the one you picked."
   ],
-  "where": "Composer model picker > choose a named model row"
+  "where": "Composer model button > More models > a model row"
  },
  "S79.03": {
   "labels": [
@@ -60,74 +59,60 @@
  "S79.04": {
   "labels": [
    {
+    "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+    "text": "Auto"
+   },
+   {
     "file": "packages/contracts/types/src/routing-profile-choice.ts",
-    "text": "Best"
+    "text": "Fast"
    }
   ],
   "needs": "a paid account",
-  "note": "Task-specific behaviour is in the profile rows; the description says the most capable model, not specifically premium for coding.",
+  "note": "The picker no longer lists Best or Economy (D-2026-12-02-25); a stored Best or Economy choice still routes and is named on the More models row. No visible row mentions coding or reasoning.",
   "reachable": "yes",
   "steps": [
    "Open the model picker from the chat composer.",
-   "Choose the row labelled Best under the Auto section.",
-   "Send a harder coding or reasoning question.",
-   "Check the answer and the model note; it should come from the most capable model your plan includes."
+   "Click \"Fast\" under the \"Auto\" row, or stay on \"Auto\".",
+   "Send a question about coding or reasoning and compare the answer's model with what the row said."
   ],
-  "where": "Composer model picker > Auto > Best"
+  "where": "Composer model button > the \"Auto\" and \"Fast\" rows"
  },
  "S79.05": {
   "labels": [
    {
     "file": "packages/contracts/types/src/routing-profile-choice.ts",
-    "text": "Instant"
+    "text": "Fast"
+   },
+   {
+    "file": "packages/contracts/types/src/routing-profile-choice.ts",
+    "text": "Quickest model on your plan"
    }
   ],
   "needs": "a paid account",
-  "note": "",
+  "note": "On the Free plan the picker shows Auto and More models only, with no Fast row.",
   "reachable": "yes",
   "steps": [
    "Open the model picker from the chat composer.",
-   "Choose the row labelled Instant.",
-   "Send a simple question.",
-   "Check the answer comes back quickly and the model is one of your plan's fastest models."
+   "Click the row \"Fast\" with the text \"Quickest model on your plan\".",
+   "Send a short question and check the answer arrives quickly and the composer shows a fast model."
   ],
-  "where": "Composer model picker > Instant"
+  "where": "Composer model button > \"Fast\" row (under \"Auto\")"
  },
  "S79.06": {
-  "labels": [
-   {
-    "file": "packages/contracts/types/src/routing-profile-choice.ts",
-    "text": "Best"
-   }
-  ],
+  "labels": [],
   "needs": "a paid account",
-  "note": "",
-  "reachable": "yes",
-  "steps": [
-   "Open the model picker from the chat composer.",
-   "Choose the row labelled Best.",
-   "Send a hard question.",
-   "Check the answer model is the most capable one your plan includes."
-  ],
-  "where": "Composer model picker > Best"
+  "note": "Best is no longer a row of the web picker (D-2026-12-02-25). A choice stored before still routes on the premium band and shows as Best on the model button; to test it, set it through the API routing_profile 'quality' or open a chat saved on the Best alias.",
+  "reachable": "unsure",
+  "steps": [],
+  "where": ""
  },
  "S79.07": {
-  "labels": [
-   {
-    "file": "packages/contracts/types/src/routing-profile-choice.ts",
-    "text": "Economy"
-   }
-  ],
+  "labels": [],
   "needs": "a paid account",
-  "note": "",
-  "reachable": "yes",
-  "steps": [
-   "Open the model picker from the chat composer.",
-   "Choose the row labelled Economy.",
-   "Send a simple task.",
-   "Check the answer model is a low-cost one that can handle the task."
-  ],
-  "where": "Composer model picker > Economy"
+  "note": "Economy is no longer a row of the web picker (D-2026-12-02-25). A choice stored before still routes on the economy band and shows as Economy on the model button; to test it, set it through the API routing_profile 'cost' or open a chat saved on the Economy alias.",
+  "reachable": "unsure",
+  "steps": [],
+  "where": ""
  },
  "S79.08": {
   "labels": [

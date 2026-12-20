@@ -1,7 +1,7 @@
 import { PRODUCT_BRAND } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import type { CSSProperties, ReactNode } from 'react';
-import { Button, ButtonRow, Eyebrow, Prose, Section } from '@/features/marketing/components/system';
+import { Button, ButtonRow, Prose, Section } from '@/features/marketing/components/system';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 import {
   formatMaintenanceEnd,
@@ -37,7 +37,6 @@ function MaintenanceStatement({ headline, children }: { headline: string; childr
         <Section size="sm">
           <div style={statementStyle}>
             <div>
-              <Eyebrow>Maintenance</Eyebrow>
               <h1 className="agi-ds-h1">{headline}</h1>
             </div>
             {children}

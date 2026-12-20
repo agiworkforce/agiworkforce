@@ -38,7 +38,11 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
   };
 });
 
-const { ANTHROPIC_PER_MESSAGE_EFFORT_BETA, createAnthropicAdapter } = await import('../index');
+const {
+  ANTHROPIC_PER_MESSAGE_EFFORT_BETA,
+  ANTHROPIC_THINKING_BINDING_BETA,
+  createAnthropicAdapter,
+} = await import('../index');
 const { translateChatRequest: translate } = await import('../translate');
 
 const TOOL = { name: 'web_search', description: 'search', inputSchema: { type: 'object' } };
@@ -220,7 +224,9 @@ describe('effort sent by message on a model whose registry row allows it', () =>
     }
 
     const init = fetch.mock.calls[0]![1]!;
-    expect(new Headers(init.headers).get('anthropic-beta')).toBe(ANTHROPIC_PER_MESSAGE_EFFORT_BETA);
+    expect(new Headers(init.headers).get('anthropic-beta')).toBe(
+      [ANTHROPIC_PER_MESSAGE_EFFORT_BETA, ANTHROPIC_THINKING_BINDING_BETA].join(','),
+    );
     const body = JSON.parse(String(init.body)) as { messages: Array<Record<string, unknown>> };
     expect(body.messages[0]).toEqual({
       role: 'user',

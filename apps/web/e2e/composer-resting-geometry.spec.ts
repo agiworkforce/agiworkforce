@@ -107,12 +107,13 @@ test('composer options expose labelled groups without nested menus', async ({ pa
 });
 
 const FOOTER_VIEWPORTS = [
+  { width: 320, height: 568 },
   { width: 375, height: 667 },
   { width: 768, height: 1024 },
   { width: 1280, height: 800 },
 ] as const;
 
-test('the footer row is inset to the card content, collapses to symbols and never wraps', async ({
+test('the footer row is inset to the card content, keeps its words down to 320 and never wraps', async ({
   page,
 }) => {
   await signIn(page);
@@ -172,12 +173,11 @@ test('the footer row is inset to the card content, collapses to symbols and neve
     expect(edges.footerOverflow).toBeLessThanOrEqual(1);
     expect(edges.cardOverflow).toBeLessThanOrEqual(1);
     expect(edges.pageOverflow).toBeLessThanOrEqual(0);
-    if (viewport.width <= 375) {
-      expect(edges.projectLabelShown, `${at} Project shows its symbol only`).toBe(false);
+    expect(edges.projectLabelShown, `${at} Project keeps its word`).toBe(true);
+    if (viewport.width <= 320) {
       expect(edges.approvalsLabelShown, `${at} approvals shows its symbol only`).toBe(false);
-    }
-    if (viewport.width >= 1280) {
-      expect(edges.approvalsLabelShown, `${at} approvals keeps its label`).toBe(true);
+    } else {
+      expect(edges.approvalsLabelShown, `${at} approvals keeps its word`).toBe(true);
     }
   }
 });

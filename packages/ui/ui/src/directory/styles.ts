@@ -33,6 +33,6 @@ export const DETAIL_HEADER_BAND = 'rounded-xl bg-muted p-4 sm:p-5';
 export const DETAIL_NOTICE =
   'flex items-start gap-2 rounded-lg border border-border bg-muted p-3 text-sm text-foreground';
 
-export const DETAIL_LABEL = 'text-sm font-medium uppercase tracking-wide text-muted-foreground';
+export const DETAIL_LABEL = 'text-sm font-medium text-muted-foreground';
 
 export const DETAIL_HEADING = 'text-lg font-semibold text-foreground';

@@ -22,7 +22,8 @@ import { useRichBlockEdit } from './RichBlockEdit';
 import { useAutoHeight } from './useAutoHeight';
 import { useEmailCardRef, useEmailSendCapability, type EmailPriorSend } from './EmailSendContext';
 
-type SendState = 'idle' | 'sending' | 'sent' | 'failed' | 'maybe-sent' | 'needs-fill';
+type SendState =
+  'idle' | 'sending' | 'sent' | 'failed' | 'maybe-sent' | 'needs-fill' | 'needs-reconnect';
 
 const FIELD_INPUT_CLASS =
   'h-auto min-h-11 min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 py-2 text-[length:var(--chat-type-writing-subject-size)] leading-[var(--chat-type-writing-subject-height)] [font-weight:var(--chat-type-writing-subject-weight)] text-[var(--chat-text-primary)] shadow-none placeholder:text-[var(--chat-text-placeholder)] focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:ring-offset-0 read-only:cursor-default';
@@ -41,6 +42,14 @@ interface EmailBlockProps {
   streaming: boolean;
   /** The card's place among the answer's editable fences, when the answer is a saved one. */
   fenceIndex?: number | null;
+}
+
+/** Everyone the email reaches: the question before a send and the notice after it name them all. */
+function everyRecipient(draft: EmailDraft): string {
+  return [draft.to, draft.cc, draft.bcc]
+    .map((field) => field.trim())
+    .filter(Boolean)
+    .join(', ');
 }
 
 function sentTimeText(sentAt: string | null): string | null {
@@ -97,7 +106,7 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
   const [showEmptyFields, setShowEmptyFields] = useState(false);
   const [focusedField, setFocusedField] = useState<EmailField | null>(null);
   const { confirm, dialog: discardDialog } = useConfirmAction();
-  const [mailNotice, setMailNotice] = useState<'copied' | 'failed' | null>(null);
+  const [mailNotice, setMailNotice] = useState<'copied' | 'failed' | 'connect-soon' | null>(null);
   const { copyState, copy } = useRichBlockCopy();
   const { save, saving, error: saveError, canPersist } = useRichBlockEdit();
   const capability = useEmailSendCapability();
@@ -105,6 +114,7 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
   const [sendState, setSendState] = useState<SendState>('idle');
   const [sentAt, setSentAt] = useState<string | null>(null);
   const [unfilled, setUnfilled] = useState<string | null>(null);
+  const [reconnect, setReconnect] = useState<(() => void) | null>(null);
   const draft: EmailDraft = { ...parsed.draft, ...edits };
   const prior = usePriorSend(
     capability?.message?.findSend ?? null,
@@ -200,7 +210,7 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
       focusPlaceholder(placeholder.field, placeholder.index, placeholder.text.length);
       return;
     }
-    const recipients = draft.to.trim();
+    const recipients = everyRecipient(draft);
     const snapshot = draft;
     const card = cardRef;
     const { send, accountLabel, connectorName } = capability;
@@ -227,6 +237,9 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
           if (result.outcome === 'sent' || result.outcome === 'already-sent') {
             setSentAt(result.sentAt);
             setSendState('sent');
+          } else if (result.outcome === 'reconnect-required') {
+            setReconnect(() => result.reconnect ?? null);
+            setSendState('needs-reconnect');
           } else {
             setSendState(result.outcome === 'maybe-sent' ? 'maybe-sent' : 'failed');
           }
@@ -246,10 +259,27 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
   const sendHint = hasRecipient
     ? sendLabel
     : t('richBlock.sendNeedsRecipient', 'Add at least one recipient in To before sending.');
+  const reconnectLabel =
+    capability?.state === 'send'
+      ? t('richBlock.reconnectMail', 'Reconnect {{connector}}', {
+          connector: capability.connectorName,
+        })
+      : t('richBlock.reconnectMailAccount', 'Reconnect your mail account');
   const connectLabel =
     capability?.state === 'connect'
       ? t('richBlock.connectMail', 'Connect {{connector}}', { connector: capability.connectorName })
       : '';
+  const connectText = t('richBlock.connect', 'Connect');
+
+  const requestConnect = () => {
+    if (capability?.state !== 'connect') return;
+    if (capability.connect) {
+      setMailNotice(null);
+      capability.connect();
+      return;
+    }
+    setMailNotice('connect-soon');
+  };
 
   const primaryAction =
     capability?.state === 'send' && cardRef ? (
@@ -278,10 +308,10 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
         className={MAIL_PILL_CLASS}
         aria-label={connectLabel}
         title={connectLabel}
-        onClick={capability.connect}
+        onClick={requestConnect}
       >
         <Plug className="h-4 w-4" aria-hidden="true" />
-        <span className="@max-md:sr-only">{connectLabel}</span>
+        <span className="@max-md:sr-only">{connectText}</span>
       </Button>
     ) : null;
 
@@ -342,10 +372,10 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
   const sendNotice = sent
     ? sentTime
       ? t('richBlock.sentNoticeAt', 'Sent to {{recipients}} on {{time}}.', {
-          recipients: draft.to.trim(),
+          recipients: everyRecipient(draft),
           time: sentTime,
         })
-      : t('richBlock.sentNotice', 'Sent to {{recipients}}.', { recipients: draft.to.trim() })
+      : t('richBlock.sentNotice', 'Sent to {{recipients}}.', { recipients: everyRecipient(draft) })
     : maybeSent
       ? t(
           'richBlock.sendMaybeSent',
@@ -353,11 +383,22 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
         )
       : sendState === 'failed'
         ? t('richBlock.sendFailed', 'The email was not sent. Your draft is kept here; try again.')
-        : sendState === 'needs-fill' && unfilled
-          ? t('richBlock.sendNeedsPlaceholder', 'Fill in {{placeholder}} before sending.', {
-              placeholder: unfilled,
-            })
-          : null;
+        : sendState === 'needs-reconnect'
+          ? t(
+              'richBlock.sendNeedsReconnect',
+              'The email was not sent: {{connector}} needs to be connected again before it can send. Your draft is kept here.',
+              {
+                connector:
+                  capability?.state === 'send'
+                    ? capability.connectorName
+                    : t('richBlock.mailAccount', 'your mail account'),
+              },
+            )
+          : sendState === 'needs-fill' && unfilled
+            ? t('richBlock.sendNeedsPlaceholder', 'Fill in {{placeholder}} before sending.', {
+                placeholder: unfilled,
+              })
+            : null;
 
   const status = sendNotice ? (
     <p
@@ -371,6 +412,18 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
       )}
     >
       {sendNotice}
+      {sendState === 'needs-reconnect' && reconnect ? (
+        <>
+          {' '}
+          <button
+            type="button"
+            onClick={reconnect}
+            className="inline-flex min-h-6 items-center font-medium text-[var(--chat-text-primary)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11"
+          >
+            {reconnectLabel}
+          </button>
+        </>
+      ) : null}
     </p>
   ) : copyState === 'failed' || mailNotice || saveError ? (
     <p
@@ -388,17 +441,21 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
             'richBlock.saveFailed',
             'Changes could not be saved. Your draft is kept here; try again.',
           )
-        : mailNotice === 'failed'
-          ? t(
-              'richBlock.mailCopyFailed',
-              'This message is too long for a mail link and could not be copied, so the mail app was not opened. Try again.',
-            )
-          : copyState === 'failed'
-            ? copyLabel
-            : t(
-                'richBlock.bodyCopiedForMail',
-                'This message is too long for a mail link, so it was copied. Paste it into the new email.',
-              )}
+        : mailNotice === 'connect-soon'
+          ? t('richBlock.connectMailComingSoon', 'Connecting {{connector}} is coming soon.', {
+              connector: capability?.state === 'connect' ? capability.connectorName : '',
+            })
+          : mailNotice === 'failed'
+            ? t(
+                'richBlock.mailCopyFailed',
+                'This message is too long for a mail link and could not be copied, so the mail app was not opened. Try again.',
+              )
+            : copyState === 'failed'
+              ? copyLabel
+              : t(
+                  'richBlock.bodyCopiedForMail',
+                  'This message is too long for a mail link, so it was copied. Paste it into the new email.',
+                )}
     </p>
   ) : null;
 

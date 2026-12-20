@@ -10,6 +10,9 @@ type RateLimitModule = typeof import('@/lib/rate-limit');
 type LoggerModule = typeof import('@/lib/logger');
 type CorsModule = typeof import('@/lib/cors');
 type E2bRuntimeModule = typeof import('@/lib/e2b/runtime');
+type ApiAuthModule = typeof import('@/lib/api-auth');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type ActiveWorkspaceModule = typeof import('@/lib/services/active-workspace-service');
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -29,6 +32,8 @@ const scope = vi.hoisted(() => ({
   db: null as DatabaseAdapter | null,
   serviceDb: null as DatabaseAdapter | null,
   userId: '',
+  organizationId: null as string | null,
+  recordAuditEvent: vi.fn(async (..._args: unknown[]): Promise<void> => undefined),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -37,7 +42,7 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   getUserScopedDb: vi.fn(async () => ({
     db: scope.db,
     userId: scope.userId,
-    organizationId: null,
+    organizationId: scope.organizationId,
   })),
   getCurrentCookieUserRlsDb: vi.fn(async () => null),
 }));
@@ -66,10 +71,26 @@ vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
   ...(await importOriginal<E2bRuntimeModule>()),
   killE2BSession: vi.fn(async () => undefined),
 }));
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ApiAuthModule>()),
+  getClerkAuthUser: vi.fn(async () => ({ userId: scope.userId })),
+}));
+// The share routes would write audit rows into the shared database; the event is asserted here.
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
+  recordAuditEvent: scope.recordAuditEvent,
+}));
+vi.mock('@/lib/services/active-workspace-service', async (importOriginal) => ({
+  ...(await importOriginal<ActiveWorkspaceModule>()),
+  resolveActiveOrganizationId: vi.fn(async () => null),
+}));
 
 const { DELETE } = await import('./route');
 const { POST: BULK } = await import('../bulk/route');
-const { GET: READ_SHARE } = await import('@/app/api/share/[token]/route');
+const { GET: READ_SHARE, DELETE: REVOKE_LINK } = await import('@/app/api/share/[token]/route');
+const { DELETE: REVOKE_ALL } = await import('@/app/api/share/route');
+const { findPublicTarget } = await import('@/app/api/admin/takedown/lib/public-target');
+const { sweepExpiredSharedSessions } = await import('@/lib/services/shared-session-revocation');
 const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-scope-db');
 
 /** Seeds and reads back as the database owner, past row security, the way an operator would. */
@@ -86,8 +107,10 @@ scope.serviceDb = owner;
 const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 /** The cookie path: the session token's `sub` becomes the row-security subject. */
-function cookieSessionDb(userId: string): DatabaseAdapter {
-  return rlsPool!.withUser(`${b64({ alg: 'none' })}.${b64({ sub: userId })}.x`).withOrg(null);
+function cookieSessionDb(userId: string, organizationId: string | null = null): DatabaseAdapter {
+  return rlsPool!
+    .withUser(`${b64({ alg: 'none' })}.${b64({ sub: userId })}.x`)
+    .withOrg(organizationId);
 }
 
 /** The API-key path: the service connection narrowed to the claimed user. */
@@ -96,6 +119,7 @@ function apiKeyDb(userId: string): DatabaseAdapter {
 }
 
 const seededUsers: string[] = [];
+const seededOrganizations: string[] = [];
 
 function newUser(): string {
   const userId = `qa-share-revoke-${randomUUID()}`;
@@ -103,15 +127,45 @@ function newUser(): string {
   return userId;
 }
 
+/** A one-seat workspace the user owns, with a legal hold over that member. */
+async function seedHeldWorkspace(userId: string): Promise<string> {
+  const organizationId = randomUUID();
+  seededOrganizations.push(organizationId);
+  // A workspace must have an owner by the end of the transaction that creates it.
+  await owner!.transaction(async (tx) => {
+    await tx.execute(
+      `insert into public.organizations (id, name, slug) values ($1::uuid, 'Share hold live test', $2)`,
+      [organizationId, `qa-share-hold-${organizationId}`],
+    );
+    await tx.execute(
+      `insert into public.organization_members (organization_id, user_id, role)
+       values ($1::uuid, $2, 'owner')`,
+      [organizationId, userId],
+    );
+    await tx.execute(
+      `insert into public.legal_holds (organization_id, name, scope, subject_user_id, created_by_user_id)
+       values ($1::uuid, 'Share hold live test', 'member', $2, $2)`,
+      [organizationId, userId],
+    );
+  });
+  return organizationId;
+}
+
 async function seedChat(
   userId: string,
-  state: { deleted?: boolean; archived?: boolean } = {},
+  state: { deleted?: boolean; archived?: boolean; organizationId?: string } = {},
 ): Promise<string> {
   const conversationId = randomUUID();
   await owner!.execute(
-    `insert into public.web_conversations (id, user_id, archived, deleted_at)
-     values ($1, $2, $3, case when $4::boolean then now() else null end)`,
-    [conversationId, userId, state.archived ?? false, state.deleted ?? false],
+    `insert into public.web_conversations (id, user_id, organization_id, archived, deleted_at)
+     values ($1, $2, $3::uuid, $4, case when $5::boolean then now() else null end)`,
+    [
+      conversationId,
+      userId,
+      state.organizationId ?? null,
+      state.archived ?? false,
+      state.deleted ?? false,
+    ],
   );
   return conversationId;
 }
@@ -141,13 +195,18 @@ interface ShareRow {
   expiresAt: string;
   updatedAt: string;
   live: boolean;
+  keptTranscript: boolean;
 }
 
-async function readShare(token: string): Promise<ShareRow | undefined> {
-  const [row] = await owner!.query<ShareRow>(
+async function readShare(
+  token: string,
+  db: DatabaseAdapter = owner!,
+): Promise<ShareRow | undefined> {
+  const [row] = await db.query<ShareRow>(
     `select expires_at::text as "expiresAt",
             updated_at::text as "updatedAt",
-            expires_at > now() as "live"
+            expires_at > now() as "live",
+            messages <> '[]'::jsonb as "keptTranscript"
        from public.shared_sessions
       where token = $1`,
     [token],
@@ -197,13 +256,63 @@ function openShare(token: string): Promise<Response> {
   });
 }
 
-async function leftovers(userIds: string[]): Promise<number> {
+function revokeLink(token: string): Promise<Response> {
+  return REVOKE_LINK(
+    new NextRequest(`https://agiworkforce.com/api/share/${token}`, { method: 'DELETE' }),
+    { params: Promise.resolve({ token }) },
+  );
+}
+
+function revokeAll(conversationId: string): Promise<Response> {
+  return REVOKE_ALL(
+    new NextRequest(`https://agiworkforce.com/api/share?conversation_id=${conversationId}`, {
+      method: 'DELETE',
+    }),
+  );
+}
+
+interface ReaderAnswer {
+  status: number;
+  body: unknown;
+  publicTarget: unknown;
+}
+
+/** What someone who holds the link but does not own it can learn from each reader. */
+async function readerAnswer(token: string): Promise<ReaderAnswer> {
+  const response = await openShare(token);
+  const body: unknown = JSON.parse(await response.text(), (key, value: unknown) =>
+    key === 'requestId' ? undefined : value,
+  );
+  return { status: response.status, body, publicTarget: await findPublicTarget(owner!, token) };
+}
+
+/** As a token no link ever had. */
+async function missingAnswer(): Promise<ReaderAnswer> {
+  return readerAnswer(randomBytes(18).toString('base64url'));
+}
+
+class RolledBack extends Error {}
+
+/** Runs the fleet-wide sweep and the checks inside one transaction it rolls back. */
+async function insideRolledBackSweep(check: (tx: DatabaseAdapter) => Promise<void>): Promise<void> {
+  await expect(
+    owner!.transaction(async (tx) => {
+      await check(tx);
+      throw new RolledBack();
+    }),
+  ).rejects.toBeInstanceOf(RolledBack);
+}
+
+async function leftovers(userIds: string[], organizationIds: string[]): Promise<number> {
   const [row] = await owner!.query<{ count: number }>(
     `select (select count(*) from public.shared_sessions where owner_id = any($1::text[]))
           + (select count(*) from public.web_conversations where user_id = any($1::text[]))
           + (select count(*) from public.retrieval_documents where user_id = any($1::text[]))
+          + (select count(*) from public.organizations where id = any($2::uuid[]))
+          + (select count(*) from public.organization_members where user_id = any($1::text[]))
+          + (select count(*) from public.legal_holds where organization_id = any($2::uuid[]))
           as count`,
-    [userIds],
+    [userIds, organizationIds],
   );
   return Number(row?.count ?? -1);
 }
@@ -211,7 +320,10 @@ async function leftovers(userIds: string[]): Promise<number> {
 afterEach(async () => {
   if (!live) return;
   const userIds = seededUsers.splice(0);
+  const organizationIds = seededOrganizations.splice(0);
   scope.db = null;
+  scope.organizationId = null;
+  scope.recordAuditEvent.mockClear();
   try {
     await owner!.execute('delete from public.shared_sessions where owner_id = any($1::text[])', [
       userIds,
@@ -219,8 +331,11 @@ afterEach(async () => {
     await owner!.execute('delete from public.web_conversations where user_id = any($1::text[])', [
       userIds,
     ]);
+    await owner!.execute('delete from public.organizations where id = any($1::uuid[])', [
+      organizationIds,
+    ]);
   } finally {
-    expect(await leftovers(userIds)).toBe(0);
+    expect(await leftovers(userIds, organizationIds)).toBe(0);
   }
 });
 
@@ -248,9 +363,9 @@ describe.skipIf(!live)(
       expect(response.status).toBe(200);
       expect(await chatIsDeleted(conversationId)).toBe(true);
       expect(await readShare(token)).toMatchObject({ live: false });
-      const opened = await openShare(token);
-      expect(opened.status).toBe(410);
-      expect(await opened.json()).toMatchObject({ error: { code: 'SHARE_EXPIRED' } });
+      // A reader who is not the owner learns no more than from a link that never was.
+      expect(await readerAnswer(token)).toEqual(await missingAnswer());
+      expect((await openShare(token)).status).toBe(404);
     });
 
     it('leaves a link that had already expired with its original expiry', async () => {
@@ -294,3 +409,110 @@ describe.skipIf(!live)(
     });
   },
 );
+
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SHARE_REVOCATION=1 and a loopback AGI_LIVE_DATABASE_URL, which ci.yml js-verify sets for its migrated Postgres.
+describe.skipIf(!live)('a share link under a legal hold', () => {
+  // WEB-SHARE-REVOKE-LEGAL-HOLD-01
+  it('stops serving when its chat is deleted through the restricted handle, and its copy stays', async () => {
+    const userId = newUser();
+    const organizationId = await seedHeldWorkspace(userId);
+    const conversationId = await seedChat(userId, { organizationId });
+    const token = await seedShare(userId, conversationId);
+    expect((await openShare(token)).status).toBe(200);
+
+    await actAs(userId, cookieSessionDb(userId, organizationId));
+    scope.organizationId = organizationId;
+    const response = await deleteChat(conversationId);
+
+    expect(response.status).toBe(200);
+    expect(await chatIsDeleted(conversationId)).toBe(true);
+    expect(await readShare(token)).toMatchObject({ live: false, keptTranscript: true });
+    expect(await readerAnswer(token)).toEqual(await missingAnswer());
+  });
+
+  it('Revoke all deletes an unheld link, keeps a held one expired, and readers cannot tell them apart', async () => {
+    const userId = newUser();
+    const organizationId = await seedHeldWorkspace(userId);
+    const heldChat = await seedChat(userId, { organizationId });
+    const personalChat = await seedChat(userId);
+    const heldToken = await seedShare(userId, heldChat);
+    const unheldToken = await seedShare(userId, personalChat);
+    scope.userId = userId;
+
+    const heldResponse = await revokeAll(heldChat);
+    const unheldResponse = await revokeAll(personalChat);
+
+    expect(await heldResponse.json()).toEqual({ success: true, revoked: 1 });
+    expect(await unheldResponse.json()).toEqual({ success: true, revoked: 1 });
+    expect(await readShare(heldToken)).toMatchObject({ live: false, keptTranscript: true });
+    expect(await readShare(unheldToken)).toBeUndefined();
+    const missing = await missingAnswer();
+    expect(await readerAnswer(heldToken)).toEqual(missing);
+    expect(await readerAnswer(unheldToken)).toEqual(missing);
+    const events = scope.recordAuditEvent.mock.calls.map(
+      ([event]) => event as { organizationId: string | null; detail: Record<string, unknown> },
+    );
+    expect(events).toHaveLength(2);
+    expect(events.filter((event) => event.detail['reason'] === 'legal_hold')).toEqual([
+      expect.objectContaining({ organizationId, detail: expect.objectContaining({ held: 1 }) }),
+    ]);
+  });
+
+  it('the single-link delete deletes an unheld link, keeps a held one expired, and records a repeat once', async () => {
+    const userId = newUser();
+    const organizationId = await seedHeldWorkspace(userId);
+    const heldToken = await seedShare(userId, await seedChat(userId, { organizationId }));
+    const unheldToken = await seedShare(userId, await seedChat(userId));
+    scope.userId = userId;
+
+    expect((await revokeLink(heldToken)).status).toBe(200);
+    expect((await revokeLink(unheldToken)).status).toBe(200);
+    expect(await readShare(heldToken)).toMatchObject({ live: false, keptTranscript: true });
+    expect(await readShare(unheldToken)).toBeUndefined();
+    const missing = await missingAnswer();
+    expect(await readerAnswer(heldToken)).toEqual(missing);
+    expect(await readerAnswer(unheldToken)).toEqual(missing);
+
+    const kept = await readShare(heldToken);
+    const repeat = await revokeLink(heldToken);
+    expect(repeat.status).toBe(200);
+    expect(await readShare(heldToken)).toEqual(kept);
+    const events = scope.recordAuditEvent.mock.calls.map(
+      ([event]) => event as { organizationId: string | null; detail: Record<string, unknown> },
+    );
+    expect(events).toHaveLength(2);
+    expect(events.filter((event) => event.detail['reason'] === 'legal_hold')).toEqual([
+      expect.objectContaining({ organizationId, detail: expect.objectContaining({ held: 1 }) }),
+    ]);
+
+    // Someone else who holds the link is told nothing and changes nothing.
+    scope.userId = newUser();
+    expect((await revokeLink(heldToken)).status).toBe(404);
+    expect(await readShare(heldToken)).toEqual(kept);
+  });
+});
+
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SHARE_REVOCATION=1 and a loopback AGI_LIVE_DATABASE_URL, which ci.yml js-verify sets for its migrated Postgres.
+describe.skipIf(!live)('the nightly sweep on the owner connection', () => {
+  it('expires a live link of a chat already in Recently deleted and leaves a live chat’s link alone', async () => {
+    const userId = newUser();
+    const deletedChatToken = await seedShare(userId, await seedChat(userId, { deleted: true }));
+    const liveChatToken = await seedShare(userId, await seedChat(userId));
+    const otherUserId = newUser();
+    // A link whose chat in Recently deleted belongs to someone else is not this step's to expire.
+    const othersChat = await seedChat(otherUserId, { deleted: true });
+    const mismatchedToken = await seedShare(userId, othersChat);
+    const liveBefore = await readShare(liveChatToken);
+    const mismatchedBefore = await readShare(mismatchedToken);
+    expect(await readShare(deletedChatToken)).toMatchObject({ live: true });
+
+    await insideRolledBackSweep(async (tx) => {
+      const result = await sweepExpiredSharedSessions(tx, { maxBatches: 5, stepBudgetMs: 60_000 });
+
+      expect(result.revokedForDeletedChats).toBeGreaterThanOrEqual(1);
+      expect(await readShare(deletedChatToken, tx)).toMatchObject({ live: false });
+      expect(await readShare(liveChatToken, tx)).toEqual(liveBefore);
+      expect(await readShare(mismatchedToken, tx)).toEqual(mismatchedBefore);
+    });
+  });
+});

@@ -278,5 +278,14 @@
   "faqSeatsQuestion": "Como funcionam os assentos {{team}}?",
   "faqSeatsAnswer": "Um plano {{team}} exige pelo menos {{seats}} assentos. A mesma equipe pode combinar assentos Standard e Premium, e um proprietário ou administrador define o assento de cada membro.",
   "faqTrainingQuestion": "Vocês treinam modelos com meu conteúdo?",
-  "faqTrainingAnswer": "Não. A AGI não treina seus modelos com o seu conteúdo. O provedor de cada modelo segue os próprios termos; para usar apenas provedores que não treinam com conversas, ative essa opção em Configurações, Privacidade."
+  "faqTrainingAnswer": "Não. A AGI não treina seus modelos com o seu conteúdo. O provedor de cada modelo segue os próprios termos; para usar apenas provedores que não treinam com conversas, ative essa opção em Configurações, Privacidade.",
+  "cardFreeMemory": "Memória que acompanha as suas conversas",
+  "cardFreeVoice": "Conversas por voz",
+  "cardFreeSkillsAndFiles": "Skills e arquivos Word, Excel, PowerPoint, PDF e de texto",
+  "cardFreeConnectors": "Conectores para os apps já disponíveis",
+  "cardFreeSandbox": "Código executado em um sandbox",
+  "compareRowOfficeFiles": "Arquivos Word, Excel, PowerPoint, PDF e de texto",
+  "compareRowVoice": "Conversas por voz",
+  "compareVoiceMinutes": "{{minutes}} min por mês",
+  "compareConnectorsSomeApps": "Para os apps já disponíveis"
 }

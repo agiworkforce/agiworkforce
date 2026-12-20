@@ -31,8 +31,6 @@ vi.mock('@/lib/server/generated-file-persist', async (importOriginal) => ({
 }));
 
 const { handleLiveVoiceToolCall } = await import('../live-voice-tool-runner');
-const { OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE } =
-  await import('@/lib/services/managed-office-file-service');
 
 const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000007';
 
@@ -44,7 +42,7 @@ function voiceDb(): DatabaseAdapter {
   return { query } as unknown as DatabaseAdapter;
 }
 
-function createFile(textFilesOnly: boolean, args: Record<string, unknown>) {
+function createFile(plan: string, args: Record<string, unknown>) {
   return handleLiveVoiceToolCall({
     db: voiceDb(),
     userId: 'user-1',
@@ -52,12 +50,11 @@ function createFile(textFilesOnly: boolean, args: Record<string, unknown>) {
     conversationId: CONVERSATION_ID,
     modelId: 'voice-backend',
     offeredTools: [MANAGED_OFFICE_FILE_TOOL_NAME],
-    textFilesOnly,
     killSwitchSubject: {
       userId: 'user-1',
       workspaceId: null,
       role: null,
-      plan: 'premium',
+      plan,
       region: null,
       country: null,
       surface: 'web',
@@ -72,10 +69,42 @@ function createFile(textFilesOnly: boolean, args: Record<string, unknown>) {
   });
 }
 
-describe('a live voice file request on a plan held to text files', () => {
+describe('a live voice file request on the Free plan', () => {
   beforeEach(() => {
     mocks.persist.mockReset();
     mocks.generate.mockClear();
+  });
+
+  it('makes and saves a Word file, as chat does', async () => {
+    mocks.persist.mockResolvedValue({
+      ok: true,
+      file: {
+        file_name: 'plan.docx',
+        uri: 'agi-file://plan',
+        mime_type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        byte_count: 5,
+      },
+    });
+
+    const result = await createFile('free', {
+      format: 'docx',
+      filename: 'plan.docx',
+      title: 'Plan',
+      content: 'hello',
+    });
+
+    expect(result).toMatchObject({ status: 'completed', isError: false });
+    expect(mocks.persist).toHaveBeenCalledTimes(1);
+    expect(mocks.persist).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filename: 'plan.docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        conversationId: CONVERSATION_ID,
+      }),
+    );
+  });
+
+  it('makes a text file', async () => {
     mocks.persist.mockResolvedValue({
       ok: true,
       file: {
@@ -85,25 +114,8 @@ describe('a live voice file request on a plan held to text files', () => {
         byte_count: 5,
       },
     });
-  });
 
-  it('refuses a Word file with the paid-plan message and saves nothing', async () => {
-    const result = await createFile(true, {
-      format: 'docx',
-      filename: 'plan.docx',
-      content: 'hello',
-    });
-
-    expect(result).toMatchObject({
-      status: 'completed',
-      output: OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
-      isError: false,
-    });
-    expect(mocks.persist).not.toHaveBeenCalled();
-  });
-
-  it('still makes a text file', async () => {
-    const result = await createFile(true, {
+    const result = await createFile('free', {
       format: 'txt',
       filename: 'notes.txt',
       content: 'hello',
@@ -113,13 +125,11 @@ describe('a live voice file request on a plan held to text files', () => {
     expect(mocks.persist).toHaveBeenCalledTimes(1);
   });
 
-  it('passes the plan to the generator on a paid plan too', async () => {
-    await createFile(false, { format: 'txt', filename: 'notes.txt', content: 'hello' });
+  it('reports a request the generator refuses as an error and saves nothing', async () => {
+    const result = await createFile('free', { format: 'docx', filename: 'plan.docx' });
 
-    expect(mocks.generate).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ textFilesOnly: false }),
-    );
+    expect(result).toMatchObject({ status: 'completed', isError: true });
+    expect(mocks.persist).not.toHaveBeenCalled();
   });
 });
 
@@ -141,7 +151,7 @@ describe('a live voice workbook whose formulas calculate on open', () => {
       file: { file_name: 'totals.xlsx', uri: 'agi-file://totals', mime_type: 'x', byte_count: 4 },
     });
 
-    const result = await createFile(false, { format: 'xlsx', filename: 'totals.xlsx' });
+    const result = await createFile('premium', { format: 'xlsx', filename: 'totals.xlsx' });
 
     expect(JSON.parse(String((result as { output: unknown }).output))).toMatchObject({ notice });
   });

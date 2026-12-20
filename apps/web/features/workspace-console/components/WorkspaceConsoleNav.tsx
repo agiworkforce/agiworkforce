@@ -173,10 +173,7 @@ export function WorkspaceConsoleNav() {
     <nav aria-label="Workspace administration" className="flex flex-col gap-6">
       {SECTIONS.map((section) => (
         <div key={section.title} className="flex flex-col gap-1">
-          <p
-            className="px-3 pb-1 text-caption font-medium uppercase tracking-[0.12em]"
-            style={{ color: 'var(--text-3)' }}
-          >
+          <p className="px-3 pb-1 text-caption font-medium" style={{ color: 'var(--text-3)' }}>
             {section.title}
           </p>
           {section.links.map((link) => {

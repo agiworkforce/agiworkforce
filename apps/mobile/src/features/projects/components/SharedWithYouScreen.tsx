@@ -161,7 +161,6 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
           color: colors.textMuted,
           fontSize: typeScale.caption,
           fontWeight: '700',
-          letterSpacing: 0.7,
           marginBottom: 8,
         }}
       >
@@ -288,7 +287,7 @@ export function SharedWithYouScreen() {
         />
       ) : null}
       {loaded && loaded.projects.length > 0 ? (
-        <Section label="PROJECTS">
+        <Section label="Projects">
           {loaded.projects.map((project, index, list) => (
             <Row
               key={project.projectId}
@@ -315,7 +314,7 @@ export function SharedWithYouScreen() {
         </Section>
       ) : null}
       {loaded && loaded.resources.conversations.length > 0 ? (
-        <Section label="CHATS">
+        <Section label="Chats">
           {loaded.resources.conversations.map((entry, index, list) => (
             <Row
               key={entry.id}
@@ -330,7 +329,7 @@ export function SharedWithYouScreen() {
         </Section>
       ) : null}
       {loaded && loaded.resources.artifacts.length > 0 ? (
-        <Section label="ARTIFACTS">
+        <Section label="Artifacts">
           {loaded.resources.artifacts.map((entry, index, list) => (
             <Row
               key={entry.id}
@@ -345,7 +344,7 @@ export function SharedWithYouScreen() {
         </Section>
       ) : null}
       {loaded && loaded.resources.connectors.length > 0 ? (
-        <Section label="CONNECTORS">
+        <Section label="Connectors">
           {loaded.resources.connectors.map((entry, index, list) => (
             <Row
               key={entry.id}
@@ -367,7 +366,7 @@ export function SharedWithYouScreen() {
         </Section>
       ) : null}
       {loaded && loaded.hidden.length > 0 ? (
-        <Section label="HIDDEN PEOPLE">
+        <Section label="Hidden people">
           {loaded.hidden.map((person, index, list) => (
             <View
               key={person.id}

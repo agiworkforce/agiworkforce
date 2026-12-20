@@ -340,11 +340,9 @@ function TaskCostSection({ run }: { run: CloudAgentRun }) {
     <section
       data-testid="task-cost"
       aria-label="Task cost and usage"
-      className="mx-4 mb-4 rounded-md border border-border/70 p-3"
+      className="border-b px-4 py-4"
     >
-      <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
-        Cost and usage
-      </p>
+      <p className="text-caption font-semibold text-muted-foreground">Cost and usage</p>
       {usage ? (
         <>
           {usage.costCents === null ? (
@@ -548,14 +546,8 @@ export function TaskDetailPanel({
       ) : null}
 
       {goalEntry ? (
-        <section
-          data-testid="task-goal"
-          aria-label="Task goal"
-          className="m-4 rounded-md border border-border/70 bg-muted/30 p-3"
-        >
-          <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
-            Goal
-          </p>
+        <section data-testid="task-goal" aria-label="Task goal" className="border-b px-4 py-4">
+          <p className="text-caption font-semibold text-muted-foreground">Goal</p>
           <p className="mt-1.5 whitespace-pre-wrap break-words text-sm text-foreground">
             {goalEntry.summary}
           </p>
@@ -601,14 +593,8 @@ export function TaskDetailPanel({
       ) : null}
 
       {plan.length > 0 ? (
-        <section
-          data-testid="task-plan"
-          aria-label="Task plan"
-          className="mx-4 mb-4 rounded-md border border-border/70 p-3"
-        >
-          <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
-            Plan · {plan.length}
-          </p>
+        <section data-testid="task-plan" aria-label="Task plan" className="border-b px-4 py-4">
+          <p className="text-caption font-semibold text-muted-foreground">Plan · {plan.length}</p>
           <ol className="mt-2 flex flex-col gap-1.5">
             {plan.map((item) => (
               <li key={item.ordinal} className="flex gap-2 text-xs text-foreground">
@@ -645,12 +631,8 @@ export function TaskDetailPanel({
           ) : null}
         </section>
       ) : planSteps.length > 0 ? (
-        <section
-          data-testid="task-plan"
-          aria-label="Task plan"
-          className="mx-4 mb-4 rounded-md border border-border/70 p-3"
-        >
-          <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+        <section data-testid="task-plan" aria-label="Task plan" className="border-b px-4 py-4">
+          <p className="text-caption font-semibold text-muted-foreground">
             Plan · {planSteps.length}
           </p>
           <ol className="mt-2 flex flex-col gap-1.5">
@@ -677,9 +659,9 @@ export function TaskDetailPanel({
         <section
           data-testid="task-result"
           aria-label={live ? 'Latest output' : 'Result'}
-          className="mx-4 mb-4 rounded-md border border-border/70 p-3"
+          className="border-b px-4 py-4"
         >
-          <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="text-caption font-semibold text-muted-foreground">
             {live ? 'Latest output' : 'Result'}
           </p>
           <p className="mt-1.5 max-h-80 overflow-y-auto whitespace-pre-wrap break-words text-sm text-foreground">
@@ -729,7 +711,7 @@ export function TaskDetailPanel({
 
       <div className="flex flex-col divide-y">
         <details open className="group p-4">
-          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
             Progress · {progress.length}
           </summary>
           {progress.length > 0 ? (
@@ -746,7 +728,7 @@ export function TaskDetailPanel({
         </details>
 
         <details open className="group p-4">
-          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
             Outputs · {outputs.length}
           </summary>
           {outputs.length > 0 ? (
@@ -763,7 +745,7 @@ export function TaskDetailPanel({
         </details>
 
         <details open className="group p-4">
-          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
             Context
           </summary>
           {context.length > 0 ? (

@@ -473,8 +473,9 @@ jobs:
         #
         # The draft-revision and billing-ledger live tests run against the
         # migrated Postgres above inside transactions they roll back. The
-        # share-revocation live test commits rows under ids it makes up, since
-        # it reads them back on a second connection, and deletes them after.
+        # share-revocation, restricted-role write and file-storage lock live
+        # tests commit rows under ids they make up, since they read them back
+        # on a second connection, and delete them after.
         # turbo.json's test env lists every name, or strict env mode drops them.
         #
         # Every lane is the same affected run narrowed to its packages, so a
@@ -485,6 +486,8 @@ jobs:
           AGI_LIVE_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
           AGI_TEST_LIVE_BILLING_LEDGER: '1'
           AGI_TEST_LIVE_CONVERSATION_DRAFTS: '1'
+          AGI_TEST_LIVE_FILE_STORAGE_LOCK: '1'
+          AGI_TEST_LIVE_RLS_WRITE_PATHS: '1'
           AGI_TEST_LIVE_SHARE_REVOCATION: '1'
           NODE_OPTIONS: --max-old-space-size=8192
           TURBO_LOG_ORDER: stream

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildWorkspaceAccessGateResponse } from '@/lib/managed-compute-gate';
-import { evaluateConnectorPolicyForUser } from '@/lib/services/connector-policy-gate';
+import { evaluateConnectorAuthorizationStart } from '@/lib/services/connector-policy-gate';
 import {
   ConnectRequestSchema,
   connectorCredentialsPath,
@@ -69,9 +69,14 @@ import {
 } from '@/lib/custom-connector-crypto';
 import {
   describeConnectorSetup,
+  googleAccountCapRequirement,
   regionRequirement,
   type ConnectorSetupRequirement,
 } from '@/lib/connectors/oauth-setup';
+import {
+  isGoogleSignInConnector,
+  withheldGoogleConnectors,
+} from '@/lib/connectors/google-account-gate';
 import {
   BANK_ACCOUNTS_CONNECTOR_ID,
   BANK_ACCOUNTS_EXCHANGE_PATH,
@@ -79,6 +84,7 @@ import {
 } from '@/lib/connectors/plaid-config';
 import { accountUrlConnector } from '@/lib/connectors/account-url-connectors';
 import { describeGrantedConnectorScopes } from '@/lib/connectors/scope-descriptions';
+import { requestedPermissionsFor } from '@/lib/connectors/requested-permissions';
 import {
   SENSITIVE_DATA_CONNECTOR_IDS,
   sensitiveDataRegionRefusal,
@@ -191,6 +197,35 @@ function withRegionRestrictions(
     available: available.filter((connectorId) => !restricted.has(connectorId)),
     setup: restrictedSetup,
   };
+}
+
+/**
+ * Google connectors this account may not start while Google limits new sign-ins to the
+ * unverified app move from `available` to `setup`, the same way a region restriction does, so
+ * every client stops offering them. The live grants and unfinished authorizations this list
+ * already read answer whether the account holds a Google grant, so a capped list adds no query;
+ * when the unfinished ones could not be read, the gate reads them itself.
+ */
+async function withGoogleAccountGate(
+  userId: string,
+  grants: readonly { connectorId: string }[],
+  started: readonly string[] | null,
+  offered: { available: string[]; setup: Record<string, ConnectorSetupEntry> },
+): Promise<{ available: string[]; setup: Record<string, ConnectorSetupEntry> }> {
+  const holds =
+    grants.some((grant) => isGoogleSignInConnector(grant.connectorId)) ||
+    (started ?? []).some(isGoogleSignInConnector);
+  const { offered: available, withheld } = await withheldGoogleConnectors({
+    userId,
+    connectorIds: offered.available,
+    ...(holds || started !== null ? { holdsGoogleGrant: holds } : {}),
+  });
+  if (withheld.size === 0) return offered;
+  const setup = { ...offered.setup };
+  for (const [connectorId, refusal] of withheld) {
+    setup[connectorId] = setupEntry(googleAccountCapRequirement(connectorId, refusal.reason));
+  }
+  return { available, setup };
 }
 
 function isCuratedOrConfiguredId(connectorId: string): boolean {
@@ -333,17 +368,20 @@ async function handleGetConnectors(request: NextRequest) {
    * beside the connected list so the directory can tell a reader who walked
    * away mid-flow apart from one who never began.
    */
-  const pending = (await listPendingConnectorIds(userId).catch(() => [])).filter(
+  const started = await listPendingConnectorIds(userId).catch(() => null);
+  const pending = (started ?? []).filter(
     (connectorId) => !withHealth.some((entry) => entry.connectorId === connectorId),
   );
 
-  const offered = withRegionRestrictions(request, available, describeCuratedSetup(availableSet));
+  const regional = withRegionRestrictions(request, available, describeCuratedSetup(availableSet));
+  const offered = await withGoogleAccountGate(userId, oauthGrants, started, regional);
 
   return NextResponse.json({
     connectors: withHealth,
     available: offered.available,
     setup: offered.setup,
     pending,
+    requestedPermissions: requestedPermissionsFor(offered.available),
   } satisfies ListConnectorsResponse);
 }
 
@@ -531,7 +569,7 @@ async function handleCreateConnector(request: NextRequest) {
     throw createError.validation('Invalid connector ID');
   }
 
-  const policyDecision = await evaluateConnectorPolicyForUser({
+  const policyDecision = await evaluateConnectorAuthorizationStart({
     db,
     userId,
     connectorId: body.connectorId,
@@ -545,8 +583,9 @@ async function handleCreateConnector(request: NextRequest) {
         error: policyDecision.reason,
         message: policyDecision.reason,
         connectorId: body.connectorId,
+        code: policyDecision.code,
       } satisfies ConnectConflictResponse,
-      { status: 403 },
+      { status: policyDecision.temporary ? 503 : 403 },
     );
   }
   if (directoryTarget) return connectDirectoryTarget(request, db, userId, directoryTarget);
@@ -620,7 +659,7 @@ async function handleCreateConnector(request: NextRequest) {
         { status: 501 },
       );
     }
-    const message = `Add ${byAccountUrl.name} in Settings, Connectors, Add custom connector, with your account's MCP server URL.`;
+    const message = `Add ${byAccountUrl.name} in Settings, Plugins, Add, Add custom connector, with your account's MCP server URL.`;
     return NextResponse.json(
       {
         error: message,

@@ -1,7 +1,12 @@
 import 'server-only';
 
-import { createError } from '@/lib/errors';
-import { assertFileStorageAvailable, resolveFileStorageAllowance } from '@/lib/server/file-storage';
+import { createError, ErrorCode, isAppError } from '@/lib/errors';
+import {
+  admitUnderFileStorageLock,
+  assertFileStorageAvailable,
+  resolveFileStorageAllowance,
+  type FileStorageAllowance,
+} from '@/lib/server/file-storage';
 import { logger } from '@/lib/logger';
 import { mapKnowledgeFileRow } from '@/lib/projects';
 import type { getUserScopedDb } from '@/lib/server/rls-db';
@@ -205,13 +210,28 @@ export type ProjectKnowledgeCapacity = {
   projectOwnerUserId: string;
 };
 
+type ProjectKnowledgeCapacityCheck = Pick<
+  ManagedCloudProjectKnowledgeRegisterRequest,
+  'fileName' | 'mimeType' | 'byteCount' | 'checksumSha256'
+>;
+
 export async function checkProjectKnowledgeCapacity(
   scope: ProjectKnowledgeScope,
-  body: Pick<
-    ManagedCloudProjectKnowledgeRegisterRequest,
-    'fileName' | 'mimeType' | 'byteCount' | 'checksumSha256'
-  >,
+  body: ProjectKnowledgeCapacityCheck,
 ): Promise<ProjectKnowledgeCapacity> {
+  const { status, planTier, projectOwnerUserId } = await admitProjectKnowledgeFile(scope, body);
+  return { status, planTier, projectOwnerUserId };
+}
+
+async function admitProjectKnowledgeFile(
+  scope: ProjectKnowledgeScope,
+  body: ProjectKnowledgeCapacityCheck,
+): Promise<
+  ProjectKnowledgeCapacity & {
+    /** Read before the insert's transaction, so only the count runs under the storage lock. */
+    storageAllowance: FileStorageAllowance;
+  }
+> {
   const { db, userId, organizationId, projectId } = scope;
   const attachmentValidation = validateAttachmentMeta(
     body.fileName.trim(),
@@ -266,17 +286,20 @@ export async function checkProjectKnowledgeCapacity(
   const sizeRefusal = attachmentSizeRefusal(allowance.planTier, 'knowledge-file', body.byteCount);
   if (sizeRefusal) throw sizeRefusal;
   await assertFileStorageAvailable(storageScope, body.byteCount, allowance);
-  return { status: 'ready', planTier: allowance.planTier, projectOwnerUserId: project.ownerUserId };
+  return {
+    status: 'ready',
+    planTier: allowance.planTier,
+    projectOwnerUserId: project.ownerUserId,
+    storageAllowance: allowance,
+  };
 }
 
-export async function findProjectKnowledgeFileByChecksum(
-  scope: ProjectKnowledgeScope,
+async function selectCommittedKnowledgeFile(
+  db: Pick<ProjectKnowledgeScope['db'], 'query'>,
+  scope: Omit<ProjectKnowledgeScope, 'db'>,
   checksumSha256: string,
-  uploadKey: string,
-): Promise<ReturnType<typeof projectKnowledgeResponse> | null> {
-  const { db, userId, organizationId, projectId } = scope;
-  const sealedKey = sealedProjectKnowledgeKey(uploadKey);
-  if (!sealedKey) return null;
+  sealedKey: string,
+): Promise<Record<string, unknown> | null> {
   const [row] = await db.query<Record<string, unknown>>(
     `select f.*
        from project_knowledge_files f
@@ -288,13 +311,29 @@ export async function findProjectKnowledgeFileByChecksum(
         and f.deleted_at is null
         and f.superseded_at is null
       limit 1`,
-    [projectId, userId, organizationId, checksumSha256, sealedKey],
+    [scope.projectId, scope.userId, scope.organizationId, checksumSha256, sealedKey],
   );
+  return row ?? null;
+}
+
+export async function findProjectKnowledgeFileByChecksum(
+  scope: ProjectKnowledgeScope,
+  checksumSha256: string,
+  uploadKey: string,
+): Promise<ReturnType<typeof projectKnowledgeResponse> | null> {
+  const { db, projectId } = scope;
+  const sealedKey = sealedProjectKnowledgeKey(uploadKey);
+  if (!sealedKey) return null;
+  const row = await selectCommittedKnowledgeFile(db, scope, checksumSha256, sealedKey);
   if (!row) return null;
   const fileId = String(row['id'] ?? '');
   const indexStates = await readIndexStates(db, projectId, [fileId]);
   return projectKnowledgeResponse(row, projectId, indexStates.get(fileId) ?? null);
 }
+
+type KnowledgeFileAdmission =
+  | { outcome: 'stored'; row: Record<string, unknown> }
+  | { outcome: 'held'; row: Record<string, unknown> };
 
 export async function registerProjectKnowledgeFile(
   scope: ProjectKnowledgeScope,
@@ -302,7 +341,10 @@ export async function registerProjectKnowledgeFile(
   origin?: ExternalResourceReferenceInput,
 ): Promise<ProjectKnowledgeRegistration> {
   const { db, userId, organizationId, projectId } = scope;
-  const { planTier, projectOwnerUserId } = await checkProjectKnowledgeCapacity(scope, body);
+  const { planTier, projectOwnerUserId, storageAllowance } = await admitProjectKnowledgeFile(
+    scope,
+    body,
+  );
 
   let extraction: Awaited<ReturnType<typeof extractProjectKnowledgeFile>>;
   try {
@@ -385,10 +427,21 @@ export async function registerProjectKnowledgeFile(
   let data: Record<string, unknown>;
   try {
     const fileName = body.fileName.trim();
-    const inserted = await db.transaction(async (tx) => {
+    const checksumSha256 = body.checksumSha256.trim();
+    const admitted = await db.transaction(async (tx): Promise<KnowledgeFileAdmission> => {
       await tx.execute(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
         `agi:knowledge-file:${projectId}:${fileName}`,
       ]);
+      // A completion of this same upload that committed first stored the
+      // file; it is answered, whether or not the account still has room.
+      const held = await admitUnderFileStorageLock(
+        tx,
+        { userId, organizationId },
+        body.byteCount,
+        storageAllowance,
+        () => selectCommittedKnowledgeFile(tx, scope, checksumSha256, sealed.key),
+      );
+      if (held) return { outcome: 'held', row: held };
       // The project id comes from the client, so every write below re-binds it
       // to the caller and the admitted workspace in its own statement. A
       // project the caller cannot reach inserts nothing and updates nothing.
@@ -416,7 +469,7 @@ export async function registerProjectKnowledgeFile(
           fileName,
           body.mimeType.trim(),
           body.byteCount,
-          body.checksumSha256.trim(),
+          checksumSha256,
           extraction.scannedTextWithheld
             ? scanWithheldNotice(extraction.scannedTextWithheld)
             : unreadableUploadSummary(body.mimeType, extraction.extractedText),
@@ -439,8 +492,18 @@ export async function registerProjectKnowledgeFile(
             and f.superseded_at is null`,
         [projectId, userId, organizationId, fileName, row['id']],
       );
-      return row;
+      return { outcome: 'stored', row };
     });
+    if (admitted.outcome === 'held') {
+      await purgeUploadedKnowledgeObject(db, userId, projectId, extraction.objectKey);
+      const heldId = String(admitted.row['id'] ?? '');
+      const heldStates = await readIndexStates(db, projectId, [heldId]);
+      return {
+        status: 'created',
+        file: projectKnowledgeResponse(admitted.row, projectId, heldStates.get(heldId) ?? null),
+      };
+    }
+    const inserted = admitted.row;
     data = inserted;
 
     // Written separately from the insert so a database without migration 0192
@@ -490,6 +553,15 @@ export async function registerProjectKnowledgeFile(
       }
     }
   } catch (error) {
+    // A wait for the storage lock that passed its limit is a 503; the upload is
+    // not purged, as on any server error.
+    if (isAppError(error) && error.code === ErrorCode.SERVICE_UNAVAILABLE) throw error;
+    if (isAppError(error) && error.statusCode < 500) {
+      // Refused by the storage count under the lock. Nothing was inserted, so
+      // the upload goes as it does on every refusal after inspection.
+      await purgeUploadedKnowledgeObject(db, userId, projectId, extraction.objectKey);
+      throw error;
+    }
     logger.error({ error, projectId }, 'Failed to create knowledge file');
     throw createError.internal('Failed to create knowledge file');
   }

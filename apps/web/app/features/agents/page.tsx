@@ -7,7 +7,6 @@ import { CLI_AVAILABILITY_NOTE, surfaceCta } from '@/lib/marketing-constants';
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -34,17 +33,14 @@ const IDS = {
 
 const ANATOMY = [
   {
-    meta: 'Define',
     title: 'The definition is a file',
     body: 'A markdown file with frontmatter: a name, a description of when to use it, an optional model, and the tools it may or may not call. Start a session on one with --agent.',
   },
   {
-    meta: 'Fan out',
     title: 'Subagents run beside you',
     body: 'The task tool spawns a subagent on its own thread. It reports as running, completed, failed, or cancelled, and hands back its output with the files it modified.',
   },
   {
-    meta: 'Observe',
     title: 'Hooks on the session lifecycle',
     body: 'Handlers fire on session start, on prompt submit, before and after a tool call, on a permission request, and on stop.',
   },
@@ -60,8 +56,7 @@ export default function FeaturesAgentsPage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">Features &middot; Agents</p>
               <h1 className="sr-only" id={IDS.hero}>
-                <span className="agi-lp-line">Delegated work</span>{' '}
-                <em className="agi-lp-accent">that stops to ask.</em>
+                Delegated work that stops to ask.
               </h1>
               <ButtonRow>
                 <Button href="/cli">See the agi CLI</Button>
@@ -78,8 +73,7 @@ export default function FeaturesAgentsPage() {
 
         <Section id="anatomy" labelledBy={IDS.anatomy} rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Anatomy</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.anatomy}>
                 An agent is a session you named and narrowed.
               </h2>
@@ -88,11 +82,10 @@ export default function FeaturesAgentsPage() {
                 agent files, subagents, hooks and sandbox described below belong to the agi CLI.{' '}
                 {CLI_AVAILABILITY_NOTE} {AGI_WORK_NOTE}
               </Prose>
-            </div>
+            </Stack>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {ANATOMY.map((item) => (
-                <div key={item.meta} className="agi-ds-card">
-                  <Eyebrow>{item.meta}</Eyebrow>
+                <div key={item.title} className="agi-ds-card">
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                 </div>
@@ -104,13 +97,9 @@ export default function FeaturesAgentsPage() {
         <Section id="defaults" labelledBy={IDS.defaults} rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>Defaults</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.defaults}>
                 The values the code picks when you have not picked one.
               </h2>
-              <Prose>
-                Delegation is only as good as what happens when nobody is watching the screen.
-              </Prose>
             </div>
             <Ledger
               caption="Agent defaults"
@@ -148,7 +137,6 @@ export default function FeaturesAgentsPage() {
         <Section id="containment" labelledBy={IDS.containment} rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>Containment</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.containment}>
                 The session will tell you what it is allowed to touch.
               </h2>
@@ -172,7 +160,7 @@ export default function FeaturesAgentsPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                One agent file, <em className="agi-lp-accent">run by the agi CLI.</em>
+                One agent file, run by the agi CLI.
               </h2>
               <p className="agi-lp-lede">
                 Agent definitions, parallel subagents, lifecycle hooks, the approval overlay, and

@@ -69,7 +69,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Before you start**
 
-- Bank: paid managed plan, United States, operator Plaid variables PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV, and the connector token encryption key (apps/web/lib/connectors/plaid-config.ts:45-58; oauth-setup.ts:130-142).
+- Bank: a managed cloud plan (Free included), United States, operator Plaid variables PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV, and the connector token encryption key (apps/web/lib/connectors/plaid-config.ts:45-58; oauth-setup.ts:130-142).
 - Health: US only, no workspace, HealthEx OAuth client configured, a Health space (apps/web/lib/services/health-space-service.ts:22-28).
 - Phone: the AGI Mobile app in Cloud mode and OS Calendar or Reminders permission.
 - All: the connector id must be released; bank-accounts and healthex are not (connector-release.ts:16-30).
@@ -92,7 +92,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Account and transaction text fenced as untrusted bank data (bank-accounts.ts:44-46).
-- Messages: 'No bank account is connected. Ask the user to connect one in Settings, Connectors.'; reconnect and 'still preparing transaction history' texts (bank-accounts.ts:790-830).
+- Messages: 'No bank account is connected. Ask the user to connect one in their connector settings.'; reconnect and 'still preparing transaction history' texts (bank-accounts.ts:790-830).
 - Phone outcomes such as 'Added "<title>" to the <calendar> calendar ...' and 'Calendar access is off for AGI Mobile on this device ...' (phoneDeviceSteps.ts:30-45, :224).
 
 **Settings**
@@ -223,7 +223,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in AGI account, United States for bank and health; mobile Cloud mode for phone steps. |
 | Permissions | OS Calendar and Reminders permission; per-tool permissions; confirmation for phone writes (phone-steps.ts, phoneStepNeedsConfirmation); Health space only for HealthEx. |
-| Subscription | Connectors capability on paid managed plans (billing-catalog.ts:351). Phone steps: plan rule for the device tools was not traced. |
+| Subscription | Connectors capability on every managed cloud plan, Free included (billing-catalog.ts:351). Phone steps: plan rule for the device tools was not traced. |
 | Limits and metering | Transactions: default 100, max 500 per call, up to 20 account ids (bank-accounts.ts:34-37); event range up to 62 days (phone-steps.ts:30). Metering: none found. |
 | Feature flags | connector-release.ts; FEATURES.bankLinking on mobile (v1FeatureFlags.ts:30); PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV; HealthEx client variable CONNECTOR_OAUTH_HEALTHEX_CLIENT_ID (names only). |
 | Model compatibility | Model must support tools for bank and health; phone steps arrive from the run, so a tool-capable model is needed [inferred]. |

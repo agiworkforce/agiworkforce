@@ -21,7 +21,7 @@ import {
   type LibraryListResponse,
 } from '@agiworkforce/cloud-contracts';
 import { z } from 'zod';
-import { formatUsageResetIn, type GeneratedFileKind } from '@agiworkforce/types';
+import { formatUsageResetIn, inAppPath, type GeneratedFileKind } from '@agiworkforce/types';
 import { Popover, PopoverContent, PopoverTrigger, Spinner } from '@agiworkforce/ui';
 import { iconKindFor } from '@agiworkforce/unified-chat';
 import { cn } from '@shared/lib/utils';
@@ -169,7 +169,9 @@ async function readLibraryFileLimit(response: Response): Promise<LibraryFileLimi
 }
 
 export async function libraryItemToFile(item: LibraryItem): Promise<File> {
-  const response = await fetch(item.uri, { credentials: 'include' });
+  const path = inAppPath(item.uri);
+  if (!path) throw new Error(COMPOSER_FILES_ATTACH_FAILED_COPY);
+  const response = await fetch(path, { credentials: 'include' });
   if (!response.ok) {
     throw new LibraryFileError(
       response.status,

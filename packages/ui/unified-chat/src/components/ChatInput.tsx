@@ -111,6 +111,15 @@ function slashFailureMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'That command could not run.';
 }
 
+/**
+ * A first-strong isolate, the plain-text form of <bdi>: a reason set inside a
+ * translated sentence keeps its own direction and punctuation, and cannot
+ * reorder the words of a sentence in the other direction around it.
+ */
+function isolateBidi(text: string): string {
+  return `\u2068${text}\u2069`;
+}
+
 const SKILL_SUGGESTION_DEBOUNCE_MS = 300;
 const SKILL_SUGGESTION_MIN_CHARS = 8;
 
@@ -148,6 +157,14 @@ export type ChatComposerEditorMode =
  */
 const COMPOSER_EDITOR_ARM_CLASS =
   'w-full [&_.ProseMirror]:min-h-[28px] [&_.ProseMirror]:px-4 [&_.ProseMirror]:pt-3 [&_.ProseMirror]:pb-1 [&_.composer-editor\\_\\_placeholder]:px-4 [&_.composer-editor\\_\\_placeholder]:pt-3';
+
+/** What `appendFiles` took, and the first reason it gave for anything it refused. */
+interface AttachmentAppendOutcome {
+  taken: File[];
+  rejection: string | null;
+}
+
+const NOTHING_APPENDED: AttachmentAppendOutcome = { taken: [], rejection: null };
 
 /**
  * What became of a send. The composer clears what was typed and attached only
@@ -691,9 +708,11 @@ export function ChatInput({
   );
 
   const appendFiles = useCallback(
-    (candidates: File[]) => {
-      if (candidates.length === 0) return;
-      if (liveAttachmentDestinationRef.current !== attachmentDestinationKey) return;
+    (candidates: File[]): AttachmentAppendOutcome => {
+      if (candidates.length === 0) return NOTHING_APPENDED;
+      if (liveAttachmentDestinationRef.current !== attachmentDestinationKey) {
+        return NOTHING_APPENDED;
+      }
       const existingAttachedFiles =
         attachedFilesDestinationRef.current === attachmentDestinationKey
           ? attachedFilesRef.current
@@ -716,6 +735,7 @@ export function ChatInput({
         }
         accepted.push(file);
       }
+      let taken: File[] = [];
       if (accepted.length > 0) {
         const maxFiles = attachmentPolicy?.maxFiles ?? Number.POSITIVE_INFINITY;
         const maxBytes = attachmentPolicy?.maxTotalBytes ?? Number.POSITIVE_INFINITY;
@@ -741,11 +761,14 @@ export function ChatInput({
         const nextFiles = [...existingAttachedFiles, ...bounded];
         attachedFilesRef.current = nextFiles;
         setAttachedFiles(nextFiles);
+        taken = bounded;
       }
       for (const detail of rejectionKinds) {
         reportClientFailure({ failure: 'attachment', detail });
       }
-      setAttachmentError(rejections[0] ?? null);
+      const rejection = rejections[0] ?? null;
+      setAttachmentError(rejection);
+      return { taken, rejection };
     },
     [attachmentDestinationKey, attachmentPolicy],
   );
@@ -789,11 +812,34 @@ export function ChatInput({
     [disabled, isStreaming, appendFiles],
   );
 
-  const appendPasteDecisionFiles = useCallback(
-    (decision: ComposerAttachmentPasteDecision) => {
-      appendFiles(decision.kind === 'files' ? decision.files : [decision.file]);
+  /**
+   * Returns whether the paste was taken as attachments. A long paste is the
+   * user's own text in a file, so when that file is refused the paste is
+   * declined instead: it lands in the message as text at the caret, through the
+   * input's own paste, so undo and the caret stay native, and the reason is
+   * shown. Clipboard files that are all refused decline the paste too, so text
+   * copied alongside them (spreadsheet cells carry an image) is not dropped.
+   * Refusal is decided synchronously, before the paste event returns.
+   */
+  const takePasteDecision = useCallback(
+    (decision: ComposerAttachmentPasteDecision): boolean => {
+      if (decision.kind === 'files') {
+        return appendFiles(decision.files).taken.length > 0;
+      }
+      const { taken, rejection } = appendFiles([decision.file]);
+      if (taken.length > 0) return true;
+      if (rejection) {
+        setAttachmentError(
+          t(
+            'composerPaste.keptAsTextWithReason',
+            '{{reason}} The paste stayed in your message as text.',
+            { reason: isolateBidi(rejection) },
+          ),
+        );
+      }
+      return false;
     },
-    [appendFiles],
+    [appendFiles, t],
   );
 
   const handlePaste = useCallback(
@@ -803,23 +849,23 @@ export function ChatInput({
         existingFileNames: attachedFilesRef.current.map((file) => file.name),
       });
       if (decision.kind === 'text') return;
-      e.preventDefault();
-      appendPasteDecisionFiles(decision);
+      if (takePasteDecision(decision)) e.preventDefault();
     },
-    [disabled, isStreaming, appendPasteDecisionFiles],
+    [disabled, isStreaming, takePasteDecision],
   );
 
   /**
    * The editor runs `decideComposerPaste` itself and hands back only the
-   * non-text outcomes, so this arm re-applies the streaming guard the textarea's
-   * own paste handler applies before the decision is made.
+   * non-text outcomes. Returning false lets the clipboard land as text, which is
+   * what the textarea does while a reply streams; returning nothing would tell
+   * the editor the paste was handled and lose it.
    */
   const handleEditorPasteDecision = useCallback(
-    (decision: ComposerAttachmentPasteDecision) => {
-      if (disabled || isStreaming) return;
-      appendPasteDecisionFiles(decision);
+    (decision: ComposerAttachmentPasteDecision): boolean => {
+      if (disabled || isStreaming) return false;
+      return takePasteDecision(decision);
     },
-    [disabled, isStreaming, appendPasteDecisionFiles],
+    [disabled, isStreaming, takePasteDecision],
   );
 
   const attachedFileNames = useMemo(() => attachedFiles.map((file) => file.name), [attachedFiles]);
@@ -1521,7 +1567,7 @@ export function ChatInput({
         <div className="relative mt-2 flex flex-wrap items-center gap-2" ref={scopePickerRef}>
           <div
             className={cn(
-              'flex h-8 min-w-0 items-center rounded-full border transition-all',
+              'flex h-8 min-w-0 items-center rounded-full border transition-colors',
               scopeHasSelection
                 ? 'border-[var(--chat-accent-primary)]/40 bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]'
                 : 'border-[var(--chat-border)] bg-[var(--chat-surface-hover)]/40 text-[var(--chat-text-secondary)] hover:text-[var(--chat-text-primary)]',

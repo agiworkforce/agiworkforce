@@ -98,7 +98,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Created: link URL, expiry, message count, visibility. (apps/web/app/api/share/route.ts:621-629)
 - Refusal copy: 'Only a chat saved to your account can be shared. Turn on sync for this chat, then share it again.' (apps/web/app/api/share/route.ts:203-204)
 - Refusal copy: 'This chat has changes that are not saved to your account yet. Wait for them to save, then share again.' (apps/web/app/api/share/route.ts:205-206)
-- Reader of an expired or revoked link sees the not-found page (web page). The JSON API returns 410 'SHARE_EXPIRED'. (apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:71-82)
+- Reader of an expired or revoked link sees the not-found page (web page). The JSON API answers 404 NOT_FOUND ('Not found'), the same as a missing token, so a link a legal hold keeps cannot be told from a deleted one; the readers skip a row the database clock counts as expired. (apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:70-76; apps/web/lib/services/org-shared-session-service.ts:272,297)
 - Mobile failure alert 'Could not create the link'. (apps/mobile/src/features/shared-links/shareConversation.ts:48-51)
 
 **Settings**
@@ -118,7 +118,7 @@ From reading the code. Not a test result.
 - Server verifies the submitted messages against the stored messages and refuses a mismatch with 409. (apps/web/app/api/share/route.ts:331-372)
 - Local-path pattern and tool-call fields are sanitised, then secrets are redacted; if a credential cannot be removed the share is refused. (apps/web/app/api/share/route.ts:96-135,288-310)
 - Every create, update and revoke writes an audit event. (apps/web/app/api/share/route.ts:496-530; apps/web/app/api/share/[token]/route.ts:142-153)
-- Expired link: page shows not found; JSON gives 410. (apps/web/app/share/[token]/page.tsx:78-80,109; apps/web/app/api/share/[token]/route.ts:71-82)
+- Expired link: page shows not found; JSON gives 404, the same as a missing token. (apps/web/app/share/[token]/page.tsx:78-80,109; apps/web/app/api/share/[token]/route.ts:70-76)
 - Mobile and CLI list and revoke. (apps/mobile/src/features/shared-links/service.ts:66-103; apps/cli/src/cloud/shares.rs:31-46)
 
 **Incomplete**
@@ -155,7 +155,7 @@ From reading the code. Not a test result.
 3. Sharing after an unsynced local edit is refused with 409 and no share row is created.
 4. A message containing a local path like ~/b shows '[local-path]' in the shared copy.
 5. After revoke, the same URL shows not found and GET /api/share/<token> returns 404.
-6. After an expiry time passes, /share/<token> shows not found and the API returns 410.
+6. After an expiry time passes, /share/<token> shows not found and the API returns 404, the same as for a token that never existed.
 7. Switching to 'Everyone in this workspace' makes a signed-out visitor unable to read the link; switching back restores the same URL.
 8. Deleting the chat from another device removes its links.
 
@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Snapshot (title, model id, provider label, sanitized messages, count, expiry, visibility) | table shared_sessions (apps/web/app/api/share/route.ts:598-612) | No sync to devices; fetched through the share API only. | Deleted on revoke (delete statement) and when the chat is deleted through sync; expired rows are hidden by the reader but a purge job was not found. (apps/web/app/api/share/[token]/route.ts:126; apps/web/lib/services/shared-session-revocation.ts:12-22) |
+| Snapshot (title, model id, provider label, sanitized messages, count, expiry, visibility) | table shared_sessions (apps/web/app/api/share/route.ts:598-612) | No sync to devices; fetched through the share API only. | Deleted on revoke unless a legal hold keeps the copy, which then stays expired and unreachable. Deleting the chat expires its live links. A nightly sweep empties the transcript of links that expired in the last 30 days and removes older rows, skipping a copy a legal hold covers. (apps/web/lib/services/shared-session-revocation.ts: revokeShareLink, revokeSharesOfDeletedConversations, sweepExpiredSharedSessions; apps/web/app/api/cron/purge-temporary-chats/route.ts) |
 | Workspace grant | table organization_shared_sessions | No | Dropped when audience returns to public (apps/web/app/api/share/[token]/route.ts:159-166). |
 | Audit events share_link_created, share_link_updated, share_link_revoked, secret_detected | security audit log (recordAuditEvent) | No | Retention not established in the files read (unknown). |
 
@@ -236,7 +236,7 @@ From reading the code. Not a test result.
 | Temporary chat | Conflict refusal; the web hook also blocks it first. | apps/web/app/api/share/route.ts:185-187; apps/web/features/chat/hooks/use-share-conversation.ts:504 |
 | Snapshot differs from stored chat | 409 conflict, logged as warning, no row. | apps/web/app/api/share/route.ts:355-364 |
 | Credential cannot be removed | Share refused with a message to remove it. | apps/web/app/api/share/route.ts:299-309 |
-| Expired | Page not found; API 410; refresh says link expired, create a new link. | apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:71-82; apps/web/app/api/share/route.ts:384-390 |
+| Expired | Page not found; API 404, the same as a missing token; refresh says link expired, create a new link. | apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:70-76; apps/web/app/api/share/route.ts:384-390 |
 | Revoke by someone who only holds the link | 404; the caller is not told it worked. | apps/web/app/api/share/[token]/route.ts:134-138 |
 | List too long | complete=false and a notice that older links may be missing (CLI and mobile show it). | apps/web/app/api/share/route.ts:790-795; apps/cli/src/cloud/shares.rs:46 |
 | Offline | Not handled in the code for creating a share; it is a server call. Offline handling not searched in the clients (unknown). | none |
@@ -302,7 +302,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Tauri desktop share client omits conversation_id and the server requires it** Affects: Internal Tauri desktop shell users in Managed Cloud mode. Evidence: apps/desktop/src/services/desktopCloudShares.ts:14-19 vs apps/web/app/api/share/route.ts:574. Work needed: Pass the saved conversation id, or route the shell to the Web dialog; verify by running.
 - **Mobile and Chrome cannot choose expiry or audience, cannot update a link** Affects: Mobile and Chrome users. Evidence: apps/mobile/src/features/shared-links/service.ts:105-122; apps/extension/src/features/cloud-bridge/shareClient.ts:70-84. Work needed: Add controls that call the same contract fields.
-- **No purge of expired shared_sessions rows found** Affects: Data retention. Evidence: readers only hide expired rows (apps/web/app/share/[token]/page.tsx:78-80). Work needed: Confirm whether a cron job exists; if not, add one.
+- **An operator takedown, the deletion of a custom agent and the workspace retention sweep delete shared copies without asking whether a legal hold covers the owner** Affects: Data retention. Evidence: the takedown deletes a live row with no hold check (apps/web/app/api/admin/takedown/route.ts); the agent delete trigger deletes thread shares with no hold check (apps/web/db/neon/0454_agi_agents.sql: clean_up_deleted_agent); the retention sweep deletes the shares of swept chats after asking only about holds on conversations (apps/web/lib/services/retention-service.ts). Owner revocation, Revoke all, chat delete and the nightly sweep keep a held copy (apps/web/lib/services/shared-session-revocation.ts). Work needed: Make every path that deletes a shared copy ask the same hold rule, and decide whether a takedown refuses, expires or overrides a held copy with an audit event.
 - **Brief says 'expiry is set in days'; code limits the choice to 1/7/30** Affects: Anyone wanting a custom expiry. Evidence: apps/web/app/api/share/route.ts:77-83. Work needed: Decide if fixed options are the requirement; update the brief if so.
 - **CLI and VS Code have no create or visibility control** Affects: CLI and VS Code users. Evidence: apps/cli/src/cloud/shares.rs:31-46. Work needed: Parity decision per the product parity program.
 
@@ -328,7 +328,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether any job purges expired shared_sessions rows.
+- Whether an operator takedown should refuse, expire or override a shared copy a legal hold covers.
 - Whether Local-only chats on Mobile or Desktop can reach any share path (none found).
 - Audit event retention period.
 - Which app screens offer Share on VS Code (none found, not searched exhaustively).

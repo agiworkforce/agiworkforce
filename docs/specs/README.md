@@ -25,6 +25,7 @@ Checked 2026-12-12 against origin/main `241fadb64b` for the folders listed here 
   Merlin in Chrome; one `spec.md` with the side-by-side task and requirements R1 to R14
 - `ceo-dashboard/`: the founder console at `/admin`; one `README.md` holding spec, plan and status
   until phase 1 merges
+- `chat-home-starters/`: starters, Upgrade and the composer row on the chat home; one `README.md` until it merges
 - `cloud-computer-agent/`: a persistent agent with its own cloud computer; one `README.md`
   holding spec, plan and status; Phase 0 is merged to main with the flag off, and the split into
   three files is still to do, as the later phases are open

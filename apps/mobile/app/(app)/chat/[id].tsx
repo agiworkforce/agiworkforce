@@ -201,6 +201,7 @@ import {
   captureCloudAccountEpoch,
   hasCloudAccountOwner,
   isCloudAccountEpochCurrent,
+  type CloudAccountEpoch,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { hasCurrentCloudProviderConsent } from '@/services/providerConsent';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
@@ -229,7 +230,13 @@ import {
 } from '@/src/features/chat/actions/mediaGenerationError';
 import { resolveMobileVideoGenerationRequest } from '@/src/features/chat/actions/resolveMobileVideoGenerationRequest';
 import { useChatViewStore } from '@/stores/chat/chatViewStore';
-import { resolveMobileImageGenerationRequest } from '@/src/features/chat/actions/resolveMobileImageGenerationRequest';
+import {
+  isTypedPictureRequest,
+  resolveMobileImageGenerationRequest,
+  type MobileImageGenerationRequestDecision,
+} from '@/src/features/chat/actions/resolveMobileImageGenerationRequest';
+import { planForTypedPictureRequest } from '@/src/features/chat/actions/typedPicturePlan';
+import { isPlanKnown } from '@/src/features/model-picker/planLoad';
 import { alertBlockedImageRequest } from '@/src/features/chat/actions/alertBlockedImageRequest';
 import {
   freeImageOfferFor,
@@ -761,253 +768,305 @@ export default function ChatScreen() {
           });
       }
 
-      const imageRequest = resolveMobileImageGenerationRequest({
+      const draftCurrentFor = (account: CloudAccountEpoch) => {
+        const action = captureConversationAction();
+        const focusGeneration = composerFocusGenerationRef.current;
+        const imageModel = useChatViewStore.getState().selectedMediaModel.image;
+        return () =>
+          isCloudAccountEpochCurrent(account) &&
+          composerFocusedRef.current &&
+          composerFocusGenerationRef.current === focusGeneration &&
+          isConversationActionCurrent(action) &&
+          useChatViewStore.getState().mediaMode === mediaMode &&
+          useChatViewStore.getState().selectedMediaModel.image === imageModel;
+      };
+      const requestCurrentFor = (account: CloudAccountEpoch) => {
+        const draftCurrent = draftCurrentFor(account);
+        return () => draftCurrent() && useModelStore.getState().selectedModel === selectedModel;
+      };
+      const imageRequestInput = {
         executionMode: conversationExecutionMode,
         text: trimmedInput,
         mediaMode,
         selection: selectedModel,
-        subscriptionTier,
         attachments: attachments ?? [],
         globalImageGenerationEnabled: FEATURES.imageGen,
         imageGenerationEnabled,
         isClerkSignedIn,
         ownerId: clerkUserId,
-        grantedCapabilities,
         isOnline,
         aspectRatio: imageAspectRatio,
         transparentBackground: imageTransparentBackground,
-      });
-
-      if (imageRequest.status === 'blocked') {
-        if (imageRequest.code !== 'plan_required' || !imageRequest.prompt) {
-          alertBlockedImageRequest(imageRequest);
-          return false;
-        }
+      };
+      if (
+        isClerkSignedIn &&
+        isOnline &&
+        !isPlanKnown(useTierStore.getState()) &&
+        isTypedPictureRequest({ ...imageRequestInput, subscriptionTier })
+      ) {
         const account = captureCloudAccountEpoch();
-        if (!account || account.ownerId !== clerkUserId) {
-          Alert.alert(FREE_IMAGE_OFFER_UNKNOWN_ALERT.title, FREE_IMAGE_OFFER_UNKNOWN_ALERT.message);
-          return false;
-        }
-        const action = captureConversationAction();
-        const focusGeneration = composerFocusGenerationRef.current;
-        const imageModel = useChatViewStore.getState().selectedMediaModel.image;
-        const isRequestCurrent = () =>
-          isCloudAccountEpochCurrent(account) &&
-          composerFocusedRef.current &&
-          composerFocusGenerationRef.current === focusGeneration &&
-          isConversationActionCurrent(action) &&
-          useModelStore.getState().selectedModel === selectedModel &&
-          useChatViewStore.getState().mediaMode === mediaMode &&
-          useChatViewStore.getState().selectedMediaModel.image === imageModel;
-        return freeImageOfferFor(imageRequest, account).then(async (offer) => {
-          if (!isRequestCurrent()) return false;
-          if (offer.status !== 'offered') {
-            if (offer.status === 'unknown') {
-              Alert.alert(
-                FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
-                FREE_IMAGE_OFFER_UNKNOWN_ALERT.message,
-              );
-            } else {
-              alertBlockedImageRequest(imageRequest);
-            }
-            return false;
-          }
-          const onAccepted = () => {
-            if (!isRequestCurrent()) return;
-            clearError();
-            quotedMessageScopeRef.current = null;
-            setQuotedMessage(null);
-          };
-          if (dispatchOptions?.awaitCompletion) {
-            return sendMessage(id, offer.prompt, offer.model, undefined, { onAccepted });
-          }
-          return resolveOnAcceptedSend(
-            (accepted) =>
-              sendMessage(id, offer.prompt, offer.model, undefined, {
-                onAccepted: () => {
-                  onAccepted();
-                  accepted();
-                },
-              }),
-            () => {
-              if (isRequestCurrent())
-                setSendError('Image request could not be sent. Please try again.');
-            },
-          );
-        });
-      }
-      if (imageRequest.status === 'ready') {
-        const action = captureConversationAction();
-        return sharingWithProvidersAllowed(dispatchOptions?.onConsentDeclined)
-          .then((allowed) => {
-            if (!allowed || (action && !isConversationActionCurrent(action))) return false;
-            let started = false;
-            const imageTurn = runImageGenerationTurn({
-              conversationId: id,
-              displayText: finalText,
-              prompt: imageRequest.prompt,
-              model: imageRequest.model,
-              aspectRatio: imageRequest.aspectRatio,
-              transparentBackground: imageRequest.transparentBackground,
-              operation: imageRequest.operation,
-              sourceImage: imageRequest.sourceImage,
-              referenceImages: imageRequest.referenceImages,
-              ownerId: imageRequest.ownerId,
-              onStarted: () => {
-                started = true;
-                useChatViewStore.getState().resetMediaChoice('image');
-                clearError();
-                quotedMessageScopeRef.current = null;
-                setQuotedMessage(null);
-                dispatchOptions?.onAccepted?.();
-              },
-              begin: beginImageGeneration,
-              complete: completeImageGeneration,
-              fail: failImageGeneration,
-              remove: deleteMessage,
-              onPaywall: (error) => {
-                setPaywallError(paywallErrorStateFromApiError(error));
-              },
-              onUnexpectedError: (error) => {
-                console.warn('[ChatScreen] Image generation failed:', error);
-                setSendError(
-                  !started && error instanceof MediaGenerationAdmissionError
-                    ? error.userMessage
-                    : mediaGenerationFailureMessage('image'),
-                );
-              },
+        if (account && account.ownerId === clerkUserId) {
+          // The plan's arrival can change the shown model (the new-chat model comes
+          // back, or the thread's own model), so a changed selection does not end it.
+          const isDraftCurrent = draftCurrentFor(account);
+          const releasePlanWait = useChatExecutionStore.getState().holdForPlan(id, finalText);
+          return planForTypedPictureRequest()
+            .finally(releasePlanWait)
+            .then((plan) => {
+              if (!isDraftCurrent()) return false;
+              return plan
+                ? answerImageRequest(
+                    resolveMobileImageGenerationRequest({ ...imageRequestInput, ...plan }),
+                    draftCurrentFor,
+                  )
+                : sendChatTurn({ planNotLoaded: true });
             });
-            if (dispatchOptions?.awaitCompletion) {
-              return imageTurn.then((outcome) => outcome.assistantMessageId !== null);
-            }
-            void imageTurn;
-            return started;
-          })
-          .catch((error: unknown) => {
-            console.warn('[ChatScreen] Image generation failed:', error);
-            setSendError(mediaGenerationFailureMessage('image'));
+        }
+      }
+      return answerImageRequest(
+        resolveMobileImageGenerationRequest({
+          ...imageRequestInput,
+          subscriptionTier,
+          grantedCapabilities,
+        }),
+      );
+
+      function answerImageRequest(
+        imageRequest: MobileImageGenerationRequestDecision,
+        currentFor: (account: CloudAccountEpoch) => () => boolean = requestCurrentFor,
+      ): boolean | Promise<boolean> {
+        if (imageRequest.status === 'blocked') {
+          if (imageRequest.code !== 'plan_required' || !imageRequest.prompt) {
+            alertBlockedImageRequest(imageRequest);
             return false;
+          }
+          const account = captureCloudAccountEpoch();
+          if (!account || account.ownerId !== clerkUserId) {
+            Alert.alert(
+              FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
+              FREE_IMAGE_OFFER_UNKNOWN_ALERT.message,
+            );
+            return false;
+          }
+          const isRequestCurrent = currentFor(account);
+          return freeImageOfferFor(imageRequest, account).then(async (offer) => {
+            if (!isRequestCurrent()) return false;
+            if (offer.status === 'chat') return sendChatTurn();
+            if (offer.status !== 'offered') {
+              if (offer.status === 'unknown') {
+                Alert.alert(
+                  FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
+                  FREE_IMAGE_OFFER_UNKNOWN_ALERT.message,
+                );
+              } else {
+                alertBlockedImageRequest(imageRequest);
+              }
+              return false;
+            }
+            const onAccepted = () => {
+              if (!isRequestCurrent()) return;
+              clearError();
+              quotedMessageScopeRef.current = null;
+              setQuotedMessage(null);
+            };
+            if (dispatchOptions?.awaitCompletion) {
+              return sendMessage(id, offer.prompt, offer.model, undefined, { onAccepted });
+            }
+            return resolveOnAcceptedSend(
+              (accepted) =>
+                sendMessage(id, offer.prompt, offer.model, undefined, {
+                  onAccepted: () => {
+                    onAccepted();
+                    accepted();
+                  },
+                }),
+              () => {
+                if (isRequestCurrent())
+                  setSendError('Image request could not be sent. Please try again.');
+              },
+            );
           });
+        }
+        if (imageRequest.status === 'ready') {
+          const action = captureConversationAction();
+          return sharingWithProvidersAllowed(dispatchOptions?.onConsentDeclined)
+            .then((allowed) => {
+              if (!allowed || (action && !isConversationActionCurrent(action))) return false;
+              let started = false;
+              const imageTurn = runImageGenerationTurn({
+                conversationId: id,
+                displayText: finalText,
+                prompt: imageRequest.prompt,
+                model: imageRequest.model,
+                aspectRatio: imageRequest.aspectRatio,
+                transparentBackground: imageRequest.transparentBackground,
+                operation: imageRequest.operation,
+                sourceImage: imageRequest.sourceImage,
+                referenceImages: imageRequest.referenceImages,
+                ownerId: imageRequest.ownerId,
+                onStarted: () => {
+                  started = true;
+                  useChatViewStore.getState().resetMediaChoice('image');
+                  clearError();
+                  quotedMessageScopeRef.current = null;
+                  setQuotedMessage(null);
+                  dispatchOptions?.onAccepted?.();
+                },
+                begin: beginImageGeneration,
+                complete: completeImageGeneration,
+                fail: failImageGeneration,
+                remove: deleteMessage,
+                onPaywall: (error) => {
+                  setPaywallError(paywallErrorStateFromApiError(error));
+                },
+                onUnexpectedError: (error) => {
+                  console.warn('[ChatScreen] Image generation failed:', error);
+                  setSendError(
+                    !started && error instanceof MediaGenerationAdmissionError
+                      ? error.userMessage
+                      : mediaGenerationFailureMessage('image'),
+                  );
+                },
+              });
+              if (dispatchOptions?.awaitCompletion) {
+                return imageTurn.then((outcome) => outcome.assistantMessageId !== null);
+              }
+              void imageTurn;
+              return started;
+            })
+            .catch((error: unknown) => {
+              console.warn('[ChatScreen] Image generation failed:', error);
+              setSendError(mediaGenerationFailureMessage('image'));
+              return false;
+            });
+        }
+
+        return sendChatTurn();
       }
 
-      const runAsTask =
-        conversationExecutionMode === 'cloud' &&
-        useChatViewStore.getState().runAsTaskByConversation[id] === true;
-      const skillNameForTurn =
-        conversationExecutionMode === 'cloud' &&
-        clerkUserId &&
-        skillSelection?.ownerId === clerkUserId
-          ? skillSelection.name
-          : undefined;
+      // The ordinary send, declared here so the media branches above stay ahead of it in
+      // the source and the free image offer can still end in it.
+      function sendChatTurn(plan?: { planNotLoaded: true }): boolean | Promise<boolean> {
+        const runAsTask =
+          conversationExecutionMode === 'cloud' &&
+          useChatViewStore.getState().runAsTaskByConversation[id] === true;
+        const skillNameForTurn =
+          conversationExecutionMode === 'cloud' &&
+          clerkUserId &&
+          skillSelection?.ownerId === clerkUserId
+            ? skillSelection.name
+            : undefined;
 
-      if (!isOnline && conversationExecutionMode === 'cloud') {
-        if (attachments?.length) {
-          Alert.alert(
-            'Connect to send attachments',
-            'Attachments cannot be queued offline. Your message and files are still in the composer. Reconnect and send again.',
-          );
-          return false;
-        }
-        if (conversation?.temporary) {
-          Alert.alert(
-            'Connect to send in a temporary chat',
-            'Send this message after reconnecting. Your draft is still in the composer.',
-          );
-          return false;
-        }
-        if (!clerkUserId) {
-          Alert.alert(
-            'Sign in to queue this message',
-            'AGI Cloud messages are tied to your account and cannot be queued without an active session.',
-          );
-          return false;
-        }
-        let entry;
-        try {
-          entry = offlineQueue.enqueue({
-            conversationId: id,
-            content: finalText,
-            model: selectedModel,
-            ...(skillNameForTurn ? { skillName: skillNameForTurn } : {}),
-            ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
-            provenance: { scope: 'cloud', ownerId: clerkUserId },
-          });
-        } catch (error) {
-          if (error instanceof OfflineQueueAdmissionError) {
-            if (error.reason === 'queue-full') {
-              Alert.alert(
-                'Offline queue is full',
-                'Your message is still in the composer. Try again after some queued messages have gone through.',
-              );
+        if (!isOnline && conversationExecutionMode === 'cloud') {
+          if (attachments?.length) {
+            Alert.alert(
+              'Connect to send attachments',
+              'Attachments cannot be queued offline. Your message and files are still in the composer. Reconnect and send again.',
+            );
+            return false;
+          }
+          if (conversation?.temporary) {
+            Alert.alert(
+              'Connect to send in a temporary chat',
+              'Send this message after reconnecting. Your draft is still in the composer.',
+            );
+            return false;
+          }
+          if (!clerkUserId) {
+            Alert.alert(
+              'Sign in to queue this message',
+              'AGI Cloud messages are tied to your account and cannot be queued without an active session.',
+            );
+            return false;
+          }
+          let entry;
+          try {
+            entry = offlineQueue.enqueue({
+              conversationId: id,
+              content: finalText,
+              model: selectedModel,
+              ...(skillNameForTurn ? { skillName: skillNameForTurn } : {}),
+              ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
+              provenance: { scope: 'cloud', ownerId: clerkUserId },
+            });
+          } catch (error) {
+            if (error instanceof OfflineQueueAdmissionError) {
+              if (error.reason === 'queue-full') {
+                Alert.alert(
+                  'Offline queue is full',
+                  'Your message is still in the composer. Try again after some queued messages have gone through.',
+                );
+              } else {
+                Alert.alert(
+                  'Could not save the message offline',
+                  'Your message is still in the composer. Reconnect and try again.',
+                );
+              }
             } else {
               Alert.alert(
-                'Could not save the message offline',
-                'Your message is still in the composer. Reconnect and try again.',
+                'Account changed',
+                'This Cloud message was not queued because the active account changed. Please try again.',
               );
             }
-          } else {
-            Alert.alert(
-              'Account changed',
-              'This Cloud message was not queued because the active account changed. Please try again.',
-            );
+            return false;
           }
-          return false;
+          enqueueOfflineMessage(id, finalText, selectedModel, entry.id);
+          clearSentQuote();
+          if (skillNameForTurn) clearSelectedSkill();
+          return true;
         }
-        enqueueOfflineMessage(id, finalText, selectedModel, entry.id);
-        clearSentQuote();
-        if (skillNameForTurn) clearSelectedSkill();
-        return true;
-      }
 
-      const sendOptions = {
-        ...(skillNameForTurn
-          ? { skillName: skillNameForTurn, skillTools: selectedSkillTools(skillSelection) }
-          : {}),
-        ...(dispatchOptions?.onConsentDeclined
-          ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
-          : {}),
-        ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
-      };
-      const settleRunAsTask = (accepted: boolean) => {
-        if (accepted && runAsTask) useChatViewStore.getState().setRunAsTask(id, false);
-      };
+        const sendOptions = {
+          ...(skillNameForTurn
+            ? { skillName: skillNameForTurn, skillTools: selectedSkillTools(skillSelection) }
+            : {}),
+          ...(dispatchOptions?.onConsentDeclined
+            ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
+            : {}),
+          ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
+          ...plan,
+        };
+        const settleRunAsTask = (accepted: boolean) => {
+          if (accepted && runAsTask) useChatViewStore.getState().setRunAsTask(id, false);
+        };
 
-      if (dispatchOptions?.awaitCompletion) {
-        return sendMessage(id, finalText, selectedModel, attachments, {
-          ...sendOptions,
-          onAccepted: () => {
-            clearSentQuote();
-            dispatchOptions.onAccepted?.();
-          },
-        })
-          .then((accepted) => {
-            if (accepted) clearSentQuote();
-            settleRunAsTask(accepted);
-            if (accepted && skillNameForTurn) clearSelectedSkill();
-            return accepted;
+        if (dispatchOptions?.awaitCompletion) {
+          return sendMessage(id, finalText, selectedModel, attachments, {
+            ...sendOptions,
+            onAccepted: () => {
+              clearSentQuote();
+              dispatchOptions.onAccepted?.();
+            },
           })
-          .catch((err: unknown) => {
+            .then((accepted) => {
+              if (accepted) clearSentQuote();
+              settleRunAsTask(accepted);
+              if (accepted && skillNameForTurn) clearSelectedSkill();
+              return accepted;
+            })
+            .catch((err: unknown) => {
+              console.warn('[ChatScreen] sendMessage rejected:', err);
+              setSendError('Message could not be sent. Please try again.', { kind: 'resend' });
+              return false;
+            });
+        }
+        return resolveOnAcceptedSend(
+          (onAccepted) =>
+            sendMessage(id, finalText, selectedModel, attachments, {
+              ...sendOptions,
+              onAccepted,
+            }),
+          (err) => {
             console.warn('[ChatScreen] sendMessage rejected:', err);
             setSendError('Message could not be sent. Please try again.', { kind: 'resend' });
-            return false;
-          });
+          },
+        ).then((accepted) => {
+          if (accepted) clearSentQuote();
+          settleRunAsTask(accepted);
+          if (accepted && skillNameForTurn) clearSelectedSkill();
+          return accepted;
+        });
       }
-      return resolveOnAcceptedSend(
-        (onAccepted) =>
-          sendMessage(id, finalText, selectedModel, attachments, {
-            ...sendOptions,
-            onAccepted,
-          }),
-        (err) => {
-          console.warn('[ChatScreen] sendMessage rejected:', err);
-          setSendError('Message could not be sent. Please try again.', { kind: 'resend' });
-        },
-      ).then((accepted) => {
-        if (accepted) clearSentQuote();
-        settleRunAsTask(accepted);
-        if (accepted && skillNameForTurn) clearSelectedSkill();
-        return accepted;
-      });
     },
     [
       id,
@@ -1069,6 +1128,7 @@ export default function ChatScreen() {
   );
 
   const handleFollowUp = useRowHandler((prompt: string) => {
+    if (useChatExecutionStore.getState().planWait?.conversationId === id) return;
     void handleSend(prompt);
   });
 

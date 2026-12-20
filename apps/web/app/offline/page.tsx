@@ -1,6 +1,6 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import type { CSSProperties } from 'react';
-import { Eyebrow, Section } from '@/features/marketing/components/system';
+import { Section } from '@/features/marketing/components/system';
 import {
   OfflineCaptivePortalHint,
   OfflineHeading,
@@ -34,7 +34,6 @@ export default function OfflinePage() {
         <Section size="sm">
           <div style={statementStyle}>
             <div>
-              <Eyebrow>Connection</Eyebrow>
               <OfflineHeading />
             </div>
             <OfflineSummary />

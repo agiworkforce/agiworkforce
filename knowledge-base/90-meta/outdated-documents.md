@@ -8,7 +8,7 @@ revision: "f51d16e747"
 ---
 # Project documents found out of date
 
-114 places in 103 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`.
+112 places in 101 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`.
 
 ## `.agents/skills/agiworkforce-design/SKILL.md step 3 (logo motion: no shine overlay)`
 
@@ -238,7 +238,7 @@ revision: "f51d16e747"
 
 ## `docs/architecture/trust-boundaries.md`
 
-- **Outdated:** The policy table (lines 36-45) presents Local, own key and Cloud as uniform capabilities per app. **The code says:** Mobile and desktop Local and CLI Local are partial. The Electron shell refuses local inference outright, and CLI and VS Code Cloud chat need PRO_TIERS while other apps need only managed_chat. The policy's VS Code Local and own-key entries match the code. (apps/desktop/electron/runtime/dispatcher.ts:3235-3244; apps/web/lib/free-chat-surface-policy.ts:96-113; apps/extension-vscode/README.md:~35-38; found by SYS-execution-boundaries)
+- **Outdated:** The policy table (lines 36-45) presents Local, own key and Cloud as uniform capabilities per app. **The code says:** Mobile and desktop Local and CLI Local are partial. The Electron shell refuses local inference outright, and CLI and VS Code Cloud chat need developer_surfaces (PREMIUM_AND_ABOVE_TIERS) while other apps need only managed_chat. The policy's VS Code Local and own-key entries match the code. (apps/desktop/electron/runtime/dispatcher.ts:3235-3244; apps/web/lib/free-chat-surface-policy.ts:96-113; apps/extension-vscode/README.md:~35-38; found by SYS-execution-boundaries)
 
 ## `docs/decisions/2026-09-15-founder-decisions.md D-2026-09-15-04 (Tauri not a public product, Electron sole public Desktop)`
 
@@ -255,14 +255,6 @@ revision: "f51d16e747"
 ## `docs/development/README.md`
 
 - **Outdated:** Index and how-to list omit the heavy-job rule and the scripts/dev wrappers, and give no setup steps. **The code says:** CLAUDE.md and .claude/hooks/heavy-job-gate.py make the wrappers mandatory on machines of 24 GB or less; the root dev:desktop script runs tauri dev while the public Desktop is Electron. (docs/development/README.md (no mention); .claude/hooks/heavy-job-gate.py:9; found by ENG-development-setup)
-
-## `docs/development/agent-operability.md (Hook Rules)`
-
-- **Outdated:** Says pre-push runs check:llm-operability and whitespace checks **The code says:** pre-push runs the chain inside a clean detached worktree, then turbo lint and typecheck for affected packages, then git diff --check; it has an on-tree mode (.husky/pre-push; scripts/prepush-clean-worktree.sh; found by SYS-repository-and-guards)
-
-## `docs/development/agent-workflow.md`
-
-- **Outdated:** Last updated 2026-09-19; the verification ladder does not mention the clean-worktree pre-push, the heavy-job wrappers or the guard chain's run-alone and re-run rules. **The code says:** Pre-push uses scripts/prepush-clean-worktree.sh, and the guard chain re-runs failed guards alone. (.husky/pre-push; scripts/run-guard-chain.mjs:150-190; found by ENG-build-and-test)
 
 ## `docs/development/ci-and-deploys.md`
 

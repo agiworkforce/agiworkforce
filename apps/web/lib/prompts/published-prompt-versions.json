@@ -55,6 +55,11 @@
     "ads.classifier@2": "sha256:f4826d8dd9c522046e7018a6a68e5d27107da8873b1185dc8a296ee3564222a4",
     "chat.system@32": "sha256:ed577152fdaed81cd809b3cb113fb2ce2c43f992670caa09a2f82874c1e192a9",
     "chat.system@33": "sha256:31c25f9877a025dca614db45736f8a363f64536aea3f61757c3dc4f80dcda0f6",
-    "chat.system@34": "sha256:50de39519913d3c9c0285b94183b7ad0e7ac86cb93081d7348cbd70fbcbbf122"
+    "chat.system@34": "sha256:50de39519913d3c9c0285b94183b7ad0e7ac86cb93081d7348cbd70fbcbbf122",
+    "chat.system@35": "sha256:2032facf37a1b0c244baa3c8bb5f4ccf9bb4b250e3dbf7372bef6e9f5f26c5f1",
+    "chat.system@36": "sha256:90cc6cce2549ce9913700af51c3da47744d86151ffe94335434b25f879057efc",
+    "chat.system@37": "sha256:8f954b89202add8892f9e292eda46e2470716ecc5a7ab3277230ae50aa369b82",
+    "chat.system@38": "sha256:2879b01337c5564d39f9c472d9919d2a07a3b0d814f58d216c39ac51b1c6b90d",
+    "chat.system@39": "sha256:52a8ac8d477eec0beabffa555f2a0b05dfa40332d70c5b9faec71d8998df5ddb"
   }
 }

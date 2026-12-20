@@ -53,6 +53,14 @@ import {
 import { anthropicPromptCachePlan, translateChatRequest } from './translate';
 import { translateAnthropicStream } from './stream';
 import { buildAnthropicReplayPolicy } from './replay-policy';
+import {
+  ANTHROPIC_THINKING_BINDING_BETA,
+  refusedReplayedThinking,
+  refusedThinkingBinding,
+  removeThinkingBinding,
+  sendsThinkingBinding,
+  stripReplayedThinking,
+} from './thinking-binding';
 
 const ANTHROPIC_AUTH_METHODS: readonly AuthMethod[] = [
   {
@@ -200,14 +208,16 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
         req.promptCache?.recentSessions !== undefined,
       );
 
-      const requestBetas = [
-        ...(translated.speed === 'fast' ? [ANTHROPIC_FAST_MODE_BETA] : []),
-        ...(translated.messages.some((message) => message.role === 'system')
-          ? [ANTHROPIC_PER_MESSAGE_EFFORT_BETA]
-          : []),
-      ];
-      const requestOptions =
-        requestBetas.length > 0
+      // Read per attempt: a retry may have taken the binding control off the payload.
+      const requestOptions = () => {
+        const requestBetas = [
+          ...(translated.speed === 'fast' ? [ANTHROPIC_FAST_MODE_BETA] : []),
+          ...(translated.messages.some((message) => message.role === 'system')
+            ? [ANTHROPIC_PER_MESSAGE_EFFORT_BETA]
+            : []),
+          ...(sendsThinkingBinding(payload) ? [ANTHROPIC_THINKING_BINDING_BETA] : []),
+        ];
+        return requestBetas.length > 0
           ? {
               signal,
               headers: {
@@ -215,6 +225,7 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
               },
             }
           : { signal };
+      };
 
       let mayRetryWithoutCache = payloadHasCacheBreakpoints(payload);
       for (;;) {
@@ -222,7 +233,7 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
         try {
           const sdkStream = sdk.messages.stream(
             translated as unknown as Anthropic.MessageStreamParams,
-            requestOptions,
+            requestOptions(),
           );
           const watched = withStreamIdleWatchdog(translateAnthropicStream(sdkStream));
           for await (const chunk of watched) {
@@ -234,6 +245,13 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
           if (!yielded && mayRetryWithoutCache && refusedCacheMarkers(err)) {
             mayRetryWithoutCache = false;
             stripAnthropicCacheBreakpoints(payload);
+            continue;
+          }
+          if (!yielded && sendsThinkingBinding(payload) && refusedThinkingBinding(err)) {
+            removeThinkingBinding(payload);
+            continue;
+          }
+          if (!yielded && refusedReplayedThinking(err) && stripReplayedThinking(payload)) {
             continue;
           }
           const classified = classifyError(err);
@@ -258,3 +276,4 @@ export { ANTHROPIC_MODEL_CATALOG } from './catalog';
 export { translateChatRequest } from './translate';
 export { translateAnthropicStream } from './stream';
 export { buildAnthropicReplayPolicy } from './replay-policy';
+export { ANTHROPIC_THINKING_BINDING_BETA } from './thinking-binding';

@@ -1,63 +1,127 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { isFreeBillingPlanTier } from '@agiworkforce/types';
+import {
+  getDefaultAutoRoutingProfile,
+  isFreeBillingPlanTier,
+  type RoutingProfileChoice,
+} from '@agiworkforce/types';
 import {
   isModelOnPlan,
   useDefaultModelPreference,
   useKnownPlanTier,
 } from '@features/chat/lib/default-model-preference';
 import { useFreeModelPromotion } from '@features/chat/hooks/use-free-model-promotion';
-import {
-  consumeDisplacedPick,
-  hasPickedModel,
-  selectWithoutPicking,
-  trackLastPickedModel,
-} from '@features/chat/lib/last-picked-model';
+import { getLastPick, selectWithoutPicking } from '@features/chat/lib/last-picked-model';
 import { findSelectableModel, useModelStore } from '@shared/stores/model-store';
 
-export function useNewChatDefaultModel(conversationId: string | null): void {
-  const { modelId } = useDefaultModelPreference();
+export interface NewChatModelInputs {
+  lastPickedModelId: string | null;
+  promotionModelId: string | null;
+  savedDefaultModelId: string | null;
+  tier: string | null;
+}
+
+function admitted(
+  modelId: string | null,
+  tier: string | null,
+  promotionModelId: string | null,
+): string | null {
+  if (!modelId) return null;
+  const model = findSelectableModel(modelId);
+  if (!model) return null;
+  return tier === null || isModelOnPlan(model, tier, promotionModelId) ? model.id : null;
+}
+
+/**
+ * The one answer to "what does a new chat open on", which is also what its
+ * composer label shows and what its first send uses: the model the person last
+ * chose, else a running promotion, else the default they saved in settings,
+ * else Auto. A persisted selection that only reflects a chat they once opened
+ * is not an input.
+ */
+export function resolveNewChatModelId(inputs: NewChatModelInputs): string {
+  const { lastPickedModelId, promotionModelId, savedDefaultModelId, tier } = inputs;
+  return (
+    admitted(lastPickedModelId, tier, promotionModelId) ??
+    admitted(promotionModelId, tier, promotionModelId) ??
+    (tier === null ? null : admitted(savedDefaultModelId, tier, promotionModelId)) ??
+    getDefaultAutoRoutingProfile().id
+  );
+}
+
+interface NewChatDefaultModelOptions {
+  /** A project that names its own default model decides the model of its new chats. */
+  projectOwnsModel?: boolean;
+}
+
+export function useNewChatDefaultModel(
+  conversationId: string | null,
+  { projectOwnsModel = false }: NewChatDefaultModelOptions = {},
+): void {
+  const { modelId: savedDefaultModelId } = useDefaultModelPreference();
   const tier = useKnownPlanTier();
   const { promotion } = useFreeModelPromotion(tier !== null && isFreeBillingPlanTier(tier));
   const setSelectedModelId = useModelStore((state) => state.setSelectedModelId);
-  const entrySelection = useRef<string | null>(null);
-  const appliedDefault = useRef<string | null>(null);
-  const appliedPromotion = useRef<string | null>(null);
-
-  useEffect(() => {
-    trackLastPickedModel();
-  }, []);
-
-  useEffect(() => {
-    if (conversationId !== null || tier === null) return;
-    const lastPicked = consumeDisplacedPick();
-    const model = lastPicked ? findSelectableModel(lastPicked) : null;
-    if (!model || !isModelOnPlan(model, tier)) return;
-    setSelectedModelId(model.id);
-  }, [conversationId, setSelectedModelId, tier]);
-
-  useEffect(() => {
-    if (conversationId !== null) return;
-    if (promotion || hasPickedModel()) return;
-    const current = useModelStore.getState().selectedModelId;
-    entrySelection.current ??= current;
-    if (!modelId || tier === null || appliedDefault.current === modelId) return;
-    const model = findSelectableModel(modelId);
-    if (!model || !isModelOnPlan(model, tier)) return;
-    const firstApply = appliedDefault.current === null;
-    appliedDefault.current = modelId;
-    if (firstApply && current !== entrySelection.current) return;
-    selectWithoutPicking(() => setSelectedModelId(model.id), { displaces: false });
-  }, [conversationId, modelId, promotion, setSelectedModelId, tier]);
+  const setRoutingProfile = useModelStore((state) => state.setRoutingProfile);
+  const choiceWhenApplied = useRef<string | undefined>(undefined);
+  const promotionModelId = promotion?.modelId ?? null;
 
   useEffect(() => {
     if (conversationId !== null) {
-      appliedPromotion.current = null;
+      choiceWhenApplied.current = undefined;
       return;
     }
-    if (!promotion || hasPickedModel() || appliedPromotion.current === promotion.modelId) return;
-    appliedPromotion.current = promotion.modelId;
-    selectWithoutPicking(() => setSelectedModelId(promotion.modelId), { displaces: false });
-  }, [conversationId, promotion, setSelectedModelId]);
+    if (projectOwnsModel) {
+      // The project names the model; the routing choice is still the person's.
+      choiceWhenApplied.current = undefined;
+      const projectProfile: RoutingProfileChoice = getLastPick()?.routingProfile ?? 'auto';
+      if (useModelStore.getState().routingProfile !== projectProfile) {
+        selectWithoutPicking(() => setRoutingProfile(projectProfile));
+      }
+      return;
+    }
+    const lastPick = getLastPick();
+    const choiceKey = lastPick ? `${lastPick.modelId}|${lastPick.routingProfile}` : '';
+    // The person chose something in this chat since the model was set here.
+    if (choiceWhenApplied.current !== undefined && choiceWhenApplied.current !== choiceKey) return;
+    choiceWhenApplied.current = choiceKey;
+    const target = resolveNewChatModelId({
+      lastPickedModelId: lastPick?.modelId ?? null,
+      promotionModelId,
+      savedDefaultModelId,
+      tier,
+    });
+    const profile: RoutingProfileChoice = lastPick?.routingProfile ?? 'auto';
+    const store = useModelStore.getState();
+    if (store.selectedModelId !== target || store.routingProfile !== profile) {
+      selectWithoutPicking(() => {
+        setSelectedModelId(target);
+        setRoutingProfile(profile);
+      });
+    }
+  }, [
+    conversationId,
+    projectOwnsModel,
+    promotionModelId,
+    savedDefaultModelId,
+    setRoutingProfile,
+    setSelectedModelId,
+    tier,
+  ]);
+}
+
+/**
+ * Surfaces that show the model picker but start a chat elsewhere (a project's
+ * new-chat box, the Code page) show the routing choice a new chat would start
+ * with, not the one the chat opened last left behind.
+ */
+export function useDefaultRoutingProfile(): void {
+  const setRoutingProfile = useModelStore((state) => state.setRoutingProfile);
+  useEffect(() => {
+    const profile: RoutingProfileChoice = getLastPick()?.routingProfile ?? 'auto';
+    if (useModelStore.getState().routingProfile !== profile) {
+      selectWithoutPicking(() => setRoutingProfile(profile));
+    }
+  }, [setRoutingProfile]);
 }
