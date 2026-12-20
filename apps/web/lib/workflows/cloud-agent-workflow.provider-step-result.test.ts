@@ -203,6 +203,7 @@ describe('parseCloudAgentToolResult', () => {
         status: 'working',
         statusMessage: null,
       },
+      scriptCalls: [{ name: 'mcp__notes__search', status: 'completed', elapsedMs: 12 }],
       freeTrialSpendMicrousd: 1_250,
       untrustedContent: true,
       deviceScreenshot: { mimeType: 'image/png', base64: 'iVBORw0KGgo=' },
