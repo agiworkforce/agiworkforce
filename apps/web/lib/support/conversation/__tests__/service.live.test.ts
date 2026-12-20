@@ -63,7 +63,8 @@ afterAll(async () => {
     `delete from public.support_handoff_sessions where owner_session_key = any($1::text[])`,
     [owners],
   );
-  await db.execute(`delete from public.profiles where id = $1`, [STAFF]);
+  // A signed-in customer in these cases has a profile, and so does the specialist.
+  await db.execute(`delete from public.profiles where id = any($1::text[])`, [[STAFF, ...owners]]);
   await db.dispose();
 });
 
