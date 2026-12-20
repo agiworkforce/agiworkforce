@@ -124,7 +124,26 @@ describe('legal policy set, discoverability', () => {
 });
 
 describe('legal policy set, prohibited claims', () => {
+  const EMAILED_NOTICE =
+    /\bby e-?mail at the address on the account\b|\bnotif(?:y|ies|ied)\b[^.]*\bby e-?mail\b|\bwe will e-?mail\b/i;
+  const EMAILED_NOTICE_WHY =
+    'No operator procedure emails a set of affected customers (docs/runbooks/personal-data-breach.md, "do not promise an affected person an email"), so an incident or breach notice is promised in product and at a dated public address, never by email.';
+
   const BANNED: { pattern: RegExp; why: string; files: string[] }[] = [
+    {
+      pattern: EMAILED_NOTICE,
+      why: EMAILED_NOTICE_WHY,
+      files: [
+        'status/page.tsx',
+        'privacy/page.tsx',
+        'privacy/india/page.tsx',
+        'trust/page.tsx',
+        'security/page.tsx',
+        'terms/page.tsx',
+        'dpa/page.tsx',
+        'sla/page.tsx',
+      ],
+    },
     {
       pattern: /announced via email|notify customers[^.]*30 days in advance/i,
       why: 'No mailing path can reach an arbitrary list of customers, so a promise of emailed notice cannot be performed. (The product CAN send support-escalation and scheduled-task email, see the Resend guard below, but neither can do a broadcast.)',
@@ -196,6 +215,20 @@ describe('legal policy set, prohibited claims', () => {
       });
     }
   }
+
+  it('promises no emailed incident notice on /status, and states the notice the privacy policy states', () => {
+    const status = readPublishedCopy('status', 'page.tsx').replace(/\s+/g, ' ');
+    const privacy = readPublishedCopy('privacy', 'page.tsx').replace(/\s+/g, ' ');
+
+    expect(EMAILED_NOTICE.test(status), EMAILED_NOTICE_WHY).toBe(false);
+    for (const copy of [status, privacy]) {
+      expect(copy).toMatch(/an in-product message and at a dated public address/);
+      expect(copy).toMatch(/a person sends it by hand/);
+      expect(copy).toMatch(
+        /Neither that in-product notice nor that public page exists as a built feature/,
+      );
+    }
+  });
 
   it('states the Managed Cloud public-alpha status on the terms, privacy and DPA pages', () => {
     for (const file of ['terms/page.tsx', 'privacy/page.tsx', 'dpa/page.tsx']) {
