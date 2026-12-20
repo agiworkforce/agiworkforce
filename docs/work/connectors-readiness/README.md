@@ -166,6 +166,68 @@ dev account, the in-app browser.
 - The three preview plugins from migration 0096 (GitHub Automation, Calendar Assistant, CRM Sync)
   name skills that do not exist. They stay "Coming later"; a real Google pack replaces the second.
 
+## Proving session, the thirteen self-registering connectors
+
+Ready to run the day agiworkforce/agiworkforce#714 is deployed, before the production token key
+is set (D-2026-12-20-02; the founder action "Set the token key in production"). It needs the
+founder at every vendor's sign-in, so nobody runs it without them: engineering creates no vendor
+account, types no password and approves nothing on the founder's behalf.
+
+**Setup, once.** The local web app on port 3000 (the vendors registered
+`http://localhost:3000/api/connectors/oauth/callback` on 2026-12-20; another port registers
+again, which also works), the seeded test account on the Ultra plan, dark mode, reasoning effort
+set in Settings, General, and a managed Claude model. The local token key and origin are set
+already: the connect starts ran with them.
+
+**Per connector, in this order.**
+
+1. **Connect.** Settings, Connectors, the connector, Connect. The vendor's page opens in the
+   in-app browser; the founder signs in and approves. Expected: back in the app the connector
+   reads Connected and names the account.
+2. **What was granted.** The connector's page lists its tools. Note the scopes the vendor
+   granted; Datadog, monday and Notion are sent no scope, so what they grant is not known yet.
+3. **One read-only call.** In a new chat, one question that needs a list or search tool and
+   changes nothing (the table has a starting point; pick the tool from the list in step 2). If a
+   permission prompt shows, allow once. Expected: an answer drawn from the result, and one
+   `succeeded` row for that connector in `connector_call_events`. Only the connector, the tool
+   name, the outcome and the time are read from that table, never arguments or results.
+4. **Disconnect.** Settings, Connectors, Disconnect. Expected: the connector offers Connect
+   again and a new chat turn has none of its tools. Removing the app at the vendor as well is
+   the founder's choice.
+5. **Record.** One evidence file per connector,
+   `~/.cache/agi-audit/evidence-logs/connectors-proof-<connector id>-<date>.json`, holding the
+   four expected results with times and no account data, then `pnpm evidence:record` twice with
+   `--surface web --method runtime`: under S55.08 for steps 1 to 3 and under S55.23 for step 4,
+   the connector named in `--limitations`.
+
+| Connector  | Where the founder signs in       | A read-only question to start from        |
+| ---------- | -------------------------------- | ----------------------------------------- |
+| airtable   | airtable.com                     | List my Airtable bases.                   |
+| canva      | www.canva.com                    | List my three most recent Canva designs.  |
+| clickup    | app.clickup.com                  | List my ClickUp workspaces.               |
+| cloudflare | Cloudflare's authorization page  | List my Cloudflare accounts.              |
+| confluence | id.atlassian.com (same as Jira)  | List the Confluence spaces I can see.     |
+| datadog    | app.datadoghq.com                | List my Datadog dashboards.               |
+| jira       | id.atlassian.com (same as above) | List the Jira projects I can see.         |
+| linear     | Linear's authorization page      | List my Linear teams.                     |
+| monday     | auth.monday.com                  | List my monday boards.                    |
+| notion     | Notion's sign-in                 | Search Notion for pages edited this week. |
+| posthog    | PostHog's sign-in                | List my PostHog projects.                 |
+| sentry     | Sentry's authorization page      | List my Sentry organizations.             |
+| todoist    | todoist.com                      | List my Todoist projects.                 |
+
+**When a step fails, or a connector cannot be tried.** The session moves on. A connector that
+fails any step, or one the founder has no account for and does not want one for, comes off
+`SELECTIVELY_RELEASED_CONNECTOR_IDS` in that change, joins the held-back list in
+`packages/contracts/types/src/__tests__/connector-release.test.ts` and gets its own row in
+`audit/registers/known-flaws.md`; it returns when someone connects it. A vendor page that asks
+for a new account or a paid plan is the founder's call, never engineering's.
+
+**After the thirteenth.** `CONNECTOR-SELF-REGISTERING-UNPROVEN-01` is deleted in the commit that
+records the last proof or removal. Then the founder sets the key, and the first connect of each
+connector in production (the founder, or engineering with the review account) shows what a local
+run cannot: production's own registration with the vendor and the callback on its host.
+
 ## Next, in order
 
 1. Submission to Google waits on more than the founder's go. The
@@ -217,8 +279,9 @@ dev account, the in-app browser.
    read-only tool call, disconnects and records the run; one that fails comes off the release
    list in that change (D-2026-12-20-02). The session runs on the local app and
    needs nothing from production (all thirteen vendors accepted the local callback on
-   2026-12-20), so it can come before the production token key is set; holding a connector
-   back is a code change and no setting does it (the founder action for the token key).
+   2026-12-20), so it comes before the production token key is set; its steps are the section
+   "Proving session" above. Holding a connector back is a code change and no setting does it
+   (the founder action for the token key).
 7. Open web defects in `audit/registers/known-flaws.md`:
    `WEB-CONNECTOR-CONNECT-409-CONSOLE-ERROR-01`, `CONNECTOR-CAPABILITIES-TRANSIENT-403-01`. Mobile
    still shows Allow, Ask and Deny for tools a connection cannot run (recorded in
