@@ -275,7 +275,7 @@ describe('ComposerFooter · free section', () => {
     await waitFor(() =>
       expect(within(dialog).queryByRole('button', { name: 'Free models' })).toBeNull(),
     );
-    expect(within(dialog).getByRole('button', { name: /All models/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('textbox', { name: 'Search models' })).toBeInTheDocument();
   });
 
   it('draws the free models focus ring on the free default model row too', async () => {

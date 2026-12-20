@@ -539,12 +539,7 @@ mod tests {
             rows[1].1,
             format!(
                 "    Everything in Free, plus {}",
-                labels(&[
-                    "connectors",
-                    "remote_control",
-                    "deep_research",
-                    "image_generation"
-                ])
+                labels(&["remote_control", "deep_research", "image_generation"])
             )
         );
         assert!(
