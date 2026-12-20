@@ -6,7 +6,10 @@ import {
   connectorDirectoryEntryPath,
   connectorDirectoryIconPath,
 } from '@agiworkforce/cloud-contracts';
-import { billingPlanCapabilityUpgradeMessage } from '@agiworkforce/types';
+import {
+  billingPlanCapabilityUpgradeMessage,
+  CONNECTORS_COMING_SOON_LABEL,
+} from '@agiworkforce/types';
 import {
   isUnverifiedCustomConnector,
   type ConnectedConnector,
@@ -328,15 +331,34 @@ export function connectorCategoryFilter(
  * Desktop. Without it every unconnectable connector reads as "Needs setup",
  * which promises a fix that does not exist for two of the three.
  */
-function curatedMode(
-  connector: SettingsConnector,
-  setup?: ConnectorSetupRequirement,
-): DirectoryConnectableMode {
-  if (connector.canConnect === true) return CONNECTABLE_MODE;
+function setupMode(setup?: ConnectorSetupRequirement): DirectoryConnectableMode {
   if (setup?.kind === CONNECTOR_SETUP_KIND_DEVICE_LOCAL) return DESKTOP_AND_CLI_MODE;
   if (setup?.kind === CONNECTOR_SETUP_KIND_NO_REMOTE) return UNAVAILABLE_MODE;
   if (setup?.kind === CONNECTOR_SETUP_KIND_REGION) return UNAVAILABLE_MODE;
   return NEEDS_SETUP_MODE;
+}
+
+function curatedMode(
+  connector: SettingsConnector,
+  setup?: ConnectorSetupRequirement,
+): DirectoryConnectableMode {
+  return connector.canConnect === true ? CONNECTABLE_MODE : setupMode(setup);
+}
+
+/**
+ * The directory's own label for a connector this deployment cannot connect,
+ * for places outside the directory that name one, such as a plugin's
+ * connector list. Undefined when the server reports nothing missing.
+ */
+export function connectorSetupStateLabel(
+  setup: ConnectorSetupRequirement | undefined,
+  statuses: SurfaceStatusMap = SURFACE_STATUS,
+): string | undefined {
+  if (!setup) return undefined;
+  const mode = presentedConnectableMode(setupMode(setup), statuses);
+  return mode === COMING_SOON_MODE
+    ? CONNECTORS_COMING_SOON_LABEL
+    : connectorStateLabel(mode, false);
 }
 
 export function curatedDirectoryCategory(connector: SettingsConnector): DirectoryCategory {

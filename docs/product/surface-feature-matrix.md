@@ -403,7 +403,7 @@ this document.
 
 ### Connectors
 
-- **web**: present. `apps/web/app/connectors/page.tsx`, reached by `apps/web/app/connectors/layout.tsx` (route). Ledger: 79 mapped (43 done, 19 partial, 4 missing, 7 n/a, 6 unverified). Verified: no record.
+- **web**: present. `apps/web/app/connectors/page.tsx`, reached by `apps/web/app/connectors/layout.tsx` (route). Ledger: 79 mapped (43 done, 19 partial, 4 missing, 7 n/a, 6 unverified). Verified: pass on 2026-12-19 at aaedd36ae5.
 - **desktop**: present. `apps/desktop/src/features/connectors/ConnectorGallery.tsx`, reached by `apps/desktop/src/features/settings/tabs/Connectors/index.tsx` (import). Ledger: 79 mapped (43 done, 19 partial, 5 missing, 6 n/a, 6 unverified). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/connectors/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 79 mapped (37 done, 15 partial, 9 missing, 12 n/a, 6 unverified). Verified: pass on 2026-12-06 at 628f2cbcc9.
 - **cli**: absent. Nothing under apps/cli/src lists or authorizes a connector; the CLI reaches third parties through MCP instead. Ledger: 79 mapped (39 done, 33 missing, 7 n/a). Verified: no record.
@@ -423,7 +423,7 @@ this document.
 
 ### Plugins
 
-- **web**: present. `apps/web/lib/services/plugin-lifecycle.ts`, reached by `apps/web/app/plugins/[id]/page.tsx` (import). Ledger: 40 mapped (33 done, 1 partial, 5 missing, 1 n/a). Verified: no record.
+- **web**: present. `apps/web/lib/services/plugin-lifecycle.ts`, reached by `apps/web/app/plugins/[id]/page.tsx` (import). Ledger: 40 mapped (33 done, 1 partial, 5 missing, 1 n/a). Verified: pass on 2026-12-19 at aaedd36ae5.
 - **desktop**: present. `apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx`, reached by `apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx` (import). Ledger: 40 mapped (33 done, 1 partial, 5 missing, 1 n/a). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/plugins/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 40 mapped (21 done, 6 partial, 12 missing, 1 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/features/plugins/plugins.rs`, reached by `apps/cli/src/features/plugins/mod.rs` (module). Ledger: 40 mapped (18 done, 19 missing, 1 n/a, 2 unverified). Verified: no record.
