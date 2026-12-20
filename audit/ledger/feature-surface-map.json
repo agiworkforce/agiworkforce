@@ -2432,7 +2432,11 @@
       "ledgerItems": ["S55.07", "S55.08"],
       "surfaces": {
         "web": {
-          "settledBy": "Whether the web directory names a Google connector held at the limit as unavailable: the list moves it to setup with kind google-account-cap and the limit wording, which the row shows as its notice, but setupMode in apps/web/features/directory/services/connectors-directory.ts maps an unknown kind to Needs setup, and a refusal on the redirect-mode start (mail card, reconnect prompt) reaches connectorRefusalNotice in apps/web/features/connectors/hooks/use-connectors.ts, which reads no code and shows the workspace-rules sentence."
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/directory/services/connectors-directory.ts",
+            "mount": "apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx"
+          }
         },
         "desktop": {
           "settledBy": "The public Desktop shows the hosted web app, so it shows what the web cell describes; no Desktop-specific code reads the refusal."

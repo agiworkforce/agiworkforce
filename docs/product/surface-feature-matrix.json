@@ -4039,11 +4039,11 @@
             "unverified": 6
           },
           "verification": {
-            "records": 7,
+            "records": 11,
             "latest": {
               "outcome": "pass",
               "testedOn": "2026-12-20",
-              "buildTested": "f87e3aa346dab2b335885d663415b98adebf32bf"
+              "buildTested": "0728fa19e6e6f2ef3e6b5b4cb80a64de76d19c15"
             }
           }
         },
@@ -4153,8 +4153,10 @@
       ],
       "cells": {
         "web": {
-          "state": "unverified",
-          "settledBy": "Whether the web directory names a Google connector held at the limit as unavailable: the list moves it to setup with kind google-account-cap and the limit wording, which the row shows as its notice, but setupMode in apps/web/features/directory/services/connectors-directory.ts maps an unknown kind to Needs setup, and a refusal on the redirect-mode start (mail card, reconnect prompt) reaches connectorRefusalNotice in apps/web/features/connectors/hooks/use-connectors.ts, which reads no code and shows the workspace-rules sentence.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/directory/services/connectors-directory.ts",
+          "mount": "apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx",
           "ledger": {
             "items": 2,
             "done": 2,
@@ -4164,11 +4166,11 @@
             "unverified": 0
           },
           "verification": {
-            "records": 5,
+            "records": 6,
             "latest": {
-              "outcome": "partial",
-              "testedOn": "2026-12-19",
-              "buildTested": "6b08a70b096d15d8e0ece471060ea5d1897d1d05"
+              "outcome": "pass",
+              "testedOn": "2026-12-20",
+              "buildTested": "0728fa19e6e6f2ef3e6b5b4cb80a64de76d19c15"
             }
           }
         },
