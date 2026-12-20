@@ -35,6 +35,14 @@ the gate itself by `apps/web/lib/connectors/google-account-gate.ts`, not by this
     the gap grows with churn. Near the limit, every new account that starts a consent within one
     count lifetime (at most 60 seconds) is admitted, with no fixed ceiling on how many. The runbook
     has the operator compare the console figure with ours and lower the limit as the gap grows.
+  - **Signing in to the product with Google is not counted here.** Google's page on unverified
+    apps gives the quota as "100 new users in total, after the app presents the unverified app
+    screen" (support.google.com/cloud/answer/7454865, read 2026-12-20). That screen appears when
+    an app asks for sensitive or restricted scopes, which every Google connector does and a
+    sign-in asking only for `openid`, `email` and `profile` does not. Google's pages do not say
+    so in as many words, and do not say whether the quota is kept per Cloud project or per OAuth
+    client, so this is unconfirmed: if the product's own Google sign-in shares the connectors'
+    Cloud project, the console figure the runbook has the operator compare is the authority.
   - **Who is never affected.** Existing connections, token refresh and tool calls never read the
     gate, and the OAuth callback does not either, because by then Google has counted the account.
     A person who holds a live Google grant, or is part way through a Google consent, may start any
