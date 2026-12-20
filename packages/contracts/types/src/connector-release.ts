@@ -87,3 +87,14 @@ export function connectorReleased(connectorId: unknown): boolean {
 export function hasReleasedConnectors(): boolean {
   return connectorsReleased() || selectivelyReleasedConnectorIds.size > 0;
 }
+
+/**
+ * What help text says about connectors as a whole: nothing once every connector is released,
+ * that some connect today while only named ones are, and that they are coming soon while none is.
+ */
+export function connectorsAvailabilityNote(
+  state: ConnectorReleaseState = CONNECTOR_RELEASE_STATE,
+): string {
+  if (connectorsReleased(state)) return '';
+  return hasReleasedConnectors() ? CONNECTORS_COMING_SOON_DETAIL : CONNECTORS_COMING_SOON_MESSAGE;
+}
