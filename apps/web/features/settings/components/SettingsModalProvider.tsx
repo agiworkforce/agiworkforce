@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 
 import {
@@ -8,6 +8,8 @@ import {
   parseSettingsHash,
   replaceSettingsHash,
 } from '@/features/directory/routing';
+
+import { canonicalWebSettingsSection } from '../lib/web-settings-sections';
 
 const WebSettingsModal = dynamic(
   () => import('./WebSettingsModal').then((m) => ({ default: m.WebSettingsModal })),
@@ -28,17 +30,34 @@ const SettingsModalContext = createContext<SettingsModalContextValue>({
 
 export function SettingsModalProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
+  /** What the dialog shows, as it reports it; null while it is closed or loading. */
+  const shownSectionRef = useRef<string | null>(null);
+  const reportShownSection = useCallback((section: string | null) => {
+    shownSectionRef.current = section;
+  }, []);
   /**
    * A request to show a section, not the section on screen: the dialog moves on
-   * its own as the user clicks its entries. Each request counts, so asking for
-   * the section asked for last time still brings the dialog back to it.
+   * its own as the user clicks its entries. A request for a section other than
+   * the one shown counts, so asking for the section asked for last time still
+   * brings the dialog back to it after the user moved on. A request for the
+   * section already shown changes nothing and must not re-render: a caller that
+   * opens Settings from an effect runs again on that render and would loop.
+   * While the dialog loads, what it will show is the last request.
    */
   const [request, setRequest] = useState<{ section: string; count: number }>({
     section: 'general',
     count: 0,
   });
   const requestSection = useCallback((section: string) => {
-    setRequest((previous) => ({ section, count: previous.count + 1 }));
+    setRequest((previous) => {
+      const shown =
+        shownSectionRef.current ??
+        (isOpenRef.current ? canonicalWebSettingsSection(previous.section) : null);
+      if (shown === canonicalWebSettingsSection(section)) return previous;
+      return { section, count: previous.count + 1 };
+    });
   }, []);
 
   const openSettings = useCallback(
@@ -101,6 +120,7 @@ export function SettingsModalProvider({ children }: { children: React.ReactNode 
           onClose={closeSettings}
           initialSection={request.section}
           sectionRequest={request.count}
+          onSectionShown={reportShownSection}
         />
       ) : null}
     </SettingsModalContext.Provider>

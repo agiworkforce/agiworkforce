@@ -198,6 +198,8 @@ export interface WebSettingsModalProps {
    * to another entry.
    */
   sectionRequest?: number;
+  /** Told the section on screen whenever it changes, and null when the dialog unmounts. */
+  onSectionShown?: (section: string | null) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -209,6 +211,7 @@ export function WebSettingsModal({
   onClose,
   initialSection = 'general',
   sectionRequest = 0,
+  onSectionShown,
 }: WebSettingsModalProps) {
   const pathname = usePathname();
   const host = useDesktopHost();
@@ -236,6 +239,11 @@ export function WebSettingsModal({
       setActiveSection(canonicalWebSettingsSection(initialSection));
     }
   }, [open, initialSection, sectionFromPath, sectionRequest]);
+
+  useEffect(() => {
+    onSectionShown?.(activeSection);
+  }, [onSectionShown, activeSection]);
+  useEffect(() => () => onSectionShown?.(null), [onSectionShown]);
 
   /**
    * Opening an entry again, from its rail entry or a link to one of its
