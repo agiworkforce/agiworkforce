@@ -790,6 +790,45 @@ const GITHUB_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.free
   },
 });
 
+// Reads of released connectors, each classified from the vendor's own
+// documented tool list (read 2026-12-19); a tool the documentation does not
+// settle as read-only stays undeclared. Their results are other people's
+// pages and issues, so they carry outside content.
+const DOCUMENTED_CONNECTOR_READ: ToolMetadata = Object.freeze({
+  actionClass: 'read',
+  reversible: true,
+  acceptsUntrustedContent: true,
+  createsEgressPath: false,
+  declared: true,
+});
+
+// developers.notion.com/guides/mcp/tools-search and its reference: notion-search
+// "Searches Notion pages and databases, or looks up a workspace user";
+// notion-fetch "retrieves content from a Notion page, database, data source, or
+// saved view". notion-ai-search (no statement on changes), notion-list-agents
+// (not documented under that name) and the writing tools stay undeclared.
+const NOTION_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
+  'notion-search': DOCUMENTED_CONNECTOR_READ,
+  'notion-fetch': DOCUMENTED_CONNECTOR_READ,
+});
+
+// support.atlassian.com/atlassian-ai-gateway/docs/supported-tools: getJiraIssue
+// (read_jira group, "Get a Jira work item by ID or key") and
+// searchJiraIssuesUsingJql (search_jira group, "Search Jira work items using JQL").
+const JIRA_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
+  getJiraIssue: DOCUMENTED_CONNECTOR_READ,
+  searchJiraIssuesUsingJql: DOCUMENTED_CONNECTOR_READ,
+});
+
+// The same page: getConfluenceContent (read_confluence group, "Read any
+// Confluence content") and searchConfluence (search_confluence group, "Search
+// Confluence content with CQL"). read_confluence and search_confluence are the
+// page's group names, not tools, so they are not declared.
+const CONFLUENCE_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
+  getConfluenceContent: DOCUMENTED_CONNECTOR_READ,
+  searchConfluence: DOCUMENTED_CONNECTOR_READ,
+});
+
 const GMAIL_READ_METADATA: ToolMetadata = Object.freeze({
   actionClass: 'read',
   reversible: true,
@@ -1027,6 +1066,9 @@ const CONNECTOR_TOOL_METADATA: Readonly<Record<string, Readonly<Record<string, T
     'bank-accounts': BANK_ACCOUNTS_TOOL_METADATA,
     github: GITHUB_TOOL_METADATA,
     gmail: GMAIL_TOOL_METADATA,
+    notion: NOTION_TOOL_METADATA,
+    jira: JIRA_TOOL_METADATA,
+    confluence: CONFLUENCE_TOOL_METADATA,
   });
 
 export const UNKNOWN_TOOL_METADATA: ToolMetadata = Object.freeze({
