@@ -27,6 +27,7 @@ import {
   clearActiveCloudProject,
   getActiveCloudProject,
   setActiveCloudProject,
+  type ActiveCloudProject,
 } from './activeProject';
 import type { ProjectsWorkspace } from './projectsClient';
 
@@ -79,6 +80,8 @@ export function buildProjectDetailItems(input: {
   knowledgeError?: string;
   conversationsError?: string;
   isActive: boolean;
+  /** Why turns do not carry this project although it is applied here; absent when they do. */
+  pausedReason?: string;
 }): ProjectDetailItem[] {
   const items: ProjectDetailItem[] = [];
 
@@ -128,11 +131,17 @@ export function buildProjectDetailItems(input: {
   }
 
   items.push({ label: 'Actions', kind: vscode.QuickPickItemKind.Separator });
+  const paused = input.isActive && input.pausedReason !== undefined;
   items.push({
-    label: input.isActive ? '$(check) Used in this chat' : '$(rocket) Use in this chat',
+    label: paused
+      ? '$(debug-pause) Applied here, paused'
+      : input.isActive
+        ? '$(check) Used in this chat'
+        : '$(rocket) Use in this chat',
     description: input.isActive
       ? 'Select to stop using it'
       : 'Adds this project and its instructions to VS Code turns',
+    ...(paused ? { detail: input.pausedReason } : {}),
     action: 'use-in-chat',
   });
   items.push({ label: 'Edit', kind: vscode.QuickPickItemKind.Separator });
@@ -203,6 +212,14 @@ async function readProjectDetail(
 export interface ProjectDetailHost extends ProjectActionHost {
   webOrigin: string;
   workspaceState: Pick<vscode.Memento, 'get' | 'update'>;
+  /**
+   * Says why a project that was just applied does not reach chats yet, and
+   * resolves true when it did. Applying must not claim the project is in use
+   * while chats run as another account than the one it belongs to.
+   */
+  explainIfPaused?: (applied: ActiveCloudProject) => Promise<boolean>;
+  /** Why turns do not carry the applied project now, in the person's language; undefined when they do. */
+  pausedReason?: (applied: ActiveCloudProject) => Promise<string | undefined>;
 }
 
 export async function showProjectDetail(
@@ -210,14 +227,22 @@ export async function showProjectDetail(
   projectId: string,
   host: ProjectDetailHost,
 ): Promise<void> {
+  const active = getActiveCloudProject(host.workspaceState);
+  const appliedHere = active?.id === projectId ? active : undefined;
   let detail: Awaited<ReturnType<typeof readProjectDetail>>;
+  let pausedReason: string | undefined;
   try {
-    detail = await vscode.window.withProgress(
+    // The reason can wait for the account comparison, so that wait stays under this notice.
+    [detail, pausedReason] = await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
         title: `${PRODUCT_NAMES.code}: opening project…`,
       },
-      () => readProjectDetail(workspace, projectId),
+      () =>
+        Promise.all([
+          readProjectDetail(workspace, projectId),
+          appliedHere === undefined ? undefined : host.pausedReason?.(appliedHere),
+        ]),
     );
   } catch (error) {
     void vscode.window.showErrorMessage(
@@ -226,9 +251,12 @@ export async function showProjectDetail(
     return;
   }
 
-  const active = getActiveCloudProject(host.workspaceState);
   const picked = await vscode.window.showQuickPick(
-    buildProjectDetailItems({ ...detail, isActive: active?.id === detail.project.id }),
+    buildProjectDetailItems({
+      ...detail,
+      isActive: appliedHere !== undefined,
+      ...(pausedReason === undefined ? {} : { pausedReason }),
+    }),
     {
       title: projectTitle(detail.project),
       placeHolder: projectDescription(detail.project),
@@ -392,12 +420,13 @@ export async function applyProjectToChat(
   }
 
   const instructions = project.instructions?.trim() ?? '';
-  await setActiveCloudProject(host.workspaceState, {
+  const stored = await setActiveCloudProject(host.workspaceState, {
     id: project.id,
     name: projectTitle(project),
     instructions,
   });
   host.onChanged();
+  if (await host.explainIfPaused?.(stored)) return;
   const applied =
     instructions === ''
       ? `${PRODUCT_NAMES.code}: turns in this workspace now name "${projectTitle(project)}". It has no instructions to apply.`

@@ -48,7 +48,8 @@ import {
   type CustomInstructionScope,
 } from '../instructions';
 import { getContextPanelProvider } from '../trees/contextPanelProvider';
-import type { CliCapabilityAdapter, CliCapabilityResult } from '../surfaces/cliCapabilities';
+import { CliCapabilityAdapter, type CliCapabilityResult } from '../surfaces/cliCapabilities';
+import { resolveTurnAccountContext } from '../surfaces/turnAccountContext';
 import type { McpServerDetailsProvider } from '../surfaces/mcpServerDetails';
 import {
   addMcpServerFromSettings,
@@ -277,7 +278,16 @@ export class SettingsPanel {
         ? { usageHistory: toSettingsUsageHistory(usageHistory) }
         : {}),
       agentConfigPath: agentConfigPath(),
-      instructionContext: await buildInstructionContextSnapshot(this.context),
+      instructionContext: await buildInstructionContextSnapshot(
+        this.context,
+        (
+          await resolveTurnAccountContext(
+            this.context.workspaceState,
+            this.context.secrets,
+            this.localCapabilities?.adapter ?? new CliCapabilityAdapter(undefined),
+          )
+        ).project,
+      ),
     };
   }
 

@@ -1,12 +1,17 @@
 'use client';
 
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { Spinner } from '@agiworkforce/ui';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { useSupportConversations } from '../hooks/useSupportConversations';
 import { describeSupportFailure } from '../lib/conversation-client';
 import { hasUnseenActivity } from '../lib/last-seen';
-import { openSupportMessenger, useMessengerAccountEpoch } from '../lib/messenger-store';
+import {
+  onBeforeMessengerAccountForgotten,
+  openSupportMessenger,
+  useMessengerAccountEpoch,
+} from '../lib/messenger-store';
 import { ACCESSIBILITY_CATEGORY } from '../lib/categories';
 
 const ROW_CLASS =
@@ -16,9 +21,45 @@ const PRIMARY_BUTTON_CLASS =
 const GHOST_BUTTON_CLASS =
   'inline-flex min-h-9 items-center justify-center rounded-md border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted';
 
-function SupportConversations() {
+/**
+ * Which control of a list that held keyboard focus the one that replaces it should focus. The
+ * two buttons above the list are in every list; a row or a list control belongs to the account
+ * that left, so focus from one of those goes to the first button.
+ */
+type FocusLeftBehind = 'message' | 'accessibility';
+
+function SupportConversations({
+  focusLeftBehind,
+}: {
+  focusLeftBehind: RefObject<FocusLeftBehind | null>;
+}) {
   const { closeSettings } = useSettingsModal();
   const list = useSupportConversations(true);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const messageRef = useRef<HTMLButtonElement | null>(null);
+  const accessibilityRef = useRef<HTMLButtonElement | null>(null);
+
+  // An account change rebuilds this list while the settings dialog stays open. Focus that sat
+  // in it would fall back to the top of the dialog, so the list that is leaving notes it and
+  // the one that replaces it takes focus back.
+  useEffect(
+    () =>
+      onBeforeMessengerAccountForgotten(() => {
+        const active = document.activeElement;
+        focusLeftBehind.current = !sectionRef.current?.contains(active)
+          ? null
+          : active === accessibilityRef.current
+            ? 'accessibility'
+            : 'message';
+      }),
+    [focusLeftBehind],
+  );
+  useLayoutEffect(() => {
+    const left = focusLeftBehind.current;
+    focusLeftBehind.current = null;
+    if (!left) return;
+    (left === 'accessibility' ? accessibilityRef : messageRef).current?.focus();
+  }, [focusLeftBehind]);
 
   const open = (conversationId: string | null) => {
     closeSettings();
@@ -28,6 +69,7 @@ function SupportConversations() {
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby="settings-support-conversations"
       className="rounded-lg border border-border bg-background p-4"
     >
@@ -43,6 +85,7 @@ function SupportConversations() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button
+            ref={messageRef}
             type="button"
             className={PRIMARY_BUTTON_CLASS}
             onClick={() => {
@@ -53,6 +96,7 @@ function SupportConversations() {
             Message support
           </button>
           <button
+            ref={accessibilityRef}
             type="button"
             className={GHOST_BUTTON_CLASS}
             onClick={() => {
@@ -148,5 +192,6 @@ function SupportConversations() {
  */
 export function SupportConversationsPanel() {
   const account = useMessengerAccountEpoch();
-  return <SupportConversations key={account} />;
+  const focusLeftBehind = useRef<FocusLeftBehind | null>(null);
+  return <SupportConversations key={account} focusLeftBehind={focusLeftBehind} />;
 }

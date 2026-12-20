@@ -8,22 +8,15 @@ vi.mock('server-only', () => ({}));
 
 import { readSupportMetrics } from '../metrics';
 
+import { supportLiveDatabaseUrl } from '../../__tests__/live-database';
+
 /**
  * Every support metric against a hand count. The scenario is seeded inside a
  * transaction that is rolled back: window metrics use a window no other row
  * falls in, and queue metrics ("now") are read before and after seeding, so the
  * difference is exactly what the scenario added.
  */
-const connectionString = process.env['AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL'];
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (
-    !['localhost', '127.0.0.1', '[::1]'].includes(address.hostname) ||
-    !/_test$/.test(address.pathname)
-  ) {
-    throw new Error('The metrics fixture runs only against a local database ending in _test.');
-  }
-}
+const connectionString = supportLiveDatabaseUrl();
 
 class RolledBack extends Error {}
 
@@ -85,7 +78,7 @@ async function ticket(
   );
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
 describe.skipIf(!connectionString)('support metrics (live PostgreSQL)', () => {
   it('equals a hand count of a seeded week', async () => {
     await expect(

@@ -79,6 +79,7 @@ import {
   resolveProjectsWorkspace,
   showProjectDetail,
   applyProjectToChat,
+  type ActiveCloudProject,
   type ProjectsWorkspace,
 } from '../features/projects';
 import {
@@ -165,10 +166,15 @@ import {
   openWorkSurface,
 } from '../features/surfaces';
 import {
+  presentAccountChoice,
   resolveAccountPresence,
   signIn as signInPreferringCli,
 } from '../features/surfaces/accountAccess';
 import { rememberForRepository } from '../features/surfaces/repositoryMemory';
+import {
+  pausedProjectReason,
+  resolveTurnAccountContext,
+} from '../features/surfaces/turnAccountContext';
 import { browseAccountMarketplace } from '../features/surfaces/accountMarketplace';
 import {
   manageSessionWorktrees,
@@ -939,6 +945,28 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       projectsTreeProvider.refresh();
       sidebarProvider.pushActiveProject();
       void settleProjectOwner('bind');
+    },
+    // A project applied while chats run as another account is kept but paused: say so, with the
+    // two ways out, instead of claiming turns use it (VSCODE-MISMATCH-PROJECT-RIDES-01).
+    pausedReason: async (applied: ActiveCloudProject) =>
+      pausedProjectReason(
+        applied.name,
+        (await resolveTurnAccountContext(context.workspaceState, context.secrets, cliCapabilities))
+          .withheldFor,
+      ),
+    explainIfPaused: async (applied: ActiveCloudProject) => {
+      const turn = await resolveTurnAccountContext(
+        context.workspaceState,
+        context.secrets,
+        cliCapabilities,
+      );
+      const reason = pausedProjectReason(applied.name, turn.withheldFor);
+      if (reason === undefined) return false;
+      const message = `${PRODUCT_NAMES.code}: ${reason}`;
+      const accounts = turn.withheldFor?.accounts;
+      if (accounts === undefined) void vscode.window.showWarningMessage(message);
+      else presentAccountChoice(context.secrets, cliCapabilities, accounts, message);
+      return true;
     },
   };
   /** Asks before a signed-out person is sent to sign in, as personalization and the marketplace do. */
