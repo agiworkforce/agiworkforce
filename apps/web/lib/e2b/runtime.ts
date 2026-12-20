@@ -1127,6 +1127,12 @@ export const getE2BExecutor = tracedCodeAction(
       sandboxId = fresh.sandboxId;
     }
 
+    // A refused sandbox is paused for its session to resume, but an isolated
+    // one has no session and no executor will dispose it, and a paused sandbox
+    // is never killed at its timeout: it is killed now instead.
+    const endRefusedSandbox = (id: string): Promise<unknown> =>
+      scope?.isolated ? Sandbox.kill(id) : Sandbox.pause(id);
+
     if (scope?.resource?.kind === 'code_session') {
       try {
         await sandbox.updateNetwork(updateNetworkOptions(scope, extraHosts));
@@ -1137,7 +1143,7 @@ export const getE2BExecutor = tracedCodeAction(
         );
         refuse('policy');
         try {
-          await Sandbox.pause(sandboxId);
+          await endRefusedSandbox(sandboxId);
         } catch {
           // The plan timeout remains the billing and lifecycle backstop.
         }
@@ -1154,7 +1160,7 @@ export const getE2BExecutor = tracedCodeAction(
           '[e2b] sandbox start could not be recorded against its reservation, so its seconds could not be billed; refusing executor',
         );
         refuse('provider-error');
-        await Sandbox.pause(sandboxId).catch(() => undefined);
+        await endRefusedSandbox(sandboxId).catch(() => undefined);
         return abandonReservation('sandbox_start_unrecorded');
       }
     }

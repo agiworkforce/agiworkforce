@@ -2175,6 +2175,21 @@ describe('getE2BExecutor, one hold per admitted sandbox lifetime', () => {
     });
   });
 
+  it('kills, not pauses, an isolated sandbox whose start cannot be recorded', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    markSandboxComputeStarted.mockRejectedValueOnce(new Error('ledger down'));
+    await expect(
+      getE2BExecutor({
+        ...runScope('script-unrecorded', 'user-script-unrecorded'),
+        networkAccess: 'none',
+        isolated: true,
+        isolatedLifetimeMs: 150_000,
+      } as never),
+    ).resolves.toBeNull();
+    expect(staticKill).toHaveBeenCalledWith('sbx-' + sandboxCounter);
+    expect(staticPause).not.toHaveBeenCalled();
+  });
+
   it('refuses the executor, pauses the sandbox and releases its hold when the start cannot be recorded', async () => {
     const { getE2BExecutor } = await import('../runtime');
     const conversation = scope('conv-unrecorded', 'user-unrecorded');
