@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F056-02 Calendar (search, free/busy, create, edit, invitations)
 
-Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read, and no run that calls a calendar tool has been recorded.
+Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). Its five read tools are declared reads and create_event, update_event and respond_to_event are declared sends (tool-metadata.ts:882-891), so the policy check passes the reads without asking under the read-only and autonomous approval policies (policyAutoApprovesTool, tool-metadata.ts:1364-1384); delete_event is undeclared and asks. In the one recorded run the list_events read still asked first (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01, root cause not found). google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read. It has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one list_events read (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.
 
 Area: [56. Concrete integration families](README.md). Requirement items: [S56.07](../../10-requirements/capabilities/056-concrete-integration-families.md#s5607), [S56.08](../../10-requirements/capabilities/056-concrete-integration-families.md#s5608), [S56.09](../../10-requirements/capabilities/056-concrete-integration-families.md#s5609), [S56.10](../../10-requirements/capabilities/056-concrete-integration-families.md#s5610), [S56.11](../../10-requirements/capabilities/056-concrete-integration-families.md#s5611).
 
@@ -84,7 +84,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 1. Connect Google Calendar.
 2. Ask 'what is free Thursday afternoon'.
-3. The assistant calls suggest_time or list_events; today this shows an approval prompt because the tools have no declared read class. [code] (tool-metadata.ts:863-875)
+3. The assistant calls suggest_time or list_events. Both are declared reads, so under the read-only and autonomous policies the policy check (policyAutoApprovesTool) passes them without asking; in the one recorded run list_events still showed an approval prompt (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). [code] (tool-metadata.ts:882-891, 1364-1384)
 4. Ask to create an event; review the proposed title, time and attendees in the prompt.
 5. Allow or Deny.
 6. The chat shows the step as finished or failed.
@@ -112,7 +112,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- No tool metadata is declared for google-calendar, so every calendar tool (reads, edits, deletes, responses) is treated as an unknown irreversible write and asks every time, under every approval policy. This contradicts the 'read without approval' expectation. [code] (tool-metadata.ts:863-875, 876-883; packages/contracts/types/src/tool-primitive.ts:163-175)
+- google-calendar declares list_calendars, list_events, search_events, get_event and suggest_time as reads and create_event, update_event and respond_to_event as sends; delete_event stays undeclared, so it is treated as an unknown irreversible write and asks under every approval policy. In the one recorded run a declared read (list_events) still asked first, against the 'read without approval' expectation; the root cause is not found (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). [code] (tool-metadata.ts:877-891, 1025-1031, 1049-1053; docs/work/connectors-readiness/README.md:58-64)
 - Outlook has no free/busy, edit, cancel or invitation-response tool. [code] (catalog.ts:179-181)
 - The phone's local calendar tools are separate and not part of this connector. [code] (phoneDeviceSteps.ts:254-262)
 
@@ -146,15 +146,15 @@ From reading the code. Not a test result.
 3. Editing or cancelling an event also asks and changes only the named event.
 4. Responding to an invite asks and updates the real invite.
 5. With an expired grant a Reconnect card appears and no success is claimed.
-6. Read calls follow the documented posture for read tools (see gap on undeclared metadata).
+6. Read calls follow the documented posture for read tools (see the gap on declared reads that still ask).
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Expected 'read without approval' needs declared read metadata for the calendar read tools. [inferred]
+- Expected 'read without approval' needs declared read metadata for the calendar read tools (declared, tool-metadata.ts:882-891) and an approval path that honours it (the one recorded read still asked). [inferred]
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Declare metadata for search_events, list_events, get_event, list_calendars and suggest_time as reads, update_event and respond_to_event as writes, delete_event as delete.
+- [proposed] Declare metadata for each calendar tool. Done in the code for the five reads and for create_event, update_event and respond_to_event as sends (tool-metadata.ts:882-891); delete_event stays undeclared, and the code comment says the server marks it destructive, which raises it to a delete (tool-metadata.ts:877-881).
 - [proposed] Add Outlook free/busy and edit tools.
 
 ## 5. Implementation map
@@ -166,7 +166,7 @@ From reading the code. Not a test result.
 | config | Release gate | `packages/contracts/types/src/connector-release.ts` | google-calendar is in the selective release list; outlook is not. |
 | config | Catalog | `apps/web/lib/connectors/catalog.ts` | google-calendar and outlook records with personal source 'calendar'. |
 | service | Tool catalog builder | `apps/web/lib/user-connector-tools.ts` | Dials Google Calendar MCP server with the user's token and builds tool defs. |
-| config | Tool metadata | `apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts` | No google-calendar entry; Outlook entries present; phone calendar tools declared. |
+| config | Tool metadata | `apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts` | google-calendar entry declares five reads and three sends (delete_event undeclared); Outlook entries present; phone calendar tools declared. |
 | service | Tool call gate | `apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts` | Decides ask or allow. |
 | service | Graph adapter | `apps/web/lib/connectors/microsoft-graph.ts` | Outlook list_events and create_event. |
 | service | Google data rules | `apps/web/lib/connectors/google-user-data.ts` | Calendar listed as Google user data connector. |
@@ -184,7 +184,7 @@ From reading the code. Not a test result.
 | Person asks in chat; app sends the turn to our servers. | device | route.ts:792-800 |
 | Server checks release, plan, kill switch. | our servers | connector-capability.ts:44-67 |
 | Server connects to Google's hosted calendar server with the user's token and lists tools, withheld on turns that may train. | our servers | user-connector-tools.ts:2536-2565 |
-| Gate asks because the tools are undeclared; the app shows the approval prompt. | device and our servers | tool-metadata.ts:876-883; tool-call-gate.ts:62-130 |
+| The gate asks for a send and for the undeclared delete_event; the policy check lets a declared read run without asking except under 'Ask before every action', yet in the one recorded run the list_events read also asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). The app shows the approval prompt. | device and our servers | tool-metadata.ts:877-891, 1364-1384; tool-call-gate.ts:62-130 |
 | After approval the call runs on Google's server and the answer returns through our server to the model and device. | outside service | user-connector-tools.ts:2768-2820 (guarded, in makeUserConnectorExecutor) |
 
 **Data**
@@ -251,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Read approval posture**
   1. Set policy to 'Run read-only actions without asking'.
   2. Ask for a calendar search.
-  - Expected: Records whether a prompt appears; the current code predicts it asks.
+  - Expected: No prompt, which is what the policy check predicts for a declared read (policyAutoApprovesTool, tool-metadata.ts:1364-1384); the one recorded list_events read showed one (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). Record which happens.
 - **Unreleased state**
   1. Without an Outlook connection, open Connectors on web and on mobile.
   - Expected: On web the Outlook card shows a greyed icon and, where the add control would be, a disabled lock button reading 'Coming soon', while Google Calendar keeps its add control; on mobile Outlook is not listed.
@@ -274,11 +274,11 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **Outlook calendar is not released (google-calendar is in the selective release list).** Affects: All apps. Evidence: connector-release.ts:16-34. Work needed: Owner release decision for outlook after verification.
-- **Calendar read tools ask for approval because no metadata is declared.** Affects: All apps. Evidence: tool-metadata.ts:863-883. Work needed: Declare reads and writes for each Google Calendar tool and add tests.
+- **Calendar read tools are declared reads, yet the one recorded list_events read asked for approval; the root cause is not found (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).** Affects: All apps. Evidence: tool-metadata.ts:882-891, 1364-1384; audit/registers/known-flaws.md (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). Work needed: Find why a declared read asks (tool-call-gate.ts, tool-loop.ts) and fix it under WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01.
 - **No evidence the Google Calendar OAuth client and descriptor exist in production.** Affects: All. Evidence: docs/runbooks/connector-oauth-apps.md. Work needed: Owner setup.
 - **Outlook lacks free/busy, edit, cancel and invitation responses.** Affects: Outlook users. Evidence: catalog.ts:179-181. Work needed: Extend the adapter.
 - **Brief per-app statuses (cli done, vscode missing) cannot be reproduced from code.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2788, availability(). Work needed: Re-audit.
-- **No recorded live run of any calendar journey.** Affects: All. Evidence: none found. Work needed: Record a run on a review build.
+- **One calendar run is recorded, a list_events read on a local web build (S55.08); no create, edit, cancel or invitation run is recorded, and none in production or on the other apps.** Affects: All. Evidence: audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64. Work needed: Record a run on a review build.
 
 **Depends on**
 
