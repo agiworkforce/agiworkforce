@@ -77,7 +77,7 @@ function clientId(prefix = 'id'): string {
   return `${prefix}-${randomUUID().replace(/-/g, '').slice(0, 16)}`;
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0483.
+// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
 describe.skipIf(!connectionString)(
   'support review queue (live PostgreSQL)',
   { timeout: 60_000 },

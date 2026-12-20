@@ -13,7 +13,7 @@ import { SupportConversationError } from './errors';
 import type { Tx } from './store';
 
 /**
- * The review queue of unsuccessful conversations (0480). The server records one
+ * The review queue of unsuccessful conversations (0481). The server records one
  * item per signal; staff list them and mark each reviewed with a note. Staff
  * only: nothing here reaches a customer route.
  */

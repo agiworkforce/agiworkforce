@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0479: an emailed conversation link can be revoked
+-- Migration 0480: an emailed conversation link can be revoked
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
 --                   shared or production database (applied to an isolated local
@@ -13,7 +13,7 @@
 --          account, or an account recovery completes, and every link minted
 --          before stops working at once (security audit F1, 2026-12-13).
 --
--- Depends: 0476 (support conversation spine)
+-- Depends: 0477 (support conversation spine)
 -- =============================================================================
 
 begin;

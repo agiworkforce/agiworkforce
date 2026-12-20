@@ -1,4 +1,4 @@
--- Reversal of 0475: the idempotency functions return to the 0020 definitions
+-- Reversal of 0476: the idempotency functions return to the 0020 definitions
 -- (UTC wall time written into timestamptz columns) and the `unprocessable`
 -- status is removed.
 --
@@ -134,6 +134,6 @@ begin
 end;
 $$;
 
-delete from public.schema_migrations where filename = '0475_stripe_event_utc_and_unprocessable.sql';
+delete from public.schema_migrations where filename = '0476_stripe_event_utc_and_unprocessable.sql';
 
 commit;

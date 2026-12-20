@@ -1,4 +1,4 @@
--- Reversal of 0478.
+-- Reversal of 0479.
 --
 -- WHAT THIS COSTS: the per-email record of the recipient's preference is
 -- dropped; the retention sweeps lose their partial indexes and scan instead.
@@ -14,6 +14,6 @@ alter table public.support_notifications
   drop column if exists recipient_preference;
 
 delete from public.schema_migrations
- where filename = '0478_support_notification_preference_and_retention.sql';
+ where filename = '0479_support_notification_preference_and_retention.sql';
 
 commit;
