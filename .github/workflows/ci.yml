@@ -705,6 +705,20 @@ jobs:
           echo "registry audit endpoint unreachable after 3 attempts"
           exit 1
 
+      # Headroom for the scan. The script is the one the private-repository
+      # jobs use, but here it runs on the public runner too, with no condition:
+      # this job's scanner has ended early on that runner. It is called directly
+      # so that it can never fail the job: when the disk cannot hold the swap,
+      # the scan runs as it did before. The summary step prints the swap total.
+      - name: Add swap before the Semgrep scan
+        shell: bash
+        env:
+          AGI_SWAP_GIB: '8'
+          AGI_MIN_FREE_GIB: '6'
+        run: |
+          bash .github/actions/prepare-runner-memory/prepare.sh ||
+            echo "::warning::Swap was not added; the Semgrep scan runs without it."
+
       - name: Semgrep (security audit)
         id: semgrep
         shell: bash

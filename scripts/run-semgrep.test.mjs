@@ -495,6 +495,41 @@ test('the memory diagnostics print totals and the names the kernel killed, nothi
   ]);
 });
 
+test('the scan gets swap from the shared script in a step that cannot fail the job', () => {
+  const workflow = parse(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
+  const steps = workflow.jobs.security.steps;
+  const scan = steps.findIndex((step) => step.id === 'semgrep');
+  const swap = steps[scan - 1];
+  assert.equal(swap.name, 'Add swap before the Semgrep scan');
+  assert.equal(swap.if, undefined);
+  assert.equal(swap.uses, undefined);
+  assert.deepEqual(swap.env, { AGI_SWAP_GIB: '8', AGI_MIN_FREE_GIB: '6' });
+  assert.match(
+    swap.run,
+    /^bash \.github\/actions\/prepare-runner-memory\/prepare\.sh \|\|\n\s*echo "::warning::Swap was not added; the Semgrep scan runs without it\."\n$/,
+  );
+  assert.ok(fs.existsSync(path.join(ROOT, '.github/actions/prepare-runner-memory/prepare.sh')));
+  const install = steps.findIndex((step) => step.run === 'pnpm install --frozen-lockfile');
+  assert.ok(install >= 0 && install < scan - 1);
+  // Off a hosted Linux runner the script refuses before it touches anything,
+  // and the step still succeeds.
+  const result = spawnSync('bash', ['-eo', 'pipefail', '-c', swap.run], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      RUNNER_OS: 'macOS',
+      RUNNER_ENVIRONMENT: 'self-hosted',
+      ...swap.env,
+    },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(
+    result.stdout,
+    /::warning::Swap was not added; the Semgrep scan runs without it\.\n$/,
+  );
+});
+
 test('the summary runs after every finished scan, before the upload, and never fails the job', () => {
   const workflow = parse(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
   const steps = workflow.jobs.security.steps;
