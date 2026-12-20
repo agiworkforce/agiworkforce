@@ -80,6 +80,8 @@ export function buildProjectDetailItems(input: {
   knowledgeError?: string;
   conversationsError?: string;
   isActive: boolean;
+  /** Why turns do not carry this project although it is applied here; absent when they do. */
+  pausedReason?: string;
 }): ProjectDetailItem[] {
   const items: ProjectDetailItem[] = [];
 
@@ -129,11 +131,17 @@ export function buildProjectDetailItems(input: {
   }
 
   items.push({ label: 'Actions', kind: vscode.QuickPickItemKind.Separator });
+  const paused = input.isActive && input.pausedReason !== undefined;
   items.push({
-    label: input.isActive ? '$(check) Used in this chat' : '$(rocket) Use in this chat',
+    label: paused
+      ? '$(debug-pause) Applied here, paused'
+      : input.isActive
+        ? '$(check) Used in this chat'
+        : '$(rocket) Use in this chat',
     description: input.isActive
       ? 'Select to stop using it'
       : 'Adds this project and its instructions to VS Code turns',
+    ...(paused ? { detail: input.pausedReason } : {}),
     action: 'use-in-chat',
   });
   items.push({ label: 'Edit', kind: vscode.QuickPickItemKind.Separator });
@@ -210,6 +218,8 @@ export interface ProjectDetailHost extends ProjectActionHost {
    * while chats run as another account than the one it belongs to.
    */
   explainIfPaused?: (applied: ActiveCloudProject) => Promise<boolean>;
+  /** Why turns do not carry the applied project now, in the person's language; undefined when they do. */
+  pausedReason?: (applied: ActiveCloudProject) => Promise<string | undefined>;
 }
 
 export async function showProjectDetail(
@@ -234,8 +244,14 @@ export async function showProjectDetail(
   }
 
   const active = getActiveCloudProject(host.workspaceState);
+  const isActive = active?.id === detail.project.id;
+  const pausedReason = isActive ? await host.pausedReason?.(active) : undefined;
   const picked = await vscode.window.showQuickPick(
-    buildProjectDetailItems({ ...detail, isActive: active?.id === detail.project.id }),
+    buildProjectDetailItems({
+      ...detail,
+      isActive,
+      ...(pausedReason === undefined ? {} : { pausedReason }),
+    }),
     {
       title: projectTitle(detail.project),
       placeHolder: projectDescription(detail.project),

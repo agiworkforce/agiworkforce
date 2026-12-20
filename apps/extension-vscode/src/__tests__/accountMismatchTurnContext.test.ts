@@ -16,7 +16,7 @@ import {
   resolveTurnAccountContext,
   turnMemoryFacts,
 } from '../features/surfaces/turnAccountContext';
-import { applyProjectToChat } from '../features/projects/projectActions';
+import { applyProjectToChat, buildProjectDetailItems } from '../features/projects/projectActions';
 import { getActiveCloudProject, setActiveCloudProject } from '../features/projects/activeProject';
 import { declineTurnMemoryCommand } from '../memory/memoryCommands';
 import { fetchAccountIdentity } from '../utils/api';
@@ -561,6 +561,27 @@ describe('applying a project while another account runs the chats', () => {
     expect(getActiveCloudProject(context.workspaceState)).toEqual(PROJECT);
     expect(explainIfPaused).toHaveBeenCalledWith(PROJECT);
     expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
+  });
+
+  it('does not call a paused project used in this chat, and gives the reason in its detail', () => {
+    const detail = { project, knowledgeFiles: [], conversations: [] };
+    const action = (items: ReturnType<typeof buildProjectDetailItems>) =>
+      items.find((item) => item.action === 'use-in-chat');
+
+    expect(action(buildProjectDetailItems({ ...detail, isActive: true }))?.label).toBe(
+      '$(check) Used in this chat',
+    );
+    expect(
+      action(buildProjectDetailItems({ ...detail, isActive: true, pausedReason: 'Why it waits.' })),
+    ).toMatchObject({
+      label: '$(debug-pause) Applied here, paused',
+      description: 'Select to stop using it',
+      detail: 'Why it waits.',
+    });
+    expect(
+      action(buildProjectDetailItems({ ...detail, isActive: false, pausedReason: 'Unused.' }))
+        ?.label,
+    ).toBe('$(rocket) Use in this chat');
   });
 
   it('says turns now apply it when nothing holds it back', async () => {
