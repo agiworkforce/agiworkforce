@@ -261,7 +261,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Share is refused while the whole-connector release state is coming_soon, even for the 13 selectively released.** Affects: Admins on Web and Desktop. Evidence: [connectorId]/route.ts:48; connector-capability.ts:28-30. Work needed: Decide whether selective release should allow sharing.
+- **Share is refused while the whole-connector release state is coming_soon, even for the selectively released ones.** Affects: Admins on Web and Desktop. Evidence: [connectorId]/route.ts:48; connector-capability.ts:28-30. Work needed: Decide whether selective release should allow sharing.
 - **OAuth-based connectors cannot be shared; only custom or key rows.** Affects: Admins wanting to share a Google or Notion sign-in. Evidence: org-shared-connector-service.ts:128-137. Work needed: Design an org-level OAuth grant or document the limit.
 - **No member-side listing found in the member's own Connectors screen.** Affects: Members. Evidence: not found in useConnectorsSettingsAdapter.tsx. Work needed: Verify live; add a row if absent.
 - **Brief marks Mobile, CLI, VS Code as not applicable; no sharing there.** Affects: Those apps. Evidence: area brief S55.11. Work needed: None unless the owner wants parity.

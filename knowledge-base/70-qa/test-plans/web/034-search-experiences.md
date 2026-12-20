@@ -84,7 +84,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The assistant can search the user's connected work sources (Drive, Slack, Notion...) during a chat once they are connected.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6083; apps/web/app/api/llm/v1/chat/completions/route.ts:847; apps/web/lib/connectors/directory/sources/first-party.json:10
 - **Where to find it:** Chat composer > + > Connectors (labels found in the code)
-- **Needs:** a paid account with at least one connected work source (Drive, Slack or Notion)
+- **Needs:** a signed-in cloud account (connectors are on every cloud plan, Free included, D-2026-12-07-04) with at least one released work source connected (Google Drive or Notion; Slack is not released)
 - **Steps:**
   1. Open a new chat and click the "+" in the composer.
   2. Click "Connectors" to open its submenu.

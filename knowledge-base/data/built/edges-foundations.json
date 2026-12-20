@@ -1373,7 +1373,7 @@
   "rel": "governed_by_subscription",
   "to": "plan:pro",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:341-360",
+   "packages/contracts/types/src/billing-catalog.ts:343-364",
    "apps/web/lib/free-chat-surface-policy.ts:96-113"
   ],
   "basis": "code",
@@ -1404,7 +1404,7 @@
   "rel": "governed_by_subscription",
   "to": "plan:pro",
   "evidence": [
-   "apps/cli/src/model_catalog.rs:925-960",
+   "apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)",
    "apps/web/lib/free-chat-surface-policy.ts:96-113"
   ],
   "basis": "code",

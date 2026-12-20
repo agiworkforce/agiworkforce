@@ -121,7 +121,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- All of this is off by release state: outlook, onedrive, sharepoint, teams, gmail, slack, github and others are not in the 13 released ids (connector-release.ts:14-34; user-connector-tools.ts:2083, 2492, 2537).
+- All of this is off by release state: outlook, onedrive, sharepoint, teams, slack, github and others are not in the selective release list (gmail is in it) (connector-release.ts:14-34; user-connector-tools.ts:2083, 2492, 2537).
 - Microsoft adapter also stays off until the owner's Entra app settings exist (.env.example:413-417).
 - Own-key and local-only plans, and a plan that cannot be read: connector tools withheld; Free is included (connector-capability.ts:23-31, 84).
 

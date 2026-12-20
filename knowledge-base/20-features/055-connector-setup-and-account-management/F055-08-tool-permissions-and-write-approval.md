@@ -127,7 +127,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connectors are in coming_soon state with 13 released ids (packages/contracts/types/src/connector-release.ts:12-27), so most connectors cannot be connected and have no permissions to edit.
+- Connectors are in coming_soon state with a selective list of released ids (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34), so most connectors cannot be connected and have no permissions to edit.
 
 **Not available**
 
@@ -221,9 +221,9 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account required. Rows are per user. Mobile needs Cloud mode. |
 | Permissions | Workspace policy can forbid autonomous approvals; workspace Deny beats user Allow in the CLI; lockdown denies all connector tools. |
-| Subscription | Connectors capability: plans basic, pro, max, max_15x, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:332-351). The permissions routes read no plan check [inferred from route.ts:42-131]. |
+| Subscription | Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. The permissions routes read no plan check [inferred from route.ts:42-131]. |
 | Limits and metering | Rate limit bucket chat-conversation on the permission routes; a maximum number of tools per write (CONNECTOR_TOOL_PERMISSIONS_MAX_TOOLS_PER_WRITE). No usage metering found. |
-| Feature flags | Connector release state coming_soon with 13 released ids; kill switch canUseConnectors withholds connector tools (apps/web/lib/connectors/connector-capability.ts:33). |
+| Feature flags | Connector release state coming_soon with a selective list of released ids; kill switch canUseConnectors withholds connector tools (connectorSwitchOpen, apps/web/lib/connectors/connector-capability.ts:37-48). |
 | Model compatibility | Applied only when the selected model supports tool calls (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:84-99). |
 | Provider restrictions | none found in the code |
 | Local mode | Account permissions apply to Cloud chat only. CLI local MCP rules apply on the device in any mode. Mobile shows connector permissions in Cloud mode only. |

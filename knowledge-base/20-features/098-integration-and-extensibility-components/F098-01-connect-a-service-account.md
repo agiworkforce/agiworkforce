@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F098-01 Connect a service account
 
-Lets a signed-in person on any cloud plan, Free included, link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only 13 services are released, and a second account of the same service still overwrites the first.
+Lets a signed-in person on any cloud plan, Free included, link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only the services in a named release list are released, and a second account of the same service still overwrites the first.
 
 Area: [98. Integration and extensibility components](README.md). Requirement items: [S98.01](../../10-requirements/capabilities/098-integration-and-extensibility-components.md#s9801), [S98.02](../../10-requirements/capabilities/098-integration-and-extensibility-components.md#s9802), [S98.03](../../10-requirements/capabilities/098-integration-and-extensibility-components.md#s9803), [S98.06](../../10-requirements/capabilities/098-integration-and-extensibility-components.md#s9806), [S98.11](../../10-requirements/capabilities/098-integration-and-extensibility-components.md#s9811).
 
@@ -74,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Signed in (Clerk session) (callback/route.ts:54-64).
 - Confirmed account email (connector-policy-gate.ts:118-137).
 - A plan that includes the 'connectors' capability: free, basic, premium, max, ultra, team, team_premium or enterprise; own-key and local-only plans are not in the list (packages/contracts/types/src/billing-catalog.ts:315-324, 351; connector-policy-gate.ts:174-189).
-- The connector id is released: all connectors are 'coming_soon' except 13 listed ids (packages/contracts/types/src/connector-release.ts:17-34).
+- The connector id is released: all connectors are 'coming_soon' except the ids in SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34.
 - The deployment has secure token storage and, for OAuth, a redirect base URL and the vendor's client settings (oauth/start/route.ts:222-224; docs/development/connectors-setup.md).
 
 **Screens and controls**
@@ -181,7 +181,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | other | Connector catalog | `apps/web/lib/connectors/catalog.ts` | Registry of connectors: auth scheme, scope source, risk class, release state, surfaces, declared actions (lines 161-275). |
-| config | Release gate | `packages/contracts/types/src/connector-release.ts` | coming_soon state and the 13 released ids; connectorReleased(). |
+| config | Release gate | `packages/contracts/types/src/connector-release.ts` | coming_soon state and the selectively released ids; connectorReleased(). |
 | endpoint | api:GET /api/connectors/oauth/start | `apps/web/app/api/connectors/oauth/start/route.ts` | Checks policy, builds the authorize URL, writes the pending record, reports scope_reconsent. |
 | endpoint | api:GET /api/connectors/oauth/callback | `apps/web/app/api/connectors/oauth/callback/route.ts` | Validates state, hands app flows to the app, redirects with a status. |
 | endpoint | api:POST /api/connectors/oauth/complete | `apps/web/app/api/connectors/oauth/complete/route.ts` | Lets the mobile app finish an authorization it ran in an in-app browser. |
@@ -316,7 +316,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Second account of a service cannot be created: no code passes an account key into the pending record or the grant write.** Affects: All apps that connect services; people with a work and a personal account.. Evidence: oauth/start/route.ts:353-370 and mcp-discovery.ts:242 call createPendingAuthorization with no account fields; finish-authorization.ts:171-185 passes only accountLabel; accounts.ts:5-9 maps an empty key to 'default'.. Work needed: Carry account key, label and scope through start, pending and upsert; add a test that two accounts survive; correct the brief status of S98.11.
 - **No way to choose the default account or an account per task.** Affects: Web, Mobile, CLI, VS Code, Desktop.. Evidence: oauth-access.ts:84-97 has no account argument; no set-default route or control found.. Work needed: Add account argument to access resolution and tool calls, plus a set-default API and control.
 - **Forced fresh consent on wider scopes is advisory only.** Affects: People with an existing grant when a connector widens its scopes.. Evidence: grantRequiresReconsent has no non-test caller (scopes-escalation.ts:48-55); start route only adds a status (oauth/start/route.ts:381-386).. Work needed: Call it on use of a stored grant, or document that the consent screen is the enforcement.
-- **Most connectors are switched off by the release gate.** Affects: All apps; only 13 ids work for connect.. Evidence: connector-release.ts:14-34; docs/runbooks/connector-oauth-apps.md.. Work needed: Owner decision to release more ids; per-connector vendor app registration.
+- **Most connectors are switched off by the release gate.** Affects: All apps; only the selectively released ids work for connect.. Evidence: connector-release.ts:14-34; docs/runbooks/connector-oauth-apps.md.. Work needed: Owner decision to release more ids; per-connector vendor app registration.
 - **Chrome extension has no connector client found; mobile and Desktop labels unverified.** Affects: Chrome extension.. Evidence: search in apps/extension found no connector client.. Work needed: Confirm and, if required, build parity per docs/product.
 
 **Depends on**

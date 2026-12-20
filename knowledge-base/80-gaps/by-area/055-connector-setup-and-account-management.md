@@ -340,7 +340,7 @@ revision: "f51d16e747"
 
 ## GAP-F055-01-01
 
-**All connectors except 13 are coming soon because the release state constant is coming_soon.**
+**All connectors except the selectively released ones are coming soon because the release state constant is coming_soon.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F055-01](../../20-features/055-connector-setup-and-account-management/F055-01-browse-the-connector-catalogue.md)
@@ -441,7 +441,7 @@ revision: "f51d16e747"
 
 ## GAP-F055-03-01
 
-**Connect is refused for all but 13 connectors by the release constant, so most of the flow cannot be used in the current build.**
+**Connect is refused for all but the selectively released connectors by the release constant, so most of the flow cannot be used in the current build.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F055-03](../../20-features/055-connector-setup-and-account-management/F055-03-connect-with-sign-in-or-api-key.md)
@@ -486,7 +486,7 @@ revision: "f51d16e747"
 
 ## GAP-F055-04-01
 
-**Share is refused while the whole-connector release state is coming_soon, even for the 13 selectively released.**
+**Share is refused while the whole-connector release state is coming_soon, even for the selectively released ones.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F055-04](../../20-features/055-connector-setup-and-account-management/F055-04-organization-shared-connectors.md)
