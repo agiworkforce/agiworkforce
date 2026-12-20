@@ -121,7 +121,7 @@ export async function completeAccountRecovery(input: {
 }): Promise<{ sessionsEnded: number }> {
   const found = await getRecoveryCase(input.ticketId);
   if (!found) throw new TicketNotFoundError();
-  // A case filed before 0475 carries the recovery subject and the backfilled 'form' reason.
+  // A case filed before 0476 carries the recovery subject and the backfilled 'form' reason.
   const isRecovery =
     found.escalationReason === 'recovery' || found.subject === RECOVERY_TICKET_SUBJECT;
   if (!isRecovery || !found.userId) {

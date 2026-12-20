@@ -85,7 +85,7 @@ async function ticket(
   );
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0482.
+// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0483.
 describe.skipIf(!connectionString)('support metrics (live PostgreSQL)', () => {
   it('equals a hand count of a seeded week', async () => {
     await expect(

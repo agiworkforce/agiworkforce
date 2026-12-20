@@ -122,7 +122,7 @@ async function thread(id: string) {
   return store.listMessageRows(db, id, { after: 0, limit: 200 });
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0482.
+// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0483.
 describe.skipIf(!connectionString)(
   'support conversation service (live PostgreSQL)',
   { timeout: 60_000 },

@@ -1516,7 +1516,7 @@ const PROVIDER_REFUND_STATUSES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * What the payment provider last said about a request's refund (0476). It is a
+ * What the payment provider last said about a request's refund (0477). It is a
  * record of the provider's state, not the decision: a failed refund leaves the
  * request pending for a person, and only a succeeded one records it refunded.
  */

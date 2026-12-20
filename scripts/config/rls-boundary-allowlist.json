@@ -363,11 +363,11 @@
     },
     {
       "path": "apps/web/lib/support/conversation/assistant-turn.ts",
-      "reason": "the support assistant's turn after the response: it reads and writes only the conversation whose lease the owner-checked send claimed, and the case service it calls locks that conversation first; support conversations are service-context tables with no app_rls grant (0089, 0475)"
+      "reason": "the support assistant's turn after the response: it reads and writes only the conversation whose lease the owner-checked send claimed, and the case service it calls locks that conversation first; support conversations are service-context tables with no app_rls grant (0089, 0476)"
     },
     {
       "path": "apps/web/app/api/support/conversations/[conversationId]/feedback/route.ts",
-      "reason": "customer feedback on their own support conversation: the route resolves the owner (account or anonymous session) and requireOwnedConversation checks owner_session_key before recordFeedback writes support_feedback, a service-context table with no app_rls grant (0475); it never touches the product feedback table the scanner matched by name"
+      "reason": "customer feedback on their own support conversation: the route resolves the owner (account or anonymous session) and requireOwnedConversation checks owner_session_key before recordFeedback writes support_feedback, a service-context table with no app_rls grant (0476); it never touches the product feedback table the scanner matched by name"
     },
     {
       "path": "apps/web/app/api/cron/expire-support-handoffs/route.ts",

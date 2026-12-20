@@ -89,7 +89,7 @@ async function exists(id: string): Promise<boolean> {
   );
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0482.
+// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0483.
 describe.skipIf(!connectionString)('support retention sweep (live PostgreSQL)', () => {
   it('deletes only what has no account and no live case, after its window', async () => {
     readSettingStrict.mockImplementation(async (key: string) =>
