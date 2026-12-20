@@ -286,8 +286,11 @@ async function onFreePreviewConnection<T>(
   try {
     return await createClaimedUserScopedDb(db, { userId, organizationId: null }).transaction(read);
   } catch (error) {
-    // A caller's open transaction cannot hold a second one, and the claim is never bound on it:
-    // the caller's other statements would run under it.
+    // Not a covered case: a caller's open transaction cannot hold a second one, and the claim is
+    // never bound on it, because the caller's other statements would run under it. So the stop
+    // is not read there and the summary still says usage remains during a stop, while admission
+    // refuses the turn. No production caller hands the summary a transaction (fixtures do); one
+    // that needs the stop must read the summary before it opens its transaction.
     logger.warn(
       { error, userId },
       'Free program stop not read: no connection could be claimed for the account',
