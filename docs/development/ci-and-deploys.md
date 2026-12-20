@@ -294,10 +294,12 @@ Playwright configurations. Tests are type-checked by the JS typecheck job, whose
 under `apps/web` selects that lane. The split exists because the whole program, about 17,900 files,
 keeps about 8.3 GB live, above the build's 8192 MB heap cap, where the build's check aborted on a
 GitHub-hosted runner; without tests it is about 12,700 files and 4.4 GB. The typecheck job runs with
-a 10240 MB cap (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01). `scripts/ci-infrastructure.test.mjs`, run by
-`pnpm check:ci-guardrails`, fails if the build config stops extending `tsconfig.json` unchanged,
-excludes anything but test files, or is no longer named, or if web's `typecheck` stops checking the
-whole program.
+a 10240 MB cap (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01), and the pre-push hook runs the same check at
+the same cap. `scripts/ci-infrastructure.test.mjs`, run by `pnpm check:ci-guardrails`, fails if the
+build config stops extending `tsconfig.json` unchanged or excludes anything but test files; if
+`next.config.ts` no longer names it on an uncommented line or turns `ignoreBuildErrors` on; if
+web's `typecheck` script or the job's Turbo command stops covering the whole program; or if the
+job's cap falls below 10240 or the pre-push hook's differs from it.
 
 What a skip rests on: the lane passed on an ancestor commit, and no path its inputs name changed
 since. Two gaps remain, and nothing else covers them:

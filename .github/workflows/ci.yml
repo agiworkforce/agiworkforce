@@ -325,16 +325,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Type check
-        # @agiworkforce/web's `tsc --noEmit` aborts with SIGABRT (exit 134).
-        # "Ineffective mark-compacts near heap limit", under Node's default
-        # old-space cap on a standard runner. It is not intermittent: every run
-        # that actually schedules web's typecheck has died here, and the runs
-        # that looked green simply had web outside `--affected`, so the biggest
-        # package never got checked. That made any commit touching apps/web
-        # unable to pass CI, and therefore unable to deploy.
+        # Turbo runs every package's `tsc --noEmit`, and web's is the whole web
+        # program, tests included. It keeps about 8.3 GB live, so it aborts
+        # with "Ineffective mark-compacts near heap limit" at Node's default
+        # cap and at the 8192 the builds use
+        # (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01). The pre-push hook uses the
+        # same number, and scripts/ci-infrastructure.test.mjs holds them equal.
         env:
-          # The whole web program, tests included, keeps about 8.3 GB live, above the
-          # build's 8192 cap (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01).
           NODE_OPTIONS: --max-old-space-size=10240
           CI_LANE_BASE: ${{ needs.scope.outputs.js_typecheck_base }}
         shell: bash
@@ -1564,10 +1561,10 @@ jobs:
         run: pnpm db:migrate -- apply --target ci
 
       - name: Build Web app
-        # next build's own "Running TypeScript..." phase has hit
-        # "Ineffective mark-compacts near heap limit" under Node's default
-        # old-space cap here, independent of the js-verify job's tsc --noEmit.
-        # Keep this aligned with the web typecheck budget above.
+        # next build's own "Running TypeScript..." phase checks
+        # apps/web/tsconfig.build.json, the web program without its tests,
+        # which fits this cap. With tests it aborted here with "Ineffective
+        # mark-compacts near heap limit" (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01).
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: pnpm --filter @agiworkforce/web build
