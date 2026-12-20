@@ -34,7 +34,7 @@
               "S55.02",
               "S55.03"
             ],
-            "summary": "Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector shows as coming soon except the selectively released ones.",
+            "summary": "Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector except the selectively released ones shows as coming soon on web and desktop; mobile does not list those unless already connected.",
             "purpose": {
               "what_it_does": "Shows a paged list of connector records with name, publisher, description, badge (first-party, official, verified, community), category and a state label (Connected, Needs setup, Desktop and CLI, Not available yet, Coming soon). A search box and category chips narrow it server-side. (apps/web/app/api/connectors/directory/route.ts:50-113; apps/web/features/directory/services/connectors-directory.ts:256-310)",
               "why_it_exists": "A person cannot connect an app they cannot find. The Should lines in the brief require a signed-in user to browse, search and filter a catalogue (doc: knowledge-base/data/area-briefs/055-connector-setup-and-account-management.md S55.01-S55.03). docs/product/requirements.md section 16.7 lists Directory, Search and Categories as required connector features (doc: docs/product/requirements.md:1352-1360).",
@@ -103,7 +103,7 @@
                 "Brief says CLI is missing; the CLI shows only account-connected ids and available ids, no search or categories. (apps/cli/src/cloud/connectors.rs:176-215)"
               ],
               "disconnected_or_disabled": [
-                "Connector release state is the constant coming_soon, so on every app all connectors except the selectively released ids show as coming soon. (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34)",
+                "Connector release state is the constant coming_soon, so on web and desktop all connectors except the selectively released ids show as coming soon, and mobile leaves them out unless already connected (apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710). (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34)",
                 "Mobile shows a waitlist placeholder when the connectors feature flag is off; the flag is currently true. (apps/mobile/src/features/settings/cloud-connectors/index.tsx:859; apps/mobile/lib/v1FeatureFlags.ts:18)"
               ],
               "not_available": [
@@ -6632,7 +6632,7 @@
               "where_to_find_it": [
                 "Web: Settings, 'Connectors' tab (label 'Connectors'), and the page /connectors. [code] (packages/ui/ui/src/settings-modal/SettingsModal.tsx:193; apps/web/app/connectors/page.tsx)",
                 "Desktop (public Electron app): shows the hosted web app, so the same screens as Web. [doc: AGENTS.md section 5] The retained internal Tauri build has its own Connectors gallery with a Gmail card. [code] (apps/desktop/src/features/connectors/connectorDefinitions.ts:62)",
-                "Mobile: Settings, 'Connectors'; header text 'Connect your tools to AGI Cloud'; an unreleased row shows the label 'Coming soon'; screen needs Cloud mode. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:156-166, 832-836)",
+                "Mobile: Settings, 'Connectors'; header text 'Connect your tools to AGI Cloud'; an unreleased connector is not listed unless the person already holds a connection to it, and no row shows a 'Coming soon' label; screen needs Cloud mode. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 832-836)",
                 "CLI: command 'agi connectors' lists and disconnects; connecting happens in the browser at a link the CLI prints. [code] (apps/cli/src/cloud/connectors.rs:116, 169-174, 176-230)",
                 "VS Code: 'Connectors' tree view with commands 'Code: Show Connectors', 'Code: Refresh Connectors', 'Code: Manage Connectors'; Manage opens the web page. [code] (apps/extension-vscode/package.json:723-734; apps/extension-vscode/src/features/connectors/connectorsTree.ts:25-27)",
                 "Chrome: the attach menu item 'Connectors' opens the web connectors page; it carries a 'Coming soon' tag while the server holds connectors back. [code] (apps/extension/src/side_panel.ts:14811-14830; apps/extension/_locales/en/messages.json:796)"
@@ -6864,7 +6864,7 @@
                 "kind": "screen",
                 "name": "Mobile Connectors screen",
                 "path": "apps/mobile/src/features/settings/cloud-connectors/index.tsx",
-                "role": "Mobile list, release label and cloud-mode gate."
+                "role": "Mobile list (released or already connected connectors only) and cloud-mode gate."
               },
               {
                 "kind": "component",
@@ -7136,9 +7136,9 @@
                   "name": "Unreleased state",
                   "steps": [
                     "Use the current release state with Outlook not released.",
-                    "Open Connectors on web, mobile and Chrome."
+                    "Without an Outlook connection, open Connectors on web and on mobile."
                   ],
-                  "expected": "Outlook is marked 'Coming soon' and cannot be connected; a direct tool call returns 'Connectors are coming soon.'"
+                  "expected": "On web Outlook is marked 'Coming soon' and cannot be connected; on mobile Outlook is not listed; a direct tool call returns 'Connectors are coming soon.'"
                 },
                 {
                   "name": "Model that may train",
@@ -7329,7 +7329,7 @@
               "create_event",
               "S56.07 to S56.11"
             ],
-            "summary": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. Calendar is not released, so no app can use it until it is.",
+            "summary": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read, and no run that calls a calendar tool has been recorded.",
             "purpose": {
               "what_it_does": "Gives chat the Google Calendar tools list_calendars, list_events, get_event, search_events, suggest_time, create_event, update_event, delete_event and respond_to_event from Google's hosted calendar server; Outlook has list_events and create_event through a built-in adapter. [code] (apps/web/lib/connectors/directory/sources/first-party.json:46-67; apps/web/lib/connectors/catalog.ts:176-181)",
               "why_it_exists": "Scheduling is a core assistant job and both leaders connect to Google Calendar. [doc: docs/runbooks/connector-oauth-apps.md]",
@@ -7358,7 +7358,7 @@
               ],
               "prerequisites": [
                 "Signed in, a cloud plan (Free included), Cloud mode. [code] (billing-catalog.ts:315-324, 351; apps/cli/src/claude_parity.rs:2786-2795, availability())",
-                "google-calendar released and configured (not true today). [code] (connector-release.ts:14-30)",
+                "google-calendar released (it is in the selective release list) and its sign-in client configured in production (not read). [code] (connector-release.ts:16-34)",
                 "Connected Google account with calendar.readonly and calendar.events. [code] (connector-scopes.ts:42-45)"
               ],
               "screens_and_controls": [
@@ -7396,7 +7396,7 @@
                 "The phone's local calendar tools are separate and not part of this connector. [code] (phoneDeviceSteps.ts:254-262)"
               ],
               "disconnected_or_disabled": [
-                "google-calendar and outlook are not in the released list; connect and execution are refused on every app. [code] (connector-release.ts:14-30; user-connector-tools.ts:2771-2773)",
+                "outlook is not in the released list, so connecting it and running its calendar tools are refused on every app; google-calendar is in that list and passes the release gate. [code] (connector-release.ts:16-34; user-connector-tools.ts:2771-2773)",
                 "Needs descriptor and client pair for google-calendar. [doc: docs/runbooks/connector-oauth-apps.md]"
               ],
               "not_available": [
@@ -7437,7 +7437,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "With calendar released and connected, 'what is free Thursday afternoon' returns open slots matching the real calendar.",
+                "With Google Calendar connected, 'what is free Thursday afternoon' returns open slots matching the real calendar.",
                 "Creating an event shows an approval prompt with title, time and attendees; Deny creates nothing.",
                 "Editing or cancelling an event also asks and changes only the named event.",
                 "Responding to an invite asks and updates the real invite.",
@@ -7469,7 +7469,7 @@
                 "kind": "config",
                 "name": "Release gate",
                 "path": "packages/contracts/types/src/connector-release.ts",
-                "role": "Calendar not released."
+                "role": "google-calendar is in the selective release list; outlook is not."
               },
               {
                 "kind": "config",
@@ -7523,7 +7523,7 @@
                 "kind": "screen",
                 "name": "Mobile Connectors",
                 "path": "apps/mobile/src/features/settings/cloud-connectors/index.tsx",
-                "role": "Mobile list and release label."
+                "role": "Mobile list; shows a connector only when it is released or already connected, with no release label."
               },
               {
                 "kind": "command",
@@ -7569,7 +7569,7 @@
                 {
                   "what_happens": "After approval the call runs on Google's server and the answer returns through our server to the model and device.",
                   "runs_on": "outside service",
-                  "evidence": "user-connector-tools.ts:2766-2830"
+                  "evidence": "user-connector-tools.ts:2768-2820 (guarded, in makeUserConnectorExecutor)"
                 }
               ],
               "data": [
@@ -7606,9 +7606,9 @@
             },
             "states_and_edge_cases": [
               {
-                "state": "Not released",
-                "behaviour": "'Connectors are coming soon.' on execution; 'Coming soon' label on mobile and Chrome.",
-                "evidence": "user-connector-tools.ts:2771-2773; index.tsx:156-166"
+                "state": "Not released (Outlook calendar)",
+                "behaviour": "Outlook calendar calls return 'Connectors are coming soon.'; the web card shows 'Coming soon'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label.",
+                "evidence": "user-connector-tools.ts:2771-2773; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810"
               },
               {
                 "state": "Not connected",
@@ -7703,9 +7703,9 @@
                 {
                   "name": "Unreleased state",
                   "steps": [
-                    "Open Connectors on mobile and Chrome."
+                    "Without an Outlook connection, open Connectors on web and on mobile."
                   ],
-                  "expected": "Calendar shows 'Coming soon'."
+                  "expected": "On web the Outlook card shows a greyed icon and, where the add control would be, a disabled lock button reading 'Coming soon', while Google Calendar keeps its add control; on mobile Outlook is not listed."
                 }
               ],
               "diagnostics": [
@@ -7716,10 +7716,10 @@
             },
             "gaps": [
               {
-                "gap": "Calendar is not released.",
+                "gap": "Outlook calendar is not released (google-calendar is in the selective release list).",
                 "affects": "All apps",
-                "evidence": "connector-release.ts:14-30",
-                "work_needed": "Owner release decision after verification."
+                "evidence": "connector-release.ts:16-34",
+                "work_needed": "Owner release decision for outlook after verification."
               },
               {
                 "gap": "Calendar read tools ask for approval because no metadata is declared.",
@@ -7844,7 +7844,7 @@
               "search_directory_people",
               "S56.12"
             ],
-            "summary": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. It is not released, so no app can use it yet.",
+            "summary": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and no run that calls a contacts tool has been recorded.",
             "purpose": {
               "what_it_does": "Offers three read tools from Google's People server: get_user_profile, search_contacts, search_directory_people. [code] (apps/web/lib/connectors/directory/sources/first-party.json:69-72; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:746-768)",
               "why_it_exists": "ChatGPT's Google Contacts connector does the same, and the assistant needs a recipient's address before drafting or inviting. [doc: docs/development/connectors-setup.md]",
@@ -7869,7 +7869,7 @@
               ],
               "prerequisites": [
                 "Signed-in, a cloud plan (Free included), Cloud mode.",
-                "google-contacts released (not today) and configured with CONNECTOR_OAUTH_GOOGLE_CONTACTS_CLIENT_ID and _CLIENT_SECRET. [doc: docs/development/connectors-setup.md]",
+                "google-contacts released (it is in the selective release list, connector-release.ts:16-34) and configured with CONNECTOR_OAUTH_GOOGLE_CONTACTS_CLIENT_ID and _CLIENT_SECRET. [doc: docs/development/connectors-setup.md]",
                 "People API and People MCP API enabled in the Google project. [doc: docs/development/connectors-setup.md]"
               ],
               "screens_and_controls": [
@@ -7900,7 +7900,7 @@
                 "Contacts tools are not marked readsPrivateData, which the trifecta rule uses; whether that matters is unknown. [code] (tool-metadata.ts:746-768) [inferred]"
               ],
               "disconnected_or_disabled": [
-                "google-contacts is not in the released list; every gate refuses it. [code] (connector-release.ts:14-30; user-connector-tools.ts:2492)",
+                "No release refusal: google-contacts is in the selective release list, so the tool catalog and the executor pass the release check; the tools are still offered only for a connected grant on a no-training turn, and whether production has the Google Contacts sign-in client configured was not read. [code] (connector-release.ts:16-34; user-connector-tools.ts:2542, 2771-2773)",
                 "Needs descriptor and client pair; Google's People MCP is a Developer Preview. [doc: docs/development/connectors-setup.md]"
               ],
               "not_available": [
@@ -7925,7 +7925,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "After release and connect, 'find the email for X' returns the right address from the user's contacts.",
+                "After connecting Google Contacts, 'find the email for X' returns the right address from the user's contacts.",
                 "No write tool for contacts exists in the tool list.",
                 "Under 'Run read-only actions without asking' no approval prompt appears for search_contacts.",
                 "If there is no match the assistant says so and does not invent an address.",
@@ -7968,7 +7968,7 @@
                 "kind": "config",
                 "name": "Release gate",
                 "path": "packages/contracts/types/src/connector-release.ts",
-                "role": "Not released."
+                "role": "google-contacts is in the selective release list."
               },
               {
                 "kind": "service",
@@ -8038,7 +8038,7 @@
                 {
                   "what_happens": "Result returns to the model and the person.",
                   "runs_on": "our servers",
-                  "evidence": "user-connector-tools.ts:2766-2830"
+                  "evidence": "user-connector-tools.ts:2768-2820 (guarded, in makeUserConnectorExecutor)"
                 }
               ],
               "data": [
@@ -8069,9 +8069,9 @@
             },
             "states_and_edge_cases": [
               {
-                "state": "Not released",
-                "behaviour": "Refused with 'Connectors are coming soon.'",
-                "evidence": "user-connector-tools.ts:2771-2773"
+                "state": "Taken off the release list",
+                "behaviour": "google-contacts is on the selective release list today; a connector id that is not on it is refused with 'Connectors are coming soon.'",
+                "evidence": "connector-release.ts:16-34; user-connector-tools.ts:2771-2773"
               },
               {
                 "state": "No match",
@@ -8148,7 +8148,7 @@
                   "steps": [
                     "Open mobile Settings, Connectors, search 'contacts'."
                   ],
-                  "expected": "Row appears with 'Coming soon' while unreleased."
+                  "expected": "A Google Contacts row appears with no 'Coming soon' label, since google-contacts is released."
                 }
               ],
               "diagnostics": [
@@ -8159,10 +8159,10 @@
             },
             "gaps": [
               {
-                "gap": "Not released.",
+                "gap": "Released in the code but never seen working: no run of Google Contacts has been recorded, and whether production has its sign-in client configured was not read.",
                 "affects": "All apps",
-                "evidence": "connector-release.ts:14-30",
-                "work_needed": "Owner release decision."
+                "evidence": "connector-release.ts:16-34; audit/ledger/verification-records.jsonl (no google-contacts record)",
+                "work_needed": "Confirm the client is configured in production and record a run on a review build."
               },
               {
                 "gap": "Brief cites mobile index.tsx:44 as listing Contacts; that line is an import.",
@@ -9249,7 +9249,7 @@
               "where_to_find_it": [
                 "Web: Settings 'Connectors' and directory; Notion and Confluence connectable, Slack 'Coming soon'. [code] (connector-release.ts:16-30; connector-release-lock.ts:19-24)",
                 "Desktop: hosted web app. [doc: AGENTS.md section 5]",
-                "Mobile: Settings 'Connectors' with release labels. [code] (index.tsx:156-166)",
+                "Mobile: Settings 'Connectors'; it lists a connector only when it is released or already connected, with no release label. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710)",
                 "CLI: 'agi connectors'; its text names Google Drive, Slack and Notion as examples. [code] (apps/cli/src/claude_parity.rs:2788, availability())",
                 "VS Code: 'Connectors' tree. [code] (connectorsTree.ts)",
                 "Chrome: 'Connectors' attach menu. [code] (side_panel.ts:14811)",
@@ -9510,8 +9510,8 @@
             "states_and_edge_cases": [
               {
                 "state": "Slack not released",
-                "behaviour": "'Connectors are coming soon.' / 'Coming soon' label.",
-                "evidence": "user-connector-tools.ts:2771-2773"
+                "behaviour": "Tool calls return 'Connectors are coming soon.'; the web card shows 'Coming soon'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label.",
+                "evidence": "user-connector-tools.ts:2771-2773; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810"
               },
               {
                 "state": "Blocked by workspace admin",
@@ -9784,7 +9784,7 @@
               "where_to_find_it": [
                 "Web: the Connectors page (apps/web/app/connectors/page.tsx) and the Connectors section of the settings modal (packages/ui/ui/src/settings-modal/SettingsModal.tsx); an unreleased connector shows 'Coming soon' (packages/contracts/types/src/connector-release.ts:38).",
                 "Desktop: the public Electron Desktop shows the hosted web app, so it uses the same screens (doc: AGENTS.md section 5; doc: docs/product/surface-feature-matrix.md:385). The retained Tauri code has its own connector files (apps/desktop/src/features/connectors/) that the public Desktop does not show (doc: AGENTS.md section 5).",
-                "Mobile: Settings, Connectors (apps/mobile/src/features/settings/cloud-connectors/index.tsx). Rows of unreleased connectors read 'Coming soon' (index.tsx:162-164). It needs a signed-in account and Cloud mode (index.tsx:519).",
+                "Mobile: Settings, Connectors (apps/mobile/src/features/settings/cloud-connectors/index.tsx). An unreleased connector is not listed unless the person already holds a connection to it, and no row reads 'Coming soon' (index.tsx:601-607, 705-710). It needs a signed-in account and Cloud mode (index.tsx:524).",
                 "CLI: `agi connectors` lists connected connectors and `agi connectors disconnect <id>` removes one (apps/cli/src/lib.rs:7375-7410). Connecting is done in a browser through a link (apps/cli/src/cloud/connectors.rs:169-173 area, function connect_url).",
                 "VS Code: the Connectors tree with a 'Manage Connectors' item that opens the web app (apps/extension-vscode/src/features/connectors/connectorsTree.ts:15-16, :123-135).",
                 "Chrome: no connector screen of its own. The side panel shows the approval and input forms of a Cloud turn and a coming-soon lock (apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80; apps/extension/src/features/side-panel/bubbles.ts:1142)."
@@ -9890,7 +9890,7 @@
               "acceptance_criteria": [
                 "With a Jira connection on any cloud plan (Free included), asking for a new issue shows an approval card, and no issue exists in Jira until Allow is chosen.",
                 "After Deny, the vendor server receives no create call and the assistant says it did not run.",
-                "With HubSpot not released, the HubSpot card reads 'Coming soon' on web and mobile and no HubSpot tool is offered to the model.",
+                "With HubSpot not released, the HubSpot card reads 'Coming soon' on web, mobile does not list HubSpot unless it is already connected, and no HubSpot tool is offered to the model.",
                 "On the Free plan, the tools of connected, released connectors are offered, up to 25 a turn (maxConnectorTools 25, billing-catalog.ts:860).",
                 "A tool set to 'Never run this tool' is not offered to the model.",
                 "Vendor error text reaches the model fenced as untrusted data.",
@@ -10001,7 +10001,7 @@
                 "kind": "screen",
                 "name": "Connectors screen (mobile)",
                 "path": "apps/mobile/src/features/settings/cloud-connectors/index.tsx",
-                "role": "Mobile list, connect, 'Coming soon' labels (line 162)."
+                "role": "Mobile list (released or already connected connectors only) and connect (listingShown, lines 705-710)."
               },
               {
                 "kind": "component",
@@ -10246,7 +10246,7 @@
                     "Open Connectors on web and mobile.",
                     "Find HubSpot and Intercom."
                   ],
-                  "expected": "Both read 'Coming soon' and cannot be connected; asking the assistant for a deal returns no HubSpot tool call."
+                  "expected": "On web the HubSpot card reads 'Coming soon' and cannot be connected; on mobile HubSpot is not listed; asking the assistant for a deal returns no HubSpot tool call."
                 },
                 {
                   "name": "Free plan",
@@ -10368,7 +10368,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:mobile",
-                "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:162."
+                "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710."
               },
               {
                 "rel": "available_on",
@@ -10431,7 +10431,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and Desktop (hosted web): Connectors page and settings; GitHub connects through a GitHub App install flow, not a directory toggle (apps/web/app/api/connectors/route.ts:599-620).",
-                "Mobile: Settings, Connectors; unreleased rows read 'Coming soon' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:162).",
+                "Mobile: Settings, Connectors; an unreleased connector is not listed unless the person already holds a connection to it, and no row reads 'Coming soon' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710).",
                 "CLI: `agi review --pr <number, URL or branch> [--post]` (apps/cli/src/lib.rs:781-795); slash commands /review, /pr-comments, /autofix-pr (apps/cli/src/claude_parity.rs:137,303).",
                 "VS Code: commands 'Code: Review a Pull Request' (extension.ts:292) and 'Code: Create Pull Request' (apps/extension-vscode/package.json:262-263, :572-573).",
                 "Chrome: shows approval cards and results of a Cloud turn only (apps/extension/src/features/side-panel/bubbles.ts:1129-1143)."
@@ -10770,8 +10770,8 @@
               },
               {
                 "state": "Unreleased connector",
-                "behaviour": "'Coming soon'; no tools.",
-                "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:162"
+                "behaviour": "'Coming soon' on web; mobile does not list it unless already connected; no tools.",
+                "evidence": "apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710; apps/web/lib/user-connector-tools.ts:2542"
               },
               {
                 "state": "GitHub install not available on this deployment",
@@ -16815,11 +16815,11 @@
               "S57.22",
               "S57.23"
             ],
-            "summary": "The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon', and Slack, Google Calendar, Outlook and Teams are not on that list. So these tools are neither offered nor runnable today.",
+            "summary": "The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon'. Google Calendar is on that list; Slack, Outlook and Teams are not. So Google Calendar tools can be offered for a connected account, while Slack, Outlook and Teams tools are neither offered nor runnable today. No run that calls one of these tools has been recorded.",
             "purpose": {
               "what_it_does": "Offers connector tools to the model: Google Calendar and Slack through remote MCP servers, Outlook calendar and mail and Teams reads through built-in Microsoft Graph adapters. Sends and event creation ask for approval.",
               "why_it_exists": "So the assistant can act on calendar and messaging apps the person already uses, with consent.",
-              "who_uses_it": "Signed-in people with a connected account, once connectors are released.",
+              "who_uses_it": "Signed-in people with a connected account: Google Calendar today, Slack, Outlook and Teams once each is released.",
               "problems_solved": [
                 "Reading a schedule without leaving chat.",
                 "Posting or reading messages in a work chat app.",
@@ -16881,7 +16881,7 @@
                 "Google Calendar and Slack tools have no declared risk metadata, so even reads ask (tool-metadata.ts:859-868 lists only outlook, onedrive, sharepoint, teams and others)."
               ],
               "disconnected_or_disabled": [
-                "Connector release state is coming_soon, and the selective list does not include slack, google-calendar, outlook or teams (packages/contracts/types/src/connector-release.ts:14-30). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2497,2542) and execution refuses them (user-connector-tools.ts:2771-2773; apps/web/lib/services/connector-policy-gate.ts:148-155). This applies on all six apps because they share the hosted route.",
+                "Connector release state is coming_soon, and the selective list includes google-calendar but not slack, outlook or teams (packages/contracts/types/src/connector-release.ts:16-34). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2497,2542) and execution refuses them (user-connector-tools.ts:2771-2773; apps/web/lib/services/connector-policy-gate.ts:148-155). This applies on all six apps because they share the hosted route.",
                 "Authorization completion is also refused for an unreleased connector (apps/web/lib/connectors/finish-authorization.ts:65)."
               ],
               "not_available": [
@@ -16913,7 +16913,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "While release state is coming_soon, no Slack or calendar tool is offered and a direct call returns the coming-soon message.",
+                "While release state is coming_soon, no Slack, Outlook or Teams tool is offered and a direct call returns the coming-soon message.",
                 "After release, an Outlook send_mail or create_event call always produces an approval request unless a saved Allow exists.",
                 "A saved Deny blocks the call and the model is told not to retry.",
                 "A Free account is granted released connectors, as every paid plan is (test: connector-release.test.ts:115-135).",
@@ -16925,7 +16925,7 @@
                 "[inferred] A saved 'Always allow' lets a send run without a prompt (tool-call-gate.ts:88-92), except under the untrusted-content-plus-private-data escalation (rank 3)."
               ],
               "proposed": [
-                "[proposed] Update the brief status for S57.22 and S57.23 to disabled until release.",
+                "[proposed] Update the brief status for S57.23 (messaging) to disabled until Slack, Outlook or Teams is released; the release gate no longer holds S57.22 (calendar) for Google Calendar, only for Outlook calendar.",
                 "[proposed] Declare Google Calendar and Slack tool metadata so reads can run without a prompt under the read-only policy.",
                 "[proposed] Add Teams message send only after a design decision."
               ]
@@ -17039,7 +17039,7 @@
                 {
                   "what_happens": "The turn builds the connector tool list; unreleased connector ids are skipped.",
                   "runs_on": "our servers",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:2492,2537"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:2497,2542 (loadUserConnectorToolCatalog)"
                 },
                 {
                   "what_happens": "The model calls a tool; the gate returns allow, ask or deny from saved levels, policy and the injection escalation.",
@@ -17161,7 +17161,7 @@
                     "Look at Slack and Google Calendar",
                     "Ask the assistant to read the calendar"
                   ],
-                  "expected": "Coming soon shown; no calendar tool offered"
+                  "expected": "Slack shows Coming soon (on web a greyed icon and a disabled lock button reading 'Coming soon') and no Slack tool is offered; Google Calendar keeps its add control, and with no calendar connected no calendar tool is offered"
                 },
                 {
                   "name": "Send needs approval (after release)",
@@ -17206,7 +17206,7 @@
               {
                 "gap": "Brief says messaging is done on all apps; in code it is switched off for every unreleased connector.",
                 "affects": "All six apps and the API",
-                "evidence": "connector-release.ts:14-30; user-connector-tools.ts:2537",
+                "evidence": "connector-release.ts:16-34; user-connector-tools.ts:2542",
                 "work_needed": "Release the connector ids or correct the brief and tests."
               },
               {
@@ -19429,7 +19429,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings modal > Connectors > Add menu 'Add' > 'Add custom connector'; the button is shown only when connectors are released and the plan is not locked (packages/ui/ui/src/settings-modal/SettingsModal.tsx:57,2241; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281). Desktop (public) shows the same hosted screen.",
+                "Web: Settings modal > Connectors > Add menu 'Add' > 'Add custom connector'; the button is shown only when connectors are released and the plan is not locked (packages/ui/ui/src/settings-modal/SettingsModal.tsx:57,2237-2241; addCustomConnector is set only then, apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1316). Desktop (public) shows the same hosted screen.",
                 "Tauri desktop: Settings > Connectors: cloud adapter exposes addCustomConnector (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:973), and ConnectorGallery has a dialog titled 'Add custom connector' that saves a local server (apps/desktop/src/features/connectors/CustomRemoteMcpConnectorDialog.tsx:187).",
                 "Mobile: Settings > Connectors > button 'Add custom MCP' (accessibility label 'Add custom MCP connector'); sheet 'Add custom MCP connector' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:981-1000; apps/mobile/src/features/settings/cloud-connectors/AddCustomConnectorModal.tsx:161).",
                 "CLI: agi mcp add <name> (--command ... | --url ...), or in a session /mcp add <name> <url> (apps/cli/src/lib.rs:2128-2156; apps/cli/src/repl/registry.rs:1568-1640).",
@@ -19482,7 +19482,7 @@
                 "Developer-mode flow: no distinct developer mode found; the CLI simply accepts localhost URLs (apps/cli/src/mcp/registry.rs:358-370)."
               ],
               "disconnected_or_disabled": [
-                "Web, Desktop (hosted) and mobile add are refused with 403 'Connectors are coming soon.' while the release state is coming_soon (apps/web/lib/services/connector-policy-gate.ts:148-155; apps/web/app/api/connectors/custom/route.test.ts:350-370). The web add button is also not offered (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281)."
+                "Web, Desktop (hosted) and mobile add are refused with 403 'Connectors are coming soon.' while the release state is coming_soon (apps/web/lib/services/connector-policy-gate.ts:148-155; apps/web/app/api/connectors/custom/route.test.ts:350-370). On web the Add menu is also not shown and the empty-state 'Connect remote MCP server' button is disabled, because the adapter leaves out addCustomConnector (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1316; packages/ui/ui/src/settings-modal/SettingsModal.tsx:1292, 2237-2238)."
               ],
               "not_available": [
                 "Chrome extension: no add flow.",

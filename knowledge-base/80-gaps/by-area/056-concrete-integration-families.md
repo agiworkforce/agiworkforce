@@ -369,12 +369,12 @@ revision: "f51d16e747"
 
 ## GAP-F056-02-01
 
-**Calendar is not released.**
+**Outlook calendar is not released (google-calendar is in the selective release list).**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
-- Detail: Affects: All apps. Work needed: Owner release decision after verification.
-- Evidence: connector-release.ts:14-30
+- Detail: Affects: All apps. Work needed: Owner release decision for outlook after verification.
+- Evidence: connector-release.ts:16-34
 
 ## GAP-F056-02-02
 
@@ -443,12 +443,12 @@ revision: "f51d16e747"
 
 ## GAP-F056-03-01
 
-**Not released.**
+**Released in the code but never seen working: no run of Google Contacts has been recorded, and whether production has its sign-in client configured was not read.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-03](../../20-features/056-concrete-integration-families/F056-03-contacts-lookup.md)
-- Detail: Affects: All apps. Work needed: Owner release decision.
-- Evidence: connector-release.ts:14-30
+- Detail: Affects: All apps. Work needed: Confirm the client is configured in production and record a run on a review build.
+- Evidence: connector-release.ts:16-34; audit/ledger/verification-records.jsonl (no google-contacts record)
 
 ## GAP-F056-03-02
 

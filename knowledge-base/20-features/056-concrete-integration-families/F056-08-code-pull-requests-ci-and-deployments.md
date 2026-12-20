@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop (hosted web): Connectors page and settings; GitHub connects through a GitHub App install flow, not a directory toggle (apps/web/app/api/connectors/route.ts:599-620).
-- Mobile: Settings, Connectors; unreleased rows read 'Coming soon' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:162).
+- Mobile: Settings, Connectors; an unreleased connector is not listed unless the person already holds a connection to it, and no row reads 'Coming soon' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710).
 - CLI: `agi review --pr <number, URL or branch> [--post]` (apps/cli/src/lib.rs:781-795); slash commands /review, /pr-comments, /autofix-pr (apps/cli/src/claude_parity.rs:137,303).
 - VS Code: commands 'Code: Review a Pull Request' (extension.ts:292) and 'Code: Create Pull Request' (apps/extension-vscode/package.json:262-263, :572-573).
 - Chrome: shows approval cards and results of a Cloud turn only (apps/extension/src/features/side-panel/bubbles.ts:1129-1143).
@@ -234,7 +234,7 @@ From reading the code. Not a test result.
 | gh command fails | CLI error includes the gh subcommand and sanitized stderr. | apps/cli/src/review.rs:164-170 |
 | Diff too large | The review prompt marks the omitted part and says the review is partial. | apps/cli/src/review.rs:125-135 |
 | Review comments on very large threads | Paging capped at 20 pages and 40,000 characters. | apps/cli/src/pr_feedback.rs:5-7 |
-| Unreleased connector | 'Coming soon'; no tools. | apps/mobile/src/features/settings/cloud-connectors/index.tsx:162 |
+| Unreleased connector | 'Coming soon' on web; mobile does not list it unless already connected; no tools. | apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710; apps/web/lib/user-connector-tools.ts:2542 |
 | GitHub install not available on this deployment | POST /api/connectors answers 501 with the setup message. | apps/web/app/api/connectors/route.ts:600-613 |
 | Write outcome unknown after a failure | The server reconciles whether the GitHub write landed and logs it. | apps/web/lib/user-connector-tools.ts:432-448 |
 | Accessibility, VS Code | Modal confirm and input boxes are native VS Code controls. | apps/extension-vscode/src/features/surfaces/pullRequest.ts:31-40 |

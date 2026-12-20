@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F057-09 Connected services: calendar and messages
 
-The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon', and Slack, Google Calendar, Outlook and Teams are not on that list. So these tools are neither offered nor runnable today.
+The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon'. Google Calendar is on that list; Slack, Outlook and Teams are not. So Google Calendar tools can be offered for a connected account, while Slack, Outlook and Teams tools are neither offered nor runnable today. No run that calls one of these tools has been recorded.
 
 Area: [57. Tool catalog and invocation experience](README.md). Requirement items: [S57.22](../../10-requirements/capabilities/057-tool-catalog-and-invocation-experience.md#s5722), [S57.23](../../10-requirements/capabilities/057-tool-catalog-and-invocation-experience.md#s5723).
 
@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** So the assistant can act on calendar and messaging apps the person already uses, with consent.
 
-**Who uses it.** Signed-in people with a connected account, once connectors are released.
+**Who uses it.** Signed-in people with a connected account: Google Calendar today, Slack, Outlook and Teams once each is released.
 
 **Problems it solves**
 
@@ -117,7 +117,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connector release state is coming_soon, and the selective list does not include slack, google-calendar, outlook or teams (packages/contracts/types/src/connector-release.ts:14-30). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2497,2542) and execution refuses them (user-connector-tools.ts:2771-2773; apps/web/lib/services/connector-policy-gate.ts:148-155). This applies on all six apps because they share the hosted route.
+- Connector release state is coming_soon, and the selective list includes google-calendar but not slack, outlook or teams (packages/contracts/types/src/connector-release.ts:16-34). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2497,2542) and execution refuses them (user-connector-tools.ts:2771-2773; apps/web/lib/services/connector-policy-gate.ts:148-155). This applies on all six apps because they share the hosted route.
 - Authorization completion is also refused for an unreleased connector (apps/web/lib/connectors/finish-authorization.ts:65).
 
 **Not available**
@@ -137,7 +137,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. While release state is coming_soon, no Slack or calendar tool is offered and a direct call returns the coming-soon message.
+1. While release state is coming_soon, no Slack, Outlook or Teams tool is offered and a direct call returns the coming-soon message.
 2. After release, an Outlook send_mail or create_event call always produces an approval request unless a saved Allow exists.
 3. A saved Deny blocks the call and the model is told not to retry.
 4. A Free account is granted released connectors, as every paid plan is (test: connector-release.test.ts:115-135).
@@ -151,7 +151,7 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Update the brief status for S57.22 and S57.23 to disabled until release.
+- [proposed] Update the brief status for S57.23 (messaging) to disabled until Slack, Outlook or Teams is released; the release gate no longer holds S57.22 (calendar) for Google Calendar, only for Outlook calendar.
 - [proposed] Declare Google Calendar and Slack tool metadata so reads can run without a prompt under the read-only policy.
 - [proposed] Add Teams message send only after a design decision.
 
@@ -181,7 +181,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| The turn builds the connector tool list; unreleased connector ids are skipped. | our servers | apps/web/lib/user-connector-tools.ts:2492,2537 |
+| The turn builds the connector tool list; unreleased connector ids are skipped. | our servers | apps/web/lib/user-connector-tools.ts:2497,2542 (loadUserConnectorToolCatalog) |
 | The model calls a tool; the gate returns allow, ask or deny from saved levels, policy and the injection escalation. | our servers | tool-call-gate.ts:68-126 |
 | If ask, the stream pauses with an approval request; the client shows a card and sends the decision to the approve route. | device and our servers | tool-loop.ts:7808-7880; apps/web/app/api/llm/v1/chat/completions/approve/route.ts |
 | Outlook and Teams calls go to the Microsoft Graph API with the person's token; Slack and Google Calendar go to remote MCP servers. | outside service | microsoft-graph.ts:20; mcp-endpoints.ts:157-162; first-party.json:47-50 |
@@ -240,7 +240,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Open Settings, Connectors
   2. Look at Slack and Google Calendar
   3. Ask the assistant to read the calendar
-  - Expected: Coming soon shown; no calendar tool offered
+  - Expected: Slack shows Coming soon (on web a greyed icon and a disabled lock button reading 'Coming soon') and no Slack tool is offered; Google Calendar keeps its add control, and with no calendar connected no calendar tool is offered
 - **Send needs approval (after release)**
   1. Connect Outlook
   2. Ask to email someone
@@ -275,7 +275,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Brief says messaging is done on all apps; in code it is switched off for every unreleased connector.** Affects: All six apps and the API. Evidence: connector-release.ts:14-30; user-connector-tools.ts:2537. Work needed: Release the connector ids or correct the brief and tests.
+- **Brief says messaging is done on all apps; in code it is switched off for every unreleased connector.** Affects: All six apps and the API. Evidence: connector-release.ts:16-34; user-connector-tools.ts:2542. Work needed: Release the connector ids or correct the brief and tests.
 - **Google Calendar OAuth client is not created.** Affects: All apps. Evidence: doc: area brief S57.22 Unfinished. Work needed: Owner creates the client and sets CONNECTOR_OAUTH_PROVIDERS_JSON.
 - **Google Calendar and Slack tools have no risk metadata.** Affects: All apps after release. Evidence: tool-metadata.ts:859-868,876-882. Work needed: Declare per-tool metadata.
 - **No Teams or other messaging send tool.** Affects: All apps. Evidence: tool-metadata.ts:853-858. Work needed: Design and add if wanted.

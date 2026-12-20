@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings modal > Connectors > Add menu 'Add' > 'Add custom connector'; the button is shown only when connectors are released and the plan is not locked (packages/ui/ui/src/settings-modal/SettingsModal.tsx:57,2241; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281). Desktop (public) shows the same hosted screen.
+- Web: Settings modal > Connectors > Add menu 'Add' > 'Add custom connector'; the button is shown only when connectors are released and the plan is not locked (packages/ui/ui/src/settings-modal/SettingsModal.tsx:57,2237-2241; addCustomConnector is set only then, apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1316). Desktop (public) shows the same hosted screen.
 - Tauri desktop: Settings > Connectors: cloud adapter exposes addCustomConnector (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:973), and ConnectorGallery has a dialog titled 'Add custom connector' that saves a local server (apps/desktop/src/features/connectors/CustomRemoteMcpConnectorDialog.tsx:187).
 - Mobile: Settings > Connectors > button 'Add custom MCP' (accessibility label 'Add custom MCP connector'); sheet 'Add custom MCP connector' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:981-1000; apps/mobile/src/features/settings/cloud-connectors/AddCustomConnectorModal.tsx:161).
 - CLI: agi mcp add <name> (--command ... | --url ...), or in a session /mcp add <name> <url> (apps/cli/src/lib.rs:2128-2156; apps/cli/src/repl/registry.rs:1568-1640).
@@ -123,7 +123,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Web, Desktop (hosted) and mobile add are refused with 403 'Connectors are coming soon.' while the release state is coming_soon (apps/web/lib/services/connector-policy-gate.ts:148-155; apps/web/app/api/connectors/custom/route.test.ts:350-370). The web add button is also not offered (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281).
+- Web, Desktop (hosted) and mobile add are refused with 403 'Connectors are coming soon.' while the release state is coming_soon (apps/web/lib/services/connector-policy-gate.ts:148-155; apps/web/app/api/connectors/custom/route.test.ts:350-370). On web the Add menu is also not shown and the empty-state 'Connect remote MCP server' button is disabled, because the adapter leaves out addCustomConnector (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1316; packages/ui/ui/src/settings-modal/SettingsModal.tsx:1292, 2237-2238).
 
 **Not available**
 

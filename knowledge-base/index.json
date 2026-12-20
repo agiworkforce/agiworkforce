@@ -18,7 +18,7 @@
    "type": "glossary",
    "title": "Glossary",
    "path": "00-start/glossary.md",
-   "words": 8007,
+   "words": 8154,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4478,7 +4478,7 @@
    "type": "feature",
    "title": "Assistant changes to a sheet: preview and accept or reject",
    "path": "20-features/029-spreadsheet-and-data-analysis-workspace/F029-11-assistant-changes-to-a-sheet-preview-and-accept-or.md",
-   "words": 2795,
+   "words": 2836,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4488,7 +4488,7 @@
    "type": "feature",
    "title": "Export and reports: workbook, CSV, chart, report and slides",
    "path": "20-features/029-spreadsheet-and-data-analysis-workspace/F029-12-export-and-reports-workbook-csv-chart-report-and-s.md",
-   "words": 3476,
+   "words": 3517,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4748,7 +4748,7 @@
    "type": "feature",
    "title": "Send a document for e-signature",
    "path": "20-features/031-pdf-and-document-transformation-products/F031-12-send-a-document-for-e-signature.md",
-   "words": 3511,
+   "words": 3531,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5058,7 +5058,7 @@
    "type": "feature",
    "title": "Search connected company sources",
    "path": "20-features/034-search-experiences/F034-05-search-connected-company-sources.md",
-   "words": 2719,
+   "words": 2741,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7338,7 +7338,7 @@
    "type": "feature",
    "title": "Skill detail page and requirements",
    "path": "20-features/053-skill-creation-and-management/F053-02-skill-detail-page-and-requirements.md",
-   "words": 3028,
+   "words": 3049,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7578,7 +7578,7 @@
    "type": "feature",
    "title": "Browse the connector catalogue",
    "path": "20-features/055-connector-setup-and-account-management/F055-01-browse-the-connector-catalogue.md",
-   "words": 3379,
+   "words": 3401,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7708,7 +7708,7 @@
    "type": "feature",
    "title": "Email (search, read, draft, attach, send)",
    "path": "20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md",
-   "words": 4519,
+   "words": 4551,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7718,7 +7718,7 @@
    "type": "feature",
    "title": "Calendar (search, free/busy, create, edit, invitations)",
    "path": "20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md",
-   "words": 2556,
+   "words": 2715,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7728,7 +7728,7 @@
    "type": "feature",
    "title": "Contacts lookup",
    "path": "20-features/056-concrete-integration-families/F056-03-contacts-lookup.md",
-   "words": 2005,
+   "words": 2151,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7758,7 +7758,7 @@
    "type": "feature",
    "title": "Team chat and knowledge bases",
    "path": "20-features/056-concrete-integration-families/F056-06-team-chat-and-knowledge-bases.md",
-   "words": 2369,
+   "words": 2424,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7768,7 +7768,7 @@
    "type": "feature",
    "title": "Tickets, issues, boards and CRM records",
    "path": "20-features/056-concrete-integration-families/F056-07-tickets-issues-boards-and-crm-records.md",
-   "words": 4405,
+   "words": 4443,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7778,7 +7778,7 @@
    "type": "feature",
    "title": "Code, pull requests, CI and deployments",
    "path": "20-features/056-concrete-integration-families/F056-08-code-pull-requests-ci-and-deployments.md",
-   "words": 3429,
+   "words": 3458,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7808,7 +7808,7 @@
    "type": "feature",
    "title": "Consumer services not built yet",
    "path": "20-features/056-concrete-integration-families/F056-11-consumer-services-not-built-yet.md",
-   "words": 2807,
+   "words": 2865,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7908,7 +7908,7 @@
    "type": "feature",
    "title": "Connected services: calendar and messages",
    "path": "20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md",
-   "words": 2657,
+   "words": 2742,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7968,7 +7968,7 @@
    "type": "feature",
    "title": "Add a server (remote or local)",
    "path": "20-features/058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md",
-   "words": 3600,
+   "words": 3624,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12178,7 +12178,7 @@
    "type": "feature",
    "title": "Office and PDF file generation",
    "path": "20-features/096-artifact-and-generated-application-components/F096-04-office-and-pdf-file-generation.md",
-   "words": 3137,
+   "words": 3290,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14058,7 +14058,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 7945,
+   "words": 8006,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19998,7 +19998,7 @@
    "type": "gap-list",
    "title": "Gaps: PDF and document-transformation products",
    "path": "80-gaps/by-area/031-pdf-and-document-transformation-products.md",
-   "words": 3799,
+   "words": 3801,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20248,7 +20248,7 @@
    "type": "gap-list",
    "title": "Gaps: Concrete integration families",
    "path": "80-gaps/by-area/056-concrete-integration-families.md",
-   "words": 6481,
+   "words": 6532,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20618,7 +20618,7 @@
    "type": "gap-list",
    "title": "Gaps: Artifact and generated-application components",
    "path": "80-gaps/by-area/096-artifact-and-generated-application-components.md",
-   "words": 5414,
+   "words": 5418,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

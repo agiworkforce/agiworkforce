@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: connectors page, Docusign entry (apps/web/features/connectors/data/connectors.ts:917). While connectors are coming soon the product shows the label 'Coming soon' (packages/contracts/types/src/connector-release.ts:40-46). Exact visible label for the entry is 'Docusign' per the directory name (apps/web/lib/connectors/directory/sources/first-party.json:500).
 - Desktop: the public Desktop shows the hosted web app (doc: AGENTS.md section 5). The desktop's own catalog entry for Docusign is marked comingSoon and filtered out of the live directory (apps/desktop/src/features/connectors/connectorDefinitions.ts:729-741,940).
-- Mobile: a cloud-connectors settings screen exists and marks unreleased connectors with the 'Coming soon' label (apps/mobile/src/features/settings/cloud-connectors/index.tsx:162; label from packages/contracts/types/src/connector-release.ts:40-46). Whether the Docusign row shows there depends on the directory returned by the server; not traced.
+- Mobile: a cloud-connectors settings screen exists; it lists a connector only when it is released or already connected and draws no 'Coming soon' label, so Docusign, which is not released, is not listed there unless the person already holds a connection to it (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710).
 - CLI, VS Code, Chrome: not available.
 
 **Before you start**
@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. 1. Open the connectors page on web and choose Docusign (blocked today with a 'Connectors are coming soon.' refusal, apps/web/lib/services/connector-policy-gate.ts:147-153).
+1. 1. Open the connectors page on web and choose Docusign (blocked today with a 'Connectors are coming soon.' refusal, apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser).
 2. 2. Read the consent dialog and choose Allow.
 3. 3. The app starts sign-in at /api/connectors/oauth/start and the person signs in at Docusign (packages/contracts/cloud-contracts/src/connectors.ts:241-243).
 4. 4. Back in the app, ask in chat to send a document for signature.
@@ -117,7 +117,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connectors are globally 'coming_soon' (packages/contracts/types/src/connector-release.ts:14) and Docusign is not in the selective list (lines 16-30). Connection is refused with code 'connectors_coming_soon' (apps/web/lib/services/connector-policy-gate.ts:147-153). So the brief's 'partial' for web is narrower than it reads: even with credentials set, release is off.
+- Connectors are globally 'coming_soon' (packages/contracts/types/src/connector-release.ts:14) and Docusign is not in the selective list (lines 16-34). Connection is refused with code 'connectors_coming_soon' (apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser). So the brief's 'partial' for web is narrower than it reads: even with credentials set, release is off.
 - Desktop catalog entry has comingSoon: true and is filtered from the live list (apps/desktop/src/features/connectors/connectorDefinitions.ts:738,940; test apps/desktop/src/features/connectors/__tests__/connectorDefinitions.test.ts:8-12).
 
 **Not available**
@@ -176,7 +176,7 @@ From reading the code. Not a test result.
 | endpoint | Connectors list and connect route | `apps/web/app/api/connectors/route.ts` | Lists connectors, applies release and policy checks (imports at lines 1-60). |
 | service | Connect-required payload | `apps/web/lib/connectors/connect-required.ts` | Messages when a tool needs authorization or the deployment has no OAuth app (lines 22-38). |
 | component | Consent dialog | `apps/web/features/connectors/components/ConnectorConsentDialog.tsx` | 'Connect Docusign?' dialog with Allow and Deny. |
-| component | Mobile cloud connectors screen | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Lists server directory and shows the coming soon label for unreleased connectors (line 162). |
+| component | Mobile cloud connectors screen | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Lists the server directory, keeping only connectors that are released or already connected (listingShown, lines 705-710). |
 | other | Operator runbook | `docs/runbooks/connector-oauth-apps.md` | Steps to register the Docusign app (section 8, lines 368-377). |
 | other | Connector setup doc | `docs/development/connectors-setup.md` | Environment names, endpoints and scope rules (lines 645, 661-675). |
 | test | Catalog endpoint tests | `apps/web/lib/connectors/__tests__/catalog-endpoints.test.ts` | Checks hosted MCP endpoints are OAuth and risk classes match the shared table (lines 1-40). |
@@ -220,7 +220,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Connectors coming soon | Connect refused with 'Connectors are coming soon.' | apps/web/lib/services/connector-policy-gate.ts:147-153 |
+| Connectors coming soon | Connect refused with 'Connectors are coming soon.' | apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser |
 | No OAuth app configured on the deployment | Tool result tells the model the connector is unavailable and not to retry. | apps/web/lib/connectors/connect-required.ts:25-26 |
 | Not connected | Model is told to ask the person to connect, then retry the tool. | apps/web/lib/connectors/connect-required.ts:28-29 |
 | Authorization expired or revoked | Model is told to ask for reconnection. | apps/web/lib/connectors/connect-required.ts:30-31 |
@@ -288,7 +288,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Docusign is not released: global state is coming soon and Docusign is not on the selective list.** Affects: All users on web, desktop (hosted app) and mobile.. Evidence: packages/contracts/types/src/connector-release.ts:14-30; apps/web/lib/services/connector-policy-gate.ts:147-153. Work needed: Owner decision to release, after a live test.
+- **Docusign is not released: global state is coming soon and Docusign is not on the selective list.** Affects: All users on web, desktop (hosted app) and mobile.. Evidence: packages/contracts/types/src/connector-release.ts:14-34; apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser. Work needed: Owner decision to release, after a live test.
 - **Owner has not registered the Docusign app or confirmed credentials and descriptor in production.** Affects: Web and everything using the hosted app.. Evidence: audit/partial/031-pdf-and-document-transformation-products.md S31.23 row; docs/runbooks/connector-oauth-apps.md:368-377. Work needed: Register the app and set CONNECTOR_OAUTH_DOCUSIGN_CLIENT_ID/SECRET and the descriptor.
 - **The brief names DOCUSIGN_* environment variables but the code reads CONNECTOR_OAUTH_DOCUSIGN_*.** Affects: Operators and documentation readers.. Evidence: apps/web/lib/connectors/oauth-registry.ts:96-107; docs/development/connectors-setup.md:645. Work needed: Correct the brief and audit text.
 - **Desktop catalog entry is comingSoon, so the brief's 'partial' for desktop is not a visible feature.** Affects: Tauri desktop catalog users.. Evidence: apps/desktop/src/features/connectors/connectorDefinitions.ts:738,940. Work needed: Decide whether the desktop catalog is still used; match the web release state.

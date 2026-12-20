@@ -40567,7 +40567,7 @@
     "S55.02",
     "S55.03"
    ],
-   "description": "Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector shows as coming soon except the selectively released ones.",
+   "description": "Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector except the selectively released ones shows as coming soon on web and desktop; mobile does not list those unless already connected.",
    "area": "55",
    "area_title": "Connector setup and account management",
    "implementation": {
@@ -41443,7 +41443,7 @@
     "create_event",
     "S56.07 to S56.11"
    ],
-   "description": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. Calendar is not released, so no app can use it until it is.",
+   "description": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read, and no run that calls a calendar tool has been recorded.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -41510,7 +41510,7 @@
     "search_directory_people",
     "S56.12"
    ],
-   "description": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. It is not released, so no app can use it yet.",
+   "description": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and no run that calls a contacts tool has been recorded.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -42742,7 +42742,7 @@
     "S57.22",
     "S57.23"
    ],
-   "description": "The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon', and Slack, Google Calendar, Outlook and Teams are not on that list. So these tools are neither offered nor runnable today.",
+   "description": "The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon'. Google Calendar is on that list; Slack, Outlook and Teams are not. So Google Calendar tools can be offered for a connected account, while Slack, Outlook and Teams tools are neither offered nor runnable today. No run that calls one of these tools has been recorded.",
    "area": "57",
    "area_title": "Tool catalog and invocation experience",
    "implementation": {

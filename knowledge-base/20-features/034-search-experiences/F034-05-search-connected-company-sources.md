@@ -89,7 +89,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Tool call activity in the chat.
 - The Cloud turn adds header X-AGI-Connector-Tools-Dropped naming connectors cut by the plan limit (route.ts:930-933); no client was found that reads it.
-- Coming-soon text 'Connectors are coming soon.' when not released (packages/contracts/types/src/connector-release.ts:44).
+- Coming-soon text 'Connectors are coming soon.' when not released (CONNECTORS_COMING_SOON_MESSAGE, packages/contracts/types/src/connector-release.ts:45).
 
 **Settings**
 
@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Connectors not released | No tools; message 'Connectors are coming soon.' in connector flows. | connector-release.ts:44; connector-capability.ts:19-21 |
+| Connectors not released | No tools; message 'Connectors are coming soon.' in connector flows. | connector-release.ts:45 (CONNECTORS_COMING_SOON_MESSAGE); connector-capability.ts:19-21 |
 | Plan lacks connectors | No tools offered. | connector-capability.ts:52 |
 | Kill switch unreadable | Tools withheld and an error logged. | connector-capability.ts:31-42 |
 | Reauthorization needed | A reconnect tool is offered instead. | user-connector-tools.ts:2548-2552 |
@@ -236,7 +236,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: A Notion tool call appears and the answer uses it.
 - **Unreleased connector**
   1. On web, open Slack in the connectors directory, then ask the assistant to search Slack.
-  - Expected: Slack's card is greyed out and its page shows 'Coming soon' where Connect would be, with no Connect action; no Slack tool is called.
+  - Expected: Slack's card shows a greyed icon and, where the add control would be, a disabled lock button reading 'Coming soon' (packages/ui/ui/src/directory/DirectoryGrid.tsx:117-119, 139-142, 186-197); its page shows 'Coming soon' with a lock where Connect would be, with no Connect action; no Slack tool is called.
 - **Per-chat off**
   1. Turn the connector off for one chat; ask the same question; open another chat.
   - Expected: No call in the first chat; call in the second.
