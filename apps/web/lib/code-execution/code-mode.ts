@@ -343,10 +343,15 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
 
   const startedAt = now();
   const stop = new AbortController();
-  const onOuterAbort = () => stop.abort();
+  // Set by whichever stop comes first; read once the run has ended.
+  let stopReason: 'time' | 'stopped' | 'flood' | null = null;
+  const onOuterAbort = () => {
+    stopReason ??= 'stopped';
+    stop.abort();
+  };
   input.signal?.addEventListener('abort', onOuterAbort, { once: true });
   // Aborted while the files were written: the listener above never fires.
-  if (input.signal?.aborted) stop.abort();
+  if (input.signal?.aborted) onOuterAbort();
   let finished: Awaited<ReturnType<NonNullable<E2BExecutor['runCommand']>>> | null = null;
   const run = runCommand({
     command: codeModeRunnerCommand(dir, limits.wallMs),
@@ -359,7 +364,6 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
   const seen = new Set<number>();
   const waiting: ParsedRequest[] = [];
   const inFlight = new Set<Promise<void>>();
-  let stopReason: 'time' | 'stopped' | 'flood' | null = null;
   // The wall clock stops the run on its own, so a read or a call that hangs
   // cannot hold the host past the limit: each takes `stop.signal`.
   const wallTimer = setTimeout(() => {
