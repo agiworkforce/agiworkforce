@@ -227,14 +227,22 @@ export async function showProjectDetail(
   projectId: string,
   host: ProjectDetailHost,
 ): Promise<void> {
+  const active = getActiveCloudProject(host.workspaceState);
+  const appliedHere = active?.id === projectId ? active : undefined;
   let detail: Awaited<ReturnType<typeof readProjectDetail>>;
+  let pausedReason: string | undefined;
   try {
-    detail = await vscode.window.withProgress(
+    // The reason can wait for the account comparison, so that wait stays under this notice.
+    [detail, pausedReason] = await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
         title: `${PRODUCT_NAMES.code}: opening project…`,
       },
-      () => readProjectDetail(workspace, projectId),
+      () =>
+        Promise.all([
+          readProjectDetail(workspace, projectId),
+          appliedHere === undefined ? undefined : host.pausedReason?.(appliedHere),
+        ]),
     );
   } catch (error) {
     void vscode.window.showErrorMessage(
@@ -243,13 +251,10 @@ export async function showProjectDetail(
     return;
   }
 
-  const active = getActiveCloudProject(host.workspaceState);
-  const isActive = active?.id === detail.project.id;
-  const pausedReason = isActive ? await host.pausedReason?.(active) : undefined;
   const picked = await vscode.window.showQuickPick(
     buildProjectDetailItems({
       ...detail,
-      isActive,
+      isActive: appliedHere !== undefined,
       ...(pausedReason === undefined ? {} : { pausedReason }),
     }),
     {
