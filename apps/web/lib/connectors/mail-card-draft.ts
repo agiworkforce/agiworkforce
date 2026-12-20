@@ -4,12 +4,22 @@ import { GMAIL_CONNECTOR_ID } from '@/lib/connectors/gmail-actions';
 
 /**
  * Gmail's own draft tools, as the answer's tool timeline names them. Their results carry the
- * draft's `id`, its recipients and its subject (the Gmail MCP server's output schema, read
- * 2026-12-19).
+ * draft's `id` first, then its thread, recipients and subject (the Gmail MCP server's output
+ * schema, read 2026-12-19).
  */
 const GMAIL_DRAFT_TOOLS: ReadonlySet<string> = new Set(['create_draft', 'update_draft']);
 const COMPLETED = 'completed';
 const MAX_DRAFT_ID_CHARS = 200;
+
+/**
+ * A stored tool row keeps the connector's reply as the model saw it: inside the MCP envelope
+ * (an opening tag, one line of notice, then the reply) and cut to the stored-metadata limit,
+ * so the JSON is usually incomplete.
+ */
+const MCP_ENVELOPE = /^<mcp_tool_result\b[^>]*>\n[^\n]*\n/u;
+const MCP_ENVELOPE_CLOSE = /\n?<\/mcp_tool_result>\s*$/u;
+/** The id as the first key of the reply, which is where a cut reply still has it. */
+const LEADING_DRAFT_ID = /^\s*\{\s*"id"\s*:\s*"([A-Za-z0-9_-]+)"/u;
 
 interface DraftCandidate {
   id: string;
@@ -37,22 +47,49 @@ function addressesOf(value: unknown): string[] {
   });
 }
 
-function candidateFrom(result: unknown): DraftCandidate | null {
+function recordOf(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function replyOf(result: unknown): string | null {
   if (typeof result !== 'string') return null;
-  let parsed: unknown;
+  return MCP_ENVELOPE.test(result)
+    ? result.replace(MCP_ENVELOPE, '').replace(MCP_ENVELOPE_CLOSE, '')
+    : result;
+}
+
+function parsedReply(reply: string): Record<string, unknown> | null {
   try {
-    parsed = JSON.parse(result);
+    return recordOf(JSON.parse(reply));
   } catch {
     return null;
   }
-  if (!parsed || typeof parsed !== 'object') return null;
-  const draft = parsed as Record<string, unknown>;
-  const id = draft['id'];
+}
+
+function subjectOf(value: unknown): string {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+/**
+ * The draft one completed Gmail draft call made. The id comes from the reply; recipients and
+ * subject come from the reply when it is whole and from the call's own arguments when it was
+ * cut before them.
+ */
+function candidateFrom(entry: Record<string, unknown>): DraftCandidate | null {
+  const reply = replyOf(entry['result']);
+  if (reply === null) return null;
+  const draft = parsedReply(reply);
+  const id = draft ? draft['id'] : LEADING_DRAFT_ID.exec(reply)?.[1];
   if (typeof id !== 'string' || id.trim() === '' || id.length > MAX_DRAFT_ID_CHARS) return null;
+  const asked = recordOf(entry['parameters']);
+  const recipients = addressesOf(draft?.['toRecipients']);
+  const subject = subjectOf(draft?.['subject']);
   return {
     id,
-    recipients: addressesOf(draft['toRecipients']),
-    subject: typeof draft['subject'] === 'string' ? draft['subject'].trim().toLowerCase() : '',
+    recipients: recipients.length > 0 ? recipients : addressesOf(asked?.['to']),
+    subject: subject !== '' ? subject : subjectOf(asked?.['subject']),
   };
 }
 
@@ -78,7 +115,7 @@ export function gmailDraftIdForCard(
     const record = entry as Record<string, unknown>;
     const tool = toolNameOf(record);
     if (!tool || !GMAIL_DRAFT_TOOLS.has(tool) || record['status'] !== COMPLETED) continue;
-    const candidate = candidateFrom(record['result']);
+    const candidate = candidateFrom(record);
     if (candidate) byId.set(candidate.id, candidate);
   }
   const candidates = [...byId.values()];
