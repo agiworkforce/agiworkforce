@@ -206,6 +206,23 @@ describe('an immediate cancel against a server that never opens', () => {
     expect(cancel.settled).toBe(true);
     expect(state.openHandle).toHaveBeenCalledTimes(1);
   });
+
+  it('hands the bound to the dial itself, so the abandoned connect is closed, not left running', async () => {
+    const { db, rows } = memoryDb([baseRow()]);
+    state.db = db;
+    state.openHandle.mockImplementation(() => new Promise(() => undefined));
+    void cancelMcpBackgroundTasks(
+      { userId: USER, organizationId: null },
+      { taskRowId: rows[0]!.id },
+      { immediate: true },
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    const options = state.openHandle.mock.calls[0]?.[3] as { signal?: AbortSignal } | undefined;
+    expect(options?.signal).toBeInstanceOf(AbortSignal);
+    expect(options?.signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(MCP_TASK_IMMEDIATE_CANCEL_MS);
+    expect(options?.signal?.aborted).toBe(true);
+  });
 });
 
 describe('a disconnect while a hostile server holds a running task', () => {

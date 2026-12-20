@@ -86,9 +86,9 @@ function pollRoundSignal(
 }
 
 /**
- * Waits for `work` no longer than `signal` allows. Opening a connector handle
- * (connect and full discovery) takes no signal, so this bounds the wait; the
- * abandoned work settles on its own SDK timeouts and its rejection is dropped.
+ * Waits for `work` no longer than `signal` allows. The handle open also takes
+ * the signal, which closes its client and ends the dial; this bound holds even
+ * for a step that does not listen, and the abandoned rejection is dropped.
  */
 function untilAborted<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return work;
@@ -177,7 +177,12 @@ export function mcpTaskPollDeps(owner: McpTaskOwner, signal?: AbortSignal): McpT
             signal?.throwIfAborted();
             return handle.tasks ? { value: await operation(handle.tasks) } : null;
           },
-          { organizationId: owner.organizationId, allowSelective: true, reportUnreachable: true },
+          {
+            organizationId: owner.organizationId,
+            allowSelective: true,
+            reportUnreachable: true,
+            ...(signal ? { signal } : {}),
+          },
         ),
         signal,
       );
