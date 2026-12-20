@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-19",
- "built_at_commit": "fe3adda210",
+ "built_at_commit": "bd914d53ea",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -10109,7 +10109,7 @@
    "type": "feature",
    "title": "Hidden and disabled controls",
    "path": "20-features/078-ui-gating-and-adaptation-components/F078-03-hidden-and-disabled-controls.md",
-   "words": 2449,
+   "words": 2484,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13829,7 +13829,7 @@
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 3597,
+   "words": 3730,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -16479,7 +16479,7 @@
    "type": "test-plan",
    "title": "CLI \u00b7 81. Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "70-qa/test-plans/cli/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 1162,
+   "words": 1165,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
