@@ -52,7 +52,8 @@ const MCP_TASK_OWNER_BUSY_DELAY_MS = 10_000;
 
 function pollRoundSignal(signal?: AbortSignal): AbortSignal {
   const round = new AbortController();
-  setTimeout(() => round.abort(), MCP_TASK_POLL_ROUND_MS).unref?.();
+  const timer: unknown = setTimeout(() => round.abort(), MCP_TASK_POLL_ROUND_MS);
+  (timer as { unref?: () => void }).unref?.();
   return signal ? AbortSignal.any([signal, round.signal]) : round.signal;
 }
 
