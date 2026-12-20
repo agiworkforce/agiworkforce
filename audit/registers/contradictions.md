@@ -59,7 +59,6 @@ only the map from each CR ID to its CX row or its closure.
 | CX-016 | Plan usage on Chrome, and S4.39 cells citing removed code         | Chrome, QA; founder for an exception | Conditional         |
 | CX-017 | What a Desktop cell in the feature-surface map means (CR-029)     | Architecture, QA                     | No                  |
 | CX-020 | Upload malware scanning in the knowledge base against D-12-01-10  | Knowledge-base maintainers, security | No                  |
-| CX-021 | Chrome says a deleted account chat cannot be recovered            | Chrome                               | No                  |
 | CX-022 | A failed tool turn is billed; a failed plain stream is not        | Founder (open question 2), billing   | Yes                 |
 | CX-023 | The Twilio connector card promises voice calls (CR-005)           | Web (connectors)                     | No                  |
 | CX-024 | Wire-or-cut rows that later code and decisions overtook           | Product integration                  | No                  |
@@ -294,19 +293,6 @@ only the map from each CR ID to its CX row or its closure.
   protection, which the decision says no page may claim.
 - **Resolution.** Knowledge-base maintainers state the production status from the decision on the
   pages; security confirms the wording. No founder decision.
-
-### CX-021 Chrome says a deleted account chat cannot be recovered
-
-- **Statement A.** `apps/extension/_locales/en/messages.json:304` (`spHistoryDeleteConfirmAccount`,
-  used at `apps/extension/src/side_panel.ts:12587`): deleting a chat from the device and the
-  account "cannot be recovered".
-- **Statement B.** `apps/web/app/privacy/page.tsx:731` and D-2026-12-02-16
-  (`docs/decisions/2026-12-02-founder-decisions.md:70`): a deleted conversation can be restored
-  for 30 days.
-- **Evidence.** _code_ for both statements. _record_: known flaw EXT-CHAT-DELETE-RECOVERY-COPY-01
-  carries the fix.
-- **Impact.** A client tells the user the opposite of the server and the privacy policy.
-- **Resolution.** Chrome corrects the copy under the flaw ID; no founder decision.
 
 ### CX-022 A failed tool turn is billed; a failed plain stream is not
 

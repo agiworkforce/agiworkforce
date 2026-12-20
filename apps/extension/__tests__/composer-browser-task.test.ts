@@ -7,6 +7,12 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import {
+  labelPageContext,
+  pageReferencesLine,
+  unreadablePageNote,
+} from '../src/features/side-panel/tabContext';
+import { pdfTabFailureNote, pdfTabFileName } from '../src/features/browser-tools/pdfTab';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { classifyTaskLocally } from '@agiworkforce/routing';
 import { refusesPageActionOnFree } from '../src/features/computer-use/chatBrowserTools';
@@ -18,6 +24,10 @@ import type { EditableSelectionTarget } from '../src/features/browser-tools/edit
 import { getModelMetadataById, isAutoModeModelId, modelsCatalog } from '@agiworkforce/types';
 import {
   applyBrowserActivityEvent,
+  hydrateStoredChatMessage,
+  reopenBrowserActivity,
+  settleBrowserActivity,
+  settleFailedAgentActivity,
   pageContextStillDescribes,
   turnPageStillDescribes,
   resolveComposerPrompt,
@@ -30,7 +40,12 @@ import {
 import {
   BrowserRunActivityTranslator,
   browserActivityEnvelope,
+  browserActivityTurnId,
 } from '../src/features/computer-use/browserTurnActivity';
+import {
+  browserTaskOutcomeText,
+  buildBrowserTaskToolResult,
+} from '../src/features/computer-use/browserTaskResult';
 import { buildBrowserApprovalCard } from '../src/features/side-panel/computerUsePanel';
 import { APPROVAL_ARMING_DELAY_MS } from '../src/features/side-panel/approvalArming';
 import { buildBrowserTurnControls } from '../src/features/side-panel/bubbles';
@@ -97,6 +112,9 @@ function deferred<T>() {
 
 interface RunSnapshot {
   runId: string;
+  conversationId: string;
+  message: SidePanelChatMessage | null;
+  queuePosition: number | null;
   startSent: boolean;
   cancelling: boolean;
   controls: { element: HTMLElement; cards: HTMLElement };
@@ -106,11 +124,36 @@ interface HarnessAPI {
   sendMessage(text: string, displayText?: string, explicitBrowserTask?: boolean): void;
   startComposerBrowserTask(
     goal: string,
+    nested?: { messageId: string; startedByModel?: boolean; userRequest?: string },
   ): Promise<{ status: string; message: string; browserContext?: CallerBrowserContext }>;
   cancelComposerBrowserTask(reason?: 'user_stopped' | 'user_cleared'): void;
   applyComposerBrowserMessage(message: Record<string, unknown>): void;
   canAdmitComposerMessage(text: string): boolean;
   getRun(): RunSnapshot | null;
+  getRuns(): RunSnapshot[];
+  moveOpenBrowserTaskOffScreen(): void;
+  bringBrowserTasksOnScreen(): void;
+  browserTaskRowStatus(entry: {
+    id: string;
+    owner: { accountId: string; authIncarnation: string };
+    messages: Partial<SidePanelChatMessage>[];
+  }): { state: string; label: string; runId: string | null } | null;
+  stopBrowserTaskOfRow(runId: string): void;
+  endTurnsForOwnerChange(signedOut: boolean): void;
+  adoptLinkedBrowserRuns(
+    turn: SidePanelChatMessage,
+    linked: Array<Record<string, unknown>>,
+    owner: { accountId: string; authIncarnation: string },
+  ): void;
+  applyChatToolsResolved(message: Record<string, unknown>): void;
+  detachOpenChatStream(): void;
+  recordBrowserActivity(messageId: string, events: unknown[]): void;
+  detachedCount(): number;
+  chatStreamIsLive(
+    streamId: string,
+    owner: { accountId: string; authIncarnation: string } | null,
+  ): boolean;
+  adoptLiveComposerRunsAtBoot(expectedGeneration: number): Promise<void>;
 }
 
 function harness(activePersistenceEntry?: {
@@ -167,6 +210,19 @@ function harness(activePersistenceEntry?: {
   const pendingDocuments: { assetId: string; mimeType: string; name: string }[] = [];
   const dependencies = {
     _ctx: context,
+    restrictedPageActive: false,
+    unreadablePageNote,
+    labelPageContext,
+    pdfTabFileName,
+    pdfTabFailureNote,
+    // The side panel's own rule: an empty or unreadable read may be a PDF, a refusal never is.
+    pageReadMayBePdf: (capture: { ok: boolean; text?: string; reason?: string }) =>
+      capture.ok
+        ? !capture.text?.trim()
+        : capture.reason === 'No page context' ||
+          (capture.reason ?? '').startsWith('The page could not be read'),
+    attachPdfTabToTurn: vi.fn(async () => false),
+    pageReadRefusal: vi.fn(async () => null),
     managedModelAccess: { subscriptionTier: 'premium' },
     callerToolsAllowedForPlan: () => true,
     refusesPageActionOnFree,
@@ -188,10 +244,38 @@ function harness(activePersistenceEntry?: {
       reset: vi.fn(),
       cancel: vi.fn(),
     },
-    chrome: { tabs: { query }, runtime: { sendMessage: send } },
+    chrome: {
+      tabs: { query },
+      runtime: { sendMessage: send },
+      windows: { getCurrent: vi.fn(async () => ({ id: 3 })) },
+    },
+    getConversation: vi.fn(async (): Promise<{ messages: unknown[] } | undefined> => undefined),
+    hydrateStoredChatMessage,
+    reopenBrowserActivity,
     cuPanel: panel,
     BrowserRunActivityTranslator,
     browserActivityEnvelope,
+    browserActivityTurnId,
+    browserTaskOutcomeText,
+    buildBrowserTaskToolResult,
+    replaceStoredBrowserTurn: vi.fn(async () => true),
+    patchStoredBrowserTurn: vi.fn(async () => true),
+    stopManagedChatKeepalive: vi.fn(),
+    removeThinking: vi.fn(),
+    dismissPendingSiteGrants: vi.fn(),
+    replyNeedsUser: vi.fn(() => false),
+    taskSiteGrants: { releaseTask: vi.fn(async () => undefined) },
+    serializeMessageForHistory: (message: SidePanelChatMessage) => ({
+      role: message.role,
+      content: message.content,
+      timestamp: message.timestamp,
+      ...(message.streaming ? { streaming: true } : {}),
+      ...(message.browserEvents ? { browserEvents: message.browserEvents } : {}),
+    }),
+    requestCloudConversationSync: vi.fn(),
+    quickModeByStreamId: new Map<string, boolean>(),
+    settleBrowserActivity,
+    settleFailedAgentActivity,
     applyBrowserActivityEvent,
     buildBrowserTurnControls,
     buildBrowserApprovalCard,
@@ -265,6 +349,8 @@ function harness(activePersistenceEntry?: {
     renderModelNotice: vi.fn(),
     takeComposerDocuments: () => pendingDocuments.splice(0),
     turnAttachmentDescriptors: () => [],
+    refersToPageSelection: () => false,
+    selectionOnSharedPage: async () => null,
     pageReference: (source: unknown) => source,
     turnPayloadByMessageId: new Map(),
     hasUnconfirmedStreamCancellation: () => false,
@@ -300,6 +386,7 @@ function harness(activePersistenceEntry?: {
       return 'chat-stream';
     }),
     selectModelHistory: vi.fn(() => []),
+    pageReferencesLine,
     managedOutboundRoutingPayload: () => ({}),
     managedTurnPersistencePayload: () => ({}),
     PAGE_CONTEXT_EMPTY_REASON: 'No page context',
@@ -310,9 +397,19 @@ function harness(activePersistenceEntry?: {
      let composerAttachmentNotice = null;
      let lastStreamPersistAtMs = 0;
      ${browserSource}\n${sendSource}\n${browserControlsSource}
-     return {sendMessage, startComposerBrowserTask, cancelComposerBrowserTask,
+     return {sendMessage, startComposerBrowserTask,
+       cancelComposerBrowserTask: (reason) => {
+         const run = openComposerBrowserRun();
+         if (run) cancelComposerBrowserTask(run, reason);
+       },
        applyComposerBrowserMessage, canAdmitComposerMessage,
-       getRun: () => composerBrowserRun};`,
+       moveOpenBrowserTaskOffScreen, bringBrowserTasksOnScreen, browserTaskRowStatus,
+       stopBrowserTaskOfRow, endTurnsForOwnerChange, adoptLinkedBrowserRuns,
+       applyChatToolsResolved, detachOpenChatStream, recordBrowserActivity,
+       detachedCount: () => detachedChatStreams.size, chatStreamIsLive,
+       adoptLiveComposerRunsAtBoot,
+       getRun: () => openComposerBrowserRun(),
+       getRuns: () => [...composerBrowserRuns.values()]};`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   );
   // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
@@ -603,7 +700,9 @@ describe('browser tasks from the real composer functions', () => {
       expect.objectContaining({
         type: 'CHAT_MESSAGE',
         text: 'Summarize this page.',
-        pageContext: 'The actual page contains 46 trial plots.',
+        pageContext: labelPageContext('The actual page contains 46 trial plots.', {
+          url: 'https://example.com/form',
+        }),
       }),
       expect.any(Function),
     );
@@ -802,7 +901,10 @@ describe('browser tasks from the real composer functions', () => {
     h.api.sendMessage('Fill the name field');
     await settle();
     await vi.advanceTimersByTimeAsync(90_000);
-    expect(h.send).toHaveBeenLastCalledWith({ type: 'GET_COMPUTER_USE_STATE' });
+    expect(h.send).toHaveBeenLastCalledWith({
+      type: 'GET_COMPUTER_USE_STATE',
+      runId: expect.stringMatching(/^cu_run_/),
+    });
     expect(h.api.getRun()).toBeNull();
     expect(h.context.messages[1]).toMatchObject({ streaming: false, error: true });
   });
@@ -983,12 +1085,13 @@ describe('browser tasks from the real composer functions', () => {
     expect(h.context.messages[1]?.browserActivity?.status).toBe('cancelled');
   });
 
-  it('refuses an approval for a run that no longer owns this conversation', async () => {
+  it('refuses an approval for a run whose conversation is no longer open', async () => {
     const h = harness();
     h.api.sendMessage('Fill the name field');
     await settle();
     const runId = h.api.getRun()!.runId;
-    h.context.conversationGeneration = 2;
+    h.context.conversationId = 'conversation-b';
+    h.context.messages.length = 0;
     h.api.applyComposerBrowserMessage({
       type: 'AGI_CU_APPROVE_REQUEST',
       runId,
@@ -1110,5 +1213,649 @@ describe('browser tasks from the real composer functions', () => {
     expect(request).not.toHaveProperty('browserHistory');
     expect(h.dependencies.editableRewrites.bind).toHaveBeenCalled();
     expect(h.api.getRun()).toBeNull();
+  });
+
+  describe('several tasks at once, one per conversation', () => {
+    function switchConversation(h: ReturnType<typeof harness>, conversationId: string) {
+      h.context.conversationId = conversationId;
+      h.context.messages.length = 0;
+    }
+
+    async function startInConversation(h: ReturnType<typeof harness>, conversationId: string) {
+      switchConversation(h, conversationId);
+      h.context.messages.push({
+        id: `u-${conversationId}`,
+        role: 'user',
+        content: 'earlier',
+        timestamp: 1,
+      });
+      void h.api.startComposerBrowserTask(`Task in ${conversationId}`);
+      await settle();
+      return h.api.getRuns().find((run) => run.conversationId === conversationId)!;
+    }
+
+    it('refuses a second task in the same chat and admits one in another chat', async () => {
+      const h = harness();
+      const first = await startInConversation(h, 'conversation-a');
+      await expect(h.api.startComposerBrowserTask('Again')).resolves.toMatchObject({
+        status: 'error',
+        message: expect.stringContaining('already running in this chat'),
+      });
+      const second = await startInConversation(h, 'conversation-b');
+      expect(second.runId).not.toBe(first.runId);
+      expect(h.api.getRuns().map((run) => run.runId)).toEqual([first.runId, second.runId]);
+    });
+
+    it('writes each run event into its own turn, never into the chat on screen', async () => {
+      const h = harness();
+      const first = await startInConversation(h, 'conversation-a');
+      const second = await startInConversation(h, 'conversation-b');
+      const onScreen = [...h.context.messages];
+      h.saveMessages.mockClear();
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STEP',
+        runId: first.runId,
+        step: { kind: 'final', stepNumber: 1, finalMessage: 'Price is 19.99.' },
+      });
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STATE',
+        status: 'completed',
+        runId: first.runId,
+      });
+      expect(first.message).toMatchObject({ content: 'Price is 19.99.', streaming: false });
+      expect(first.message?.browserActivity?.status).toBe('completed');
+      expect(h.context.messages).toEqual(onScreen);
+      expect(second.message?.content).toBe('');
+      expect(h.saveMessages).not.toHaveBeenCalled();
+      expect(h.api.getRuns().map((run) => run.runId)).toEqual([second.runId]);
+    });
+
+    it('never frees Send for a chat on screen that has a reply of its own', async () => {
+      const h = harness();
+      h.api.sendMessage('Fill the name field');
+      await settle();
+      const run = h.api.getRun()!;
+      switchConversation(h, 'conversation-b');
+      h.context.isStreaming = true;
+      h.context.currentStreamId = 'reply-in-b';
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STATE',
+        status: 'completed',
+        runId: run.runId,
+      });
+      expect(h.api.getRuns()).toEqual([]);
+      expect(h.context.isStreaming).toBe(true);
+      expect(run.message?.browserActivity?.status).toBe('completed');
+    });
+
+    it('keeps a task running when its chat leaves the screen and writes it into that chat', async () => {
+      const h = harness();
+      h.api.sendMessage('Fill the name field');
+      await settle();
+      const run = h.api.getRun()!;
+      expect(h.context.isStreaming).toBe(true);
+      h.api.moveOpenBrowserTaskOffScreen();
+      expect(h.context.isStreaming).toBe(false);
+      switchConversation(h, 'conversation-b');
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STEP',
+        runId: run.runId,
+        step: { kind: 'final', stepNumber: 1, finalMessage: 'Filled.' },
+      });
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STATE',
+        status: 'completed',
+        runId: run.runId,
+      });
+      await settle();
+      const store = vi.mocked(h.dependencies.replaceStoredBrowserTurn);
+      expect(store).toHaveBeenCalled();
+      const last = store.mock.calls.at(-1) as unknown as [
+        unknown,
+        string,
+        string,
+        { content: string; streaming?: boolean },
+      ];
+      expect(last[0]).toEqual(h.context.managedCloudOwner);
+      expect(last[1]).toBe('conversation-a');
+      expect(last[2]).toBe(`browser:${run.runId}`);
+      expect(last[3].content).toBe('Filled.');
+      expect(last[3].streaming).toBeUndefined();
+      expect(h.context.messages).toEqual([]);
+      expect(h.dependencies.requestCloudConversationSync).toHaveBeenCalledWith('conversation-a');
+    });
+
+    it('gives a reopened chat its own live task, not an interrupted copy', async () => {
+      const h = harness();
+      h.api.sendMessage('Fill the name field');
+      await settle();
+      const run = h.api.getRun()!;
+      h.api.moveOpenBrowserTaskOffScreen();
+      switchConversation(h, 'conversation-b');
+      switchConversation(h, 'conversation-a');
+      h.context.messages.push(
+        { id: 'h-1', role: 'user', content: 'Fill the name field', timestamp: 1 },
+        {
+          id: 'h-2',
+          role: 'assistant',
+          content: '',
+          timestamp: 2,
+          interrupted: true,
+          browserEvents: [...(run.message?.browserEvents ?? [])],
+        },
+      );
+      h.api.bringBrowserTasksOnScreen();
+      expect(h.context.messages[1]).toBe(run.message);
+      expect(h.context.messages[1]?.interrupted).toBeUndefined();
+      expect(h.api.getRun()?.runId).toBe(run.runId);
+      expect(h.context.isStreaming).toBe(true);
+    });
+
+    it('holds an approval for an off-screen task in its own turn, never answering it', async () => {
+      const h = harness();
+      h.api.sendMessage('Fill the name field');
+      await settle();
+      const run = h.api.getRun()!;
+      h.api.moveOpenBrowserTaskOffScreen();
+      switchConversation(h, 'conversation-b');
+      h.send.mockClear();
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_APPROVE_REQUEST',
+        runId: run.runId,
+        runGeneration: 2,
+        tabId: 7,
+        requestId: 'cu_approve_held',
+        toolName: 'click',
+        description: 'Click Save.',
+      });
+      await settle();
+      expect(
+        h.send.mock.calls.some(([message]) => message.type === 'AGI_CU_APPROVE_RESPONSE'),
+      ).toBe(false);
+      expect(run.controls.cards.querySelector('.sp-cu-approval')).not.toBeNull();
+      expect(h.api.getRuns().map((entry) => entry.runId)).toEqual([run.runId]);
+      // The user opens that chat again and answers the question that waited for them.
+      switchConversation(h, 'conversation-a');
+      h.context.messages.push(
+        { id: 'h-1', role: 'user', content: 'Fill the name field', timestamp: 1 },
+        {
+          id: 'h-2',
+          role: 'assistant',
+          content: '',
+          timestamp: 2,
+          interrupted: true,
+          browserEvents: [...(run.message?.browserEvents ?? [])],
+        },
+      );
+      h.api.bringBrowserTasksOnScreen();
+      expect(h.api.getRun()?.runId).toBe(run.runId);
+      vi.advanceTimersByTime(APPROVAL_ARMING_DELAY_MS);
+      const card = run.controls.cards.querySelector('.sp-cu-approval');
+      (card?.querySelector('.sp-cu-approval-allow') as HTMLButtonElement).click();
+      await settle();
+      expect(h.send).toHaveBeenLastCalledWith({
+        type: 'AGI_CU_APPROVE_RESPONSE',
+        requestId: 'cu_approve_held',
+        runId: run.runId,
+        runGeneration: 2,
+        tabId: 7,
+        allowed: true,
+        forTask: false,
+      });
+    });
+
+    it('keeps a temporary chat task on screen, since it has no stored chat to land in', async () => {
+      const h = harness();
+      h.context.temporaryChat = true;
+      h.api.sendMessage('Fill the name field');
+      await settle();
+      h.api.moveOpenBrowserTaskOffScreen();
+      expect(h.api.getRun()).not.toBeNull();
+      expect(h.context.isStreaming).toBe(true);
+    });
+
+    it('gives each Recents row its own task status and Stop', async () => {
+      const h = harness();
+      const owner = h.context.managedCloudOwner;
+      const first = await startInConversation(h, 'conversation-a');
+      const second = await startInConversation(h, 'conversation-b');
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STATE',
+        status: 'queued',
+        runId: second.runId,
+        position: 1,
+      });
+      const row = (id: string, messages: Partial<SidePanelChatMessage>[] = []) =>
+        h.api.browserTaskRowStatus({ id, owner, messages });
+      expect(row('conversation-a')).toMatchObject({ state: 'running', runId: first.runId });
+      expect(row('conversation-b')).toMatchObject({
+        state: 'queued',
+        label: 'Task queued, 1 in line',
+        runId: second.runId,
+      });
+      h.api.stopBrowserTaskOfRow(second.runId);
+      await settle();
+      expect(row('conversation-b', [second.message!])).toMatchObject({
+        state: 'cancelled',
+        label: 'Task stopped',
+        runId: null,
+      });
+      expect(row('conversation-a')).toMatchObject({ state: 'running' });
+      expect(row('conversation-c', [{ role: 'assistant', content: 'plain answer' }])).toBeNull();
+    });
+
+    it('ends a reply waiting on a card with the sign-out reason in its stored turn', async () => {
+      const h = harness();
+      h.context.currentStreamId = 'stream-waiting';
+      h.context.messages.push({ id: 'u-1', role: 'user', content: 'On shop A...', timestamp: 1 });
+      h.api.endTurnsForOwnerChange(true);
+      expect(h.context.messages[1]).toMatchObject({
+        id: 'stream-waiting',
+        role: 'assistant',
+        streaming: false,
+        error: true,
+        errorText: 'Stopped because you were signed out.',
+      });
+      expect(h.saveMessages).toHaveBeenCalled();
+    });
+
+    it('writes the account-change ending into a task turn once the view belongs to another account', async () => {
+      const h = harness();
+      h.api.sendMessage('Fill the name field');
+      await settle();
+      const run = h.api.getRun()!;
+      const owner = h.context.managedCloudOwner;
+      h.api.endTurnsForOwnerChange(false);
+      h.context.managedCloudOwner = { accountId: 'user-b', authIncarnation: 'session-b' };
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STATE',
+        status: 'stopped',
+        runId: run.runId,
+        reason: 'account_changed',
+      });
+      await settle();
+      expect(run.message).toMatchObject({
+        content: 'Stopped because the account changed.',
+        streaming: false,
+      });
+      expect(run.message?.browserActivity?.status).toBe('cancelled');
+      const last = vi
+        .mocked(h.dependencies.replaceStoredBrowserTurn)
+        .mock.calls.at(-1) as unknown as [unknown, string, string, { content: string }];
+      expect(last[0]).toEqual(owner);
+      expect(last[1]).toBe('conversation-a');
+      expect(last[3].content).toBe('Stopped because the account changed.');
+    });
+
+    it('takes back a chat task on reopen: missed steps once, then follows it to its end', async () => {
+      const h = harness();
+      const runId = 'cu_run_linked';
+      const translator = new BrowserRunActivityTranslator(runId);
+      const turn: SidePanelChatMessage = {
+        id: 'stream-reopened',
+        role: 'assistant',
+        content: 'Opening both products.',
+        timestamp: 5,
+      };
+      const before = [
+        translator.state('running'),
+        ...translator.step({ kind: 'tool_call', stepNumber: 1, toolName: 'navigate' } as never),
+      ];
+      for (const event of before)
+        applyBrowserActivityEvent(
+          turn,
+          browserActivityEnvelope(turn.browserActivity, turn.id, event),
+        );
+      h.context.messages.push(turn);
+      const missed = [
+        ...before,
+        ...translator.step({ kind: 'tool_result', stepNumber: 1, toolName: 'navigate' } as never),
+        ...translator.step({ kind: 'tool_call', stepNumber: 2, toolName: 'read_dom' } as never),
+      ];
+      h.api.adoptLinkedBrowserRuns(
+        turn,
+        [
+          {
+            handoffId: 'handoff-1',
+            toolCallId: 'call-1',
+            runId,
+            status: 'running',
+            events: missed,
+          },
+        ],
+        h.context.managedCloudOwner,
+      );
+      const ids = (turn.browserEvents ?? []).map((envelope) => {
+        const event = envelope.event as { type: string; toolCallId?: string; state?: string };
+        return `${event.type}:${event.toolCallId ?? event.state}`;
+      });
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids).toContain(`tool-execution-end:${runId}:1`);
+      expect(ids).toContain(`tool-execution-start:${runId}:2`);
+      expect(h.api.getRun()?.runId).toBe(runId);
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STEP',
+        runId,
+        runGeneration: 9,
+        step: { kind: 'tool_result', stepNumber: 2, toolName: 'read_dom' },
+      });
+      expect(JSON.stringify(turn.browserEvents)).toContain(
+        `"tool-execution-end","toolCallId":"${runId}:2"`,
+      );
+      h.send.mockClear();
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STATE',
+        status: 'completed',
+        runId,
+        runGeneration: 9,
+        tabId: 4,
+        browserContext: { tabId: 4, windowId: 8, url: 'https://example.com/b' },
+      });
+      expect(h.api.getRuns()).toEqual([]);
+      expect(turn.browserActivity?.status).toBe('completed');
+      expect(turn.content).toBe('Opening both products.');
+      expect(h.send).not.toHaveBeenCalled();
+    });
+
+    it('ends a turn whose step the worker answered for a closed panel', () => {
+      const h = harness();
+      const translator = new BrowserRunActivityTranslator('cu_run_answered');
+      const turn: SidePanelChatMessage = {
+        id: 'stream-x',
+        role: 'assistant',
+        content: '',
+        timestamp: 1,
+      };
+      applyBrowserActivityEvent(
+        turn,
+        browserActivityEnvelope(undefined, turn.id, translator.state('running')),
+      );
+      h.context.messages.push(turn);
+      h.api.applyChatToolsResolved({
+        type: 'CHAT_TOOLS_RESOLVED',
+        owner: { accountId: 'someone-else', authIncarnation: 'x' },
+        clientInstanceId: 'panel-client',
+        id: 'stream-x',
+        handoffId: 'h',
+      });
+      expect(turn.browserActivity?.status).toBe('running');
+      h.api.applyChatToolsResolved({
+        type: 'CHAT_TOOLS_RESOLVED',
+        owner: h.context.managedCloudOwner,
+        clientInstanceId: 'panel-client',
+        id: 'stream-x',
+        handoffId: 'h',
+      });
+      expect(turn.browserActivity?.status).not.toBe('running');
+    });
+
+    it('lets a reply run on when its chat is left, and keeps serving its steps off screen', async () => {
+      const h = harness();
+      h.send.mockImplementation(async (message: Record<string, unknown>) =>
+        message.type === 'DETACH_CHAT_TURN'
+          ? { success: true, detached: true }
+          : { success: true, running: false },
+      );
+      const turn: SidePanelChatMessage = {
+        id: 'chat-1',
+        role: 'assistant',
+        content: 'Opening the first product.',
+        streaming: true,
+        timestamp: 3,
+      };
+      h.context.messages.push(turn);
+      h.context.currentStreamId = 'chat-1';
+      h.context.isStreaming = true;
+      h.api.detachOpenChatStream();
+      await settle();
+      expect(h.send).toHaveBeenCalledWith({
+        type: 'DETACH_CHAT_TURN',
+        owner: h.context.managedCloudOwner,
+        clientInstanceId: 'panel-client',
+        id: 'chat-1',
+      });
+      expect(h.context.currentStreamId).toBeNull();
+      expect(h.context.isStreaming).toBe(false);
+      expect(h.api.detachedCount()).toBe(1);
+      switchConversation(h, 'conversation-b');
+      h.saveMessages.mockClear();
+      h.api.recordBrowserActivity('chat-1', [
+        { type: 'progress-update', progressId: 'p1', summary: 'Reading', status: 'running' },
+      ]);
+      expect(turn.browserEvents?.length).toBe(1);
+      expect(h.saveMessages).not.toHaveBeenCalled();
+      expect(h.dependencies.patchStoredBrowserTurn).toHaveBeenCalledWith(
+        h.context.managedCloudOwner,
+        'conversation-a',
+        'browser:chat-1',
+        expect.objectContaining({ browserEvents: turn.browserEvents }),
+      );
+      // The account changes: the reply off screen is stopped with the reason the worker writes.
+      h.api.endTurnsForOwnerChange(true);
+      expect(h.send).toHaveBeenCalledWith({
+        type: 'CANCEL_STREAM',
+        owner: h.context.managedCloudOwner,
+        clientInstanceId: 'panel-client',
+        id: 'chat-1',
+        endingText: 'Stopped because you were signed out.',
+      });
+      expect(h.api.detachedCount()).toBe(0);
+    });
+
+    it('keeps serving a reply taken back after its chat was left and reopened', () => {
+      const h = harness();
+      h.context.currentStreamId = 'chat-3';
+      h.context.conversationGeneration = 7;
+      expect(h.api.chatStreamIsLive('chat-3', h.context.managedCloudOwner)).toBe(true);
+      expect(
+        h.api.chatStreamIsLive('chat-3', { accountId: 'user-b', authIncarnation: 'session-b' }),
+      ).toBe(false);
+      expect(h.api.chatStreamIsLive('chat-other', h.context.managedCloudOwner)).toBe(false);
+    });
+
+    it('starts a task for a reply whose chat is off screen in that chat, and keeps it running', async () => {
+      const h = harness();
+      h.send.mockImplementation(async (message: Record<string, unknown>) =>
+        message.type === 'DETACH_CHAT_TURN'
+          ? { success: true, detached: true }
+          : message.type === 'AGI_START_COMPUTER_USE'
+            ? { success: true, runId: String(message.runId), runGeneration: 2 }
+            : { success: true, running: false },
+      );
+      h.context.messages.push({
+        id: 'chat-9',
+        role: 'assistant',
+        content: 'Filling the form.',
+        streaming: true,
+        timestamp: 3,
+      });
+      h.context.currentStreamId = 'chat-9';
+      h.api.detachOpenChatStream();
+      await settle();
+      switchConversation(h, 'conversation-b');
+      void h.api.startComposerBrowserTask('Choose the owner and save', {
+        messageId: 'chat-9',
+        startedByModel: true,
+        userRequest: 'Create the contact.',
+      });
+      await settle();
+      const start = h.send.mock.calls
+        .map(([message]) => message)
+        .find((message) => message.type === 'AGI_START_COMPUTER_USE');
+      expect(start).toMatchObject({ historyConversationId: 'conversation-a' });
+      expect(h.send.mock.calls.some(([message]) => message.type === 'CANCEL_COMPUTER_USE')).toBe(
+        false,
+      );
+      const run = h.api.getRuns().find((entry) => entry.message?.id === 'chat-9');
+      expect(run).toMatchObject({ conversationId: 'conversation-a' });
+      expect(h.context.messages).toEqual([]);
+    });
+
+    it('stops, rather than detaches, a reply in a temporary chat or one the worker no longer runs', async () => {
+      const h = harness();
+      h.context.messages.push({
+        id: 'chat-2',
+        role: 'assistant',
+        content: '',
+        streaming: true,
+        timestamp: 1,
+      });
+      h.context.currentStreamId = 'chat-2';
+      h.context.temporaryChat = true;
+      h.api.detachOpenChatStream();
+      expect(h.api.detachedCount()).toBe(0);
+      expect(h.context.currentStreamId).toBe('chat-2');
+      h.context.temporaryChat = false;
+      h.send.mockImplementation(async () => ({ success: true, detached: false }));
+      h.api.detachOpenChatStream();
+      await settle();
+      expect(h.api.detachedCount()).toBe(0);
+    });
+
+    it('takes back, on reopen, a composer task this window still runs, into its own chat', async () => {
+      const h = harness();
+      const runId = 'cu_run_live';
+      const translator = new BrowserRunActivityTranslator(runId);
+      const browserEvents = [translator.state('running')].map((event, sequence) => ({
+        ...browserActivityEnvelope(undefined, runId, event),
+        sequence,
+      }));
+      const storedTurn = {
+        role: 'assistant',
+        content: '',
+        timestamp: 2,
+        streaming: true,
+        browserEvents,
+      };
+      vi.mocked(h.dependencies.getConversation).mockResolvedValue({
+        messages: [{ role: 'user', content: 'List the files.', timestamp: 1 }, storedTurn],
+      });
+      h.send.mockImplementation(async (message: Record<string, unknown>) =>
+        message.type === 'GET_COMPUTER_USE_STATE'
+          ? {
+              success: true,
+              running: true,
+              runs: [
+                {
+                  runId,
+                  runGeneration: 4,
+                  tabId: 7,
+                  windowId: 3,
+                  status: 'running',
+                  historyConversationId: 'conversation-a',
+                },
+                {
+                  runId: 'cu_run_chat',
+                  runGeneration: 5,
+                  tabId: 8,
+                  windowId: 3,
+                  status: 'running',
+                  chatLinked: true,
+                  historyConversationId: 'conversation-a',
+                },
+                {
+                  runId: 'cu_run_other_window',
+                  runGeneration: 6,
+                  tabId: 9,
+                  windowId: 4,
+                  status: 'running',
+                  historyConversationId: 'conversation-b',
+                },
+              ],
+              queued: [],
+            }
+          : { success: true, running: false },
+      );
+      h.context.messages.push(
+        { id: 'h-1', role: 'user', content: 'List the files.', timestamp: 1 },
+        hydrateStoredChatMessage(storedTurn as never, 'h-2'),
+      );
+      await h.api.adoptLiveComposerRunsAtBoot(1);
+      expect(h.api.getRuns().map((run) => run.runId)).toEqual([runId]);
+      const run = h.api.getRun()!;
+      expect(h.context.messages[1]).toBe(run.message);
+      expect(run.message).toMatchObject({ id: runId, streaming: true });
+      expect(run.message?.interrupted).toBe(false);
+      expect(h.context.isStreaming).toBe(true);
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STEP',
+        runId,
+        step: { kind: 'final', stepNumber: 3, finalMessage: 'Four files.' },
+      });
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STATE',
+        status: 'completed',
+        runId,
+        runGeneration: 4,
+      });
+      expect(run.message).toMatchObject({ content: 'Four files.', streaming: false });
+      expect(h.context.isStreaming).toBe(false);
+    });
+
+    it('stops only the named run', async () => {
+      const h = harness();
+      const first = await startInConversation(h, 'conversation-a');
+      const second = await startInConversation(h, 'conversation-b');
+      h.api.cancelComposerBrowserTask();
+      await settle();
+      const cancels = h.send.mock.calls
+        .map(([message]) => message)
+        .filter((message) => message.type === 'CANCEL_COMPUTER_USE');
+      expect(cancels).toEqual([
+        { type: 'CANCEL_COMPUTER_USE', runId: second.runId, reason: 'user_stopped' },
+      ]);
+      expect(h.api.getRuns().map((run) => run.runId)).toEqual([first.runId]);
+      expect(second.message?.browserActivity?.status).toBe('cancelled');
+      expect(first.message?.browserActivity?.status).toBe('running');
+    });
+
+    it('shows a queued task with its place in line, then as started', async () => {
+      const h = harness();
+      const run = await startInConversation(h, 'conversation-a');
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STATE',
+        status: 'queued',
+        runId: run.runId,
+        position: 2,
+      });
+      expect(run.queuePosition).toBe(2);
+      const queued = run.message?.browserActivity?.entries.find((entry) =>
+        JSON.stringify(entry).includes('2 in line'),
+      );
+      expect(queued).toBeDefined();
+      expect(run.controls.element.textContent).toContain(
+        'Queued, starts when a slot frees (2 in line)',
+      );
+      expect(run.controls.element.querySelector<HTMLElement>('.sp-cu-takeover-btn')?.hidden).toBe(
+        true,
+      );
+      h.api.applyComposerBrowserMessage({
+        type: 'AGI_CU_STATE',
+        status: 'running',
+        runId: run.runId,
+        runGeneration: 2,
+      });
+      expect(run.queuePosition).toBeNull();
+      expect(JSON.stringify(run.message?.browserEvents)).toContain('A slot freed');
+      expect(run.controls.element.textContent).not.toContain('Queued');
+    });
+
+    it('keeps a run alive while the worker lists it beside a newer run or in its queue', async () => {
+      const h = harness();
+      const run = await startInConversation(h, 'conversation-a');
+      h.send.mockResolvedValue({
+        success: true,
+        running: true,
+        runId: 'cu_run_other',
+        runs: [{ runId: 'cu_run_other', runGeneration: 5, tabId: 9, status: 'running' }],
+        queued: [{ runId: run.runId, status: 'queued', position: 1 }],
+      });
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(h.api.getRuns().map((entry) => entry.runId)).toEqual([run.runId]);
+      expect(h.send).toHaveBeenLastCalledWith({
+        type: 'GET_COMPUTER_USE_STATE',
+        runId: run.runId,
+      });
+    });
   });
 });

@@ -19,6 +19,7 @@ jest.mock('react-native-mmkv', () => ({
     getString: (key: string) => mockMmkvValues.get(key),
     set: (key: string, value: string) => mockMmkvValues.set(key, value),
     delete: (key: string) => mockMmkvValues.delete(key),
+    getAllKeys: () => [...mockMmkvValues.keys()],
   })),
 }));
 

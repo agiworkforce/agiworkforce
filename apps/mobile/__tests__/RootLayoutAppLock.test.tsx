@@ -276,6 +276,10 @@ beforeEach(() => {
   mockPurgeDsarTemporaryFiles.mockReset().mockResolvedValue(undefined);
 });
 
+jest.mock('@/src/features/auth/services/reinstallReset', () => ({
+  forgetKeychainAfterReinstall: jest.fn().mockResolvedValue(false),
+}));
+
 describe('RootLayout start-up export sweep', () => {
   it('removes data exports a killed process left in the cache, even while the app is locked', async () => {
     mockGate.isUnlocked = false;
@@ -314,6 +318,24 @@ describe('RootLayout app lock at cold launch', () => {
     mockAuthState.isInitialized = false;
     mockAuthState.isLoading = false;
     mockGate.authenticate.mockResolvedValue(false);
+  });
+
+  it('clears the keychain an earlier install left before it reads the App Lock setting', async () => {
+    const order: string[] = [];
+    const reinstallReset = jest.requireMock('@/src/features/auth/services/reinstallReset') as {
+      forgetKeychainAfterReinstall: jest.Mock;
+    };
+    reinstallReset.forgetKeychainAfterReinstall.mockImplementation(async () => {
+      order.push('keychain reset');
+      return true;
+    });
+    mockHydrateBiometricFlag.mockImplementation(async () => {
+      order.push('app lock read');
+    });
+
+    await renderRootLayout();
+
+    expect(order).toEqual(['keychain reset', 'app lock read']);
   });
 
   it('shows the lock overlay, not only a spinner, while the gate is locked before initialize', async () => {
@@ -525,10 +547,14 @@ describe('RootLayout cold startup recovery', () => {
     {
       stage: 'encrypted storage',
       stall: () => mockInitMmkv.mockImplementation(() => new Promise(() => {})),
+      // The App Lock flag is read only after storage opens and the keychain left
+      // by an earlier install is cleared, so a storage stall never reaches it.
+      appLockReads: 0,
     },
     {
       stage: 'stored language',
       stall: () => mockRestoreLanguage.mockImplementation(() => new Promise(() => {})),
+      appLockReads: 1,
     },
     {
       stage: 'the app lock setting',
@@ -537,8 +563,9 @@ describe('RootLayout cold startup recovery', () => {
         mockGate.isUnlocked = false;
         mockHydrateBiometricFlag.mockImplementation(() => new Promise(() => {}));
       },
+      appLockReads: 1,
     },
-  ])('offers a restart when $stage never finishes loading', async ({ stall }) => {
+  ])('offers a restart when $stage never finishes loading', async ({ stall, appLockReads }) => {
     stall();
     await renderRootLayout();
     expect(screen.getByRole('progressbar')).toBeOnTheScreen();
@@ -550,7 +577,7 @@ describe('RootLayout cold startup recovery', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(mockReloadApp).toHaveBeenCalledTimes(1);
     expect(mockInitMmkv).toHaveBeenCalledTimes(1);
-    expect(mockHydrateBiometricFlag).toHaveBeenCalledTimes(1);
+    expect(mockHydrateBiometricFlag).toHaveBeenCalledTimes(appLockReads);
     expect(screen.getByRole('button', { name: 'Restarting' })).toBeDisabled();
 
     fireEvent.press(screen.getByRole('button', { name: 'Restarting' }));

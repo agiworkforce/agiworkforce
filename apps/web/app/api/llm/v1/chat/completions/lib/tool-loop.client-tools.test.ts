@@ -25,6 +25,7 @@ vi.mock('@/lib/e2b/runtime', () => ({
 }));
 
 import {
+  CALLER_REPEAT_NOTICE,
   runToolLoop,
   type ToolLoopCallerCheckpoint,
   type ToolLoopApprovalCheckpoint,
@@ -859,7 +860,55 @@ describe('caller continuation · server-owned mixed batches', () => {
     expect(provider.stream).toHaveBeenCalledTimes(1);
   });
 
-  it('bounds caller DOM and pixel history while preserving receipts, private context and current comparisons', async () => {
+  it('answers without tools once a caller tool returns the same result for the same call a third time', async () => {
+    const earlierRead = (id: string): ProcessedRequest['llmRequest']['messages'] => [
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [{ id, type: 'function', function: { name: 'read_dom', arguments: '{}' } }],
+      },
+      { role: 'tool', tool_call_id: id, content: 'The first 30000 characters of the page' },
+    ];
+    const resumeWith = async (content: string) => {
+      provider.stream.mockReset();
+      provider.stream.mockResolvedValueOnce(
+        stream([{ choices: [{ delta: { content: 'Done.' }, finish_reason: 'stop', index: 0 }] }]),
+      );
+      await collect(
+        runToolLoop(
+          processed([
+            { role: 'user', content: 'Find section 2500 on this page' },
+            ...earlierRead('read-a'),
+            ...earlierRead('read-b'),
+            { role: 'assistant', content: '', tool_calls: batch },
+            { role: 'tool', tool_call_id: 'hosted-1', content: 'hosted result' },
+          ]),
+          {
+            onCallerToolCheckpoint: saveCaller(),
+            initialCompletedSteps: 3,
+            resume: { callerResults: [{ tool_call_id: 'local-1', content }] },
+          },
+        ),
+      );
+      return provider.stream.mock.calls[0]![2] as ProcessedRequest['llmRequest'];
+    };
+
+    const repeated = await resumeWith('The first 30000 characters of the page');
+    const repeatedResult = repeated.messages.find((message) => message.tool_call_id === 'local-1');
+    // The notice joins the result; the final-answer directive follows it on this last step.
+    expect(repeatedResult?.content).toContain(
+      `The first 30000 characters of the page\n\n[harness] ${CALLER_REPEAT_NOTICE}`,
+    );
+    expect(repeated.tool_choice).toBe('none');
+
+    const changed = await resumeWith('Characters 30000 to 60000 of the page');
+    expect(changed.messages.find((message) => message.tool_call_id === 'local-1')?.content).toBe(
+      'Characters 30000 to 60000 of the page',
+    );
+    expect(changed.tool_choice).not.toBe('none');
+  });
+
+  it('bounds caller DOM and pixel history while preserving receipts, untouched reasoning and current comparisons', async () => {
     provider.stream.mockResolvedValueOnce(
       stream([{ choices: [{ delta: { content: 'Done.' }, finish_reason: 'stop', index: 0 }] }]),
     );
@@ -888,6 +937,17 @@ describe('caller continuation · server-owned mixed batches', () => {
               function: { name: 'read_dom', arguments: '{}' },
             },
           ],
+          ...(step === 1
+            ? {
+                __canonicalThinking: [
+                  {
+                    type: 'thinking' as const,
+                    thinking: 'Reasoning before any pruned observation',
+                    signature: 'first-step-signature',
+                  },
+                ],
+              }
+            : {}),
         },
         {
           role: 'tool',
@@ -959,9 +1019,16 @@ describe('caller continuation · server-owned mixed batches', () => {
     expect(request.messages[0]).toEqual(source[0]);
     expect(serialized).toContain('USER_UPLOADED_REFERENCE');
     expect(request.messages.at(-1)?.content).toBe('Deferred guidance');
-    expect(
-      request.messages.find((message) => message.__canonicalThinking)?.__canonicalThinking,
-    ).toEqual(source.find((message) => message.__canonicalThinking)?.__canonicalThinking);
+    // Reasoning produced before the first stubbed observation still has its prefix and is replayed.
+    // Reasoning produced after it was bound to the observation as first read, so it is left out
+    // (Anthropic rejects a replayed block whose prefix changed), while the step's calls stay.
+    const firstCallId = (message: (typeof request.messages)[number]) =>
+      (message.tool_calls?.[0] as { id?: string } | undefined)?.id;
+    const replayedReasoning = request.messages.filter((message) => message.__canonicalThinking);
+    expect(replayedReasoning.map(firstCallId)).toEqual(['earlier-1']);
+    const batchStep = request.messages.find((message) => firstCallId(message) === 'local-1');
+    expect(batchStep?.tool_calls).toEqual(batch);
+    expect(batchStep).not.toHaveProperty('__canonicalBlockOrder');
     expect(messages).toEqual(source);
     expect(provider.stream).toHaveBeenCalledTimes(1);
   });

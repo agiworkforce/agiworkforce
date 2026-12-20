@@ -204,33 +204,65 @@
       "serves": "platform_only",
       "reason": "The publication state of a directory plugin."
     },
-    "apps/web/app/api/support/handoff/agent/[sessionId]/claim/route.ts": {
+    "apps/web/app/api/support/staff/conversations/[conversationId]/route.ts": {
       "serves": "submitted_to_platform",
-      "reason": "A member asked for a human, and claiming the session is the answer to that request."
+      "reason": "One support conversation a member opened with support, its thread and its case; no workspace content is read."
     },
-    "apps/web/app/api/support/handoff/agent/[sessionId]/messages/route.ts": {
+    "apps/web/app/api/support/staff/conversations/[conversationId]/takeover/route.ts": {
       "serves": "submitted_to_platform",
-      "reason": "The transcript of the conversation a member opened with support, redacted of secrets before it is served."
+      "reason": "A specialist taking over a support conversation the member opened, so a person answers it."
     },
-    "apps/web/app/api/support/handoff/agent/active/route.ts": {
+    "apps/web/app/api/support/staff/conversations/route.ts": {
       "serves": "submitted_to_platform",
-      "reason": "The conversations an agent already took, each raised by the member in it, returned so the agent can resume them."
+      "reason": "The live support conversations members opened with support, listed for the desk; no workspace content is read."
     },
-    "apps/web/app/api/support/handoff/agent/presence/route.ts": {
-      "serves": "platform_only",
-      "reason": "Which support agents are online."
-    },
-    "apps/web/app/api/support/handoff/agent/queue/route.ts": {
+    "apps/web/app/api/support/staff/metrics/route.ts": {
       "serves": "submitted_to_platform",
-      "reason": "The queue of members waiting for a human, each entry raised by the member in it."
+      "reason": "Support operations figures across all conversations, and the recent questions members asked support that the assistant could not answer."
+    },
+    "apps/web/app/api/support/staff/refund-reviews/[ticketId]/decision/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "A staff decision on a refund request the member filed with support."
+    },
+    "apps/web/app/api/support/staff/refund-reviews/[ticketId]/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "The refund requests filed on one support case and the charges they name."
+    },
+    "apps/web/app/api/support/staff/refund-reviews/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "Refund requests members filed with support, waiting for a staff decision."
+    },
+    "apps/web/app/api/support/staff/review/[itemId]/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "Marking one support review item reviewed, with a staff note."
+    },
+    "apps/web/app/api/support/staff/review/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "Support conversations the assistant could not resolve, quoting what the member asked support, for staff review."
+    },
+    "apps/web/app/api/support/staff/tickets/[ticketId]/notes/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "Staff-only notes on a support case the member opened; nothing from the member's workspace."
     },
     "apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts": {
       "serves": "submitted_to_platform",
       "reason": "An account-recovery request the person filed with support for this very purpose; staff act on that ticket and the account it names, and read no workspace content."
     },
+    "apps/web/app/api/support/staff/tickets/[ticketId]/replies/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "The specialist's reply in a support conversation the member opened."
+    },
+    "apps/web/app/api/support/staff/tickets/[ticketId]/return-to-assistant/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "Handing a support conversation the member opened back to the assistant."
+    },
     "apps/web/app/api/support/staff/tickets/[ticketId]/route.ts": {
       "serves": "submitted_to_platform",
       "reason": "A ticket a member raised with support in Settings, Help, its replies, and the operator reply that answers it."
+    },
+    "apps/web/app/api/support/staff/tickets/[ticketId]/takeover/route.ts": {
+      "serves": "submitted_to_platform",
+      "reason": "A specialist taking over the case of a support conversation the member opened."
     },
     "apps/web/app/api/support/staff/tickets/route.ts": {
       "serves": "submitted_to_platform",

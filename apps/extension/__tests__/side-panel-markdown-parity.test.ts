@@ -147,9 +147,23 @@ describe('display maths', () => {
     expect(root.textContent).toContain('$$');
   });
 
-  it('keeps $$ inside a sentence in the paragraph', async () => {
+  it('keeps $$ inside a sentence inline, as the web renderer does', async () => {
     const root = await render('So $$x^2$$ holds.');
-    expect(root.querySelector('p [data-math="display"] .katex-display')).not.toBeNull();
+    expect(root.querySelector('p [data-math="inline"] .katex')).not.toBeNull();
+    expect(root.querySelector('.katex-display')).toBeNull();
+  });
+
+  it('keeps a formula with an escaped dollar inline mid-sentence', async () => {
+    const root = await render(
+      'If it costs \\(x\\), the bat costs \\(x + \\$1.00\\), so \\(2x + \\$1.00 = \\$1.10\\).',
+    );
+    expect(root.querySelectorAll('p .katex')).toHaveLength(3);
+    expect(root.querySelector('.katex-display')).toBeNull();
+  });
+
+  it('still sets apart a $$ span that is the whole line', async () => {
+    const root = await render('$$x^2 = 4$$');
+    expect(root.querySelector('[data-math="display"] .katex-display')).not.toBeNull();
   });
 
   it('renders \\[ \\] as display and \\( \\) as inline maths', async () => {

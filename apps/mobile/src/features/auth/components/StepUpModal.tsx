@@ -7,6 +7,7 @@ import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import { useAuthStore } from '@/src/features/auth/store';
+import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
 import { requestStepUpGrant, type StepUpChallenge, type StepUpSession } from '../services/stepUp';
 
 type Verification = Awaited<ReturnType<StepUpSession['startVerification']>>;
@@ -79,6 +80,7 @@ interface StepUpModalProps {
 export function StepUpModal(props: StepUpModalProps) {
   const [binding] = useState(() => props);
   const { challenge, onCancel, onSatisfied } = binding;
+  usePromptHold(true, 'step-up');
   const colors = useThemeColors();
   const signOutAllAccounts = useAuthStore((state) => state.signOutAllAccounts);
   const [prompt, setPrompt] = useState<Prompt>({ kind: 'loading' });

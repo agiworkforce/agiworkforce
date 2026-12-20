@@ -4,7 +4,8 @@ export interface InputWatchLease {
 
 export interface RunInputWatchOptions {
   lease: InputWatchLease;
-  activeRun: () => InputWatchLease | null;
+  /** The run that holds a tab now, if any. */
+  activeRun: (tabId: number) => InputWatchLease | null;
   send: (tabId: number, watching: boolean) => void;
 }
 
@@ -18,7 +19,7 @@ export function createRunInputWatch(options: RunInputWatchOptions): RunInputWatc
   const { lease, activeRun, send } = options;
 
   const release = (tabId: number): void => {
-    const active = activeRun();
+    const active = activeRun(tabId);
     if (active !== null && active !== lease && active.tabId === tabId) return;
     send(tabId, false);
   };

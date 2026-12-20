@@ -224,6 +224,25 @@ describe('memory sheet', () => {
     expect(button(document, message('spMemoryAdd')).disabled).toBe(true);
   });
 
+  it('keeps focus inside the sheet when memory turns out to be off, so Escape still closes it', async () => {
+    const send = vi.fn(async (request: Record<string, unknown>) =>
+      request['type'] === 'LIST_MEMORIES'
+        ? { success: true, status: 'ready', memories: [], hasMore: false, memoryEnabled: false }
+        : { success: true, status: 'ready' },
+    );
+    const sheet = buildMemorySheet({ send, openWeb: vi.fn() });
+    document.body.appendChild(sheet.element);
+    const trigger = document.body.appendChild(document.createElement('button'));
+    sheet.open(trigger);
+    const manage = button(document, message('spMemoryManage'));
+    await vi.waitFor(() => expect(document.activeElement).toBe(manage));
+    manage.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(sheet.element.hidden).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    sheet.open(trigger);
+    expect(document.activeElement).toBe(manage);
+  });
+
   it('keeps Add available when the server does not say memory is off', async () => {
     setup([]);
     await vi.waitFor(() => expect(document.querySelector('.sp-memory-empty')).toBeTruthy());

@@ -86,8 +86,13 @@ describe('the payment check reaches what the page hides', () => {
     expect(send.slice(0, 900)).toContain('isolatedWorldContext(tabId, signal)');
     expect(send.slice(0, 1400)).toContain('uniqueContextId: contextId');
     const payment = driver.slice(driver.indexOf('export async function pageHasPaymentSignal'));
-    expect(payment.slice(0, 700)).toContain('sendCommand<CdpObjectResult>');
+    // Through evaluateIn: the page's world by sendCommand, a frame's by that frame's isolated world.
+    expect(payment.slice(0, 700)).toContain('evaluateIn(');
     expect(payment.slice(0, 700)).not.toContain('sendDebuggerCommand');
+    const evaluateIn = driver.slice(driver.indexOf('async function evaluateIn('));
+    expect(evaluateIn.slice(0, 700)).toContain(
+      "sendCommand<CdpObjectResult>(tabId, 'Runtime.evaluate'",
+    );
   });
 });
 
@@ -219,14 +224,19 @@ describe('a refusal that retrying cannot fix offers the setting, not Retry', () 
     const footer = bubbles.slice(bubbles.indexOf('function buildErrorFooter'));
     // Whatever raised the error (a tool, a page question, a stream), a blocked-site text offers the
     // setting, decided by the one reader of that text.
-    expect(footer.slice(0, 900)).toContain('isBlockedSiteRefusal(msg.errorText)');
-    expect(footer.slice(0, 900)).toContain("action !== 'open-settings'");
+    expect(footer.slice(0, 900)).toContain('siteRefusalAction(msg.errorText)');
+    // siteRefusalAction is the one reader, and a blocked-site text still goes through it.
+    expect(read('src/features/side-panel/blockedRefusal.ts')).toMatch(
+      /export function siteRefusalAction[\s\S]{0,200}isBlockedSiteRefusal\(text\)/u,
+    );
+    expect(footer.slice(0, 1400)).toContain("action !== 'open-settings'");
     expect(footer.slice(0, 1400)).toContain('spBubbleOpenSettings');
     const panel = read('src/side_panel.ts');
     expect(panel).toContain("? 'open-settings'");
     expect(panel).toContain('isBlockedSiteRefusal(rawErrorText)');
-    expect(read('src/features/side-panel/blockedRefusal.ts')).toContain(
-      "t('spSiteBlockedByYou', ['\\u0000'])",
-    );
+    const reader = read('src/features/side-panel/blockedRefusal.ts');
+    // The blocked-site text is matched through its localized message with the host left out.
+    expect(reader).toContain("t(key, ['\\u0000'])");
+    expect(reader).toContain("matchesMessage(text, 'spSiteBlockedByYou')");
   });
 });

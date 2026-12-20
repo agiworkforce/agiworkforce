@@ -11,6 +11,7 @@ import {
   Clock,
   Coins,
   ListChecks,
+  Receipt,
 } from 'lucide-react-native';
 import { AgiMark } from '@/components/ui/AgiMark';
 import { Text } from '@/components/ui/Text';
@@ -332,7 +333,9 @@ export default function CloudBillingScreen() {
   if (!NATIVE_PURCHASES_AVAILABLE) {
     return (
       <SettingsScreenShell title={SUBSCRIPTION_SCREEN_TITLE}>
-        <SettingsInfo title="Your plan" body={planSummary} icon={CreditCard} />
+        {planUnconfirmed || !(isFreeTier || isEntitled) ? (
+          <SettingsInfo title="Your plan" body={planSummary} icon={CreditCard} />
+        ) : null}
         {!isCloudModeActive && (
           <CloudSyncBlockedBanner onSwitchToCloud={() => setAppMode('cloud')} />
         )}
@@ -366,7 +369,7 @@ export default function CloudBillingScreen() {
                       ? 'Managed on the web'
                       : 'Managed where you subscribed'
               }
-              icon={CreditCard}
+              icon={Receipt}
             />
           ) : null}
           <SettingsRow

@@ -135,6 +135,8 @@
   "freeFeature1": "Chat with a model AGI picks, or choose another model your plan includes",
   "freeFeature2": "No credit card required",
   "freeCta": "Start free",
+  "freeCtaPaid": "Manage plan in billing",
+  "checkoutFailed": "Checkout could not start. Nothing was charged. Please try again in a moment.",
   "basicTierBody": "The starting paid plan, for regular light work.",
   "basicFeature2": "Automatic routing across model providers",
   "basicFeature3": "Help centre and email support",

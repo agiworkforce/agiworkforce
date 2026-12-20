@@ -62,12 +62,11 @@ the second:
 - **Store warning refused.** The only tagged run that reached the store, `v-ext-0.0.3` (run
   44929130411, 2026-11-21; `v-ext-0.0.2` failed source validation before submitting), passed Google sign-in and failed on the store's `:publish` call: HTTP 400 FAILED_PRECONDITION,
   reason MANUAL_CONFIRMATION_REQUIRED, warning BROAD_HOST_USAGE, because
-  `apps/extension/scripts/publish-chrome-web-store.mjs` sends `blockOnWarnings: true`. The flag and
-  the manifest's all-sites host declarations are unchanged since that tag
-  (EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01). It needs a decision:
-  narrow the host declarations, or accept store warnings deliberately through a reviewed change to
-  the pinned flag. Whether the store raises the warning again after the hand-uploaded 0.0.5 is
-  unknown.
+  `apps/extension/scripts/publish-chrome-web-store.mjs` sent `blockOnWarnings: true` and stopped
+  there. Decided 2026-12-12 (D-2026-12-12-03): the owner keeps broad access, and the publish script
+  now submits with warnings blocked first and resubmits past the broad host warning only; any other
+  warning still stops the release. Not yet exercised against the store: the next tagged run is the
+  first, and whether the store raises the warning again after the hand-uploaded 0.0.5 is unknown.
 
 ### Local rehearsal, 2026-12-04 (wave 8)
 
@@ -115,13 +114,11 @@ These were open on 2026-11-11 and are closed now:
 
 Engineering:
 
-1. Settle EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01. Narrowing the hosts is no longer on the table:
-   D-2026-12-09-10 made all-sites access a required install-time permission. What remains is to
-   accept the store's broad-host warning through a reviewed change to the pinned
-   `blockOnWarnings: true` flag (`apps/extension/scripts/publish-chrome-web-store.mjs:184`,
-   needs security-privacy-reviewer), or to submit by hand again. Until one lands, the tagged
-   publish stops at the store.
-2. Run the update check of D-2026-12-09-13, then push `v-ext-0.0.6` (or the next version) from the merged commit when the owner asks.
+1. Done 2026-12-12 (D-2026-12-12-03): the publish script accepts the broad host warning alone.
+   Narrowing the hosts is not on the table: D-2026-12-09-10 made all-sites access a required
+   install-time permission.
+2. Merge this branch, run the update check of D-2026-12-09-13, then push `v-ext-0.0.6` (or the
+   next version) from the merged commit when the owner asks.
 3. Run the release rows above on the tagged ZIP once production is ready (founder steps 2 to 4).
 
 Founder:
