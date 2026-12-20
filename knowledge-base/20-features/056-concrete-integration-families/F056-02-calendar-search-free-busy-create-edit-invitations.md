@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Signed in, a cloud plan (Free included), Cloud mode. [code] (billing-catalog.ts:315-324, 351; apps/cli/src/claude_parity.rs:2772-2779)
+- Signed in, a cloud plan (Free included), Cloud mode. [code] (billing-catalog.ts:315-324, 351; apps/cli/src/claude_parity.rs:2786-2795, availability())
 - google-calendar released and configured (not true today). [code] (connector-release.ts:14-30)
 - Connected Google account with calendar.readonly and calendar.events. [code] (connector-scopes.ts:42-45)
 
@@ -123,7 +123,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Local and own-key modes. [code] (apps/cli/src/claude_parity.rs:2775-2779)
+- Local and own-key modes. [code] (apps/cli/src/claude_parity.rs:2789-2792, availability())
 - Own-key and local-only plans. [code] (billing-catalog.ts:315-324, 351)
 - Brief says CLI 'invitations missing' and VS Code 'create/edit missing'; the code shows no per-app calendar tools, so those splits are unverified. [inferred]
 
@@ -208,7 +208,7 @@ From reading the code. Not a test result.
 | Feature flags | coming_soon release state; kill switch canUseConnectors; workspace policy; per-chat off switch. [code] (connector-capability.ts:31-67) |
 | Model compatibility | Tool-capable model; no-training provider for Google data. |
 | Provider restrictions | Google data only to no-training providers. [code] (google-user-data.ts:16-18) |
-| Local mode | Not offered in Local or own-key sessions (CLI text; plan table; mobile Cloud-only screen). The phone's own calendar tools run on the phone and need calendar permission on the device. [code] (apps/cli/src/claude_parity.rs:2775-2779; phoneDeviceSteps.ts:254-262) |
+| Local mode | Not offered in Local or own-key sessions (CLI text; plan table; mobile Cloud-only screen). The phone's own calendar tools run on the phone and need calendar permission on the device. [code] (apps/cli/src/claude_parity.rs:2789-2792, availability(); phoneDeviceSteps.ts:254-262) |
 
 ## 8. States and edge cases
 
@@ -277,7 +277,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Calendar read tools ask for approval because no metadata is declared.** Affects: All apps. Evidence: tool-metadata.ts:863-883. Work needed: Declare reads and writes for each Google Calendar tool and add tests.
 - **No evidence the Google Calendar OAuth client and descriptor exist in production.** Affects: All. Evidence: docs/runbooks/connector-oauth-apps.md. Work needed: Owner setup.
 - **Outlook lacks free/busy, edit, cancel and invitation responses.** Affects: Outlook users. Evidence: catalog.ts:179-181. Work needed: Extend the adapter.
-- **Brief per-app statuses (cli done, vscode missing) cannot be reproduced from code.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2772-2774. Work needed: Re-audit.
+- **Brief per-app statuses (cli done, vscode missing) cannot be reproduced from code.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2788, availability(). Work needed: Re-audit.
 - **No recorded live run of any calendar journey.** Affects: All. Evidence: none found. Work needed: Record a run on a review build.
 
 **Depends on**

@@ -8371,7 +8371,7 @@
               "Click \"Document\", \"Presentation\" or \"Spreadsheet\".",
               "Look at the + menu and the + button: the row reads \"Output: Document\" (or the chosen format), and the + button shows a badge. Compare with Expected: the format is chosen before sending."
             ],
-            "needs": "A plan where office file creation is enabled. When it is not, the Output row is disabled and shows a title explaining why.",
+            "needs": "A model that can create office files (office files are on every cloud plan, Free included, D-2026-12-07-04). On a model that cannot, the Output row is disabled and shows a title explaining why.",
             "labels": [
               {
                 "text": "Output",
@@ -16697,7 +16697,7 @@
               "Send a question that asks for information stored in that source.",
               "Compare with Expected: the answer draws on the connected source."
             ],
-            "needs": "a paid account with at least one connected work source (Drive, Slack or Notion)",
+            "needs": "a signed-in cloud account (connectors are on every cloud plan, Free included, D-2026-12-07-04) with at least one released work source connected (Google Drive or Notion; Slack is not released)",
             "labels": [
               {
                 "text": "Connectors",

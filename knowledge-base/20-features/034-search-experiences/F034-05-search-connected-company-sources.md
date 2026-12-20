@@ -8,7 +8,7 @@ available_on: ["web", "desktop", "mobile", "cli"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "missing", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S34.06"]
-depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "mode:cloud", "plan:basic", "plan:pro", "plan:max", "SYS-connectors-plugins-and-skills", "SYS-subscriptions-entitlements-and-usage", "SYS-authorization-and-workspaces", "SYS-chat-turn-pipeline", "SYS-agents-tools-and-automation"]
+depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "mode:cloud", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "plan:team", "plan:team_premium", "plan:enterprise", "SYS-connectors-plugins-and-skills", "SYS-subscriptions-entitlements-and-usage", "SYS-authorization-and-workspaces", "SYS-chat-turn-pipeline", "SYS-agents-tools-and-automation"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F034-05 Search connected company sources
 
-The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and every cloud plan, Free included, can use the released ones, so most of the brief's examples are not live.
+The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with a named list of released connectors, which includes Drive, Gmail and Notion but not Slack, and every cloud plan, Free included, can use the released ones.
 
 Area: [34. Search experiences](README.md). Requirement items: [S34.06](../../10-requirements/capabilities/034-search-experiences.md#s3406).
 
@@ -42,7 +42,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Why it exists.** ChatGPT and Claude let people search their work apps from chat; the product competes with them (doc: AGENTS.md section 10).
 
-**Who uses it.** Paid users with work apps connected.
+**Who uses it.** Signed-in people on any cloud plan, Free included, with work apps connected.
 
 **Problems it solves**
 
@@ -68,7 +68,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - Connectors released for that connector id (see current implementation).
-- A paid plan: basic, pro, max, max_15x, team, team_premium or enterprise (packages/contracts/types/src/billing-catalog.ts:332-351).
+- A cloud plan with the connectors capability: every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.
 - The connector is connected (OAuth grant) and not denied in the user's permissions.
 - A model that accepts tools (apps/web/app/api/llm/v1/chat/completions/route.ts:792).
 
@@ -111,7 +111,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Only 13 connectors are released: airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry, todoist (packages/contracts/types/src/connector-release.ts:16-30). Drive, Gmail and Slack are not in the list.
+- Only the connectors in the selective release list can be used (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34). Google Drive, Gmail and Notion are in it; Slack is not.
 - Agent turns get no connectors in the coarse path: allowSelective is false when an agent turn is active (route.ts:795-805).
 
 **Present but disconnected or switched off**
@@ -135,7 +135,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With a paid account and Notion connected, asking for a page by name makes the assistant call a Notion search tool.
+1. With a cloud account (Free or paid) and Notion connected, asking for a page by name makes the assistant call a Notion search tool.
 2. With a Free account, the tools of connected, released connectors are offered, up to 25 a turn.
 3. With Drive connected but not released, no Drive tool is offered and the app shows coming-soon state.
 4. Switching a connector off for one chat prevents its tools in that chat only.
@@ -198,7 +198,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in Cloud account with the app connected. |
 | Permissions | Saved per tool allow, ask or deny; workspace connector policy; per-chat opt-out. |
-| Subscription | Paid tiers only: basic, pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:332-351). Free has none. |
+| Subscription | Every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)). Free is offered up to 25 connector tools a turn (billing-catalog.ts:860). Own-key and local-only plans have no connectors capability. |
 | Limits and metering | Plan tool ceiling via resolveConnectorToolLimit and a custom connector limit (user-connector-tools.ts:2437-2450; route.ts:846-850). |
 | Feature flags | CONNECTOR_RELEASE_STATE coming_soon plus selective list; kill switch canUseConnectors (connector-capability.ts:31-42). |
 | Model compatibility | Models whose registry capability tools is false get no connector tools (route.ts:792-793). |
@@ -232,7 +232,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Released connector**
-  1. Paid test account; connect Notion; ask for a page by name.
+  1. Free or paid test account; connect Notion; ask for a page by name.
   - Expected: A Notion tool call appears and the answer uses it.
 - **Unreleased connector**
   1. Same with Drive.
@@ -278,9 +278,14 @@ What has actually been seen by a person is in the Status table above. This secti
 - surface:mobile
 - surface:cli
 - mode:cloud
+- plan:free
 - plan:basic
-- plan:pro
+- plan:premium
 - plan:max
+- plan:ultra
+- plan:team
+- plan:team_premium
+- plan:enterprise
 - SYS-connectors-plugins-and-skills
 - SYS-subscriptions-entitlements-and-usage
 - SYS-authorization-and-workspaces

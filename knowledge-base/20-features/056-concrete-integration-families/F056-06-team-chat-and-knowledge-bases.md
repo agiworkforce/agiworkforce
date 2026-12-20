@@ -63,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: Settings 'Connectors' and directory; Notion and Confluence connectable, Slack 'Coming soon'. [code] (connector-release.ts:16-30; connector-release-lock.ts:19-24)
 - Desktop: hosted web app. [doc: AGENTS.md section 5]
 - Mobile: Settings 'Connectors' with release labels. [code] (index.tsx:156-166)
-- CLI: 'agi connectors'; its text names Google Drive, Slack and Notion as examples. [code] (apps/cli/src/claude_parity.rs:2774)
+- CLI: 'agi connectors'; its text names Google Drive, Slack and Notion as examples. [code] (apps/cli/src/claude_parity.rs:2788, availability())
 - VS Code: 'Connectors' tree. [code] (connectorsTree.ts)
 - Chrome: 'Connectors' attach menu. [code] (side_panel.ts:14811)
 - Separate: the AGI Slack app installed from Settings > Slack, which answers messages inside Slack. [doc: docs/runbooks/connector-oauth-apps.md]
@@ -121,7 +121,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Local and own-key modes. [code] (claude_parity.rs:2775-2779)
+- Local and own-key modes. [code] (claude_parity.rs:2789-2792, availability())
 - Teams posting.
 
 ## 4. Required behaviour
@@ -206,7 +206,7 @@ From reading the code. Not a test result.
 | Feature flags | Release state, kill switch, workspace policy (an admin can block a connector). [code] (apps/cli/src/claude_parity.rs:4272-4277) |
 | Model compatibility | Tool support required. |
 | Provider restrictions | none found in the code for these connectors. |
-| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2775-2779) |
+| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2789-2792, availability()) |
 
 ## 8. States and edge cases
 
@@ -273,7 +273,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Slack posting tool name and behaviour unknown from the repository.** Affects: Slack users. Evidence: first-party.json Slack entry. Work needed: Inspect Slack's tool list at run time and declare posts as external sends.
 - **Teams cannot search or post.** Affects: Teams users. Evidence: catalog.ts:183-186. Work needed: Out of scope per brief; confirm.
 - **No live verification recorded for Notion or Confluence though released.** Affects: All apps. Evidence: none found. Work needed: Record a run.
-- **Brief per-app statuses cannot be reproduced.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2772-2774. Work needed: Re-audit.
+- **Brief per-app statuses cannot be reproduced.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2788, availability(). Work needed: Re-audit.
 
 **Depends on**
 

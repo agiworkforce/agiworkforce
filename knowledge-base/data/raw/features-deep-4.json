@@ -70348,7 +70348,7 @@
               "Multi-account connectors",
               "Needs setup / Coming soon connectors"
             ],
-            "summary": "Lets a signed-in person on any cloud plan, Free included, link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only 13 services are released, and a second account of the same service still overwrites the first.",
+            "summary": "Lets a signed-in person on any cloud plan, Free included, link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only the services in a named release list are released, and a second account of the same service still overwrites the first.",
             "purpose": {
               "what_it_does": "A server-side registry lists every connector with its sign-in scheme, risk class and release state. The person starts a sign-in, approves the outside service's consent screen, and returns to the app. The server checks the one-time state value, exchanges the code, and stores an encrypted grant. A database schema also exists to hold several accounts per service, each with a label, a scope (personal, work, service) and one default.",
               "why_it_exists": "The assistant can only act in a person's mail, files or tickets with that person's own consent. The server holds the grant so every app uses one sign-in instead of each app keeping its own token (S98.01, S98.02, S98.03).",
@@ -70380,7 +70380,7 @@
                 "Signed in (Clerk session) (callback/route.ts:54-64).",
                 "Confirmed account email (connector-policy-gate.ts:118-137).",
                 "A plan that includes the 'connectors' capability: free, basic, premium, max, ultra, team, team_premium or enterprise; own-key and local-only plans are not in the list (packages/contracts/types/src/billing-catalog.ts:315-324, 351; connector-policy-gate.ts:174-189).",
-                "The connector id is released: all connectors are 'coming_soon' except 13 listed ids (packages/contracts/types/src/connector-release.ts:17-34).",
+                "The connector id is released: all connectors are 'coming_soon' except the ids in SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34.",
                 "The deployment has secure token storage and, for OAuth, a redirect base URL and the vendor's client settings (oauth/start/route.ts:222-224; docs/development/connectors-setup.md)."
               ],
               "screens_and_controls": [
@@ -70501,7 +70501,7 @@
                 "kind": "config",
                 "name": "Release gate",
                 "path": "packages/contracts/types/src/connector-release.ts",
-                "role": "coming_soon state and the 13 released ids; connectorReleased()."
+                "role": "coming_soon state and the selectively released ids; connectorReleased()."
               },
               {
                 "kind": "endpoint",
@@ -70891,7 +70891,7 @@
               },
               {
                 "gap": "Most connectors are switched off by the release gate.",
-                "affects": "All apps; only 13 ids work for connect.",
+                "affects": "All apps; only the selectively released ids work for connect.",
                 "evidence": "connector-release.ts:14-34; docs/runbooks/connector-oauth-apps.md.",
                 "work_needed": "Owner decision to release more ids; per-connector vendor app registration."
               },
@@ -70952,7 +70952,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:free",
                 "evidence": "billing-catalog.ts:315-324, 351 (connectors = every cloud tier, Free included)"
               },
               {
@@ -71604,7 +71604,7 @@
                 "The executor and the tool list always use the default grant; no account choice (oauth-access.ts:84-97)."
               ],
               "disconnected_or_disabled": [
-                "All of this is off by release state: outlook, onedrive, sharepoint, teams, gmail, slack, github and others are not in the 13 released ids (connector-release.ts:14-34; user-connector-tools.ts:2083, 2492, 2537).",
+                "All of this is off by release state: outlook, onedrive, sharepoint, teams, slack, github and others are not in the selective release list (gmail is in it) (connector-release.ts:14-34; user-connector-tools.ts:2083, 2492, 2537).",
                 "Microsoft adapter also stays off until the owner's Entra app settings exist (.env.example:413-417).",
                 "Own-key and local-only plans, and a plan that cannot be read: connector tools withheld; Free is included (connector-capability.ts:23-31, 84)."
               ],
@@ -125759,7 +125759,7 @@
                 "The setup doc says linking again replaces the previous item, but the code keeps several banks (doc: docs/development/connectors-setup.md:597-632 versus bank-accounts.ts:433-454)."
               ],
               "disconnected_or_disabled": [
-                "Connector release state is 'coming_soon' and the released list holds 13 other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:147-154; link/route.ts:42-50).",
+                "Connector release state is 'coming_soon' and the selective release list holds other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:147-154; link/route.ts:42-50).",
                 "Chat bank tools are never added to a turn while bank-accounts is unreleased (apps/web/lib/user-connector-tools.ts:2478-2485).",
                 "Plaid is also unconfigured until the owner sets the three variables; the brief says the owner has said bank stays off for now (brief S108.01; docs/development/connectors-setup.md:597-632).",
                 "Mobile: bank code exists (apps/mobile/services/connectors.ts:317-358; apps/mobile/src/features/settings/cloud-connectors/LinkedBanks.tsx) but FEATURES.bankLinking is false (apps/mobile/lib/v1FeatureFlags.ts:30), and the server removes bank tools from mobile turns (plaid-config.ts:13-19)."
@@ -125798,7 +125798,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "With Plaid sandbox set, connectors released for bank-accounts, a paid account in the US: linking a sandbox bank adds it to 'Linked banks' and shows its accounts.",
+                "With Plaid sandbox set, connectors released for bank-accounts, a cloud account (Free or paid) in the US: linking a sandbox bank adds it to 'Linked banks' and shows its accounts.",
                 "With no bank linked, /chat/finance shows 'Connect a bank account to see your balances and spending here.'",
                 "Switching period changes the totals and the date range returned by /api/finance/overview?period=30d|90d|12m; any other period is refused.",
                 "Unticking an account removes it from totals, from the accounts list and from chat tool results.",
@@ -126165,7 +126165,7 @@
                 {
                   "name": "Empty state",
                   "steps": [
-                    "Sign in as a paid account with no bank",
+                    "Sign in as a cloud account (Free or paid) with no bank",
                     "Open /chat/finance"
                   ],
                   "expected": "Notice 'Connect a bank account to see your balances and spending here.' with the connect link, or the setup message if Plaid is not configured"
@@ -126174,7 +126174,7 @@
                   "name": "Release refusal",
                   "steps": [
                     "Configure Plaid sandbox variables",
-                    "Sign in as a paid US account",
+                    "Sign in as a cloud account (Free or paid) in the US",
                     "POST /api/connectors/bank-accounts/link"
                   ],
                   "expected": "Refusal 'Connectors are coming soon.' while the release state is unchanged"
@@ -126265,10 +126265,11 @@
               "surface:desktop",
               "surface:mobile",
               "mode:cloud",
+              "plan:free",
               "plan:basic",
-              "plan:pro",
+              "plan:premium",
               "plan:max",
-              "plan:max_15x",
+              "plan:ultra",
               "plan:team",
               "plan:team_premium",
               "plan:enterprise",
@@ -126314,7 +126315,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:free",
                 "evidence": "billing-catalog.ts:351 CLOUD_CHAT_TIERS (every cloud tier, Free included) for connectors"
               },
               {
@@ -126747,7 +126748,7 @@
               "incomplete": [
                 "No domain-specific behaviour: nothing in the code names finance, filings, legal authorities or scientific literature. Domain quality depends on web search and the user's domain allow list [inferred].",
                 "The brief's code pointers into vendor-directory.json land on unrelated connector entries (for example a lab-results summary listing at line 2843 and an arXiv search listing at line 388); those are directory listings of third-party servers, not research code.",
-                "Connector sources in research are limited by the connector release state: only 13 connectors are selectively released and none is finance, legal or science specific (connector-release.ts:16-30; route.ts:700-706) [inferred from the list]."
+                "Connector sources in research are limited by the connector release state: only the selectively released connectors can be used and none is finance, legal or science specific (connector-release.ts:16-34; route.ts:700-706) [inferred from the list]."
               ],
               "disconnected_or_disabled": [
                 "Mobile Research toggle needs FEATURES.research, which is true (apps/mobile/lib/v1FeatureFlags.ts:24).",
@@ -128082,10 +128083,13 @@
               "surface:web",
               "surface:desktop",
               "mode:cloud",
+              "plan:free",
               "plan:basic",
-              "plan:pro",
+              "plan:premium",
               "plan:max",
+              "plan:ultra",
               "plan:team",
+              "plan:team_premium",
               "plan:enterprise",
               "file:apps/web/lib/services/health-space-service.ts",
               "api:GET /api/health-space",
@@ -128131,7 +128135,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:free",
                 "evidence": "Connect step needs Connectors, CLOUD_CHAT_TIERS: billing-catalog.ts:351"
               },
               {
@@ -138162,7 +138166,7 @@
                 "Web: a stored artifact that is the latest version, not PDF, Word or image, to see the edit control (ArtifactPreview.tsx:1041-1042)",
                 "Office files: a streaming chat request and a model the catalog marks as tool capable, else the request is refused (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5460-5494)",
                 "Mobile: AGI Cloud mode, signed in, tool capable model, cloud code execution granted (AddToChatSheet.tsx:343-352)",
-                "A chat on a provider-funded free chat model is a restricted text-only mode where the Output control is disabled; the Free plan itself makes office files (D-2026-12-07-04) (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1694-1698; packages/contracts/cloud-contracts/src/free-quota.ts:194)"
+                "A chat on a provider-funded free chat model is a restricted text-only mode where the Output control is disabled; the Free plan itself makes office files (D-2026-12-07-04) (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1710, 1900-1902; packages/contracts/cloud-contracts/src/free-quota.ts:194)"
               ],
               "screens_and_controls": [
                 "Web rich editor: toolbar from DocumentFormattingToolbar, aria-label 'Document' text box (ArtifactDocumentEditor.tsx:30-43)",
@@ -138501,7 +138505,7 @@
             "access_and_usage": {
               "account": "Web, Desktop, Mobile office creation needs a signed-in account because the tool needs an authenticated owner ('An authenticated file owner is required.' tool-loop.ts:2566-2568). Editing a stored artifact on web needs no server call [inferred].",
               "permissions": "Edit shows only for a stored, latest-version artifact that is not PDF, Word or image (ArtifactPreview.tsx:1041-1042). Mobile edit needs a stored artifact with no generated-file manifest and the latest version (ArtifactFullScreen.tsx:880-884).",
-              "subscription": "The provider-funded free chat routes accept only office_creation false (packages/contracts/cloud-contracts/src/free-quota.ts:194) and the composer disables Output in that restricted chat (ChatComposerNew.tsx:1694-1698). The Free plan itself makes Word, Excel, PowerPoint and PDF files (D-2026-12-07-04). The capability table has no 'office' capability; chat_tools applies to all cloud chat plans (packages/contracts/types/src/billing-catalog.ts:313, 351). A plan rule for office files on other plans: none found in the code.",
+              "subscription": "The provider-funded free chat routes accept only office_creation false (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194) and the composer disables Output in that restricted chat (restrictedFreeChat and modelSupportsOfficeCreation, ChatComposerNew.tsx:1710, 1900-1902). The Free plan itself makes Word, Excel, PowerPoint and PDF files (D-2026-12-07-04). The capability table has no 'office' capability; chat_tools applies to all cloud chat plans (packages/contracts/types/src/billing-catalog.ts:347, CLOUD_CHAT_TIERS at 315-324). A plan rule for office files on other plans: none found in the code.",
               "limits_and_metering": "Slides 1 to 40, bullets 1 to 12 each; docx and pdf content up to 100,000 characters; csv rows up to 20,000; xlsx sheets up to 20 (managed-office-file-service.ts:76-190). Usage accounting for the tool call itself: none found in the code read.",
               "flags": "Mobile: FEATURES.codeExecution (apps/mobile/lib/v1FeatureFlags.ts:34). Web upload: UPLOAD_SCAN_WEBHOOK_URL and UPLOAD_SCAN_REQUIRED settings (upload-scan.ts:408-418). Sandbox render check needs the cloud sandbox gate (see F110-02).",
               "model_compatibility": "A model the catalog marks without tools is refused with code office_creation_model_unsupported (request-processor.ts:5478-5490). The composer hides the choice when the selected model lacks tools unless Auto is selected (ChatComposerNew.tsx:1643-1645).",
@@ -138771,7 +138775,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:free",
-                "evidence": "Provider-funded free chat refuses office creation (free-quota.ts:194; ChatComposerNew.tsx:1694-1698); the Free plan does not"
+                "evidence": "Provider-funded free chat refuses office creation (free-quota.ts:194; ChatComposerNew.tsx:1710, 1900-1902); the Free plan does not"
               },
               {
                 "rel": "stores_data_in",

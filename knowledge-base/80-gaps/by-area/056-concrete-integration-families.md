@@ -286,7 +286,7 @@ revision: "f51d16e747"
 
 ## GAP-F056-01-01
 
-**Gmail and Outlook are not released, so email cannot be used on any app today.**
+**Outlook is not released, so Outlook mail cannot be used on any app today; Gmail is in the selective release list.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-01](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
@@ -318,7 +318,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-01](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
 - Detail: Affects: CLI, VS Code. Work needed: Re-audit the brief or add a CLI/VS Code surface test.
-- Evidence: apps/cli/src/claude_parity.rs:2772-2774; apps/cli/src/app_server/developer_host.rs:4557
+- Evidence: apps/cli/src/claude_parity.rs:2788, availability(); apps/cli/src/app_server/developer_host.rs:4557
 
 ## GAP-F056-01-05
 
@@ -410,7 +410,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
 - Detail: Affects: CLI, VS Code. Work needed: Re-audit.
-- Evidence: claude_parity.rs:2772-2774
+- Evidence: claude_parity.rs:2788, availability()
 
 ## GAP-F056-02-06
 
@@ -623,7 +623,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-05](../../20-features/056-concrete-integration-families/F056-05-documents-spreadsheets-presentations-and-design-fi.md)
 - Detail: Affects: CLI, VS Code. Work needed: Verify.
-- Evidence: claude_parity.rs:2772
+- Evidence: claude_parity.rs:2786-2795, availability()
 
 ## GAP-F056-05-NOTBUILT
 
@@ -687,7 +687,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-06](../../20-features/056-concrete-integration-families/F056-06-team-chat-and-knowledge-bases.md)
 - Detail: Affects: CLI, VS Code. Work needed: Re-audit.
-- Evidence: claude_parity.rs:2772-2774
+- Evidence: claude_parity.rs:2788, availability()
 
 ## GAP-F056-06-NOTBUILT
 

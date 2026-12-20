@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Local and own-key modes. [code] (claude_parity.rs:2775-2779; billing-catalog.ts:315-324, 351)
+- Local and own-key modes. [code] (claude_parity.rs:2789-2792, availability(); billing-catalog.ts:315-324, 351)
 
 ## 4. Required behaviour
 
@@ -203,7 +203,7 @@ From reading the code. Not a test result.
 | Feature flags | Release state, kill switch, workspace policy, per-chat switch. |
 | Model compatibility | Tool support; no-training provider. |
 | Provider restrictions | Google data only to no-training providers. |
-| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2775-2779) |
+| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2789-2792, availability()) |
 
 ## 8. States and edge cases
 

@@ -8,7 +8,7 @@ available_on: ["web", "desktop", "mobile"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "n/a", vscode: "n/a", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S108.01", "S108.02", "S108.03"]
-depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "plan:basic", "plan:pro", "plan:max", "plan:max_15x", "plan:team", "plan:team_premium", "plan:enterprise", "file:apps/web/lib/connectors/bank-accounts.ts", "file:apps/web/lib/connectors/plaid-config.ts", "api:GET /api/finance/overview", "api:POST /api/connectors/bank-accounts/link", "api:POST /api/connectors/bank-accounts/exchange", "api:GET /api/connectors/bank-accounts/items", "table:bank_account_items", "SYS-subscriptions-entitlements-and-usage", "SYS-connectors-plugins-and-skills", "SYS-security-and-privacy", "SYS-execution-boundaries", "SYS-data-model-and-migrations", "SYS-chat-turn-pipeline"]
+depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "plan:team", "plan:team_premium", "plan:enterprise", "file:apps/web/lib/connectors/bank-accounts.ts", "file:apps/web/lib/connectors/plaid-config.ts", "api:GET /api/finance/overview", "api:POST /api/connectors/bank-accounts/link", "api:POST /api/connectors/bank-accounts/exchange", "api:GET /api/connectors/bank-accounts/items", "table:bank_account_items", "SYS-subscriptions-entitlements-and-usage", "SYS-connectors-plugins-and-skills", "SYS-security-and-privacy", "SYS-execution-boundaries", "SYS-data-model-and-migrations", "SYS-chat-turn-pipeline"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -137,7 +137,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connector release state is 'coming_soon' and the released list holds 13 other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:147-154; link/route.ts:42-50).
+- Connector release state is 'coming_soon' and the selective release list holds other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:147-154; link/route.ts:42-50).
 - Chat bank tools are never added to a turn while bank-accounts is unreleased (apps/web/lib/user-connector-tools.ts:2478-2485).
 - Plaid is also unconfigured until the owner sets the three variables; the brief says the owner has said bank stays off for now (brief S108.01; docs/development/connectors-setup.md:597-632).
 - Mobile: bank code exists (apps/mobile/services/connectors.ts:317-358; apps/mobile/src/features/settings/cloud-connectors/LinkedBanks.tsx) but FEATURES.bankLinking is false (apps/mobile/lib/v1FeatureFlags.ts:30), and the server removes bank tools from mobile turns (plaid-config.ts:13-19).
@@ -161,7 +161,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With Plaid sandbox set, connectors released for bank-accounts, a paid account in the US: linking a sandbox bank adds it to 'Linked banks' and shows its accounts.
+1. With Plaid sandbox set, connectors released for bank-accounts, a cloud account (Free or paid) in the US: linking a sandbox bank adds it to 'Linked banks' and shows its accounts.
 2. With no bank linked, /chat/finance shows 'Connect a bank account to see your balances and spending here.'
 3. Switching period changes the totals and the date range returned by /api/finance/overview?period=30d|90d|12m; any other period is refused.
 4. Unticking an account removes it from totals, from the accounts list and from chat tool results.
@@ -287,12 +287,12 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Empty state**
-  1. Sign in as a paid account with no bank
+  1. Sign in as a cloud account (Free or paid) with no bank
   2. Open /chat/finance
   - Expected: Notice 'Connect a bank account to see your balances and spending here.' with the connect link, or the setup message if Plaid is not configured
 - **Release refusal**
   1. Configure Plaid sandbox variables
-  2. Sign in as a paid US account
+  2. Sign in as a cloud account (Free or paid) in the US
   3. POST /api/connectors/bank-accounts/link
   - Expected: Refusal 'Connectors are coming soon.' while the release state is unchanged
 - **Link and read (needs release state changed in a test build)**
@@ -344,10 +344,11 @@ What has actually been seen by a person is in the Status table above. This secti
 - surface:desktop
 - surface:mobile
 - mode:cloud
+- plan:free
 - plan:basic
-- plan:pro
+- plan:premium
 - plan:max
-- plan:max_15x
+- plan:ultra
 - plan:team
 - plan:team_premium
 - plan:enterprise

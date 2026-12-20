@@ -8,7 +8,7 @@ available_on: ["web", "desktop"]
 implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "missing", vscode: "missing", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S31.23"]
-depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "plan:paid", "SYS-connectors-plugins-and-skills", "SYS-authentication-and-identity", "SYS-authorization-and-workspaces", "SYS-subscriptions-entitlements-and-usage", "SYS-security-and-privacy", "SYS-execution-boundaries", "api:GET /api/connectors/oauth/start", "api:GET /api/connectors/oauth/callback", "file:apps/web/lib/connectors/catalog.ts"]
+depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "plan:team", "plan:team_premium", "plan:enterprise", "SYS-connectors-plugins-and-skills", "SYS-authentication-and-identity", "SYS-authorization-and-workspaces", "SYS-subscriptions-entitlements-and-usage", "SYS-security-and-privacy", "SYS-execution-boundaries", "api:GET /api/connectors/oauth/start", "api:GET /api/connectors/oauth/callback", "file:apps/web/lib/connectors/catalog.ts"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -136,11 +136,11 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With the credentials set and Docusign released, a paid user on web can connect Docusign and the consent dialog titled 'Connect Docusign?' appears.
+1. With the credentials set and Docusign released, a user on any cloud plan, Free included, can connect Docusign on web and the consent dialog titled 'Connect Docusign?' appears.
 2. After connecting, asking the assistant to send a named file for signature creates an envelope visible in the person's Docusign account.
 3. Each state-changing Docusign tool asks for approval on first use and can be blocked in tool permissions.
 4. With no credentials configured, the page says it cannot be connected here, and the assistant does not retry.
-5. Free-plan users and users with unconfirmed email are refused with a clear reason.
+5. Users with an unconfirmed email, and plans without the connectors capability (own-key, local-only), are refused with a clear reason; a Free-plan user is not refused for the plan.
 6. Disconnecting removes the grant and the assistant is told to ask for reconnection.
 7. The same flow works from mobile and desktop or a stated reason is shown.
 
@@ -226,7 +226,7 @@ From reading the code. Not a test result.
 | Authorization expired or revoked | Model is told to ask for reconnection. | apps/web/lib/connectors/connect-required.ts:30-31 |
 | Insufficient scope | Ask to reconnect with the extra permission. | apps/web/lib/connectors/connect-required.ts:32-33 |
 | Account lacks a Docusign product the scopes ask for | Docusign refuses the whole grant; documented, so request only needed scopes. | docs/development/connectors-setup.md:671-675 |
-| Unconfirmed email, free plan, policy forbids | Refused with codes email_unconfirmed, plan_upgrade_required or policy denial. | apps/web/lib/services/connector-policy-gate.ts:100-125,182 |
+| Unconfirmed email, plan without the connectors capability (own-key, local-only), policy forbids | Refused with codes email_unconfirmed, plan_upgrade_required or policy denial. | apps/web/lib/services/connector-policy-gate.ts:119-138, 182-189 |
 | Policy service unreadable | Connection refused with 'Workspace connector policy is unavailable. Try again.' | apps/web/lib/services/connector-policy-gate.ts:93-97 |
 | Offline, timeout, cancel mid-send | not traced for Docusign calls | unknown |
 | Accessibility of consent dialog | Uses the shared alert dialog component from the UI package | apps/web/features/connectors/components/ConnectorConsentDialog.tsx:3-12 |
@@ -248,7 +248,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Connect attempt while coming soon**
-  1. Sign in on web with a paid plan and confirmed email.
+  1. Sign in on web with a cloud plan (Free or paid) and a confirmed email.
   2. Open connectors and choose Docusign.
   3. Try to connect.
   - Expected: Refusal 'Connectors are coming soon.' (current behaviour).
@@ -303,7 +303,14 @@ What has actually been seen by a person is in the Status table above. This secti
 - surface:desktop
 - surface:mobile
 - mode:cloud
-- plan:paid
+- plan:free
+- plan:basic
+- plan:premium
+- plan:max
+- plan:ultra
+- plan:team
+- plan:team_premium
+- plan:enterprise
 - SYS-connectors-plugins-and-skills
 - SYS-authentication-and-identity
 - SYS-authorization-and-workspaces
@@ -320,5 +327,5 @@ What has actually been seen by a person is in the Status table above. This secti
 - Whether the mobile directory returns a Docusign row and how it shows.
 - How a chat-attached file is passed to Docusign's createEnvelope tool.
 - Retention of stored grants and the call log.
-- Exact plan names inside PAID_TIERS were not copied here.
+- Exact plan names inside CLOUD_CHAT_TIERS were not copied here.
 - Behaviour on timeout or offline during a Docusign tool call.

@@ -3237,7 +3237,7 @@
               "prerequisites": [
                 "Signed in on the web; the tool needs an authenticated owner (tool-loop.ts:2565-2567).",
                 "A model that can call tools, or Auto (ChatComposerNew.tsx:1643-1645).",
-                "Not on the restricted Free chat (ChatComposerNew.tsx:1643-1644; free-quota.ts:126)."
+                "Not on a provider-funded free chat model, the restricted text-only chat (ChatComposerNew.tsx:1710, 1900-1902; packages/contracts/cloud-contracts/src/free-quota.ts:194). The Free plan itself makes office files (D-2026-12-07-04)."
               ],
               "screens_and_controls": [
                 "Output menu rows for Document, Presentation and Spreadsheet (skills.ts:22-26). The row is disabled with the text \"Office file creation isn't available for this model.\" when the model cannot use tools (ChatComposerNew.tsx:6123-6128).",
@@ -3482,7 +3482,7 @@
             "access_and_usage": {
               "account": "Creating a file needs an authenticated owner (tool-loop.ts:2565-2567). Reading a workbook in the viewer needs access to the file only.",
               "permissions": "Organization policy for this tool: none found in the code read.",
-              "subscription": "The restricted Free chat has office creation switched off (free-quota.ts:126; ChatComposerNew.tsx:1643-1644). Per-plan entitlement for paid plans: not found in the files read.",
+              "subscription": "The provider-funded free chat (a free-quota model, not the Free plan) has office creation switched off (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194; ChatComposerNew.tsx:1900-1902); the Free plan itself makes office files (D-2026-12-07-04). Per-plan entitlement for paid plans: not found in the files read.",
               "limits_and_metering": "20 sheets, 20,000 rows, 200 cells per row, 2,000 characters per cell (managed-office-file-service.ts:79,103,158); generated file cap 20 MB (generated-file-persist.ts:17). Viewer limits: 50 sheets, 500 shown rows (workbook-sheets.ts:13; tabular.ts:78).",
               "flags": "Mobile also needs the code-execution feature flag, entitlement and capability before it asks for a file (chatExecutionStore.ts:3273-3287).",
               "model_compatibility": "Needs a tool-calling model or Auto; otherwise the Output row is disabled (ChatComposerNew.tsx:1643-1645,6123-6128).",
@@ -3691,7 +3691,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "free-quota.ts:126 switches office creation off on restricted Free"
+                "evidence": "free-quota.ts:194 switches office creation off on the provider-funded free chat (not the Free plan)"
               },
               {
                 "rel": "stores_data_in",
@@ -4396,7 +4396,7 @@
             "access_and_usage": {
               "account": "Authenticated owner required (tool-loop.ts:2565-2567).",
               "permissions": "None found beyond the account.",
-              "subscription": "Restricted Free chat has office creation off (free-quota.ts:126). Whether code execution entitlement also gates the sandbox on paid plans: not read for web; mobile requires it (chatExecutionStore.ts:3273-3277).",
+              "subscription": "The provider-funded free chat (a free-quota model, not the Free plan) has office creation off (packages/contracts/cloud-contracts/src/free-quota.ts:194); the Free plan itself makes office files (D-2026-12-07-04). Whether code execution entitlement also gates the sandbox on paid plans: not read for web; mobile requires it (chatExecutionStore.ts:3273-3277).",
               "limits_and_metering": "Sandbox compute metering exists in compute-metering.ts but its link to this path is unconfirmed. Function allowlist is the main limit.",
               "flags": "Mobile code-execution flag (chatExecutionStore.ts:3273).",
               "model_compatibility": "A model that can write the formulas through a tool call.",
@@ -4569,7 +4569,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "free-quota.ts:126; chatExecutionStore.ts:3273-3277"
+                "evidence": "free-quota.ts:194; chatExecutionStore.ts:3273-3277"
               },
               {
                 "rel": "blocked_by",
@@ -5654,7 +5654,7 @@
             "access_and_usage": {
               "account": "Workbook chart: authenticated owner (tool-loop.ts:2565). Chart artifact view: none found.",
               "permissions": "None found.",
-              "subscription": "Workbook chart follows F029-01: restricted Free chat has office creation off (free-quota.ts:126). Chart artifact: no subscription rule found.",
+              "subscription": "Workbook chart follows F029-01: the provider-funded free chat (a free-quota model, not the Free plan) has office creation off (packages/contracts/cloud-contracts/src/free-quota.ts:194); the Free plan itself makes office files (D-2026-12-07-04). Chart artifact: no subscription rule found.",
               "limits_and_metering": "Workbook: one chart per sheet, 20 sheets, 100,000 row index. Artifact: 500 points, 12 series (chart-spec.ts:7-8). No metering found.",
               "flags": "Mobile workbook creation needs the cloud code-execution flag and capability (chatExecutionStore.ts:3273-3287).",
               "model_compatibility": "Tool-capable model or Auto for the workbook chart.",
@@ -5867,7 +5867,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "free-quota.ts:126"
+                "evidence": "free-quota.ts:194 (provider-funded free chat, not the Free plan)"
               },
               {
                 "rel": "tested_by",
@@ -18699,11 +18699,11 @@
                 }
               ],
               "acceptance_criteria": [
-                "With the credentials set and Docusign released, a paid user on web can connect Docusign and the consent dialog titled 'Connect Docusign?' appears.",
+                "With the credentials set and Docusign released, a user on any cloud plan, Free included, can connect Docusign on web and the consent dialog titled 'Connect Docusign?' appears.",
                 "After connecting, asking the assistant to send a named file for signature creates an envelope visible in the person's Docusign account.",
                 "Each state-changing Docusign tool asks for approval on first use and can be blocked in tool permissions.",
                 "With no credentials configured, the page says it cannot be connected here, and the assistant does not retry.",
-                "Free-plan users and users with unconfirmed email are refused with a clear reason.",
+                "Users with an unconfirmed email, and plans without the connectors capability (own-key, local-only), are refused with a clear reason; a Free-plan user is not refused for the plan.",
                 "Disconnecting removes the grant and the assistant is told to ask for reconnection.",
                 "The same flow works from mobile and desktop or a stated reason is shown."
               ],
@@ -18948,9 +18948,9 @@
                 "evidence": "docs/development/connectors-setup.md:671-675"
               },
               {
-                "state": "Unconfirmed email, free plan, policy forbids",
+                "state": "Unconfirmed email, plan without the connectors capability (own-key, local-only), policy forbids",
                 "behaviour": "Refused with codes email_unconfirmed, plan_upgrade_required or policy denial.",
-                "evidence": "apps/web/lib/services/connector-policy-gate.ts:100-125,182"
+                "evidence": "apps/web/lib/services/connector-policy-gate.ts:119-138, 182-189"
               },
               {
                 "state": "Policy service unreadable",
@@ -19003,7 +19003,7 @@
                 {
                   "name": "Connect attempt while coming soon",
                   "steps": [
-                    "Sign in on web with a paid plan and confirmed email.",
+                    "Sign in on web with a cloud plan (Free or paid) and a confirmed email.",
                     "Open connectors and choose Docusign.",
                     "Try to connect."
                   ],
@@ -19107,7 +19107,14 @@
               "surface:desktop",
               "surface:mobile",
               "mode:cloud",
-              "plan:paid",
+              "plan:free",
+              "plan:basic",
+              "plan:premium",
+              "plan:max",
+              "plan:ultra",
+              "plan:team",
+              "plan:team_premium",
+              "plan:enterprise",
               "SYS-connectors-plugins-and-skills",
               "SYS-authentication-and-identity",
               "SYS-authorization-and-workspaces",
@@ -19185,7 +19192,7 @@
               "Whether the mobile directory returns a Docusign row and how it shows.",
               "How a chat-attached file is passed to Docusign's createEnvelope tool.",
               "Retention of stored grants and the call log.",
-              "Exact plan names inside PAID_TIERS were not copied here.",
+              "Exact plan names inside CLOUD_CHAT_TIERS were not copied here.",
               "Behaviour on timeout or offline during a Docusign tool call."
             ]
           }
@@ -31848,11 +31855,11 @@
               "S34.06",
               "Cloud connectors"
             ],
-            "summary": "The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and every cloud plan, Free included, can use the released ones, so most of the brief's examples are not live.",
+            "summary": "The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with a named list of released connectors, which includes Drive, Gmail and Notion but not Slack, and every cloud plan, Free included, can use the released ones.",
             "purpose": {
               "what_it_does": "On a Cloud chat turn, offers the model the tools of the user's connected apps (for example search_files for Drive or search_threads for Gmail), runs them with the user's saved permission, and reports tools that were cut by the plan.",
               "why_it_exists": "ChatGPT and Claude let people search their work apps from chat; the product competes with them (doc: AGENTS.md section 10).",
-              "who_uses_it": "Paid users with work apps connected.",
+              "who_uses_it": "Signed-in people on any cloud plan, Free included, with work apps connected.",
               "problems_solved": [
                 "Copying data from work apps into chat",
                 "Answering from company files and messages"
@@ -31873,7 +31880,7 @@
               ],
               "prerequisites": [
                 "Connectors released for that connector id (see current implementation).",
-                "A paid plan: basic, pro, max, max_15x, team, team_premium or enterprise (packages/contracts/types/src/billing-catalog.ts:332-351).",
+                "A cloud plan with the connectors capability: every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
                 "The connector is connected (OAuth grant) and not denied in the user's permissions.",
                 "A model that accepts tools (apps/web/app/api/llm/v1/chat/completions/route.ts:792)."
               ],
@@ -31908,7 +31915,7 @@
                 "Google-hosted connectors are withheld from turns that may be used for training unless the turn is routed for Google user data (apps/web/lib/user-connector-tools.ts:2524-2535)."
               ],
               "incomplete": [
-                "Only 13 connectors are released: airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry, todoist (packages/contracts/types/src/connector-release.ts:16-30). Drive, Gmail and Slack are not in the list.",
+                "Only the connectors in the selective release list can be used (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34). Google Drive, Gmail and Notion are in it; Slack is not.",
                 "Agent turns get no connectors in the coarse path: allowSelective is false when an agent turn is active (route.ts:795-805)."
               ],
               "disconnected_or_disabled": [
@@ -31937,7 +31944,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "With a paid account and Notion connected, asking for a page by name makes the assistant call a Notion search tool.",
+                "With a cloud account (Free or paid) and Notion connected, asking for a page by name makes the assistant call a Notion search tool.",
                 "With a Free account, the tools of connected, released connectors are offered, up to 25 a turn.",
                 "With Drive connected but not released, no Drive tool is offered and the app shows coming-soon state.",
                 "Switching a connector off for one chat prevents its tools in that chat only.",
@@ -32092,7 +32099,7 @@
             "access_and_usage": {
               "account": "Signed-in Cloud account with the app connected.",
               "permissions": "Saved per tool allow, ask or deny; workspace connector policy; per-chat opt-out.",
-              "subscription": "Paid tiers only: basic, pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:332-351). Free has none.",
+              "subscription": "Every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)). Free is offered up to 25 connector tools a turn (billing-catalog.ts:860). Own-key and local-only plans have no connectors capability.",
               "limits_and_metering": "Plan tool ceiling via resolveConnectorToolLimit and a custom connector limit (user-connector-tools.ts:2437-2450; route.ts:846-850).",
               "flags": "CONNECTOR_RELEASE_STATE coming_soon plus selective list; kill switch canUseConnectors (connector-capability.ts:31-42).",
               "model_compatibility": "Models whose registry capability tools is false get no connector tools (route.ts:792-793).",
@@ -32163,7 +32170,7 @@
                 {
                   "name": "Released connector",
                   "steps": [
-                    "Paid test account; connect Notion; ask for a page by name."
+                    "Free or paid test account; connect Notion; ask for a page by name."
                   ],
                   "expected": "A Notion tool call appears and the answer uses it."
                 },
@@ -32241,9 +32248,14 @@
               "surface:mobile",
               "surface:cli",
               "mode:cloud",
+              "plan:free",
               "plan:basic",
-              "plan:pro",
+              "plan:premium",
               "plan:max",
+              "plan:ultra",
+              "plan:team",
+              "plan:team_premium",
+              "plan:enterprise",
               "SYS-connectors-plugins-and-skills",
               "SYS-subscriptions-entitlements-and-usage",
               "SYS-authorization-and-workspaces",
@@ -32258,8 +32270,8 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:pro",
-                "evidence": "billing-catalog.ts:332-351 lists paid tiers"
+                "to": "plan:free",
+                "evidence": "billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS) lists every cloud tier, Free included"
               },
               {
                 "rel": "configured_by",

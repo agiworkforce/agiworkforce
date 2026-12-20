@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- All of these ids are outside the 13 released connectors (connector-release.ts:16-30), so their tools never reach a turn.
+- All of these ids are outside the selective release list (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34), so their tools never reach a turn.
 
 **Not available**
 

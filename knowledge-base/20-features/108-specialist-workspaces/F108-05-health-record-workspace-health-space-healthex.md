@@ -8,7 +8,7 @@ available_on: ["web", "desktop"]
 implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S108.12"]
-depends_on: ["surface:web", "surface:desktop", "mode:cloud", "plan:basic", "plan:pro", "plan:max", "plan:team", "plan:enterprise", "file:apps/web/lib/services/health-space-service.ts", "api:GET /api/health-space", "api:POST /api/health-space", "table:user_projects", "SYS-security-and-privacy", "SYS-memory-projects-and-context", "SYS-model-catalog-and-routing", "SYS-connectors-plugins-and-skills", "SYS-authorization-and-workspaces", "SYS-data-model-and-migrations"]
+depends_on: ["surface:web", "surface:desktop", "mode:cloud", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "plan:team", "plan:team_premium", "plan:enterprise", "file:apps/web/lib/services/health-space-service.ts", "api:GET /api/health-space", "api:POST /api/health-space", "table:user_projects", "SYS-security-and-privacy", "SYS-memory-projects-and-context", "SYS-model-catalog-and-routing", "SYS-connectors-plugins-and-skills", "SYS-authorization-and-workspaces", "SYS-data-model-and-migrations"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -294,10 +294,13 @@ What has actually been seen by a person is in the Status table above. This secti
 - surface:web
 - surface:desktop
 - mode:cloud
+- plan:free
 - plan:basic
-- plan:pro
+- plan:premium
 - plan:max
+- plan:ultra
 - plan:team
+- plan:team_premium
 - plan:enterprise
 - file:apps/web/lib/services/health-space-service.ts
 - api:GET /api/health-space

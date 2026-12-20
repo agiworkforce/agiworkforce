@@ -8,7 +8,7 @@ available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "built", chrome: "missing"}
 verification: {web: "partly seen (2 of 3)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S4.35", "S4.36", "S4.37"]
-depends_on: ["surface:web", "surface:mobile", "surface:cli", "surface:vscode", "api:GET /api/skills", "api:POST /api/plugins/installations", "api:GET /api/connectors", "table:user_skills", "plan:basic", "SYS-connectors-plugins-and-skills", "SYS-authorization-and-workspaces", "SYS-subscriptions-entitlements-and-usage"]
+depends_on: ["surface:web", "surface:mobile", "surface:cli", "surface:vscode", "api:GET /api/skills", "api:POST /api/plugins/installations", "api:GET /api/connectors", "table:user_skills", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "plan:team", "plan:team_premium", "plan:enterprise", "SYS-connectors-plugins-and-skills", "SYS-authorization-and-workspaces", "SYS-subscriptions-entitlements-and-usage"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in for manage actions; signed-out gets public skills and sign-in prompt. |
 | Permissions | Workspace policy can gate skills (feature gate 'skills') (apps/web/app/api/skills/route.ts:215); connectors may be blocked by organization connector policy [inferred from route name connector-policy]. |
-| Subscription | Skills and connectors: all cloud-chat plans, Free included; canUseConnectors, canUsePlugins, canUseSkills are true on web, desktop and mobile rows (packages/contracts/types/src/billing-catalog.ts:350-351) (packages/contracts/types/src/capabilities.ts:53). CLI refuses connectors by tier cache (apps/cli/src/lib.rs:7378). |
+| Subscription | Skills and connectors: all cloud-chat plans, Free included; canUseConnectors, canUsePlugins, canUseSkills are true on web, desktop and mobile rows (packages/contracts/types/src/billing-catalog.ts:350-351) (packages/contracts/types/src/capabilities.ts:53). CLI refuses connectors when the cached capability document denies canUseConnectors (apps/cli/src/lib.rs:7449-7454; tier_cache::capability_refusal, apps/cli/src/tier_cache.rs:410). |
 | Limits and metering | Connector tool capacity per plan (apps/web/app/api/connectors/route.ts:480); skill upload size ceiling (apps/web/features/directory/constants.ts:301). |
 | Feature flags | Connector release state 'coming_soon' with a list of released ids (packages/contracts/types/src/connector-release.ts:11); AGI_USER_SKILL_AUTHORING; mobile FEATURES.connectors and skills true. |
 | Model compatibility | none found in the code |
@@ -306,7 +306,14 @@ What has actually been seen by a person is in the Status table above. This secti
 - api:POST /api/plugins/installations
 - api:GET /api/connectors
 - table:user_skills
+- plan:free
 - plan:basic
+- plan:premium
+- plan:max
+- plan:ultra
+- plan:team
+- plan:team_premium
+- plan:enterprise
 - SYS-connectors-plugins-and-skills
 - SYS-authorization-and-workspaces
 - SYS-subscriptions-entitlements-and-usage

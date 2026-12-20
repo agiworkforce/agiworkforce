@@ -129,7 +129,7 @@ Which connectors a person can use depends on plan, release state and admin appro
 
 **With different models, providers and the one subscription.** Gate is read from the AGI Subscription entitlement, never from the model or provider. Same decision on every app. Local mode unaffected by plan because no connector call happens.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Web gates: Free sees plan message; paid sees 74 of 87 connectors 'Coming soon' and 13 'Needs setup'. Mobile and Desktop share the contract. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Web gates: Free sees plan message; paid sees 74 of 87 connectors 'Coming soon' and 13 'Needs setup'. Mobile and Desktop share the contract. The Free plan message is superseded by D-2026-12-07-04: released connectors are on every cloud plan, Free included. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S98.01
 - Comparison list ids: WP180
