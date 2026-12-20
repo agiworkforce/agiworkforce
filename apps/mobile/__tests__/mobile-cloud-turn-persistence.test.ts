@@ -89,6 +89,8 @@ import { useCloudSyncStateStore } from '../stores/chat/cloudSyncStateStore';
 import { useChatMessageStore } from '../stores/chat/chatMessageStore';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { managedCloudChat } from '../services/managedCloudChat';
+import { deleteCloudMessagesRemote } from '../src/features/chat/services/cloudMessageMutations';
+import { managedCloudMessagePath } from '@agiworkforce/cloud-contracts';
 import { getProviderOfferings } from '@agiworkforce/types';
 import { useFreeQuotaCatalogueStore } from '../src/features/model-picker/freeQuotaCatalogue';
 import { requireMobileCloudModel } from '../test-utils/modelFixtures';
@@ -614,6 +616,36 @@ describe('MOBILE-CLOUD-TURN-PERSISTENCE-01, a threaded chat whose last answer th
       answerNext();
 
       await useChatExecutionStore.getState().sendMessage(CONV_A, 'And after that?', MODEL);
+
+      expectLeftToSyncPush(sentBody(2));
+    });
+
+    it('keeps a follow-up with the sync push after the withheld paid answer is deleted, since its question is now the leaf and waits for the push too', async () => {
+      await runFreeTurn();
+      answerNext();
+      await useChatExecutionStore.getState().sendMessage(CONV_A, 'Paid question.', MODEL);
+      expectLeftToSyncPush(sentBody(1));
+      const paidQuestionId = newestRow('user').id;
+      const paidAnswerId = newestRow('assistant').id;
+      (api.delete as jest.Mock).mockRejectedValueOnce(
+        new ApiHttpError('Message not found', 404, 'not_found'),
+      );
+
+      useChatCloudMessageStore.getState().deleteCloudMessage(CONV_A, paidAnswerId);
+      await expect(
+        deleteCloudMessagesRemote(CONV_A, [paidAnswerId], captureCloudAccountEpoch()),
+      ).resolves.toBeUndefined();
+
+      expect(api.delete).toHaveBeenCalledWith(managedCloudMessagePath(CONV_A, paidAnswerId));
+      expect(rowsIn(CONV_A).some((message) => message.id === paidAnswerId)).toBe(false);
+      expect(activeLeaf()).toBe(paidQuestionId);
+      expect(pendingState(paidQuestionId)).toEqual({
+        pending: true,
+        serverVersion: undefined,
+      });
+      answerNext();
+
+      await useChatExecutionStore.getState().sendMessage(CONV_A, 'And then?', MODEL);
 
       expectLeftToSyncPush(sentBody(2));
     });
