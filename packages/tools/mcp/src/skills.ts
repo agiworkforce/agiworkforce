@@ -56,9 +56,16 @@ function record(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+/**
+ * The most files one skill entry may list. An entry over it is left out: each
+ * listed file is a choice the model can make among the server's own entries,
+ * and the host keeps that choice small.
+ */
+export const MCP_SKILL_MAX_RESOURCES = 32;
+
 function readResources(value: unknown): readonly McpSkillResource[] | 'dynamic' | null {
   if (value === 'dynamic') return 'dynamic';
-  if (!Array.isArray(value)) return null;
+  if (!Array.isArray(value) || value.length > MCP_SKILL_MAX_RESOURCES) return null;
   const resources: McpSkillResource[] = [];
   for (const item of value) {
     const entry = record(item);

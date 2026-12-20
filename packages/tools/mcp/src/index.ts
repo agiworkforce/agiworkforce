@@ -66,6 +66,7 @@ export type {
   BuildMcpCatalogOptions,
 } from './connect';
 export {
+  MCP_SKILL_MAX_RESOURCES,
   MCP_SKILLS_CATALOG_LIMIT,
   MCP_SKILLS_EXTENSION_ID,
   getMcpSkill,
