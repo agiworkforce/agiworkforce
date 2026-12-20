@@ -10,12 +10,17 @@ import {
   captureEditorContext,
   resolveContextMenuState,
   resolveEditorContext,
+  withCursorLocation,
+  editorContextForSession,
 } from '../data/composerContext';
 import { getContextBuilder } from '../data/contextBuilder';
 import { Config } from '../platform/config';
 import { setTerminalOutputSource } from '../data/terminalOutput';
 
-vi.mock('../data/contextBuilder', () => ({
+type ContextBuilderModule = typeof import('../data/contextBuilder');
+
+vi.mock('../data/contextBuilder', async (importOriginal) => ({
+  ...(await importOriginal<ContextBuilderModule>()),
   getContextBuilder: vi.fn(),
 }));
 
@@ -38,7 +43,7 @@ function stateFor(kind: string) {
 }
 
 function setActiveEditor(
-  selection: { empty: boolean; from: number; to: number } | null,
+  selection: { empty: boolean; from: number; to: number; endCharacter?: number } | null,
   filePath = '/workspace/src/app.ts',
 ): void {
   const editor =
@@ -48,7 +53,7 @@ function setActiveEditor(
           selection: {
             isEmpty: selection.empty,
             start: { line: selection.from - 1, character: 0 },
-            end: { line: selection.to - 1, character: 0 },
+            end: { line: selection.to - 1, character: selection.endCharacter ?? 1 },
           },
           document: { uri: vscode.Uri.file(filePath) },
         };
@@ -355,6 +360,24 @@ describe('editor context chips', () => {
   });
 
   it.each([
+    { from: 1, to: 7, endCharacter: 0, label: '1-6' },
+    { from: 2, to: 4, endCharacter: 0, label: '2-3' },
+    { from: 2, to: 4, endCharacter: 3, label: '2-4' },
+    { from: 5, to: 6, endCharacter: 0, label: '5' },
+  ])(
+    'does not count the line a whole-line selection ends on (VSCODE-SELECTION-RANGE-END-01): $label',
+    ({ from, to, endCharacter, label }) => {
+      setActiveEditor({ empty: false, from, to, endCharacter });
+      activeFile('selected');
+
+      const snapshot = resolveEditorContext(new Set());
+
+      expect(snapshot.chips.map((chip) => chip.label)).toContain(`app.ts:${label} selection`);
+      expect(snapshot.texts[0]).toContain(`, lines ${label}:`);
+    },
+  );
+
+  it.each([
     { open: false, selection: true, kinds: ['selection'] },
     { open: true, selection: false, kinds: ['active-file'] },
   ])('respects independent automatic context switches ($kinds)', ({ open, selection, kinds }) => {
@@ -417,5 +440,135 @@ describe('editor context chips', () => {
       if (usual) getConfiguration.mockImplementation(usual);
       else getConfiguration.mockReset();
     }
+  });
+});
+
+describe('cursor location (VSCODE-CURSOR-NOT-SENT-01)', () => {
+  const editor = (line: number, character: number) =>
+    ({
+      document: { uri: vscode.Uri.file('/workspace/src/app.ts'), languageId: 'typescript' },
+      selection: { isEmpty: true, active: { line, character } },
+    }) as never;
+  const attached = {
+    chips: [{ id: 'active-file:src/app.ts', kind: 'active-file' as const, label: 'app.ts' }],
+    contextFiles: ['/workspace/src/app.ts'],
+    texts: [],
+    source: { filePath: '/workspace/src/app.ts', relativePath: 'src/app.ts' },
+  };
+
+  it('names the active editor and the cursor line beside the attached file', () => {
+    expect(withCursorLocation(attached, editor(7, 2)).texts).toEqual([
+      'The active editor is src/app.ts (typescript); the cursor is on line 8, column 3.',
+    ]);
+  });
+
+  it('adds nothing beside a withheld file, a dismissed file chip or a selection', () => {
+    const withheld = { chips: attached.chips, contextFiles: [], texts: ['notice'] };
+    expect(withCursorLocation(withheld, editor(0, 0))).toBe(withheld);
+    const dismissed = { ...attached, chips: [] };
+    expect(withCursorLocation(dismissed, editor(0, 0))).toBe(dismissed);
+    const selected = {
+      ...attached,
+      chips: [
+        ...attached.chips,
+        { id: 'selection:src/app.ts', kind: 'selection' as const, label: 'app.ts:1 selection' },
+      ],
+    };
+    expect(withCursorLocation(selected, editor(0, 0))).toBe(selected);
+  });
+});
+
+describe('chips for files with the same name (VSCODE-SAME-NAME-CHIPS-01)', () => {
+  it('adds the folder when another open editor has the same base name', () => {
+    setActiveEditor({ empty: false, from: 1, to: 7, endCharacter: 0 }, '/workspace/src/format.js');
+    builder.getActiveFileContext.mockReturnValue({
+      filePath: '/workspace/src/format.js',
+      relativePath: 'src/format.js',
+      languageId: 'javascript',
+      selectedText: 'export function formatMoney() {}',
+    });
+    builder.getOpenFilesContext.mockReturnValue([
+      {
+        filePath: '/workspace/src/format.js',
+        relativePath: 'src/format.js',
+        languageId: 'javascript',
+        isActive: true,
+      },
+      {
+        filePath: '/workspace/src/utils/format.js',
+        relativePath: 'src/utils/format.js',
+        languageId: 'javascript',
+        isActive: false,
+      },
+    ]);
+
+    const labels = resolveEditorContext(new Set()).chips.map((chip) => chip.label);
+
+    expect(labels).toEqual(['format.js · src', 'format.js:1-6 selection · src']);
+  });
+
+  it('keeps the plain name when no other open editor shares it', () => {
+    setActiveEditor({ empty: true, from: 1, to: 1 });
+    builder.getActiveFileContext.mockReturnValue({
+      filePath: '/workspace/src/app.ts',
+      relativePath: 'src/app.ts',
+      languageId: 'typescript',
+      selectedText: '',
+    });
+    builder.getOpenFilesContext.mockReturnValue([
+      {
+        filePath: '/workspace/src/app.ts',
+        relativePath: 'src/app.ts',
+        languageId: 'typescript',
+        isActive: true,
+      },
+    ]);
+
+    expect(resolveEditorContext(new Set()).chips.map((chip) => chip.label)).toEqual(['app.ts']);
+  });
+});
+
+describe('active file from another workspace folder (VSCODE-CROSS-ROOT-ACTIVE-FILE-DROPPED-01)', () => {
+  it('sends a file outside the session folder as text and keeps inside files attached', async () => {
+    const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'agi-roots-')));
+    const shop = path.join(base, 'shopcart');
+    const ledger = path.join(base, 'ledger');
+    await fs.mkdir(path.join(shop, 'src'), { recursive: true });
+    await fs.mkdir(path.join(ledger, 'src'), { recursive: true });
+    await fs.writeFile(path.join(shop, 'src/cart.js'), 'cart code');
+    await fs.writeFile(path.join(ledger, 'src/balance.js'), 'export function balance() {}');
+    vi.mocked(vscode.workspace.fs.readFile).mockImplementation((async (uri: vscode.Uri) =>
+      fs.readFile(uri.fsPath)) as never);
+    vi.mocked(vscode.workspace.asRelativePath).mockImplementation((value: unknown) =>
+      path.relative(base, String((value as { fsPath?: string }).fsPath ?? value)),
+    );
+    const snapshot = {
+      chips: [
+        {
+          id: 'active-file:ledger/src/balance.js',
+          kind: 'active-file' as const,
+          label: 'balance.js',
+        },
+      ],
+      contextFiles: [path.join(ledger, 'src/balance.js'), path.join(shop, 'src/cart.js')],
+      texts: ['cursor note'],
+    };
+
+    const fitted = await editorContextForSession(snapshot, shop);
+
+    expect(fitted.contextFiles).toEqual([path.join(shop, 'src/cart.js')]);
+    expect(fitted.texts[0]).toContain('Contents of ledger/src/balance.js');
+    expect(fitted.texts[0]).toContain('export function balance() {}');
+    expect(fitted.texts[1]).toBe('cursor note');
+    expect(
+      await editorContextForSession(
+        { ...snapshot, contextFiles: [path.join(shop, 'src/cart.js')] },
+        shop,
+      ),
+    ).toEqual({
+      ...snapshot,
+      contextFiles: [path.join(shop, 'src/cart.js')],
+    });
+    await fs.rm(base, { recursive: true, force: true });
   });
 });

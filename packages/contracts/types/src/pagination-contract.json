@@ -101,11 +101,6 @@
       "fix": "Read the page with keysetSql and buildPage from apps/web/lib/identity/pagination.ts and return an opaque cursor instead of a row count."
     },
     {
-      "route": "apps/web/app/api/support/staff/tickets/route.ts",
-      "why": "An operator page over a ticket queue that changes under the reader: a ticket resolved above the window drops one nobody sees on the next page, and one raised above it repeats one already shown.",
-      "fix": "Read the page with keysetSql and buildPage from apps/web/lib/identity/pagination.ts on (created_at, id) and return an opaque cursor instead of an offset."
-    },
-    {
       "route": "apps/web/app/api/triggers/[triggerId]/events/route.ts",
       "why": "Trigger event history is offset paged over rows the ingest keeps appending.",
       "fix": "Read the page with keysetSql and buildPage from apps/web/lib/identity/pagination.ts and return an opaque cursor instead of a row count."

@@ -26,7 +26,7 @@ import { FeatureUnavailable } from '@/src/shared/components/FeatureUnavailable';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { FULL_SCREEN_TOUCH_TARGET } from '@/src/features/chat/chrome/fullScreenChrome';
 import { ReportSheet, type ReportTarget } from '@/src/features/chat/components/ReportFlagButton';
 

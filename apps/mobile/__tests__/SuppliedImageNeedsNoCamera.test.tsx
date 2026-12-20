@@ -4,6 +4,12 @@ import { fireEvent, render } from '@testing-library/react-native';
 const mockSearchParams: Record<string, string> = {};
 let mockPermission: { granted: boolean } | null = { granted: false };
 
+const mockStagedIntentFileUri = jest.fn((uri?: string) => uri);
+jest.mock('@/src/features/share-preview/sharedAttachments', () => ({
+  ...jest.requireActual('@/src/features/share-preview/sharedAttachments'),
+  stagedIntentFileUri: (uri?: string) => mockStagedIntentFileUri(uri),
+}));
+
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
   useRouter: () => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),

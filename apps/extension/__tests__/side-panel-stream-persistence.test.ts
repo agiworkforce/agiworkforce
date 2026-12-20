@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { isAgentActivityTerminal } from '@agiworkforce/client-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
@@ -20,6 +21,7 @@ import {
   isEmptyAssistantTurn,
   projectCanonicalAgentActivity,
   reconcileManagedRunActivity,
+  replyAwaitsBrowserStep,
   settleBrowserActivity,
   type SidePanelChatMessage,
 } from '../src/features/side-panel/chat-state';
@@ -52,6 +54,7 @@ const names = new Set([
   'activityRequiresRender',
   'finishVisibleChatTurn',
   'settleChatToolActivity',
+  'settleEndedReplyActivity',
 ]);
 const functions = program.statements
   .filter((node) => ts.isFunctionDeclaration(node) && names.has(node.name?.text ?? ''))
@@ -114,12 +117,18 @@ function harness() {
     sameManagedCloudOwner,
     isManagedCloudBroadcastOwnedBy,
     OPEN_BROWSER_CONVERSATION_MESSAGE: 'OPEN_BROWSER_CONVERSATION',
+    STOP_ACTIVE_TURN_MESSAGE: 'STOP_ACTIVE_TURN',
+    FOCUS_COMPOSER_MESSAGE: 'FOCUS_COMPOSER',
+    focusComposerFromShortcut: vi.fn(),
+    cancelCurrentManagedStream: vi.fn(),
+    stoppingStreamId: null,
     SIDE_PANEL_CLIENT_INSTANCE_ID: 'qa-panel',
     ownerByStreamId: new Map([[streamId, owner]]),
     pendingManagedAdmissions: new Map(),
     refreshCloudAccountUI: vi.fn(),
     quickModeByStreamId: new Map(),
     cloudRunsByStreamId: new Map(),
+    textAtBrowserStepRequest: new Map(),
     resolvedRouteByStreamId: new Map(),
     streamStartedAtById: new Map([[streamId, 10_000]]),
     assistantCloudIdByStreamId: new Map(),
@@ -129,8 +138,14 @@ function harness() {
     applyResolvedRoute,
     applyCanonicalAgentEvent,
     reconcileManagedRunActivity,
+    replyAwaitsBrowserStep,
     settleBrowserActivity,
-    composerBrowserRun: null,
+    isAgentActivityTerminal,
+    AGENT_EVENT_SCHEMA_VERSION,
+    detachedChatStreams: new Map(),
+    finishDetachedChatStream: vi.fn(),
+    composerBrowserRunForMessage: () => null,
+    openComposerBrowserRun: () => null,
     messageKindForAgentEvent,
     TERMINAL_AGENT_TASK_STATES,
     isEmptyAssistantTurn,
@@ -194,6 +209,45 @@ function harness() {
 }
 
 describe('stream history work is bounded by checkpoints', () => {
+  it('ends a reply the user stopped as stopped, not as finished with errors', () => {
+    const h = harness();
+    h.receive({ text: 'Opening the first product.', routing: h.routing });
+    h.receive({
+      agentEvent: h.event(0, {
+        type: 'tool-execution-start',
+        toolCallId: 'call-1',
+        name: 'browser_read_page',
+        summary: 'Reading the page',
+        input: null,
+      }),
+    });
+    // Stop was pressed: the turn is stopping when the reply's last chunk arrives.
+    h.context.messages[0]!.stopping = true;
+    h.receive({ done: true });
+    const turn = h.context.messages[0]!;
+    expect(turn.agentActivity?.status).toBe('cancelled');
+    expect(turn.agentEvents?.at(-1)?.event).toEqual({ type: 'stop', reason: 'cancelled' });
+  });
+
+  it('ends the steps of a reply whose last activity event never arrived', () => {
+    const h = harness();
+    h.receive({ text: 'Both pages show 2 days.', routing: h.routing });
+    h.receive({
+      agentEvent: h.event(0, {
+        type: 'tool-execution-start',
+        toolCallId: 'call-1',
+        name: 'browser_task',
+        summary: 'Running Browser Task',
+        input: null,
+      }),
+    });
+    expect(h.context.messages[0]!.agentActivity?.status).toBe('running');
+    h.receive({ done: true });
+    const turn = h.context.messages[0]!;
+    expect(turn.agentActivity?.status).not.toBe('running');
+    expect(turn.agentEvents?.at(-1)?.event).toEqual({ type: 'stop', reason: 'end-turn' });
+  });
+
   it('keeps live text but bounds writes and full rebuilds across 1000 text and run-reference updates', () => {
     const h = harness();
     for (let i = 0; i < 1000; i++) {

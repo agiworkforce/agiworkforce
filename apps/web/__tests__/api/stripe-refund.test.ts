@@ -153,6 +153,11 @@ class MockStripe {
       customer: 'cus_test_123',
     }),
   };
+  // The charge's refunds as Stripe lists them: none carries this app's refund
+  // request or operator metadata, as for a refund made in the Stripe dashboard.
+  refunds = {
+    list: vi.fn().mockResolvedValue({ data: [], has_more: false }),
+  };
 }
 
 vi.mock('stripe', () => ({

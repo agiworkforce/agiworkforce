@@ -15,6 +15,12 @@ const waitlistAccessMocks = vi.hoisted(() => ({
   hasAccess: vi.fn(async () => true),
 }));
 
+// Checkout confirms the buyer's age before money moves; these cases are about a confirmed buyer.
+const adultEligibilityMock = vi.hoisted(() => ({
+  readAdultEligibilityState: vi.fn(async () => 'confirmed'),
+}));
+vi.mock('@/lib/server/adult-eligibility', () => adultEligibilityMock);
+
 vi.mock('@/lib/rate-limit', () => ({
   withRateLimit: vi.fn(() => null),
 }));
@@ -77,6 +83,8 @@ vi.mock('stripe', () => {
     };
     customers = {
       list: vi.fn(() => ({ data: [] })),
+      // Checkout reads the stored customer before trusting it; these cases hold a live one.
+      retrieve: vi.fn(async (id: string) => ({ id })),
     };
     subscriptions = {
       list: vi.fn(() => ({ data: [] })),

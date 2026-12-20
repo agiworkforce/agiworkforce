@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildUserFileUploadPreparationExpression,
   commitPreparedUserFileUpload,
+  SHA256_HEX_JS,
   verifyCommittedUserFileUpload,
 } from '../src/features/computer-use/cdpDriver';
 
@@ -140,5 +141,43 @@ describe('production fixed file assignment function', () => {
     expect(input.disabled).toBe(false);
     await expect(execute()).rejects.toThrow('enabled file input');
     expect(filesOf(input)).toHaveLength(0);
+  });
+});
+
+describe('the upload check on a page without crypto.subtle (an http page)', () => {
+  // llm-guardrail-allow: evaluates the repository-owned digest source inside this test.
+  const sha256 = new Function(`return ${SHA256_HEX_JS}`)() as (bytes: Uint8Array) => string;
+
+  it('computes the same SHA-256 as Web Crypto, byte for byte, at every padding boundary', async () => {
+    for (const length of [0, 1, 3, 55, 56, 57, 63, 64, 65, 119, 120, 127, 128, 1000, 65_537]) {
+      const sample = new Uint8Array(length);
+      for (let index = 0; index < length; index += 1)
+        sample[index] = (index * 131 + length * 7) & 0xff;
+      const expected = Buffer.from(await webcrypto.subtle.digest('SHA-256', sample)).toString(
+        'hex',
+      );
+      expect(sha256(sample), `length ${length}`).toBe(expected);
+    }
+  });
+
+  it('still selects only the approved bytes and still refuses a wrong checksum', async () => {
+    vi.stubGlobal('crypto', {});
+    Object.defineProperty(dom.window, 'crypto', { value: {}, configurable: true });
+    const prepare = (files: (typeof file)[]) =>
+      // llm-guardrail-allow: executes the repository-owned upload expression inside this isolated test fixture.
+      dom.window.eval(
+        buildUserFileUploadPreparationExpression('#upload', signature, location.href, files),
+      );
+    await expect(prepare([{ ...file, checksumSha256: '0'.repeat(64) }])).rejects.toThrow(
+      'checksum mismatch',
+    );
+    expect(filesOf(input)).toHaveLength(0);
+    const prepared = await prepare([file]);
+    commitPreparedUserFileUpload(prepared);
+    await expect(verifyCommittedUserFileUpload(prepared)).rejects.toThrow('cannot verify');
+    await expect(verifyCommittedUserFileUpload(prepared, sha256)).resolves.toMatchObject({
+      fileCount: 1,
+      bytesVerified: true,
+    });
   });
 });

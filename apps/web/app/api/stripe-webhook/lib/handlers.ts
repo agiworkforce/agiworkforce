@@ -16,9 +16,10 @@ import { readPreDebitWindow, readUnrecoverableMandateCode } from './india-mandat
 import { handleAutoReloadEvent } from './auto-reload-events';
 import { handleDisputeCreated, handleDisputeOutcome, hasOpenDisputeHold } from './dispute-events';
 import { handleReferralChargeReversal, handleReferralInvoicePaid } from './referral-events';
-import { handleChargeRefunded } from './refund-events';
+import { handleChargeRefunded, handleRefundStateChanged } from './refund-events';
 import { recordWithdrawalConsent } from './withdrawal-consent-events';
 import { stripeIdOf } from './stripe-ref';
+import { releaseOrganizationSeatsOfEndedSubscription } from './seats';
 import {
   endEnterpriseContractIfPresent,
   recordEnterpriseInvoiceEvent,
@@ -119,15 +120,29 @@ export async function dispatchStripeEvent(
 
       if (session.metadata?.['type'] === 'credit_topup') break;
 
+      // The same ordering the subscription writers keep: a snapshot already
+      // applied for this second or later is newer than this failure notice, and
+      // an ended subscription is never brought back as past due.
+      const stampedAt = event.created;
       if (stripeSubId) {
         await db.execute(
-          "update subscriptions set status = 'past_due' where stripe_subscription_id = $1",
-          [stripeSubId],
+          `update subscriptions
+              set status = 'past_due',
+                  last_stripe_event_at = to_timestamp($2::double precision)
+            where stripe_subscription_id = $1
+              and status <> 'canceled'
+              and (last_stripe_event_at is null or last_stripe_event_at < to_timestamp($2::double precision))`,
+          [stripeSubId, stampedAt],
         );
       } else if (stripeCustomerId) {
         await db.execute(
-          "update subscriptions set status = 'past_due' where stripe_customer_id = $1",
-          [stripeCustomerId],
+          `update subscriptions
+              set status = 'past_due',
+                  last_stripe_event_at = to_timestamp($2::double precision)
+            where stripe_customer_id = $1
+              and status <> 'canceled'
+              and (last_stripe_event_at is null or last_stripe_event_at < to_timestamp($2::double precision))`,
+          [stripeCustomerId, stampedAt],
         );
       }
       break;
@@ -194,13 +209,7 @@ export async function dispatchStripeEvent(
         [canceledAt, stripeSubId],
       );
 
-      await db.execute(
-        `update public.organizations
-            set stripe_subscription_id = null,
-                seat_billing_updated_at = now()
-          where stripe_subscription_id = $1`,
-        [stripeSubId],
-      );
+      await releaseOrganizationSeatsOfEndedSubscription(db, stripeSubId);
 
       await endEnterpriseContractIfPresent(db, stripeSubId, canceledAt, event.created);
 
@@ -301,6 +310,13 @@ export async function dispatchStripeEvent(
       const charge = event.data.object as Stripe.Charge;
       await handleReferralChargeReversal(db, stripe, charge, 'refund');
       await handleChargeRefunded(db, stripe, charge);
+      break;
+    }
+    case 'refund.created':
+    case 'refund.updated':
+    case 'refund.failed':
+    case 'charge.refund.updated': {
+      await handleRefundStateChanged(db, event.data.object as Stripe.Refund);
       break;
     }
     case 'charge.dispute.created': {

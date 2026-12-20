@@ -23,6 +23,7 @@ fn review() -> Changes {
                     status: CheckpointFileStatus::Modified,
                     binary: false,
                 }],
+                outside_files: vec![],
             }],
         })
         .unwrap();
@@ -43,6 +44,7 @@ fn diff() -> CheckpointDiffResponse {
                 text: "@@ -1 +1 @@\n-old\n+new".into(),
             }],
         }],
+        outside_files: vec![],
     }
 }
 

@@ -55,16 +55,6 @@ function catalogue() {
   ]);
 }
 
-/** The free section lives under More models, which is the first level's only way into it. */
-async function openMoreModels(page: Page) {
-  await page.locator('#model-selector').click();
-  const panel = page.getByRole('dialog', { name: 'Models' });
-  await panel.getByRole('button', { name: /^More models/ }).click();
-  const toggle = panel.getByRole('button', { name: 'Free models', exact: true });
-  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
-  return panel;
-}
-
 async function stubFreeModels(page: Page, delayMs = 0) {
   await page.route('**/api/models/free-quota', async (route) => {
     if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
@@ -89,7 +79,8 @@ for (const layout of LAYOUTS) {
     });
 
     test('lists the ready free model and nothing about the one that is not', async ({ page }) => {
-      const panel = await openMoreModels(page);
+      await page.locator('#model-selector').click();
+      const panel = page.getByRole('dialog', { name: 'Models' });
       const free = panel.getByRole('group', { name: 'Fixture Cloud free models' });
 
       await expect(free.getByRole('button')).toHaveCount(1, { timeout: 15_000 });
@@ -104,12 +95,9 @@ for (const layout of LAYOUTS) {
       await page.locator('#model-selector').click();
       const panel = page.getByRole('dialog', { name: 'Models' });
 
-      await expect(panel.getByRole('button', { name: /^More models/ })).toBeVisible({
+      await expect(panel.getByRole('button', { name: /All models/ })).toBeVisible({
         timeout: 2_000,
       });
-      await panel.getByRole('button', { name: /^More models/ }).click();
-      const toggle = panel.getByRole('button', { name: 'Free models', exact: true });
-      if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
       await expect(panel.getByText('Checking free models…')).toBeVisible();
       await expect(
         panel.getByRole('group', { name: 'Fixture Cloud free models' }).getByRole('button'),
@@ -133,7 +121,8 @@ test.describe('model picker free section (coarse pointer)', () => {
     );
     await page.goto('/chat', { waitUntil: 'domcontentloaded' });
     await page.locator('#model-selector').waitFor({ timeout: 30_000 });
-    const panel = await openMoreModels(page);
+    await page.locator('#model-selector').click();
+    const panel = page.getByRole('dialog', { name: 'Models' });
     await panel.getByRole('button', { name: /More free models/ }).click();
 
     await expect(panel.getByRole('link', { name: 'Data use' })).toHaveCount(0);

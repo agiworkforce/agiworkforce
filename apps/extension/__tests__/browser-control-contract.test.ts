@@ -116,6 +116,7 @@ describe('putting a file into a page', () => {
 describe('every way a run can end has something that ends it', () => {
   const REASONS = [
     'account_changed',
+    'auth_unavailable',
     'debugger_detached',
     'panel_closed',
     'site_access_withdrawn',

@@ -64,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: first-run screens in apps/mobile/app/(public)/onboarding.tsx: intro, 'About you' step with fields 'Your name' and 'What best describes your work?', then device and model screens.
 - CLI: first run of agi shows 'Welcome to <product>' and the setup steps (apps/cli/src/onboarding.rs:795-1040).
 - VS Code: Welcome page walkthrough 'Get started with AGI Code' (apps/extension-vscode/package.json:816-890).
-- Chrome: welcome tab titled 'AGI in Chrome' and a side-panel onboarding prompt (apps/extension/src/welcome.ts; features/onboarding/welcome-page.ts).
+- Chrome: a one-time first-run toolbar pop-up with an Open side panel button and a side-panel onboarding prompt (apps/extension/src/first_run.ts; features/onboarding/installOffer.ts).
 
 **Before you start**
 
@@ -188,7 +188,7 @@ From reading the code. Not a test result.
 | store | MMKV onboarding-done | `apps/mobile/app/(public)/onboarding.tsx` | Marks first run complete. |
 | command | CLI run_onboarding | `apps/cli/src/onboarding.rs` | First-run steps and setup marker. |
 | config | VS Code walkthrough | `apps/extension-vscode/package.json` | contributes.walkthroughs 'Get started with AGI Code', six steps. |
-| screen | Chrome welcome page | `apps/extension/src/features/onboarding/welcome-page.ts` | Welcome tab builder. |
+| screen | Chrome first-run pop-up | `apps/extension/src/features/onboarding/installOffer.ts` | Opens the one-time toolbar pop-up at install (first_run.html). |
 | service | Chrome side-panel onboarding | `apps/extension/src/features/side-panel/onboarding.ts` | Prompt kind, pin prompt, tour completion markers. |
 | component | Chrome onboarding prompt | `apps/extension/src/features/side-panel/onboardingPrompt.ts` | Composer notice that opens the welcome page. |
 

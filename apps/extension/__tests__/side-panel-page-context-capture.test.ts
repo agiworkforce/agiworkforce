@@ -40,12 +40,21 @@ const linkedPageHelper = program.statements.find(
 );
 if (!linkedPageHelper) throw new Error('Production linked-page capture function was not found');
 
-function linkedPageCapture(outcome: ManagedCloudPageReadResponse): Promise<PageContextCapture> {
+function linkedPageCapture(
+  outcome: ManagedCloudPageReadResponse,
+  refuse: (url: string) => string | null = () => null,
+  fetched: { count: number } = { count: 0 },
+): Promise<PageContextCapture> {
   const dependencies = {
     isUserBlockedSite: async () => false,
-    // The consent, account, policy and sensitive-site rules are tested where they live.
+    // The consent, account, policy and sensitive-site rules are tested where they live
+    // (page-read-gate.test.ts); here only that a linked read asks them, before and after the fetch.
     pageReadRefusal: async () => null,
-    readChromeLinkedPage: async () => outcome,
+    siteReadPolicyRefusal: async (url: string) => refuse(url),
+    readChromeLinkedPage: async () => {
+      fetched.count += 1;
+      return outcome;
+    },
     sanitizePageText,
     boundPageText,
     fenceUntrustedContent,
@@ -276,6 +285,7 @@ function captureHarness(blocked: string[] = []) {
     PAGE_CONTEXT_CHANGED_REASON: 'The page changed while it was being read.',
     PAGE_CONTEXT_LOADING_REASON: 'This page is still loading. Wait for it to finish and try again.',
     describePageContextFailure: (message: string) => message,
+    isRestrictedPageUrl,
     activePageQuery: async () => ({ active: true, currentWindow: true }),
     isUserBlockedSite: async (url: string) => blocked.includes(new URL(url).origin),
     pageReadRefusal: async (tab: { url?: string }) =>
@@ -418,6 +428,28 @@ describe('linked-page text sent to the model', () => {
     content: 'This domain is used for documentation examples.',
     truncated: false,
   };
+
+  it('refuses a link to a site the rules refuse, without fetching it', async () => {
+    const fetched = { count: 0 };
+    const result = await linkedPageCapture(
+      page,
+      () => 'Your organization does not allow AGI to read example.org.',
+      fetched,
+    );
+    expect(result).toEqual({
+      ok: false,
+      reason: 'Your organization does not allow AGI to read example.org.',
+    });
+    expect(fetched.count).toBe(0);
+  });
+
+  it('refuses a link that redirects to a site the rules refuse', async () => {
+    const result = await linkedPageCapture(
+      { ...page, url: 'https://blocked.example/landing' },
+      (url) => (new URL(url).hostname === 'blocked.example' ? 'blocked by policy' : null),
+    );
+    expect(result).toEqual({ ok: false, reason: 'blocked by policy' });
+  });
 
   it('includes the returned document title alongside the extracted body', async () => {
     const result = await linkedPageCapture(page);

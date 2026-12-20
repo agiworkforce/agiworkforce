@@ -597,7 +597,7 @@ describe('the public chat window composer', () => {
     const view = render(<WebChatPage />, { wrapper: PublicComposer });
 
     await user.click(screen.getByRole('button', { name: /, change model$/ }));
-    await user.click(await screen.findByRole('button', { name: /More models/ }));
+    await user.click(await screen.findByRole('button', { name: /^All models/ }));
     await user.click(await screen.findByRole('option', { name: new RegExp(next.name) }));
     nav.pathname = '/chat';
     view.rerender(<WebChatPage />);
@@ -664,7 +664,7 @@ describe('the public chat window composer', () => {
     fireEvent.change(draft, { target: { value: 'Keep this draft' } });
 
     await user.click(screen.getByRole('button', { name: /, change model$/ }));
-    await user.click(await screen.findByRole('button', { name: /More models/ }));
+    await user.click(await screen.findByRole('button', { name: /^All models/ }));
     await user.click(await screen.findByRole('option', { name: new RegExp(next.name) }));
 
     await waitFor(() => {

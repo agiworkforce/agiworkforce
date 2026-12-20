@@ -178,7 +178,7 @@ async function chooseAboveFreeModel() {
   );
   fireEvent.click(screen.getByRole('button', { name: /, change model$/ }));
   const dialog = screen.getByRole('dialog', { name: 'Models' });
-  fireEvent.click(within(dialog).getByRole('button', { name: 'More models' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: /^All models/ }));
   fireEvent.click(within(dialog).getByRole('option', { name: new RegExp(ABOVE_PLAN.name) }));
 }
 

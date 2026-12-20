@@ -1,16 +1,18 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, TextInput, View } from 'react-native';
+import { Alert, Modal, Platform, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronRight, X } from 'lucide-react-native';
 import { PROJECT_INSTRUCTIONS_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { PageSheetSafeArea } from '@/src/features/chat/components/ModalSafeArea';
+import { useKeyboardVisible } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { ModalKeyboardAvoidingView } from '@/src/shared/components/ModalKeyboardAvoidingView';
+import { usePageSheetKeyboard } from '@/src/features/projects/components/pageSheetKeyboard';
 import { useProjectStore } from '@/src/features/projects/store';
 import { toUserMessage } from '@/services/userMessage';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 
 export const PROJECT_INSTRUCTIONS_PLACEHOLDER = 'e.g. Use a professional tone. Keep answers short.';
 
@@ -174,6 +176,8 @@ export function ProjectInstructionsSheet({
 }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardVisible();
+  const sheetKeyboard = usePageSheetKeyboard<TextInput>();
   const updateProject = useProjectStore((s) => s.updateProject);
   const [text, setText] = useState(instructions);
   const [error, setError] = useState<string | null>(null);
@@ -207,94 +211,101 @@ export function ProjectInstructionsSheet({
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={requestClose}
+      onShow={sheetKeyboard.onShow}
       accessibilityViewIsModal
     >
       <PageSheetSafeArea style={{ flex: 1, backgroundColor: colors.background }}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{ flex: 1, backgroundColor: colors.background }}
+        <View
+          testID="project-instructions-sheet"
+          onLayout={sheetKeyboard.onSheetLayout}
+          style={{ flex: 1 }}
         >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingHorizontal: 8,
-              minHeight: 56,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.border,
-            }}
+          <ModalKeyboardAvoidingView
+            iosKeyboardVerticalOffset={sheetKeyboard.keyboardVerticalOffset}
+            style={{ flex: 1, backgroundColor: colors.background }}
           >
-            <RoundHeaderButton
-              testID="project-instructions-close"
-              label="Close instructions"
-              onPress={requestClose}
-            >
-              <X size={18} color={colors.textPrimary} />
-            </RoundHeaderButton>
-            <Text
-              variant="subheading"
-              maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
-              style={{ color: colors.textPrimary }}
-            >
-              Instructions
-            </Text>
-            <RoundHeaderButton
-              testID="project-instructions-save"
-              label="Save instructions"
-              onPress={save}
-              disabled={!changed}
-              filled
-            >
-              <Check size={18} color={colors.surfaceElevated} />
-            </RoundHeaderButton>
-          </View>
-
-          <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
-            <TextInput
-              testID="project-instructions-input"
-              accessibilityLabel="Project instructions"
-              value={text}
-              onChangeText={(value) => {
-                setText(value);
-                if (error) setError(null);
-              }}
-              placeholder={PROJECT_INSTRUCTIONS_PLACEHOLDER}
-              placeholderTextColor={colors.textMuted}
-              multiline
-              autoFocus
-              maxLength={PROJECT_INSTRUCTIONS_MAX_LENGTH}
+            <View
               style={{
-                flex: 1,
-                color: colors.textPrimary,
-                fontSize: typeScale.body,
-                textAlignVertical: 'top',
-                paddingTop: 0,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: 8,
+                minHeight: 56,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.border,
               }}
-            />
-            {error ? (
-              <Text
-                accessibilityRole="alert"
-                style={{ color: colors.agentError, fontSize: typeScale.footnote }}
+            >
+              <RoundHeaderButton
+                testID="project-instructions-close"
+                label="Close instructions"
+                onPress={requestClose}
               >
-                {error}
+                <X size={18} color={colors.textPrimary} />
+              </RoundHeaderButton>
+              <Text
+                variant="subheading"
+                maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
+                style={{ color: colors.textPrimary }}
+              >
+                Instructions
               </Text>
-            ) : null}
-            <Text
-              style={{
-                color: colors.textMuted,
-                fontSize: typeScale.footnote,
-                lineHeight: 18,
-                paddingBottom:
-                  Platform.OS === 'ios'
-                    ? Math.max(insets.bottom, FOOTER_MIN_BOTTOM_PADDING)
-                    : FOOTER_MIN_BOTTOM_PADDING,
-              }}
-            >
-              {`Tell AGI how to behave and respond within ${projectName}.`}
-            </Text>
-          </View>
-        </KeyboardAvoidingView>
+              <RoundHeaderButton
+                testID="project-instructions-save"
+                label="Save instructions"
+                onPress={save}
+                disabled={!changed}
+                filled
+              >
+                <Check size={18} color={colors.surfaceElevated} />
+              </RoundHeaderButton>
+            </View>
+
+            <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+              <TextInput
+                ref={sheetKeyboard.inputRef}
+                testID="project-instructions-input"
+                accessibilityLabel="Project instructions"
+                value={text}
+                onChangeText={(value) => {
+                  setText(value);
+                  if (error) setError(null);
+                }}
+                placeholder={PROJECT_INSTRUCTIONS_PLACEHOLDER}
+                placeholderTextColor={colors.textMuted}
+                multiline
+                maxLength={PROJECT_INSTRUCTIONS_MAX_LENGTH}
+                style={{
+                  flex: 1,
+                  color: colors.textPrimary,
+                  fontSize: typeScale.body,
+                  textAlignVertical: 'top',
+                  paddingTop: 0,
+                }}
+              />
+              {error ? (
+                <Text
+                  accessibilityRole="alert"
+                  style={{ color: colors.agentError, fontSize: typeScale.footnote }}
+                >
+                  {error}
+                </Text>
+              ) : null}
+              <Text
+                style={{
+                  color: colors.textMuted,
+                  fontSize: typeScale.footnote,
+                  lineHeight: 18,
+                  paddingBottom:
+                    Platform.OS === 'ios' && !keyboardVisible
+                      ? Math.max(insets.bottom, FOOTER_MIN_BOTTOM_PADDING)
+                      : FOOTER_MIN_BOTTOM_PADDING,
+                }}
+              >
+                {`Tell AGI how to behave and respond within ${projectName}.`}
+              </Text>
+            </View>
+          </ModalKeyboardAvoidingView>
+        </View>
       </PageSheetSafeArea>
     </Modal>
   );

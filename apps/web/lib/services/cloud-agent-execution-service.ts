@@ -7,6 +7,7 @@ import { lifecycleStatusFromParts, type LifecycleStatus } from '@agiworkforce/ty
 import { z } from 'zod';
 import { toIsoTimestamp } from '@/lib/server/iso-timestamps';
 import type { SameKeys } from '@/lib/schema-key-guard';
+import { parseProviderAttemptOperationKey } from '@/app/api/llm/v1/chat/completions/lib/provider-attempt-key';
 import {
   addToolSpend,
   createObservedProviderUsage,
@@ -538,6 +539,36 @@ export async function reconcileCloudAgentExecutionOperation(
   return rows[0] ? mapOperation(rows[0]) : null;
 }
 
+/**
+ * Provider attempts the loop moved past: a later attempt of the same step was
+ * made, by a same-route retry or a rotation to another route. The step's
+ * outcome is its last attempt's, so an earlier attempt's failure is not a
+ * failed step. Its receipt keeps the raw reason for staff.
+ */
+function supersededProviderAttemptKeys(
+  outcomes: readonly { operationKey: string; operationKind: CloudAgentOperationKind }[],
+): ReadonlySet<string> {
+  const lastAttemptByStep = new Map<number, number>();
+  for (const outcome of outcomes) {
+    if (outcome.operationKind !== 'provider') continue;
+    const attempt = parseProviderAttemptOperationKey(outcome.operationKey);
+    if (!attempt) continue;
+    const last = lastAttemptByStep.get(attempt.step);
+    if (last === undefined || attempt.attempt > last) {
+      lastAttemptByStep.set(attempt.step, attempt.attempt);
+    }
+  }
+  const superseded = new Set<string>();
+  for (const outcome of outcomes) {
+    if (outcome.operationKind !== 'provider') continue;
+    const attempt = parseProviderAttemptOperationKey(outcome.operationKey);
+    if (attempt && attempt.attempt < (lastAttemptByStep.get(attempt.step) ?? attempt.attempt)) {
+      superseded.add(outcome.operationKey);
+    }
+  }
+  return superseded;
+}
+
 export interface CloudAgentOperationOutcome {
   operationKey: string;
   operationKind: CloudAgentOperationKind;
@@ -553,6 +584,8 @@ export interface CloudAgentRunOutcomeSummary {
   failures: CloudAgentOperationOutcome[];
   /** Steps still owing a reconciliation; a run holding one has not ended. */
   unresolved: CloudAgentOperationOutcome[];
+  /** Provider attempts a later attempt of the same step replaced; none of the verdict above. */
+  superseded: CloudAgentOperationOutcome[];
 }
 
 const EXECUTION_LIFECYCLE_STATUS = {
@@ -603,13 +636,16 @@ export async function summarizeCloudAgentRunOutcome(
       reason: outcomeReason(status, row.error),
     };
   });
+  const supersededKeys = supersededProviderAttemptKeys(outcomes);
+  const steps = outcomes.filter((outcome) => !supersededKeys.has(outcome.operationKey));
   return {
     status: lifecycleStatusFromParts(
-      outcomes.map((outcome) => EXECUTION_LIFECYCLE_STATUS[outcome.status]),
+      steps.map((outcome) => EXECUTION_LIFECYCLE_STATUS[outcome.status]),
     ),
-    outcomes,
-    failures: outcomes.filter((outcome) => outcome.status === 'failed'),
-    unresolved: outcomes.filter((outcome) => outcome.status === 'outcome_unknown'),
+    outcomes: steps,
+    failures: steps.filter((outcome) => outcome.status === 'failed'),
+    unresolved: steps.filter((outcome) => outcome.status === 'outcome_unknown'),
+    superseded: outcomes.filter((outcome) => supersededKeys.has(outcome.operationKey)),
   };
 }
 

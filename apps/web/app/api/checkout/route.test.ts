@@ -9,6 +9,7 @@ const stripeMocks = vi.hoisted(() => ({
   expireCheckoutSession: vi.fn(),
   retrieveCheckoutSession: vi.fn(),
   createCustomer: vi.fn(),
+  retrieveCustomer: vi.fn(),
   listSubscriptions: vi.fn(),
 }));
 
@@ -40,6 +41,10 @@ const waitlistAccessMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+const adultEligibilityMock = vi.hoisted(() => ({
+  readAdultEligibilityState: vi.fn(async () => 'confirmed'),
+}));
+vi.mock('@/lib/server/adult-eligibility', () => adultEligibilityMock);
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
 vi.mock('@/lib/logger', () => ({
@@ -87,6 +92,7 @@ vi.mock('stripe', () => ({
     static errors = stripeErrors;
     customers = {
       create: stripeMocks.createCustomer,
+      retrieve: stripeMocks.retrieveCustomer,
     };
     subscriptions = {
       list: stripeMocks.listSubscriptions,
@@ -126,6 +132,7 @@ describe('POST /api/checkout', () => {
       return [];
     });
     dbMocks.execute.mockResolvedValue(1);
+    stripeMocks.retrieveCustomer.mockImplementation(async (id: string) => ({ id }));
     stripeMocks.createCustomer.mockResolvedValue({ id: 'cus_123' });
     stripeMocks.listSubscriptions.mockResolvedValue({ data: [] });
     stripeMocks.createCheckoutSession.mockResolvedValue({
@@ -139,6 +146,34 @@ describe('POST /api/checkout', () => {
       status: 'expired',
     }));
     waitlistAccessMocks.hasAccess.mockResolvedValue(true);
+  });
+
+  it.each([
+    ['unconfirmed', 403, 'age_confirmation_required'],
+    ['ineligible', 403, 'age_ineligible'],
+  ])(
+    'refuses an account whose age is %s before any Stripe call, pointing at /login/complete',
+    async (state, status, code) => {
+      adultEligibilityMock.readAdultEligibilityState.mockResolvedValueOnce(state);
+
+      const response = await POST(makeRequest('premium'));
+
+      expect(response.status).toBe(status);
+      const body = await response.json();
+      expect(body.error.code).toBe(code);
+      expect(body.error.review_url).toContain('/login/complete?redirectTo=%2Fpricing');
+      expect(stripeMocks.createCustomer).not.toHaveBeenCalled();
+      expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses rather than admits when the age decision cannot be read', async () => {
+    adultEligibilityMock.readAdultEligibilityState.mockRejectedValueOnce(new Error('db down'));
+
+    const response = await POST(makeRequest('premium'));
+
+    expect(response.status).toBe(503);
+    expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
   });
 
   it('requires redeemed waitlist access before a free account can open checkout', async () => {
@@ -485,6 +520,66 @@ describe('POST /api/checkout', () => {
         expect.arrayContaining(['cus_new_1']),
       );
       expect(stripeMocks.createCheckoutSession).toHaveBeenCalledTimes(1);
+    });
+
+    // Local, 2026-12-13: a stored customer deleted in Stripe (a dashboard deletion, or a test clock
+    // removed with its customer) still answers a subscription list with an empty page, while
+    // Checkout refuses it, so every Subscribe returned 503 "please retry" and never recovered.
+    it('replaces a stored customer that Stripe has deleted instead of failing every checkout', async () => {
+      returningCustomerWithNoRecordedSubscription();
+      stripeMocks.retrieveCustomer.mockResolvedValue({ id: 'cus_123', deleted: true });
+      stripeMocks.createCustomer.mockResolvedValue({ id: 'cus_new_2' });
+      stripeMocks.listCheckoutSessions.mockImplementation(
+        async ({ customer }: { customer: string }) => {
+          if (customer === 'cus_123') {
+            throw Object.assign(new Error("No such customer: 'cus_123'"), {
+              code: 'resource_missing',
+            });
+          }
+          return { data: [] };
+        },
+      );
+
+      const response = await POST(makeRequest());
+
+      expect(response.status).toBe(200);
+      expect(stripeMocks.listSubscriptions).not.toHaveBeenCalled();
+      // A fresh idempotency key: the first one could replay the deleted customer for 24 hours.
+      expect(stripeMocks.createCustomer).toHaveBeenCalledWith(expect.any(Object), {
+        idempotencyKey: 'checkout-customer:user_123:replaces:cus_123',
+      });
+      expect(dbMocks.execute).toHaveBeenCalledWith(
+        expect.stringContaining('update profiles set stripe_customer_id'),
+        expect.arrayContaining(['cus_new_2']),
+      );
+      expect(stripeMocks.createCheckoutSession.mock.calls[0]?.[0]).toMatchObject({
+        customer: 'cus_new_2',
+      });
+    });
+
+    it('replaces a stored customer that Stripe cannot find at all', async () => {
+      returningCustomerWithNoRecordedSubscription();
+      stripeMocks.retrieveCustomer.mockRejectedValue(
+        Object.assign(new Error("No such customer: 'cus_123'"), { code: 'resource_missing' }),
+      );
+      stripeMocks.createCustomer.mockResolvedValue({ id: 'cus_new_3' });
+
+      const response = await POST(makeRequest());
+
+      expect(response.status).toBe(200);
+      expect(stripeMocks.createCustomer).toHaveBeenCalledTimes(1);
+      expect(stripeMocks.createCheckoutSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('still refuses checkout when the stored customer cannot be read for another reason', async () => {
+      returningCustomerWithNoRecordedSubscription();
+      stripeMocks.retrieveCustomer.mockRejectedValue(new Error('Stripe is unreachable'));
+
+      const response = await POST(makeRequest());
+
+      expect(response.status).toBe(503);
+      expect(stripeMocks.createCustomer).not.toHaveBeenCalled();
+      expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
     });
   });
 

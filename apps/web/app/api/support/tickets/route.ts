@@ -64,7 +64,6 @@ async function handleCreate(request: NextRequest) {
     email,
     subject: parsed.data.subject,
     message: parsed.data.message,
-    handoffSessionId: parsed.data.handoffSessionId ?? null,
     // Validated and re-redacted rather than trusted; a bundle that fails
     // validation is dropped, because losing the machine context must not lose
     // the ticket.

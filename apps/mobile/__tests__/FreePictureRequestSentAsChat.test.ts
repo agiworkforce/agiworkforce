@@ -110,7 +110,7 @@ beforeEach(() => {
 
 describe('a typed picture request on a plan without image generation', () => {
   it('goes to the Cloud chat route as an ordinary turn on Free', async () => {
-    useTierStore.setState({ tier: 'free', billingTier: 'free' });
+    useTierStore.setState({ tier: 'free', billingTier: 'free', capabilityHandshakeReceived: true });
     const auto = requireAutoMode().id;
     seedConversation(auto);
     mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
@@ -127,12 +127,16 @@ describe('a typed picture request on a plan without image generation', () => {
     const body = mockStreamChat.mock.calls[0]![0] as {
       messages: Array<{ role: string; content: unknown }>;
     };
-    expect(body).not.toHaveProperty('assistant_message_id');
+    expect(body).toHaveProperty('stream', true);
     expect(body.messages.at(-1)).toMatchObject({ role: 'user', content: PICTURE_REQUEST });
   });
 
   it('still refuses a chat turn on a plan with image generation, which takes the media path', async () => {
-    useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
+    useTierStore.setState({
+      tier: 'premium',
+      billingTier: 'premium',
+      capabilityHandshakeReceived: true,
+    });
     const auto = requireAutoMode().id;
     seedConversation(auto);
 

@@ -138,9 +138,9 @@ describe('a build that sells nothing', () => {
     signInAs({ tier: 'free', status: 'none', source: 'none' });
     const screen = render(<CloudBillingScreen />);
 
-    expect(screen.getByText('Your plan')).toBeTruthy();
-    expect(screen.getByText('You are on the Free plan.')).toBeTruthy();
+    expect(screen.queryByText('You are on the Free plan.')).toBeNull();
     expect(screen.getByText('Current plan')).toBeTruthy();
+    expect(screen.getByText('Free')).toBeTruthy();
     expect(screen.getByText('What your plan includes')).toBeTruthy();
     expect(screen.getByText('Help with your plan')).toBeTruthy();
     expect(screen.queryByText('Billing')).toBeNull();
@@ -290,8 +290,10 @@ describe('a build that sells nothing', () => {
     signInWithUnconfirmedPlan(refreshTier, false);
     const screen = render(<CloudBillingScreen />);
 
-    expect(await screen.findByText('You are on the Free plan.')).toBeTruthy();
-    expect(screen.queryByText('Try again')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Try again')).toBeNull());
+    expect(screen.getByText('Current plan')).toBeTruthy();
+    expect(screen.getByText('Free')).toBeTruthy();
+    expect(screen.queryByText('Checking your plan…')).toBeNull();
   });
 
   it('does not describe any plan as the account’s own before it is confirmed', () => {

@@ -156,7 +156,7 @@ describe('a computer-use run that dies with the worker ends visibly', () => {
 
   it('answers a state query so a reopened panel can adopt a live run', () => {
     expect(background).toMatch(
-      /case 'GET_COMPUTER_USE_STATE'[\s\S]*computerUseRuns\.getActive\(\)[\s\S]*running: true[\s\S]*runId: activeLease\.runId/,
+      /case 'GET_COMPUTER_USE_STATE'[\s\S]*computerUseRuns\.all\(\)[\s\S]*running: true[\s\S]*runId: activeLease\.runId/,
     );
     expect(panel).toContain('void adoptBackgroundRun();');
   });

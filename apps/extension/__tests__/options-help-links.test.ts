@@ -198,7 +198,7 @@ describe('options page, Help', () => {
 
   it('renders Chrome’s current command bindings instead of stale manifest defaults', async () => {
     await vi.waitFor(() =>
-      expect(document.querySelectorAll('#opt-keyboard [role=listitem]').length).toBe(2),
+      expect(document.querySelectorAll('#opt-keyboard [role=listitem]').length).toBe(4),
     );
     const shortcutRows = Array.from(document.querySelectorAll('#opt-keyboard [role=listitem]')).map(
       (row) => row.textContent?.replace(/[\s+]/g, ''),

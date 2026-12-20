@@ -17,7 +17,10 @@ const DAILY_KEYS = [
 ] as const;
 
 function request(): NextRequest {
-  return new NextRequest('https://agiworkforce.com/api/support/ask', { method: 'POST' });
+  return new NextRequest(
+    'https://agiworkforce.com/api/support/conversations/00000000-0000-4000-8000-000000000000/messages',
+    { method: 'POST' },
+  );
 }
 
 async function spend(key: (typeof DAILY_KEYS)[number], identifier: string, calls: number) {
@@ -30,7 +33,7 @@ async function spend(key: (typeof DAILY_KEYS)[number], identifier: string, calls
 }
 
 describe('support assistant daily ceilings', () => {
-  it('are configuration beside the hourly limits, a day long, and fail closed', () => {
+  it('are configuration, a day long, and fail closed', () => {
     expect(rateLimitConfigs['support-agent-anon-day']).toEqual({
       limit: 25,
       window: '1 d',
@@ -48,14 +51,16 @@ describe('support assistant daily ceilings', () => {
     });
   });
 
-  it('sit above what the hourly limit allows in an hour and under a full day of it', () => {
-    const hourlyAnon = rateLimitConfigs['support-agent-anon'].limit;
-    const hourlyUser = rateLimitConfigs['support-agent-user'].limit;
+  it('sit above what the message limit allows in its window and under a full day of it', () => {
+    // Every customer message can start an assistant turn, so the daily ceiling is
+    // the one that bounds model spend: more than one message window, less than a
+    // day of them.
+    const messages = rateLimitConfigs['support-conversation-message'];
+    expect(messages.window).toBe('10 m');
+    const perDay = messages.limit * 6 * 24;
 
-    expect(rateLimitConfigs['support-agent-anon-day'].limit).toBeGreaterThan(hourlyAnon);
-    expect(rateLimitConfigs['support-agent-anon-day'].limit).toBeLessThan(hourlyAnon * 24);
-    expect(rateLimitConfigs['support-agent-user-day'].limit).toBeGreaterThan(hourlyUser);
-    expect(rateLimitConfigs['support-agent-user-day'].limit).toBeLessThan(hourlyUser * 24);
+    expect(rateLimitConfigs['support-agent-user-day'].limit).toBeGreaterThan(messages.limit);
+    expect(rateLimitConfigs['support-agent-user-day'].limit).toBeLessThan(perDay);
     expect(rateLimitConfigs['support-agent-global-day'].limit).toBeGreaterThan(
       rateLimitConfigs['support-agent-user-day'].limit,
     );

@@ -180,7 +180,7 @@ From reading the code. Not a test result.
 | service | Chrome conversation sync | `apps/extension/src/features/cloud-bridge/conversationSync.ts` | Uses shared sync deltas and cursors |
 | component | Chrome schedules section | `apps/extension/src/features/side-panel/schedulesSection.ts` | Schedule list and run status labels |
 | service | VS Code chat state manager | `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` | Follow-up queue with cap 20 |
-| service | Mobile send queue | `apps/mobile/lib/sendQueue.ts` | Persisted shared queue |
+| service | Mobile send queue | apps/mobile/lib/sendQueue.ts (not found) (not found) | Persisted shared queue |
 | service | Mobile cloud sync engine | `apps/mobile/services/cloudSyncEngine.ts` | Applies conversation deltas incl. starred and archived |
 | store | Mobile chat execution store | `apps/mobile/stores/chat/chatExecutionStore.ts` | Uses applyAgentActivityEvent |
 | hook | Web chat stream hook | `apps/web/lib/hooks/useChatStream.ts` | Uses the shared activity reducer |

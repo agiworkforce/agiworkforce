@@ -14,7 +14,11 @@ const readProse = (relative: string) => read(relative).replace(/\s+/gu, ' ');
 
 const sla = read('sla/page.tsx');
 const enterprise = readProse('enterprise/page.tsx');
-const ticketStore = readFileSync(path.resolve(APP, '../lib/support/tickets/store.ts'), 'utf8');
+const supportMetrics = readFileSync(
+  path.resolve(APP, '../lib/support/analytics/metrics.ts'),
+  'utf8',
+);
+const statusPage = read('status/page.tsx');
 
 /**
  * Every commitment these two pages make is checked against the code path the
@@ -38,12 +42,12 @@ describe('/sla claims', () => {
     expect(sla).not.toMatch(/guaranteed uptime|uptime guarantee|we guarantee/iu);
   });
 
-  it('names the tables a first-response measurement would come from, and says nothing computes it', () => {
-    expect(sla).toContain('public.support_tickets');
-    expect(sla).toContain('public.support_ticket_replies');
-    expect(ticketStore).toContain('public.support_tickets');
-    expect(ticketStore).toContain('public.support_ticket_replies');
-    expect(sla).toContain('First response is not measured yet');
+  it('says first response is measured against each case deadline internally, and not published', () => {
+    expect(sla).toContain('First response is measured internally, not published');
+    expect(sla).toContain('Each case records when its first reply was due and when it was sent');
+    expect(sla).toContain('Nothing on /status reports it yet');
+    expect(supportMetrics).toContain('first_response_at <= first_response_due_at');
+    expect(statusPage).not.toContain('first_response');
   });
 
   it('states the response commitment once, and /enterprise repeats the same figure', () => {
