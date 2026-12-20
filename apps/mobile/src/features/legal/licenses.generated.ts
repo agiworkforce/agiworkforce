@@ -9,7 +9,7 @@
  */
 import type { OssLicenseAttribution } from './types';
 
-export const OSS_LICENSES_GENERATED_AT = '2026-12-04T06:11:37.869Z';
+export const OSS_LICENSES_GENERATED_AT = '2026-12-20T19:40:13.108Z';
 
 export const OSS_LICENSE_BODIES: Record<string, string> = {
   '02d36686d93b':
@@ -834,7 +834,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/cli',
-    version: '57.0.34',
+    version: '57.0.35',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -850,19 +850,11 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/config',
-    version: '57.0.11',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/expo/expo',
-  },
-  {
-    name: '@expo/config-plugins',
     version: '57.0.12',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
-    url: 'https://docs.expo.dev/guides/config-plugins/',
+    url: 'https://github.com/expo/expo',
   },
   {
     name: '@expo/config-plugins',
@@ -931,7 +923,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/fingerprint',
-    version: '0.20.16',
+    version: '0.20.17',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -947,7 +939,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/inline-modules',
-    version: '0.1.9',
+    version: '0.1.10',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1012,7 +1004,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/metro-runtime',
-    version: '57.0.18',
+    version: '57.0.19',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1060,7 +1052,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/router-server',
-    version: '57.0.15',
+    version: '57.0.16',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -2712,7 +2704,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'agent-cli-detector',
-    version: '0.1.7',
+    version: '0.1.8',
     license: 'MIT',
     copyright: 'Copyright (c) 2026 David Mokos',
     bodyId: '7c9b48b52dec',
@@ -3462,7 +3454,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'cross-spawn',
-    version: '7.1.0',
+    version: '7.1.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio>',
     bodyId: 'dcdd5bec314a',
@@ -3494,7 +3486,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'css-what',
-    version: '6.2.2',
+    version: '8.1.0',
     license: 'BSD-2-Clause',
     copyright: 'Copyright (c) Felix Böhm',
     bodyId: '2b4817b033ee',
@@ -4253,7 +4245,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo',
-    version: '57.0.33',
+    version: '57.0.34',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4285,7 +4277,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-asset',
-    version: '57.0.21',
+    version: '57.0.22',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4309,7 +4301,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-background-task',
-    version: '57.0.23',
+    version: '57.0.24',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4317,7 +4309,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-build-properties',
-    version: '57.0.23',
+    version: '57.0.24',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4325,7 +4317,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-calendar',
-    version: '57.0.6',
+    version: '57.0.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4349,7 +4341,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-constants',
-    version: '57.0.24',
+    version: '57.0.25',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4365,7 +4357,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-dev-client',
-    version: '57.0.21',
+    version: '57.0.22',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4373,7 +4365,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-dev-launcher',
-    version: '57.0.22',
+    version: '57.0.23',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4381,7 +4373,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-dev-menu',
-    version: '57.0.21',
+    version: '57.0.22',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4394,6 +4386,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
     url: 'https://docs.expo.dev',
+  },
+  {
+    name: 'expo-device',
+    version: '57.0.2',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
+    bodyId: 'dcdd5bec314a',
+    url: 'https://docs.expo.dev/versions/latest/sdk/device/',
   },
   {
     name: 'expo-document-picker',
@@ -4469,7 +4469,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-image-manipulator',
-    version: '57.0.22',
+    version: '57.0.23',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4477,7 +4477,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-image-picker',
-    version: '57.0.21',
+    version: '57.0.22',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4565,7 +4565,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-notifications',
-    version: '57.0.25',
+    version: '57.0.26',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4581,7 +4581,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-router',
-    version: '57.0.31',
+    version: '57.0.32',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -4613,7 +4613,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-sharing',
-    version: '57.0.26',
+    version: '57.0.27',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4637,7 +4637,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-splash-screen',
-    version: '57.0.11',
+    version: '57.0.12',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4645,7 +4645,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-sqlite',
-    version: '57.0.5',
+    version: '57.0.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4685,7 +4685,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-task-manager',
-    version: '57.0.23',
+    version: '57.0.24',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4693,7 +4693,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-updates',
-    version: '57.0.28',
+    version: '57.0.29',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6450,7 +6450,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'minimatch',
-    version: '11.0.9',
+    version: '11.0.10',
     license: 'BlueOak-1.0.0',
     copyright: null,
     bodyId: 'd1d8b7a22428',
@@ -7685,7 +7685,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'semver',
-    version: '6.3.1',
+    version: '6.3.2',
     license: 'ISC',
     copyright: 'Copyright (c) Isaac Z. Schlueter and Contributors',
     bodyId: 'eda9fe796c53',
@@ -7693,7 +7693,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'semver',
-    version: '7.8.5',
+    version: '7.8.6',
     license: 'ISC',
     copyright: 'Copyright (c) Isaac Z. Schlueter and Contributors',
     bodyId: 'eda9fe796c53',
@@ -8247,6 +8247,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)',
     bodyId: 'cd6cb0bef44d',
     url: 'https://github.com/sindresorhus/type-fest',
+  },
+  {
+    name: 'ua-parser-js',
+    version: '0.7.42',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2012-2025 Faisal Salman <<f@faisalman.com>>',
+    bodyId: '7c9b48b52dec',
+    url: 'https://uaparser.dev',
   },
   {
     name: 'undici-types',
