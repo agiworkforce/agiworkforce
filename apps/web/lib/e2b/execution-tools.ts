@@ -31,6 +31,7 @@ import {
   EXECUTE_CODE_TOOL,
   LIST_FILES_TOOL,
   READ_FILE_TOOL,
+  RUN_TOOL_SCRIPT_TOOL,
   WRITE_FILE_TOOL,
 } from './execution-tool-names';
 
@@ -40,6 +41,7 @@ export {
   EXECUTE_CODE_TOOL,
   LIST_FILES_TOOL,
   READ_FILE_TOOL,
+  RUN_TOOL_SCRIPT_TOOL,
   WRITE_FILE_TOOL,
 };
 import { MAX_EXECUTION_OUTPUT_BYTES, MAX_KEPT_TOOL_OUTPUT_CHARS } from './types';
@@ -58,7 +60,26 @@ const EXECUTION_TOOLS = new Set<string>([
   LIST_FILES_TOOL,
   EDIT_FILE_TOOL,
   RENDER_PAGES_TOOL,
+  RUN_TOOL_SCRIPT_TOOL,
 ]);
+
+/** Code Mode's arguments; the description, which names the callable tools, is built per turn. */
+export const RUN_TOOL_SCRIPT_PARAMETERS: Record<string, unknown> = Object.freeze({
+  type: 'object',
+  properties: {
+    code: {
+      type: 'string',
+      description:
+        'The body of an async JavaScript function. Call tools with `await tools.call(name, args)` and end with `return` of only what you need.',
+    },
+    description: {
+      type: 'string',
+      description:
+        "A short phrase, in the person's terms, for what this script does. Shown as the step label.",
+    },
+  },
+  required: ['code'],
+});
 
 const MAX_READ_FILE_BYTES = 200_000;
 const RUN_DESCRIPTION_HINT =
@@ -220,12 +241,12 @@ export function e2bExecutionToolDefs(
   ];
 }
 
-const EXECUTION_TOOL_SCHEMAS = new Map(
-  e2bExecutionToolDefs({ officeRendering: true, pageRendering: true }).map((tool) => [
-    tool.function.name,
-    tool.function.parameters,
-  ]),
-);
+const EXECUTION_TOOL_SCHEMAS = new Map<string, unknown>([
+  ...e2bExecutionToolDefs({ officeRendering: true, pageRendering: true }).map(
+    (tool) => [tool.function.name, tool.function.parameters] as const,
+  ),
+  [RUN_TOOL_SCRIPT_TOOL, RUN_TOOL_SCRIPT_PARAMETERS],
+]);
 
 export function executionToolArgumentProblem(
   name: string,

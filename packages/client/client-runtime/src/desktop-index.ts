@@ -51,6 +51,23 @@ export type {
 } from './agentActivity';
 
 export {
+  backgroundTaskActivityRows,
+  backgroundTaskIdOfEntry,
+  isBackgroundTaskActivityEntry,
+  isTerminalMcpBackgroundTaskStatus,
+} from './backgroundTasks';
+export type { BackgroundTaskActivityRow } from './backgroundTasks';
+export {
+  MCP_BACKGROUND_TASK_STATUS_LABELS,
+  createMcpBackgroundTasksClient,
+} from '@agiworkforce/cloud-contracts';
+export type {
+  McpBackgroundTask,
+  McpBackgroundTaskStatus,
+  McpBackgroundTasksClient,
+} from '@agiworkforce/cloud-contracts';
+
+export {
   createMessageQueue,
   createWebStorageAdapter,
   createKvStorageAdapter,

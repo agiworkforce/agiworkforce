@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { safeLinkTarget, type CloudWorkMode } from '@agiworkforce/types';
 import {
+  isBackgroundTaskActivityEntry,
   isGenerationProgressEntry,
   isLocalPlaceholderActivityEntry,
   isToolDraftActivityEntry,
@@ -1087,7 +1088,7 @@ function useHeldRunningSummary(
 }
 
 export function AgentActivityTimeline({
-  activity,
+  activity: activityWithBackgroundTasks,
   workMode,
   className,
   announceStopped = true,
@@ -1113,6 +1114,20 @@ export function AgentActivityTimeline({
   reasoning = NO_REASONING,
   answerStarted = false,
 }: AgentActivityTimelineProps) {
+  // A background task's row only says what the turn saw; BackgroundTaskRows
+  // shows its real state, so the turn's own steps and summary leave it out.
+  const activity = useMemo(
+    () =>
+      activityWithBackgroundTasks.entries.some(isBackgroundTaskActivityEntry)
+        ? {
+            ...activityWithBackgroundTasks,
+            entries: activityWithBackgroundTasks.entries.filter(
+              (entry) => !isBackgroundTaskActivityEntry(entry),
+            ),
+          }
+        : activityWithBackgroundTasks,
+    [activityWithBackgroundTasks],
+  );
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [userForcedClosed, setUserForcedClosed] = useState(false);
   const [entryVisibility, setEntryVisibility] = useState(() => ({

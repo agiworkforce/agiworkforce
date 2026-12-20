@@ -1329,7 +1329,22 @@ export async function requestCloudAgentRunCancellation(
       returning *`,
     [input.runId, input.userId],
   );
-  return requireRun(rows);
+  const run = requireRun(rows);
+  // Connector calls this run handed to a server as background tasks stop with
+  // it. Loaded on demand: the task runtime reaches the connector client, which
+  // this service must not import at module load.
+  const organizationId = rows[0]?.['organization_id'];
+  const { cancelMcpBackgroundTasksQuietly } =
+    await import('@/lib/connectors/mcp-background-task-jobs');
+  await cancelMcpBackgroundTasksQuietly(
+    {
+      userId: input.userId,
+      organizationId: typeof organizationId === 'string' ? organizationId : null,
+    },
+    { runId: input.runId },
+    { immediate: true },
+  );
+  return run;
 }
 
 export async function isCloudAgentRunCancellationRequested(

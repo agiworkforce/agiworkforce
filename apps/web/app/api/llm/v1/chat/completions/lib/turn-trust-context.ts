@@ -91,10 +91,26 @@ const SnapshotUrlsSchema = z.array(z.string().min(1).max(MAX_SHOWN_URL_CHARS)).m
  * clear their whole site; `searchUrls` are search-result links, which clear
  * only themselves. A snapshot that loses `searchUrls` on the way only asks more.
  */
+const MAX_SKILL_ATTEMPT_CONNECTORS = 64;
+const SkillAttemptsSchema = z
+  .record(
+    z.string().min(1).max(200),
+    z.object({ load: z.number().int().min(0), read: z.number().int().min(0) }),
+  )
+  .refine((value) => Object.keys(value).length <= MAX_SKILL_ATTEMPT_CONNECTORS);
+
+/** Skill loads and reads attempted on each connector this turn. */
+export type ServerSkillAttempts = Record<string, { load: number; read: number }>;
+
 export const TurnTrustSnapshotSchema = z.object({
   untrusted: z.boolean(),
   shownUrls: SnapshotUrlsSchema,
   searchUrls: SnapshotUrlsSchema.optional(),
+  /**
+   * Carried here because context compaction can drop a turn's earlier steps
+   * before a steer message, and a count read from the transcript would fall.
+   */
+  serverSkillAttempts: SkillAttemptsSchema.optional(),
 });
 
 export type TurnTrustSnapshot = z.infer<typeof TurnTrustSnapshotSchema>;
@@ -114,6 +130,9 @@ export function parseTurnTrustSnapshot(raw: unknown): TurnTrustSnapshot | null {
     untrusted: parsed.data.untrusted,
     shownUrls: normalizedUrls(parsed.data.shownUrls),
     ...(parsed.data.searchUrls ? { searchUrls: normalizedUrls(parsed.data.searchUrls) } : {}),
+    ...(parsed.data.serverSkillAttempts
+      ? { serverSkillAttempts: parsed.data.serverSkillAttempts }
+      : {}),
   };
 }
 
@@ -243,6 +262,9 @@ export interface TurnTrust {
   noteSearchSources(sources: Iterable<{ url: string }>): void;
   /** An address the person approved the run to open. */
   noteApprovedAddress(url: unknown): void;
+  /** The skill attempts this turn has made on each connector, restored ones included. */
+  serverSkillAttempts(): ServerSkillAttempts;
+  noteServerSkillAttempts(connectorId: string, counts: { load: number; read: number }): void;
   snapshot(): TurnTrustSnapshot;
 }
 
@@ -269,6 +291,7 @@ export function createTurnTrust(
         : capturePersonShownUrls(processed.chatRequest?.messages ?? messages),
   );
   const searchUrls = new Set<string>(restored?.searchUrls ?? []);
+  const skillAttempts: ServerSkillAttempts = { ...(restored?.serverSkillAttempts ?? {}) };
   const knownUrls = new Set<string>([...shownUrls, ...searchUrls]);
   const event = processed.untrustedEventPresent === true;
 
@@ -313,11 +336,26 @@ export function createTurnTrust(
     noteApprovedAddress(url) {
       addUrl(shownUrls, url);
     },
+    serverSkillAttempts() {
+      return { ...skillAttempts };
+    },
+    noteServerSkillAttempts(connectorId, counts) {
+      if (
+        !(connectorId in skillAttempts) &&
+        Object.keys(skillAttempts).length >= MAX_SKILL_ATTEMPT_CONNECTORS
+      ) {
+        return;
+      }
+      skillAttempts[connectorId] = { load: counts.load, read: counts.read };
+    },
     snapshot() {
       return {
         untrusted,
         shownUrls: [...shownUrls],
         ...(searchUrls.size > 0 ? { searchUrls: [...searchUrls] } : {}),
+        ...(Object.keys(skillAttempts).length > 0
+          ? { serverSkillAttempts: { ...skillAttempts } }
+          : {}),
       };
     },
   };

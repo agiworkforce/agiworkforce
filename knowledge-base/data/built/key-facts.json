@@ -1447,7 +1447,7 @@
    "apps/cli/src/tier_cache.rs:184-252",
    "apps/extension-vscode/src/integrations/tierResolver.ts:22-42",
    "apps/desktop/src/stores/auth.ts:796",
-   "apps/desktop/src-tauri/src/core/llm/llm_router.rs:757",
+   "apps/desktop/src-tauri/src/core/llm/llm_router.rs:766",
    "apps/mobile/src/features/settings/cloud-billing/index.tsx:155",
    "AGENTS.md section 5"
   ]

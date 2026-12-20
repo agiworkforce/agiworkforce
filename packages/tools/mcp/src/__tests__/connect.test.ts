@@ -30,6 +30,7 @@ interface ClientStubState {
   listToolsCalled: number;
   inputRequired?: boolean;
   connectImpl?: () => Promise<void>;
+  closeImpl?: () => void;
   listToolsImpl: () => Promise<{ tools: ToolListItem[] }>;
   callToolImpl: (args: { name: string; arguments: Record<string, unknown> }) => Promise<{
     isError?: boolean;
@@ -51,6 +52,7 @@ function installClientMock(state: ClientStubState): void {
       }
       async close(): Promise<void> {
         state.closeCalled += 1;
+        state.closeImpl?.();
       }
       async listTools(): Promise<{ tools: ToolListItem[] }> {
         state.listToolsCalled += 1;
@@ -80,6 +82,69 @@ function freshState(): ClientStubState {
     callToolImpl: async () => ({ content: [] }),
   };
 }
+
+describe('connectMcpServer, a caller signal bounds connect and discovery', () => {
+  it('closes the client when discovery outlives the signal, and returns no handle', async () => {
+    const state = freshState();
+    state.listToolsImpl = () =>
+      new Promise((_resolve, reject) => {
+        state.closeImpl = () => reject(new Error('connection closed'));
+      });
+    installClientMock(state);
+    const { connectMcpServer } = await import('../connect');
+    const controller = new AbortController();
+    const reason = new Error('the server is too slow');
+
+    const opening = connectMcpServer({
+      serverName: 'slow',
+      config: { url: 'https://mcp.example.test/mcp' },
+      signal: controller.signal,
+    });
+    await vi.waitFor(() => expect(state.listToolsCalled).toBe(1));
+    controller.abort(reason);
+
+    await expect(opening).rejects.toBe(reason);
+    expect(state.closeCalled).toBeGreaterThanOrEqual(1);
+  });
+
+  it('opens nothing for a signal that has already aborted', async () => {
+    const state = freshState();
+    installClientMock(state);
+    const { connectMcpServer } = await import('../connect');
+    const reason = new Error('stopped');
+
+    await expect(
+      connectMcpServer({
+        serverName: 'any',
+        config: { url: 'https://mcp.example.test/mcp' },
+        signal: AbortSignal.abort(reason),
+      }),
+    ).rejects.toBe(reason);
+    expect(state.connectCalled).toBe(0);
+  });
+
+  it('leaves the returned handle alone when the signal aborts later', async () => {
+    const state = freshState();
+    state.listToolsImpl = async () => ({ tools: [{ name: 'echo' }] });
+    state.callToolImpl = async () => ({ content: [{ type: 'text', text: 'ok' }] });
+    installClientMock(state);
+    const { connectMcpServer } = await import('../connect');
+    const controller = new AbortController();
+
+    const handle = await connectMcpServer({
+      serverName: 'fast',
+      config: { url: 'https://mcp.example.test/mcp' },
+      signal: controller.signal,
+    });
+    controller.abort(new Error('the round ended'));
+
+    expect(state.closeCalled).toBe(0);
+    const result = await handle.callTool('echo', {});
+    expect(result.content[0]?.type).toBe('text');
+    await handle.close();
+    expect(state.closeCalled).toBe(1);
+  });
+});
 
 describe('connectMcpServer, happy path lifecycle', () => {
   it('opens, lists tools, exposes a typed handle, and closes cleanly', async () => {

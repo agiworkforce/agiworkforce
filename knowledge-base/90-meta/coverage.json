@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-20",
- "built_at_commit": "f6c2fe31d4",
+ "built_at_commit": "457a19fc46",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "areas": [
@@ -716,7 +716,7 @@
    "test_items": 219,
    "test_items_with_confirmed_path": 169,
    "cells_built_in_code": 219,
-   "cells_seen_working": 0,
+   "cells_seen_working": 7,
    "open_gaps": 106
   },
   {
@@ -729,7 +729,7 @@
    "test_items": 165,
    "test_items_with_confirmed_path": 95,
    "cells_built_in_code": 165,
-   "cells_seen_working": 0,
+   "cells_seen_working": 1,
    "open_gaps": 76
   },
   {

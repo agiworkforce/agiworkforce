@@ -25868,14 +25868,14 @@
                 "as_of": "2026-12-12",
                 "basis": "re-traced against main on 2026-12-12",
                 "surfaces": {
-                  "web": "Research reads connectors only through their search and fetch tools (constants SEARCH_TOOL and FETCH_TOOL), so write tools are not called; limited to the 13 released connectors",
+                  "web": "Research reads connectors only through their search and fetch tools (constants SEARCH_TOOL and FETCH_TOOL), so write tools are not called; limited to the connectors in the selective release list (seventeen since 2026-12-19)",
                   "mobile": "not checked",
                   "desktop": "shows hosted web",
                   "cli": "not checked",
                   "chrome": "not checked",
                   "vscode": "not checked"
                 },
-                "missing": "Only the 13 released connectors can feed research while CONNECTOR_RELEASE_STATE is coming_soon.",
+                "missing": "Only the connectors in the selective release list (seventeen since 2026-12-19) can feed research while CONNECTOR_RELEASE_STATE is coming_soon.",
                 "evidence": [
                   "apps/web/lib/services/research-connector-source-service.ts:14-15",
                   "apps/web/app/api/llm/v1/chat/completions/lib/research-sources.ts:182",
@@ -30308,7 +30308,7 @@
         "slug": "connectors-apps-and-extensions",
         "title": "Connectors, apps, plugins and skills",
         "trace": {
-          "summary": "Claude and ChatGPT both document a connector directory, custom MCP connectors, per-action approvals, skills, plugins and admin controls. ChatGPT has retired custom GPTs in favour of plugins. AGI has most pieces on Web and Desktop, but outside connectors are gated \"Coming soon\" except 13 named ones. Gaps: custom assistants, multi-account (owner chose one account), tunnels, add-ins, mobile plugins. A person has seen only the Free upgrade path work.",
+          "summary": "Claude and ChatGPT both document a connector directory, custom MCP connectors, per-action approvals, skills, plugins and admin controls. ChatGPT has retired custom GPTs in favour of plugins. AGI has most pieces on Web and Desktop, but outside connectors are gated \"Coming soon\" except the ones in the selective release list (seventeen since 2026-12-19, the four Google connectors among them). Gaps: custom assistants, multi-account (owner chose one account), tunnels, add-ins, mobile plugins. A person has seen the Free upgrade path work, and the four Google connectors connect and call tools on a local web build (2026-12-19 and 2026-12-20).",
           "scope_notes": "Claude (chat product, support.claude.com): connectors directory, custom remote MCP connectors, Google and Microsoft 365 connectors, interactive connectors, skills, plugins, org marketplaces. Claude Code (code.claude.com) is the separate coding tool: MCP via claude mcp add and .mcp.json with local, project and user scopes, /plugin, SKILL.md, managed MCP. It connects to the chat product by one-way sync of account skills, plugins and connectors (v2.1.273 and later, signed-in account only). ChatGPT (help.openai.com, chatgpt.com/pricing): apps now called plugins in Settings > Plugins, permission levels, custom MCP, skills, plugin directory, custom GPTs being retired (11 Dec 2026). Codex (learn.chatgpt.com) is the separate coding tool: skills in .agents/skills, app-server apps and marketplaces; it shares the plugin directory with ChatGPT. Plan limits: ChatGPT custom MCP with writes is web-only for Business and Enterprise/Edu; Pro is read/fetch only; Free and Go cannot create plugins or use plugin extensions; Claude Free gets one custom connector; skill sharing, org marketplaces and scanning are Team/Enterprise. ChatGPT skills plan scope differs between pricing page (all individual plans) and the skills help page (Business/Enterprise/Edu/Healthcare). Catalogue rows are from 2026-11-22 pages; review date 2026-11-22.",
           "capabilities": [
             {
@@ -30420,7 +30420,7 @@
                   "chrome": "not checked",
                   "vscode": "not checked"
                 },
-                "missing": "Only the 13 released connectors can be connected; the rest show Coming soon.",
+                "missing": "Only the connectors in the selective release list can be connected (13 at this trace; seventeen since 2026-12-19, adding Gmail, Google Calendar, Google Drive and Google Contacts); the rest show Coming soon.",
                 "evidence": [
                   "apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1300-1306",
                   "apps/web/features/directory/constants.ts:222",
@@ -30476,7 +30476,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Web gates: Free sees plan message; paid sees 74 of 87 connectors 'Coming soon' and 13 'Needs setup'. Mobile and Desktop share the contract. The Free plan message is superseded by D-2026-12-07-04: released connectors are on every cloud plan, Free included.",
+                "by_app": "Web gates: Free sees plan message; paid sees 74 of 87 connectors 'Coming soon' and 13 'Needs setup'. Mobile and Desktop share the contract. The Free plan message is superseded by D-2026-12-07-04: released connectors are on every cloud plan, Free included. Since 2026-12-19 the selective release list holds seventeen ids, the four Google connectors among them.",
                 "ledger_ids": [
                   "S98.01"
                 ],
@@ -30489,7 +30489,7 @@
                   "packages/contracts/types/src/billing-catalog.ts:351"
                 ]
               },
-              "gap": "Release state is coming_soon, so only 13 ids can connect. Comparison WP180 lacks admin-approval and desktop-only messages. Notion detail leaks an environment variable name to the user.",
+              "gap": "Release state is coming_soon, so only the ids in the selective release list can connect (seventeen since 2026-12-19). Comparison WP180 lacks admin-approval and desktop-only messages. Notion detail leaks an environment variable name to the user.",
               "acceptance_criteria": [
                 "Free: + > Connectors > Browse lists released connectors with Connect; an unreleased one says Coming soon",
                 "Paid: a coming-soon connector is disabled and says why",
@@ -30561,7 +30561,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Web, Desktop, Mobile, CLI done in code for the 13 released connectors; others coming soon.",
+                "by_app": "Web, Desktop, Mobile, CLI done in code for the 13 released connectors; others coming soon. Since 2026-12-19 the list holds seventeen, the four Google connectors among them.",
                 "ledger_ids": [
                   "S55.07",
                   "S55.08",
@@ -30588,7 +30588,7 @@
                   "apps/web/lib/connectors/catalog.ts:152"
                 ]
               },
-              "gap": "Gmail, Drive, Calendar, Microsoft 365 and GitHub are gated or unconfigured (GitHub App missing on the test machine). Reconnect shown as partial on web and desktop. Owner-signed vendor items pending.",
+              "gap": "Microsoft 365 and GitHub are gated or unconfigured (GitHub App missing on the test machine); Gmail, Drive and Calendar are released in the code since 2026-12-19 and seen only on a local web build. Reconnect shown as partial on web and desktop. Owner-signed vendor items pending.",
               "acceptance_criteria": [
                 "Connect Notion: provider consent page opens and the returned grant shows as Connected",
                 "Decline consent: connector stays not connected with a plain message",
@@ -30622,14 +30622,14 @@
                 "as_of": "2026-12-12",
                 "basis": "re-traced against main on 2026-12-12",
                 "surfaces": {
-                  "web": "OAuth start and callback routes work for the 13 released connectors; Gmail, Drive, Calendar, Microsoft 365 and GitHub are not released",
+                  "web": "OAuth start and callback routes serve the released connectors (13 at this trace; seventeen since 2026-12-19, when Gmail, Google Drive, Google Calendar and Google Contacts joined the list); Microsoft 365 and GitHub are not released",
                   "mobile": "services/connectors.ts",
                   "desktop": "shows hosted web",
                   "cli": "not checked",
                   "chrome": "not checked",
                   "vscode": "not checked"
                 },
-                "missing": "A person can sign in to only 13 apps (Notion, Linear, Jira and similar); Google, Microsoft and GitHub chat connectors are Coming soon. Vendor sign-off items are an owner action.",
+                "missing": "A person can sign in only to the apps in the selective release list (seventeen since 2026-12-19: Notion, Linear, Jira and similar, plus the four Google connectors, the only ones seen connecting end to end, on a local web build); Microsoft and GitHub chat connectors are Coming soon. Vendor sign-off items are an owner action.",
                 "evidence": [
                   "apps/web/app/api/connectors/oauth/start/route.ts:261",
                   "apps/web/app/api/connectors/oauth/callback/route.ts:153",
@@ -30677,7 +30677,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Code exists for web, desktop and mobile; connectors are Coming soon on every plan.",
+                "by_app": "Code exists for web, desktop and mobile; connectors are Coming soon on every plan. Since 2026-12-19 gmail, google-calendar and google-drive are in the selective release list.",
                 "ledger_ids": [
                   "S56.01",
                   "S56.03",
@@ -30695,7 +30695,7 @@
                   "apps/web/lib/connectors/catalog.ts:152"
                 ]
               },
-              "gap": "Not released. Ledger email and calendar rows are partial on web, desktop and mobile.",
+              "gap": "Released in the code since 2026-12-19 and seen only on a local web build with an unverified Google OAuth app; Google verification and a production run are outstanding. Ledger email and calendar rows are partial on web, desktop and mobile.",
               "acceptance_criteria": [
                 "Ask for the latest mail from a named sender: answer cites the message",
                 "Ask to send a mail: an approval card appears and nothing sends until Allow",
@@ -30724,25 +30724,25 @@
                 ]
               },
               "agi": {
-                "status": "off by decision",
-                "as_of": "2026-12-12",
-                "basis": "re-traced against main on 2026-12-12",
+                "status": "partly built",
+                "as_of": "2026-12-20",
+                "basis": "re-read against the selective release list on 2026-12-20",
                 "surfaces": {
-                  "web": "gmail, google-calendar, google-drive are declared in the catalog but not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so every start is refused as Coming soon",
+                  "web": "gmail, google-calendar and google-drive are in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, the tool catalog and tool calls accept them; seen connecting and calling tools on a local web build with an unverified Google OAuth app (records S55.08, S56.03, S56.04)",
                   "mobile": "not checked",
                   "desktop": "shows hosted web",
                   "cli": "not checked",
                   "chrome": "not checked",
                   "vscode": "not checked"
                 },
-                "missing": "A person cannot connect Gmail, Calendar or Drive until CONNECTOR_RELEASE_STATE is set to released or those ids join the released list.",
+                "missing": "Google has not verified the OAuth app and no production run is recorded; Drive as a project source and connectors in scheduled runs stay on the global release state, which is coming soon.",
                 "evidence": [
-                  "packages/contracts/types/src/connector-release.ts:14-29",
-                  "apps/web/lib/connectors/catalog.ts:162-164",
-                  "docs/product/definition.md:480",
-                  "docs/product/requirements.md:1563"
+                  "packages/contracts/types/src/connector-release.ts:14-40",
+                  "apps/web/lib/connectors/catalog.ts:162-165",
+                  "apps/web/lib/connectors/offered-connectors.ts:28-48",
+                  "apps/web/features/projects/components/AddSourcesModal.tsx:33"
                 ],
-                "entry_point": "none found",
+                "entry_point": "Settings > Connectors > Connect on Gmail, Google Calendar or Google Drive",
                 "size": "large",
                 "changed_since_study": true
               },
@@ -30874,7 +30874,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "13 selectively released connectors (Notion, Linear, Jira and others) show Needs setup; GitHub App not configured on the tested deployment.",
+                "by_app": "13 selectively released connectors (Notion, Linear, Jira and others) show Needs setup; GitHub App not configured on the tested deployment. Since 2026-12-19 the list holds seventeen.",
                 "ledger_ids": [
                   "S56.25",
                   "S56.26",
@@ -33591,7 +33591,7 @@
           "unresolved_product_choices": [
             "Multiple accounts per connector: owner decision of 2026-09-27 says one account; experience-contract.md requires multiple identities and ChatGPT documents it. Which stands?",
             "Whether to build the ChatGPT-only extras (Secure MCP Tunnel, developer mode, Sites hosting MCP plugins, app templates, Company Knowledge) or the Claude-only extras (desktop .mcpb extensions, skill recording, GitLab marketplace, Salesforce plugin).",
-            "Whether any connector beyond the 13 named should be released before the release state changes to released, and which plans get which connectors on 2027-01-01 when subscription sales may start.",
+            "Whether any connector beyond the seventeen in the selective release list should be released before the release state changes to released, and which plans get which connectors on 2027-01-01 when subscription sales may start.",
             "Whether custom assistants stay as agents, become plugins only, or both, given ChatGPT retires custom GPTs on 11 Dec 2026.",
             "Whether Office, Google Workspace, Teams and WhatsApp add-ins belong in scope as AGI surfaces.",
             "Whether Local mode may call cloud connectors through an explicit fork with visible provider label, or never.",

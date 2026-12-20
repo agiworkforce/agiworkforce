@@ -410,6 +410,17 @@ const ALLOWLIST = [
       'stays policed.',
   },
   {
+    match: /lib\/connectors\/mcp-background-task-recovery\.ts$/,
+    tables: ['mcp_background_tasks'],
+    functions: ['recoverMcpBackgroundTasks'],
+    reason:
+      'Queue-drain recovery sweep only, called from the cron-authenticated drain route: it reads ' +
+      'the id, owner, workspace and schedule columns of running tasks whose poll is overdue, and ' +
+      'files one poll job per task, which then runs under createClaimedUserScopedDb for that ' +
+      'owner; it releases unconfirmed claims and deletes rows past the published retention. No ' +
+      'request path reaches it.',
+  },
+  {
     match: /lib\/server\/project-knowledge-lifecycle\.ts$/,
     tables: ['project_knowledge_objects'],
     functions: ['reconcileProjectKnowledgeObject'],
