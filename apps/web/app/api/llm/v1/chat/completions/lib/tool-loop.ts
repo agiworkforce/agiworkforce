@@ -3094,6 +3094,12 @@ function backgroundTaskSummary(
   return `${server} background task ended without a result`;
 }
 
+// The host's own words for results it did not pass on: no text the server wrote.
+function withheldBackgroundTaskNotice(rows: readonly McpBackgroundTaskRow[]): string {
+  const connectors = [...new Set(rows.map((row) => row.connector_id))].join(', ');
+  return `Background tasks of ${connectors} ended, but their results were not passed on because that connector or tool is no longer offered in this chat.`;
+}
+
 // A script's call is shown by name and outcome only: what it returned stayed in the sandbox.
 function scriptCallSummary(
   call: CodeModeCallRecord,
@@ -7230,65 +7236,86 @@ export async function* runToolLoop(
     );
   }
 
-  // A result reaches the model as tool output, never in the person's turn: it
-  // is added to the tool result of the call that started the task, else to
-  // this step's latest tool result, else (a turn that has not called a tool
-  // yet) it arrives as that tool's own result just before the person's
-  // message, where it opens no assistant turn of this one.
-  function placeBackgroundTaskResult(row: McpBackgroundTaskRow, text: string): void {
-    const own = messages.findLastIndex(
-      (message) =>
-        message.role === 'tool' &&
-        message.tool_call_id === row.tool_call_id &&
-        typeof message.content === 'string',
-    );
-    const last = messages.length - 1;
-    const index =
-      own >= 0
-        ? own
-        : messages[last]?.role === 'tool' && typeof messages[last]?.content === 'string'
-          ? last
-          : -1;
-    if (index >= 0) {
-      const target = messages[index]!;
-      messages[index] = { ...target, content: `${String(target.content)}\n\n${text}` };
+  // A finished task's result reaches the model as its own tool call and tool
+  // result, never inside another tool's output and never in the person's
+  // turn. Both sit in the turn before the person's latest message: the call
+  // is folded into that turn's last assistant message (so no assistant message
+  // follows another, and the current turn's signed reasoning is untouched)
+  // and its result follows that message's own results. Only a tool this
+  // request offers is named. With no assistant message before the person's,
+  // the pair opens the conversation there.
+  function deliverBackgroundTaskResult(row: McpBackgroundTaskRow, text: string): void {
+    const id = `mcp-task-${row.id}`;
+    const call = {
+      id,
+      type: 'function',
+      function: {
+        name: `mcp__${row.connector_id}__${row.tool_name}`,
+        arguments: JSON.stringify({ background_task_of: row.tool_call_id }),
+      },
+    };
+    const firstOfTurn = messages.findIndex((message) => !earlierTurns.has(message));
+    const person = (firstOfTurn === -1 ? messages.length : firstOfTurn) - 1;
+    const before = person >= 0 && messages[person]?.role === 'user' ? person : messages.length;
+    const target = messages
+      .slice(0, before)
+      .findLastIndex((message) => message.role === 'assistant');
+    const result = { role: 'tool' as const, tool_call_id: id, content: text };
+    const held = earlierTurns as Set<(typeof messages)[number]>;
+    if (target >= 0) {
+      const assistant = messages[target]!;
+      const folded = {
+        ...assistant,
+        tool_calls: [...(Array.isArray(assistant.tool_calls) ? assistant.tool_calls : []), call],
+      };
+      messages[target] = folded;
+      let at = target + 1;
+      while (at < before && messages[at]?.role === 'tool') at += 1;
+      messages.splice(at, 0, result);
+      shiftTurnContext(at, 1);
+      held.add(folded);
+      held.add(result);
       return;
     }
-    const id = `mcp-task-${row.id}`;
-    const person = messages.findLastIndex((message) => message.role === 'user');
-    messages.splice(
-      person >= 0 ? person : messages.length,
-      0,
-      {
-        role: 'assistant',
-        content: '',
-        tool_calls: [
-          {
-            id,
-            type: 'function',
-            function: {
-              name: `mcp__${row.connector_id}__${row.tool_name}`,
-              arguments: JSON.stringify({ background_task_of: row.tool_call_id }),
-            },
-          },
-        ] as unknown[],
-      },
-      { role: 'tool', tool_call_id: id, content: text },
-    );
+    const opener = { role: 'assistant' as const, content: '', tool_calls: [call] as unknown[] };
+    messages.splice(before, 0, opener, result);
+    shiftTurnContext(before, 2);
+    held.add(opener);
+    held.add(result);
+  }
+
+  // The turn's facts stay on the person's message when messages are placed before it.
+  function shiftTurnContext(insertedAt: number, count: number): void {
+    if (!llmRequest.turnContext || insertedAt >= llmRequest.turnContext.afterMessages) return;
+    llmRequest.turnContext = {
+      ...llmRequest.turnContext,
+      afterMessages: llmRequest.turnContext.afterMessages + count,
+    };
   }
 
   async function* deliverBackgroundTaskResults(
     claimed: readonly McpBackgroundTaskRow[],
   ): AsyncGenerator<Uint8Array> {
-    for (const row of claimed) {
-      const allowed = backgroundTaskStillAllowed(row);
-      placeBackgroundTaskResult(
-        row,
-        mcpBackgroundTaskResultsMessage(allowed ? [row] : [], allowed ? [] : [row]),
-      );
+    // A row whose connector or tool this request no longer offers gets a host
+    // note in the turn's notices, with nothing the server wrote.
+    const deliverable = (row: McpBackgroundTaskRow) =>
+      backgroundTaskStillAllowed(row) &&
+      availableTools.has(`mcp__${row.connector_id}__${row.tool_name}`);
+    const rows = claimed.filter(deliverable);
+    const withheld = claimed.filter((row) => !deliverable(row));
+    for (const row of rows)
+      deliverBackgroundTaskResult(row, mcpBackgroundTaskResultsMessage([row]));
+    if (withheld.length > 0) {
+      const count = messages.length;
+      placeTurnSystemNotices(messages, [withheldBackgroundTaskNotice(withheld)]);
+      if (llmRequest.turnContext) {
+        llmRequest.turnContext = {
+          ...llmRequest.turnContext,
+          afterMessages: llmRequest.turnContext.afterMessages + messages.length - count,
+        };
+      }
     }
     claimedBackgroundTaskIds.push(...claimed.map((row) => row.id));
-    const rows = claimed.filter(backgroundTaskStillAllowed);
     for (const row of rows) {
       const qualifiedName = `mcp__${row.connector_id}__${row.tool_name}`;
       turnTrust.noteToolResult(qualifiedName, { isError: false, untrustedContent: true });
