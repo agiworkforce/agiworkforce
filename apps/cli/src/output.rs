@@ -364,6 +364,36 @@ pub fn choose_option<S: AsRef<str>>(prompt: &str, items: &[S], default: usize) -
     menu.interact_opt().ok().flatten()
 }
 
+/// Ask a question that has to be answered, such as a setup step. In screen
+/// reader mode the options are numbered lines answered by typing the number;
+/// otherwise it is the arrow-key menu, where Escape does not skip the question.
+/// An error means the question could not be asked or input ended (Ctrl+C,
+/// end of input).
+pub fn choose_required<S: AsRef<str>>(
+    prompt: &str,
+    items: &[S],
+    default: usize,
+) -> anyhow::Result<usize> {
+    anyhow::ensure!(!items.is_empty(), "no options to choose from");
+    let default = default.min(items.len() - 1);
+    if screen_reader() {
+        return read_numbered_choice(
+            &mut std::io::stdin().lock(),
+            &mut std::io::stderr(),
+            prompt.trim(),
+            items,
+            default,
+        )?
+        .ok_or_else(|| anyhow::anyhow!("input ended before a choice was made"));
+    }
+    let labels: Vec<&str> = items.iter().map(AsRef::as_ref).collect();
+    Ok(dialoguer::Select::new()
+        .with_prompt(prompt)
+        .items(&labels)
+        .default(default)
+        .interact()?)
+}
+
 /// Ask a yes/no question. In screen reader mode it is a numbered menu with a
 /// bell; otherwise the usual prompt. Anything but a clear yes is a no.
 pub fn confirm(prompt: impl Into<String>, default: bool) -> bool {
@@ -732,7 +762,7 @@ pub fn format_model_pricing_report(model: &str) -> String {
     format!("Model '{model}' pricing:\n{}", bands.join("\n"))
 }
 
-fn provider_billing_suffix(access: crate::design_system::AccessMode) -> &'static str {
+fn provider_charge_suffix(access: crate::design_system::AccessMode) -> &'static str {
     match access {
         crate::design_system::AccessMode::Byok => ", billed by your provider",
         crate::design_system::AccessMode::Local | crate::design_system::AccessMode::Cloud => "",
@@ -765,10 +795,16 @@ pub fn format_cost(
             crate::cost_ledger::format_usd_as_credits(total_usd),
             crate::cost_ledger::credit_amount(crate::cost_ledger::credits_for_usd(input_usd)),
             crate::cost_ledger::credit_amount(crate::cost_ledger::credits_for_usd(output_usd)),
-            provider_billing_suffix(access)
+            provider_charge_suffix(access)
         )
     }
 }
+
+/// What a Managed session says where Local and Your key sessions show tokens
+/// and cost: a Managed plan is stated in percent only (decision E52), and the
+/// catalog estimate counted cache and side requests the token figures beside
+/// it never showed.
+pub const MANAGED_USAGE_NOTE: &str = "included in your plan, /usage shows the share used";
 
 pub fn format_recorded_cost(
     total_input_tokens: u32,
@@ -776,6 +812,9 @@ pub fn format_recorded_cost(
     recorded_usd: f64,
     access: crate::design_system::AccessMode,
 ) -> String {
+    if access == crate::design_system::AccessMode::Cloud {
+        return format!("Plan usage: {MANAGED_USAGE_NOTE}");
+    }
     if recorded_usd == 0.0 {
         format!(
             "Tokens: {} in / {} out ({})",
@@ -789,7 +828,7 @@ pub fn format_recorded_cost(
             total_input_tokens,
             total_output_tokens,
             crate::cost_ledger::format_usd_as_credits(recorded_usd),
-            provider_billing_suffix(access)
+            provider_charge_suffix(access)
         )
     }
 }
@@ -830,14 +869,45 @@ pub fn print_subscription_cost(input_tokens: u32, output_tokens: u32) {
     eprintln!("{} {}", ts::muted("cost:"), ts::muted(summary));
 }
 
-pub async fn print_billed_turn(request_ids: &[String]) {
-    if let Some(billed) = crate::usage_summary::billed_turn(request_ids).await {
-        eprintln!(
-            "{} {}",
-            ts::muted("billed:"),
-            ts::muted(crate::usage_summary::render_billed_turn(&billed))
-        );
+/// The line a finished turn closes with. A Managed turn states the plan's
+/// usage in percent once its requests settle, never a token or credit receipt
+/// (decision E52); a Local or Your key turn states its tokens and cost.
+pub async fn print_turn_receipt(
+    turn: &crate::agent::TurnResult,
+    access: crate::design_system::AccessMode,
+) {
+    if access == crate::design_system::AccessMode::Cloud || !turn.managed_request_ids.is_empty() {
+        if let Some(line) =
+            crate::usage_summary::plan_usage_after_turn(&turn.managed_request_ids).await
+        {
+            eprintln!("{}", ts::muted(line));
+        }
+        return;
     }
+    if turn.via_subscription {
+        print_subscription_cost(turn.input_tokens, turn.output_tokens);
+        return;
+    }
+    let mut summary =
+        format_recorded_cost(turn.input_tokens, turn.output_tokens, turn.cost_usd, access);
+    if let Some(cache) = cache_token_note(turn.cache_read_tokens, turn.cache_creation_tokens) {
+        summary.push_str(&format!(" · {cache}"));
+    }
+    eprintln!("{} {}", ts::muted("cost:"), ts::muted(summary));
+}
+
+/// The cached prompt tokens a turn read or wrote. They are priced but are not
+/// in the input count, so a cost line without them names a figure its own
+/// token counts cannot explain.
+pub fn cache_token_note(cache_read_tokens: u32, cache_write_tokens: u32) -> Option<String> {
+    let mut parts = Vec::new();
+    if cache_read_tokens > 0 {
+        parts.push(format!("{} cache read", format_tokens(cache_read_tokens)));
+    }
+    if cache_write_tokens > 0 {
+        parts.push(format!("{} cache write", format_tokens(cache_write_tokens)));
+    }
+    (!parts.is_empty()).then(|| format!("includes {}", parts.join(", ")))
 }
 
 /// Print a session total cost.
@@ -848,6 +918,15 @@ pub fn print_session_cost(
     total_usd: f64,
     access: crate::design_system::AccessMode,
 ) {
+    if access == crate::design_system::AccessMode::Cloud {
+        eprintln!(
+            "\n{}\n  {} turns\n  {}",
+            ts::accent_header("Session Summary"),
+            turn_count,
+            format_accumulated_cost(total_input, total_output, total_usd, access)
+        );
+        return;
+    }
     let summary = format_accumulated_cost(total_input, total_output, total_usd, access);
     eprintln!(
         "\n{}\n  {} turns | {} in / {} out\n  {}",
@@ -1342,6 +1421,27 @@ mod tests {
         assert!(!cloud.contains("local"), "{cloud}");
     }
 
+    #[test]
+    fn a_cost_line_names_the_cached_tokens_it_priced() {
+        assert_eq!(cache_token_note(0, 0), None);
+        let note = cache_token_note(21_300, 2_100).expect("cache tokens");
+        assert!(
+            note.contains("cache read") && note.contains("cache write"),
+            "{note}"
+        );
+    }
+
+    #[test]
+    fn a_managed_session_shows_no_token_or_credit_receipt_whatever_the_ledger_holds() {
+        use crate::design_system::AccessMode;
+        let cloud = format_recorded_cost(97, 43, 0.01647, AccessMode::Cloud);
+        assert!(!cloud.contains("credit"), "{cloud}");
+        assert!(!cloud.contains("Tokens"), "{cloud}");
+        assert!(cloud.contains("/usage"), "{cloud}");
+        let byok = format_recorded_cost(97, 43, 0.01647, AccessMode::Byok);
+        assert!(byok.contains("credit") && byok.contains("Tokens"), "{byok}");
+    }
+
     // -- format_cost tests --------------------------------------------------
 
     #[test]
@@ -1547,6 +1647,49 @@ mod tests {
             "rest of the line\nagi: next"
         );
         assert_eq!(label_assistant_lines("", false), "");
+    }
+
+    /// Every menu a person answers at the terminal goes through
+    /// `choose_required` or `choose_option`, which number it in screen reader
+    /// mode; a bare arrow-key menu cannot be answered by typing a number.
+    #[test]
+    fn no_terminal_menu_bypasses_the_screen_reader_numbering() {
+        let arrow_menu = ["dialoguer::", "Select::"].concat();
+        for (file, source) in [
+            ("onboarding.rs", include_str!("onboarding.rs")),
+            ("auth.rs", include_str!("auth.rs")),
+            ("repl/dialogs.rs", include_str!("repl/dialogs.rs")),
+            (
+                "features/plugins/settings.rs",
+                include_str!("features/plugins/settings.rs"),
+            ),
+        ] {
+            assert!(
+                !source.contains(&arrow_menu),
+                "{file} builds an arrow-key menu directly; use output::choose_required"
+            );
+        }
+    }
+
+    #[test]
+    fn a_required_question_in_screen_reader_mode_reads_the_typed_number() {
+        let mut input = std::io::Cursor::new(b"9\n2\n".to_vec());
+        let mut shown = Vec::new();
+        let picked = read_numbered_choice(
+            &mut input,
+            &mut shown,
+            "  Choose how to connect",
+            &["Local model", "AGI cloud", "Skip for now"],
+            0,
+        )
+        .expect("io");
+        assert_eq!(picked, Some(1));
+        let shown = String::from_utf8(shown).expect("utf8");
+        assert!(
+            shown.contains("1. Local model\n2. AGI cloud\n3. Skip for now"),
+            "{shown}"
+        );
+        assert!(shown.contains("Type a number from 1 to 3."), "{shown}");
     }
 
     #[test]
