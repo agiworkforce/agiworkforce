@@ -1129,7 +1129,7 @@
           "ordinal": 4,
           "heading": "Data residency",
           "headingPath": "Security review of AGI for an enterprise › Data residency",
-          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave the device\nin the first place, which is the residency answer for the strictest cases.\n\nLocal mode runs in the CLI, which is {{STATUS.cli}}."
+          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave the device\nin the first place, which is the residency answer for the strictest cases.\n\nLocal mode runs in the CLI, which is {{STATUS.cli}}."
         }
       ]
     },
@@ -1806,7 +1806,7 @@
           "ordinal": 3,
           "heading": "Where AGI managed cloud data is hosted",
           "headingPath": "AGI managed cloud › Where AGI managed cloud data is hosted",
-          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave your device in\nthe first place."
+          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave your device in\nthe first place."
         },
         {
           "id": "managed-cloud#4",
@@ -2160,7 +2160,7 @@
           "ordinal": 4,
           "heading": "Where managed cloud data is hosted",
           "headingPath": "Privacy controls in Settings › Where managed cloud data is hosted",
-          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave your device\nin the first place."
+          "text": "Our primary database and sign-in service are in the United States. The other\nproviders that handle hosted data, and the region each one gives, are listed on\n[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK\nresidency hosting is on the roadmap and is not available today. Local conversations never leave your device\nin the first place."
         },
         {
           "id": "privacy-controls#5",
