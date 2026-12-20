@@ -317,7 +317,7 @@ import {
   assessCloudHostCall,
   type CloudHostAssessment,
 } from '@/lib/device-steps/cloud-host-safety';
-import { getE2BExecutor, killE2BSession, pauseE2BSession } from '@/lib/e2b/runtime';
+import { getE2BExecutor, pauseE2BSession } from '@/lib/e2b/runtime';
 import {
   codeExecutionUnavailableMessage,
   type E2BUnavailableCause,
@@ -6660,6 +6660,7 @@ export async function* runToolLoop(
     return {
       executor,
       cause,
+      // A run-scoped sandbox's dispose closes its billing and kills it.
       release: async () => {
         try {
           await executor?.dispose();
@@ -6669,12 +6670,6 @@ export async function* runToolLoop(
             '[tool-loop] script sandbox dispose failed',
           );
         }
-        await killE2BSession(scope).catch((err: unknown) => {
-          logger.warn(
-            { err, requestId: processed.requestId },
-            '[tool-loop] script sandbox kill failed',
-          );
-        });
       },
     };
   }
