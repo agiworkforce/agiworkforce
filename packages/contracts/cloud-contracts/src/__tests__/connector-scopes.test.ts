@@ -4,6 +4,7 @@ import {
   SCOPE_REVIEW_PENDING,
   describeConnectorScope,
   describeGrantedConnectorScopes,
+  getConnectorAccountIdentityScopes,
   getConnectorScopeDescriptions,
   summarizeConnectorScopes,
 } from '../index';
@@ -71,5 +72,39 @@ describe('connector scope tables from the package root', () => {
       'https://www.googleapis.com/auth/calendar.readonly',
     ]);
     expect(new Set(described.map((entry) => entry.sentence)).size).toBe(described.length);
+  });
+});
+
+describe('account identity scopes', () => {
+  it('names the account for Gmail with the same scopes Drive, Calendar and Contacts use', () => {
+    const gmail = getConnectorAccountIdentityScopes('gmail');
+    expect(gmail).toEqual([
+      'openid',
+      'profile',
+      'email',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/userinfo.profile',
+    ]);
+    for (const connectorId of ['google-drive', 'google-calendar', 'google-contacts']) {
+      expect(getConnectorAccountIdentityScopes(connectorId), connectorId).toEqual(gmail);
+    }
+  });
+
+  it('stays inside every ceiling and grants no data scope', () => {
+    for (const [connectorId, ceiling] of Object.entries(CONNECTOR_OAUTH_SCOPE_CEILINGS)) {
+      const identity = getConnectorAccountIdentityScopes(connectorId);
+      if (identity.length === 0) continue;
+      expect(Array.isArray(ceiling), connectorId).toBe(true);
+      for (const scope of identity) {
+        expect(ceiling as readonly string[], `${connectorId}: ${scope}`).toContain(scope);
+        expect(describeConnectorScope(scope)?.access, `${connectorId}: ${scope}`).toBe('read');
+      }
+    }
+  });
+
+  it('adds nothing for a connector outside the Google identity rule', () => {
+    for (const connectorId of ['outlook', 'salesforce', 'linear', 'not-a-connector']) {
+      expect(getConnectorAccountIdentityScopes(connectorId), connectorId).toEqual([]);
+    }
   });
 });
