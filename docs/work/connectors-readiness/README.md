@@ -143,7 +143,14 @@ dev account, the in-app browser.
    account limit stops applying ([runbook](../../runbooks/connector-oauth-apps.md)).
 3. The connectors branch (agiworkforce/agiworkforce#714) takes the final head of the integration
    branch (agiworkforce/agiworkforce#709) in one merge and one push, then lands in the order the
-   integration session keeps. The policy wording branch (agiworkforce/agiworkforce#715) follows it.
+   integration session keeps. The policy wording branch (agiworkforce/agiworkforce#715) follows it:
+   its privacy wording about connectors (a local commit, conditional on what is offered, so it
+   stays true whichever connectors are released at deploy) is applied on top of the final merged
+   Privacy Policy, so the page changes once with one version entry and one archive snapshot. Its
+   description must say how the change is noticed: by the page's date and the `/changelog` summary
+   (`docs/compliance/README.md`, rule 3). It asks for no acceptance of its own; acceptance is keyed
+   to the Terms date (`CURRENT_TERMS_VERSION` in `apps/web/lib/server/terms.ts`), which that
+   branch already moves, so every account accepts the Terms again once.
 4. The MCP runtime work (background tasks, skills over MCP, code mode) is on a local branch. Its
    migration was written as 0475, a number the chain has since given away (0475 to 0485 belong to
    agiworkforce/agiworkforce#707, #698 and #700). The branch is pushed only after those three are
