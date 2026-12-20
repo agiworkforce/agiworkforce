@@ -23,6 +23,35 @@ export function serverSupportsTasks(capabilities: Record<string, unknown>): bool
   return hasTaskServerCapabilityV2(capabilities);
 }
 
+/**
+ * The SDK's 2026-07-28 codec accepts a `complete` result and hands the request
+ * its body with `resultType` removed, while the ext-tasks V2 schemas require
+ * `resultType: "complete"`. Every task result reached through the SDK client
+ * is therefore complete by the time it is read: the marker is put back before
+ * the V2 schema checks the rest.
+ */
+function decodedByCodec<T>(schema: {
+  safeParse(value: unknown): { success: true; data: T } | { success: false; error: unknown };
+}) {
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'agiworkforce-mcp',
+      types: undefined as unknown as { input: unknown; output: T },
+      validate(value: unknown) {
+        const body =
+          value !== null && typeof value === 'object' && !Array.isArray(value)
+            ? { resultType: 'complete', ...(value as Record<string, unknown>) }
+            : value;
+        const parsed = schema.safeParse(body);
+        return parsed.success
+          ? { value: parsed.data }
+          : { issues: [{ message: String(parsed.error) }] };
+      },
+    },
+  };
+}
+
 export async function getTask(
   client: Client,
   taskId: string,
@@ -30,7 +59,7 @@ export async function getTask(
 ): Promise<GetTaskResultV2> {
   return client.request(
     { method: 'tasks/get', params: { taskId } },
-    GetTaskResultV2Schema,
+    decodedByCodec<GetTaskResultV2>(GetTaskResultV2Schema),
     options,
   );
 }
@@ -43,7 +72,7 @@ export async function updateTask(
 ): Promise<UpdateTaskResultV2> {
   return client.request(
     { method: 'tasks/update', params: { taskId, inputResponses } },
-    UpdateTaskResultV2Schema,
+    decodedByCodec<UpdateTaskResultV2>(UpdateTaskResultV2Schema),
     options,
   );
 }
@@ -55,7 +84,7 @@ export async function cancelTask(
 ): Promise<CancelTaskResultV2> {
   return client.request(
     { method: 'tasks/cancel', params: { taskId } },
-    CancelTaskResultV2Schema,
+    decodedByCodec<CancelTaskResultV2>(CancelTaskResultV2Schema),
     options,
   );
 }
