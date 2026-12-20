@@ -14,6 +14,8 @@ const SOURCE = [
   '<rect id="dot" width="1" height="1"/>',
   '<g><rect width="1" height="1"/></g>',
   '<rect width="2" height="2"/>',
+  '<rect role="presentation" width="1" height="1"/>',
+  '<g><a><rect width="1" height="1"/></a></g>',
   '</svg>',
 ].join('');
 
@@ -34,12 +36,14 @@ function inlinedRectStyles(): unknown[] {
 }
 
 describe('an SVG stylesheet under the mobile test runtime', () => {
-  it('reaches elements by class, attribute, id and parent, and leaves the rest alone', () => {
+  it('reaches elements by class, attribute value, id and direct parent, and no others', () => {
     expect(inlinedRectStyles()).toEqual([
       { fill: 'red' },
       { stroke: 'green' },
       { opacity: '0.5' },
       { strokeWidth: '3' },
+      undefined,
+      undefined,
       undefined,
     ]);
   });
