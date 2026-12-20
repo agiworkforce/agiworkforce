@@ -118,6 +118,9 @@ async function postAdjustment(
   );
 }
 
+// No case stores a dispute row's metadata as an array: the two functions in migration 0299 are the
+// only writers of these rows and insert jsonb_build_object, and the route's credits-only filter
+// reads dispute_id from the raw column, so an array row is left out before the share is merged.
 // llm-guardrail-allow: needs AGI_TEST_LIVE_BILLING_LEDGER=1 and a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml provides.
 describe.skipIf(!live)('credit history read from Postgres', () => {
   it('gives a dispute restoration the purchased share its revocation recorded, so the two net', async () => {
