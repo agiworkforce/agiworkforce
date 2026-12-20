@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { fenceUntrustedContent } from '@agiworkforce/utils';
 import {
   fetchStoredPreferenceNamespace,
+  invalidatePreferencesSnapshot,
   savePreferenceNamespace,
 } from '@/app/settings/_lib/preferences-client';
 import { RESPONSE_STYLE_GUIDANCE } from '@/lib/preferences/response-style-preferences';
@@ -100,6 +101,8 @@ interface StyleState extends ResponseStyleSelection {
   customStyles: CustomStyle[];
   selectionKey: string;
   selectionsByConversation: Record<string, ResponseStyleSelection>;
+  /** Moves each time the store is emptied for an account change, so a mounted reader asks again. */
+  accountEpoch: number;
   bindConversation: (key: string) => void;
   adoptSelection: (fromKey: string, toKey: string) => void;
   setStyle: (style: ResponseStyle) => void;
@@ -113,6 +116,7 @@ interface StyleState extends ResponseStyleSelection {
   deleteCustomStyle: (id: string) => void;
   resetToDefault: () => void;
   hydrateFromServer: () => Promise<void>;
+  resetOnLogout: () => void;
 }
 
 export const RESPONSE_STYLE_PREFERENCES_NAMESPACE = 'response-style';
@@ -153,6 +157,7 @@ export const useStyleStore = create<StyleState>()(
         customStyles: [],
         selectionKey: UNBOUND_SELECTION_KEY,
         selectionsByConversation: {},
+        accountEpoch: 0,
 
         bindConversation: (key) =>
           set((state) =>
@@ -227,24 +232,63 @@ export const useStyleStore = create<StyleState>()(
         },
 
         hydrateFromServer: async () => {
-          let stored: Partial<StylePreferencesPayload>;
-          try {
-            stored = await fetchStoredPreferenceNamespace<StylePreferencesPayload>(
-              RESPONSE_STYLE_PREFERENCES_NAMESPACE,
-            );
-          } catch {
-            // Offline or unauthenticated: the localStorage cache still renders,
-            // but it is not written over an account copy this tab never read.
-            return;
+          const generation = accountGeneration;
+          for (let attempt = 0; attempt < 2; attempt += 1) {
+            const read = ++readSequence;
+            readsInFlight += 1;
+            let stored: Partial<StylePreferencesPayload> = {};
+            let answered = false;
+            let dropped = false;
+            try {
+              stored = await fetchStoredPreferenceNamespace<StylePreferencesPayload>(
+                RESPONSE_STYLE_PREFERENCES_NAMESPACE,
+              );
+              answered = true;
+            } catch (error) {
+              // Offline or unauthenticated: the localStorage cache still renders,
+              // but it is not written over an account copy this tab never read.
+              dropped = error instanceof DOMException && error.name === 'AbortError';
+            }
+            // A read sent for the previous account is not this account's copy.
+            if (generation !== accountGeneration) return;
+            readsInFlight -= 1;
+            // An answer older than one already applied would put back the list from before it.
+            if (answered && read > appliedRead) {
+              appliedRead = read;
+              serverStylesRead = true;
+              const serverStyles = Array.isArray(stored.customStyles) ? stored.customStyles : null;
+              const replayed = heldMutations.size > 0;
+              if (serverStyles) {
+                set({ customStyles: replayHeldMutations(serverStyles) });
+              }
+              if (replayed) syncToServer();
+            }
+            // Edits stay held while any read is in flight, so every answer applied carries them.
+            if (readsInFlight === 0 && serverStylesRead) heldMutations.clear();
+            // The settings client drops a read that was in flight when it forgot an account. This
+            // store was already emptied for the next one, so that account's list is read once more.
+            if (!dropped) return;
           }
-          serverStylesRead = true;
-          const serverStyles = Array.isArray(stored.customStyles) ? stored.customStyles : null;
-          const replayed = heldMutations.size > 0;
-          if (serverStyles) {
-            set({ customStyles: replayHeldMutations(serverStyles) });
-          }
+        },
+
+        resetOnLogout: () => {
+          // The account cleanup runs its steps side by side. Settings cached for the account being
+          // left must not answer the read that emptying this store starts.
+          invalidatePreferencesSnapshot();
+          accountGeneration += 1;
+          if (syncTimer) clearTimeout(syncTimer);
+          syncTimer = null;
+          serverStylesRead = false;
+          readsInFlight = 0;
+          appliedRead = 0;
           heldMutations.clear();
-          if (replayed) syncToServer();
+          set({
+            ...DEFAULT_SELECTION,
+            customStyles: [],
+            selectionKey: UNBOUND_SELECTION_KEY,
+            selectionsByConversation: {},
+            accountEpoch: accountGeneration,
+          });
         },
       };
     },
@@ -280,10 +324,14 @@ export const useStyleStore = create<StyleState>()(
 
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let serverStylesRead = false;
+let accountGeneration = 0;
+let readSequence = 0;
+let appliedRead = 0;
+let readsInFlight = 0;
 const heldMutations = new Map<string, CustomStyle | null>();
 
 function holdMutation(id: string, row: CustomStyle | null): void {
-  if (!serverStylesRead) heldMutations.set(id, row);
+  if (!serverStylesRead || readsInFlight > 0) heldMutations.set(id, row);
 }
 
 function replayHeldMutations(base: CustomStyle[]): CustomStyle[] {
