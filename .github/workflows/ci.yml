@@ -705,11 +705,14 @@ jobs:
           echo "registry audit endpoint unreachable after 3 attempts"
           exit 1
 
-      # Headroom for the scan. The script is the one the private-repository
-      # jobs use, but here it runs on the public runner too, with no condition:
-      # this job's scanner has ended early on that runner. It is called directly
-      # so that it can never fail the job: when the disk cannot hold the swap,
-      # the scan runs as it did before. The summary step prints the swap total.
+      # Headroom for the scan, on a hypothesis: the scanner has ended early on
+      # this runner and memory is the suspect, not yet shown. The summary step's
+      # "Memory during the scan" line settles it on every run: if available
+      # memory never ran low and swap stayed unused, this step was not needed
+      # and should go. The script is the one the private-repository jobs use,
+      # but here it has no condition, since the public runner is where the
+      # scanner ended. It is called directly so that it can never fail the job:
+      # when the disk cannot hold the swap, the scan runs as it did before.
       - name: Add swap before the Semgrep scan
         shell: bash
         env:
@@ -759,7 +762,8 @@ jobs:
         run: |
           kernel_log="$RUNNER_TEMP/semgrep-kernel.log"
           sudo -n dmesg > "$kernel_log" 2>/dev/null || true
-          node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json "$kernel_log" ||
+          node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json "$kernel_log" \
+            "$RUNNER_TEMP/semgrep-analysis/scan-memory.json" ||
             echo "The report summary could not be produced."
 
       - name: Upload Semgrep findings
