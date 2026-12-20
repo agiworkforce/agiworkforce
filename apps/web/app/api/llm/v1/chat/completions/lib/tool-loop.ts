@@ -7209,13 +7209,65 @@ export async function* runToolLoop(
     );
   }
 
+  // A result reaches the model as tool output, never in the person's turn: it
+  // is added to the tool result of the call that started the task, else to
+  // this step's latest tool result, else (a turn that has not called a tool
+  // yet) it arrives as that tool's own result just before the person's
+  // message, where it opens no assistant turn of this one.
+  function placeBackgroundTaskResult(row: McpBackgroundTaskRow, text: string): void {
+    const own = messages.findLastIndex(
+      (message) =>
+        message.role === 'tool' &&
+        message.tool_call_id === row.tool_call_id &&
+        typeof message.content === 'string',
+    );
+    const last = messages.length - 1;
+    const index =
+      own >= 0
+        ? own
+        : messages[last]?.role === 'tool' && typeof messages[last]?.content === 'string'
+          ? last
+          : -1;
+    if (index >= 0) {
+      const target = messages[index]!;
+      messages[index] = { ...target, content: `${String(target.content)}\n\n${text}` };
+      return;
+    }
+    const id = `mcp-task-${row.id}`;
+    const person = messages.findLastIndex((message) => message.role === 'user');
+    messages.splice(
+      person >= 0 ? person : messages.length,
+      0,
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          {
+            id,
+            type: 'function',
+            function: {
+              name: `mcp__${row.connector_id}__${row.tool_name}`,
+              arguments: JSON.stringify({ background_task_of: row.tool_call_id }),
+            },
+          },
+        ] as unknown[],
+      },
+      { role: 'tool', tool_call_id: id, content: text },
+    );
+  }
+
   async function* deliverBackgroundTaskResults(
     claimed: readonly McpBackgroundTaskRow[],
   ): AsyncGenerator<Uint8Array> {
+    for (const row of claimed) {
+      const allowed = backgroundTaskStillAllowed(row);
+      placeBackgroundTaskResult(
+        row,
+        mcpBackgroundTaskResultsMessage(allowed ? [row] : [], allowed ? [] : [row]),
+      );
+    }
     claimedBackgroundTaskIds.push(...claimed.map((row) => row.id));
     const rows = claimed.filter(backgroundTaskStillAllowed);
-    const withheld = claimed.filter((row) => !backgroundTaskStillAllowed(row));
-    messages.push({ role: 'user', content: mcpBackgroundTaskResultsMessage(rows, withheld) });
     for (const row of rows) {
       const qualifiedName = `mcp__${row.connector_id}__${row.tool_name}`;
       turnTrust.noteToolResult(qualifiedName, { isError: false, untrustedContent: true });
