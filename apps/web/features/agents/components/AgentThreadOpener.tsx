@@ -8,12 +8,18 @@ import { Button, Spinner } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { agentsApi, type AgentsApi } from '../services/agents-client';
 import { AGENTS_HREF } from '../lib/agent-display';
-import { useAgentRosterStore } from '../stores/agent-roster-store';
+import {
+  currentRosterAccount,
+  useAgentRosterStore,
+  useRosterAccount,
+} from '../stores/agent-roster-store';
 
 /**
  * `/chat/agents/[id]`: opens the person's thread with the agent (creating it on
  * the first visit) and replaces itself with the thread, so Back from the
- * thread returns to wherever the person came from, not to this page.
+ * thread returns to wherever the person came from, not to this page. The open
+ * is bound to the roster account it started under: after an account change the
+ * previous account's reply is dropped and the open runs again for the new one.
  */
 export function AgentThreadOpener({
   agentId,
@@ -25,26 +31,29 @@ export function AgentThreadOpener({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const account = useRosterAccount();
 
   useEffect(() => {
     let cancelled = false;
+    const holds = () => !cancelled && currentRosterAccount() === account;
     setError(null);
     void (async () => {
       try {
         const thread = await api.openThread(agentId);
+        if (!holds()) return;
         await useAgentRosterStore
           .getState()
           .refresh(api)
           .catch(() => undefined);
-        if (!cancelled) router.replace(`/chat/${thread.conversationId}`);
+        if (holds()) router.replace(`/chat/${thread.conversationId}`);
       } catch (reason) {
-        if (!cancelled) setError(toUserMessage(reason, 'This agent could not be opened.'));
+        if (holds()) setError(toUserMessage(reason, 'This agent could not be opened.'));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [agentId, api, attempt, router]);
+  }, [account, agentId, api, attempt, router]);
 
   if (error) {
     return (

@@ -9,7 +9,9 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 
 import type { E2BExecutor } from '@/lib/e2b/types';
 import { logger } from '@/lib/logger';
-import { createCloudCodeToolRunner } from '../cloud-code-agent-runner';
+import { CODE_SANDBOX_ENDED_RESULT, createCloudCodeToolRunner } from '../cloud-code-agent-runner';
+import { READ_FILE_TOOL } from '@/lib/e2b/execution-tools';
+import { SANDBOX_ENDED_MESSAGE, SandboxEndedError } from '@/lib/e2b/sandbox-gone-guard';
 import { CLOUD_CODE_COMMAND_DEADLINE_MS } from '@/lib/deadline-policy';
 
 function executorStub(overrides: Partial<E2BExecutor> = {}): E2BExecutor {
@@ -299,5 +301,153 @@ describe('createCloudCodeToolRunner listFiles reaches no shell', () => {
 
     expect(result.isError).toBe(true);
     expect(result.output).toContain('Could not list');
+  });
+});
+
+describe('a sandbox that ended or could not be reached is not a missing file', () => {
+  const ENDED = SANDBOX_ENDED_MESSAGE;
+  const UNREACHABLE = 'The sandbox is not reachable right now. Try again in a moment.';
+
+  it('answers a failed read with the runtime sentence, not "No such file"', async () => {
+    const executor = executorStub({
+      readFileBytes: vi.fn(async () => null),
+      readFileOutcome: vi.fn(async () => ({
+        status: 'failed' as const,
+        failure: { ok: false, output: '', error: UNREACHABLE },
+      })),
+    });
+    const result = await createCloudCodeToolRunner(executor, '/workspace').readFile('src/a.ts');
+    expect(result).toEqual({ output: UNREACHABLE, isError: true });
+    expect(executor.readFileOutcome).toHaveBeenCalledWith('/workspace/src/a.ts');
+    expect(executor.readFileBytes).not.toHaveBeenCalled();
+  });
+
+  it('keeps a missing path missing when the outcome says so', async () => {
+    const executor = executorStub({
+      readFileOutcome: vi.fn(async () => ({ status: 'missing' as const })),
+    });
+    const result = await createCloudCodeToolRunner(executor, '/workspace').readFile('nope.ts');
+    expect(result).toEqual({ output: 'No such file: nope.ts', isError: true });
+  });
+
+  it('reads the found bytes from the outcome', async () => {
+    const executor = executorStub({
+      readFileOutcome: vi.fn(async () => ({
+        status: 'found' as const,
+        value: new TextEncoder().encode('hello'),
+      })),
+    });
+    const result = await createCloudCodeToolRunner(executor, '/workspace').readFile('a.txt');
+    expect(result).toEqual({ output: 'hello', isError: false });
+  });
+
+  it('answers a failed listing with the runtime sentence', async () => {
+    const executor = executorStub({
+      listFiles: vi.fn(async () => null),
+      listFilesOutcome: vi.fn(async () => ({
+        status: 'failed' as const,
+        failure: { ok: false, output: '', error: ENDED, unavailable: true },
+      })),
+    });
+    const result = await createCloudCodeToolRunner(executor, '/workspace').listFiles('src');
+    expect(result).toEqual({ output: CODE_SANDBOX_ENDED_RESULT, isError: true });
+    expect(executor.listFiles).not.toHaveBeenCalled();
+  });
+
+  it('says a missing folder is not there', async () => {
+    const executor = executorStub({
+      listFilesOutcome: vi.fn(async () => ({ status: 'missing' as const })),
+    });
+    const result = await createCloudCodeToolRunner(executor, '/workspace').listFiles('gone');
+    expect(result).toEqual({ output: 'No such folder: gone', isError: true });
+  });
+
+  it('answers a command on an ended sandbox with the ended sentence, not an exit code', async () => {
+    const executor = executorStub({
+      runCommand: vi.fn(async () => ({
+        ok: false,
+        output: '',
+        error: ENDED,
+        stdout: '',
+        stderr: '',
+        exitCode: 1,
+        unavailable: true,
+      })),
+    });
+    const result = await createCloudCodeToolRunner(executor, '/workspace').runCommand('ls', 1000);
+    expect(result).toEqual({ output: CODE_SANDBOX_ENDED_RESULT, isError: true });
+  });
+
+  it('still shows an ordinary non-zero exit as command output', async () => {
+    const executor = executorStub({
+      runCommand: vi.fn(async () => ({
+        ok: false,
+        output: '',
+        error: 'exit status 2',
+        stdout: '',
+        stderr: 'boom',
+        exitCode: 2,
+      })),
+    });
+    const result = await createCloudCodeToolRunner(executor, '/workspace').runCommand('x', 1000);
+    expect(result).toEqual({ output: '[stderr]\nboom\n[exit 2]', isError: true });
+  });
+});
+
+/**
+ * The chat's ended-sandbox sentence tells the model that sending the request
+ * again starts a fresh sandbox. A Code session's environment is not replaced
+ * that way, so the Code agent must never be handed that promise.
+ */
+describe('the Code agent is told a Code session cannot go on, not the chat sentence', () => {
+  const endedFailure = { ok: false, output: '', error: SANDBOX_ENDED_MESSAGE, unavailable: true };
+
+  function expectCodeSentence(result: { output: string; isError: boolean }): void {
+    expect(result).toEqual({ output: CODE_SANDBOX_ENDED_RESULT, isError: true });
+    expect(result.output).not.toContain('sending the request again');
+    expect(result.output).toMatch(/new session/);
+  }
+
+  it('answers a read on an ended sandbox with the Code sentence', async () => {
+    const executor = executorStub({
+      readFileOutcome: vi.fn(async () => ({ status: 'failed' as const, failure: endedFailure })),
+    });
+    expectCodeSentence(await createCloudCodeToolRunner(executor, '/workspace').readFile('a.ts'));
+  });
+
+  it('answers a shared file tool on an ended sandbox with the Code sentence', async () => {
+    const executor = executorStub({
+      readFileOutcome: vi.fn(async () => ({ status: 'failed' as const, failure: endedFailure })),
+    });
+    const result = await createCloudCodeToolRunner(executor, '/workspace').runSharedExecutionTool(
+      READ_FILE_TOOL,
+      { path: 'a.ts' },
+    );
+    expectCodeSentence(result);
+  });
+
+  it('answers a thrown SandboxEndedError with the Code sentence', async () => {
+    const executor = executorStub({
+      readFileOutcome: vi.fn(async () => {
+        throw new SandboxEndedError();
+      }),
+    });
+    expectCodeSentence(await createCloudCodeToolRunner(executor, '/workspace').readFile('a.ts'));
+  });
+
+  it('keeps an unavailable answer that is not the ended sentence as it is', async () => {
+    const executor = executorStub({
+      runCommand: vi.fn(async () => ({
+        ok: false,
+        output: '',
+        error: 'The sandbox could not complete this step.',
+        stdout: '',
+        stderr: '',
+        exitCode: 1,
+        unavailable: true,
+      })),
+    });
+    const result = await createCloudCodeToolRunner(executor, '/workspace').runCommand('ls', 1000);
+    expect(result).toEqual({ output: 'The sandbox could not complete this step.', isError: true });
   });
 });

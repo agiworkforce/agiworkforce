@@ -200,8 +200,90 @@ describe('free model promotion reads', () => {
       await waitFor(() => expect(promotionReads()).toBe(2));
       await act(async () => answerRead(FREE_MODEL_PROMOTION_PATH, 1, OFFER));
       await waitFor(() => expect(next.result.current.promotion?.modelId).toBe('promoted-model'));
+      expect(first.result.current.promotion?.modelId).toBe('promoted-model');
     },
   );
+
+  it.each([429, 503, 400, 404, 'network', 'a body that is not JSON'] as const)(
+    'gives every mounted reader the same answer after a read fails with %s',
+    async (failure) => {
+      await loadSignedInAs('user_a');
+      const { useFreeModelPromotion } =
+        await import('@/features/chat/hooks/use-free-model-promotion');
+      const chat = renderHook(() => useFreeModelPromotion(true));
+      const picker = renderHook(() => useFreeModelPromotion(true));
+      await waitFor(() => expect(promotionReads()).toBe(1));
+      await act(async () => {
+        const read = readsOf(FREE_MODEL_PROMOTION_PATH)[0];
+        if (!read) throw new Error('no first read');
+        if (failure === 'network') {
+          read.resolve(Promise.reject(new TypeError('Failed to fetch')) as unknown as Response);
+        } else if (failure === 'a body that is not JSON') {
+          read.resolve(new Response('<html>gateway</html>', { status: 200 }));
+        } else {
+          answerRead(FREE_MODEL_PROMOTION_PATH, 0, { error: 'busy' }, failure);
+        }
+      });
+      // A failed read shows no offer and leaves no reader waiting.
+      for (const { result } of [chat, picker]) {
+        await waitFor(() => expect(result.current).toEqual({ ready: true, promotion: null }));
+      }
+
+      const composer = renderHook(() => useFreeModelPromotion(true));
+      await waitFor(() => expect(promotionReads()).toBe(2));
+      await act(async () => answerRead(FREE_MODEL_PROMOTION_PATH, 1, OFFER));
+      for (const { result } of [chat, picker, composer]) {
+        await waitFor(() =>
+          expect(result.current).toEqual({ ready: true, promotion: OFFER.promotion }),
+        );
+      }
+      expect(promotionReads()).toBe(2);
+    },
+  );
+
+  it('updates a reader that kept mounted through a failed read when a later reader gets the answer', async () => {
+    await loadSignedInAs('user_a');
+    const { useFreeModelPromotion } =
+      await import('@/features/chat/hooks/use-free-model-promotion');
+    const kept = renderHook(() => useFreeModelPromotion(true));
+    const left = renderHook(() => useFreeModelPromotion(true));
+    await waitFor(() => expect(promotionReads()).toBe(1));
+    left.unmount();
+    await act(async () => answerRead(FREE_MODEL_PROMOTION_PATH, 0, { error: 'busy' }, 503));
+    await waitFor(() => expect(kept.result.current).toEqual({ ready: true, promotion: null }));
+    await settle();
+    expect(promotionReads()).toBe(1);
+
+    const newcomer = renderHook(() => useFreeModelPromotion(true));
+    await waitFor(() => expect(promotionReads()).toBe(2));
+    await act(async () => answerRead(FREE_MODEL_PROMOTION_PATH, 1, OFFER));
+    for (const { result } of [kept, newcomer]) {
+      await waitFor(() =>
+        expect(result.current).toEqual({ ready: true, promotion: OFFER.promotion }),
+      );
+    }
+  });
+
+  it('keeps a refusal shared by every reader, those that got a failed read first included', async () => {
+    await loadSignedInAs('user_a');
+    const { useFreeModelPromotion } =
+      await import('@/features/chat/hooks/use-free-model-promotion');
+    const first = renderHook(() => useFreeModelPromotion(true));
+    await waitFor(() => expect(promotionReads()).toBe(1));
+    await act(async () => answerRead(FREE_MODEL_PROMOTION_PATH, 0, { error: 'busy' }, 503));
+    await waitFor(() => expect(first.result.current).toEqual({ ready: true, promotion: null }));
+
+    const second = renderHook(() => useFreeModelPromotion(true));
+    await waitFor(() => expect(promotionReads()).toBe(2));
+    await act(async () => refuseRead(FREE_MODEL_PROMOTION_PATH, 1));
+    for (const { result } of [first, second]) {
+      await waitFor(() => expect(result.current).toEqual({ ready: true, promotion: null }));
+    }
+
+    renderHook(() => useFreeModelPromotion(true));
+    await settle();
+    expect(promotionReads()).toBe(2);
+  });
 
   it('shares a refusal sent with a session among later readers until an account resolves', async () => {
     const store = await loadSignedInAs('user_a');
