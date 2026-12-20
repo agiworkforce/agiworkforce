@@ -119,7 +119,8 @@ Read 2026-12-19; these pages are the only authority.
 - **Recovery.** The queue drain re-files a poll for any running task more than two minutes overdue
   releases result claims no turn confirmed within an hour, cancels at the server any task still
   running past 37 days and deletes every row 37 days after creation whatever its status, and
-  deletes confirmed deliveries after 14 days. The table is filed as customer content.
+  deletes confirmed deliveries after 14 days. The table is filed as customer content and is
+  erased with the account and with the workspace.
 - **Delivery.** A finished result is claimed and handed to a model step as fenced untrusted
   connector data, capped at the inline size of a blocking tool result, at most five results and
   150,000 characters per step; error and status text from the server is fenced and passed through
@@ -222,6 +223,8 @@ Read 2026-12-19; these pages are the only authority.
 - **Release order.** Migration 0486 is applied to production before the web build that carries
   this branch deploys. Account erasure deletes from `mcp_background_tasks`, so a build that
   reaches production first fails every erasure (closed, with nothing deleted) until 0486 lands.
+  Workspace erasure deletes the workspace's rows from it too (`organization-erasure.ts`), and
+  until 0486 lands it reports every workspace erasure incomplete.
 - The SDK client (2.4.0, and 2.6.0 likewise) cannot decode a `resultType: "task"` reply, and strips
   `resultType` from the task methods' results that the ext-tasks schemas require. For a server
   that declares Tasks, `bridgeTaskResults` in `packages/tools/mcp/src/tasks.ts` watches the SDK's
