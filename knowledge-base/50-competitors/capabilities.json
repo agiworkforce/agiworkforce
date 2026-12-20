@@ -1,5 +1,5 @@
 {
- "built_on": "2026-12-19",
+ "built_on": "2026-12-20",
  "evidence_reviewed": {
   "claude_and_chatgpt": "2026-11-22",
   "gemini": "2026-12-07",
@@ -11652,7 +11652,7 @@
    "agi_status_now": "built",
    "agi_as_of": "2026-12-12",
    "agi_size": "small",
-   "agi_missing_now": "Only the 13 released connectors can feed research while CONNECTOR_RELEASE_STATE is coming_soon.",
+   "agi_missing_now": "Only the connectors in the selective release list (seventeen since 2026-12-19) can feed research while CONNECTOR_RELEASE_STATE is coming_soon.",
    "ledger_ids": [
     "S35.08"
    ],
@@ -13623,7 +13623,7 @@
    "agi_status_now": "partly built",
    "agi_as_of": "2026-12-12",
    "agi_size": "medium",
-   "agi_missing_now": "Only the 13 released connectors can be connected; the rest show Coming soon.",
+   "agi_missing_now": "Only the connectors in the selective release list can be connected (13 at this trace; seventeen since 2026-12-19, adding Gmail, Google Calendar, Google Drive and Google Contacts); the rest show Coming soon.",
    "ledger_ids": [
     "S55.01",
     "S55.02",
@@ -13674,7 +13674,7 @@
    "comparison_ids": [
     "WP180"
    ],
-   "gap": "Release state is coming_soon, so only 13 ids can connect. Comparison WP180 lacks admin-approval and desktop-only messages. Notion detail leaks an environment variable name to the user.",
+   "gap": "Release state is coming_soon, so only the ids in the selective release list can connect (seventeen since 2026-12-19). Comparison WP180 lacks admin-approval and desktop-only messages. Notion detail leaks an environment variable name to the user.",
    "verification": "seen working by a person",
    "urls": [
     "https://support.claude.com/en/articles/10166901-use-google-workspace-connectors",
@@ -13703,7 +13703,7 @@
    "agi_status_now": "partly built",
    "agi_as_of": "2026-12-12",
    "agi_size": "large",
-   "agi_missing_now": "A person can sign in to only 13 apps (Notion, Linear, Jira and similar); Google, Microsoft and GitHub chat connectors are Coming soon. Vendor sign-off items are an owner action.",
+   "agi_missing_now": "A person can sign in only to the apps in the selective release list (seventeen since 2026-12-19: Notion, Linear, Jira and similar, plus the four Google connectors, the only ones seen connecting end to end, on a local web build); Microsoft and GitHub chat connectors are Coming soon. Vendor sign-off items are an owner action.",
    "ledger_ids": [
     "S55.07",
     "S55.08",
@@ -13723,7 +13723,7 @@
     "W212",
     "WP164"
    ],
-   "gap": "Gmail, Drive, Calendar, Microsoft 365 and GitHub are gated or unconfigured (GitHub App missing on the test machine). Reconnect shown as partial on web and desktop. Owner-signed vendor items pending.",
+   "gap": "Microsoft 365 and GitHub are gated or unconfigured (GitHub App missing on the test machine); Gmail, Drive and Calendar are released in the code since 2026-12-19 and seen only on a local web build. Reconnect shown as partial on web and desktop. Owner-signed vendor items pending.",
    "verification": "not verified",
    "urls": [
     "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities",
@@ -13746,14 +13746,14 @@
    "gemini": "yes",
    "gemini_product": "Gemini app (web); Gemini mobile for some",
    "leaders_all_three": true,
-   "build_now": false,
+   "build_now": true,
    "study_added": false,
    "requirement_basis": "requirement",
    "agi_status": "partly built",
-   "agi_status_now": "off by decision",
-   "agi_as_of": "2026-12-12",
+   "agi_status_now": "partly built",
+   "agi_as_of": "2026-12-20",
    "agi_size": "large",
-   "agi_missing_now": "A person cannot connect Gmail, Calendar or Drive until CONNECTOR_RELEASE_STATE is set to released or those ids join the released list.",
+   "agi_missing_now": "Google has not verified the OAuth app and no production run is recorded; Drive as a project source and connectors in scheduled runs stay on the global release state, which is coming soon.",
    "ledger_ids": [
     "S56.01",
     "S56.03",
@@ -13766,7 +13766,7 @@
    "comparison_ids": [
     "W211"
    ],
-   "gap": "Not released. Ledger email and calendar rows are partial on web, desktop and mobile.",
+   "gap": "Released in the code since 2026-12-19 and seen only on a local web build with an unverified Google OAuth app; Google verification and a production run are outstanding. Ledger email and calendar rows are partial on web, desktop and mobile.",
    "verification": "not verified",
    "urls": [
     "https://support.claude.com/en/articles/10166901-use-google-workspace-connectors",
