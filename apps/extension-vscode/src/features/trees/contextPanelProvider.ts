@@ -6,6 +6,8 @@ import { resolveContained } from '@agiworkforce/utils/path-containment';
 import { describeRejection, safeResolveWorkspacePath } from '../../utils/pathSafety';
 import { buildInstructionContextSnapshot, type InstructionContextSnapshot } from '../instructions';
 import { projectInstructionFolder } from '../../data/projectInstructions';
+import { CliCapabilityAdapter } from '../surfaces/cliCapabilities';
+import { resolveTurnAccountContext } from '../surfaces/turnAccountContext';
 import { resolvedContextWithholdReason } from '../../data/contextExclusion';
 import { inferLanguageFromUri } from '../../data/contextBuilder';
 
@@ -178,7 +180,10 @@ export class ContextPanelProvider
    * Context surface is shown, not at activation, which would start a runtime
    * for a window that never opens chat.
    */
-  constructor(private readonly _extensionContext?: vscode.ExtensionContext) {
+  constructor(
+    private readonly _extensionContext?: vscode.ExtensionContext,
+    private readonly _cliCapabilities: CliCapabilityAdapter = new CliCapabilityAdapter(undefined),
+  ) {
     this._instructionFolder = projectInstructionFolder()?.uri.fsPath;
     this._editorListener = vscode.window.onDidChangeActiveTextEditor(() => {
       const folder = projectInstructionFolder()?.uri.fsPath;
@@ -218,7 +223,15 @@ export class ContextPanelProvider
     if (this._extensionContext === undefined || this._disposed) return;
     this._instructionsRequested = true;
     try {
-      this._instructionContext = await buildInstructionContextSnapshot(this._extensionContext);
+      const turnAccount = await resolveTurnAccountContext(
+        this._extensionContext.workspaceState,
+        this._extensionContext.secrets,
+        this._cliCapabilities,
+      );
+      this._instructionContext = await buildInstructionContextSnapshot(
+        this._extensionContext,
+        turnAccount.project,
+      );
       if (!this._disposed) this._onDidChangeTreeData.fire();
     } catch {
       this._instructionContext = undefined;
