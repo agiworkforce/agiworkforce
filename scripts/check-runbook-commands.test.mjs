@@ -241,6 +241,42 @@ test('ignored worktrees cannot satisfy a runbook setting', () => {
   assert.ok(failures.some((failure) => failure.includes('AGI_RESTORE_DRILL_IGNORED_URL')));
 });
 
+test('a file git ignores cannot satisfy a runbook path or command', () => {
+  const root = makeRoot((state) => {
+    state.runbook = state.runbook
+      .replace('`scripts/db-restore-drill.mjs`', '`apps/web/.env.local`')
+      .replace('node scripts/db-restore-drill.mjs', 'node scripts/local-only.mjs');
+  });
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  fs.writeFileSync(path.join(root, '.gitignore'), '.env.local\nscripts/local-only.mjs\n');
+  fs.writeFileSync(path.join(root, 'apps/web/.env.local'), 'SECRET=1\n');
+  fs.writeFileSync(path.join(root, 'scripts/local-only.mjs'), 'export default 1;\n');
+  assert.deepEqual(runRunbookCommandsCheck(root), [
+    'docs/runbooks/database-restore-drill.md: tells an operator to run "node scripts/local-only.mjs" but scripts/local-only.mjs is ignored by git, so a fresh clone does not have it',
+    'docs/runbooks/database-restore-drill.md: points at apps/web/.env.local, which is ignored by git, so a fresh clone does not have it',
+  ]);
+});
+
+test('a glob that only ignored files match points at nothing', () => {
+  const root = makeRoot((state) => {
+    state.runbook = state.runbook.replace('`scripts/db-restore-drill.mjs`', '`apps/web/.env.*`');
+  });
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  fs.writeFileSync(path.join(root, '.gitignore'), '.env.local\n');
+  fs.writeFileSync(path.join(root, 'apps/web/.env.local'), 'SECRET=1\n');
+  assert.deepEqual(runRunbookCommandsCheck(root), [
+    'docs/runbooks/database-restore-drill.md: points at apps/web/.env.*, which does not exist',
+  ]);
+  fs.writeFileSync(path.join(root, 'apps/web/.env.example'), 'SECRET=\n');
+  assert.deepEqual(runRunbookCommandsCheck(root), []);
+});
+
+test('an untracked file git does not ignore still satisfies a runbook path', () => {
+  const root = makeRoot(() => {});
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  assert.deepEqual(runRunbookCommandsCheck(root), []);
+});
+
 test('a runbook missing one of its three headers fails', () => {
   for (const header of ['Status: Current', 'Owner: Platform lead', 'Last updated: 2026-09-20']) {
     const failures = failuresFor((state) => {
