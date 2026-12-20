@@ -1105,6 +1105,94 @@
      ]
     }
    ]
+  },
+  "20-features/012-new-chat-experience/F012-10-first-use-introduction.md": {
+   "why": "Chrome first run is the Before you start note in the side panel and no tab opens on install; the raw entry still describes the removed Welcome page",
+   "hunks": [
+    {
+     "from": [
+      "aliases: [\"First-use introduction\", \"Onboarding\", \"Welcome page\", \"OnboardingWizard\", \"Get started with AGI Code (VS Code walkthrough)\", \"Welcome to AGI (Chrome page)\", \"/welcome\", \"S12.22\"]"
+     ],
+     "to": [
+      "aliases: [\"First-use introduction\", \"Onboarding\", \"Welcome page\", \"OnboardingWizard\", \"Get started with AGI Code (VS Code walkthrough)\", \"Before you start (Chrome panel note)\", \"/welcome\", \"S12.22\"]"
+     ]
+    },
+    {
+     "from": [
+      "Short first-run flows on each app. Web has a two-step wizard at /welcome with starter prompts. Mobile has hero, about-you and device-setup screens. The CLI has a terminal setup wizard. VS Code has a walkthrough and a first-run panel. Chrome opens a Welcome page on install. Each can be skipped."
+     ],
+     "to": [
+      "Short first-run flows on each app. Web has a two-step wizard at /welcome with starter prompts. Mobile has hero, about-you and device-setup screens. The CLI has a terminal setup wizard. VS Code has a walkthrough and a first-run panel. Chrome opens no page on install; the side panel shows a short Before you start note with the data-handling notes, then a tour and a pin prompt. Each can be skipped except the Chrome note, which needs Got it."
+     ]
+    },
+    {
+     "from": [
+      "- Install the Chrome extension and read the Welcome page."
+     ],
+     "to": [
+      "- Install the Chrome extension, open the side panel and read the Before you start note."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome: Welcome page opened on install, title 'Welcome to AGI' (apps/extension/src/background.ts:7697) (apps/extension/src/welcome.html:6)."
+     ],
+     "to": [
+      "- Chrome: Before you start note in the side panel listing each data-handling disclosure, with Got it and Read the details (apps/extension/src/features/side-panel/onboardingPrompt.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome: Welcome page; side-panel tour and pin prompt keys (apps/extension/src/features/side-panel/onboarding.ts:4)."
+     ],
+     "to": [
+      "- Chrome: disclosure acknowledgement, side-panel tour and pin prompt keys (apps/extension/src/features/side-panel/onboarding.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome opens the Welcome page on install only (apps/extension/src/background.ts:7697)."
+     ],
+     "to": [
+      "- Chrome opens no tab on install or update (apps/extension/src/background.ts, onInstalled listener)."
+     ]
+    },
+    {
+     "from": [
+      "7. Chrome install opens the Welcome page once."
+     ],
+     "to": [
+      "7. Chrome install opens no tab; the first side panel shows the Before you start note until Got it is pressed."
+     ]
+    },
+    {
+     "from": [
+      "| job | Chrome onInstalled welcome | `apps/extension/src/background.ts` | Opens the Welcome page on install (line 7694). |",
+      "| screen | Chrome Welcome page | `apps/extension/src/first_run.ts` | Welcome page logic; markup in welcome.html. |"
+     ],
+     "to": [
+      "| screen | Chrome Before you start note | `apps/extension/src/features/side-panel/onboardingPrompt.ts` | Lists the data-handling notes, records Got it, opens the privacy settings for details. |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/extension/__tests__/onboarding-welcome.test.ts` (not found): Chrome welcome."
+     ],
+     "to": [
+      "- `apps/extension/__tests__/onboarding-prompt.test.ts`: Chrome panel onboarding note, tour, pin prompt and no tab on install."
+     ]
+    },
+    {
+     "from": [
+      "  1. Install the extension fresh.",
+      "  - Expected: Welcome page tab opens once."
+     ],
+     "to": [
+      "  1. Install the extension fresh, then open the side panel.",
+      "  - Expected: no tab opens; the panel shows Before you start with the data-handling notes until Got it."
+     ]
+    }
+   ]
   }
  }
 }
