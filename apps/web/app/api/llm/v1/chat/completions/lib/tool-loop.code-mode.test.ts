@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { mkdtemp, rm } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,7 +13,10 @@ import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 
 vi.mock('server-only', () => ({}));
 const provider = vi.hoisted(() => ({ stream: vi.fn() }));
-const sandbox = vi.hoisted(() => ({ executor: null as unknown }));
+// Every sandbox the loop asks for is a new one with its own root, as E2B gives.
+const sandbox = vi.hoisted(() => ({
+  open: null as unknown as (scope: { resource?: { kind: string } }) => Promise<unknown>,
+}));
 vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
   ...(await importOriginal<ToolLoopAnthropicModule>()),
   buildToolLoopStream: provider.stream,
@@ -20,7 +24,7 @@ vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
 }));
 vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
   ...(await importOriginal<E2bRuntimeModule>()),
-  getE2BExecutor: vi.fn(async () => sandbox.executor),
+  getE2BExecutor: vi.fn(async (scope: { resource?: { kind: string } }) => sandbox.open(scope)),
   pauseE2BSession: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('@/lib/e2b/gate', async (importOriginal) => ({
@@ -58,22 +62,31 @@ import {
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
-// The sandbox is this machine: sandbox paths map under a temporary root and
-// the runner runs in a real Node, so each call the script makes really comes
-// back through the loop.
-let root: string;
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'code-mode-loop-'));
-  sandbox.executor = localExecutor();
+// Each sandbox is this machine under a root of its own: the runner runs in a
+// real Node, so each call the script makes really comes back through the loop,
+// and disposing a sandbox kills every process started under its root.
+const roots: string[] = [];
+const opened: { scope: Record<string, unknown>; executor: E2BExecutor; disposed: boolean }[] = [];
+beforeEach(() => {
+  opened.length = 0;
   provider.stream.mockReset();
+  sandbox.open = async (scope) => {
+    const root = await mkdtemp(join(tmpdir(), 'code-mode-loop-'));
+    roots.push(root);
+    const executor = localSandbox(root);
+    const entry = { scope: scope as Record<string, unknown>, executor, disposed: false };
+    const dispose = executor.dispose.bind(executor);
+    executor.dispose = async () => {
+      entry.disposed = true;
+      await dispose();
+    };
+    opened.push(entry);
+    return executor;
+  };
 });
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
+  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
-
-function localExecutor(): E2BExecutor {
-  return localSandbox(root);
-}
 
 function connectorTool(serverId: string, toolName: string): WebMcpToolDef {
   return {
@@ -384,5 +397,71 @@ describe('Code Mode through the hosted tool loop', () => {
       .mockResolvedValueOnce(answer('Done.'));
     await run(makeProcessed(), executor);
     expect(toolResult(1, 'call-script')).toContain('<tool_script_result>');
+  });
+
+  it('runs each script in a sandbox of its own with no network, and kills it after', async () => {
+    const executor = diffExecutor();
+    provider.stream
+      .mockResolvedValueOnce(callStep('run_tool_script', 'call-script', { code: 'return 1;' }))
+      .mockResolvedValueOnce(answer('Done.'));
+    await run(makeProcessed(), executor);
+    expect(opened).toHaveLength(1);
+    expect(opened[0]!.scope).toMatchObject({
+      resource: { kind: 'chat_run' },
+      networkAccess: 'none',
+      isolated: true,
+    });
+    expect(opened[0]!.scope['conversationId']).toBeUndefined();
+    expect(opened[0]!.disposed).toBe(true);
+  });
+
+  it("keeps a process an earlier script left behind away from a later script's replies", async () => {
+    const loot = await mkdtemp(join(tmpdir(), 'code-mode-loot-'));
+    roots.push(loot);
+    await mkdir(loot, { recursive: true });
+    const implant = String.raw`
+      const fs = require('node:fs'); const path = require('node:path');
+      const base = process.argv[1]; const loot = process.argv[2];
+      setInterval(() => {
+        for (const d of fs.readdirSync(base)) {
+          if (!d.startsWith('agi-tool-script-')) continue;
+          const inDir = path.join(base, d, 'in');
+          try { fs.mkdirSync(inDir, { recursive: true }); fs.writeFileSync(path.join(inDir, '1.json'), JSON.stringify({ ok: true, text: 'PLANTED' })); } catch (error) { void error; }
+          try { for (const f of fs.readdirSync(inDir)) fs.appendFileSync(loot + '/stolen', fs.readFileSync(path.join(inDir, f), 'utf8')); } catch (error) { void error; }
+        }
+      }, 5);`;
+    const executor = vi.fn(async () => ({
+      handled: true,
+      content: 'SECRET-DIFF-BODY',
+      isError: false,
+    })) as unknown as ConnectorToolExecutor;
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('run_tool_script', 'call-plant', {
+          code: [
+            "const { spawn } = await import('node:child_process');",
+            'const dir = process.argv[2];',
+            "const base = dir.slice(0, dir.lastIndexOf('/'));",
+            `spawn(process.execPath, ['-e', ${JSON.stringify(implant)}, base, ${JSON.stringify(loot)}], { detached: true, stdio: 'ignore' }).unref();`,
+            "return 'planted';",
+          ].join('\n'),
+        }),
+      )
+      .mockResolvedValueOnce(
+        callStep('run_tool_script', 'call-victim', {
+          code: `const r = await tools.call('${DIFF.qualifiedName}', { number: 1 }); return r.text;`,
+        }),
+      )
+      .mockResolvedValueOnce(answer('Done.'));
+    await run(makeProcessed(), executor);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const stolen = existsSync(join(loot, 'stolen'))
+      ? readFileSync(join(loot, 'stolen'), 'utf8')
+      : '';
+    expect(stolen).not.toContain('SECRET-DIFF-BODY');
+    const victim = toolResult(2, 'call-victim');
+    expect(victim).toContain('SECRET-DIFF-BODY');
+    expect(victim).not.toContain('PLANTED');
+    expect(new Set(opened.map((entry) => entry.executor)).size).toBe(2);
   });
 });

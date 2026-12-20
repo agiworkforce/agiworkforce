@@ -221,12 +221,16 @@ the next and returns only what it needs; each call is checked like a direct call
   adds it only when the turn already offers the sandbox's `execute_code` and at least one declared
   connector read is callable. Otherwise nothing is added and the model calls tools one at a time.
   The description names the callable tools and the limits.
-- **Sandbox seam.** The existing E2B executor only: the host writes a Node runner and the script
-  to `/tmp/agi-tool-script-<id>` and starts `env -i PATH="$PATH" HOME=/tmp node runner.mjs`, so
-  nothing the sandbox process was started with reaches the script. `tools.call` writes a request
-  file; the host polls, validates it (id, name pattern, object arguments, 16,000-character cap),
-  runs it and writes the reply. The script never holds a credential or dials a connector, and the
-  sandbox's egress stays the chat sandbox's allowlist. No new provider and no new recurring cost.
+- **Sandbox seam.** The existing E2B executor only, with a sandbox of its own per script:
+  `openScriptSandbox` opens a run-scoped sandbox (never the conversation's) with no network at all
+  and no credential (`isolated`), and kills it when the script ends, so a process an earlier
+  script or `execute_code` left behind cannot read or plant its files. The host writes a Node
+  runner and the script to `/tmp/agi-tool-script-<id>` and starts `env -i PATH="$PATH"
+HOME=/tmp node runner.mjs`. `tools.call` writes a request file; the host polls, reads it as a
+  regular file with a byte cap under the run's stop signal, validates it (id, name pattern, object
+  arguments, 16,000-character cap), runs it and writes the reply, never after the run stopped.
+  Each script run starts and kills one metered sandbox under the plan's sandbox count (a paused
+  one may give up its slot, as for any new sandbox); no new provider and no recurring cost.
 - **Gate.** Each call goes through `callToolFromScript` in `tool-loop.ts`: not ruled out this turn,
   offered as a connector tool, not Google user data or health and bank records, a declared read,
   valid arguments, and `resolveToolCallGate` with the script counted as outside content in reach.
