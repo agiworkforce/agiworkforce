@@ -81990,17 +81990,17 @@
 {"from": "F056-02", "rel": "blocked_by", "to": "GAP-F056-02-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F056-02", "rel": "blocked_by", "to": "GAP-F056-02-PARTLY", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F056-02", "rel": "blocked_by", "to": "GAP-F056-02-01", "evidence": ["connector-release.ts:16-34"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F056-02", "rel": "blocked_by", "to": "GAP-F056-02-02", "evidence": ["tool-metadata.ts:863-883"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F056-02", "rel": "blocked_by", "to": "GAP-F056-02-02", "evidence": ["tool-metadata.ts:882-891, 1364-1384; audit/registers/known-flaws.md (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01)"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F056-02", "rel": "blocked_by", "to": "GAP-F056-02-03", "evidence": ["docs/runbooks/connector-oauth-apps.md"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F056-02", "rel": "blocked_by", "to": "GAP-F056-02-04", "evidence": ["catalog.ts:179-181"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F056-02", "rel": "blocked_by", "to": "GAP-F056-02-05", "evidence": ["claude_parity.rs:2788, availability()"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F056-02", "rel": "blocked_by", "to": "GAP-F056-02-06", "evidence": ["none found"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F056-02", "rel": "blocked_by", "to": "GAP-F056-02-06", "evidence": ["audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F056-03", "rel": "blocked_by", "to": "GAP-F056-03-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F056-03", "rel": "blocked_by", "to": "GAP-F056-03-PARTLY", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F056-03", "rel": "blocked_by", "to": "GAP-F056-03-01", "evidence": ["connector-release.ts:16-34; audit/ledger/verification-records.jsonl (no google-contacts record)"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F056-03", "rel": "blocked_by", "to": "GAP-F056-03-01", "evidence": ["connector-release.ts:16-34; audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F056-03", "rel": "blocked_by", "to": "GAP-F056-03-02", "evidence": ["apps/mobile/src/features/settings/cloud-connectors/index.tsx:44"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F056-03", "rel": "blocked_by", "to": "GAP-F056-03-03", "evidence": ["docs/development/connectors-setup.md"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F056-03", "rel": "blocked_by", "to": "GAP-F056-03-04", "evidence": ["none found"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F056-03", "rel": "blocked_by", "to": "GAP-F056-03-04", "evidence": ["none found for production; audit/ledger/verification-records.jsonl (S55.08, local web build only)"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F056-03", "rel": "blocked_by", "to": "GAP-F056-03-05", "evidence": ["claude_parity.rs:2772-2774"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F056-04", "rel": "blocked_by", "to": "GAP-F056-04-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F056-04", "rel": "blocked_by", "to": "GAP-F056-04-PARTLY", "evidence": [], "basis": "code", "source": "capability ledger"}
@@ -82094,7 +82094,7 @@
 {"from": "F057-09", "rel": "blocked_by", "to": "GAP-F057-09-PARTLY", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F057-09", "rel": "blocked_by", "to": "GAP-F057-09-01", "evidence": ["connector-release.ts:16-34; user-connector-tools.ts:2542"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F057-09", "rel": "blocked_by", "to": "GAP-F057-09-02", "evidence": ["doc: area brief S57.22 Unfinished"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F057-09", "rel": "blocked_by", "to": "GAP-F057-09-03", "evidence": ["tool-metadata.ts:859-868,876-882"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F057-09", "rel": "blocked_by", "to": "GAP-F057-09-03", "evidence": ["tool-metadata.ts:882-891,1010-1031; audit/registers/known-flaws.md (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01)"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F057-09", "rel": "blocked_by", "to": "GAP-F057-09-04", "evidence": ["tool-metadata.ts:853-858"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F057-10", "rel": "blocked_by", "to": "GAP-F057-10-PARTLY", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F057-10", "rel": "blocked_by", "to": "GAP-F057-10-01", "evidence": ["request-processor.ts:1279-1281 excludes surface desktop; host-headers.ts:38-52 sends desktop"], "basis": "code", "source": "feature page (code reading)"}

@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F057-09 Connected services: calendar and messages
 
-The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon'. Google Calendar is on that list; Slack, Outlook and Teams are not. So Google Calendar tools can be offered for a connected account, while Slack, Outlook and Teams tools are neither offered nor runnable today. No run that calls one of these tools has been recorded.
+The assistant can read or create calendar events and read or send messages through connected services, with approval. In the current code every hosted connector except a short released list is switched off: the release state is 'coming soon'. Google Calendar is on that list; Slack, Outlook and Teams are not. So Google Calendar tools can be offered for a connected account, while Slack, Outlook and Teams tools are neither offered nor runnable today. One Google Calendar read (list_events) has been seen on a local web build (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64); the connector readiness notes list the Slack and Microsoft (Outlook, Teams) setup as not started (docs/work/connectors-readiness/README.md:29-30), and the evidence records hold no connector run for them.
 
 Area: [57. Tool catalog and invocation experience](README.md). Requirement items: [S57.22](../../10-requirements/capabilities/057-tool-catalog-and-invocation-experience.md#s5722), [S57.23](../../10-requirements/capabilities/057-tool-catalog-and-invocation-experience.md#s5723).
 
@@ -113,7 +113,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Google Calendar needs the owner to create an OAuth client and add it to CONNECTOR_OAUTH_PROVIDERS_JSON (doc: area brief S57.22 Unfinished).
-- Google Calendar and Slack tools have no declared risk metadata, so even reads ask (tool-metadata.ts:859-868 lists only outlook, onedrive, sharepoint, teams and others).
+- Google Calendar declares its five reads and its create, update and respond sends (tool-metadata.ts:882-891, 1018), yet the one recorded list_events read asked first (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). Slack has no entry in CONNECTOR_TOOL_METADATA (tool-metadata.ts:1010-1022), so every Slack tool, reads included, counts as an undeclared write and asks.
 
 **Present but disconnected or switched off**
 
@@ -152,7 +152,7 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Update the brief status for S57.23 (messaging) to disabled until Slack, Outlook or Teams is released; the release gate no longer holds S57.22 (calendar) for Google Calendar, only for Outlook calendar.
-- [proposed] Declare Google Calendar and Slack tool metadata so reads can run without a prompt under the read-only policy.
+- [proposed] Declare Slack tool metadata so reads can run without a prompt under the read-only policy; Google Calendar's is declared (tool-metadata.ts:882-891) and its one recorded read still asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).
 - [proposed] Add Teams message send only after a design decision.
 
 ## 5. Implementation map
@@ -277,7 +277,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Brief says messaging is done on all apps; in code it is switched off for every unreleased connector.** Affects: All six apps and the API. Evidence: connector-release.ts:16-34; user-connector-tools.ts:2542. Work needed: Release the connector ids or correct the brief and tests.
 - **Google Calendar OAuth client is not created.** Affects: All apps. Evidence: doc: area brief S57.22 Unfinished. Work needed: Owner creates the client and sets CONNECTOR_OAUTH_PROVIDERS_JSON.
-- **Google Calendar and Slack tools have no risk metadata.** Affects: All apps after release. Evidence: tool-metadata.ts:859-868,876-882. Work needed: Declare per-tool metadata.
+- **Slack tools have no risk metadata, so even reads ask; Google Calendar declares it for every tool but delete_event, yet the one recorded Calendar read still asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).** Affects: All apps (Google Calendar today, Slack once it is released). Evidence: tool-metadata.ts:882-891,1010-1031; audit/registers/known-flaws.md (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). Work needed: Declare per-tool metadata for Slack; find why a declared Calendar read asks.
 - **No Teams or other messaging send tool.** Affects: All apps. Evidence: tool-metadata.ts:853-858. Work needed: Design and add if wanted.
 
 **Depends on**
