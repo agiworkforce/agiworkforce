@@ -12,15 +12,18 @@ const { tally, holds, store } = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/connectors/oauth-store', () => ({
+vi.mock('@/lib/connectors/oauth-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/connectors/oauth-store')>()),
   tallyConnectorAccountGrants: tally,
   userHoldsConnectorGrantOrAuthorization: holds,
 }));
 let storeConfigured = true;
-vi.mock('@/lib/server/key-value', () => ({
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/key-value')>()),
   getKeyValueStore: () => (storeConfigured ? store : null),
 }));
 
