@@ -13,6 +13,7 @@ import {
 import {
   CONNECTOR_OAUTH_START_PATH,
   IDEMPOTENCY_KEY_HEADER,
+  MAIL_SENDS_METADATA_KEY,
   MailCapabilityResponseSchema,
   MailDraftSchema,
   MailSendResponseSchema,
@@ -24,6 +25,7 @@ import {
   readMailSendRecords,
   type MailCapability,
   type MailSendErrorCode,
+  type MailSendRecord,
   type MailSendRequest,
 } from '@agiworkforce/cloud-contracts';
 import {
@@ -31,6 +33,7 @@ import {
   buildConnectHref,
   type EmailSendCapability,
 } from '@agiworkforce/unified-chat';
+import { useChatStore } from '@shared/stores/web-chat-store';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
 
@@ -131,6 +134,33 @@ function receiptKey(messageId: string, blockIndex: number, fingerprint: string):
 }
 
 /**
+ * Puts the send on the answer in this page, as the server recorded it, so the
+ * next turn's history says what happened to the email without waiting for a
+ * reload. The server's own record replaces this one on the next load; this page
+ * never learns the server's `claimedAt`, so a `pending` record carries the time
+ * Send was pressed here. A send known to have gone is never made unknown again.
+ */
+function recordSendOnMessage(conversationId: string, card: CardRef, record: MailSendRecord): void {
+  const store = useChatStore.getState();
+  const rows =
+    store.messagesByConversation[conversationId] ??
+    (store.activeConversationId === conversationId ? store.messages : []);
+  const message = rows.find((row) => row.id === card.messageId);
+  if (!message) return;
+  const sends = Object.fromEntries(
+    readMailSendRecords(message.metadata).map((stored) => [
+      mailSendRecordKey(stored.blockIndex, stored.fingerprint),
+      stored,
+    ]),
+  );
+  const key = mailSendRecordKey(record.blockIndex, record.fingerprint);
+  if (record.status === 'pending' && sends[key]?.status === 'sent') return;
+  sends[key] = record;
+  const metadata = { ...message.metadata, [MAIL_SENDS_METADATA_KEY]: sends };
+  store.updateMessage(message.id, { metadata }, conversationId);
+}
+
+/**
  * Sends confirmed in this page, so a card that remounts before the chat is
  * reloaded still shows Sent; the stored record covers every later load.
  */
@@ -173,8 +203,29 @@ export function useMailSendCapability(
     }
     const remember = async (draft: CardDraft, card: CardRef, sentAt: string) => {
       const fingerprint = await draftFingerprint(draft);
-      if (fingerprint)
-        receipts?.set(receiptKey(card.messageId, card.blockIndex, fingerprint), sentAt);
+      if (!fingerprint) return;
+      receipts?.set(receiptKey(card.messageId, card.blockIndex, fingerprint), sentAt);
+      recordSendOnMessage(conversationId, card, {
+        status: 'sent',
+        blockIndex: card.blockIndex,
+        fingerprint,
+        connectorId: value.connectorId,
+        to: parseMailRecipients(draft.to),
+        claimedAt: sentAt,
+        sentAt,
+      });
+    };
+    const rememberUnknown = async (draft: CardDraft, card: CardRef, pressedAt: string) => {
+      const fingerprint = await draftFingerprint(draft);
+      if (!fingerprint) return;
+      recordSendOnMessage(conversationId, card, {
+        status: 'pending',
+        blockIndex: card.blockIndex,
+        fingerprint,
+        connectorId: value.connectorId,
+        to: parseMailRecipients(draft.to),
+        claimedAt: pressedAt,
+      });
     };
     return {
       state: 'send',
@@ -189,6 +240,7 @@ export function useMailSendCapability(
           draft: mailDraft(draft),
         };
         const body = JSON.stringify(request);
+        const pressedAt = new Date().toISOString();
         let response: Response;
         let payload: unknown;
         try {
@@ -203,6 +255,7 @@ export function useMailSendCapability(
           });
           payload = await response.json().catch(() => null);
         } catch {
+          await rememberUnknown(draft, card, pressedAt);
           return { outcome: 'maybe-sent' };
         }
         const sent = response.ok ? MailSendResponseSchema.safeParse(payload) : null;
@@ -215,6 +268,8 @@ export function useMailSendCapability(
             );
         if (result.outcome === 'sent' || result.outcome === 'already-sent') {
           await remember(draft, card, result.sentAt);
+        } else if (result.outcome === 'maybe-sent') {
+          await rememberUnknown(draft, card, pressedAt);
         }
         return result;
       },

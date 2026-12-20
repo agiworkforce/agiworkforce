@@ -15,8 +15,12 @@ import {
   MailDraftSchema,
   mailDraftFingerprintSource,
   mailSendRecordKey,
+  readMailSendRecords,
 } from '@agiworkforce/cloud-contracts';
 import { EmailSendContext, type EmailSendCapability } from '@agiworkforce/unified-chat';
+import { useChatStore, type Message } from '@shared/stores/web-chat-store';
+
+import { buildModelHistory } from '../lib/model-history';
 import { MessageMailSendScope, useMailSendCapability } from './useMailSendCapability';
 
 const CONVERSATION_ID = '0b9f3f5e-8f3c-4c2a-9a55-2f1f4f1d7a10';
@@ -296,5 +300,136 @@ describe('MessageMailSendScope', () => {
     await expect(
       found?.message?.findSend(0, { ...DRAFT, body: 'Noon on Saturday?' }),
     ).resolves.toBeNull();
+  });
+});
+
+describe('a send the next turn must know about without a reload', () => {
+  const REPLY = [
+    '```email',
+    'To: friend@example.test',
+    'Subject: Lunch',
+    '',
+    'Noon on Friday?',
+    '```',
+  ].join('\n');
+
+  function seedConversation() {
+    useChatStore
+      .getState()
+      .setMessages(
+        [
+          { id: 'u1', role: 'user', content: 'Ask my friend to lunch.' } as Message,
+          { id: CARD.messageId, role: 'assistant', content: REPLY } as Message,
+        ],
+        CONVERSATION_ID,
+      );
+  }
+
+  function storedReply(): Message | undefined {
+    return useChatStore
+      .getState()
+      .messagesByConversation[CONVERSATION_ID]?.find((message) => message.id === CARD.messageId);
+  }
+
+  afterEach(() => {
+    useChatStore.getState().clearMessages(CONVERSATION_ID);
+  });
+
+  it('puts the send on the answer so the next history says it went', async () => {
+    seedConversation();
+    sendCapability();
+    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
+    await waitFor(() => expect(result.current?.state).toBe('send'));
+    if (result.current?.state !== 'send') throw new Error('expected send');
+
+    fetchMock.mockResolvedValueOnce(json({ ...SENT, replayed: false }));
+    await result.current.send(DRAFT, CARD);
+
+    const reply = storedReply();
+    expect(readMailSendRecords(reply?.metadata)).toEqual([
+      expect.objectContaining({ status: 'sent', blockIndex: 0, sentAt: SENT.sentAt }),
+    ]);
+    expect(reply?.content).toBe(REPLY);
+
+    const history = buildModelHistory(
+      useChatStore.getState().messagesByConversation[CONVERSATION_ID] ?? [],
+    );
+    expect(history.at(-1)).toEqual({
+      role: 'user',
+      content: `The user sent an email from the email card in the previous assistant reply at ${SENT.sentAt}.`,
+    });
+  });
+
+  it('says a send of unknown outcome was pressed, never that the email went', async () => {
+    seedConversation();
+    sendCapability();
+    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
+    await waitFor(() => expect(result.current?.state).toBe('send'));
+    if (result.current?.state !== 'send') throw new Error('expected send');
+
+    fetchMock.mockResolvedValueOnce(
+      json({ error: { code: 'mail_send_outcome_unknown', message: 'unknown' } }, 409),
+    );
+    await result.current.send(DRAFT, CARD);
+
+    const [record] = readMailSendRecords(storedReply()?.metadata);
+    expect(record).toEqual(expect.objectContaining({ status: 'pending', blockIndex: 0 }));
+    expect(record?.sentAt).toBeUndefined();
+    const history = buildModelHistory(
+      useChatStore.getState().messagesByConversation[CONVERSATION_ID] ?? [],
+    );
+    expect(history.at(-1)).toEqual({
+      role: 'user',
+      content: `The user pressed Send on the email card in the previous assistant reply at ${record?.claimedAt}; whether that email went out is not known.`,
+    });
+  });
+
+  it('records a request that never got an answer as a send of unknown outcome', async () => {
+    seedConversation();
+    sendCapability();
+    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
+    await waitFor(() => expect(result.current?.state).toBe('send'));
+    if (result.current?.state !== 'send') throw new Error('expected send');
+
+    fetchMock.mockRejectedValueOnce(new TypeError('network'));
+    await expect(result.current.send(DRAFT, CARD)).resolves.toEqual({ outcome: 'maybe-sent' });
+
+    expect(readMailSendRecords(storedReply()?.metadata)).toEqual([
+      expect.objectContaining({ status: 'pending', blockIndex: 0 }),
+    ]);
+  });
+
+  it('keeps a send that went as sent when a later attempt has an unknown outcome', async () => {
+    seedConversation();
+    sendCapability();
+    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
+    await waitFor(() => expect(result.current?.state).toBe('send'));
+    if (result.current?.state !== 'send') throw new Error('expected send');
+
+    fetchMock.mockResolvedValueOnce(json({ ...SENT, replayed: false }));
+    await result.current.send(DRAFT, CARD);
+    fetchMock.mockResolvedValueOnce(
+      json({ error: { code: 'mail_send_outcome_unknown', message: 'unknown' } }, 409),
+    );
+    await result.current.send(DRAFT, CARD);
+
+    expect(readMailSendRecords(storedReply()?.metadata)).toEqual([
+      expect.objectContaining({ status: 'sent', sentAt: SENT.sentAt }),
+    ]);
+  });
+
+  it('records nothing on the answer when the send certainly failed', async () => {
+    seedConversation();
+    sendCapability();
+    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
+    await waitFor(() => expect(result.current?.state).toBe('send'));
+    if (result.current?.state !== 'send') throw new Error('expected send');
+
+    fetchMock.mockResolvedValueOnce(
+      json({ error: { code: 'mail_send_failed', message: 'not sent' } }, 502),
+    );
+    await expect(result.current.send(DRAFT, CARD)).resolves.toEqual({ outcome: 'not-sent' });
+
+    expect(readMailSendRecords(storedReply()?.metadata)).toEqual([]);
   });
 });
