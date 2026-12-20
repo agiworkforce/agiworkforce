@@ -9,7 +9,10 @@ import {
   type SupportReviewListResponse,
 } from '@agiworkforce/cloud-contracts/support';
 
+import { encodeKeysetCursor } from '@/lib/identity/pagination';
+
 import { SupportConversationError } from './errors';
+import { decodeListCursor, listSortKey } from './list-cursor';
 import type { Tx } from './store';
 
 /**
@@ -50,6 +53,8 @@ interface ReviewRow {
   reason: string;
   question: string | null;
   created_at: string | Date;
+  /** `created_at` at the database's precision, for the page cursor. */
+  sort_key: string;
   reviewed_at: string | Date | null;
   reviewed_by: string | null;
   reviewer_name: string | null;
@@ -58,7 +63,8 @@ interface ReviewRow {
 
 const ITEM_SELECT = `
   select r.id, r.session_id, s.reference_id, r.ticket_id, r.message_seq, r.kind, r.reason,
-         left(q.body, ${QUESTION_CHARS}) as question, r.created_at, r.reviewed_at, r.reviewed_by,
+         left(q.body, ${QUESTION_CHARS}) as question, r.created_at,
+         ${listSortKey('r.created_at')} as sort_key, r.reviewed_at, r.reviewed_by,
          nullif(trim(p.display_name), '') as reviewer_name, r.note
     from public.support_review_items r
     join public.support_handoff_sessions s on s.id = r.session_id
@@ -93,28 +99,6 @@ function toItem(row: ReviewRow): SupportReviewItem {
   };
 }
 
-function encodeCursor(row: ReviewRow): string {
-  return Buffer.from(JSON.stringify([iso(row.created_at), row.id]), 'utf8').toString('base64url');
-}
-
-function decodeCursor(raw: string): { createdAt: string; id: string } {
-  try {
-    const parsed: unknown = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
-    if (
-      Array.isArray(parsed) &&
-      typeof parsed[0] === 'string' &&
-      !Number.isNaN(Date.parse(parsed[0])) &&
-      typeof parsed[1] === 'string' &&
-      /^[0-9a-f-]{36}$/i.test(parsed[1])
-    ) {
-      return { createdAt: parsed[0], id: parsed[1] };
-    }
-  } catch {
-    // fall through
-  }
-  throw new SupportConversationError('invalid_cursor', 'That page link is not valid.');
-}
-
 export async function listReviewItems(
   db: Pick<DatabaseAdapter, 'query'>,
   query: SupportReviewListQuery,
@@ -128,8 +112,8 @@ export async function listReviewItems(
     where.push(`r.kind = $${params.length}`);
   }
   if (query.cursor) {
-    const cursor = decodeCursor(query.cursor);
-    params.push(cursor.createdAt, cursor.id);
+    const cursor = decodeListCursor(query.cursor);
+    params.push(cursor.sortValue, cursor.id);
     where.push(
       `(r.created_at, r.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`,
     );
@@ -154,7 +138,10 @@ export async function listReviewItems(
   const last = page.at(-1);
   return {
     items: page.map(toItem),
-    nextCursor: rows.length > PAGE && last ? encodeCursor(last) : null,
+    nextCursor:
+      rows.length > PAGE && last
+        ? encodeKeysetCursor({ sortValue: last.sort_key, id: last.id })
+        : null,
     counts,
   };
 }
