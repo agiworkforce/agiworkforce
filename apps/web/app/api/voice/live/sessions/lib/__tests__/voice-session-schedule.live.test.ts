@@ -26,6 +26,12 @@ type TimersModule = typeof import('node:timers/promises');
  * seeds a start with a sub-second part so a deadline rounded to the whole
  * second cannot pass for the database's.
  */
+/**
+ * Cases that wait for a real funded deadline a few seconds out, on the
+ * database clock, get room for a slow shared runner; the wait itself is fixed.
+ */
+const REAL_WAIT_TIMEOUT_MS = 20_000;
+
 const state = vi.hoisted(() => ({
   db: undefined as DatabaseAdapter | undefined,
   afterTasks: [] as Array<() => unknown>,
@@ -371,47 +377,55 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
     expect(state.afterTasks).toHaveLength(1);
   });
 
-  it('ends the session at its funded time on the in-process path when the clocks agree', async () => {
-    const session = await openSession({
-      ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 2,
-      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
-    });
+  it(
+    'ends the session at its funded time on the in-process path when the clocks agree',
+    { timeout: REAL_WAIT_TIMEOUT_MS },
+    async () => {
+      const session = await openSession({
+        ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 2,
+        fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+      });
 
-    await scheduleVoiceFundingCheck({
-      db: control,
-      record: await storedRecord(session),
-      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
-    });
-    await runInProcessChecks();
+      await scheduleVoiceFundingCheck({
+        db: control,
+        record: await storedRecord(session),
+        fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+      });
+      await runInProcessChecks();
 
-    expect(await sessionRow(session)).toMatchObject({
-      status: 'closed',
-      close_reason: 'funded_time_ended',
-      closed_at_funded_end: true,
-    });
-  });
+      expect(await sessionRow(session)).toMatchObject({
+        status: 'closed',
+        close_reason: 'funded_time_ended',
+        closed_at_funded_end: true,
+      });
+    },
+  );
 
-  it('ends the session at its funded time when the application clock runs five seconds ahead, without a loop of checks', async () => {
-    const session = await openSession({
-      ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 2,
-      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
-    });
-    const realNow = Date.now.bind(Date);
-    vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 5_000);
+  it(
+    'ends the session at its funded time when the application clock runs five seconds ahead, without a loop of checks',
+    { timeout: REAL_WAIT_TIMEOUT_MS },
+    async () => {
+      const session = await openSession({
+        ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 2,
+        fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+      });
+      const realNow = Date.now.bind(Date);
+      vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 5_000);
 
-    await scheduleVoiceFundingCheck({
-      db: control,
-      record: await storedRecord(session),
-      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
-    });
-    await runInProcessChecks();
+      await scheduleVoiceFundingCheck({
+        db: control,
+        record: await storedRecord(session),
+        fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+      });
+      await runInProcessChecks();
 
-    expect(await sessionRow(session)).toMatchObject({
-      status: 'closed',
-      close_reason: 'funded_time_ended',
-    });
-    expect(state.fundingChecks).toBe(1);
-  });
+      expect(await sessionRow(session)).toMatchObject({
+        status: 'closed',
+        close_reason: 'funded_time_ended',
+      });
+      expect(state.fundingChecks).toBe(1);
+    },
+  );
 
   it('checks again after the time the database still reports when the timer wakes early', async () => {
     // The deadline is half a minute away; the first timer fires at once, well before it, and the
@@ -459,28 +473,32 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
     expect(state.fundingChecks).toBeLessThanOrEqual(4);
   });
 
-  it('ends quietly in process when an extension raised the funding it was armed for', async () => {
-    const session = await openSession({
-      ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 1,
-      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
-    });
-    await scheduleVoiceFundingCheck({
-      db: control,
-      record: await storedRecord(session),
-      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
-    });
-    await fundVoiceSessionThrough({
-      db: control,
-      userId: session.userId,
-      voiceSessionId: session.voiceSessionId,
-      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS * 2,
-    });
+  it(
+    'ends quietly in process when an extension raised the funding it was armed for',
+    { timeout: REAL_WAIT_TIMEOUT_MS },
+    async () => {
+      const session = await openSession({
+        ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 1,
+        fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+      });
+      await scheduleVoiceFundingCheck({
+        db: control,
+        record: await storedRecord(session),
+        fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+      });
+      await fundVoiceSessionThrough({
+        db: control,
+        userId: session.userId,
+        voiceSessionId: session.voiceSessionId,
+        fundedSeconds: LIVE_VOICE_BLOCK_SECONDS * 2,
+      });
 
-    await runInProcessChecks();
+      await runInProcessChecks();
 
-    expect((await sessionRow(session)).status).toBe('active');
-    expect(state.fundingChecks).toBe(1);
-  });
+      expect((await sessionRow(session)).status).toBe('active');
+      expect(state.fundingChecks).toBe(1);
+    },
+  );
 
   it('leaves a deadline past the invocation lifetime to the queued check alone', async () => {
     const session = await openSession({
@@ -498,41 +516,45 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
     expect((await queuedCheck(session, LIVE_VOICE_BLOCK_SECONDS * 3)).on_time).toBe(true);
   });
 
-  it('still ends the session in process, and queues a check that reads the deadline itself, when scheduling cannot read it', async () => {
-    const session = await openSession({
-      ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 2,
-      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
-    });
-    const unreadable = new Proxy(control, {
-      get(target, property) {
-        if (property === 'query') {
-          return (sql: string, params?: unknown[]) =>
-            sql.includes('deadline_ms')
-              ? Promise.reject(new Error('injected: the deadline read dropped'))
-              : target.query(sql, params);
-        }
-        const value = Reflect.get(target, property) as unknown;
-        return typeof value === 'function' ? value.bind(target) : value;
-      },
-    });
+  it(
+    'still ends the session in process, and queues a check that reads the deadline itself, when scheduling cannot read it',
+    { timeout: REAL_WAIT_TIMEOUT_MS },
+    async () => {
+      const session = await openSession({
+        ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 2,
+        fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+      });
+      const unreadable = new Proxy(control, {
+        get(target, property) {
+          if (property === 'query') {
+            return (sql: string, params?: unknown[]) =>
+              sql.includes('deadline_ms')
+                ? Promise.reject(new Error('injected: the deadline read dropped'))
+                : target.query(sql, params);
+          }
+          const value = Reflect.get(target, property) as unknown;
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
 
-    await scheduleVoiceFundingCheck({
-      db: unreadable,
-      record: await storedRecord(session),
-      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
-    });
-    const queued = await queuedCheck(session, LIVE_VOICE_BLOCK_SECONDS);
-    expect(queued.on_time).toBe(false);
-    expect(await runOwnJob(queued.id)).toBe('retry');
+      await scheduleVoiceFundingCheck({
+        db: unreadable,
+        record: await storedRecord(session),
+        fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+      });
+      const queued = await queuedCheck(session, LIVE_VOICE_BLOCK_SECONDS);
+      expect(queued.on_time).toBe(false);
+      expect(await runOwnJob(queued.id)).toBe('retry');
 
-    await runInProcessChecks();
+      await runInProcessChecks();
 
-    expect(await sessionRow(session)).toMatchObject({
-      status: 'closed',
-      close_reason: 'funded_time_ended',
-      closed_at_funded_end: true,
-    });
-  });
+      expect(await sessionRow(session)).toMatchObject({
+        status: 'closed',
+        close_reason: 'funded_time_ended',
+        closed_at_funded_end: true,
+      });
+    },
+  );
 
   it('completes a check that names no funding, as a finishing job and one queued before checks named it do', async () => {
     const session = await openSession({ ageSeconds: 10, fundedSeconds: LIVE_VOICE_BLOCK_SECONDS });
