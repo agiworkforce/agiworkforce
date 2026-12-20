@@ -2,11 +2,14 @@
  * Code Mode: the model writes one JavaScript function that makes several tool
  * calls, and only what that function returns reaches the model.
  *
- * The script runs in the turn's existing code sandbox as a plain Node process
- * with an emptied environment. It holds no credential and dials nothing: each
- * `tools.call` writes a request file, the host reads it, runs the call through
- * the same gate a direct call takes and writes the reply back. Every cap below
- * is enforced here, on the host; the runner only carries messages.
+ * The caller gives each script a sandbox of its own, created for the run with
+ * no network at all and killed after it (`openScriptSandbox` in the tool loop),
+ * so the script holds no credential, cannot dial out, and no process from
+ * another run can read or plant its reply files. It runs there as a plain Node
+ * process with an emptied environment: each `tools.call` writes a request file,
+ * the host reads it, runs the call through the same gate a direct call takes
+ * and writes the reply back. Every cap below is enforced here, on the host; the
+ * runner only carries messages.
  *
  * Pure logic (no `server-only`), so the protocol is tested against a real Node
  * process on a temporary directory.
@@ -364,6 +367,8 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
   let hostFailure: { error: unknown } | null = null;
 
   const reply = async (seq: number, body: CodeModeToolReply): Promise<void> => {
+    // Nothing is written once the run has stopped: the directory is going away.
+    if (stop.signal.aborted) return;
     const text = boundedText(body.text ?? '', limits.maxReplyChars);
     await executor.writeFile({
       path: `${dir}/in/${seq}.json`,
@@ -478,7 +483,8 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
   clearTimeout(wallTimer);
   input.signal?.removeEventListener('abort', onOuterAbort);
   waiting.length = 0;
-  if (stopReason !== null) stop.abort();
+  // Ended either way: running calls are cut short and write no reply.
+  stop.abort();
   // Calls still running were told to stop; their results are no longer read.
   await Promise.race([
     Promise.allSettled([...inFlight]),

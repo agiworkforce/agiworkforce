@@ -1039,6 +1039,19 @@ describe('getE2BExecutor, egress allowlist', () => {
     });
   });
 
+  it('gives an isolated sandbox no egress at all, not even the proxy host', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    await getE2BExecutor({ ...codeScope('code-isolated', 'none'), isolated: true });
+
+    const createOptions = (create.mock.calls[0] as unknown[])[0] as {
+      network?: { allowOut: string[] };
+      allowInternetAccess?: boolean;
+      envs?: Record<string, string>;
+    };
+    expect(createOptions.allowInternetAccess).toBe(false);
+    expect(createOptions.network).toBeUndefined();
+  });
+
   it('persists extra hosts so a later resumed call still enforces them', async () => {
     const { getE2BExecutor } = await import('../runtime');
     await getE2BExecutor({

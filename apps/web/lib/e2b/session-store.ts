@@ -50,6 +50,12 @@ export interface E2BSessionScope {
   explicitCredential?: { envVar: string; value: string } | null;
   /** Extra hostnames allowed on top of the networkAccess preset. */
   extraHosts?: readonly string[];
+  /**
+   * A sandbox with no egress at all and no harness credential: not even the
+   * provider-proxy host the presets add. Code Mode runs each script in one,
+   * because a script talks to the host only through files.
+   */
+  isolated?: true;
   /** The Free chat turn whose window hold a new sandbox lifetime is taken from. */
   freeTurnHold?: FreeTurnSandboxHold;
   /** The paid chat turn this sandbox runs inside, whose own hold its admission leaves out. */

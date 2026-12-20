@@ -365,4 +365,31 @@ describe('runToolScript against a real Node runner', () => {
     expect(result.content).toContain('stopped');
     expect(Date.now() - started).toBeLessThan(10_000);
   });
+
+  it('writes no reply once the run has stopped', async () => {
+    const executor = localExecutor();
+    const writes: { path: string; at: number }[] = [];
+    const writeFileInSandbox = executor.writeFile.bind(executor);
+    executor.writeFile = async (input) => {
+      writes.push({ path: input.path, at: Date.now() });
+      return writeFileInSandbox(input);
+    };
+    let release: (() => void) | undefined;
+    const result = await runToolScript({
+      executor,
+      runId: 'run-19',
+      limits: { wallMs: 600 },
+      callTool: () =>
+        new Promise((resolve) => {
+          release = () => resolve({ ok: true, text: 'late' });
+        }),
+      code: "await tools.call('t__slow', {}); return 1;",
+    });
+    const stoppedAt = Date.now();
+    release?.();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(result.content).toContain('time limit');
+    expect(writes.filter((write) => write.path.includes('/in/'))).toEqual([]);
+    expect(writes.every((write) => write.at <= stoppedAt)).toBe(true);
+  });
 });

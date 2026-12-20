@@ -317,7 +317,7 @@ import {
   assessCloudHostCall,
   type CloudHostAssessment,
 } from '@/lib/device-steps/cloud-host-safety';
-import { getE2BExecutor, pauseE2BSession } from '@/lib/e2b/runtime';
+import { getE2BExecutor, killE2BSession, pauseE2BSession } from '@/lib/e2b/runtime';
 import {
   codeExecutionUnavailableMessage,
   type E2BUnavailableCause,
@@ -984,6 +984,12 @@ export function providerAttemptOperationKey(step: number, attempt: number): stri
 export type ToolLoopProviderExecutor = (
   input: ToolLoopProviderExecution,
 ) => Promise<ToolLoopProviderStepResult>;
+
+interface ScriptSandbox {
+  executor: E2BExecutor | null;
+  cause: E2BUnavailableCause | null;
+  release: () => Promise<void>;
+}
 
 interface E2BExecutorResolution {
   executor: E2BExecutor | null;
@@ -3153,27 +3159,40 @@ const UNTRUSTED_SCRIPT_RESULT_SENTINEL = '[TOOL SCRIPT RESULT]';
  */
 async function runCodeModeScript(
   toolCall: PendingToolCall,
-  executor: E2BExecutor | null,
-  cause: E2BUnavailableCause | null,
   executionContext: Parameters<typeof runMcpTool>[4],
 ): Promise<ToolLoopToolResult> {
   const runScriptToolCall = executionContext?.runScriptToolCall;
-  if (!executor || !runScriptToolCall) {
+  const openScriptSandbox = executionContext?.openScriptSandbox;
+  if (!runScriptToolCall || !openScriptSandbox) {
     return {
-      content: codeExecutionUnavailableMessage(cause),
+      content: codeExecutionUnavailableMessage(null),
       isError: true,
       unavailable: true,
-      unavailableFamily: 'execution',
+    };
+  }
+  // A sandbox of its own for this one script, with no network, killed after it.
+  const sandbox = await openScriptSandbox();
+  if (!sandbox.executor) {
+    await sandbox.release();
+    return {
+      content: codeExecutionUnavailableMessage(sandbox.cause),
+      isError: true,
+      unavailable: true,
     };
   }
   const code = typeof toolCall.args['code'] === 'string' ? toolCall.args['code'] : '';
-  const script = await runToolScript({
-    executor,
-    code,
-    runId: crypto.randomUUID(),
-    callTool: runScriptToolCall,
-    ...(executionContext?.signal ? { signal: executionContext.signal } : {}),
-  });
+  let script: Awaited<ReturnType<typeof runToolScript>>;
+  try {
+    script = await runToolScript({
+      executor: sandbox.executor,
+      code,
+      runId: crypto.randomUUID(),
+      callTool: runScriptToolCall,
+      ...(executionContext?.signal ? { signal: executionContext.signal } : {}),
+    });
+  } finally {
+    await sandbox.release();
+  }
   // Fenced whenever a call returned outside content, failed runs included: a
   // script can print what it read and then throw.
   const fenced = script.untrustedContent
@@ -3253,6 +3272,8 @@ async function runMcpTool(
     ) => Promise<CodeModeToolReply>;
     /** This call was made by a Code Mode script, whose result goes to the script. */
     fromScript?: boolean;
+    /** Code Mode: a fresh sandbox with no network for one script, and how to kill it. */
+    openScriptSandbox?: () => Promise<ScriptSandbox>;
     officeAttachments?: readonly TurnAttachment[];
     earlierOfficeFiles?: readonly EarlierOfficeFile[];
     latestAttachedImage?: () => string | null;
@@ -3957,10 +3978,10 @@ async function runMcpTool(
         unavailableFamily: 'execution',
       };
     }
-    const { executor, cause } = await e2bExecutor();
     if (toolCall.qualifiedName === RUN_TOOL_SCRIPT_TOOL) {
-      return runCodeModeScript(toolCall, executor, cause, executionContext);
+      return runCodeModeScript(toolCall, executionContext);
     }
+    const { executor, cause } = await e2bExecutor();
     const documentTurn = availableTools.has(RENDER_PAGES_TOOL)
       ? executionContext?.documentTurn
       : undefined;
@@ -6615,6 +6636,49 @@ export async function* runToolLoop(
     return e2bResolution;
   }
 
+  // Code Mode's sandbox: created for one script under its own run scope with
+  // no network and no credential, never the conversation's, and killed when
+  // the script ends, so no process another run started can reach its files.
+  async function openScriptSandbox(): Promise<ScriptSandbox> {
+    if (!options.userId || !e2bSessionScope) {
+      return { executor: null, cause: 'policy', release: async () => undefined };
+    }
+    const scope: E2BSessionScope = {
+      ...managedCloudChatRunE2BSessionScope(options.userId, `script-${crypto.randomUUID()}`),
+      networkAccess: 'none',
+      isolated: true,
+      ...(e2bSessionScope.releaseByMs ? { releaseByMs: e2bSessionScope.releaseByMs } : {}),
+      ...(e2bSessionScope.freeTurnHold ? { freeTurnHold: e2bSessionScope.freeTurnHold } : {}),
+      ...(e2bSessionScope.parentManagedUsageKey
+        ? { parentManagedUsageKey: e2bSessionScope.parentManagedUsageKey }
+        : {}),
+    };
+    let cause: E2BUnavailableCause | null = null;
+    const executor = await getE2BExecutor(scope, (refused) => {
+      cause ??= refused;
+    });
+    return {
+      executor,
+      cause,
+      release: async () => {
+        try {
+          await executor?.dispose();
+        } catch (err) {
+          logger.warn(
+            { err, requestId: processed.requestId },
+            '[tool-loop] script sandbox dispose failed',
+          );
+        }
+        await killE2BSession(scope).catch((err: unknown) => {
+          logger.warn(
+            { err, requestId: processed.requestId },
+            '[tool-loop] script sandbox kill failed',
+          );
+        });
+      },
+    };
+  }
+
   async function harvestGeneratedFilesEvents(): Promise<SseLine[]> {
     if (!options.userId) return [];
     const lines: SseLine[] = [];
@@ -7688,6 +7752,7 @@ export async function* runToolLoop(
                       call: { seq: number; name: string; args: Record<string, unknown> },
                       signal: AbortSignal,
                     ) => callToolFromScript(tc, call, signal),
+                    openScriptSandbox,
                   }),
               healthSpaceProjectId: processed.healthSpaceProjectId ?? null,
               latestUserMessage: lastUserTurnText(processed.chatRequest?.messages),

@@ -109,9 +109,15 @@ unlisted name, a spent budget, or a turn without the listing is refused before t
 server is reached. Nothing else is exempt: every other tool of the same connector,
 on the same turn, gets the outside-content legs in full.
 
-**Code Mode (`run_tool_script`).** The model's JavaScript runs in the turn's
-existing code sandbox as a Node process with an emptied environment, so it holds
-no credential and dials no connector. Each `tools.call` it makes comes back to the
+**Code Mode (`run_tool_script`).** The model's JavaScript runs as a Node process
+with an emptied environment in a sandbox created for that one script
+(`openScriptSandbox` in `tool-loop.ts`: its own run scope, never the
+conversation's, with no network at all and no credential, `isolated` in
+`E2BSessionScope`) and killed when the script ends, so it holds no credential,
+dials nothing, and no process an earlier run left behind can read or plant its
+reply files. No reply is written after the run stops, and every file the host
+reads from it is a regular file read with a byte cap under the run's wall-clock
+stop. Each `tools.call` it makes comes back to the
 host and passes what a direct call passes before it runs (offered this turn, not
 ruled out, valid arguments, `resolveToolCallGate` with outside content counted as
 in reach), then runs through the same executor, so grants, the turn's call cap,

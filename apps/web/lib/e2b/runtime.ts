@@ -391,7 +391,7 @@ function resolveHarnessEnvs(
   template: string | null,
   sandboxTimeoutMs: number,
 ): Record<string, string> | undefined {
-  if (!scope || !template) return undefined;
+  if (!scope || !template || scope.isolated) return undefined;
   if (scope.explicitCredential) {
     return { [scope.explicitCredential.envVar]: scope.explicitCredential.value };
   }
@@ -461,6 +461,7 @@ function createNetworkOptions(
   // SDK's internet-open default. This covers both a scope-less sandbox and a
   // scoped chat conversation that declares no networkAccess, so execute_code can
   // still install packages while arbitrary exfiltration stays blocked.
+  if (scope?.isolated) return { allowInternetAccess: false };
   const networkAccess = scope?.networkAccess ?? CHAT_SANDBOX_NETWORK_ACCESS;
   if (networkAccess === 'full') return { allowInternetAccess: true };
   const allowOut = resolveAllowOutHosts(networkAccess, extraHosts);
@@ -476,6 +477,7 @@ function updateNetworkOptions(
   allowOut?: string[];
   denyOut?: string[];
 } {
+  if (scope.isolated) return { allowInternetAccess: false };
   const networkAccess = scope.networkAccess ?? CHAT_SANDBOX_NETWORK_ACCESS;
   if (networkAccess === 'full') return { allowInternetAccess: true };
   const allowOut = resolveAllowOutHosts(networkAccess, extraHosts);
