@@ -138,6 +138,75 @@ describe('stageTurnAttachments', () => {
     expect(writeFile).not.toHaveBeenCalled();
     expect(outcome).toEqual({ staged: [], failed: [] });
   });
+
+  /**
+   * A turn that continues in the same sandbox keeps a workspace file of the
+   * attachment's name, because the agent may have edited it. A listing that
+   * failed says nothing about which files are there, so reading it as an empty
+   * workspace rewrote every attachment over the agent's edits.
+   */
+  describe('a turn that keeps the workspace', () => {
+    const csv = attachment('sales.csv');
+    const salesPath = `${SANDBOX_WORKSPACE_ROOT}/sales.csv`;
+    const ok = (): Promise<ExecutionResult> => Promise.resolve({ ok: true, output: 'Wrote' });
+
+    it('leaves a same-named workspace file alone and stages the rest', async () => {
+      const writeFile = vi.fn(ok);
+      const executor: E2BExecutor = {
+        ...makeExecutor(writeFile),
+        listFiles: vi.fn(async () => [
+          { name: 'sales.csv', path: salesPath, isDir: false, byteSize: 10 },
+        ]),
+      };
+
+      const outcome = await stageTurnAttachments(executor, [csv, attachment('notes.csv')], {
+        keepExisting: true,
+      });
+
+      expect(writeFile).toHaveBeenCalledTimes(1);
+      expect(outcome).toEqual({ staged: [`${SANDBOX_WORKSPACE_ROOT}/notes.csv`], failed: [] });
+    });
+
+    it.each([
+      ['the listing failed', { listFiles: vi.fn(async () => null) }],
+      [
+        'the listing threw',
+        {
+          listFiles: vi.fn(async () => {
+            throw new Error('sandbox unreachable');
+          }),
+        },
+      ],
+      ['the executor cannot list the workspace', {}],
+    ])(
+      'overwrites nothing and reports every attachment unstaged when %s',
+      async (_label, listing) => {
+        const writeFile = vi.fn(ok);
+        const executor: E2BExecutor = { ...makeExecutor(writeFile), ...listing };
+
+        const outcome = await stageTurnAttachments(executor, [csv, attachment('notes.csv')], {
+          keepExisting: true,
+        });
+
+        expect(writeFile).not.toHaveBeenCalled();
+        expect(outcome).toEqual({
+          staged: [],
+          failed: [salesPath, `${SANDBOX_WORKSPACE_ROOT}/notes.csv`],
+        });
+      },
+    );
+
+    it('does not list the workspace for a first turn, which writes every attachment', async () => {
+      const writeFile = vi.fn(ok);
+      const listFiles = vi.fn(async () => null);
+      const executor: E2BExecutor = { ...makeExecutor(writeFile), listFiles };
+
+      const outcome = await stageTurnAttachments(executor, [csv]);
+
+      expect(listFiles).not.toHaveBeenCalled();
+      expect(outcome).toEqual({ staged: [salesPath], failed: [] });
+    });
+  });
 });
 
 const PRIVATE_BUCKET = 'private';

@@ -1,7 +1,12 @@
 import 'server-only';
 
-import type { E2BExecutor } from '@/lib/e2b/types';
+import type { E2BExecutor, ExecutionResult, SandboxFileEntry } from '@/lib/e2b/types';
 import { confineWorkspacePath, routeExecutionTool } from '@/lib/e2b/execution-tools';
+import {
+  SANDBOX_ENDED_MESSAGE,
+  SandboxEndedError,
+  workspaceFileOutcome,
+} from '@/lib/e2b/sandbox-gone-guard';
 import { logger } from '@/lib/logger';
 import type { CloudCodeToolOutcome, CloudCodeToolRunner } from './cloud-code-agent-loop';
 import { loggedReason } from './cloud-code-session-service';
@@ -15,6 +20,19 @@ const LIST_FILES_LIMIT = 500;
  * the log only.
  */
 const SANDBOX_TOOL_FAILURE = 'The sandbox could not run this tool. Try again in a moment.';
+/**
+ * What the Code agent gets in place of the chat's ended-sandbox sentence, which
+ * promises a fresh sandbox on the next message. A Code session's environment
+ * holds its checkout and is not replaced, so the agent is told the session
+ * cannot go on.
+ */
+export const CODE_SANDBOX_ENDED_RESULT =
+  'The environment this Code session runs in has ended and its files are gone, so no more tools can run. Do not retry this tool. Tell the user this session cannot continue and that starting a new session lets them keep working.';
+
+/** The runtime answers a step on an ended sandbox with the chat's fixed sentence. */
+function endedSandboxAnswer(result: Pick<ExecutionResult, 'error' | 'unavailable'>): boolean {
+  return result.unavailable === true && result.error === SANDBOX_ENDED_MESSAGE;
+}
 
 function decodeUtf8(bytes: Uint8Array): string {
   return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
@@ -37,8 +55,18 @@ export function createCloudCodeToolRunner(
       },
       '[code] sandbox tool call threw',
     );
-    return { output: SANDBOX_TOOL_FAILURE, isError: true };
+    const output =
+      error instanceof SandboxEndedError ? CODE_SANDBOX_ENDED_RESULT : SANDBOX_TOOL_FAILURE;
+    return { output, isError: true };
   };
+  // The runtime has already logged the failure with the sandbox and scope ids
+  // and reduced it to a fixed sentence, which is all the transcript gets.
+  const failedRead = (failure: ExecutionResult): CloudCodeToolOutcome => ({
+    output: endedSandboxAnswer(failure)
+      ? CODE_SANDBOX_ENDED_RESULT
+      : failure.error || SANDBOX_TOOL_FAILURE,
+    isError: true,
+  });
 
   return {
     async readFile(path: string): Promise<CloudCodeToolOutcome> {
@@ -49,12 +77,12 @@ export function createCloudCodeToolRunner(
           isError: true,
         };
       }
-      if (!executor.readFileBytes) {
-        return { output: 'This sandbox cannot read files.', isError: true };
-      }
       try {
-        const bytes = await executor.readFileBytes(inWorkspace(safe));
-        if (!bytes) return { output: `No such file: ${safe}`, isError: true };
+        const read = await workspaceFileOutcome(executor, inWorkspace(safe));
+        if (!read) return { output: 'This sandbox cannot read files.', isError: true };
+        if (read.status === 'failed') return failedRead(read.failure);
+        if (read.status === 'missing') return { output: `No such file: ${safe}`, isError: true };
+        const bytes = read.value;
         if (bytes.byteLength > MAX_READ_BYTES) {
           return {
             output: `${safe} is ${bytes.byteLength} bytes, larger than the ${MAX_READ_BYTES}-byte read limit. Read a smaller section with a shell command instead.`,
@@ -75,16 +103,27 @@ export function createCloudCodeToolRunner(
           isError: true,
         };
       }
-      if (!executor.listFiles) {
-        return { output: 'This sandbox cannot list files.', isError: true };
-      }
       try {
         // This used to build `ls -A1 ${JSON.stringify(relative)}` and hand it
         // to a real shell. Double quotes do not stop a POSIX shell expanding
         // $(…), backticks or ${…}, and normalizeWorkspacePath screens neither,
         // so a listing path could run commands. The sandbox exposes a
         // structured listing that involves no shell at all.
-        const entries = await executor.listFiles(inWorkspace(relative));
+        let entries: SandboxFileEntry[] | null;
+        if (executor.listFilesOutcome) {
+          const listed = await executor.listFilesOutcome(inWorkspace(relative));
+          if (listed.status === 'failed') return failedRead(listed.failure);
+          if (listed.status === 'missing') {
+            return { output: `No such folder: ${relative}`, isError: true };
+          }
+          entries = listed.value;
+        } else if (executor.listFiles) {
+          // A bare listing returns null for a missing folder and a failed call
+          // alike, so it cannot say which.
+          entries = await executor.listFiles(inWorkspace(relative));
+        } else {
+          return { output: 'This sandbox cannot list files.', isError: true };
+        }
         if (entries === null) {
           return { output: `Could not list "${relative}".`, isError: true };
         }
@@ -108,6 +147,16 @@ export function createCloudCodeToolRunner(
           cwd: workspacePath,
           timeoutMs,
         });
+        // The runtime marks a command that never ran because the sandbox ended;
+        // its exit code is a placeholder, so the sentence is the answer.
+        if (result.unavailable) {
+          return {
+            output: endedSandboxAnswer(result)
+              ? CODE_SANDBOX_ENDED_RESULT
+              : result.error || SANDBOX_TOOL_FAILURE,
+            isError: true,
+          };
+        }
         const parts: string[] = [];
         if (result.stdout) parts.push(result.stdout);
         if (result.stderr) parts.push(`[stderr]\n${result.stderr}`);
@@ -123,6 +172,9 @@ export function createCloudCodeToolRunner(
       args: Record<string, unknown>,
     ): Promise<CloudCodeToolOutcome> {
       const result = await routeExecutionTool(executor, name, args, workspacePath);
+      if (!result.ok && endedSandboxAnswer(result)) {
+        return { output: CODE_SANDBOX_ENDED_RESULT, isError: true };
+      }
       return {
         output: result.ok ? result.output : (result.error ?? 'Tool failed.'),
         isError: !result.ok,

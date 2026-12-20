@@ -6,7 +6,7 @@
  *
  * Pure logic (no `server-only`), unit tested against a mocked {@link E2BExecutor}.
  */
-import type { E2BExecutor, ExecutionResult, SandboxFileEntry, SandboxReadOutcome } from './types';
+import type { E2BExecutor, ExecutionResult } from './types';
 import { invalidToolArgumentsMessage, toolArgumentProblem } from '@agiworkforce/provider-protocol';
 import { logger } from '@/lib/logger';
 import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
@@ -14,6 +14,8 @@ import {
   executorSandboxHasEnded,
   SANDBOX_ENDED_MESSAGE,
   SandboxEndedError,
+  workspaceFileOutcome,
+  workspaceFolderOutcome,
 } from './sandbox-gone-guard';
 import {
   createRenderPageBudget,
@@ -244,28 +246,6 @@ function countLines(text: string): number {
 
 function failedStep(error: string): ExecutionResult {
   return { ok: false, output: '', error };
-}
-
-// An executor without the outcome methods reports only a value or null, so a
-// null can only be read as missing there; the sandbox runtime implements both.
-async function workspaceFileOutcome(
-  executor: E2BExecutor,
-  path: string,
-): Promise<SandboxReadOutcome<Uint8Array> | null> {
-  if (executor.readFileOutcome) return executor.readFileOutcome(path);
-  if (!executor.readFileBytes) return null;
-  const bytes = await executor.readFileBytes(path);
-  return bytes ? { status: 'found', value: bytes } : { status: 'missing' };
-}
-
-async function workspaceFolderOutcome(
-  executor: E2BExecutor,
-  path: string,
-): Promise<SandboxReadOutcome<SandboxFileEntry[]> | null> {
-  if (executor.listFilesOutcome) return executor.listFilesOutcome(path);
-  if (!executor.listFiles) return null;
-  const entries = await executor.listFiles(path);
-  return entries ? { status: 'found', value: entries } : { status: 'missing' };
 }
 
 async function readWorkspaceText(
