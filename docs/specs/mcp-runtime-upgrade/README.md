@@ -1,7 +1,7 @@
 # MCP and agent runtime upgrade
 
-Status: Waves 1 (MCP Tasks) and 2 (Skills over MCP) implemented and tested on the hosted runtime on
-branch `feat/mcp-runtime-upgrade-1219`, not merged, not seen working in a running app; wave 3 open
+Status: Waves 1 (MCP Tasks), 2 (Skills over MCP) and 3 (Code Mode) implemented and tested on the
+hosted runtime on branch `feat/mcp-runtime-upgrade-1219`, not merged, not seen working in a running app
 Owner: Agent runtime (hosted tool loop and gate)
 Last updated: 2026-12-19
 
@@ -10,6 +10,17 @@ Three capabilities, built on the runtime we already have rather than beside it:
 1. MCP Background Tasks (extension `io.modelcontextprotocol/tasks`, specification 2026-07-28).
 2. Skills over MCP (extension `io.modelcontextprotocol/skills`, beta) using the Agent Skills format.
 3. Code Mode: one model-written JavaScript step that makes several tool calls.
+
+## Status (2026-12-19)
+
+|                           | Background tasks                                                                                 | Server skills                                                              | Code Mode                                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Built                     | Hosted chat and agent runs: tracking, polling, cancel, delivery as tool output, task rows on web | Discovery, listing in the skill tool, verified load and bounded file reads | Per-script isolated sandbox, gated connector reads, caps                                                                                               |
+| A user can reach it today | Only with a connected MCP server that runs tool calls as tasks                                   | Only with a connected server that publishes skills                         | On a turn that runs code in the sandbox and offers a declared read: Notion, Jira, Confluence (released); Microsoft and GitHub reads (not yet released) |
+| Never run live            | A real MCP server's task; the 0475 migration and its live RLS test                               | A real server's skills                                                     | E2B: the script sandbox, its network policy and bounded reads                                                                                          |
+
+Every behaviour above is tested against fakes and recorded fixtures only. 0475 is unapplied and its
+number provisional. CLI and desktop local MCP have none of the three (CAP-110).
 
 ## Sources and what they settle
 
