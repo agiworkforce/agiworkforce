@@ -12,6 +12,7 @@ import {
 } from '@/app/api/github/webhook/pr-diff-prompt';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
 import {
+  describeGitHubTokenFailure,
   getGitHubIssue,
   getGitHubPullRequestForTask,
   getInstallationAccessToken,
@@ -28,6 +29,8 @@ import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   CloudCodeConflictError,
+  CloudCodeGithubAccessError,
+  CloudCodeGithubUnavailableError,
   CloudCodeLimitError,
   CloudCodeUnavailableError,
   CloudCodeValidationError,
@@ -86,6 +89,8 @@ const TASK_COPY = {
   failedUnavailable: 'Managed Code was not available to run it.',
   failedModel:
     "The model's provider may train on what it is sent, which the installing account does not allow.",
+  failedGitHubAccess: `GitHub did not give ${PRODUCT_NAMES.code} the access this task needs. The account that installed this GitHub App can review its access, or reconnect GitHub, to continue.`,
+  failedGitHubBusy: 'GitHub was not answering. Ask again in a few minutes.',
 } as const;
 
 /**
@@ -95,6 +100,8 @@ const TASK_COPY = {
  * thread may be public. The session link carries the detail to its owner.
  */
 function userFacingFailure(error: unknown): string | null {
+  if (error instanceof CloudCodeGithubAccessError) return TASK_COPY.failedGitHubAccess;
+  if (error instanceof CloudCodeGithubUnavailableError) return TASK_COPY.failedGitHubBusy;
   if (error instanceof CloudCodeLimitError) return TASK_COPY.failedLimit;
   if (error instanceof CloudCodeConflictError) return TASK_COPY.failedBusy;
   if (error instanceof CloudCodeValidationError) return TASK_COPY.failedRequest;
@@ -262,7 +269,36 @@ export async function runGitHubCodeTask(request: GitHubCodeTaskRequest): Promise
     return;
   }
 
-  const token = await getInstallationAccessToken(request.installationId);
+  // Every reply needs this token, so a task that cannot have one ends unanswered.
+  let token: string;
+  try {
+    token = await getInstallationAccessToken(request.installationId);
+  } catch (error) {
+    const failure = describeGitHubTokenFailure(error, request.repo, 'write');
+    if (!failure) throw error;
+    const context = {
+      installationId: request.installationId,
+      owner: request.owner,
+      repo: request.repo,
+      failure: failure.kind,
+    };
+    if (failure.kind === 'temporary') {
+      logger.warn(
+        {
+          ...context,
+          status: failure.error.status,
+          retryAfterSeconds: failure.error.retryAfterSeconds,
+        },
+        '[code-task] GitHub could not answer for the installation token; task skipped',
+      );
+    } else {
+      logger.info(
+        { ...context, reason: failure.refusal.reason },
+        '[code-task] GitHub refused the installation token; task skipped',
+      );
+    }
+    return;
+  }
   if (!(await githubActorCanWrite(token, request.owner, request.repo, request.commenterLogin))) {
     logger.info(
       { installationId: request.installationId, owner: request.owner, repo: request.repo },

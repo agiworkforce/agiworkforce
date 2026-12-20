@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Managed Cloud had no per-user OAuth path: only an enablement flag and a typed-in bearer value. The broker tables hold the state for 'platform runs its own OAuth app, the person clicks Connect, AGI holds their tokens' (apps/web/db/neon/0097_connector_oauth_broker.sql:1-40). API keys let outside code call the AGI cloud API.
 
-**Who uses it.** Signed-in people on a paid plan who connect tools; developers who create API keys (needs a plan with managed API access, apps/web/app/api/settings/api-keys/route.ts:85); workspace admins via shared connectors [inferred from table organization_shared_connectors in apps/web/lib/services/deletion-manifest.ts:212].
+**Who uses it.** Signed-in people on any cloud plan, Free included, who connect tools; developers who create API keys (needs a plan with managed API access, apps/web/app/api/settings/api-keys/route.ts:85); workspace admins via shared connectors [inferred from table organization_shared_connectors in apps/web/lib/services/deletion-manifest.ts:212].
 
 **Problems it solves**
 
@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed in.
-- Connectors need a paid plan: capability 'connectors' is limited to basic, pro, max, max_15x, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:351).
+- Connectors need a cloud plan: capability 'connectors' is granted to free, basic, premium, max, ultra, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351).
 - API keys need pro or higher (managed_api, packages/contracts/types/src/billing-catalog.ts:358).
 - Server must have the connector token encryption key configured, else connector authorization is refused (apps/web/lib/custom-connector-crypto.ts:32-41; apps/web/app/api/connectors/route.ts:415).
 
@@ -217,7 +217,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Sign-in required for every route; pending-authorization owner is checked server-side (apps/web/lib/connectors/oauth-store.ts:125). |
 | Permissions | Row-level security isolates each user's rows. API key revoke checks ownership (apps/web/app/api/settings/api-keys/[keyId]/route.ts:41-47). Workspace access gate runs on connector routes (apps/web/app/api/connectors/route.ts:239). |
-| Subscription | Connectors: paid tiers only. API keys: pro tier and above. Both through the shared billing capability table (packages/contracts/types/src/billing-catalog.ts:351,358). |
+| Subscription | Connectors: every cloud plan, Free included. API keys: Premium and above. Both through the shared billing capability table (packages/contracts/types/src/billing-catalog.ts:351, 358). |
 | Limits and metering | 20 active API keys per user; list shows 100; rate-limit buckets on routes (apps/web/app/api/settings/api-keys/route.ts:26,64); pending authorization lives 600 seconds. No usage metering of connector tokens found. |
 | Feature flags | Release gating of individual connectors exists in lib/connectors (connector-release tests); exact flags not read. |
 | Model compatibility | None found in the code for credential storage. |

@@ -3,11 +3,15 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Boxes, FileText, MessageSquareText, Wrench } from 'lucide-react';
 
-import type { ConnectorCapabilityCatalog } from '@agiworkforce/cloud-contracts';
+import {
+  connectorToolAvailability,
+  type ConnectorCapabilityCatalog,
+} from '@agiworkforce/cloud-contracts';
 import { Spinner, translateUiPlural } from '@agiworkforce/ui';
 
 import { useConnectorCapabilities } from '../hooks/use-connector-capabilities';
 import { publishMcpContextSelection } from '../lib/mcp-context-selection';
+import { WithheldConnectorTools, type ReconnectConnector } from './WithheldConnectorTools';
 
 const CAPABILITY_DISCOVERY_COPY = 'Discovering live MCP capabilities…';
 
@@ -143,12 +147,22 @@ export function ConnectorCapabilitiesPanel({
   connectorRef,
   connected,
   onUnavailable,
+  connectorName,
+  onReconnect,
+  grantRevision,
 }: {
   connectorRef: string;
   connected: boolean;
   onUnavailable?: () => void | Promise<void>;
+  connectorName?: string;
+  onReconnect?: ReconnectConnector;
+  grantRevision?: string;
 }) {
-  const { catalog, loading, error, retry } = useConnectorCapabilities(connectorRef, connected);
+  const { catalog, loading, error, retry } = useConnectorCapabilities(
+    connectorRef,
+    connected,
+    grantRevision,
+  );
   useEffect(() => {
     if (error) void onUnavailable?.();
   }, [error, onUnavailable]);
@@ -184,7 +198,10 @@ export function ConnectorCapabilitiesPanel({
   if (!catalog) return null;
 
   const modelTools = catalog.tools.filter((tool) => tool.visibility !== 'app');
-  const selectedTool = modelTools.find((tool) => tool.name === selectedToolName) ?? null;
+  const runnableTools = modelTools.filter(
+    (tool) => connectorToolAvailability(tool) === 'available',
+  );
+  const selectedTool = runnableTools.find((tool) => tool.name === selectedToolName) ?? null;
   const nothingPublished =
     modelTools.length === 0 &&
     catalog.resources.length === 0 &&
@@ -217,7 +234,7 @@ export function ConnectorCapabilitiesPanel({
       <div className="grid gap-2 sm:grid-cols-2">
         <CapabilityGroup
           title="Tools"
-          items={modelTools}
+          items={runnableTools}
           icon={<Wrench className="h-3 w-3" />}
           onSelect={(item) =>
             setSelectedToolName((current) => (current === item.name ? null : item.name))
@@ -267,6 +284,11 @@ export function ConnectorCapabilitiesPanel({
           }
         />
       </div>
+      <WithheldConnectorTools
+        connectorName={connectorName ?? catalog.connectorLabel}
+        tools={modelTools}
+        onReconnect={onReconnect}
+      />
       {selectedTool ? (
         <section
           className="space-y-2 rounded-lg border border-border/80 p-3"

@@ -416,10 +416,8 @@ function SectionTitle({ title }: { title: string }) {
         color: colors.textMuted,
         fontSize: typeScale.caption,
         fontWeight: '700',
-        letterSpacing: 0,
         marginBottom: 8,
         paddingHorizontal: 2,
-        textTransform: 'uppercase',
       }}
     >
       {title}

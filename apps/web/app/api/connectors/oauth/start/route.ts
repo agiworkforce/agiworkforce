@@ -6,6 +6,7 @@ import type { CloudChatSurface } from '@/lib/free-chat-surface-policy';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM,
+  CONNECTOR_OAUTH_RESULT_REASON_PARAM,
   CONNECTOR_OAUTH_RESULT_STATUS_PARAM,
   connectorCredentialsPath,
   type ConnectorErrorResponse,
@@ -18,6 +19,7 @@ import { logger } from '@/lib/logger';
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
 import { withRateLimit } from '@/lib/rate-limit';
 import {
+  authorizationRequestScopes,
   buildAuthorizationUrl,
   getConnectorOAuthProvider,
   getConnectorOAuthRedirectUri,
@@ -37,7 +39,7 @@ import {
 import { CONNECTORS } from '@/features/connectors/data/connectors';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getUserScopedDb } from '@/lib/server/rls-db';
-import { evaluateConnectorPolicyForUser } from '@/lib/services/connector-policy-gate';
+import { evaluateConnectorAuthorizationStart } from '@/lib/services/connector-policy-gate';
 import {
   findDirectoryTargetByRemoteUrl,
   resolveDirectoryTarget,
@@ -215,6 +217,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     status: ConnectorOAuthStartStatus,
     httpStatus: number,
     message: string,
+    code?: string,
   ): NextResponse => {
     if (wantsJson) {
       return NextResponse.json(
@@ -223,6 +226,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
           message,
           connectorId,
           status,
+          ...(code ? { code } : {}),
           ...(discovered
             ? { connectorName: discovered.name, documentationUrl: discovered.documentationUrl }
             : {}),
@@ -233,6 +237,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     const target = new URL(returnPath, request.url);
     target.searchParams.set(CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM, connectorId);
     target.searchParams.set(CONNECTOR_OAUTH_RESULT_STATUS_PARAM, status);
+    if (code) target.searchParams.set(CONNECTOR_OAUTH_RESULT_REASON_PARAM, code);
     return NextResponse.redirect(target);
   };
 
@@ -259,7 +264,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       : fail(OAUTH_START_STATUS_POLICY_BLOCKED, 403, access.reason);
   }
 
-  const policyDecision = await evaluateConnectorPolicyForUser({
+  const policyDecision = await evaluateConnectorAuthorizationStart({
     db,
     userId,
     organizationId,
@@ -270,7 +275,9 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     surface: surface ?? 'unknown',
   });
   if (!policyDecision.allowed) {
-    return fail(OAUTH_START_STATUS_POLICY_BLOCKED, 403, policyDecision.reason);
+    return policyDecision.temporary
+      ? fail(OAUTH_START_STATUS_UNAVAILABLE, 503, policyDecision.reason, policyDecision.code)
+      : fail(OAUTH_START_STATUS_POLICY_BLOCKED, 403, policyDecision.reason, policyDecision.code);
   }
 
   if (!provider && discovered) {
@@ -317,8 +324,9 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   // carried over silently, so the widening is named and consent is asked again.
   const accounts = await listConnectorAccounts(userId, connectorId);
   const grantedScopes = accounts.flatMap((account) => account.grantedScopes);
-  const escalation = scopeEscalation(connectorId, grantedScopes, provider.scopes);
-  const requestedScopes = provider.scopes.filter((scope) => !escalation.refused.includes(scope));
+  const requestScopes = authorizationRequestScopes(provider);
+  const escalation = scopeEscalation(connectorId, grantedScopes, requestScopes);
+  const requestedScopes = requestScopes.filter((scope) => !escalation.refused.includes(scope));
   const needsReconsent = accounts.length > 0 && escalation.escalated;
   if (escalation.refused.length > 0) {
     logger.warn(

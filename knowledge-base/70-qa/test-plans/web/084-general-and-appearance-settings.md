@@ -30,9 +30,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can choose light, dark or system theme and it applies and persists.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:822 (quoted code not found in the file now); apps/web/features/settings/sections/GeneralSection.tsx:168 (quoted code not found in the file now)
 - **Earlier check in the running app:** UI_ONLY: E008 [UI_ONLY; visible UI]: Settings opens with populated profile, custom instructions, theme, accent, motion, language, model, effort, font and sidebar preferences. Save/persistence and inference effects not exercised.
-- **Where to find it:** Settings > Appearance > Theme (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Theme (labels found in the code)
 - **Steps:**
-  1. Open Settings and click Appearance in the settings list.
+  1. Open Settings and click General, then scroll to Appearance in the settings list.
   2. Under Theme, click Light, then Dark, then System.
   3. After each click, look at the whole page colours and check the chosen button is marked active.
   4. Reload the page and check the same theme is still selected.
@@ -42,9 +42,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Where offered, the user can pick an accent colour that recolours the interface.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:1017 (quoted code not found in the file now); apps/web/shared/components/AppearancePreferences.tsx:36
 - **Earlier check in the running app:** UI_ONLY: E008 [UI_ONLY; visible UI]: Settings opens with populated profile, custom instructions, theme, accent, motion, language, model, effort, font and sidebar preferences. Save/persistence and inference effects not exercised.
-- **Where to find it:** Settings > Appearance > Accent colour (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Accent colour (labels found in the code)
 - **Steps:**
-  1. Open Settings > Appearance.
+  1. Open Settings > General > Appearance.
   2. Find the Accent colour row of colour circles.
   3. Click one circle (each is labelled with its colour name followed by accent).
   4. Look for the check mark on the chosen circle and for buttons, links and highlights to take that colour. Click another circle and compare.
@@ -54,10 +54,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can change the chat text size and it applies across messages.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:1186 (quoted code not found in the file now); apps/web/shared/components/AppearancePreferences.tsx:20
 - **Earlier check in the running app:** UI_ONLY: E008 [UI_ONLY; visible UI]: Settings opens with populated profile, custom instructions, theme, accent, motion, language, model, effort, font and sidebar preferences. Save/persistence and inference effects not exercised.
-- **Where to find it:** Settings > Appearance > Chat text size (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Chat text size (labels found in the code)
 - **Needs:** a chat with at least one reply
 - **Steps:**
-  1. Open Settings > Appearance.
+  1. Open Settings > General > Appearance.
   2. Choose Large in the Chat text size dropdown.
   3. Open a chat that has several replies.
   4. Compare message text with Small and Default; the size should change across messages.
@@ -67,9 +67,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can reduce animation (in-app setting or honouring the OS reduce-motion preference).
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:1095 (quoted code not found in the file now); apps/web/shared/components/AppearancePreferences.tsx:51
 - **Earlier check in the running app:** UI_ONLY: E008 [UI_ONLY; visible UI]: Settings opens with populated profile, custom instructions, theme, accent, motion, language, model, effort, font and sidebar preferences. Save/persistence and inference effects not exercised.
-- **Where to find it:** Settings > Appearance > Motion (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Motion (labels found in the code)
 - **Steps:**
-  1. Open Settings > Appearance.
+  1. Open Settings > General > Appearance.
   2. Under Motion, click Reduced.
   3. Look at the interface and replies for less animation, for example while a reply streams or a menu opens.
   4. Click System and compare the motion again.
@@ -78,10 +78,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose the syntax-highlighting theme for code blocks.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/AppearanceSection.tsx:251; apps/web/features/settings/sections/AppearanceSection.tsx:81
-- **Where to find it:** Settings > Appearance > Code theme (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Code theme (labels found in the code)
 - **Needs:** a chat with a code block; dark mode to see the colours
 - **Steps:**
-  1. Open Settings > Appearance.
+  1. Open Settings > General > Appearance.
   2. Choose a theme in the Code theme dropdown.
   3. Open a chat that shows a code block, or ask for a short code sample.
   4. Compare code colours; the hint says the colours apply in dark mode and light mode keeps high contrast.
@@ -91,10 +91,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can turn line wrapping for code blocks on or off.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:1206 (quoted code not found in the file now); apps/web/shared/components/AppearancePreferences.tsx:25
 - **Earlier check in the running app:** UI_ONLY: E008 [UI_ONLY; visible UI]: Settings opens with populated profile, custom instructions, theme, accent, motion, language, model, effort, font and sidebar preferences. Save/persistence and inference effects not exercised.
-- **Where to find it:** Settings > Appearance > Wrap long code lines (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Wrap long code lines (labels found in the code)
 - **Needs:** a chat with a code block that has a long line
 - **Steps:**
-  1. Open Settings > Appearance.
+  1. Open Settings > General > Appearance.
   2. Turn on the switch labelled Wrap long code lines.
   3. Open a chat with a code block that has a very long line.
   4. Check the long line wraps onto new lines; turn the switch off and check it no longer wraps.
@@ -129,7 +129,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose the default mode new conversations start in (e.g. chat vs agent/work, ask vs auto).
 - **Code:** done. Evidence present: apps/web/features/settings/sections/GeneralSection.tsx:589; apps/web/features/settings/sections/GeneralSection.tsx:307
-- **Where to find it:** Settings > General > Preferences > New chats start in (labels found in the code)
+- **Where to find it:** Settings > General > Preferences > New chats start in (some labels not found in the code; trust the screen)
 - **Needs:** none; if the hint under the row says your plan lacks Work, a plan that includes Work
 - **Steps:**
   1. Open Settings > General.
@@ -153,9 +153,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Settings let the user view and customise (disable or rebind) keyboard shortcuts.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/GeneralSection.tsx:727; apps/web/features/chat/components/dialogs/KeyboardShortcutsDialog.tsx:207
 - **Earlier check in the running app:** PARTIAL: E007 [PARTIAL; interaction]: Shortcut dialog renders grouped shortcuts with macOS modifier labels and enabled states; preferences were not changed. Opening the dialog logs React invalid nesting: div inside p (hydration warning).
-- **Where to find it:** Settings > Keyboard, or Settings > General > Preferences > Keyboard shortcuts > View shortcuts (labels found in the code)
+- **Where to find it:** Settings > General > Keyboard, or Settings > General > Preferences > Keyboard shortcuts > View shortcuts (labels found in the code)
 - **Steps:**
-  1. Open Settings and click Keyboard (or open General and click View shortcuts).
+  1. Open Settings and click General, then scroll to Keyboard (or open General and click View shortcuts).
   2. Find a shortcut with a Change keys for button and click it, then press a new key combination.
   3. Turn that shortcut's switch off and check it is marked off in the list.
   4. Click Restore defaults and confirm; check the keys and switches return to their defaults.
@@ -178,9 +178,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can set quiet hours during which notifications are held.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TimeFocusSection.tsx:89; apps/web/features/settings/sections/TimeFocusSection.tsx:92
 - **Earlier check in the running app:** UI_ONLY: E029 [UI_ONLY; scoped settings observation]: Break reminders and quiet hours controls visible; not enabled.
-- **Where to find it:** Settings > Time and focus > Quiet hours (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Time and focus > Quiet hours (labels found in the code)
 - **Steps:**
-  1. Open Settings and click Time and focus.
+  1. Open Settings and click Wellbeing, then scroll to Time and focus.
   2. Turn on the switch next to Quiet hours, then set Start, End and Days.
   3. Click the save control on the page (its visible label was not found in code) and wait for the status text.
   4. Reload the page and check Quiet hours still shows your times and days.

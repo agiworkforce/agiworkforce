@@ -31,10 +31,10 @@ outward step is a founder action (list below).
   copy that today says more than the evidence.
 - [demo-readiness.md](demo-readiness.md): the claims ledger. Per feature and surface, the evidence
   level, whether it is safe to demo, and why; then the demo environment and its gaps.
-- [video-briefs.md](video-briefs.md): eight candidate briefs for the strongest features with
-  evidence, none passing the claims gate yet, and the
-  formats (Reels, Shorts, TikTok, YouTube long form, tutorials, comparisons, founder-led,
-  enterprise) on one storytelling frame.
+- [video-briefs.md](video-briefs.md): nine candidate briefs for the strongest features with
+  evidence, including the Chrome page loops recorded in Screen Studio, none passing the claims gate
+  yet, and the formats (Reels, Shorts, TikTok, YouTube long form, tutorials, comparisons,
+  founder-led, enterprise) on one storytelling frame.
 - [content-calendar.md](content-calendar.md): six weeks ordered by product readiness, and the
   asset inventory with specs and status.
 

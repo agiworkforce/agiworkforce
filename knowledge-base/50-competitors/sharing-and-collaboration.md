@@ -161,7 +161,7 @@ The owner turns a link off at once and sees a list of everything shared, with a 
 - Comparison list ids: none matched; rows without an id: web Same row 'Manage everything you published or shared'
 - Code: `apps/web/features/settings/sections/PublishedArtifactsSection.tsx:105`; `apps/mobile/app/(app)/settings/shared-links.tsx`; `apps/cli/src/lib.rs:1263`
 
-**Gap.** Code audit web-D P2: expired links keep a full stored copy and Revoke all leaves copies behind (apps/web/app/api/share/route.ts:818). Revoke dialog is translucent (seen defect).
+**Gap.** Code audit web-D P2 (expired links kept a full stored copy and Revoke all left copies behind) is fixed in code: a nightly sweep empties expired copies and removes them 30 days after expiry, and Revoke all deletes expired rows too, apart from copies a legal hold covers (apps/web/lib/services/shared-session-revocation.ts). Revoke dialog is translucent (seen defect).
 
 **Acceptance criteria**
 

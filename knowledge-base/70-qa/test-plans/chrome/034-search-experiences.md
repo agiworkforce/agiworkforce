@@ -32,7 +32,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The assistant can search the user's connected work sources (Drive, Slack, Notion...) during a chat once they are connected.
 - **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:8133 (quoted code not found in the file now); apps/web/app/api/llm/v1/chat/completions/route.ts:847
 - **Where to find it:** Add attachment (+ button) > Connectors (labels found in the code)
-- **Needs:** an outside account (Google, Slack or Notion) and a paid or entitled account where connectors are available
+- **Needs:** an outside account (Google, Slack or Notion) and a signed-in cloud account (connectors are on every cloud plan, Free included, D-2026-12-07-04) with that connector released
 - **Steps:**
   1. Sign in and click the + button (its label is "Add attachment").
   2. Click "Connectors"; a new tab opens on the web connectors page. If a "coming soon" tag shows, the item does nothing.

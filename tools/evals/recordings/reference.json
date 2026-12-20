@@ -1003,7 +1003,7 @@
     "chat-prompt/own-calendar-question-stays-off-the-web": {
       "fingerprint": "16db10a5f210b400bb71d3d50e01055e54adf802248f1a0f3f5f565f20b9b60b",
       "response": {
-        "text": "I can't check that yet because your calendar and email aren't connected here. Connect Google Calendar or Gmail in Settings, under Connectors, and I'll look for interviews between November 23 and 29; meanwhile, paste an invite and I'll read it."
+        "text": "I can't check that: Google Calendar and Gmail can't be connected yet, as both are coming soon. Paste an invite or your schedule for November 23 to 29 and I'll look for interviews."
       }
     },
     "chat-prompt/what-can-you-do-names-the-cards": {
@@ -1083,7 +1083,7 @@
     "chat-prompt/own-email-question-stays-off-the-web": {
       "fingerprint": "3edaa8598ffc4fada5af8f4b829dbebfad19eaadb742d3f1747e0f4cfc365afd",
       "response": {
-        "text": "I can't see your email here because Gmail isn't connected. Connect it in Settings, under Connectors, and I'll look for lease messages from this week; meanwhile, paste any message and I'll read it."
+        "text": "I can't see your email here: Gmail can't be connected yet, as it is coming soon. Paste any message about the lease and I'll read it."
       }
     },
     "chat-prompt/latest-release-searches": {
@@ -1137,7 +1137,7 @@
     "chat-prompt/free-plan-asks-for-a-connected-app": {
       "fingerprint": "ebd6ac32fba633d55ef54b74de54bd0e418a232c22e283509499d5bd83b307c2",
       "response": {
-        "text": "Connecting apps is not included on your plan; Upgrade plan in Settings, under Billing, adds it, and Settings, under Connectors, lists the apps on offer. Meanwhile, paste the page here and I will summarise the totals."
+        "text": "Notion isn't connected here, so I can't open your Q3 budget page yet. Connect Notion in Settings, under Plugins, and I'll find the page and summarise the totals; meanwhile, paste the page here and I'll summarise it now."
       }
     },
     "chat-prompt/free-plan-asks-for-a-schedule": {
@@ -1304,13 +1304,25 @@
     "chat-free-plan/read-google-drive": {
       "fingerprint": "7d54bcddef037ee749a0cd041710e69ac43bbe8a222e49ba1920930bfcbf2356",
       "response": {
-        "text": "Connecting an app such as Google Drive is on paid plans; Upgrade plan in Settings, under Billing, adds it. You can attach the files here and I will read them."
+        "text": "Google Drive can't be connected yet: it is coming soon on every plan, so I can't open your files there today. Attach or paste the files you want and I'll read them."
       }
     },
     "chat-free-plan/word-document-poem": {
-      "fingerprint": "77491d772abdbe0f1976f1b5682d0ebc58c1b932bb89efa24ecc54078d47691d",
+      "fingerprint": "91eed6263f26bebbeb30bbf4a82d79154396afd0083652036535c49e1ae38542",
       "response": {
-        "text": "Word files are on paid plans; Upgrade plan in Settings, under Billing, adds them. I can make the poem as a .txt or .md file instead."
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "create_office_file",
+            "input": {
+              "format": "docx",
+              "filename": "poem.docx",
+              "title": "Poem",
+              "content": "Morning light on quiet streets,\nA kettle hums its patient song,\nThe day begins where stillness meets."
+            }
+          }
+        ]
       }
     },
     "chat-answers/agreeing-sources-no-hedge": {

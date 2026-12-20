@@ -2,6 +2,15 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { ToolTimeline } from './ToolTimeline';
 
+type UseConnectorsModule = typeof import('@/features/connectors/hooks/use-connectors');
+
+vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => ({
+  ...(await importOriginal<UseConnectorsModule>()),
+  useRequestedConnectorPermissions: () => ({
+    linear: [{ scope: 'read', sentence: 'Reads your Linear issues.', access: 'read' }],
+  }),
+}));
+
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({ children, className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -255,7 +264,7 @@ describe('ToolTimeline · parallel groups', () => {
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => {
-      expect(screen.getByText('parallel')).toBeInTheDocument();
+      expect(screen.getByText('Parallel')).toBeInTheDocument();
     });
   });
 
@@ -266,7 +275,7 @@ describe('ToolTimeline · parallel groups', () => {
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => {
-      expect(screen.queryByText('parallel')).not.toBeInTheDocument();
+      expect(screen.queryByText('Parallel')).not.toBeInTheDocument();
     });
   });
 });
@@ -465,14 +474,14 @@ describe('ToolTimeline · connector authorization required', () => {
     error: connectEnvelope,
   };
 
-  it('renders an inline Connect card naming the connector, tool and scopes', () => {
+  it('renders an inline Connect card naming the connector, tool and the scopes Connect requests', () => {
     render(<ToolTimeline tools={[connectTool]} />);
 
     const card = screen.getByTestId('connector-connect-card');
     expect(card).toHaveAttribute('data-connector-id', 'linear');
     expect(screen.getByText('mcp__linear__search_issues')).toBeInTheDocument();
     expect(screen.getByText('read')).toBeInTheDocument();
-    expect(screen.getByText('write:issues')).toBeInTheDocument();
+    expect(screen.queryByText('write:issues')).not.toBeInTheDocument();
     expect(screen.getByTestId('connector-connect-link')).toHaveAttribute(
       'href',
       expect.stringContaining('/api/connectors/oauth/start?connectorId=linear'),

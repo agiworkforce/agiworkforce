@@ -25,6 +25,10 @@ import { recordConfigurationState } from './observability/metrics';
 import { DEFAULT_OTEL_SERVICE_NAME } from './observability/otel-config';
 import { totpKeysourceValidationError } from './crypto/totp-keysource';
 import { parseMaintenanceWindow } from './service-notices/maintenance-window';
+import {
+  DEFAULT_GOOGLE_NEW_ACCOUNT_LIMIT,
+  googleNewAccountLimitProblem,
+} from './connectors/google-account-gate-config';
 
 interface ValidationResult {
   valid: boolean;
@@ -802,6 +806,15 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     description:
       'the days of raw product analytics events kept until a value stored in the settings registry replaces it; a value that is not a whole number of 1 to 3650 is ignored',
   }),
+  published('AGI_SUPPORT_HANDOFF_RETENTION_DAYS', {
+    type: 'integer',
+    owner: 'apps/web/lib/server/settings-registry',
+    defaultValue: '90',
+    requiredIn: [],
+    validate: isRetentionDays,
+    description:
+      'the days a support conversation started while signed out, with no case, is kept after its last message, until a value stored in the settings registry replaces it; a value that is not a whole number of 1 to 3650 is ignored',
+  }),
   published('LOG_LEVEL', {
     type: 'enum',
     owner: 'apps/web/lib',
@@ -1438,22 +1451,6 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     description:
       'the Play signing certificate fingerprints the app links association file ' + 'publishes',
   }),
-  published('AGI_SUPPORT_LIVE_HANDOFF_ENABLED', {
-    type: 'boolean',
-    owner: 'apps/web/lib/support',
-    defaultValue: '0',
-    requiredIn: [],
-    validate: isBooleanish,
-    description: 'whether a support conversation may be handed to a person',
-  }),
-  published('AGI_SUPPORT_EXPECTED_REPLY_COPY', {
-    type: 'string',
-    owner: 'apps/web/lib/support',
-    defaultValue: 'within one business day',
-    requiredIn: [],
-    description:
-      'what the handoff tells a customer to expect, which is a promise somebody ' + 'keeps',
-  }),
   published('NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED', {
     type: 'boolean',
     owner: 'apps/web/features/support',
@@ -1653,6 +1650,26 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     defaultValue: null,
     requiredIn: [],
     description: 'the browser API key the Google Picker loads with to add Drive files to a project',
+  }),
+  published('CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT', {
+    type: 'integer',
+    owner: 'apps/web/lib/connectors',
+    defaultValue: String(DEFAULT_GOOGLE_NEW_ACCOUNT_LIMIT),
+    requiredIn: [],
+    validate: googleNewAccountLimitProblem,
+    description:
+      'how many Google accounts may hold a Google connector grant before new Google ' +
+      'connections stop being offered, while Google has not verified the OAuth app',
+  }),
+  published('CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED', {
+    type: 'boolean',
+    owner: 'apps/web/lib/connectors',
+    defaultValue: '0',
+    requiredIn: [],
+    validate: isBooleanish,
+    description:
+      'whether Google has verified the Google connectors OAuth app; on turns the new account ' +
+      'limit off',
   }),
   published('GOOGLE_PICKER_APP_ID', {
     type: 'string',

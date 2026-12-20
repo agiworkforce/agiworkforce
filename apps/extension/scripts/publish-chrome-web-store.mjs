@@ -58,11 +58,37 @@ async function requestJson(fetchImpl, url, init, { retryGet = true, sleep } = {}
       continue;
     }
 
-    throw new Error(
-      `Chrome Web Store ${method} ${new URL(url).pathname} returned HTTP ${response.status}: ${JSON.stringify(body).slice(0, MAX_ERROR_BODY_CHARS)}`,
+    throw Object.assign(
+      new Error(
+        `Chrome Web Store ${method} ${new URL(url).pathname} returned HTTP ${response.status}: ${JSON.stringify(body).slice(0, MAX_ERROR_BODY_CHARS)}`,
+      ),
+      { status: response.status, body },
     );
   }
   throw new Error('Chrome Web Store request retry budget exhausted');
+}
+
+/**
+ * The store warnings a release accepts on purpose (D-2026-12-12-03). A browser agent needs every
+ * website, as Claude, ChatGPT, Perplexity and Merlin do, so the broad host warning is expected and
+ * means a longer review. Any other warning, or one the store adds later, still stops the release.
+ */
+export const ACCEPTED_STORE_WARNINGS = new Set(['BROAD_HOST_USAGE']);
+
+/** The warnings of a publish the store held for confirmation, or null when it was refused otherwise. */
+export function heldForWarnings(error) {
+  const details = error?.status === 400 ? error.body?.error?.details : undefined;
+  if (!Array.isArray(details)) return null;
+  const held = details.some(
+    (detail) =>
+      detail?.['@type']?.endsWith('google.rpc.ErrorInfo') &&
+      detail.reason === 'MANUAL_CONFIRMATION_REQUIRED',
+  );
+  const warnings = details
+    .filter((detail) => detail?.['@type']?.endsWith('WarningsInfo'))
+    .flatMap((detail) => (Array.isArray(detail.warnings) ? detail.warnings : []))
+    .map((warning) => String(warning?.reason ?? ''));
+  return held && warnings.length > 0 ? warnings : null;
 }
 
 function normalizeUploadState(value) {
@@ -172,20 +198,33 @@ export async function publishChromeWebStore({
     );
   }
 
-  const publication = await requestJson(
-    fetchImpl,
-    publishUrl,
-    {
-      method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        publishType: 'DEFAULT_PUBLISH',
-        skipReview: false,
-        blockOnWarnings: true,
-      }),
-    },
-    { retryGet: false, sleep },
-  );
+  const publish = (blockOnWarnings) =>
+    requestJson(
+      fetchImpl,
+      publishUrl,
+      {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          publishType: 'DEFAULT_PUBLISH',
+          skipReview: false,
+          blockOnWarnings,
+        }),
+      },
+      { retryGet: false, sleep },
+    );
+  // Submitted with warnings blocked first, so every warning is seen; resubmitted past them only when
+  // each one is a warning the release accepts on purpose.
+  let acceptedWarnings = [];
+  let publication;
+  try {
+    publication = await publish(true);
+  } catch (error) {
+    const warnings = heldForWarnings(error);
+    if (!warnings || !warnings.every((reason) => ACCEPTED_STORE_WARNINGS.has(reason))) throw error;
+    acceptedWarnings = warnings;
+    publication = await publish(false);
+  }
   if (publication.itemId !== item || typeof publication.state !== 'string') {
     throw new Error('Chrome Web Store publish response did not identify the submitted item/state');
   }
@@ -194,7 +233,8 @@ export async function publishChromeWebStore({
     outcome: 'submitted',
     version,
     state: publication.state,
-    warnings: publication.warningInfo?.warnings?.length ?? 0,
+    warnings: publication.warningInfo?.warnings?.length ?? acceptedWarnings.length,
+    acceptedWarnings,
   };
 }
 
@@ -212,6 +252,10 @@ async function main() {
   console.log(
     `Chrome Web Store release ${result.outcome}: version ${result.version}, state ${result.state}, warnings ${result.warnings ?? 0}.`,
   );
+  if (result.acceptedWarnings?.length)
+    console.log(
+      `Accepted store warnings (D-2026-12-12-03): ${result.acceptedWarnings.join(', ')}.`,
+    );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

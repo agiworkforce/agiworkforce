@@ -16,6 +16,7 @@ import {
   connectorsRequiredByPlugins,
   DEFAULT_DIRECTORY_QUERY,
   connectorDirectoryHref,
+  connectorSetupStateLabel,
   connectorStateLabel,
   curatedDirectoryCategory,
   fetchConnectedConnectorIds,
@@ -223,6 +224,19 @@ describe('toConnectorEntry', () => {
       'Needs setup',
     );
     expect(connectorStateLabel('api-key-form', false)).toBeUndefined();
+  });
+
+  it('names the same states for a connector listed outside the directory', () => {
+    const missing = (kind: string) => ({ kind, missingEnv: [], message: 'Not set up.' });
+    expect(connectorSetupStateLabel(undefined)).toBeUndefined();
+    expect(connectorSetupStateLabel(missing('oauth-client-pair'))).toBe('Needs setup');
+    expect(connectorSetupStateLabel(missing('no-remote'))).toBe('Not available yet');
+    // Google's limit on new sign-ins is nothing an operator or the person can set up.
+    expect(connectorSetupStateLabel(missing('google-account-cap'))).toBe('Not available yet');
+    expect(connectorSetupStateLabel(missing('device-local'), DESKTOP_RELEASED)).toBe(
+      'Desktop and CLI',
+    );
+    expect(connectorSetupStateLabel(missing('device-local'), NONE_RELEASED)).toBe('Coming soon');
   });
 
   it('exposes the category as a filterable facet', () => {

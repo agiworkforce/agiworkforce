@@ -32,6 +32,8 @@ describe('view container contribution', () => {
   it('keeps no tree view menus once the trees are gone', () => {
     const menus = manifest.contributes.menus as Record<string, Array<{ when?: string }>>;
     expect(menus['view/item/context']).toBeUndefined();
+    // The view title gear is the one settings entry a default-width sidebar
+    // keeps; the webview header gear gives way below 380 px.
     expect(menus['view/title']).toEqual([
       expect.objectContaining({ when: 'view == agi-workforce.sidebar' }),
     ]);

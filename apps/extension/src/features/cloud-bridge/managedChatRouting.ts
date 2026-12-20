@@ -1,8 +1,8 @@
 import { isAutoModeModelId } from '@agiworkforce/types';
-import { routingTaskTypeForPageTurn } from './pageActionIntent';
 import type { ToolDefinition } from '../computer-use/browserToolDefinitions';
 import {
   classifyTaskLocally,
+  routingTaskTypeForPageTurn,
   resolveAutoRoute,
   type AutoRouteDecision,
   type RoutingAttachment,

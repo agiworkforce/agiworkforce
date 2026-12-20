@@ -98,14 +98,14 @@ fn optional_environment(name: &str) -> Result<Option<String>> {
 
 impl ManagedRequestContext {
     fn from_store(store: Result<crate::auth::AuthStore>) -> Result<Self> {
-        let jwt = match optional_environment("AGIWORKFORCE_JWT")?.filter(|jwt| !jwt.is_empty()) {
-            Some(jwt) => Some(jwt),
-            None => jwt_from_auth_store(&store?),
-        };
         let raw = optional_environment("AGIWORKFORCE_API_BASE")?
             .unwrap_or_else(|| DEFAULT_API_BASE.to_string());
         let base = resolve_agi_api_base(&raw)
             .ok_or_else(|| anyhow::anyhow!("Managed API endpoint is not trusted"))?;
+        let jwt = match optional_environment("AGIWORKFORCE_JWT")?.filter(|jwt| !jwt.is_empty()) {
+            Some(jwt) => Some(jwt),
+            None => jwt_from_auth_store_for(&store?, &base),
+        };
         let owner = cache_owner(&base, jwt.as_deref());
         Ok(Self { jwt, base, owner })
     }
@@ -711,6 +711,11 @@ pub struct TierResolution {
     /// The server stated a plan key the catalog does not name. Managed paths
     /// refuse with it; nothing reads the account as Free.
     pub unrecognised_plan: Option<UnrecognisedPlan>,
+    /// The server answered 403 because the account itself is locked,
+    /// mid-recovery, suspended or deleted. That is not a plan that could not be
+    /// read and not a session that ended: signing in again reaches the same
+    /// refusal.
+    pub account_unavailable: Option<crate::account_refusal::AccountRefusal>,
 }
 
 /// The resolved tier (from cache or network).
@@ -952,6 +957,15 @@ async fn fetch_user_tier_for(context: &ManagedRequestContext) -> TierResolution 
                 }
             })
             .unwrap_or_default(),
+        Ok(Err(FetchError::AccountUnavailable(refusal))) => context
+            .with_current_token(|| {
+                invalidate_tier_cache();
+                TierResolution {
+                    account_unavailable: Some(refusal),
+                    ..TierResolution::default()
+                }
+            })
+            .unwrap_or_default(),
         Ok(Err(FetchError::Other(error))) => {
             tracing::debug!("[tier_cache] tier fetch failed: {error}");
             TierResolution::default()
@@ -980,6 +994,9 @@ pub(crate) struct PlanRead {
     /// plan this build cannot judge, not a plan it could not read, so the
     /// server judges the request.
     pub(crate) unrecognised_plan: bool,
+    /// The server refused the account itself, so a send is not waiting on a
+    /// connection or on a new sign-in: neither changes the refusal.
+    pub(crate) account_unavailable: Option<crate::account_refusal::AccountRefusal>,
 }
 
 impl From<TierResolution> for PlanRead {
@@ -988,6 +1005,7 @@ impl From<TierResolution> for PlanRead {
             tier: resolution.cached.map(|cached| cached.tier),
             needs_reauth: resolution.needs_reauth,
             unrecognised_plan: resolution.unrecognised_plan.is_some(),
+            account_unavailable: resolution.account_unavailable,
         }
     }
 }
@@ -1118,6 +1136,7 @@ pub(crate) async fn reread_tier_before_refusal() -> Option<PlanRead> {
 #[derive(Debug)]
 enum FetchError {
     Unauthorized,
+    AccountUnavailable(crate::account_refusal::AccountRefusal),
     Other(anyhow::Error),
 }
 
@@ -1143,6 +1162,18 @@ async fn fetch_tier_from_api(url: &str, jwt: &str) -> Result<MeApiResponse, Fetc
 
     if resp.status().as_u16() == 401 {
         return Err(FetchError::Unauthorized);
+    }
+
+    if resp.status().as_u16() == 403 {
+        let refusal = resp
+            .text()
+            .await
+            .ok()
+            .and_then(|body| crate::account_refusal::AccountRefusal::from_api_body(&body));
+        return Err(match refusal {
+            Some(refusal) => FetchError::AccountUnavailable(refusal),
+            None => FetchError::Other(anyhow::anyhow!("tier API returned HTTP 403")),
+        });
     }
 
     if !resp.status().is_success() {
@@ -1252,11 +1283,17 @@ fn tier_to_str(t: &UserTier) -> String {
     .to_string()
 }
 
-fn jwt_from_auth_store(store: &crate::auth::AuthStore) -> Option<String> {
+/// The managed token to attach to a request for `base`: a grant issued by
+/// another deployment is never sent there, decided here before any request is
+/// built (not after the other deployment answers 401).
+fn jwt_from_auth_store_for(store: &crate::auth::AuthStore, base: &str) -> Option<String> {
     for key in ["managed_cloud", "agiworkforce"] {
         let Some(entry) = store.entries.get(key) else {
             continue;
         };
+        if entry.issued_elsewhere(base).is_some() {
+            return None;
+        }
         let token = match entry {
             crate::auth::AuthEntry::OAuth { access, .. } => access,
             crate::auth::AuthEntry::ApiKey { key } => key,
@@ -1293,14 +1330,40 @@ pub fn load_jwt() -> Option<String> {
         }
     }
 
-    // Primary CLI auth store written by `agi login`.
+    // Primary CLI auth store written by `agi login`, for the deployment this
+    // run talks to.
+    let base = current_api_base()?;
     if let Ok(store) = crate::auth::load_auth() {
-        if let Some(token) = jwt_from_auth_store(&store) {
+        if let Some(token) = jwt_from_auth_store_for(&store, &base) {
             return Some(token);
         }
     }
 
     None
+}
+
+fn current_api_base() -> Option<String> {
+    let raw =
+        std::env::var("AGIWORKFORCE_API_BASE").unwrap_or_else(|_| DEFAULT_API_BASE.to_string());
+    resolve_agi_api_base(&raw)
+}
+
+/// When the stored sign-in belongs to another deployment than the one this run
+/// uses: `(signed_in, using)`. Callers that found no token use it to say so,
+/// instead of reporting a sign-out or an expired session.
+pub(crate) fn grant_deployment_mismatch() -> Option<(String, String)> {
+    if std::env::var("AGIWORKFORCE_JWT").is_ok_and(|jwt| !jwt.is_empty()) {
+        return None;
+    }
+    let base = current_api_base()?;
+    let store = crate::auth::load_auth().ok()?;
+    ["managed_cloud", "agiworkforce"].iter().find_map(|key| {
+        store
+            .entries
+            .get(*key)?
+            .issued_elsewhere(&base)
+            .map(|issuer| (issuer.to_string(), base.clone()))
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -1794,6 +1857,45 @@ mod tests {
             owner: cache_owner(base, jwt.as_deref()),
             jwt,
             base: base.to_string(),
+        }
+    }
+
+    /// A suspended account answers the plan read with the 403 refusal. That is
+    /// the account's standing, not a plan that could not be read and not a
+    /// session that ended, so it keeps its heading and page.
+    #[tokio::test]
+    async fn a_plan_read_refused_for_the_account_keeps_the_refusal() {
+        use axum::{http::StatusCode, response::IntoResponse, routing::get, Json, Router};
+
+        let router = Router::new().route(
+            "/api/me",
+            get(|| async {
+                (
+                    StatusCode::FORBIDDEN,
+                    Json(serde_json::json!({"error": {
+                        "code": "ACCOUNT_UNAVAILABLE",
+                        "message": "Your account has been suspended.",
+                        "details": {"reason": "suspended", "recoveryPath": "/appeal"},
+                    }})),
+                )
+                    .into_response()
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the plan fixture");
+        let address = listener.local_addr().expect("fixture address");
+        let server = tokio::spawn(async move {
+            axum::serve(listener, router).await.expect("serve fixture");
+        });
+        let refused = fetch_tier_from_api(&format!("http://{address}/api/me"), "jwt").await;
+        server.abort();
+        match refused {
+            Err(FetchError::AccountUnavailable(refusal)) => {
+                assert_eq!(refusal.title(), "This account is suspended");
+                assert!(refusal.recovery_url().ends_with("/appeal"));
+            }
+            other => panic!("expected the account refusal, got {other:?}"),
         }
     }
 
@@ -2342,10 +2444,190 @@ mod tests {
                 refresh: "refresh-token".to_string(),
                 access: "access-token".to_string(),
                 expires: 0,
+                issuer: None,
             },
         );
 
-        assert_eq!(jwt_from_auth_store(&store).as_deref(), Some("access-token"));
+        assert_eq!(
+            jwt_from_auth_store_for(&store, DEFAULT_API_BASE).as_deref(),
+            Some("access-token")
+        );
+    }
+
+    fn issued_grant(issuer: Option<&str>) -> crate::auth::AuthStore {
+        let mut store = crate::auth::AuthStore::default();
+        store.entries.insert(
+            "agiworkforce".to_string(),
+            crate::auth::AuthEntry::OAuth {
+                refresh: "refresh-token".to_string(),
+                access: "access-token".to_string(),
+                expires: 0,
+                issuer: issuer.map(str::to_string),
+            },
+        );
+        store
+    }
+
+    #[test]
+    fn a_grant_attaches_to_requests_for_its_own_deployment() {
+        let store = issued_grant(Some("http://localhost:3000"));
+        assert_eq!(
+            jwt_from_auth_store_for(&store, "http://localhost:3000").as_deref(),
+            Some("access-token")
+        );
+        assert_eq!(
+            jwt_from_auth_store_for(&store, "http://localhost:3000/").as_deref(),
+            Some("access-token")
+        );
+    }
+
+    #[test]
+    fn a_grant_is_never_attached_to_another_deployment() {
+        let local = issued_grant(Some("http://localhost:3000"));
+        assert_eq!(jwt_from_auth_store_for(&local, DEFAULT_API_BASE), None);
+        assert_eq!(
+            jwt_from_auth_store_for(&local, "http://localhost:3001"),
+            None
+        );
+        assert_eq!(
+            jwt_from_auth_store_for(&local, "http://127.0.0.1:3000"),
+            None
+        );
+    }
+
+    #[test]
+    fn a_loopback_base_gets_no_production_token() {
+        let production = issued_grant(Some(DEFAULT_API_BASE));
+        assert_eq!(
+            jwt_from_auth_store_for(&production, "http://localhost:3000"),
+            None
+        );
+        assert_eq!(
+            jwt_from_auth_store_for(&production, "https://preview.agiworkforce.com"),
+            None
+        );
+    }
+
+    fn legacy_grant_with_token_issuer(iss: Option<&str>) -> crate::auth::AuthStore {
+        use base64::Engine;
+        let mut claims = serde_json::json!({ "sub": "user-1", "sid": "session-1" });
+        if let Some(iss) = iss {
+            claims["iss"] = serde_json::Value::String(iss.to_string());
+        }
+        let token = format!(
+            "header.{}.signature",
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(claims.to_string())
+        );
+        let mut store = crate::auth::AuthStore::default();
+        store.entries.insert(
+            "agiworkforce".to_string(),
+            crate::auth::AuthEntry::OAuth {
+                refresh: "refresh-token".to_string(),
+                access: token,
+                expires: 0,
+                issuer: None,
+            },
+        );
+        store
+    }
+
+    #[test]
+    fn an_adopted_legacy_managed_key_is_withheld_from_a_loopback_server() {
+        let mut store = crate::auth::AuthStore::default();
+        store.entries.insert(
+            "managed_cloud".to_string(),
+            crate::auth::AuthEntry::ApiKey {
+                key: "synthetic-legacy".to_string(),
+            },
+        );
+        assert_eq!(
+            jwt_from_auth_store_for(&store, "http://localhost:3000"),
+            None
+        );
+        assert_eq!(
+            jwt_from_auth_store_for(&store, DEFAULT_API_BASE).as_deref(),
+            Some("synthetic-legacy")
+        );
+    }
+
+    #[test]
+    fn provider_api_keys_are_untouched_by_the_issuer_gate() {
+        let mut store = crate::auth::AuthStore::default();
+        store.entries.insert(
+            "anthropic".to_string(),
+            crate::auth::AuthEntry::ApiKey {
+                key: "provider-key".to_string(),
+            },
+        );
+        // The managed gate never reads provider slots, and the provider key stays stored.
+        assert_eq!(
+            jwt_from_auth_store_for(&store, "http://localhost:3000"),
+            None
+        );
+        assert_eq!(jwt_from_auth_store_for(&store, DEFAULT_API_BASE), None);
+        assert_eq!(
+            store.entries.get("anthropic"),
+            Some(&crate::auth::AuthEntry::ApiKey {
+                key: "provider-key".to_string()
+            })
+        );
+    }
+
+    #[test]
+    fn a_legacy_production_grant_is_never_sent_to_a_loopback_server() {
+        let store = legacy_grant_with_token_issuer(Some("https://clerk.agiworkforce.com"));
+        assert_eq!(
+            jwt_from_auth_store_for(&store, "http://localhost:3000"),
+            None
+        );
+        assert!(jwt_from_auth_store_for(&store, DEFAULT_API_BASE).is_some());
+    }
+
+    #[test]
+    fn a_legacy_development_grant_still_works_against_a_loopback_server() {
+        let store =
+            legacy_grant_with_token_issuer(Some("https://fond-heron-12.clerk.accounts.dev"));
+        assert!(jwt_from_auth_store_for(&store, "http://localhost:3000").is_some());
+        assert_eq!(jwt_from_auth_store_for(&store, DEFAULT_API_BASE), None);
+    }
+
+    #[test]
+    fn a_legacy_grant_whose_token_does_not_say_goes_only_to_production() {
+        for iss in [None, Some("agiworkforce-api-gateway"), Some("not a url")] {
+            let store = legacy_grant_with_token_issuer(iss);
+            assert!(
+                jwt_from_auth_store_for(&store, DEFAULT_API_BASE).is_some(),
+                "{iss:?}"
+            );
+            assert_eq!(
+                jwt_from_auth_store_for(&store, "http://localhost:3000"),
+                None,
+                "{iss:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_issuer_survives_a_round_trip_and_older_files_still_parse() {
+        let store = issued_grant(Some("http://localhost:3000"));
+        let written = serde_json::to_string(&store).expect("serialize");
+        assert!(written.contains("\"issuer\":\"http://localhost:3000\""));
+        let read: crate::auth::AuthStore = serde_json::from_str(&written).expect("parse");
+        assert_eq!(
+            read.entries.get("agiworkforce"),
+            store.entries.get("agiworkforce")
+        );
+        let legacy: crate::auth::AuthStore = serde_json::from_str(
+            r#"{"agiworkforce":{"type":"oauth","refresh":"r","access":"a","expires":1}}"#,
+        )
+        .expect("a file written before issuers parses");
+        assert_eq!(
+            legacy
+                .entries
+                .get("agiworkforce")
+                .and_then(|entry| entry.issuer()),
+            None
+        );
     }
 
     #[test]

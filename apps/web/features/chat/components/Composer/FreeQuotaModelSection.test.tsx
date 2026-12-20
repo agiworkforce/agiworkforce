@@ -126,7 +126,7 @@ function renderSection(
 }
 
 describe('Free section in the composer', () => {
-  it('shows one ready model per family and puts the rest behind More models', () => {
+  it('shows one ready model per family and puts the rest behind More free models', () => {
     const models = [...familyA, ...familyB].map((key) => model(key));
     const onSelect = renderSection(sources(source('ready', catalogue(models))));
 
@@ -134,7 +134,7 @@ describe('Free section in the composer', () => {
       .getAllByRole('button')
       .map((row) => row.getAttribute('aria-label'));
     expect(featured).toHaveLength(2);
-    const more = screen.getByRole('button', { name: /More models/ });
+    const more = screen.getByRole('button', { name: /More free models/ });
     expect(more).toHaveAttribute('aria-expanded', 'false');
     expect(more).toHaveTextContent(String(models.length - 2));
     expect(screen.queryByRole('group', { name: 'More free models' })).not.toBeInTheDocument();
@@ -150,12 +150,12 @@ describe('Free section in the composer', () => {
     );
   });
 
-  it('heads each model line in More models, not the vendor', () => {
+  it('heads each model line in More free models, not the vendor', () => {
     renderSection(sources(source('ready', catalogue(familyA.map((key) => model(key))))));
     const featured = within(screen.getByRole('group', { name: `${ISSUER} free models` }))
       .getAllByRole('button')
       .map((row) => row.getAttribute('aria-label'));
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
+    fireEvent.click(screen.getByRole('button', { name: /More free models/ }));
     const expanded = screen.getByRole('group', { name: 'More free models' });
 
     const lines = familyA
@@ -408,7 +408,7 @@ describe('Free section in the composer', () => {
     expect(screen.getByRole('button', { name: FALLBACK })).toBeInTheDocument();
   });
 
-  it('searches every ready free model, not only those behind More models, and never a not-ready one', () => {
+  it('searches every ready free model, not only those behind More free models, and never a not-ready one', () => {
     const ended = familyB[0]!;
     renderSection(
       sources(
@@ -418,7 +418,7 @@ describe('Free section in the composer', () => {
     const featured = within(screen.getByRole('group', { name: `${ISSUER} free models` }))
       .getAllByRole('button')[0]!
       .getAttribute('aria-label')!;
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
+    fireEvent.click(screen.getByRole('button', { name: /More free models/ }));
     const more = screen.getByRole('group', { name: 'More free models' });
     const search = within(more).getByRole('searchbox', { name: 'Search free models' });
 
@@ -444,14 +444,14 @@ describe('Free section in the composer', () => {
   it('finds the selected free model in search while it is pinned above the list', () => {
     const withTail = () => sources(source('ready', catalogue(familyA.map((key) => model(key)))));
     renderSection(withTail());
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
+    fireEvent.click(screen.getByRole('button', { name: /More free models/ }));
     const tail = within(screen.getByRole('group', { name: 'More free models' }))
       .getAllByRole('button')[0]!
       .getAttribute('aria-label')!;
     cleanup();
 
     renderSection(withTail(), { selectedId: familyA.find((key) => name(key) === tail)! });
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
+    fireEvent.click(screen.getByRole('button', { name: /More free models/ }));
     const more = screen.getByRole('group', { name: 'More free models' });
     fireEvent.change(within(more).getByRole('searchbox', { name: 'Search free models' }), {
       target: { value: tail },
@@ -468,7 +468,7 @@ describe('Free section in the composer', () => {
     renderSection(sources(source('ready', catalogue(familyA.map((key) => model(key))))), {
       selectedId: unlisted,
     });
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
+    fireEvent.click(screen.getByRole('button', { name: /More free models/ }));
     const more = screen.getByRole('group', { name: 'More free models' });
     fireEvent.change(within(more).getByRole('searchbox', { name: 'Search free models' }), {
       target: { value: name(unlisted) },
@@ -488,7 +488,7 @@ describe('Free section in the composer', () => {
     renderSection(
       sources(source('ready', catalogue([...familyA.map((key) => model(key)), model(imageKey)]))),
     );
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
+    fireEvent.click(screen.getByRole('button', { name: /More free models/ }));
     const more = screen.getByRole('group', { name: 'More free models' });
     fireEvent.change(within(more).getByRole('searchbox', { name: 'Search free models' }), {
       target: { value: name(imageKey) },
@@ -502,7 +502,7 @@ describe('Free section in the composer', () => {
     renderSection(
       sources(source('ready', catalogue([...familyA.map((key) => model(key)), model(imageKey)]))),
     );
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
+    fireEvent.click(screen.getByRole('button', { name: /More free models/ }));
 
     expect(screen.queryByRole('link', { name: 'Data use' })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Free model category' })).toHaveClass(
@@ -595,14 +595,14 @@ describe('Free section in the composer', () => {
       ),
       { selectedId: unavailable },
     );
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
+    fireEvent.click(screen.getByRole('button', { name: /More free models/ }));
     const featured = within(screen.getByRole('group', { name: `${ISSUER} free models` }));
     const rows = [
       screen.getByRole('button', { name: 'Free models' }),
       featured.getAllByRole('button')[0]!,
       within(screen.getByRole('group', { name: 'More free models' })).getAllByRole('button')[0]!,
       screen.getByRole('button', { name: name(unavailable) }),
-      screen.getByRole('button', { name: /More models/ }),
+      screen.getByRole('button', { name: /More free models/ }),
       screen.getByRole('button', { name: 'Retry loading free models' }),
     ];
 

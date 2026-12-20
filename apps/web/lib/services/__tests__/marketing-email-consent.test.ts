@@ -22,6 +22,8 @@ const TRANSACTIONAL_SENDERS = [
   'lib/services/video-incident-alert-service.ts',
   'lib/support/handoff/escalation-email.ts',
   'lib/support/handoff/resend-client.ts',
+  // Support case notifications: a reference, a neutral line and a link, never message text.
+  'lib/support/notifications/dispatch.ts',
 ];
 
 const DIRECT_SEND = /\b(sendTransactionalEmail|sendBulkTransactionalEmail|sendSupportEmail)\(/u;

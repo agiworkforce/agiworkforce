@@ -1,3 +1,4 @@
+import { isTrustedConnectUrl } from '@agiworkforce/types';
 import { z } from 'zod';
 
 import { ConnectorRefSchema } from './connectors';
@@ -63,6 +64,12 @@ export type MailDraft = z.infer<typeof MailDraftSchema>;
 export const MailCardRefSchema = z.strictObject({
   messageId: z.string().uuid(),
   blockIndex: z.number().int().nonnegative().max(1_000),
+  /**
+   * The Gmail draft the card stands for, when the host knows it. Without it the server reads
+   * the answer's own record of the Gmail draft tools it ran. A card with a draft sends that
+   * draft, so the reply stays in its thread and the draft leaves Drafts.
+   */
+  gmailDraftId: z.string().trim().min(1).max(200).optional(),
 });
 export type MailCardRef = z.infer<typeof MailCardRefSchema>;
 
@@ -124,11 +131,19 @@ export const MailCapabilitySchema = z.discriminatedUnion('state', [
     connectorName: z.string().min(1),
     accountLabel: z.string().min(1).nullable(),
   }),
+  z
+    .strictObject({
+      state: z.literal('connect'),
+      connectorId: ConnectorRefSchema,
+      connectorName: z.string().min(1),
+      connectUrl: z.string(),
+    })
+    .refine((capability) => isTrustedConnectUrl(capability.connectUrl, capability.connectorId), {
+      path: ['connectUrl'],
+    }),
   z.strictObject({
-    state: z.literal('connect'),
-    connectorId: ConnectorRefSchema,
+    state: z.literal('coming_soon'),
     connectorName: z.string().min(1),
-    connectUrl: z.string().startsWith('/'),
   }),
 ]);
 export type MailCapability = z.infer<typeof MailCapabilitySchema>;

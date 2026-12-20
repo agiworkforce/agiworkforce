@@ -1,11 +1,10 @@
 import Link from 'next/link';
 import {
-  CONNECTORS_COMING_SOON_DETAIL,
   CONNECTORS_COMING_SOON_LABEL,
-  CONNECTORS_COMING_SOON_MESSAGE,
   TOOL_APPROVAL_ACTION_LABELS,
   TOOL_APPROVAL_HIGH_RISK_NOTICE,
-  connectorsReleased,
+  connectorsAvailabilityNote,
+  hasReleasedConnectors,
 } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { CLI_AVAILABILITY_NOTE } from '@/lib/surface-status';
@@ -21,7 +20,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -43,9 +41,11 @@ const IDS = {
   close: 'agi-features-tools-close-title',
 } as const;
 
-const CONNECTORS_RELEASED = connectorsReleased();
-const CONNECTORS_STATUS_LABEL = `Connectors: ${CONNECTORS_COMING_SOON_LABEL.toLowerCase()}`;
-const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`;
+const CONNECTORS_STATUS_LABEL = hasReleasedConnectors()
+  ? ''
+  : `Connectors: ${CONNECTORS_COMING_SOON_LABEL.toLowerCase()}`;
+const CONNECTORS_AVAILABILITY = connectorsAvailabilityNote();
+const CONNECTORS_NOTE = CONNECTORS_AVAILABILITY ? ` ${CONNECTORS_AVAILABILITY}` : '';
 const CLI_NOTE = CLI_AVAILABILITY_NOTE ? ` ${CLI_AVAILABILITY_NOTE}` : '';
 
 const ACCOUNT_DEFAULT = toolApprovalPolicyOption(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY);
@@ -65,13 +65,10 @@ export default function FeaturesToolsPage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">
                 Features &middot; Tool permissions
-                {CONNECTORS_RELEASED ? null : <> &middot; {CONNECTORS_STATUS_LABEL}</>}
+                {CONNECTORS_STATUS_LABEL ? <> &middot; {CONNECTORS_STATUS_LABEL}</> : null}
               </p>
               <h1 className="sr-only" id={IDS.hero}>
-                <span className="agi-lp-line">
-                  On the website the default is {ACCOUNT_DEFAULT.label}.
-                </span>{' '}
-                <em className="agi-lp-accent">{ACCOUNT_DEFAULT.hint}</em>
+                On the website the default is {ACCOUNT_DEFAULT.label}. {ACCOUNT_DEFAULT.hint}
               </h1>
               <ButtonRow>
                 <Button href="/agent-permissions">Read the permission reference</Button>
@@ -89,7 +86,6 @@ export default function FeaturesToolsPage() {
         <Section id="gate-order" labelledBy={IDS.gate} rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>The gate order</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.gate}>
                 A tool call gets past all of this before it runs.
               </h2>
@@ -98,14 +94,14 @@ export default function FeaturesToolsPage() {
               Under {ACCOUNT_DEFAULT.label}, reads, searches and changes inside AGI run on their
               own. Sends, changes in connected apps, unknown tools, spending money and deletes that
               cannot be undone ask.
-              {CONNECTORS_RELEASED ? null : ` ${CONNECTORS_COMING_SOON_DETAIL}`}
+              {CONNECTORS_NOTE}
             </Prose>
             <Ledger
               caption="Tool approval gate order"
               rows={[
                 {
                   label: deny,
-                  value: `A connector tool you set to ${deny} is refused first, before any other rule is read.${CONNECTORS_NOTE}`,
+                  value: `A connector tool you set to ${deny} is refused first, before any other rule is read.`,
                 },
                 {
                   label: alwaysAllow,
@@ -141,7 +137,6 @@ export default function FeaturesToolsPage() {
         <Section id="standing-grants" labelledBy={IDS.standing} rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>Standing grants</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.standing}>
                 A high-risk approval cannot be answered in advance.
               </h2>
@@ -171,7 +166,6 @@ export default function FeaturesToolsPage() {
         <Section id="saved-rules" labelledBy={IDS.saved} rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>Saved rules</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.saved}>
                 In the CLI, your saved answers live in a file you can open.
               </h2>
@@ -223,12 +217,11 @@ export default function FeaturesToolsPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                The gaps are <em className="agi-lp-accent">written down too.</em>
+                The gaps are written down too.
               </h2>
               <p className="agi-lp-lede">
                 The security page sets out where data lives per trust boundary, what is encrypted,
-                what is logged, and which protections stop short, with the gaps named rather than
-                smoothed over.
+                what is logged, and which protections stop short, with the gaps named.
               </p>
               <ButtonRow>
                 <Button href="/security">Read the security model</Button>

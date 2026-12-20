@@ -109,7 +109,9 @@ describe('a failed step label', () => {
     });
   });
 
-  it('falls back to the generic sentence for other tools', () => {
-    expect(failed('some_unlabelled_tool')).toMatchObject({ summary: 'The tool failed' });
+  it('names any other tool in its failure', () => {
+    expect(failed('some_unlabelled_tool')).toMatchObject({
+      summary: 'Some Unlabelled Tool failed',
+    });
   });
 });

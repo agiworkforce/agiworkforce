@@ -6,12 +6,17 @@ type ScanModule0 = typeof import('@/lib/server/billing-waitlist-access');
 const stripeMocks = vi.hoisted(() => ({
   createCheckoutSession: vi.fn(),
   createCustomer: vi.fn(),
+  retrieveCustomer: vi.fn(),
   listSubscriptions: vi.fn(),
 }));
 
 const dbMocks = vi.hoisted(() => ({ query: vi.fn(), execute: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
+const adultEligibilityMock = vi.hoisted(() => ({
+  readAdultEligibilityState: vi.fn(async () => 'confirmed'),
+}));
+vi.mock('@/lib/server/adult-eligibility', () => adultEligibilityMock);
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
 // These cases are about what a PERMITTED checkout binds; the upgrade gate has its own suite.
@@ -59,7 +64,7 @@ vi.mock('stripe', () => ({
       StripeRateLimitError: class extends Error {},
       StripeConnectionError: class extends Error {},
     };
-    customers = { create: stripeMocks.createCustomer };
+    customers = { create: stripeMocks.createCustomer, retrieve: stripeMocks.retrieveCustomer };
     subscriptions = { list: stripeMocks.listSubscriptions };
     checkout = {
       sessions: {
@@ -127,6 +132,7 @@ describe('checkout binds price, plan and customer on the server', () => {
       return [];
     });
     dbMocks.execute.mockResolvedValue(1);
+    stripeMocks.retrieveCustomer.mockImplementation(async (id: string) => ({ id }));
     stripeMocks.createCustomer.mockResolvedValue({ id: STORED_CUSTOMER });
     stripeMocks.listSubscriptions.mockResolvedValue({ data: [] });
     stripeMocks.createCheckoutSession.mockResolvedValue({

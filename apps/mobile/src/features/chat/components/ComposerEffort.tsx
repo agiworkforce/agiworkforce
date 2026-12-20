@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { EFFORT_LABEL, getModelReasoning, type Effort } from '@agiworkforce/types';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -61,48 +61,86 @@ interface ComposerEffortPanelProps {
   onDone: () => void;
 }
 
+const EFFORT_PANEL_MAX_WIDTH = 420;
+const EFFORT_PANEL_SCREEN_MARGIN = 24;
+
+/**
+ * The effort slider, centered on screen over a dimmed backdrop rather than in
+ * the composer row, where the bottom edge made it hard to drag. A tap on the
+ * backdrop closes it like Done.
+ */
 export function ComposerEffortPanel({ steps, value, onChange, onDone }: ComposerEffortPanelProps) {
   const colors = useThemeColors();
   return (
-    <View testID="chat.composer.effort-panel" style={{ paddingBottom: 6 }}>
-      <EffortLevelName effort={value} testID="chat.composer.effort-level" />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <View style={{ flex: 1 }}>
-          <EffortTrack
-            testID="chat.composer.effort-slider"
-            steps={steps}
-            value={value}
-            onChange={onChange}
-          />
-        </View>
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onDone}>
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: EFFORT_PANEL_SCREEN_MARGIN,
+        }}
+      >
         <PressableBox
-          testID="chat.composer.effort-done"
+          testID="chat.composer.effort-backdrop"
           onPress={onDone}
-          accessibilityRole="button"
-          accessibilityLabel="Done"
-          accessibilityHint="Closes the effort slider and returns to the message"
+          accessible={false}
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
+        />
+        <View
+          testID="chat.composer.effort-panel"
+          accessibilityViewIsModal
           style={{
-            width: COMPOSER_CONTROL_SIZE,
-            height: COMPOSER_CONTROL_SIZE,
-            alignItems: 'center',
-            justifyContent: 'center',
+            width: '100%',
+            maxWidth: EFFORT_PANEL_MAX_WIDTH,
+            borderRadius: radii['2xl'],
+            borderCurve: 'continuous',
+            backgroundColor: colors.surfaceElevated,
+            paddingHorizontal: 16,
+            paddingTop: 20,
+            paddingBottom: 16,
           }}
         >
-          <View
-            testID="chat.composer.effort-done-circle"
-            style={{
-              width: COMPOSER_ACTION_CIRCLE_SIZE,
-              height: COMPOSER_ACTION_CIRCLE_SIZE,
-              borderRadius: radii.full,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.textPrimary,
-            }}
-          >
-            <Check size={18} color={colors.surfaceElevated} />
+          <EffortLevelName effort={value} testID="chat.composer.effort-level" capitalized />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <EffortTrack
+                testID="chat.composer.effort-slider"
+                steps={steps}
+                value={value}
+                onChange={onChange}
+              />
+            </View>
+            <PressableBox
+              testID="chat.composer.effort-done"
+              onPress={onDone}
+              accessibilityRole="button"
+              accessibilityLabel="Done"
+              accessibilityHint="Closes the effort slider and returns to the message"
+              style={{
+                width: COMPOSER_CONTROL_SIZE,
+                height: COMPOSER_CONTROL_SIZE,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <View
+                testID="chat.composer.effort-done-circle"
+                style={{
+                  width: COMPOSER_ACTION_CIRCLE_SIZE,
+                  height: COMPOSER_ACTION_CIRCLE_SIZE,
+                  borderRadius: radii.full,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors.textPrimary,
+                }}
+              >
+                <Check size={18} color={colors.surfaceElevated} />
+              </View>
+            </PressableBox>
           </View>
-        </PressableBox>
+        </View>
       </View>
-    </View>
+    </Modal>
   );
 }

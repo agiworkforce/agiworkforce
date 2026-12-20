@@ -109,7 +109,7 @@ const CHIP_REMOVE_CLASS =
   'min-h-[24px] min-w-[24px] rounded-full text-muted-foreground transition-colors hover:text-foreground';
 const FIELD_CLASS =
   'min-h-[32px] w-40 rounded-md border border-border/60 bg-background px-3 py-1 font-mono text-xs text-foreground outline-none focus-visible:border-[var(--chat-accent-primary)]';
-const SUB_HEADING_CLASS = 'text-xs font-medium uppercase tracking-wider text-muted-foreground';
+const SUB_HEADING_CLASS = 'text-xs font-medium text-muted-foreground';
 
 const MODELS_HEADING = 'Local models';
 const MODELS_INTRO = `Models already running on this Mac through Ollama or LM Studio. A chat on one of them is answered here: nothing in it reaches ${PRODUCT_NAMES.desktop} or any provider, and it uses none of your plan.`;

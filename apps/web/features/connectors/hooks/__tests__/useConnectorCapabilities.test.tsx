@@ -87,3 +87,40 @@ describe('connector capability cache isolation', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+// WEB-CONNECTOR-PAGE-LISTS-WITHHELD-TOOLS-01
+describe('connector capability cache across a reconnect', () => {
+  beforeEach(() => {
+    invalidateConnectorCapabilityCatalog();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reads the catalog again when the grant changes, and not before', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => catalog('Before reconnect') })
+      .mockResolvedValueOnce({ ok: true, json: async () => catalog('After reconnect') });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const view = renderHook(
+      ({ revision }: { revision: string }) =>
+        useConnectorCapabilities('shared-ref', true, revision),
+      { initialProps: { revision: 'gmail.readonly' } },
+    );
+    await waitFor(() =>
+      expect(view.result.current.catalog?.connectorLabel).toBe('Before reconnect'),
+    );
+
+    view.rerender({ revision: 'gmail.readonly' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    view.rerender({ revision: 'gmail.readonly gmail.compose' });
+    await waitFor(() =>
+      expect(view.result.current.catalog?.connectorLabel).toBe('After reconnect'),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

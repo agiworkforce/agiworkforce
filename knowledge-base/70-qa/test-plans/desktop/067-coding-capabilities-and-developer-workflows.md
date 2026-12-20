@@ -233,10 +233,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The agent reviews a pull request (fetches its diff) and posts or shows review findings.
 - **Code:** done. Evidence present: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:987; apps/web/app/api/github/webhook/route.ts:299
-- **Where to find it:** Settings > Connectors > GitHub > Review pull requests (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > GitHub > Review pull requests (labels found in the code)
 - **Needs:** A GitHub account with the AGI GitHub App installed on a repository, and a pull request
 - **Steps:**
-  1. Open Settings and click Connectors.
+  1. Open Settings and click Plugins, then the Connectors filter.
   2. Find the GitHub connector and turn on Review pull requests.
   3. Open a pull request on that repository and wait for it to open.
   4. Check that AGI posts a review as a comment on the pull request.
@@ -245,7 +245,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The agent scans the code for security problems and reports them.
 - **Code:** done. Evidence moved: apps/cli/src/app_server/surfaces.rs:1116 (quoted code not found in the file now); apps/cli/src/app_server/developer_host.rs:1665
-- **Where to find it:** Code > Cloud sessions > open a session > Continue (composer) > type /security-review (labels found in the code)
+- **Where to find it:** Code > Cloud sessions > open a session > Continue (composer) > type /security-review (some labels not found in the code; trust the screen)
 - **Needs:** A paid plan with Code, and a cloud session with a repository
 - **Steps:**
   1. Click Code in the sidebar and open a cloud session that has changes.

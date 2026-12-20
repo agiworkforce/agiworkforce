@@ -13,7 +13,11 @@ import {
   type SourceScanClientOptions,
   type SourceScanVerdict,
 } from '@/lib/security/source-scan-client';
-import { assertFileStorageAvailable } from '@/lib/server/file-storage';
+import {
+  assertFileStorageAvailable,
+  assertFileStorageFitsUnderLock,
+  resolveFileStorageAllowance,
+} from '@/lib/server/file-storage';
 import {
   getMediaAssetByContentHash,
   insertScannedChatFileMediaAsset,
@@ -34,13 +38,16 @@ import {
 
 const MAX_SEAL_COPIES = 3;
 
-export type SealCommitOutcome = 'sealed' | 'not_held';
+export type SealCommitOutcome = 'sealed' | 'not_held' | 'storage_full';
 
 export interface SealDeps {
   findAssetByHash(row: ChatFileIntakeRow, sha256: string): Promise<string | null>;
   /** False when the person's storage cannot take the file; other failures throw. */
   storageAvailable(row: ChatFileIntakeRow): Promise<boolean>;
-  /** Inserts the media row and seals the intake in one transaction. */
+  /**
+   * Inserts the media row and seals the intake in one transaction, after the
+   * storage count under the file storage lock; `storage_full` inserts nothing.
+   */
   commit(input: {
     row: ChatFileIntakeRow;
     runId: string;
@@ -54,7 +61,7 @@ export interface SealDeps {
     runId: string;
     assetId: string;
     nowMs: number;
-  }): Promise<SealCommitOutcome>;
+  }): Promise<Exclude<SealCommitOutcome, 'storage_full'>>;
 }
 
 export interface SealContext extends IntakeTransitionDeps {
@@ -67,6 +74,13 @@ class SealNotHeldError extends Error {
   constructor() {
     super('The intake is no longer held in sealing by this run.');
     this.name = 'SealNotHeldError';
+  }
+}
+
+class SealStorageFullError extends Error {
+  constructor() {
+    super("The person's file storage cannot take the file.");
+    this.name = 'SealStorageFullError';
   }
 }
 
@@ -309,6 +323,9 @@ export async function sealChatFile(
   const committed = await commitSeal(deps, { row, runId, verdict, sealedKey, nowMs: deps.now() });
   if (committed === 'row_gone') return endDirective('row_gone');
   if (committed === 'not_held') return notHeld(deps, row.id, sealedKey);
+  if (committed === 'storage_full') {
+    return endHeldIntake(deps, row, runId, { state: 'rejected', refusalCode: 'storage_full' });
+  }
   const sealed = await deps.store.get(row.id);
   if (!sealed?.mediaAssetId) return endDirective('sealed');
   return finishSealed(deps, row.id, sealed.mediaAssetId);
@@ -351,8 +368,16 @@ export function defaultSealDeps(db: DatabaseAdapter): SealDeps {
     },
     async commit({ row, runId, verdict, sealedKey, nowMs }) {
       const kind = isChatImageMimeType(row.mimeType) ? 'image' : 'file';
+      const storageScope = { userId: row.userId, organizationId: row.organizationId };
+      const allowance = await resolveFileStorageAllowance({ db, ...storageScope });
       try {
         await db.transaction(async (tx) => {
+          try {
+            await assertFileStorageFitsUnderLock(tx, storageScope, row.byteCount, allowance);
+          } catch (error) {
+            if (isAppError(error) && error.statusCode < 500) throw new SealStorageFullError();
+            throw error;
+          }
           const assetId = await insertScannedChatFileMediaAsset(
             {
               userId: row.userId,
@@ -379,6 +404,7 @@ export function defaultSealDeps(db: DatabaseAdapter): SealDeps {
         });
       } catch (error) {
         if (error instanceof SealNotHeldError) return 'not_held';
+        if (error instanceof SealStorageFullError) return 'storage_full';
         throw error;
       }
       recordGeneratedArtifactBytes({

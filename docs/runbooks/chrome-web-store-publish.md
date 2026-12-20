@@ -585,7 +585,7 @@ lookups are confined to loopback
 fails that one check by design. A rehearsal and a Free run on a local build are
 not release evidence; blocker 35 still needs the tagged ZIP.
 
-The publish job requests only the `chromewebstore` OAuth scope, refuses a taken-down/warned item, a different submission still pending review or staged, and a version the store already rejected, uploads the verified ZIP, waits at most 60 seconds for asynchronous processing, and submits with `skipReview=false` and `blockOnWarnings=true`. An earlier submission that was published, rejected or cancelled does not block a higher version.
+The publish job requests only the `chromewebstore` OAuth scope, refuses a taken-down/warned item, a different submission still pending review or staged, and a version the store already rejected, uploads the verified ZIP, waits at most 60 seconds for asynchronous processing, and submits with `skipReview=false` and `blockOnWarnings=true`. When the store holds that submission only for the broad host warning (`BROAD_HOST_USAGE`, the one entry of `ACCEPTED_STORE_WARNINGS`; D-2026-12-12-03), it resubmits once with `blockOnWarnings=false` and logs the accepted warning; any other warning still stops the job. An earlier submission that was published, rejected or cancelled does not block a higher version.
 
 ## Verify after submission
 

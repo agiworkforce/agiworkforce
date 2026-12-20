@@ -1,13 +1,8 @@
 import type { InteractiveCard } from '@agiworkforce/types';
-
-const INVISIBLE_CHARACTERS = /[\u200B-\u200D\u2060\uFEFF]/g;
-
-export const EMPTY_ASSISTANT_TURN_HISTORY_TEXT =
-  '[This reply had no text. Anything it produced was shown to the user as a card, image or file.]';
-
-export function hasVisibleHistoryText(content: string | null | undefined): boolean {
-  return typeof content === 'string' && content.replace(INVISIBLE_CHARACTERS, '').trim().length > 0;
-}
+import {
+  EMPTY_ASSISTANT_TURN_HISTORY_TEXT,
+  hasVisibleHistoryText,
+} from '@agiworkforce/unified-chat/tool-history-replay';
 
 function singleLine(value: string): string {
   return value.replace(/\s+/g, ' ').trim().slice(0, 200);

@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** The assistant must act inside services where the person already works, with that person's permissions, under server-held credentials and rules (S98.07, S98.14).
 
-**Who uses it.** A person on a paid plan chatting on the web (and Desktop, which shows the hosted web app). Mobile, CLI and VS Code reach the same server chat; their own connector tool handling beyond reconnect notices is unverified.
+**Who uses it.** A signed-in person on any cloud plan, Free included, chatting on the web (and Desktop, which shows the hosted web app). Mobile, CLI and VS Code reach the same server chat; their own connector tool handling beyond reconnect notices is unverified.
 
 **Problems it solves**
 
@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Connector connected and released (F098-01).
-- Paid plan with connectors capability; kill switch open; workspace policy allows the connector (connector-capability.ts:44-84).
+- A cloud plan with the connectors capability (every cloud plan, Free included); kill switch open; workspace policy allows the connector (connector-capability.ts:23-31, 71-94).
 - For the Microsoft adapter: the owner registers an Entra app and sets client ID and secret for outlook, onedrive, sharepoint and teams (apps/web/.env.example:405-417; docs/development/connectors-setup.md).
 
 **Screens and controls**
@@ -121,9 +121,9 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- All of this is off by release state: outlook, onedrive, sharepoint, teams, gmail, slack, github and others are not in the 13 released ids (connector-release.ts:14-34; user-connector-tools.ts:2083, 2492, 2537).
+- All of this is off by release state: outlook, onedrive, sharepoint, teams, slack, github and others are not in the selective release list (gmail is in it) (connector-release.ts:14-34; user-connector-tools.ts:2088-2089, 2497, 2542).
 - Microsoft adapter also stays off until the owner's Entra app settings exist (.env.example:413-417).
-- Free plan: tools withheld (connector-capability.ts:44-67).
+- Own-key and local-only plans, and a plan that cannot be read: connector tools withheld; Free is included (connector-capability.ts:23-31, 84).
 
 **Not available**
 
@@ -148,7 +148,7 @@ From reading the code. Not a test result.
 3. A tool that needs approval returns approvalRequired and does not call the service until approved:true is sent.
 4. A critical-risk tool asks even when its level is allow.
 5. send_mail is never executed without an approval step.
-6. A Free account sees no connector tools.
+6. A Free account is offered the tools of its connected, released connectors, up to 25 a turn.
 7. An expired grant returns an authorization-required result with a reconnect path, not a crash.
 8. Each executed call writes a connector_call_events row.
 
@@ -217,9 +217,9 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in (getUserScopedDb) (mcp/route.ts:40). |
 | Permissions | Per-tool deny/ask/allow, critical-risk always asks, workspace connector policy, outbound content screening (mcp/route.ts:49-59; user-connector-tools.ts:2780-2795). |
-| Subscription | 'connectors' capability needs a paid plan tier; Free gets no tools (connector-capability.ts:44-67; billing-catalog.ts:351). Artifact use of connectors needs a pro-level tier (billing-catalog.ts:361). |
+| Subscription | 'connectors' capability is on every cloud plan, Free included; own-key and local-only plans get no connector tools (connector-capability.ts:23-31; billing-catalog.ts:351). Free carries up to 25 connector tools a turn and Basic 50 (billing-catalog.ts:860, 878). Artifact use of connectors needs Premium or above (billing-catalog.ts:361). |
 | Limits and metering | 60 calls per minute per connector, circuit after 3 failures, payload size cap CONNECTOR_MCP_OPERATION_MAX_BYTES, route rate limit bucket chat-conversation (mcp/route.ts:31-38; health.ts:33-38). Calls recorded as infrastructure cost (health.ts:290). |
-| Feature flags | CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2451, 2479). |
+| Feature flags | CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2456, 2484-2486). |
 | Model compatibility | Tools are passed as normal tool definitions; model-specific support is not checked in the files read. |
 | Provider restrictions | Needs the vendor's OAuth app; Microsoft adapter needs an Entra app registered by the owner (.env.example:413-417). |
 | Local mode | Cloud connectors are not available in Local mode: they run on our servers with a vendor token. A Local-to-cloud move would have to be an explicit fork (AGENTS.md section 6); whether the product enforces that for connector tools was not verified. |
@@ -228,7 +228,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Empty | No connected connector: no tools; unreleased connector: the executor returns 'Connectors are coming soon.' | user-connector-tools.ts:2765-2768; connector-release.ts:41 |
+| Empty | No connected connector: no tools; unreleased connector: the executor returns 'Connectors are coming soon.' | user-connector-tools.ts:2771-2773; connector-release.ts:45 |
 | Approval pending | Gateway returns approvalRequired; the card shows Allow once or Deny for app tool calls. | mcp/route.ts:57-59; McpAppCard.tsx:196-235 |
 | Denied | forbidden 'This connector tool is denied'. | mcp/route.ts:50 |
 | Error | Graph 401 gives authorization expired, 403 insufficient scope, other errors return the message as a tool error. | microsoft-graph.ts:807-816 |
@@ -271,7 +271,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Reconnect result and notification.
 - **Free plan**
   1. Sign in on Free; ask for a connector task.
-  - Expected: No connector tools are offered.
+  - Expected: The tools of connected, released connectors are offered, up to 25 a turn.
 - **Microsoft adapter off**
   1. On a default deployment ask for mail from Outlook.
   - Expected: Not offered (id not released; no vendor app settings).

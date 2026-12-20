@@ -28,7 +28,9 @@ import {
   getConnectorOAuthGrant,
   getUserConnectorOAuthGrantSummaries,
   listConnectorAccounts,
+  listOtherLiveConnectorOAuthGrants,
   listRevocableConnectorTokens,
+  markConnectorOAuthGrantReauthorizationRequired,
   revokeConnectorOAuthGrant,
   upsertConnectorOAuthGrant,
   withLockedConnectorOAuthGrant,
@@ -232,6 +234,14 @@ describe('grants', () => {
     expect(sql).toMatch(/revoked_at is null/);
   });
 
+  it('erases the connected account name in the statement that flags revocation', async () => {
+    mockQuery.mockResolvedValue([{ connector_id: 'gmail' }]);
+
+    await expect(revokeConnectorOAuthGrant('user-1', 'gmail')).resolves.toBe(true);
+
+    expect(String(mockQuery.mock.calls[0]?.[0])).toMatch(/account_label = null/);
+  });
+
   it('summarises grants without exposing any credential material', async () => {
     mockQuery.mockResolvedValue([
       {
@@ -302,6 +312,7 @@ describe('credentials a disconnect has to hand back', () => {
         companionAccessToken: 'work-access',
         issuer: null,
         mcpUrl: null,
+        accountLabel: null,
       },
       {
         accountKey: 'personal',
@@ -310,6 +321,7 @@ describe('credentials a disconnect has to hand back', () => {
         companionAccessToken: null,
         issuer: null,
         mcpUrl: null,
+        accountLabel: null,
       },
     ]);
     const sql = String(mockQuery.mock.calls[0]?.[0]);
@@ -335,6 +347,7 @@ describe('credentials a disconnect has to hand back', () => {
       companionAccessToken: 'vendor-access',
       issuer: 'https://auth.vendor.test',
       mcpUrl: 'https://mcp.vendor.test/mcp',
+      accountLabel: null,
     });
     expect(String(mockQuery.mock.calls[0]?.[0])).toMatch(/issuer, mcp_url/);
   });
@@ -389,6 +402,7 @@ describe('credentials a disconnect has to hand back', () => {
           companionAccessToken: null,
           issuer: 'https://auth.vendor.test',
           mcpUrl: 'https://mcp.vendor.test/mcp',
+          accountLabel: null,
         },
       ]);
     },
@@ -563,6 +577,7 @@ describe('atomic disconnect capture (modeled transaction ordering, not database 
     expect(mockTxQuery.mock.calls[0]?.[0]).toMatch(/order by id\s+for update/);
     expect(mockTxQuery.mock.calls[0]?.[1]).toEqual(['user-1', 'gmail']);
     expect(mockTxQuery.mock.calls[1]?.[0]).toContain('id = any($3::uuid[])');
+    expect(mockTxQuery.mock.calls[1]?.[0]).toMatch(/account_label = null/);
     expect(mockTxQuery.mock.calls[1]?.[1]).toEqual(['user-1', 'gmail', [row.id]]);
     expect(mockQuery).not.toHaveBeenCalled();
     expect(mockExecute).not.toHaveBeenCalled();
@@ -615,6 +630,7 @@ describe('atomic disconnect capture (modeled transaction ordering, not database 
           companionAccessToken: null,
           issuer: null,
           mcpUrl: null,
+          accountLabel: null,
         },
       ],
       incomplete: true,
@@ -642,6 +658,7 @@ describe('atomic disconnect capture (modeled transaction ordering, not database 
             companionAccessToken: null,
             issuer: null,
             mcpUrl: null,
+            accountLabel: null,
           },
         ],
         incomplete: true,
@@ -673,6 +690,7 @@ describe('atomic disconnect capture (modeled transaction ordering, not database 
             companionAccessToken: null,
             issuer: null,
             mcpUrl: null,
+            accountLabel: null,
           },
         ],
         incomplete: true,
@@ -1048,5 +1066,80 @@ describe('withLockedConnectorOAuthGrant', () => {
     await expect(
       withLockedConnectorOAuthGrant('user-1', 'linear', 'default', vi.fn()),
     ).rejects.toBe(failure);
+  });
+});
+
+describe('a grant the provider will no longer refresh', () => {
+  it('stays live but loses its refresh token and reads as needing reauthorization', async () => {
+    mockQuery.mockResolvedValueOnce([{ connector_id: 'google-drive' }]);
+
+    await expect(
+      markConnectorOAuthGrantReauthorizationRequired('u1', 'google-drive', 'default'),
+    ).resolves.toBe(true);
+
+    const [sql, params] = mockQuery.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain('set refresh_token_enc = null');
+    expect(sql).toContain('access_token_expires_at = least(');
+    expect(sql).toContain('revoked_at is null');
+    expect(sql).toContain('refresh_token_enc is not null');
+    expect(sql).not.toMatch(/set[^;]*revoked_at\s*=/);
+    expect(params).toEqual(['u1', 'google-drive', 'default']);
+
+    mockQuery.mockResolvedValueOnce([
+      {
+        connector_id: 'google-drive',
+        granted_scopes: [],
+        access_token_expires_at: new Date(Date.now() - 1_000).toISOString(),
+        refresh_token_enc: null,
+        connected_at: '2026-12-19T00:00:00.000Z',
+        updated_at: '2026-12-19T00:00:00.000Z',
+        account_key: 'default',
+        account_label: null,
+        account_scope: 'personal',
+        is_default: true,
+      },
+    ]);
+    const [summary] = await getUserConnectorOAuthGrantSummaries('u1');
+    expect(summary?.needsReauthorization).toBe(true);
+  });
+});
+
+describe('connectors that share an OAuth client', () => {
+  // CONNECTOR-SIBLING-CHECK-IGNORES-ACCOUNT-01
+  it('counts only siblings on the same provider account, or one whose account is unnamed', async () => {
+    mockQuery.mockResolvedValueOnce([{ connector_id: 'google-drive' }]);
+
+    await expect(
+      listOtherLiveConnectorOAuthGrants('u1', 'gmail', {
+        connectorIds: ['google-drive', 'google-calendar'],
+        accountLabels: ['A@Example.test'],
+      }),
+    ).resolves.toEqual(['google-drive']);
+
+    const [sql, params] = mockQuery.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain('revoked_at is null');
+    expect(sql).toContain('lower(account_label) = any($4::text[])');
+    expect(params).toEqual([
+      'u1',
+      'gmail',
+      ['google-drive', 'google-calendar'],
+      ['a@example.test'],
+    ]);
+  });
+
+  it('counts every sibling when a removed grant never named its account', async () => {
+    mockQuery.mockResolvedValueOnce([]);
+    await listOtherLiveConnectorOAuthGrants('u1', 'gmail', {
+      connectorIds: ['google-drive'],
+      accountLabels: ['a@example.test', null],
+    });
+    expect((mockQuery.mock.calls[0] as [string, unknown[]])[1][3]).toBeNull();
+  });
+
+  it('asks nothing when nothing could share the client', async () => {
+    await expect(
+      listOtherLiveConnectorOAuthGrants('u1', 'linear', { connectorIds: [], accountLabels: [] }),
+    ).resolves.toEqual([]);
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 });

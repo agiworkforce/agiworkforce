@@ -1,4 +1,9 @@
-import { getConnectorScopeCeiling, SCOPE_REVIEW_PENDING } from '@agiworkforce/cloud-contracts';
+import {
+  canonicalConnectorScope,
+  getConnectorAccountIdentityScopes,
+  getConnectorScopeCeiling,
+  SCOPE_REVIEW_PENDING,
+} from '@agiworkforce/cloud-contracts';
 
 export {
   CONNECTOR_OAUTH_SCOPE_CEILINGS,
@@ -7,6 +12,7 @@ export {
   ONEDRIVE_APP_FOLDER_SCOPE,
   SCOPE_REVIEW_PENDING,
   canonicalConnectorScope,
+  getConnectorAccountIdentityScopes,
   getConnectorScopeCeiling,
   type ConnectorScopeCeiling,
 } from '@agiworkforce/cloud-contracts';
@@ -37,4 +43,21 @@ export function filterConnectorScopes(
     else dropped.push(scope);
   }
   return { scopes, dropped };
+}
+
+/**
+ * An operator's requested scopes with the connector's account identity scopes appended where
+ * missing, so every grant can name the account it belongs to. Descriptor order is kept, and an
+ * empty list stays empty because it means the request carries no scope parameter at all.
+ */
+export function withAccountIdentityScopes(
+  connectorId: string,
+  requested: readonly string[],
+): string[] {
+  if (requested.length === 0) return [];
+  const present = new Set(requested.map((scope) => canonicalConnectorScope(scope)));
+  const missing = getConnectorAccountIdentityScopes(connectorId).filter(
+    (scope) => !present.has(canonicalConnectorScope(scope)),
+  );
+  return [...requested, ...missing];
 }

@@ -2,9 +2,38 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-19
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased, connector settings], 2026-12-19
+
+### Changed
+
+- A connector's tool permissions open inside its page instead of in a second window over Settings.
+
+## [Unreleased, connector fixes], 2026-12-19
+
+### Fixed
+
+- Asking to search your own mail, calendar, files or contacts, for example "search Gmail for the invoice", no longer also runs a web search with the same words.
+- Send on an email card now sends the draft the answer saved in Gmail, instead of sending a copy and leaving the draft behind.
+- With reasoning on, a Claude answer that loads a connector partway through no longer stops with an error.
+
+## [Unreleased, Google connectors and plugin connector status], 2026-12-19
+
+### Changed
+
+- Gmail, Google Calendar, Google Drive and Google Contacts can be connected wherever the deployment has its Google app set up. Elsewhere they read "Needs setup", and the assistant says they are coming soon.
+- A plugin's page shows each connector it uses with its own state: Connect, "Needs setup" or "Coming soon". One connector that is not open no longer locks the whole list.
+- Gmail's own send, reply and forward, and Calendar event changes, ask for approval every time. Gmail, Drive and Calendar reads run without asking when reads are set to run on their own.
+
+### Fixed
+
+- A connector's permission summary no longer counts one permission twice when the provider lists it under two names.
+- An email draft card's Send stays disabled until To has a recipient, and says so on hover.
+- The "Send this email?" question no longer names the connector twice when the sending address is not known.
+- A connector's tool permissions show Allow for the reads that run without asking when nothing is saved, and an action held because outside content is in the chat says so on its approval card, without offering an allow for the chat or the task that would not apply.
 
 ## [Unreleased, plan names and pricing page], 2026-12-12
 

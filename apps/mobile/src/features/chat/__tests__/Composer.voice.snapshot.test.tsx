@@ -5,6 +5,7 @@ jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 
+import { VOICE_PERMISSION_MESSAGE } from '@/src/features/voice/services/voiceFailure';
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
@@ -187,10 +188,7 @@ describe('Composer, voice scaffolding snapshots', () => {
       fireEvent(micButton, 'pressOut');
 
       await waitFor(() => {
-        expect(onError).toHaveBeenCalledWith(
-          'Voice input needs microphone and speech access. You can keep typing instead.',
-          true,
-        );
+        expect(onError).toHaveBeenCalledWith(VOICE_PERMISSION_MESSAGE, true);
       });
       expect(onRecordingStart).not.toHaveBeenCalled();
       expect(queryByLabelText('Tap to stop recording')).toBeNull();

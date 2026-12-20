@@ -87,3 +87,21 @@ export const CircleDot = createIcon(
     <circle cx="12" cy="12" r="1" />
   </>,
 );
+
+/** Price: the economy filter of the model picker. */
+export const DollarSign = createIcon(
+  'DollarSign',
+  <>
+    <path d="M12 3v18" />
+    <path d="M16 7h-6l-2 2v1l2 2h4l2 2v1l-2 2H8" />
+  </>,
+);
+
+/** Seeing: models that read images. */
+export const Eye = createIcon(
+  'Eye',
+  <>
+    <path d="M3 12l4-5h10l4 5-4 5H7z" />
+    <circle cx="12" cy="12" r="2" />
+  </>,
+);

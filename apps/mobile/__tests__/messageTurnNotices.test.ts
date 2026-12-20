@@ -10,13 +10,14 @@ const askedForSearch: ChatMessage = {
   metadata: { webSearchRequested: true, webSearchAskedInText: true },
 };
 
-function noticeFor(declinedSearch: boolean) {
+function noticeFor(declinedSearch: boolean, rendersWorkPlan = false) {
   return webSearchNoticeForMessage({
     message: askedForSearch,
     activity: undefined,
     awaitingApproval: false,
     producedNoVisibleOutput: false,
     rendersResearchPlan: false,
+    rendersWorkPlan,
     hasStreamError: false,
     declinedSearch,
     memoryCitationCount: 0,
@@ -28,5 +29,9 @@ describe('the web search notice for a mobile answer', () => {
   it('leaves the decision about a declined search to the shared rule', () => {
     expect(noticeFor(false)).toBe('not-invoked');
     expect(noticeFor(true)).toBeNull();
+  });
+
+  it('says nothing about search under a Work plan that has not run yet', () => {
+    expect(noticeFor(false, true)).toBeNull();
   });
 });

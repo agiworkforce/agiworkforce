@@ -62,6 +62,8 @@ async function appendToAppeal(
     email: profile.email,
     subject: APPEAL_TICKET_SUBJECT,
     message,
+    escalationReason: 'appeal',
+    category: 'account_access',
   });
   return readTicket(ticket.id, profile.id);
 }

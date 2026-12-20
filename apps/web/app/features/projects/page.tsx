@@ -6,7 +6,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -35,18 +34,15 @@ const IDS = {
 
 const ACCUMULATES = [
   {
-    meta: 'Instructions',
-    title: 'Written once',
+    title: 'Instructions are written once',
     body: 'Save standing instructions in Project settings for chats in the project.',
   },
   {
-    meta: 'Files',
-    title: 'Added as the work needs them',
+    title: 'Files are added as the work needs them',
     body: 'Keep reference files with the project. Selected readable passages can provide context for a question.',
   },
   {
-    meta: 'Threads',
-    title: 'Accumulate on their own',
+    title: 'Chats accumulate on their own',
     body: 'Earlier project chats can supply selected, bounded excerpts for a later question.',
   },
 ] as const;
@@ -83,7 +79,6 @@ export default function ProjectsFeaturePage() {
         <section className="agi-lp-section" aria-labelledby={IDS.templates}>
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <p className="agi-lp-eyebrow">Starting</p>
               <h2 className="agi-lp-h2" id={IDS.templates}>
                 Start blank or choose a preset.
               </h2>
@@ -107,15 +102,13 @@ export default function ProjectsFeaturePage() {
         <Section id="accumulate" labelledBy={IDS.accumulate} rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>What builds up</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.accumulate}>
                 Instructions, files and chats in one project.
               </h2>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {ACCUMULATES.map((item) => (
-                <div key={item.meta} className="agi-ds-card">
-                  <Eyebrow>{item.meta}</Eyebrow>
+                <div key={item.title} className="agi-ds-card">
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                 </div>
@@ -126,8 +119,7 @@ export default function ProjectsFeaturePage() {
 
         <Section id="assembly" labelledBy={IDS.assembly} rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>What gets sent</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.assembly}>
                 How project context is assembled.
               </h2>
@@ -136,7 +128,7 @@ export default function ProjectsFeaturePage() {
                 earlier chats, within access and context limits. Files and past chats enter as
                 reference data.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Project context assembly"
               rows={[
@@ -168,9 +160,6 @@ export default function ProjectsFeaturePage() {
 
         <div className="agi-lp-factline">
           <div className="agi-ds-container">
-            <p className="agi-lp-eyebrow" style={{ marginBottom: '0.75rem' }}>
-              Ranking and budget
-            </p>
             <h2 className="agi-ds-h3" style={{ marginBottom: '1rem' }}>
               Scored against your question, then trimmed to fit.
             </h2>
@@ -185,7 +174,6 @@ export default function ProjectsFeaturePage() {
         <Section id="lifecycle" labelledBy={IDS.lifecycle} rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>Over time</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.lifecycle}>
                 Manage a project as the work changes.
               </h2>

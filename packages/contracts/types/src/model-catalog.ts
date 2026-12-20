@@ -733,6 +733,11 @@ export interface ModelMetadata {
   sessionPerMinuteCost?: number;
   imageApi?: 'gemini' | 'imagen' | 'openai' | 'stability';
   imageOutputMimeType?: 'image/jpeg' | 'image/png' | 'image/webp';
+  /**
+   * The aspect ratios this image model's provider documents for it. Absent, the
+   * model takes its image API's common list; see `getImageAspectRatiosForModel`.
+   */
+  imageAspectRatios?: readonly string[];
   /** Per execution path, what the image model documents and what AGI offers. See `image-generation.ts`. */
   imageGeneration?: ImageGenerationMetadata;
   videoPerSecondCost?: number;
@@ -2711,22 +2716,8 @@ const IMAGE_ASPECT_RATIOS_BY_IMAGE_API: Record<
   NonNullable<ModelMetadata['imageApi']>,
   readonly string[]
 > = {
-  gemini: [
-    '1:1',
-    '1:4',
-    '1:8',
-    '2:3',
-    '3:2',
-    '3:4',
-    '4:1',
-    '4:3',
-    '4:5',
-    '5:4',
-    '8:1',
-    '9:16',
-    '16:9',
-    '21:9',
-  ],
+  // Only the ratios every Gemini image model's table lists; a model with more records them itself.
+  gemini: ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'],
   imagen: ['1:1', '3:4', '4:3', '9:16', '16:9'],
   openai: ['1:1', '2:3', '3:2'],
   stability: ['1:1', '2:3', '3:2', '4:5', '5:4', '9:16', '16:9', '21:9', '9:21'],
@@ -2768,11 +2759,20 @@ const IMAGE_ASPECT_LABELS: Record<string, string> = {
   '1:8': 'Ultra-tall 1:8',
 };
 
+/**
+ * The output shapes one image model takes: the ratios its catalog entry records,
+ * else its image API's common list. The picker and the image route both read this.
+ */
+export function getImageAspectRatiosForModel(
+  model: Pick<ModelMetadata, 'imageApi' | 'imageAspectRatios'> | null | undefined,
+): readonly string[] {
+  if (!model?.imageApi) return [];
+  return model.imageAspectRatios ?? IMAGE_ASPECT_RATIOS_BY_IMAGE_API[model.imageApi] ?? [];
+}
+
 export function getImageAspectOptionsForModel(modelId?: string): ImageAspectOption[] {
   if (!modelId) return [];
-  const imageApi = getModelMetadataById(modelId)?.imageApi;
-  if (!imageApi) return [];
-  const supported = IMAGE_ASPECT_RATIOS_BY_IMAGE_API[imageApi] ?? [];
+  const supported = getImageAspectRatiosForModel(getModelMetadataById(modelId));
   return sortByKnownOrder(IMAGE_ASPECT_ORDER, [...supported]).map((id) => ({
     id,
     label: IMAGE_ASPECT_LABELS[id] ?? id,

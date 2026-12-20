@@ -30,6 +30,7 @@ vi.mock('@/lib/logger', () => ({
 
 vi.mock('@/lib/github-app', () => ({
   GitHubWriteOutcomeUnknownError: class GitHubWriteOutcomeUnknownError extends Error {},
+  describeGitHubTokenFailure: vi.fn(() => null),
   issueCommentPostedSince: vi.fn(() => false),
   pullRequestReviewPostedSince: vi.fn(() => false),
   getInstallationAccessToken: vi.fn(),
@@ -65,6 +66,8 @@ vi.mock('@/lib/connectors/oauth-registry', () => ({
   isConnectorOAuthSupported: () => false,
   buildConnectorOAuthStartPath: (id: string) =>
     `/api/connectors/oauth/start?connectorId=${encodeURIComponent(id)}`,
+  authorizationRequestScopes: (provider: { scopes: readonly string[] }) => [...provider.scopes],
+  connectorsSharingOAuthClient: () => [],
 }));
 
 const mockResolveAccessToken = vi.fn();

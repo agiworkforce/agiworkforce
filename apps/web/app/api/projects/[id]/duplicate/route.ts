@@ -8,6 +8,10 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import {
+  assertProjectCopyFitsFileStorage,
+  resolveFileStorageAllowance,
+} from '@/lib/server/file-storage';
 import { refuseProjectCreation } from '@/app/api/projects/project-creation-gate';
 import { DEFAULT_PROJECT_COLOR, mapProjectRow } from '@/lib/projects';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
@@ -79,6 +83,7 @@ async function handleDuplicateProject(request: NextRequest, context: RouteContex
   if (projectLimit === 0) {
     throw createError.validation(getProjectLimitErrorMessage(planTier));
   }
+  const storageAllowance = await resolveFileStorageAllowance({ db, userId, organizationId });
 
   // uses_global_memory is carried with the rest: defaulting it back to true
   // would widen what the copy's chats can read.
@@ -107,6 +112,7 @@ async function handleDuplicateProject(request: NextRequest, context: RouteContex
   let copy: { created: Record<string, unknown> | undefined; copiedFiles: number };
   try {
     copy = await db.transaction(async (tx) => {
+      await assertProjectCopyFitsFileStorage(tx, { userId, organizationId }, id, storageAllowance);
       const [created] = await tx.query<Record<string, unknown>>(
         `with inserted as materialized (
            insert into user_projects (${columns.join(', ')})

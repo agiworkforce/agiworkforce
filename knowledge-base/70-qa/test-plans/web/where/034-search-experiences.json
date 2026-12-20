@@ -129,7 +129,7 @@
     "text": "No connectors connected yet."
    }
   ],
-  "needs": "a paid account with at least one connected work source (Drive, Slack or Notion)",
+  "needs": "a signed-in cloud account (connectors are on every cloud plan, Free included, D-2026-12-07-04) with at least one released work source connected (Google Drive or Notion; Slack is not released)",
   "note": "The submenu shows a coming-soon item when connectors are not released, and the server-side retrieval was not checked.",
   "reachable": "yes",
   "steps": [

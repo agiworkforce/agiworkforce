@@ -515,12 +515,12 @@ revision: "f51d16e747"
 
 ## GAP-F034-05-01
 
-**Release state is coming soon; Drive, Gmail, Slack not released although the brief says done.**
+**Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F034-05](../../20-features/034-search-experiences/F034-05-search-connected-company-sources.md)
 - Detail: Affects: All apps. Work needed: Release decision by the owner; update the brief.
-- Evidence: packages/contracts/types/src/connector-release.ts:14-30
+- Evidence: packages/contracts/types/src/connector-release.ts:14-34 (gmail :23, google-drive :26, no slack)
 
 ## GAP-F034-05-02
 

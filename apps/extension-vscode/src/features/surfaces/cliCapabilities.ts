@@ -41,6 +41,8 @@ export const CLI_CAPABILITY_METHODS = {
   savedPermissions: 'listSavedPermissions',
   savedPermissionsRemove: 'removeSavedPermission',
   mcpInspect: 'inspectMcpServer',
+  mcpApprovalRead: 'readMcpApproval',
+  mcpApprovalGrant: 'grantMcpApproval',
   pluginsUpdate: 'updatePlugin',
   memoryAdd: 'addMemory',
   worktreeCreate: 'createWorktree',
@@ -83,6 +85,7 @@ export type CliFamily = keyof Pick<
   | 'providerKeys'
   | 'turnToolFilters'
   | 'mcpSetEnabled'
+  | 'mcpApproval'
 >;
 
 const CLI_CAPABILITY_FAMILIES: Record<CliCapability, CliFamily> = {
@@ -120,6 +123,8 @@ const CLI_CAPABILITY_FAMILIES: Record<CliCapability, CliFamily> = {
   savedPermissions: 'savedPermissions',
   savedPermissionsRemove: 'savedPermissions',
   mcpInspect: 'mcpInspect',
+  mcpApprovalRead: 'mcpApproval',
+  mcpApprovalGrant: 'mcpApproval',
   pluginsUpdate: 'pluginUpdates',
   memoryAdd: 'memory',
   worktreeCreate: 'worktrees',
@@ -159,6 +164,7 @@ const CLI_FAMILY_LABELS: Record<CliFamily, string> = {
   providerKeys: 'provider API keys',
   turnToolFilters: 'choosing tools for a session',
   mcpSetEnabled: 'turning MCP servers on and off',
+  mcpApproval: 'approving the MCP servers a project declares',
 };
 
 export function cliCapabilityNotOffered(capability: CliCapability): string {

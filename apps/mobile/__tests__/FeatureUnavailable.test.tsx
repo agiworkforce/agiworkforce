@@ -20,7 +20,14 @@ jest.mock('@/components/ui/Text', () => {
 jest.mock('lucide-react-native', () => {
   const RN = require('react-native');
   const Icon = (props: Record<string, unknown>) => <RN.View {...props} />;
-  return { Sparkles: Icon, ArrowLeft: Icon, Lock: Icon, CreditCard: Icon, ShieldOff: Icon };
+  return {
+    Ban: Icon,
+    Clock: Icon,
+    ArrowLeft: Icon,
+    Lock: Icon,
+    CreditCard: Icon,
+    ShieldOff: Icon,
+  };
 });
 
 const mockBack = jest.fn();

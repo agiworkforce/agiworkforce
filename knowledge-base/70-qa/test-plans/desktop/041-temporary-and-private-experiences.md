@@ -28,7 +28,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** While a chat is temporary, a visible indicator says so for as long as the chat is open.
 - **Code:** done. Evidence present: apps/web/features/chat/pages/WebChatPage.tsx:7358; apps/web/features/chat/pages/WebChatPage.tsx:7349; apps/web/features/chat/pages/WebChatPage.tsx:2211
-- **Where to find it:** Top header of a temporary chat: Temporary chat (labels found in the code)
+- **Where to find it:** Top header of a temporary chat: Temporary chat (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Start a temporary chat (Use incognito in the + menu).
   2. With no messages yet, look at the header: Temporary chat with an eye icon, then the note Won't be saved to your history and skips memory for this turn.

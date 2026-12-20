@@ -339,7 +339,7 @@ describe('discover section', () => {
     it('never offers a plus for a connector that is not released or cannot be connected', async () => {
       serve({
         listings: [
-          listing('gmail', { featured: true }),
+          listing('slack', { featured: true }),
           listing('linear', { connectable: 'needs-setup' }),
         ],
       });
@@ -347,7 +347,7 @@ describe('discover section', () => {
       await waitFor(() => expect(mockBrowse).toHaveBeenCalled());
       await waitFor(() => expect(screen.queryByLabelText('Loading suggestions')).toBeNull());
       expect(screen.queryByLabelText(/^Connect /)).toBeNull();
-      expect(screen.queryByText('gmail app')).toBeNull();
+      expect(screen.queryByText('slack app')).toBeNull();
     });
   });
 

@@ -869,6 +869,10 @@ function referencesReachTurn(state: ChatTurnState): boolean {
   );
 }
 
+function connectorsOn(setup: ChatTurnSetup | undefined): boolean {
+  return setup !== undefined && 'chat' in setup && setup.chat.connectors === 'on';
+}
+
 export function assembleChatSystemPrompt(
   sections: ChatSystemPromptSections,
   state: ChatTurnState,
@@ -976,6 +980,10 @@ export function assembleChatSystemPrompt(
     blocks.push(section('citations_none'));
   }
   if (needs === null || referencesReachTurn(state)) blocks.push(section('reference_sources'));
+  // Connector tools join the turn after this prompt is built, so the chat's
+  // connectors switch is the signal; it holds for the whole chat, which keeps
+  // the line in the cached body whatever the wording asks.
+  if (connectorsOn(state.setup)) blocks.push(section('connector_reads'));
   attach('personal', section('personal_data'));
 
   attach(

@@ -72,17 +72,28 @@ import {
   CLOUD_CODE_ROUTE_FUNCTION_LIMIT_MS,
   CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS,
 } from '@/lib/services/cloud-code-turn-budget';
-import { getInstallationAccessToken, readPublicRepositoryToken } from '@/lib/github-app';
+import {
+  GitHubInstallationNotLinkedError,
+  GitHubTemporarilyUnavailableError,
+  getInstallationAccessToken,
+  readPublicRepositoryToken,
+} from '@/lib/github-app';
+import { logger } from '@/lib/logger';
 import {
   GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
   GITHUB_APP_ACCESS_UNAVAILABLE_REASON,
+  GITHUB_RECONNECT_REQUIRED_REASON,
   GitHubInstallationAccessError,
 } from '@/lib/github-installation-access';
-import { CLOUD_CODE_PROVISIONING_FAILED_MESSAGE } from '@/lib/cloud-code-provisioning';
+import {
+  CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE,
+  CLOUD_CODE_PROVISIONING_FAILED_MESSAGE,
+} from '@/lib/cloud-code-provisioning';
 import { getUserGithubInstallations } from '@/lib/user-connector-tools';
 import {
   CLOUD_CODE_RUN_LEASE_MARGIN_SECONDS,
   CLOUD_CODE_RUN_LEASE_SECONDS,
+  CLOUD_CODE_SESSION_FAILURES,
   CloudCodeConflictError,
   CloudCodeGithubAccessError,
   CloudCodeLimitError,
@@ -94,8 +105,10 @@ import {
   commitAndPushCloudCodeSession,
   commitFileAndPushCloudCodeSession,
   createCloudCodeSession,
+  displayedSessionFailure,
   getCloudCodeSession,
   listCloudCodeNotebookFiles,
+  readCloudCodeSessionPullRequestStatus,
   releaseCloudCodeSessionAfterRun,
   runCloudCodeCommand,
   validateCreateCloudCodeSession,
@@ -2187,5 +2200,305 @@ describe('listCloudCodeNotebookFiles', () => {
     expect(result.files).toEqual([
       { path: 'data.csv', name: 'data.csv', isDir: false, byteSize: 4 },
     ]);
+  });
+});
+
+describe('what a failed run leaves on the session', () => {
+  // WEB-CODE-SESSION-RAW-LAST-ERROR-01: a run that failed after provisioning
+  // stored the raw error text, and every surface showed it.
+  const RAW =
+    'error: FATAL: password authentication failed for user "neon" at /srv/app/node_modules/pg/lib/client.js:132';
+  const INSTALLATION = {
+    installationId: 7,
+    login: 'acme',
+    verifiedRepositories: ['acme/widgets'],
+    writableRepositories: ['acme/widgets'],
+  };
+
+  beforeEach(() => {
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([INSTALLATION]);
+    vi.mocked(getInstallationAccessToken).mockResolvedValue('installation-token');
+    vi.mocked(logger.warn).mockClear();
+  });
+
+  async function readyRepositorySession(
+    db: FakeDb,
+    executor: ReturnType<typeof gitExecutor>,
+  ): Promise<string> {
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      executor as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+    const { session } = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER);
+    expect(session.state).toBe('ready');
+    return session.id;
+  }
+
+  function row(db: FakeDb, sessionId: string): StoredRow {
+    const found = db.rows.find((candidate) => candidate.id === sessionId);
+    if (!found) throw new Error(`No fake session row for ${sessionId}`);
+    return found;
+  }
+
+  it('stores a sentence of the set for a command that threw, and logs the raw text with the session', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    const sessionId = await readyRepositorySession(db, executor);
+    executor.runCommand.mockRejectedValue(new Error(RAW));
+
+    await expect(runCloudCodeCommand(db, OWNER, sessionId, 'ls', PLAN_TIER)).rejects.toThrow(RAW);
+
+    expect(row(db, sessionId).state).toBe('failed');
+    expect(row(db, sessionId).last_error).toBe(CLOUD_CODE_SESSION_FAILURES.commandFailed);
+    const session = await getCloudCodeSession(db, OWNER, sessionId);
+    expect(session.lastError).toBe(CLOUD_CODE_SESSION_FAILURES.commandFailed);
+    expect(JSON.stringify(session)).not.toContain('FATAL');
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId,
+        failure: 'commandFailed',
+        reason: expect.stringContaining('password authentication failed'),
+      }),
+      '[code] session failed',
+    );
+  });
+
+  it('keeps the written git step sentence when a push is refused', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    const sessionId = await readyRepositorySession(db, executor);
+    executor.git.push.mockResolvedValue({
+      ok: false,
+      output: '',
+      stdout: '',
+      stderr: 'remote: error: GH006: Protected branch update failed for refs/heads/main.',
+      exitCode: 1,
+    });
+
+    await expect(
+      commitAndPushCloudCodeSession(db, OWNER, sessionId, PLAN_TIER, 'fix things'),
+    ).rejects.toThrow('Push failed');
+
+    expect(row(db, sessionId).last_error).toBe(
+      'Push failed. This branch is protected and does not take a direct push. Push to another branch and open a pull request.',
+    );
+  });
+
+  it('stores the push sentence, not the driver text, when a push step throws', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    const sessionId = await readyRepositorySession(db, executor);
+    executor.git.status.mockRejectedValue(new Error(RAW));
+
+    await expect(
+      commitAndPushCloudCodeSession(db, OWNER, sessionId, PLAN_TIER, 'fix things'),
+    ).rejects.toThrow(RAW);
+
+    expect(row(db, sessionId).last_error).toBe(CLOUD_CODE_SESSION_FAILURES.pushFailed);
+  });
+
+  it('shows a row written before the set as the generic sentence, and a sentence of the set as itself', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    const sessionId = await readyRepositorySession(db, executor);
+    const stored = row(db, sessionId);
+    stored.state = 'failed';
+
+    stored.last_error = `Sandbox exited: ${RAW}`;
+    expect((await getCloudCodeSession(db, OWNER, sessionId)).lastError).toBe(
+      CLOUD_CODE_SESSION_FAILURES.unknown,
+    );
+
+    stored.last_error = CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE;
+    expect((await getCloudCodeSession(db, OWNER, sessionId)).lastError).toBe(
+      CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE,
+    );
+
+    stored.last_error = null;
+    expect((await getCloudCodeSession(db, OWNER, sessionId)).lastError).toBeNull();
+  });
+
+  it('recognises only the closed set', () => {
+    for (const sentence of Object.values(CLOUD_CODE_SESSION_FAILURES)) {
+      expect(displayedSessionFailure(sentence)).toBe(sentence);
+    }
+    expect(
+      displayedSessionFailure(
+        'Repository setup failed. The repository host could not be reached. Try again in a moment.',
+      ),
+    ).toBe(
+      'Repository setup failed. The repository host could not be reached. Try again in a moment.',
+    );
+    expect(displayedSessionFailure('Repository setup failed. fatal: unable to access')).toBe(
+      CLOUD_CODE_SESSION_FAILURES.unknown,
+    );
+    expect(displayedSessionFailure('File upload failed')).toBe(CLOUD_CODE_SESSION_FAILURES.unknown);
+  });
+});
+
+describe('a GitHub outage while minting the repository credential', () => {
+  // WEB-CODE-GITHUB-TOKEN-OUTAGE-UNTYPED-01.
+  beforeEach(() => {
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([
+      {
+        installationId: 42,
+        login: 'acme',
+        verifiedRepositories: ['acme/widgets'],
+        writableRepositories: null,
+      },
+    ]);
+    vi.mocked(readPublicRepositoryToken).mockResolvedValue(null);
+    vi.mocked(getE2BExecutor).mockClear();
+  });
+
+  it('tells the reader to try again shortly and opens nothing', async () => {
+    const db = createFakeDb();
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(
+      new GitHubTemporarilyUnavailableError(503),
+    );
+
+    const failure = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeUnavailableError);
+    expect((failure as CloudCodeUnavailableError).userSafe).toBe(true);
+    expect((failure as Error).message).toBe(
+      'GitHub is not answering right now. Try again shortly.',
+    );
+    expect(db.rows).toHaveLength(0);
+    expect(getE2BExecutor).not.toHaveBeenCalled();
+  });
+
+  it('reports an outage during the public-repository check as an outage, with the wait GitHub gave', async () => {
+    const db = createFakeDb();
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(
+      new GitHubInstallationAccessError(422, 'token', {
+        message: 'The permissions requested are not granted to this installation.',
+        permissionGap: 'app',
+      }),
+    );
+    vi.mocked(readPublicRepositoryToken).mockRejectedValue(
+      new GitHubTemporarilyUnavailableError(429, 600),
+    );
+
+    const failure = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeUnavailableError);
+    expect((failure as Error).message).toBe(
+      'GitHub is not answering right now. Try again in about 10 minutes.',
+    );
+  });
+
+  it('tells a reader whose link is gone to reconnect, not to wait', async () => {
+    const db = createFakeDb();
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(
+      new GitHubInstallationNotLinkedError(42),
+    );
+
+    const failure = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeGithubAccessError);
+    expect((failure as CloudCodeGithubAccessError).reason).toBe(GITHUB_RECONNECT_REQUIRED_REASON);
+    expect((failure as Error).message).toBe(
+      'The GitHub connection for widgets is no longer linked to this account. Reconnect GitHub to continue.',
+    );
+    expect((failure as Error).message).not.toMatch(/try again/i);
+  });
+
+  it('does not tell the reader to reconnect for a failure that says nothing about the link', async () => {
+    // A database blip or a signing failure inside the token helper: reconnecting fixes neither.
+    const db = createFakeDb();
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(
+      new Error('Connection terminated unexpectedly'),
+    );
+
+    const failure = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeUnavailableError);
+    expect((failure as CloudCodeUnavailableError).userSafe).toBe(true);
+    expect((failure as Error).message).toBe(
+      'Access to widgets on GitHub could not be set up. Try again in a moment.',
+    );
+    expect((failure as Error).message).not.toMatch(/reconnect|Connection terminated/i);
+  });
+});
+
+describe('reading the checks on a session pull request', () => {
+  // A removed installation must not hide behind a retry message, and an outage
+  // must not read as a removed installation.
+  const INSTALLATION = {
+    installationId: 42,
+    login: 'acme',
+    verifiedRepositories: ['acme/widgets'],
+    writableRepositories: ['acme/widgets'],
+  };
+
+  async function sessionWithPullRequest(db: FakeDb): Promise<string> {
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([INSTALLATION]);
+    vi.mocked(getInstallationAccessToken).mockResolvedValue('installation-token');
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      gitExecutor() as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+    const { session } = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER);
+    const stored = db.rows.find((candidate) => candidate.id === session.id);
+    if (!stored) throw new Error('No fake session row');
+    stored.pull_request_url = 'https://github.com/acme/widgets/pull/7';
+    stored.pull_request_number = 7;
+    return session.id;
+  }
+
+  it('tells the reader to reconnect when the installation was removed', async () => {
+    const db = createFakeDb();
+    const sessionId = await sessionWithPullRequest(db);
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(
+      new GitHubInstallationAccessError(404, 'token'),
+    );
+
+    const failure = await readCloudCodeSessionPullRequestStatus(db, OWNER, sessionId).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeGithubAccessError);
+    expect((failure as CloudCodeGithubAccessError).reason).toBe(GITHUB_RECONNECT_REQUIRED_REASON);
+  });
+
+  it('tells the reader to try again when GitHub is not answering', async () => {
+    const db = createFakeDb();
+    const sessionId = await sessionWithPullRequest(db);
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(
+      new GitHubTemporarilyUnavailableError(502),
+    );
+
+    const failure = await readCloudCodeSessionPullRequestStatus(db, OWNER, sessionId).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeUnavailableError);
+    expect(failure).not.toBeInstanceOf(CloudCodeGithubAccessError);
+    expect((failure as CloudCodeUnavailableError).userSafe).toBe(true);
+    expect((failure as Error).message).toBe(
+      'GitHub is not answering right now. Try again shortly.',
+    );
+  });
+
+  it('says no installation is connected only when none matches the repository', async () => {
+    const db = createFakeDb();
+    const sessionId = await sessionWithPullRequest(db);
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([]);
+
+    const failure = await readCloudCodeSessionPullRequestStatus(db, OWNER, sessionId).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeValidationError);
+    expect((failure as Error).message).toBe(
+      'No connected GitHub installation can read the checks on this pull request',
+    );
   });
 });

@@ -72,7 +72,6 @@ export default function EnterprisePage() {
           id="agi-enterprise-title"
           eyebrow="AGI for enterprise"
           title="Identity, policy, audit and retention, run by your own workspace owner."
-          em="run by your own workspace owner."
           lede={`The ${PRODUCT_NAMES.cli} runs fully local or on your own provider keys, so that work does not reach Cloud while the review runs. ${CLI_AVAILABILITY_NOTE} Identity, policy, audit and retention sit with your own owner in the workspace console.`}
           ctas={[
             { href: '/contact-sales', label: 'Contact sales' },
@@ -89,8 +88,7 @@ export default function EnterprisePage() {
         */}
         <Section id="contract-coverage" labelledBy="agi-enterprise-contract-title" rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>What an enterprise contract covers</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-enterprise-contract-title">
                 Enterprise capabilities and contract scope
               </h2>
@@ -102,7 +100,7 @@ export default function EnterprisePage() {
                 configures directory provisioning directly, an admin can read and filter the audit
                 trail, and the owner can set a retention window and decide whether it is enforced.
               </Prose>
-            </div>
+            </Stack>
             <SplitFeature
               id="agi-enterprise-identity-title"
               eyebrow="Identity"
@@ -126,7 +124,7 @@ export default function EnterprisePage() {
             <SplitFeature
               id="agi-enterprise-policy-title"
               eyebrow="Policy and retention"
-              title="A ceiling the console enforces, not a preference it records."
+              title="The console enforces the workspace policy as a ceiling."
               flip
               body={
                 <p>
@@ -180,7 +178,7 @@ export default function EnterprisePage() {
                 },
                 {
                   label: 'MSA',
-                  value: 'We negotiate against your procurement. No forced click-through.',
+                  value: 'We negotiate against your procurement, with no forced click-through.',
                 },
               ]}
             />
@@ -247,7 +245,6 @@ export default function EnterprisePage() {
         <Section id="audit-artifact" labelledBy="agi-enterprise-export-title" rule>
           <SplitFeature
             id="agi-enterprise-export-title"
-            eyebrow="The artifact behind the audit row"
             title="Your reviewer can read the export line by line."
             body={
               <p>
@@ -263,7 +260,6 @@ export default function EnterprisePage() {
         <Section id="enterprise-close" labelledBy="agi-enterprise-close-title" rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>Start the evaluation</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-enterprise-close-title">
                 Two ways to evaluate.
               </h2>

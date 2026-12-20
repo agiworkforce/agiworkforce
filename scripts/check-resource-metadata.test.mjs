@@ -243,6 +243,35 @@ test('a foreign key that does not say what a parent delete does fails', () => {
   );
 });
 
+test('a disposition written on the line after the reference is read, in a column and in a constraint', () => {
+  const declared = errorsFor({
+    migrations: {
+      '0001_parent.sql':
+        'create table if not exists public.parents (\n  id uuid primary key,\n  created_at timestamptz not null\n);\n',
+      '0002_child.sql':
+        'create table if not exists public.children (\n  id uuid primary key,\n  parent_id uuid not null references public.parents(id)\n    on delete cascade,\n  created_at timestamptz not null\n);\n',
+      '0003_constraint.sql':
+        'alter table public.children\n  add column other_id uuid;\nalter table public.children\n  add constraint children_other_fkey\n    foreign key (other_id) references public.parents(id)\n    on delete cascade;\n',
+    },
+    contract: { roles: BASE_ROLES, tables: {}, gaps: [] },
+  });
+  assert.ok(!declared.some((error) => error.includes('without saying')), declared.join('\n'));
+
+  const undeclared = errorsFor({
+    migrations: {
+      '0001_parent.sql':
+        'create table if not exists public.parents (\n  id uuid primary key,\n  created_at timestamptz not null\n);\n',
+      '0002_child.sql':
+        'create table if not exists public.children (\n  id uuid primary key,\n  parent_id uuid not null references public.parents(id),\n  sibling_id uuid references public.parents(id)\n    on delete cascade,\n  created_at timestamptz not null\n);\n',
+    },
+    contract: { roles: BASE_ROLES, tables: {}, gaps: [] },
+  });
+  assert.ok(
+    undeclared.some((error) => error.includes('without saying')),
+    "a reference with no disposition must not borrow the next column's",
+  );
+});
+
 /** Every answer a foreign key cannot express has to say why nothing needs it. */
 const UNUSED_ANSWERS = {
   archive_child: 'no parent archives its children',

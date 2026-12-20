@@ -3,6 +3,9 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { openAIWireRequestToChatRequest } from '@agiworkforce/provider-protocol';
 import {
+  getModelEffortOptions,
+  getModelReasoning,
+  MODEL_FAMILY_REGISTRY,
   resolveModelFamilySlot,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   type ModelFamilySlot,
@@ -29,8 +32,6 @@ import { logger } from '@/lib/logger';
 import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
 import type { SupportModelCallGate } from '../types';
 
-const MAX_OUTPUT_TOKENS = 400;
-
 /**
  * Support is a company function, not a plan entitlement: every asker is routed
  * on the lowest paid tier, whatever plan they hold and whether or not they are
@@ -38,22 +39,87 @@ const MAX_OUTPUT_TOKENS = 400;
  */
 const SUPPORT_ROUTING_TIER = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER[0];
 
-export const SUPPORT_SYSTEM_PROMPT_ID = 'support.system';
-
 export const SUPPORT_MODEL_FAMILY: ModelFamilySlot = 'openai/gpt-fast';
 
 /**
- * The support answer is drawn only from excerpts already inside the prompt, it
+ * The stable family slot a provider serves at a tier, read from the family
+ * registry, so the choice names a provider and a tier and never a model family.
+ */
+function stableFamilySlot(provider: string, tier: string): ModelFamilySlot | null {
+  const slots = Object.entries(MODEL_FAMILY_REGISTRY) as [
+    ModelFamilySlot,
+    (typeof MODEL_FAMILY_REGISTRY)[ModelFamilySlot],
+  ][];
+  const matches = slots.filter(
+    ([, family]) =>
+      family.provider === provider && family.tier === tier && family.lifecyclePolicy === 'stable',
+  );
+  // None or several is a catalog change this choice has not been reviewed
+  // against: the turn answers "no route" rather than guess, and the support
+  // answer route, which shares this module, keeps working.
+  return matches.length === 1 ? matches[0]![0] : null;
+}
+
+/**
+ * The family slot a support conversation turn runs on. A turn reads account
+ * checks and a stored thread and must keep to a strict JSON reply, so it is
+ * chosen by the support turn eval, not assumed to match the
+ * single-shot answer's slot.
+ */
+export const SUPPORT_TURN_MODEL_FAMILY: ModelFamilySlot | null = stableFamilySlot(
+  'anthropic',
+  'fast',
+);
+
+export const SUPPORT_TURN_PROMPT_ID = 'support.turn';
+
+/**
+ * A support answer drawn only from help excerpts already inside the prompt
  * offers the model no tool, carries no attachment and samples at zero, so an
  * identical question over identical excerpts has one correct answer and a
- * repeat may be served from cache.
+ * repeat may be served from cache. An answer that also read the asker's
+ * account (account facts, a tool's findings, a stored conversation) is about
+ * one person at one moment: it is never stored, so it can never be served to
+ * anyone else or to the same person after the account changed.
  */
-const SUPPORT_CACHE_SAFETY: SemanticCacheSafety = {
-  toolsOffered: false,
-  attachmentsPresent: false,
-  freshDataRequired: false,
-  temperature: 0,
-};
+export function supportCacheSafety(personal: boolean): SemanticCacheSafety {
+  return {
+    toolsOffered: false,
+    attachmentsPresent: false,
+    freshDataRequired: personal,
+    temperature: 0,
+  };
+}
+
+/**
+ * A support answer needs no extended reasoning: thinking tokens are spent from
+ * the same small output budget and a reply cut short is not valid JSON. So the
+ * call asks for the least the catalog says the routed model offers: effort
+ * 'none' where it is listed; otherwise thinking switched off where the model
+ * allows it, at its lowest effort. A model with neither control is sent none.
+ */
+const EFFORT_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+
+type SupportEffort = (typeof EFFORT_ORDER)[number];
+
+export function lowestSupportedEffort(modelKey: string): SupportEffort | undefined {
+  const options = getModelEffortOptions(modelKey);
+  return EFFORT_ORDER.find((effort) => options.includes(effort));
+}
+
+export function supportReasoningControls(modelKey: string): {
+  effort?: SupportEffort;
+  thinkingDisabled: boolean;
+} {
+  const effort = lowestSupportedEffort(modelKey);
+  if (effort === 'none') return { effort, thinkingDisabled: false };
+  const reasoning = getModelReasoning(modelKey);
+  const thinkingDisabled =
+    reasoning.capable === true &&
+    reasoning.canDisableThinking !== false &&
+    Boolean(reasoning.request?.togglePath);
+  return { ...(effort ? { effort } : {}), thinkingDisabled };
+}
 
 export type SupportModelResult =
   | { status: 'ok'; text: string; route: { provider: string; modelKey: string } }
@@ -79,6 +145,16 @@ export function isSupportAgentEnabled(): Promise<boolean> {
 
 export interface SupportModelCallInput {
   userMessage: string;
+  promptId: typeof SUPPORT_TURN_PROMPT_ID;
+  maxOutputTokens: number;
+  /** Defaults to SUPPORT_MODEL_FAMILY; null means no slot was resolved, so there is no route. */
+  family?: ModelFamilySlot | null;
+  /**
+   * True when the user message carries anything about the asker: account
+   * facts, tool findings or their stored conversation. A personal call is
+   * never read from or written to the response cache.
+   */
+  personal: boolean;
   userId: string | null;
   organizationId?: string | null;
   surface: 'app' | 'marketing';
@@ -103,7 +179,11 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
     return { status: 'unavailable', reason: 'disabled', route: null };
   }
 
-  const modelKey = resolveModelFamilySlot(SUPPORT_MODEL_FAMILY);
+  if (input.family === null) {
+    logger.error('[support-agent] no family slot resolved for the support turn');
+    return { status: 'unavailable', reason: 'no_route', route: null };
+  }
+  const modelKey = resolveModelFamilySlot(input.family ?? SUPPORT_MODEL_FAMILY);
   const admission = await admitManagedCloudRoute({
     kind: 'platform',
     account: input.userId
@@ -118,6 +198,14 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
     },
   });
   if (admission.status === 'refused') {
+    logger.warn(
+      {
+        family: input.family ?? SUPPORT_MODEL_FAMILY,
+        reason: admission.reason,
+        code: admission.code,
+      },
+      '[support-agent] no admissible route for the support family',
+    );
     return { status: 'unavailable', reason: 'no_route', route: null };
   }
   const { route, dispatchProvider } = admission;
@@ -127,7 +215,8 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
   }
 
   const routeInfo = { provider: route.provider, modelKey: route.modelKey };
-  const prompt = resolvePrompt(SUPPORT_SYSTEM_PROMPT_ID);
+  const prompt = resolvePrompt(input.promptId);
+  const cacheSafety = supportCacheSafety(input.personal);
   const system = prompt.text;
   const cacheFields: SemanticCacheKeyFields = {
     callType: 'support-answer',
@@ -153,16 +242,18 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
       { role: 'system', content: system },
       { role: 'user', content: input.userMessage },
     ],
-    max_tokens: MAX_OUTPUT_TOKENS,
+    max_tokens: input.maxOutputTokens,
     temperature: 0,
     stream: false,
   });
-  chatRequest.effort = 'none';
+  const reasoningControls = supportReasoningControls(route.modelKey);
+  if (reasoningControls.effort) chatRequest.effort = reasoningControls.effort;
+  if (reasoningControls.thinkingDisabled) chatRequest.thinking = { type: 'disabled' };
   chatRequest.responseFormat = { type: 'json_object' };
 
   const wireMode = resolveWireMode(dispatchProvider);
 
-  const cached = await lookupSemanticResponseCache(cacheFields, SUPPORT_CACHE_SAFETY);
+  const cached = await lookupSemanticResponseCache(cacheFields, cacheSafety);
   if (cached.outcome === 'hit' && cached.entry) {
     await recordSemanticCacheHit({
       userId: input.userId ?? 'anonymous',
@@ -236,7 +327,7 @@ export async function callSupportModel(input: SupportModelCallInput): Promise<Su
           cachedInputTokens: usage.cacheReadInputTokens,
         },
       },
-      SUPPORT_CACHE_SAFETY,
+      cacheSafety,
     );
     return { status: 'ok', text, route: routeInfo };
   } catch (error) {

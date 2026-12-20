@@ -37,6 +37,16 @@ export const MANAGED_SKILL_ORIGIN_KINDS = [
   'workspace',
 ] as const;
 
+/**
+ * Why a Skill is in an account's list: `default` when the catalog includes it
+ * for everyone and the account never chose it, `user` when the account
+ * installed or wrote it, `plugin` when a plugin the account enabled brings it.
+ * A coding surface syncs the chosen ones only; the web lists all three.
+ */
+export const MANAGED_SKILL_INSTALL_REASONS = ['default', 'user', 'plugin'] as const;
+export const ManagedSkillInstalledBySchema = z.enum(MANAGED_SKILL_INSTALL_REASONS);
+export type ManagedSkillInstalledBy = z.infer<typeof ManagedSkillInstalledBySchema>;
+
 export const ManagedSkillOriginSchema = z.object({
   kind: z.enum(MANAGED_SKILL_ORIGIN_KINDS),
   pluginId: z.string().trim().min(1).max(200).optional(),
@@ -71,6 +81,8 @@ export const ManagedSkillSummarySchema = z
     requiredTools: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
     requiredConnectors: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
     origin: ManagedSkillOriginSchema.optional().catch(undefined),
+    /** Absent from servers older than this field; a consumer treats that as `user`. */
+    installedBy: ManagedSkillInstalledBySchema.optional().catch(undefined),
     /**
      * Accounts that installed this skill, measured from install records.
      * Absent when none did, so a consumer never renders a zero or a guess.

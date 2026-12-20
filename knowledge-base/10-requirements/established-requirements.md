@@ -191,7 +191,7 @@ From file:audit/decisions/open-questions.md (undated list) and file:audit/decisi
 | Plan names | D-2026-09-27-01 and commercial.md use Pro, Max 5x, Max 20x | Code labels: Premium (`pro`), Max (`max`), Ultra (`max_15x`) (billing-catalog.ts:192-207); the Ultra ID `max_15x` no longer matches a '20x' label | Code |
 | Decision index | docs/decisions/README.md lists dated records but omits 2026-11-12 and 2026-11-13, and lists wire-or-cut.md | Both files exist | Directory; README is incomplete |
 | Matrix counts | open-questions.md: 184 present, 95 absent, 63 unverified, 1 partial | JSON today: 190, 106, 60, 1 | JSON |
-| Model picker routing | D-2026-11-12-07: Auto only on mobile | Web and desktop still offer Instant, Best, Economy | Recorded as a deliberate deviation |
+| Model picker routing | D-2026-11-12-07: Auto only on mobile | Web offers Auto and Fast with More models (D-2026-12-02-25); desktop shows the hosted web app | Recorded as a deliberate deviation |
 | Local to Cloud on mobile model picker layout | D-2026-11-10-02 says side panel only | Amended twice (2026-11-12-02, 2026-11-13-05) | Latest |
 | Design rule 6 forbids decorative glow | D-2026-11-13-01 allows voice glow that carries state | Decision records the deviation | Decision |
 | Tauri-related guidance | competitive-guidance.md date 2026-11-19 but research baseline 2026-09-21 | Its own text says prefer the later comparisons | Later comparisons |
@@ -220,7 +220,7 @@ From file:audit/decisions/open-questions.md (undated list) and file:audit/decisi
 | Two continuity domains: Account Cloud (Web, Mobile Cloud, Desktop Cloud, eligible Chrome) and Host Developer (Desktop Code, CLI, VS Code). | stated requirement | `docs/product/definition.md`; `docs/product/experience-contract.md section 1` |
 | On mobile in Local mode only device-scoped destinations are shown; unclassified screens count as cloud. | read in the code | `apps/mobile/src/features/shell/destinationScope.ts:54-63` |
 | Model-improvement training switches (chats, voice) are decided opt-in and off by default on 2026-11-13, pending lawyer review; nothing uses customer content for training today. | stated requirement | `docs/decisions/2026-11-13-founder-decisions.md D-2026-11-13-03` |
-| Model picker on mobile: Auto only, with Instant, Economy, Images, Files filters from the catalog; web and desktop keep Instant, Best, Economy. | stated requirement | `docs/decisions/2026-11-12-founder-decisions.md D-2026-11-12-07` |
+| Model picker on mobile: Auto only, with Instant, Economy, Images, Files filters from the catalog; web offers Auto and Fast with More models (D-2026-12-02-25). | stated requirement | `docs/decisions/2026-11-12-founder-decisions.md D-2026-11-12-07` |
 | Managed turns that cross a usage window finish on the plan; monthly allowance is a hard edge (2026-10-25). | stated requirement | `docs/decisions/2026-09-27-founder-decisions.md D-2026-10-25-01` |
 | Per-seat credits, two-seat minimum for Team (decision 29, 2026-10-22). | read in the code | `packages/contracts/types/src/billing-catalog.ts:154`; `audit/decisions/founder-decisions.md item 9` |
 | US-only managed data and inference, on a region-neutral design. | stated requirement | `docs/decisions/2026-09-04-region-neutral-data-residency.md` |

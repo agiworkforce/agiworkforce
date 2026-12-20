@@ -8,7 +8,9 @@ import {
 } from '@/lib/workflows/start-cloud-code-turn-workflow';
 import { CLOUD_CODE_AGENT_TURN_BUDGET_MS } from './cloud-code-turn-budget';
 import {
+  CloudCodeSessionBusyError,
   executeDetachedAgentTurn,
+  failUnstartedCloudCodeTurn,
   prepareCloudCodeAgentTurn,
   type CloudCodeAgentTurnOutcome,
   type PreparedCloudCodeAgentTurn,
@@ -90,6 +92,32 @@ async function handOffToDurableRunner(
  * changes when a turn goes durable. What changes is what happens when this
  * request dies: the turn does not.
  */
+async function settledTurnOutcome(
+  db: DatabaseAdapter,
+  owner: CloudCodeOwner,
+  sessionId: string,
+  turnId: string,
+): Promise<CloudCodeAgentTurnOutcome | null> {
+  const turn = await getCloudCodeAgentTurn(db, owner, sessionId, turnId);
+  if (!turn?.stopReason) return null;
+  const pendingApproval =
+    turn.stopReason === 'awaiting_approval'
+      ? await findPendingCloudCodeApprovalRequest(db, owner, sessionId, turnId)
+      : null;
+  if (turn.stopReason === 'awaiting_approval' && !pendingApproval) return null;
+  return {
+    turnId,
+    stopReason: turn.stopReason,
+    stepsUsed: turn.stepsUsed,
+    inputTokens: turn.inputTokens,
+    outputTokens: turn.outputTokens,
+    finalMessage: turn.finalMessage,
+    steps: turn.steps,
+    ...(pendingApproval ? { pendingApproval } : {}),
+    ...(turn.errorMessage ? { errorMessage: turn.errorMessage } : {}),
+  };
+}
+
 async function awaitDurableTurn(
   db: DatabaseAdapter,
   owner: CloudCodeOwner,
@@ -99,28 +127,24 @@ async function awaitDurableTurn(
 ): Promise<CloudCodeAgentTurnOutcome> {
   const deadlineAtMs = Date.now() + CLOUD_CODE_AGENT_TURN_BUDGET_MS;
   while (Date.now() < deadlineAtMs && !signal.aborted) {
-    const turn = await getCloudCodeAgentTurn(db, owner, sessionId, turnId);
-    if (turn?.stopReason) {
-      const pendingApproval =
-        turn.stopReason === 'awaiting_approval'
-          ? await findPendingCloudCodeApprovalRequest(db, owner, sessionId, turnId)
-          : null;
-      if (turn.stopReason !== 'awaiting_approval' || pendingApproval) {
-        return {
-          turnId,
-          stopReason: turn.stopReason,
-          stepsUsed: turn.stepsUsed,
-          inputTokens: turn.inputTokens,
-          outputTokens: turn.outputTokens,
-          finalMessage: turn.finalMessage,
-          steps: turn.steps,
-          ...(pendingApproval ? { pendingApproval } : {}),
-          ...(turn.errorMessage ? { errorMessage: turn.errorMessage } : {}),
-        };
-      }
-    }
+    const outcome = await settledTurnOutcome(db, owner, sessionId, turnId);
+    if (outcome) return outcome;
     await new Promise((resolve) => setTimeout(resolve, DURABLE_TURN_POLL_INTERVAL_MS));
   }
+  throw new CloudCodeTurnStillRunningError();
+}
+
+/**
+ * A request whose key already started a turn is the same request sent again,
+ * usually because the first answer was lost with the connection. It gets that
+ * turn's outcome, or word that it is still running, and never a second run.
+ */
+async function followReplayedTurn(
+  input: StartCloudCodeAgentTurnInput,
+  turnId: string,
+): Promise<CloudCodeAgentTurnOutcome> {
+  const outcome = await settledTurnOutcome(input.db, input.owner, input.sessionId, turnId);
+  if (outcome) return outcome;
   throw new CloudCodeTurnStillRunningError();
 }
 
@@ -137,21 +161,29 @@ export async function runCloudCodeTurn(
   input: StartCloudCodeAgentTurnInput,
 ): Promise<CloudCodeAgentTurnOutcome> {
   const prepared = await prepareCloudCodeAgentTurn(input);
+  if (prepared.replayed) return followReplayedTurn(input, prepared.turnId);
   const durable = await handOffToDurableRunner(input, prepared);
   if (durable) {
     return awaitDurableTurn(input.db, input.owner, input.sessionId, prepared.turnId, input.signal);
   }
 
-  return executeDetachedAgentTurn({
-    db: input.db,
-    owner: input.owner,
-    session: prepared.session,
-    sessionId: input.sessionId,
-    turnId: prepared.turnId,
-    goal: input.goal,
-    model: input.model,
-    provider: prepared.provider,
-    planTier: input.planTier,
-    idempotencyKey: input.idempotencyKey,
-  });
+  try {
+    return await executeDetachedAgentTurn({
+      db: input.db,
+      owner: input.owner,
+      session: prepared.session,
+      sessionId: input.sessionId,
+      turnId: prepared.turnId,
+      goal: input.goal,
+      model: input.model,
+      provider: prepared.provider,
+      planTier: input.planTier,
+      idempotencyKey: input.idempotencyKey,
+    });
+  } catch (error) {
+    if (error instanceof CloudCodeSessionBusyError) {
+      await failUnstartedCloudCodeTurn(input.db, input.owner, prepared.turnId);
+    }
+    throw error;
+  }
 }

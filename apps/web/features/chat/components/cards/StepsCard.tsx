@@ -144,9 +144,7 @@ export function StepsCard({ content, messageId }: StepsCardProps) {
       <CardHeader className="border-b border-[var(--chat-border-subtle)] bg-[var(--chat-surface-hover)] pb-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--chat-surface-elevated)]">
-              <ListChecks className="h-5 w-5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-            </div>
+            <ListChecks className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div>
               <h3 className="text-h3">{parsed.title}</h3>
               {parsed.description && (
@@ -209,7 +207,7 @@ export function StepsCard({ content, messageId }: StepsCardProps) {
                         toggleStep(index);
                       }}
                       className={cn(
-                        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all',
+                        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
                         isCompleted
                           ? 'border-success-fill bg-success-fill text-success-on-fill'
                           : 'border-muted-foreground/30 hover:border-[var(--chat-accent-primary)]',

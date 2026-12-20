@@ -994,7 +994,7 @@
    ]
   },
   "20-features/100-commercial-and-administrative-components/F100-06-invoices-refunds-and-disputes.md": {
-   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code",
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code; the unused-refund window, the per-account count and the automatic-refund ceiling became governed settings read by readRefundPolicy (decision D-2026-12-13-05, 494f90033d)",
    "hunks": [
     {
      "from": [
@@ -1009,8 +1009,24 @@
       "- A customer who never used the plan asks within 7 days and is refunded automatically."
      ],
      "to": [
-      "- A customer who never used the plan asks within 7 days and is refunded automatically, unless seat members on their Team plan have a seat this period, when a person decides.",
+      "- A customer who never used the plan asks within the unused-refund window (a governed setting, 7 days by default) and is refunded automatically, unless seat members on their Team plan have a seat this period, when a person decides.",
       "- A Team owner in the EEA or UK withdraws within 14 days: a person decides, and the operator page shows what is owed (the whole payment without recorded consent, otherwise the unused share of every licensed seat's plan usage, a seat nobody used counting as wholly unused) and the date 14 days after the request by which it must be refunded."
+     ]
+    },
+    {
+     "from": [
+      "- None for the person; refund windows are 14 days statutory and 7 days for unused plans, set in apps/web/lib/billing/refund-requests.ts:1-2."
+     ],
+     "to": [
+      "- None for the person; the 14-day statutory window is fixed in apps/web/lib/billing/refund-requests.ts, and the unused-refund window, per-account count and automatic-refund ceiling are governed settings (`REFUND_UNUSED_WINDOW_DAYS`, `REFUND_DISCRETIONARY_PER_ACCOUNT`, `REFUND_AUTO_CEILING_MICROUSD`; defaults 7 days, 1 refund, no ceiling) changed by the CEO with step-up and audit (D-2026-12-13-05)."
+     ]
+    },
+    {
+     "from": [
+      "- Assessment: billing-error reasons go to review; statutory withdrawal in the EEA and UK within 14 days refunds the unused share; an unused plan or top-up within 7 days with no earlier discretionary refund refunds in full; otherwise review (billing-refund-service.ts:389-420; refund-requests.ts:1-2)."
+     ],
+     "to": [
+      "- Assessment: billing-error reasons go to review; statutory withdrawal in the EEA and UK within 14 days refunds the unused share; an unused plan or top-up inside the configured window, below the account's configured count of discretionary refunds and under any configured ceiling, refunds in full; otherwise review, and review too whenever the settings cannot be read (`assessRefundRequest` and `readRefundPolicy` in billing-refund-service.ts)."
      ]
     },
     {
@@ -1021,11 +1037,19 @@
       "- Operator tools: issue a refund, decline, record a store refund, look up an account (billing-refund-service.ts:890-1181; api/admin/billing-refunds/route.ts:228-229).",
       "- A 14-day withdrawal that waits for a person records what is owed when it is filed, and the operator queue shows it with a repayment date 14 days after the request and an overdue marker. Refunding less, or declining, needs an override reason written to the security audit log; when the records could not price it, the whole payment is the floor (billing-refund-service.ts `statutoryTermsOf`, `issueOperatorRefund`, `declineRefundRequest`). No alert fires when one goes overdue; the queue is the only signal."
      ]
+    },
+    {
+     "from": [
+      "| config | refund windows | `apps/web/lib/billing/refund-requests.ts` | STATUTORY_WITHDRAWAL_DAYS 14 and UNUSED_REFUND_WINDOW_DAYS 7 (lines 1-2). |"
+     ],
+     "to": [
+      "| config | refund windows | `apps/web/lib/billing/refund-requests.ts`; `apps/web/features/admin/lib/settings-definitions.ts` | STATUTORY_WITHDRAWAL_DAYS 14 is fixed by law; the discretionary unused-refund window, per-account count and review ceiling are governed settings (default 7 days, 1 refund, ceiling off) read by `readRefundPolicy` (decision D-2026-12-13-05). |"
+     ]
     }
    ]
   },
   "40-systems/connectors-plugins-and-skills.md": {
-   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code",
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code; the Google connector release of 2026-12-19 (0b01a066eb, edited on the page only); the web Settings Plugins entry of D-2026-12-09-05 (inline tool permissions and the disconnect confirmation from 2026-12-19); the connector release and vendor-app facts edited on the page on feat/connectors-claude-parity-1219, then the release list cut back to 17 ids because the thirteen registered-app connectors have never been connected D-2026-12-07-04 put connectors on every cloud-chat plan, Free included; the catalog reads `connectors: CLOUD_CHAT_TIERS` and Free `maxConnectorTools: 25`, re-read on 2026-12-20. The data behind the line still says a paid plan is needed.",
    "hunks": [
     {
      "from": [
@@ -1060,6 +1084,494 @@
       "- Unlinking uninstalls the GitHub App only for a proved link that holds authority. Any other unlink removes the installation from AGI alone, and the person is told the App stays installed until an owner or admin removes it on GitHub. Organization authority needs the App's organization Members read permission; without it an organization install can only be unlinked from AGI. [code] (apps/web/lib/github-app.ts:142-150,341-378; apps/web/app/api/github/installations/route.ts:219; apps/web/app/api/connectors/route.ts:959)",
       "- A write from AGI (an issue or pull request comment, a review) uses an installation token narrowed to one repository and one act, and needs the repository in the set the linked account can push to; reading needs only the set it can see. [code] (apps/web/lib/github-write-access.ts:56-100)",
       "- Automatic review needs the pull request author to be an owner, member or collaborator, and a review mention counts only from one of those. A coding task also needs the linker's push access and the commenter's. [code] (apps/web/app/api/github/webhook/route.ts:53-57,230,327; apps/web/lib/services/cloud-code-github-task.ts:223,232)"
+     ]
+    },
+    {
+     "from": [
+      "Outside apps plug in through the web app's connector broker: OAuth with PKCE, tokens sealed with AES-256-GCM in Postgres, and MCP servers from a directory or a custom URL. Today 13 connectors are released; the full launch is switched to coming_soon. Plugins and skills install from a directory, and the skills folder is also customer content. Desktop and CLI run MCP through a Rust crate with local token stores. Slack is a separate app."
+     ],
+     "to": [
+      "Outside apps plug in through the web app's connector broker: OAuth with PKCE, tokens sealed with AES-256-GCM in Postgres, and MCP servers from a directory or a custom URL. Today 17 connectors are released (the four Google ids joined on 2026-12-19, each offered only where its Google OAuth app is configured); thirteen more are built and tested but held back, because none has been connected end to end; the full launch is switched to coming_soon. Plugins and skills install from a directory, and the skills folder is also customer content. Desktop and CLI run MCP through a Rust crate with local token stores. Slack is a separate app."
+     ]
+    },
+    {
+     "from": [
+      "- Only 13 connector ids are released, through `SELECTIVELY_RELEASED_CONNECTOR_IDS`: airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry, todoist. [code] (connector-release.ts:16-30)"
+     ],
+     "to": [
+      "- Only 17 connector ids are released, through `SELECTIVELY_RELEASED_CONNECTOR_IDS`: airtable, canva, clickup, cloudflare, confluence, datadog, gmail, google-calendar, google-contacts, google-drive, jira, linear, monday, notion, posthog, sentry, todoist. A released id is offered only where the deployment can connect it (`offeredConnectorIds` in `apps/web/lib/connectors/offered-connectors.ts`), which the connectors API and the chat's product facts both read. A plugin's connector list applies the same rule to each row: an unreleased connector reads Coming soon (`connector-release-lock.ts`), a released one this deployment cannot connect reads its directory state such as Needs setup (`pluginConnectorRows`), and the rest offer Connect. [code] (connector-release.ts:16-40)",
+      "- Thirteen ids are built and covered by tests but held back: asana, docusign, dropbox, github, github-mcp, hubspot, microsoft-365, onedrive, outlook, sharepoint, slack, stripe, teams. None has been connected end to end. An id joins the list only after one connection (authorization, callback, stored token, one tool call) is recorded in the evidence records; a deployment that already holds a vendor's credentials offers the connector the moment its id is listed. [code] (connector-release.ts:16-21; packages/contracts/types/src/__tests__/connector-release.test.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- The 13 ids work in ordinary account chat and Settings (the `allowSelective` path). Agent, voice, schedule, artifact and generic custom/plugin setup keep the full-launch restriction. [requirement] (docs/runbooks/connector-oauth-apps.md:19-22) [code] (apps/web/lib/connectors/connector-capability.ts:44-55)"
+     ],
+     "to": [
+      "- The released ids work in ordinary account chat and Settings (the `allowSelective` path). Agent, voice, schedule, artifact and generic custom/plugin setup keep the full-launch restriction. [requirement] (docs/runbooks/connector-oauth-apps.md:19-22) [code] (apps/web/lib/connectors/connector-capability.ts:44-55)"
+     ]
+    },
+    {
+     "from": [
+      "- Google Gmail, Drive and Calendar sit on Google MCP services in Developer Preview. Google bars preview features in public apps before general availability. Eligibility and live connection are unverified. [requirement] (connectors-setup.md:165-185)"
+     ],
+     "to": [
+      "- Google Gmail, Drive, Calendar and Contacts sit on Google's remote MCP servers, which Google lists as generally available (its setup guide and the four live servers were read on 2026-12-19; the preview restriction recorded earlier no longer applies). The four ids are in the selective release list, and a deployment offers them only where the Google OAuth app is configured. A completed consent and tool call have not been seen. [requirement] (connectors-setup.md, section \"Gmail, Google Drive, Google Calendar\")"
+     ]
+    },
+    {
+     "from": [
+      "- **Release scope.** The full launch is `coming_soon`, with 13 ids released. Most of the ~90 catalog ids cannot be connected. [code] (connector-release.ts:14-30)"
+     ],
+     "to": [
+      "- **Release scope.** The full launch is `coming_soon`, with 17 ids released and thirteen held back until each has been connected once. Most of the ~90 catalog ids cannot be connected. [code] (connector-release.ts:14-40)"
+     ]
+    },
+    {
+     "from": [
+      "| Exactly 13 connector ids are selectively released: airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry, todoist. | read in the code | `packages/contracts/types/src/connector-release.ts:16-30`; `docs/runbooks/connector-oauth-apps.md:11-22` |"
+     ],
+     "to": [
+      "| Exactly 17 connector ids are selectively released: airtable, canva, clickup, cloudflare, confluence, datadog, gmail, google-calendar, google-contacts, google-drive, jira, linear, monday, notion, posthog, sentry, todoist. | read in the code | `packages/contracts/types/src/connector-release.ts:16-40`; `docs/runbooks/connector-oauth-apps.md:11-22` |"
+     ]
+    },
+    {
+     "from": [
+      "- When will the full launch switch leave coming_soon, and what decides which ids join the 13? The code leaves that open.",
+      "- Are the Google Developer Preview eligibility and the owner-registered OAuth apps (37 vendors) in place? The documents say these are unknown or owner-only."
+     ],
+     "to": [
+      "- When will the full launch switch leave coming_soon, and what decides which ids join the selective list (17 since 2026-12-19, when the four Google ids joined; the rule in the code is one recorded end-to-end connection per id, and thirteen built connectors still wait on it)? The code leaves the date open.",
+      "- Are the owner-registered OAuth apps (37 vendors) in place and verified? The documents say these are unknown or owner-only. Google's four servers no longer need preview eligibility (read 2026-12-19); its OAuth verification for restricted scopes is still owner-only work."
+     ]
+    },
+    {
+     "from": [
+      "- `docs/product/surface-feature-matrix.md`: Lists Connectors as general_availability. The code says: Connector release is coming_soon, with 13 ids selectively released. (packages/contracts/types/src/connector-release.ts:14-30)"
+     ],
+     "to": [
+      "- `docs/product/surface-feature-matrix.md`: Lists Connectors as general_availability. The code says: Connector release is coming_soon, with 17 ids selectively released. (packages/contracts/types/src/connector-release.ts:14-40)"
+     ]
+    },
+    {
+     "from": [
+      "## Implementation map"
+     ],
+     "to": [
+      "### 10. Where it lives in web Settings",
+      "",
+      "- Web Settings has one Plugins entry for connectors, skills and plugin packs (D-2026-12-09-05). It lists them in one list (Needs attention, Active, Not active) with an All, Connectors, Skills filter, an Add menu and a Browse plugins directory. [code] (apps/web/features/directory/components/PluginsPane.tsx; apps/web/features/settings/components/web-settings-navigation.ts)",
+      "- The old addresses (`/settings/connectors`, `/settings/skills`, `/connectors`, `/skills`, `#settings/customize-*` with `/browse/<id>` and `/new`) open Plugins on the kind, entry or form they name (D-2026-12-09-07). [code] (apps/web/features/directory/lib/plugins-pane-route.ts; apps/web/features/settings/lib/web-settings-sections.ts)",
+      "- A connector's tool permissions (Allow, Ask, Deny by group) expand inside its detail pane; there is no second dialog. Disconnect asks first and names what is lost. [code] (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx)",
+      "- Desktop's cloud settings modal and the mobile app keep separate Connectors, Skills and Plugins entries or screens. [code] (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx)",
+      "",
+      "## Implementation map"
+     ]
+    },
+    {
+     "from": [
+      "- `connectorReleased(id)` is true only for that exact set while the switch stays `coming_soon`. A directory alias or a custom server does not inherit it. [code] (connector-release.ts:52-58) [requirement] (docs/runbooks/connector-oauth-apps.md:11-30)"
+     ],
+     "to": [
+      "- `connectorReleased(id)` is true only for that exact set while the switch stays `coming_soon`. A directory alias or a custom server does not inherit it. [code] (connector-release.ts:64-70) [requirement] (docs/runbooks/connector-oauth-apps.md:11-30)"
+     ]
+    },
+    {
+     "from": [
+      "- **Connectors not released.** Reads show 'Coming soon' for ids outside the released set. [code] (connector-release.ts:36-44)"
+     ],
+     "to": [
+      "- **Connectors not released.** Reads show 'Coming soon' for ids outside the released set. [code] (connector-release.ts:46-62)"
+     ]
+    },
+    {
+     "from": [
+      "| Connectors need a paid plan: free is not in the connectors tier list. slack_app, agi_work and artifact_connectors need pro or above. Skills are open to free. | read in the code | `packages/contracts/types/src/billing-catalog.ts:332-362`; `apps/web/lib/connectors/connector-capability.ts:23-25` |"
+     ],
+     "to": [
+      "| Connectors are on every cloud-chat plan, Free included (D-2026-12-07-04): `connectors` uses the cloud-chat tier list, and Free is capped at 25 connector tools. slack_app, agi_work and artifact_connectors need premium or above. Skills are open to free. | read in the code | `packages/contracts/types/src/billing-catalog.ts:315-362,860`; `apps/web/lib/connectors/connector-capability.ts:23-31` |"
+     ]
+    }
+   ]
+  },
+  "20-features/013-composer-text-interaction/F013-08-prompt-history-and-prompt-suggestions.md": {
+   "why": "Follow-up questions wait 60 seconds of idle reading since 1dee6d8f79 (FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS in packages/ui/unified-chat/src/lib/follow-ups.ts:8)",
+   "hunks": [
+    {
+     "from": [
+      "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 30 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel."
+     ],
+     "to": [
+      "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 60 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel."
+     ]
+    },
+    {
+     "from": [
+      "4. Web: after an answer finishes and the reader stays idle for 30 seconds, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it."
+     ],
+     "to": [
+      "4. Web: after an answer finishes and the reader stays idle for 60 seconds, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it."
+     ]
+    }
+   ]
+  },
+  "20-features/078-ui-gating-and-adaptation-components/F078-03-hidden-and-disabled-controls.md": {
+   "why": "Mobile leaves a model whose provider is turned off out of the picker since 5af67b50f4, so the two lines that described a turned-off row follow providerConsentVisibility.ts",
+   "hunks": [
+    {
+     "from": [
+      "**Models and providers.** Locks come from registry minimum tier per model and provider switches on the server. A provider the person turned off on mobile shows a note (ModelRow.tsx:82-84)."
+     ],
+     "to": [
+      "**Models and providers.** Locks come from registry minimum tier per model and provider switches on the server. A model whose provider the person turned off on mobile is left out of the picker, and a selection of it moves to the default model with a notice (providerConsentVisibility.ts:19-36)."
+     ]
+    },
+    {
+     "from": [
+      "| Provider restrictions | Mobile provider outage and provider-turned-off states disable a row (ModelRow.tsx:79-84). |"
+     ],
+     "to": [
+      "| Provider restrictions | A mobile provider outage disables a row (ModelRow.tsx:76-77); a model whose provider is turned off is not listed (providerConsentVisibility.ts:19-24). |"
+     ]
+    }
+   ]
+  },
+  "20-features/088-support-trust-and-policy-product/F088-02-contact-support-and-support-tickets.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` (not found) | Web list, form, thread. |"
+     ],
+     "to": [
+      "| component | SupportConversationsPanel | `apps/web/features/support/components/SupportConversationsPanel.tsx` | Settings, Help: past conversations and Message support, which opens the messenger. |"
+     ]
+    }
+   ]
+  },
+  "20-features/088-support-trust-and-policy-product/F088-03-bug-reports-and-diagnostic-bundle.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` (not found) | Review and download controls. |"
+     ],
+     "to": [
+      "| component | MessengerHumanRequest | `apps/web/features/support/components/MessengerHumanRequest.tsx` | Include diagnostics and review what is sent, before a request goes to a person. |"
+     ]
+    }
+   ]
+  },
+  "20-features/088-support-trust-and-policy-product/F088-10-security-accessibility-and-policy-pages.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` (not found) | Raise a ticket and accessibility ticket buttons. |"
+     ],
+     "to": [
+      "| component | SupportConversationsPanel | `apps/web/features/support/components/SupportConversationsPanel.tsx` | Message support and Report an accessibility barrier buttons. |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx` (not found): Ticket panel."
+     ],
+     "to": [
+      "- `apps/web/features/support/__tests__/SupportWidgetMount.test.tsx`: The messenger, including an accessibility report sent with its category."
+     ]
+    }
+   ]
+  },
+  "20-features/088-support-trust-and-policy-product/F088-11-support-assistant-answers-email-and-whatsapp-langu.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| component | SupportLauncher and SupportPanel | `apps/web/features/support/components/SupportPanel.tsx` (not found) | Button and panel. |",
+      "| component | SupportAbstentionCard | `apps/web/features/support/components/SupportAbstentionCard.tsx` (not found) | Abstention card and escalate button. |"
+     ],
+     "to": [
+      "| component | SupportLauncher and SupportMessenger | `apps/web/features/support/components/SupportMessenger.tsx` | Button and messenger. |",
+      "| component | MessengerConversation | `apps/web/features/support/components/MessengerConversation.tsx` | The thread: assistant answers, abstentions and who is handling it. |"
+     ]
+    },
+    {
+     "from": [
+      "| endpoint | POST /api/support/ask | `apps/web/app/api/support/ask/route.ts` (not found) | Ask route with gates. |",
+      "| service | answerSupportQuestion | `apps/web/lib/support/agent/answer/synthesize.ts` (not found) | Pipeline from question to answer or abstention. |"
+     ],
+     "to": [
+      "| endpoint | POST /api/support/conversations/[conversationId]/messages | `apps/web/app/api/support/conversations/[conversationId]/messages/route.ts` | Send route with gates; the assistant answers after the response. |",
+      "| service | runSupportAssistantTurn | `apps/web/lib/support/agent/turn.ts` | Pipeline from question to answer or abstention. |"
+     ]
+    },
+    {
+     "from": [
+      "| service | handoff service | `apps/web/lib/support/handoff/handoff-service.ts` (not found) | Create and claim handoff sessions. |",
+      "| endpoint | handoff routes | `apps/web/app/api/support/handoff` (not found) | Create, availability, agent queue. |"
+     ],
+     "to": [
+      "| service | conversation service | `apps/web/lib/support/conversation/service.ts` | One persisted support conversation per customer request (decision D-2026-12-13-01). |",
+      "| endpoint | conversation routes | `apps/web/app/api/support/conversations` | Start, read, send, escalate, feedback, close; the live-handoff routes were retired 2026-12-13. |"
+     ]
+    },
+    {
+     "from": [
+      "| Handoff session with transcript summary and citations | Handoff store, table name not read (apps/web/lib/support/handoff/store.ts) | Server | Old sessions are purged by a job (apps/web/lib/support/handoff/handoff-service.ts:21) |"
+     ],
+     "to": [
+      "| Support conversation and its messages | `support_handoff_sessions` and `support_handoff_messages` (apps/web/lib/support/conversation/store.ts) | Server | With the account while it exists; signed-out conversations without a case 90 days after last activity (decision D-2026-12-13-11) |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/app/api/support/ask/route.test.ts` (not found): The ask route."
+     ],
+     "to": [
+      "- `apps/web/app/api/support/conversations/[conversationId]/messages/__tests__/route.test.ts`: The send route."
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/lib/support/agent/__tests__/abstain-unknown.test.ts` (not found): Abstaining when no source exists and when disabled."
+     ],
+     "to": [
+      "- `apps/web/lib/support/agent/__tests__/hard-abstain.test.ts`: The questions the assistant always hands to a person."
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/lib/support/agent/__tests__/citation-invariant.test.ts` (not found): Citations always resolve."
+     ],
+     "to": [
+      "- `apps/web/lib/support/agent/__tests__/groundedness.test.ts`: An answer must be grounded in the sources it cites."
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/lib/support/agent/__tests__/injection.test.ts` (not found): Prompt injection handling."
+     ],
+     "to": [
+      "- `apps/web/lib/support/agent/__tests__/turn-injection.test.ts`: Prompt injection handling."
+     ]
+    }
+   ]
+  },
+  "20-features/088-support-trust-and-policy-product/README.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| `apps/web/features/support/components/SupportTicketsPanel.tsx` (not found) | The support tickets panel: diagnostics review and download, ticket list, and the form to open a ticket. |"
+     ],
+     "to": [
+      "| `apps/web/features/support/components/SupportConversationsPanel.tsx` | Settings, Help: past support conversations, Message support and Report an accessibility barrier, each opening the messenger. |"
+     ]
+    }
+   ]
+  },
+  "20-features/100-commercial-and-administrative-components/F100-11-support-cases.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` (not found) | Web ticket list, form and thread. |"
+     ],
+     "to": [
+      "| component | SupportConversationsPanel | `apps/web/features/support/components/SupportConversationsPanel.tsx` | Web list of support conversations, each opening its thread in the messenger. |"
+     ]
+    },
+    {
+     "from": [
+      "| service | handoff service | `apps/web/lib/support/handoff/handoff-service.ts` (not found) | Live handoff that can lead to a ticket. |"
+     ],
+     "to": [
+      "| service | conversation service | `apps/web/lib/support/conversation/service.ts` | Asking for a person opens the case on the same conversation. |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx` (not found): Web panel."
+     ],
+     "to": [
+      "- `apps/web/features/support/__tests__/MessengerConversation.test.tsx`: Web thread."
+     ]
+    }
+   ]
+  },
+  "20-features/105-developer-platform-and-console/F105-10-docs-reference-and-support.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now; the plan ids are premium and ultra and API keys need plan:premium or above since the plan-id rename (ec30a4164a)",
+   "hunks": [
+    {
+     "from": [
+      "depends_on: [\"surface:web\", \"surface:desktop\", \"surface:cli\", \"mode:cloud\", \"SYS-api-and-contracts\", \"SYS-model-catalog-and-routing\", \"SYS-subscriptions-entitlements-and-usage\", \"SYS-security-and-privacy\", \"api:GET /api/llm/v1/models\", \"api:POST /api/llm/v1/chat/completions\", \"file:apps/web/public/openapi.json\", \"plan:pro\", \"F105-09\", \"F105-08\"]"
+     ],
+     "to": [
+      "depends_on: [\"surface:web\", \"surface:desktop\", \"surface:cli\", \"mode:cloud\", \"SYS-api-and-contracts\", \"SYS-model-catalog-and-routing\", \"SYS-subscriptions-entitlements-and-usage\", \"SYS-security-and-privacy\", \"api:GET /api/llm/v1/models\", \"api:POST /api/llm/v1/chat/completions\", \"file:apps/web/public/openapi.json\", \"plan:premium\", \"F105-09\", \"F105-08\"]"
+     ]
+    },
+    {
+     "from": [
+      "- To run the samples: an AGI API key with the right scope, which needs plan:pro or above (page.tsx:200-212 text; billing-catalog.ts:358)."
+     ],
+     "to": [
+      "- To run the samples: an AGI API key with the right scope, which needs plan:premium or above (page.tsx:200-212 text; billing-catalog.ts:358)."
+     ]
+    },
+    {
+     "from": [
+      "| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:pro, plan:max, plan:max_15x have none (support-content.ts:15-40). |"
+     ],
+     "to": [
+      "| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:premium, plan:max, plan:ultra have none (support-content.ts:15-40). |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/support/__tests__/support-client.test.ts` (not found): name only; not opened"
+     ],
+     "to": [
+      "- `apps/web/features/support/__tests__/conversation-client.test.ts`: name only; not opened"
+     ]
+    },
+    {
+     "from": [
+      "- plan:pro"
+     ],
+     "to": [
+      "- plan:premium"
+     ]
+    }
+   ]
+  },
+  "60-engineering/configuration.md": {
+   "why": "Stripe prices are found by their agi_* lookup keys and plan metadata, so no price id is configured or needed at boot, and the plans are Free, Basic, Premium, Max, Ultra and Team (494f90033d, ec30a4164a); the AGI_SUPPORT_LIVE_HANDOFF_ENABLED kill switch left with the live handoff routes",
+   "hunks": [
+    {
+     "from": [
+      "| STRIPE_PRICE_BASIC_MONTHLY_USD/_INR, _PRO_MONTHLY(_INR), _MAX_MONTHLY(_INR), _MAX_20X_MONTHLY(_INR), _PRO_YEARLY (retired, kept for renewals) | Individual-plan Price IDs [code] (apps/web/.env.example:235-252) |"
+     ],
+     "to": [
+      "| Stripe price ids | Not configured. Each plan's current Stripe price is found by its `agi_*` lookup key (`agi_basic_monthly`, `agi_premium_monthly`, `agi_max_monthly`, `agi_ultra_monthly` and the team keys), and every price resolves to its plan through the `agi_plan` and `agi_interval` metadata that `scripts/billing/stripe-catalog-sync.mjs` writes. The old `STRIPE_PRICE_*` variables are retired: setting one only produces a warning [code] (apps/web/.env.example Billing section; apps/web/lib/validate-env.ts RETIRED_BILLING_ENV_VARS; packages/contracts/types/src/billing-price-points.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "4. **Env kill switches.** Defaults on: AGI_DURABLE_INITIAL_TURNS, AGI_CONTEXT_COMPACTION_ENABLED, AGI_MODEL_MEMORY_EXTRACTION, AGI_ROUTING_*, response caches, SUPPORT_AGENT_ENABLED, NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED, AGI_USER_SKILL_AUTHORING. Defaults off: AGI_DURABLE_CODE_TURNS, AGI_ARTIFACT_AI_ENABLED, SOFT_DELETED_RESOURCE_PURGE_ENABLED, AGI_SUPPORT_LIVE_HANDOFF_ENABLED, AGI_E2B_EXECUTION, CHAT_LARGE_FILES_ENABLED, MOBILE_IAP_ENABLED, STRIPE_CHECKOUT_ENABLED [code] (apps/web/.env.example comments)."
+     ],
+     "to": [
+      "4. **Env kill switches.** Defaults on: AGI_DURABLE_INITIAL_TURNS, AGI_CONTEXT_COMPACTION_ENABLED, AGI_MODEL_MEMORY_EXTRACTION, AGI_ROUTING_*, response caches, SUPPORT_AGENT_ENABLED, NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED, AGI_USER_SKILL_AUTHORING. Defaults off: AGI_DURABLE_CODE_TURNS, AGI_ARTIFACT_AI_ENABLED, SOFT_DELETED_RESOURCE_PURGE_ENABLED, AGI_E2B_EXECUTION, CHAT_LARGE_FILES_ENABLED, MOBILE_IAP_ENABLED, STRIPE_CHECKOUT_ENABLED [code] (apps/web/.env.example comments)."
+     ]
+    },
+    {
+     "from": [
+      "- **What fails boot (web, production):** missing DATABASE_URL/AGI_DATABASE_URL, missing Clerk, Stripe or app URL critical vars, missing Redis REST credentials, missing any of five individual-plan Stripe Prices (BASIC USD and INR, PRO, MAX, MAX_20X) [code] (validate-env.ts:36-139). Missing Team, enterprise and INR Pro/Max Prices only warn: checkout stays closed [code] (validate-env.ts:100-118)."
+     ],
+     "to": [
+      "- **What fails boot (web, production):** missing DATABASE_URL/AGI_DATABASE_URL, missing Clerk, Stripe (secret key and webhook secret) or app URL critical vars, or missing Redis REST credentials [code] (apps/web/lib/validate-env.ts criticalVars and the rate-limit check). No Stripe price id is required at boot: prices resolve by lookup key at run time, and a retired `STRIPE_PRICE_*` variable that is still set only warns [code] (apps/web/lib/validate-env.ts RETIRED_BILLING_ENV_VARS)."
+     ]
+    },
+    {
+     "from": [
+      "- **Plan naming.** Env names use basic, pro, max, max_20x, team, enterprise; how these map to the customer-facing plan names is not stated in the config files [unknown]."
+     ],
+     "to": [
+      "- **Plan naming.** The plans are Free, Basic, Premium, Max, Ultra and Team, and their ids match: `free`, `basic`, `premium`, `max`, `ultra`, `team` (with `team_premium` and `enterprise`). Stripe prices carry the lookup keys `agi_basic_monthly`, `agi_premium_monthly`, `agi_max_monthly` and `agi_ultra_monthly` [code] (packages/contracts/types/src/billing-catalog.ts; packages/contracts/types/src/billing-price-points.ts). Migration 0474 rewrites stored plan keys to these ids (docs/runbooks/billing-catalog-migration.md)."
+     ]
+    },
+    {
+     "from": [
+      "- How do the env price names (basic, pro, max, max_20x, team, enterprise) map to customer-facing plan names, given the product direction to rename plans?"
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/012-new-chat-experience/F012-10-first-use-introduction.md": {
+   "why": "Chrome first run is the Before you start note in the side panel and no tab opens on install; the raw entry still describes the removed Welcome page",
+   "hunks": [
+    {
+     "from": [
+      "aliases: [\"First-use introduction\", \"Onboarding\", \"Welcome page\", \"OnboardingWizard\", \"Get started with AGI Code (VS Code walkthrough)\", \"Welcome to AGI (Chrome page)\", \"/welcome\", \"S12.22\"]"
+     ],
+     "to": [
+      "aliases: [\"First-use introduction\", \"Onboarding\", \"Welcome page\", \"OnboardingWizard\", \"Get started with AGI Code (VS Code walkthrough)\", \"Before you start (Chrome panel note)\", \"/welcome\", \"S12.22\"]"
+     ]
+    },
+    {
+     "from": [
+      "Short first-run flows on each app. Web has a two-step wizard at /welcome with starter prompts. Mobile has hero, about-you and device-setup screens. The CLI has a terminal setup wizard. VS Code has a walkthrough and a first-run panel. Chrome opens a Welcome page on install. Each can be skipped."
+     ],
+     "to": [
+      "Short first-run flows on each app. Web has a two-step wizard at /welcome with starter prompts. Mobile has hero, about-you and device-setup screens. The CLI has a terminal setup wizard. VS Code has a walkthrough and a first-run panel. Chrome opens no page on install; the side panel shows a short Before you start note with the data-handling notes, then a tour and a pin prompt. Each can be skipped except the Chrome note, which needs Got it."
+     ]
+    },
+    {
+     "from": [
+      "- Install the Chrome extension and read the Welcome page."
+     ],
+     "to": [
+      "- Install the Chrome extension, open the side panel and read the Before you start note."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome: Welcome page opened on install, title 'Welcome to AGI' (apps/extension/src/background.ts:7697) (apps/extension/src/welcome.html:6)."
+     ],
+     "to": [
+      "- Chrome: Before you start note in the side panel listing each data-handling disclosure, with Got it and Read the details (apps/extension/src/features/side-panel/onboardingPrompt.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome: Welcome page; side-panel tour and pin prompt keys (apps/extension/src/features/side-panel/onboarding.ts:4)."
+     ],
+     "to": [
+      "- Chrome: disclosure acknowledgement, side-panel tour and pin prompt keys (apps/extension/src/features/side-panel/onboarding.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Chrome opens the Welcome page on install only (apps/extension/src/background.ts:7697)."
+     ],
+     "to": [
+      "- Chrome opens no tab on install or update (apps/extension/src/background.ts, onInstalled listener)."
+     ]
+    },
+    {
+     "from": [
+      "7. Chrome install opens the Welcome page once."
+     ],
+     "to": [
+      "7. Chrome install opens no tab; the first side panel shows the Before you start note until Got it is pressed."
+     ]
+    },
+    {
+     "from": [
+      "| job | Chrome onInstalled welcome | `apps/extension/src/background.ts` | Opens the Welcome page on install (line 7694). |",
+      "| screen | Chrome Welcome page | `apps/extension/src/first_run.ts` | Welcome page logic; markup in welcome.html. |"
+     ],
+     "to": [
+      "| screen | Chrome Before you start note | `apps/extension/src/features/side-panel/onboardingPrompt.ts` | Lists the data-handling notes, records Got it, opens the privacy settings for details. |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/extension/__tests__/onboarding-welcome.test.ts` (not found): Chrome welcome."
+     ],
+     "to": [
+      "- `apps/extension/__tests__/onboarding-prompt.test.ts`: Chrome panel onboarding note, tour, pin prompt and no tab on install."
+     ]
+    },
+    {
+     "from": [
+      "  1. Install the extension fresh.",
+      "  - Expected: Welcome page tab opens once."
+     ],
+     "to": [
+      "  1. Install the extension fresh, then open the side panel.",
+      "  - Expected: no tab opens; the panel shows Before you start with the data-handling notes until Got it."
      ]
     }
    ]

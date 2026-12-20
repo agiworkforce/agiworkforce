@@ -17,7 +17,7 @@ import 'server-only';
  */
 
 import { after } from 'next/server';
-import { clientProvisionalTitle } from '@/lib/chat-title';
+import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
 import { openAIWireRequestToChatRequest } from '@agiworkforce/provider-protocol';
 import { resolveWireMode } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
