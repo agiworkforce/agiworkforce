@@ -686,12 +686,14 @@ Settings offers twelve languages. The `v3` dictionary that names the sidebar, em
 **Impact** NON-BLOCKING for English; BLOCKING for offering the other languages honestly
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
-## [Connectors] Register the vendor apps the released connectors wait on (rewritten 2026-12-19)
+## [Connectors] Register the vendor apps the held-back connectors wait on (rewritten 2026-12-19)
 
 **Why founder assistance is required**
-The Google connectors work. Slack, GitHub, Outlook, OneDrive, SharePoint, Teams, Microsoft 365,
-Asana, HubSpot, Dropbox and Docusign are released in code and read Needs setup until their vendor
-app exists. A vendor app is registered under the company identity, some steps accept the vendor's
+The Google connectors work. Slack, GitHub, GitHub MCP, Outlook, OneDrive, SharePoint, Teams,
+Microsoft 365, Asana, HubSpot, Dropbox, Docusign and Stripe are built and covered by tests, but none
+has been connected end to end, so they are held back from `SELECTIVELY_RELEASED_CONNECTOR_IDS`
+(`CONNECTOR-REGISTERED-APP-UNPROVEN-01`). Each needs its vendor app before it can be proven. A
+vendor app is registered under the company identity, some steps accept the vendor's
 terms, and a client secret is a credential only the account owner issues and types.
 **Exact action** Four registrations cover the connectors people ask for first; the rest can follow.
 Every app uses the callback `https://agiworkforce.com/api/connectors/oauth/callback`, plus
@@ -725,7 +727,8 @@ click-by-click steps, scopes and the descriptor for each are under the vendor's 
 5. Intercom: write to Intercom Customer Support asking them to allowlist the production callback.
    It already connects from a local build with no console step.
 6. Nothing to register: Stripe, Notion, Linear, Jira and Confluence, Cloudflare and the other
-   self-service servers register the app themselves when a person connects.
+   self-service servers register the app themselves when a person connects. Stripe is the one of
+   these that is held back: it needs only a connection with a Stripe account, run once and recorded.
 
 **Where** Each vendor's console above, then `apps/web/.env.local` for a local trial and the Vercel
 Production environment for the public site.
@@ -735,7 +738,10 @@ ask for. The non-secret descriptors in `CONNECTOR_OAUTH_PROVIDERS_JSON` are engi
 **How to verify completion** `GET /api/connectors` names the connector under `available` instead of
 `setup`, and its page in Settings, Plugins offers Connect.
 **What remains after founder action** The descriptor entry, a live connect and one chat turn per
-connector with your vendor account signed in, and the evidence record (engineering).
+connector with your vendor account signed in, and the evidence record (engineering). A connector is
+added to `SELECTIVELY_RELEASED_CONNECTOR_IDS` only after that run is recorded with
+`pnpm evidence:record`; a deployment that already holds a vendor's credentials offers the connector
+the moment its id is on the list.
 **Not connectable with an app of ours** Box and Salesforce issue the client per customer
 organisation; Figma and Square accept only clients they have catalogued (the partner entry below).
 **Impact** FEATURE-BLOCKING (each connector reads Needs setup until its app exists)

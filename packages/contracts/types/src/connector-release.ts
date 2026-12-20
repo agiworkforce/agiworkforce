@@ -13,36 +13,29 @@ export type ConnectorReleaseState = (typeof CONNECTOR_RELEASE_STATES)[number];
 
 export const CONNECTOR_RELEASE_STATE: ConnectorReleaseState = 'coming_soon';
 
+/**
+ * An ID joins this list only after the connector has been connected end to end once
+ * (authorization, callback, stored token, one tool call) and that run is in the evidence
+ * records. A deployment that already holds a vendor's credentials offers the connector the
+ * moment its ID is here.
+ */
 export const SELECTIVELY_RELEASED_CONNECTOR_IDS = Object.freeze([
   'airtable',
-  'asana',
   'canva',
   'clickup',
   'cloudflare',
   'confluence',
   'datadog',
-  'docusign',
-  'dropbox',
-  'github',
-  'github-mcp',
   'gmail',
   'google-calendar',
   'google-contacts',
   'google-drive',
-  'hubspot',
   'jira',
   'linear',
-  'microsoft-365',
   'monday',
   'notion',
-  'onedrive',
-  'outlook',
   'posthog',
   'sentry',
-  'sharepoint',
-  'slack',
-  'stripe',
-  'teams',
   'todoist',
 ] as const);
 

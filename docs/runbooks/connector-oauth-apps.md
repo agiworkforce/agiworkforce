@@ -16,6 +16,13 @@ IDs are owned by `SELECTIVELY_RELEASED_CONNECTOR_IDS` in
 enforces that exact selection. Coarse availability enables discovery UI only.
 It does not authorize another connector, a directory alias or a custom server.
 
+Thirteen connectors that sign in through an app you register are built and tested
+but have never been connected end to end, so they are not on that list: Slack,
+GitHub, GitHub MCP, Microsoft 365, Outlook, OneDrive, SharePoint, Teams, Asana,
+HubSpot, Dropbox, Docusign and Stripe. Registering their apps below does not offer
+them to users. Each is added to the list only after one connection (authorization,
+callback, stored token, one tool call) is recorded with `pnpm evidence:record`.
+
 The subset is admitted in ordinary account chat and Settings. Agent, voice,
 schedule, artifact and generic custom/plugin setup paths keep the full-launch
 restriction. Account email, plan, kill switches, workspace policy, host policy

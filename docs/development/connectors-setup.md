@@ -169,6 +169,17 @@ and similar) is `FORBIDDEN_CONNECTOR_OAUTH_SCOPES` in the same file.
 Every row: create the app at the console, register the redirect URI above, then
 set the named variables in production and locally.
 
+Thirteen connectors below are built and covered by tests but have never been
+connected end to end, so they are held back from
+`SELECTIVELY_RELEASED_CONNECTOR_IDS`: `asana`, `docusign`, `dropbox`, `github`,
+`github-mcp`, `hubspot`, `microsoft-365`, `onedrive`, `outlook`, `sharepoint`,
+`slack`, `stripe` and `teams`. Setting their variables does not offer them to
+users. To release one, connect it once (authorization, callback, stored token,
+one tool call), record that run with `pnpm evidence:record`, add its id to the
+list, and move it out of the held-back list in
+`packages/contracts/types/src/__tests__/connector-release.test.ts`. Seventeen ids
+are released: the four Google ids and the thirteen that were released before.
+
 ### GitHub (GitHub App)
 
 - Console: https://github.com/settings/apps, New GitHub App.
@@ -189,8 +200,9 @@ set the named variables in production and locally.
   by production environment validation (`apps/web/lib/validate-env.ts`) and by
   `apps/web/app/api/github/webhook/route.ts`.
 - No scope allowlist applies; the App's own permission set is the ceiling.
-- `github` is released, so it is offered as soon as these variables are set. The
-  same GitHub App can also serve `github-mcp` (below) by adding that callback.
+- `github` is held back from the release list until it has been connected once,
+  so setting these variables does not offer it yet. The same GitHub App can
+  also serve `github-mcp` (below) by adding that callback.
 
 ### Gmail, Google Drive, Google Calendar (one Google Cloud project)
 
@@ -411,8 +423,9 @@ available as read on 2026-12-19; the server listed these three tools that day).
 ### GitHub MCP server (`github-mcp`, hosted, pre-registered)
 
 GitHub's official remote server, separate from the GitHub App integration above,
-which keeps the `github` id and its three declared tools. Both ids are released,
-so each is offered as soon as its variables are set. GitHub's server needs a
+which keeps the `github` id and its three declared tools. Both ids are held back
+from the release list until each has been connected once, so neither is offered
+when its variables are set. GitHub's server needs a
 client the host registers itself: its authorization server,
 `https://github.com/login/oauth`, publishes no registration endpoint (metadata
 read without signing in on 2026-12-19;
@@ -625,7 +638,8 @@ consent for `MCP.Server.Access` and the Graph permissions their questions need.
 ### Outlook, OneDrive, SharePoint and Teams (built-in Microsoft Graph adapter)
 
 These four connectors call Microsoft Graph v1.0 directly through the adapter in
-`apps/web/lib/connectors/microsoft-graph.ts` (S98.07). All four are released and
+`apps/web/lib/connectors/microsoft-graph.ts` (S98.07). All four are held back
+from the release list until each has been connected once; after that they
 read Needs setup until the owner registers an Entra app and adds the
 descriptors. Microsoft now also hosts Work IQ MCP
 (`https://workiq.svc.cloud.microsoft/mcp`) for mail, calendar, Teams and files,
@@ -1113,14 +1127,14 @@ registration). A local build always registers dynamically, because a client
 metadata document needs the HTTPS origin, so a local trial does not exercise the
 production path of the first group.
 
-Released among them: every id above except `huggingface`, `intercom`, `paypal`
-and `plaid`. `stripe` joined on 2026-12-19 because Stripe's documentation tells
-any MCP client to sign in with OAuth (https://docs.stripe.com/mcp); it has not
-been connected from this deployment yet, and Stripe asks for a confirmation in
-its Dashboard before money-moving actions such as a refund or a Treasury
-transfer. `paypal` and `huggingface` advertise self-registration in their
-metadata, but their documentation does not say any client may use it, so they
-stay unreleased until one connection succeeds.
+Released among them: every id above except `huggingface`, `intercom`, `paypal`,
+`plaid` and `stripe`. Stripe's documentation tells any MCP client to sign in
+with OAuth (https://docs.stripe.com/mcp), but `stripe` has not been connected
+from this deployment, so it is held back until one connection succeeds. Stripe
+asks for a confirmation in its Dashboard before money-moving actions such as a
+refund or a Treasury transfer. `paypal` and `huggingface` advertise
+self-registration in their metadata, but their documentation does not say any
+client may use it, so they stay unreleased until one connection succeeds.
 
 Three more servers take any client by their vendors' documentation, but are not
 wired yet, because a connector id needs a card in the settings catalog

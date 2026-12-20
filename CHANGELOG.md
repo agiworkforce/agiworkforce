@@ -15,20 +15,13 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The settings window is wider on larger screens, and its content uses the full width beside the list.
 - The settings list is shorter: three groups divided by a line. Voice and Keyboard are in General, Security in Account, Referrals in Billing and Reflect in Time and focus. Old links open the section that now holds them.
 
-## [Unreleased, Slack, GitHub, Microsoft and more connectors], 2026-12-19
-
-### Changed
-
-- Slack, GitHub, Microsoft 365, Outlook, OneDrive, SharePoint, Teams, Asana, HubSpot, Dropbox and Docusign can be connected wherever the deployment has set up that vendor's app. Elsewhere they read "Needs setup".
-- Stripe can be connected. Stripe still asks for confirmation in its Dashboard before a refund or a transfer.
-- Microsoft 365 now uses Microsoft's IT admin server, which replaced the retired one and can also make directory changes after you confirm each one.
+## [Unreleased, connector fixes], 2026-12-19
 
 ### Fixed
 
-- Connecting Slack no longer fails silently when Slack refuses the sign-in, and a revoked Slack connection now asks you to reconnect.
-- Asana and HubSpot sign-in no longer asks for permissions their servers refuse, and Slack's sign-in asks for the permissions its search and reading tools need.
-- Docusign sign-in, set up as documented, is no longer refused as coming from a different server.
 - Asking to search your own mail, calendar, files or contacts, for example "search Gmail for the invoice", no longer also runs a web search with the same words.
+- Send on an email card now sends the draft the answer saved in Gmail, instead of sending a copy and leaving the draft behind.
+- With reasoning on, a Claude answer that loads a connector partway through no longer stops with an error.
 
 ## [Unreleased, Google connectors and plugin connector status], 2026-12-19
 

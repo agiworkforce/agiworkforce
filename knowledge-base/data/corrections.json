@@ -1025,7 +1025,7 @@
    ]
   },
   "40-systems/connectors-plugins-and-skills.md": {
-   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code; the Google connector release of 2026-12-19 (0b01a066eb, edited on the page only); the web Settings Plugins pane of 2026-12-19 (one entry for connectors, skills and plugin packs, inline tool permissions); the connector release and vendor-app facts edited on the page on feat/connectors-claude-parity-1219",
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code; the Google connector release of 2026-12-19 (0b01a066eb, edited on the page only); the web Settings Plugins pane of 2026-12-19 (one entry for connectors, skills and plugin packs, inline tool permissions); the connector release and vendor-app facts edited on the page on feat/connectors-claude-parity-1219, then the release list cut back to 17 ids because the thirteen registered-app connectors have never been connected",
    "hunks": [
     {
      "from": [
@@ -1067,7 +1067,7 @@
       "Outside apps plug in through the web app's connector broker: OAuth with PKCE, tokens sealed with AES-256-GCM in Postgres, and MCP servers from a directory or a custom URL. Today 13 connectors are released; the full launch is switched to coming_soon. Plugins and skills install from a directory, and the skills folder is also customer content. Desktop and CLI run MCP through a Rust crate with local token stores. Slack is a separate app."
      ],
      "to": [
-      "Outside apps plug in through the web app's connector broker: OAuth with PKCE, tokens sealed with AES-256-GCM in Postgres, and MCP servers from a directory or a custom URL. Today 30 connectors are released (on 2026-12-19 the four Google ids joined, then Stripe and the eleven that sign in through an app the founder registers: Slack, GitHub, GitHub MCP, Microsoft 365, Outlook, OneDrive, SharePoint, Teams, Asana, HubSpot, Dropbox and Docusign; each of those is offered only where its app is configured); the full launch is switched to coming_soon. Plugins and skills install from a directory, and the skills folder is also customer content. Desktop and CLI run MCP through a Rust crate with local token stores. Slack is a separate app."
+      "Outside apps plug in through the web app's connector broker: OAuth with PKCE, tokens sealed with AES-256-GCM in Postgres, and MCP servers from a directory or a custom URL. Today 17 connectors are released (the four Google ids joined on 2026-12-19, each offered only where its Google OAuth app is configured); thirteen more are built and tested but held back, because none has been connected end to end; the full launch is switched to coming_soon. Plugins and skills install from a directory, and the skills folder is also customer content. Desktop and CLI run MCP through a Rust crate with local token stores. Slack is a separate app."
      ]
     },
     {
@@ -1075,7 +1075,8 @@
       "- Only 13 connector ids are released, through `SELECTIVELY_RELEASED_CONNECTOR_IDS`: airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry, todoist. [code] (connector-release.ts:16-30)"
      ],
      "to": [
-      "- Only 30 connector ids are released, through `SELECTIVELY_RELEASED_CONNECTOR_IDS`: airtable, asana, canva, clickup, cloudflare, confluence, datadog, docusign, dropbox, github, github-mcp, gmail, google-calendar, google-contacts, google-drive, hubspot, jira, linear, microsoft-365, monday, notion, onedrive, outlook, posthog, sentry, sharepoint, slack, stripe, teams, todoist. A released id is offered only where the deployment can connect it (`offeredConnectorIds` in `apps/web/lib/connectors/offered-connectors.ts`), which the connectors API and the chat's product facts both read. A plugin's connector list applies the same rule to each row: an unreleased connector reads Coming soon (`connector-release-lock.ts`), a released one this deployment cannot connect reads its directory state such as Needs setup (`pluginConnectorRows`), and the rest offer Connect. [code] (connector-release.ts:16-47)"
+      "- Only 17 connector ids are released, through `SELECTIVELY_RELEASED_CONNECTOR_IDS`: airtable, canva, clickup, cloudflare, confluence, datadog, gmail, google-calendar, google-contacts, google-drive, jira, linear, monday, notion, posthog, sentry, todoist. A released id is offered only where the deployment can connect it (`offeredConnectorIds` in `apps/web/lib/connectors/offered-connectors.ts`), which the connectors API and the chat's product facts both read. A plugin's connector list applies the same rule to each row: an unreleased connector reads Coming soon (`connector-release-lock.ts`), a released one this deployment cannot connect reads its directory state such as Needs setup (`pluginConnectorRows`), and the rest offer Connect. [code] (connector-release.ts:16-40)",
+      "- Thirteen ids are built and covered by tests but held back: asana, docusign, dropbox, github, github-mcp, hubspot, microsoft-365, onedrive, outlook, sharepoint, slack, stripe, teams. None has been connected end to end. An id joins the list only after one connection (authorization, callback, stored token, one tool call) is recorded in the evidence records; a deployment that already holds a vendor's credentials offers the connector the moment its id is listed. [code] (connector-release.ts:16-21; packages/contracts/types/src/__tests__/connector-release.test.ts)"
      ]
     },
     {
@@ -1099,7 +1100,7 @@
       "- **Release scope.** The full launch is `coming_soon`, with 13 ids released. Most of the ~90 catalog ids cannot be connected. [code] (connector-release.ts:14-30)"
      ],
      "to": [
-      "- **Release scope.** The full launch is `coming_soon`, with 30 ids released. Most of the ~90 catalog ids cannot be connected. [code] (connector-release.ts:14-47)"
+      "- **Release scope.** The full launch is `coming_soon`, with 17 ids released and thirteen held back until each has been connected once. Most of the ~90 catalog ids cannot be connected. [code] (connector-release.ts:14-40)"
      ]
     },
     {
@@ -1107,7 +1108,7 @@
       "| Exactly 13 connector ids are selectively released: airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry, todoist. | read in the code | `packages/contracts/types/src/connector-release.ts:16-30`; `docs/runbooks/connector-oauth-apps.md:11-22` |"
      ],
      "to": [
-      "| Exactly 30 connector ids are selectively released: airtable, asana, canva, clickup, cloudflare, confluence, datadog, docusign, dropbox, github, github-mcp, gmail, google-calendar, google-contacts, google-drive, hubspot, jira, linear, microsoft-365, monday, notion, onedrive, outlook, posthog, sentry, sharepoint, slack, stripe, teams, todoist. | read in the code | `packages/contracts/types/src/connector-release.ts:16-47`; `docs/runbooks/connector-oauth-apps.md:11-22` |"
+      "| Exactly 17 connector ids are selectively released: airtable, canva, clickup, cloudflare, confluence, datadog, gmail, google-calendar, google-contacts, google-drive, jira, linear, monday, notion, posthog, sentry, todoist. | read in the code | `packages/contracts/types/src/connector-release.ts:16-40`; `docs/runbooks/connector-oauth-apps.md:11-22` |"
      ]
     },
     {
@@ -1116,7 +1117,7 @@
       "- Are the Google Developer Preview eligibility and the owner-registered OAuth apps (37 vendors) in place? The documents say these are unknown or owner-only."
      ],
      "to": [
-      "- When will the full launch switch leave coming_soon, and what decides which ids join the selective list (30 since 2026-12-19, when the four Google ids, Stripe and the eleven registered-app connectors joined)? The code leaves that open.",
+      "- When will the full launch switch leave coming_soon, and what decides which ids join the selective list (17 since 2026-12-19, when the four Google ids joined; the rule in the code is one recorded end-to-end connection per id, and thirteen built connectors still wait on it)? The code leaves the date open.",
       "- Are the owner-registered OAuth apps (37 vendors) in place and verified? The documents say these are unknown or owner-only. Google's four servers no longer need preview eligibility (read 2026-12-19); its OAuth verification for restricted scopes is still owner-only work."
      ]
     },
@@ -1125,7 +1126,7 @@
       "- `docs/product/surface-feature-matrix.md`: Lists Connectors as general_availability. The code says: Connector release is coming_soon, with 13 ids selectively released. (packages/contracts/types/src/connector-release.ts:14-30)"
      ],
      "to": [
-      "- `docs/product/surface-feature-matrix.md`: Lists Connectors as general_availability. The code says: Connector release is coming_soon, with 30 ids selectively released. (packages/contracts/types/src/connector-release.ts:14-47)"
+      "- `docs/product/surface-feature-matrix.md`: Lists Connectors as general_availability. The code says: Connector release is coming_soon, with 17 ids selectively released. (packages/contracts/types/src/connector-release.ts:14-40)"
      ]
     },
     {
@@ -1148,7 +1149,7 @@
       "- `connectorReleased(id)` is true only for that exact set while the switch stays `coming_soon`. A directory alias or a custom server does not inherit it. [code] (connector-release.ts:52-58) [requirement] (docs/runbooks/connector-oauth-apps.md:11-30)"
      ],
      "to": [
-      "- `connectorReleased(id)` is true only for that exact set while the switch stays `coming_soon`. A directory alias or a custom server does not inherit it. [code] (connector-release.ts:71-77) [requirement] (docs/runbooks/connector-oauth-apps.md:11-30)"
+      "- `connectorReleased(id)` is true only for that exact set while the switch stays `coming_soon`. A directory alias or a custom server does not inherit it. [code] (connector-release.ts:64-70) [requirement] (docs/runbooks/connector-oauth-apps.md:11-30)"
      ]
     },
     {
@@ -1156,7 +1157,7 @@
       "- **Connectors not released.** Reads show 'Coming soon' for ids outside the released set. [code] (connector-release.ts:36-44)"
      ],
      "to": [
-      "- **Connectors not released.** Reads show 'Coming soon' for ids outside the released set. [code] (connector-release.ts:53-63)"
+      "- **Connectors not released.** Reads show 'Coming soon' for ids outside the released set. [code] (connector-release.ts:46-62)"
      ]
     }
    ]
