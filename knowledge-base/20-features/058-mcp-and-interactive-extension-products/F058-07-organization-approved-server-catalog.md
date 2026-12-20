@@ -122,7 +122,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Publishing and re-publishing are switched off in the current build: assertConnectorsReleased throws 'Connectors are coming soon.' because CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:12; apps/web/lib/connectors/connector-capability.ts:27-29; route.ts:143,245). Retiring and unpublishing still work (test: route.test.ts 'still lets an administrator retire a server').
+- Publishing and re-publishing are switched off in the current build: assertConnectorsReleased throws 'Connectors are coming soon.' because CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:12; apps/web/lib/connectors/connector-capability.ts:33-35; route.ts:143,245). Retiring and unpublishing still work (test: route.test.ts 'still lets an administrator retire a server').
 - Whether members actually receive published servers also depends on the same connector release and plan gate (apps/web/lib/connectors/connector-capability.ts:44-52): exact member-side outcome while coming-soon is unknown.
 
 **Not available**

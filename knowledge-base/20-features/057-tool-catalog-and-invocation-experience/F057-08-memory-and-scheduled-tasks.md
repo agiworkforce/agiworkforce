@@ -106,7 +106,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Hosted memory tools: save_memory, search_memory, forget_memory with argument limits and refusals for temporary chat, memory off, exclusions and sensitive topics (apps/web/lib/server/tools/memory-tools.ts:19-30,140-258; apps/web/lib/services/memory-commands.ts:114-139).
-- forget_memory is classified as an irreversible delete, so no account default runs it on its own (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:290-295; apps/web/lib/tool-copy.ts:124-128).
+- forget_memory is classified as an irreversible delete, so no account default runs it on its own (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:378-383; apps/web/lib/tool-copy.ts:124-128).
 - create_schedule with advisory lock and plan quota check inside one transaction (apps/web/lib/server/tools/schedule-tool.ts:145-157).
 - Offer rules: memory needs an explicit memory phrase; schedule needs a schedule phrase (request-processor.ts:1116-1121; schedule-tool.ts:22-31).
 - CLI memory tool writes user or project memory files and asks before saving and forgetting when confirmation is required (apps/cli/src/features/exec/tools/memory_tool.rs:88-160).
@@ -152,7 +152,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- [inferred] Under the default web account policy (skip approvals), save_memory and create_schedule run without a prompt because they are reversible writes (packages/contracts/types/src/tool-approval-policy.ts:13; tool-metadata.ts:1093).
+- [inferred] Under the default web account policy (skip approvals), save_memory and create_schedule run without a prompt because they are reversible writes (packages/contracts/types/src/tool-approval-policy.ts:13; tool-metadata.ts:1378).
 - [inferred] A saved 'always allow' for a non-connector tool does not apply because levels come from connector permissions.
 
 **Proposed improvements** (suggestions, not requirements)
@@ -191,7 +191,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | The client sends a streaming chat request; the server checks tool-capable model, not temporary, memory or schedules allowed, and the message wording. | our servers | request-processor.ts:1123-1216,5545-5585 |
-| The model calls the tool; the gate decides allow or ask. forget_memory is an irreversible delete so it asks. | our servers | tool-call-gate.ts:68-126; tool-metadata.ts:290-295 |
+| The model calls the tool; the gate decides allow or ask. forget_memory is an irreversible delete so it asks. | our servers | tool-call-gate.ts:134-235; tool-metadata.ts:378-383 |
 | Memory tools read or write the user's rows through a caller-scoped database handle. | our servers | tool-loop.ts:2551-2557; memory-tools.ts:157-258 |
 | create_schedule takes an advisory lock, checks quota, inserts the schedule, returns the next run time. | our servers | schedule-tool.ts:145-167 |
 | CLI memory writes plain text files on the device; CLI cron calls /api/schedules on the account. | device and our servers | memory_tool.rs:110-121; apps/cli/src/schedules.rs:3,16 |
@@ -291,7 +291,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No list or delete schedule tool on the hosted route.** Affects: Web, Desktop, Mobile, Chrome. Evidence: schedule-tool.ts:16-27 versus tool_catalog.rs:839-880. Work needed: Add hosted list and delete tools, with an approval for delete.
 - **The brief's memory card is not found.** Affects: Web, Desktop, Mobile. Evidence: No component found by search; labels only in apps/web/lib/tool-copy.ts:114-128. Work needed: Confirm intent; add a card or fix the brief.
 - **Hosted memory and schedule tools are not offered on CLI and VS Code Cloud chats.** Affects: CLI, VS Code. Evidence: request-processor.ts:1111-1114. Work needed: None if the CLI tools are the intended path; document it.
-- **Hosted 'forget always asks' rests on tool metadata, not a dedicated check.** Affects: Web, Desktop, Mobile, Chrome. Evidence: tool-metadata.ts:290-295; tool-metadata.ts:1083-1100. Work needed: Add a test that forget_memory asks under every policy.
+- **Hosted 'forget always asks' rests on tool metadata, not a dedicated check.** Affects: Web, Desktop, Mobile, Chrome. Evidence: tool-metadata.ts:378-383; tool-metadata.ts:1364-1385. Work needed: Add a test that forget_memory asks under every policy.
 
 **Depends on**
 

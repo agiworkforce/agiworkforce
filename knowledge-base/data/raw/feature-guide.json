@@ -13425,7 +13425,7 @@
               "code": [
                 "apps/web/features/projects/components/AddSourcesModal.tsx:295",
                 "apps/web/features/projects/components/AddSourcesModal.tsx:298-320",
-                "apps/web/features/projects/components/AddSourcesModal.tsx:34",
+                "apps/web/features/projects/components/AddSourcesModal.tsx:33",
                 "packages/contracts/types/src/chat.ts:121"
               ]
             },
@@ -13591,7 +13591,7 @@
             {
               "name": "Connector release state",
               "effect": "Set to coming_soon, so the Google Drive card in the Add sources modal shows Coming soon. Only connectors listed as selectively released (none of them is Google Drive) are allowed.",
-              "where": "packages/contracts/types/src/connector-release.ts:14 and :16; read by apps/web/features/projects/components/AddSourcesModal.tsx:34"
+              "where": "packages/contracts/types/src/connector-release.ts:14 and :22-40; read by apps/web/features/projects/components/AddSourcesModal.tsx:33"
             },
             {
               "name": "GOOGLE_PICKER_API_KEY and GOOGLE_PICKER_APP_ID",
@@ -13644,8 +13644,8 @@
               "where": "apps/web/features/projects/components/SourcesPanel.tsx:637-643, :667-668"
             },
             {
-              "what": "Brief says Google Drive is partial on web because of the picker, but the Drive card is hard-coded to Coming soon because the connector is not released and Google is not in the released list.",
-              "where": "apps/web/features/projects/components/AddSourcesModal.tsx:34, :298-313, :527; packages/contracts/types/src/connector-release.ts:14"
+              "what": "Brief says Google Drive is partial on web because of the picker, but the Drive card shows Coming soon: it follows the global connector release state, which is coming soon, so google-drive being in the selective release list does not open it.",
+              "where": "apps/web/features/projects/components/AddSourcesModal.tsx:33, :280-285, :524; packages/contracts/types/src/connector-release.ts:14"
             },
             {
               "what": "Brief points the grounded-chat code at request-processor.ts:2550, which is the provider web-search budget, not project grounding. Project grounding loads in the turn-context service.",
@@ -22214,8 +22214,8 @@
           "shared_code": "[{\"what\":\"Directory, connector detail view and settings modal UI\",\"shared_or_separate\":\"Shared between web and desktop (packages/ui/ui/src/directory, packages/ui/ui/src/settings-modal).\"},{\"what\":\"Unified chat connector card\",\"shared_or_separate\":\"Shared across surfaces (packages/ui/unified-chat/src/components/ConnectorConnectCard.tsx).\"},{\"what\":\"Connector contracts and consent copy\",\"shared_or_separate\":\"Shared (packages/contracts/cloud-contracts, packages/contracts/types).\"},{\"what\":\"Connector client runtime\",\"shared_or_separate\":\"Shared client code (packages/client/client-runtime/src/connectors/runtime.ts), used by the apps that call it.\"},{\"what\":\"OAuth flow for Rust surfaces\",\"shared_or_separate\":\"Shared Rust crate (crates/agiworkforce-mcp/src/oauth/flow.rs) used by the CLI.\"},{\"what\":\"Web connector API and server logic\",\"shared_or_separate\":\"Web only (apps/web/app/api/connectors, apps/web/lib/connectors); desktop calls the same web API.\"},{\"what\":\"Mobile connector screens and service\",\"shared_or_separate\":\"Separate per app (apps/mobile/src/features/settings/cloud-connectors, apps/mobile/services/connectors.ts).\"},{\"what\":\"CLI connector commands and TUI\",\"shared_or_separate\":\"Separate per app (apps/cli/src/lib.rs, apps/cli/src/tui/tui_app.rs).\"},{\"what\":\"VS Code connector presentation and client\",\"shared_or_separate\":\"Separate per app (apps/extension-vscode/src/features/connectors).\"}]",
           "things_that_look_wrong": [
             {
-              "what": "Connectors are gated: the release state defaults to coming_soon and only 13 IDs are released, enforced at connect finish and capability checks. The brief marks catalogue and connect as done without noting this gate.",
-              "where": "packages/contracts/types/src/connector-release.ts:14-32; apps/web/lib/connectors/finish-authorization.ts:65"
+              "what": "Connectors are gated: the release state defaults to coming_soon and only the seventeen ids in the selective release list are released, enforced at connect finish and capability checks. The brief marks catalogue and connect as done without noting this gate.",
+              "where": "packages/contracts/types/src/connector-release.ts:14-40; apps/web/lib/connectors/finish-authorization.ts:65"
             },
             {
               "what": "Brief citations that do not match the code: accounts.ts:134 does not exist (file has 31 lines); callback route:153 does not exist (file has 82 lines); route.ts:684 is inside the connect handler, not disconnect (disconnect is DELETE at :880).",
@@ -22264,7 +22264,7 @@
         "guide": {
           "area": "Concrete integration families (connectors to outside apps such as Gmail, Calendar, Drive, Slack, GitHub, CRM, banks)",
           "what_it_is_for": "This area lets the assistant work inside the apps a person already uses: search and read email, draft or send mail, look at calendars, edit cloud files, post to team chat, update tickets and CRM records, and read bank or health data. Writes (sending, creating events, posting) are meant to wait for the user's approval. It matters because it moves real work out of the chat window and into the user's own accounts. In the code as it stands, most of these connectors are switched off by a release gate, so the brief's \"done\" and \"partial\" statuses are not reachable for most users yet (see things_that_look_wrong).",
-          "who_uses_it": "Signed-in users who connect an outside account (web/connector code takes a userId and an organization id: apps/web/lib/user-connector-tools.ts:2268-2285). Workspace admins can limit tool approvals through organization policy (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:1-25). Operators (the people who run the servers) add each connector's OAuth client through CONNECTOR_OAUTH_PROVIDERS_JSON (apps/web/lib/connectors/oauth-registry.ts:22). Paid-plan limits: not established from the code read.",
+          "who_uses_it": "Signed-in users who connect an outside account (web/connector code takes a userId and an organization id: apps/web/lib/user-connector-tools.ts:2469-2486). Workspace admins can limit tool approvals through organization policy (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:1-25). Operators (the people who run the servers) add each connector's OAuth client through CONNECTOR_OAUTH_PROVIDERS_JSON (apps/web/lib/connectors/oauth-registry.ts:22). Paid-plan limits: not established from the code read.",
           "features": [
             {
               "name": "Email (search, read, draft, attach, send)",
@@ -22326,7 +22326,7 @@
               "how_it_should_work": [
                 "Lookup is read-only.",
                 "If no match or no connection, the assistant says so and asks for the exact name or email.",
-                "Contacts pass the current release gate: google-contacts is in the selective release list (packages/contracts/types/src/connector-release.ts:16-34); production setup is not confirmed; one run is recorded, on a local web build with an unverified Google OAuth app: consent, callback and one read (audit/ledger/verification-records.jsonl S55.08; docs/work/connectors-readiness/README.md:58-64)."
+                "Contacts pass the current release gate: google-contacts is in the selective release list (packages/contracts/types/src/connector-release.ts:22-40); production setup is not confirmed; one run is recorded, on a local web build with an unverified Google OAuth app: consent, callback and one read (audit/ledger/verification-records.jsonl S55.08; docs/work/connectors-readiness/README.md:58-64)."
               ],
               "on_each_app": "Web: partial. Desktop: partial. Mobile: done (apps/mobile/src/features/settings/cloud-connectors/index.tsx:44 lists the connector). CLI: missing. VS Code: missing. Chrome: partial, read-only through the People API MCP server according to the brief."
             },
@@ -22516,9 +22516,9 @@
               "detail": "A single constant sets the whole family to coming soon. Only a short list of connectors is released by name. A connector outside that list is refused before any MCP connection is opened.",
               "code": [
                 "packages/contracts/types/src/connector-release.ts:14",
-                "packages/contracts/types/src/connector-release.ts:16-31",
-                "packages/contracts/types/src/connector-release.ts:52",
-                "apps/web/lib/user-connector-tools.ts:2276"
+                "packages/contracts/types/src/connector-release.ts:22-40",
+                "packages/contracts/types/src/connector-release.ts:79-85",
+                "apps/web/lib/user-connector-tools.ts:2477"
               ]
             },
             {
@@ -22533,7 +22533,7 @@
               "step": "A request-scoped MCP client is opened",
               "detail": "For an allowed connector, the server opens a client to the connector's hosted MCP server for this one request, runs the operation, and closes it before returning. Discovery is also checked against the user's policy first.",
               "code": [
-                "apps/web/lib/user-connector-tools.ts:2268-2285"
+                "apps/web/lib/user-connector-tools.ts:2469-2486"
               ]
             },
             {
@@ -22635,7 +22635,7 @@
             {
               "name": "Connector release state",
               "effect": "When not released, every connector outside the short list is refused before use. Currently set to coming soon, so only the listed connectors work.",
-              "where": "packages/contracts/types/src/connector-release.ts:14 (state), :16-31 (released list), :52 (check); read at apps/web/lib/user-connector-tools.ts:2083 and :2276"
+              "where": "packages/contracts/types/src/connector-release.ts:14 (state), :22-40 (released list), :79-85 (check); read at apps/web/lib/user-connector-tools.ts:2283 and :2477"
             },
             {
               "name": "Connector provider list",
@@ -22681,12 +22681,12 @@
           "shared_code": "[{\"name\":\"Connector release gate, scope ceilings and cloud contracts\",\"shared\":\"Yes: packages/contracts/types and packages/contracts/cloud-contracts, used by the web server and other surfaces.\"},{\"name\":\"Connector catalog and OAuth registry\",\"shared\":\"Server-side shared code in apps/web/lib/connectors; the web server is the one owner. Mobile reads the start path through contracts.\"},{\"name\":\"Chat UI and settings modal\",\"shared\":\"packages/ui/ui/src/settings-modal/SettingsModal.tsx and the tool timeline are shared UI; web, desktop and Chrome use them.\"},{\"name\":\"LLM stream crate\",\"shared\":\"crates/agiworkforce-llm is a Rust crate shared by desktop and CLI.\"},{\"name\":\"Per-app code\",\"shared\":\"Separate: mobile (apps/mobile/src/features/settings/cloud-connectors, LinkedBanks.tsx, AgentActivityTimeline.tsx), CLI (apps/cli/src/models/managed_approvals.rs, apps/cli/src/models/streaming.rs), VS Code (apps/extension-vscode/...), Chrome (apps/extension/src/features/side-panel/bubbles.ts), web finance (apps/web/features/finance/components/LinkedBanks.tsx).\"}]",
           "things_that_look_wrong": [
             {
-              "what": "The release state is coming soon and the released list does not include gmail, google-calendar, google-drive, google-contacts, slack, github-mcp, outlook, or healthex. The gate refuses any connector outside the list. The brief marks many of these as partial or done, so those statuses are not reachable as written. The coming-soon text also names Gmail, Google Drive and Calendar.",
-              "where": "packages/contracts/types/src/connector-release.ts:14, :16-31, :43-44; apps/web/lib/user-connector-tools.ts:2083, :2276"
+              "what": "The release state is coming soon, so only the seventeen ids in the selective release list pass the gate. Gmail, Google Calendar, Google Drive and Google Contacts are in that list; Slack, GitHub MCP, Outlook and HealthEx are not, and the gate refuses them before use, so the brief's partial or done statuses for those are not reachable as written. The list describes the code: a deployment offers a released connector only where it holds what that connector needs, and whether production does was not read.",
+              "where": "packages/contracts/types/src/connector-release.ts:14, :22-40, :79-85; apps/web/lib/user-connector-tools.ts:2283, :2477; apps/web/lib/connectors/offered-connectors.ts:28-48"
             },
             {
-              "what": "Brief statuses for cloud files (S56.13 to S56.20) say done on every app, but the Google Drive entry is not released and the brief itself says create needs the Drive entry to be added.",
-              "where": "packages/contracts/types/src/connector-release.ts:16-31; brief S56.15"
+              "what": "Brief statuses for cloud files (S56.13 to S56.20) say done on every app. Google Drive is in the selective release list, but its create and copy tools carry no declared metadata and ask as unknown writes, and the Drive routes outside chat (artifact save, picker, project import) still refuse while the global release state is coming soon.",
+              "where": "packages/contracts/types/src/connector-release.ts:22-40; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:861-875; apps/web/lib/connectors/connector-capability.ts:33-35; brief S56.15"
             },
             {
               "what": "Brief cites apps/web/app/api/llm/v1/chat/completions/route.ts:735 for connector tool execution, but that line is in the research-agent branch. The mapping from item to tool path is not confirmed.",
