@@ -51,6 +51,7 @@ import { SYNTHETIC_LOCAL_MODEL_ID, requireCatalogModel } from './catalogModelFix
 import { getTokenCounter } from '../data/tokenCounter';
 import { modelDisplayNameById, PRODUCT_NAMES } from '@agiworkforce/types';
 import * as api from '../utils/api';
+import { setActiveCloudProject } from '../features/projects/activeProject';
 import {
   accountStandingFromBody,
   clearAccountStanding,
@@ -8543,5 +8544,175 @@ describe('ChatStateManager first-run journey', () => {
       'Sign in to AGI or add a provider key to use Auto',
     );
     expect(groups.some((group) => group.label.startsWith('Your providers · '))).toBe(false);
+  });
+});
+
+describe('ChatStateManager with the editor and the agent on different accounts', () => {
+  const PROJECT = { id: 'project-a', name: 'Roadmap', instructions: 'Confidential roadmap.' };
+  const facts = [
+    { id: 'memory-1', text: 'Prefers tabs over spaces', createdAt: '2026-07-25T00:00:00.000Z' },
+  ];
+  let identity: { mockRestore(): void };
+  let session: Array<{ mockRestore(): void }> = [];
+  let sessions = 0;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vscode.workspace.isTrusted = true;
+    vscode.window.activeTextEditor = undefined;
+    vscode.workspace.workspaceFolders = [
+      { name: 'workspace', index: 0, uri: vscode.Uri.file('/workspace') },
+    ];
+    setContextPanelInstance({ getContextFiles: () => [] } as unknown as ContextPanelProvider);
+    identity = vi.spyOn(api, 'fetchAccountIdentity').mockResolvedValue({
+      displayName: 'A',
+      email: 'a@example.com',
+      accountType: 'Personal account',
+      planName: 'Premium',
+      tier: 'premium',
+    });
+    // The editor holds a session of its own, named anew for each test. No token is stored, so
+    // nothing in a turn sends one anywhere.
+    sessions += 1;
+    session = [
+      vi.spyOn(api, 'holdsBorrowedSessionOnly').mockResolvedValue(false),
+      vi.spyOn(api, 'resolveAccountSessionOwner').mockResolvedValue(`editor:test-${sessions}`),
+      vi.spyOn(api, 'getAccountAuthState').mockResolvedValue({ status: 'signed-in' }),
+    ];
+  });
+
+  afterEach(() => {
+    identity.mockRestore();
+    for (const spy of session) spy.mockRestore();
+  });
+
+  /** The editor signed in on its own as a@example.com, with a project and memory of that account. */
+  async function harnessWithEditorAccount(cliEmail: string) {
+    const harness = makeHarness();
+    const cli = { email: cliEmail };
+    Object.assign(harness.runtime, {
+      accountStatus: vi.fn(async () => ({ signedIn: true, email: cli.email, tier: 'premium' })),
+    });
+    await setActiveCloudProject(harness.context.workspaceState, PROJECT);
+    const runCommand = vi.fn(async () => ({ command: 'remember', status: 'saved' }));
+    setAccountMemoryStore({
+      cachedFacts: () => facts,
+      turnFacts: async () => facts,
+      runCommand,
+    } as unknown as AccountMemoryStore);
+    const refreshed = vi
+      .spyOn(harness.manager, 'refreshAccountPresentation')
+      .mockResolvedValue(undefined);
+    return { harness, cli, runCommand, refreshed };
+  }
+
+  async function sendTurn(harness: ReturnType<typeof makeHarness>, text: string) {
+    const calls = harness.runtime.startTurn.mock.calls.length;
+    const send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text } });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(calls + 1));
+    const turn = harness.runtime.startTurn.mock.calls[calls]![0] as {
+      input: Array<{ text?: string }>;
+      cloudProjectId?: string;
+    };
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'done',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+    await send;
+    return { cloudProjectId: turn.cloudProjectId, text: turn.input.map((i) => i.text).join('\n') };
+  }
+
+  function projectStrip(harness: ReturnType<typeof makeHarness>) {
+    return harness.posted.filter((message) => message.type === 'activeProject').at(-1);
+  }
+
+  it('sends the project, its instructions and the account memory when both are one account', async () => {
+    const { harness, runCommand, refreshed } = await harnessWithEditorAccount('a@example.com');
+
+    const turn = await sendTurn(harness, 'remember that I prefer tabs');
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    expect(turn.text).toContain('Prefers tabs over spaces');
+    expect(runCommand).toHaveBeenCalledTimes(1);
+    expect(projectStrip(harness)).toEqual({
+      type: 'activeProject',
+      payload: { name: 'Roadmap', paused: null },
+    });
+    expect(refreshed).not.toHaveBeenCalled();
+  });
+
+  it('sends none of the three on an own-key turn while another account runs the chats', async () => {
+    const { harness, runCommand, refreshed } = await harnessWithEditorAccount('b@example.com');
+
+    const turn = await sendTurn(harness, 'remember that I prefer tabs');
+
+    expect(turn.cloudProjectId).toBeUndefined();
+    expect(turn.text).not.toContain('Roadmap');
+    expect(turn.text).not.toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('Prefers tabs over spaces');
+    expect(turn.text).toContain('remember that I prefer tabs');
+    expect(runCommand).not.toHaveBeenCalled();
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('memory is paused, so nothing was saved or deleted'),
+    );
+    expect(projectStrip(harness)).toEqual({
+      type: 'activeProject',
+      payload: {
+        name: 'Roadmap',
+        paused: {
+          label: 'Paused',
+          reason:
+            '"Roadmap" is not applied to chats: it belongs to a@example.com, and chats run as b@example.com.',
+        },
+      },
+    });
+    // The turn was the first to see the mismatch, so the header is redrawn for the account that runs.
+    expect(refreshed).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends no project id on a managed turn while another account runs the chats', async () => {
+    const { harness } = await harnessWithEditorAccount('b@example.com');
+    harness.runtime.startThread.mockResolvedValue(threadSummary({ trustMode: 'managed' }));
+
+    const turn = await sendTurn(harness, 'Implement the feature');
+
+    expect(turn.cloudProjectId).toBeUndefined();
+    expect(turn.text).not.toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('Prefers tabs over spaces');
+  });
+
+  it('sends them again once chats sign in as the editor account', async () => {
+    const { harness, cli, refreshed } = await harnessWithEditorAccount('b@example.com');
+    expect((await sendTurn(harness, 'First')).cloudProjectId).toBeUndefined();
+
+    cli.email = 'a@example.com';
+    const turn = await sendTurn(harness, 'Second');
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    expect(turn.text).toContain('Prefers tabs over spaces');
+    expect(projectStrip(harness)).toEqual({
+      type: 'activeProject',
+      payload: { name: 'Roadmap', paused: null },
+    });
+    expect(refreshed).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the project as paused as soon as the strip is drawn, before any turn', async () => {
+    const { harness } = await harnessWithEditorAccount('b@example.com');
+
+    harness.manager.pushActiveProject();
+
+    await vi.waitFor(() =>
+      expect(projectStrip(harness)).toMatchObject({
+        payload: { name: 'Roadmap', paused: { label: 'Paused' } },
+      }),
+    );
   });
 });

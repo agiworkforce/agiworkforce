@@ -11,6 +11,7 @@ import {
   holdsBorrowedSessionOnly,
   liftSharedAccountDisable,
   releaseBorrowedSession,
+  resolveAccountSessionOwner,
   sharedAdoptionFailedOnServiceFault,
 } from '../../utils/api';
 import {
@@ -69,10 +70,11 @@ export async function resolveAccountPresence(
     // The editor's own session. Chats run, and bill, on the agent's (CLI)
     // account, so when that is a different account the panel shows the CLI's
     // and says so once: it never shows an account other than the one that runs.
-    const mismatch = await accountMismatch(secrets, adapter);
-    if (mismatch !== undefined) {
-      offerAccountChoice(secrets, adapter, mismatch.mismatch);
-      return { signedIn: true, source: 'cli', cli: mismatch.cli, mismatch: mismatch.mismatch };
+    const compared = await compareAccounts(secrets, adapter);
+    recordComparison(await resolveAccountSessionOwner(secrets), compared);
+    if (compared.kind === 'mismatch') {
+      offerAccountChoice(secrets, adapter, compared.mismatch);
+      return { signedIn: true, source: 'cli', cli: compared.cli, mismatch: compared.mismatch };
     }
     return { signedIn: true, source: 'extension' };
   }
@@ -85,17 +87,95 @@ export async function resolveAccountPresence(
   return { signedIn: false, source: 'none' };
 }
 
-async function accountMismatch(
+type AccountComparison =
+  | { kind: 'same'; editor?: string }
+  | { kind: 'mismatch'; mismatch: AccountMismatch; cli: CliAccountStatus }
+  | { kind: 'unknown' };
+
+/**
+ * Compares the editor's own session with the agent's. `same` covers an agent
+ * that is signed out, since no other account can then run a turn. `unknown` is
+ * a comparison that could not be made (the agent could not be asked or reports
+ * no email, or the editor's identity could not be read) and says nothing
+ * either way.
+ */
+async function compareAccounts(
   secrets: vscode.SecretStorage,
   adapter: CliCapabilityAdapter,
-): Promise<{ mismatch: AccountMismatch; cli: CliAccountStatus } | undefined> {
+  knownEditor?: string,
+): Promise<AccountComparison> {
   const status = await adapter.accountStatus();
-  if (status.status !== 'ok' || !status.value.signedIn || !status.value.email) return undefined;
-  const editor = (await fetchAccountIdentity(secrets).catch(() => undefined))?.email;
-  if (!editor) return undefined;
+  if (status.status !== 'ok') return { kind: 'unknown' };
+  if (!status.value.signedIn) return { kind: 'same' };
+  if (!status.value.email) return { kind: 'unknown' };
+  const editor = knownEditor ?? (await fetchAccountIdentity(secrets).catch(() => undefined))?.email;
+  if (!editor) return { kind: 'unknown' };
   const cli = status.value.email;
-  if (editor.trim().toLowerCase() === cli.trim().toLowerCase()) return undefined;
-  return { mismatch: { editor, cli }, cli: status.value };
+  if (editor.trim().toLowerCase() === cli.trim().toLowerCase()) return { kind: 'same', editor };
+  return { kind: 'mismatch', mismatch: { editor, cli }, cli: status.value };
+}
+
+/**
+ * The last comparison that could be made for one editor session, and the email
+ * that session was read as. A sign-in, a sign-out and a revocation each start
+ * a new session name, so nothing here outlives the session it describes.
+ */
+interface StandingComparison {
+  owner: string;
+  editor?: string;
+  mismatch?: AccountMismatch;
+}
+
+let standing: StandingComparison | undefined;
+
+function recordComparison(owner: string | undefined, compared: AccountComparison): void {
+  if (owner === undefined) {
+    standing = undefined;
+    return;
+  }
+  const previous = standing?.owner === owner ? standing : undefined;
+  if (compared.kind === 'unknown') {
+    standing = previous ?? { owner };
+    return;
+  }
+  const editor =
+    compared.kind === 'mismatch' ? compared.mismatch.editor : (compared.editor ?? previous?.editor);
+  standing = {
+    owner,
+    ...(editor === undefined ? {} : { editor }),
+    ...(compared.kind === 'mismatch' ? { mismatch: compared.mismatch } : {}),
+  };
+}
+
+/**
+ * The account mismatch a turn has to respect, if one stands. A turn runs as the
+ * agent's account, so while the editor's own session is another account, what
+ * belongs to the editor's account (the project applied here, its instructions,
+ * that account's memory) stays out of the turn. Asked before every turn, so the
+ * editor's identity is read from the server once per session, not per turn. A
+ * comparison that cannot be made keeps the last one made for this session.
+ */
+export async function standingAccountMismatch(
+  secrets: vscode.SecretStorage,
+  adapter: CliCapabilityAdapter,
+): Promise<AccountMismatch | undefined> {
+  let owner: string | undefined;
+  try {
+    owner = (await holdsBorrowedSessionOnly(secrets))
+      ? undefined
+      : await resolveAccountSessionOwner(secrets);
+  } catch {
+    // The session could not be read (a locked keychain). Nothing is known to have changed, and a
+    // turn must not fail on it.
+    return standing?.mismatch;
+  }
+  if (owner === undefined) {
+    standing = undefined;
+    return undefined;
+  }
+  const known = standing?.owner === owner ? standing.editor : undefined;
+  recordComparison(owner, await compareAccounts(secrets, adapter, known));
+  return standing?.mismatch;
 }
 
 const USE_CLI_ACCOUNT_ACTION = 'Use {cli} everywhere';
@@ -110,18 +190,31 @@ function offerAccountChoice(
   const key = `${mismatch.editor}\n${mismatch.cli}`;
   if (offeredMismatches.has(key)) return;
   offeredMismatches.add(key);
+  presentAccountChoice(
+    secrets,
+    adapter,
+    mismatch,
+    `The editor is signed in as ${mismatch.editor}, but chats run as ${mismatch.cli}.`,
+  );
+}
+
+/**
+ * Shows `message` with the two ways out of an account mismatch. Used for the
+ * notice itself and wherever something is held back because of the mismatch,
+ * so the person always gets the same two choices next to the reason.
+ */
+export function presentAccountChoice(
+  secrets: vscode.SecretStorage,
+  adapter: CliCapabilityAdapter,
+  mismatch: AccountMismatch,
+  message: string,
+): void {
   const useCli = USE_CLI_ACCOUNT_ACTION.replace('{cli}', mismatch.cli);
   const signChatsIn = SIGN_CHATS_IN_ACTION.replace('{editor}', mismatch.editor);
-  void vscode.window
-    .showWarningMessage(
-      `The editor is signed in as ${mismatch.editor}, but chats run as ${mismatch.cli}.`,
-      useCli,
-      signChatsIn,
-    )
-    .then(async (action) => {
-      if (action === useCli) await useCliAccountEverywhere(secrets, mismatch);
-      else if (action === signChatsIn) await signChatsInAsEditorAccount(secrets, adapter);
-    });
+  void vscode.window.showWarningMessage(message, useCli, signChatsIn).then(async (action) => {
+    if (action === useCli) await useCliAccountEverywhere(secrets, mismatch);
+    else if (action === signChatsIn) await signChatsInAsEditorAccount(secrets, adapter);
+  });
 }
 
 /**

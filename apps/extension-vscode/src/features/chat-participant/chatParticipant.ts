@@ -21,7 +21,8 @@ import { classifyDeveloperTurn, isAutoRoutingModel } from '../../integrations/ro
 import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
 import { buildCustomInstructionInput } from '../instructions';
-import { getActiveCloudProject } from '../projects/activeProject';
+import { CliCapabilityAdapter } from '../surfaces/cliCapabilities';
+import { resolveTurnAccountContext, turnMemoryFacts } from '../surfaces/turnAccountContext';
 import { buildPromptReferenceInputs } from './promptReferences';
 import { rateParticipantAnswer } from '../feedback/answerRating';
 import { recordCompletedTurnUsage } from '../../data/turnUsage';
@@ -387,12 +388,21 @@ export function createChatHandler(
     }
     const { model, provider } = requestedModel;
     const userMessage = buildRuntimeTurnInput(request, editorCtx);
-    const activeProject =
-      workspaceState === undefined ? undefined : getActiveCloudProject(workspaceState);
-    const memoryInput =
+    // What belongs to the editor's account stays out of a turn that another account runs
+    // (VSCODE-MISMATCH-PROJECT-RIDES-01).
+    const turnAccount =
       workspaceState === undefined
         ? undefined
-        : buildMemoryContextInput((await getAccountMemoryStore()?.turnFacts()) ?? []);
+        : await resolveTurnAccountContext(
+            workspaceState,
+            secrets,
+            new CliCapabilityAdapter(localRuntimes, cwd),
+          );
+    const activeProject = turnAccount?.project;
+    const memoryInput =
+      turnAccount === undefined
+        ? undefined
+        : buildMemoryContextInput(await turnMemoryFacts(turnAccount, getAccountMemoryStore()));
     const historicalAuthority = localThreadAuthorityFromHistory(context);
     let threadId = historicalAuthority?.id;
     let threadAuthority: LocalThreadAuthorityMetadata | undefined;

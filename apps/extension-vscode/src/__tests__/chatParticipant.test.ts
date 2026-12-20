@@ -34,6 +34,7 @@ import {
 import { HOST_CUSTOM_INSTRUCTIONS_KEY } from '../features/instructions';
 import { setActiveCloudProject } from '../features/projects/activeProject';
 import { getTokenCounter } from '../data/tokenCounter';
+import * as accountApi from '../utils/api';
 
 const editorContext: EditorContext = {
   fileName: '/workspace/src/app.ts',
@@ -1919,4 +1920,127 @@ describe('chat participant automatic editor context', () => {
     expect(input).toContain(SECRET);
     expect(input).toContain('<untrusted_editor_context>');
   });
+});
+
+describe('participant turns with the editor and the agent on different accounts', () => {
+  const PROJECT = { id: 'project-a', name: 'Roadmap', instructions: 'Confidential roadmap.' };
+  let spies: Array<{ mockRestore(): void }> = [];
+  let sessions = 0;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockConfiguredModel('auto');
+    vscode.workspace.isTrusted = true;
+    vscode.workspace.workspaceFolders = [
+      { name: 'workspace', index: 0, uri: vscode.Uri.file('/workspace') },
+    ];
+    setContextPanelInstance({ getContextFiles: () => [] } as unknown as ContextPanelProvider);
+    setAccountMemoryStore({
+      turnFacts: async () => [
+        { id: 'memory-1', text: 'Prefers tabs over spaces', createdAt: '2026-07-25T00:00:00.000Z' },
+      ],
+    } as unknown as AccountMemoryStore);
+    // The editor holds a session of its own as a@example.com. No token is stored, so nothing in
+    // a turn sends one anywhere.
+    sessions += 1;
+    spies = [
+      vi.spyOn(accountApi, 'holdsBorrowedSessionOnly').mockResolvedValue(false),
+      vi
+        .spyOn(accountApi, 'resolveAccountSessionOwner')
+        .mockResolvedValue(`editor:participant-${sessions}`),
+      vi.spyOn(accountApi, 'fetchAccountIdentity').mockResolvedValue({
+        displayName: 'A',
+        email: 'a@example.com',
+        accountType: 'Personal account',
+        planName: 'Premium',
+        tier: 'premium',
+      }),
+    ];
+  });
+
+  afterEach(() => {
+    for (const spy of spies) spy.mockRestore();
+    setAccountMemoryStore(undefined);
+  });
+
+  async function participantTurn(cliEmail: string, trustMode: ThreadSummary['trustMode']) {
+    const listeners = new Set<(event: LocalRuntimeEvent) => void>();
+    const context = new vscode.ExtensionContext();
+    await setActiveCloudProject(context.workspaceState, PROJECT);
+    const runtime = {
+      accountStatus: vi.fn(async () => ({ signedIn: true, email: cliEmail, tier: 'premium' })),
+      startThread: vi.fn(async () => threadSummary({ trustMode })),
+      startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
+      interruptTurn: vi.fn().mockResolvedValue(undefined),
+      onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
+        listeners.add(listener);
+        return { dispose: () => listeners.delete(listener) };
+      }),
+    };
+    const pool = {
+      forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
+    } as unknown as LocalRuntimePool;
+    const handler = createChatHandler(
+      context.secrets,
+      undefined,
+      context.globalState,
+      pool,
+      context.workspaceState,
+    );
+    const response = handler(
+      request(undefined, 'Implement the CLI command'),
+      { history: [] } as vscode.ChatContext,
+      {
+        progress: vi.fn(),
+        markdown: vi.fn(),
+        button: vi.fn(),
+      } as unknown as vscode.ChatResponseStream,
+      {
+        isCancellationRequested: false,
+        onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
+      } as unknown as vscode.CancellationToken,
+    );
+    await vi.waitFor(() => expect(runtime.startTurn).toHaveBeenCalledOnce());
+    const turn = runtime.startTurn.mock.calls[0]![0] as {
+      input: Array<{ text?: string }>;
+      cloudProjectId?: string;
+    };
+    for (const listener of listeners) {
+      listener({
+        type: 'turn_completed',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        status: 'completed',
+        response: 'done',
+        inputTokens: 1,
+        outputTokens: 1,
+      });
+    }
+    await response;
+    return {
+      cloudProjectId: turn.cloudProjectId,
+      text: turn.input.map((item) => item.text ?? '').join('\n'),
+    };
+  }
+
+  it('carries the project, its instructions and the account memory when both are one account', async () => {
+    const turn = await participantTurn('a@example.com', 'byok');
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    expect(turn.text).toContain('Prefers tabs over spaces');
+  });
+
+  it.each(['byok', 'local', 'managed'] as const)(
+    'carries none of the three on a %s turn while another account runs the chats',
+    async (trustMode) => {
+      const turn = await participantTurn('b@example.com', trustMode);
+
+      expect(turn.cloudProjectId).toBeUndefined();
+      expect(turn.text).not.toContain('Roadmap');
+      expect(turn.text).not.toContain('Confidential roadmap.');
+      expect(turn.text).not.toContain('Prefers tabs over spaces');
+      expect(turn.text).toContain('Implement the CLI command');
+    },
+  );
 });

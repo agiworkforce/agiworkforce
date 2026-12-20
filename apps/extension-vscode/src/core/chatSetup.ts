@@ -76,7 +76,10 @@ export function setupChat(
     return listed.status === 'ok' ? listed.value.files : undefined;
   });
   context.subscriptions.push(new vscode.Disposable(() => setInstructionFileLister(undefined)));
-  const contextPanelProvider = new ContextPanelProvider(context);
+  const contextPanelProvider = new ContextPanelProvider(
+    context,
+    new CliCapabilityAdapter(localRuntimes),
+  );
   setContextPanelInstance(contextPanelProvider);
   context.subscriptions.push(contextPanelProvider);
 

@@ -27,6 +27,7 @@ import {
   clearActiveCloudProject,
   getActiveCloudProject,
   setActiveCloudProject,
+  type ActiveCloudProject,
 } from './activeProject';
 import type { ProjectsWorkspace } from './projectsClient';
 
@@ -203,6 +204,12 @@ async function readProjectDetail(
 export interface ProjectDetailHost extends ProjectActionHost {
   webOrigin: string;
   workspaceState: Pick<vscode.Memento, 'get' | 'update'>;
+  /**
+   * Says why a project that was just applied does not reach chats yet, and
+   * resolves true when it did. Applying must not claim the project is in use
+   * while chats run as another account than the one it belongs to.
+   */
+  explainIfPaused?: (applied: ActiveCloudProject) => Promise<boolean>;
 }
 
 export async function showProjectDetail(
@@ -392,12 +399,13 @@ export async function applyProjectToChat(
   }
 
   const instructions = project.instructions?.trim() ?? '';
-  await setActiveCloudProject(host.workspaceState, {
+  const stored = await setActiveCloudProject(host.workspaceState, {
     id: project.id,
     name: projectTitle(project),
     instructions,
   });
   host.onChanged();
+  if (await host.explainIfPaused?.(stored)) return;
   const applied =
     instructions === ''
       ? `${PRODUCT_NAMES.code}: turns in this workspace now name "${projectTitle(project)}". It has no instructions to apply.`
