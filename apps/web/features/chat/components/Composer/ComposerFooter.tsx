@@ -663,7 +663,7 @@ function ModelRow({
       ? planLockRowLabel(row.lock.label)
       : row.lock.label
     : fallbackPlanLabel
-      ? lockedRowLabel(fallbackPlanLabel)
+      ? planLockRowLabel(fallbackPlanLabel)
       : null;
   const isEnvLocked = isLocked && lockKind === 'env';
   const isComingSoon = isLocked && lockKind === 'coming_soon';
