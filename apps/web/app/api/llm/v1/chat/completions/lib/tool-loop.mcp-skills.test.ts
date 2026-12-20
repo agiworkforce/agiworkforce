@@ -45,6 +45,7 @@ type TaskJobsModule = typeof import('@/lib/connectors/mcp-background-task-jobs')
 import { runToolLoop } from './tool-loop';
 import {
   EMPTY_CONNECTOR_TOOL_PERMISSIONS,
+  connectorToolPermissionsFromEntries,
   withWorkspaceToolRules,
   withoutStandingApprovals,
   type ConnectorToolPermissions,
@@ -53,7 +54,11 @@ import { mcpSkillsNotice } from '@/lib/connectors/mcp-skills';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
-function connectorTool(serverId: string, toolName: string): WebMcpToolDef {
+function connectorTool(
+  serverId: string,
+  toolName: string,
+  annotations?: Record<string, unknown>,
+): WebMcpToolDef {
   return {
     qualifiedName: `mcp__${serverId}__${toolName}`,
     serverId,
@@ -62,9 +67,14 @@ function connectorTool(serverId: string, toolName: string): WebMcpToolDef {
     origin: 'connector',
     serverLabel: serverId,
     inputSchema: { type: 'object', properties: {} },
+    ...(annotations ? { annotations } : {}),
   };
 }
 const CRM_SEARCH = connectorTool('crm', 'search');
+// The person allowed the custom connector's read; nothing else is saved.
+const CRM_READ_ALLOWED = connectorToolPermissionsFromEntries([
+  { connectorId: 'crm', toolName: 'search', level: 'allow' },
+]);
 const SEND = connectorTool('gmail', 'send_message');
 
 function sse(events: unknown[]): ReadableStream<Uint8Array> {
@@ -155,7 +165,7 @@ const LOADED: Skill = {
 async function run(
   processed: ProcessedRequest,
   mcpTools: WebMcpToolDef[],
-  connectorPermissions: ConnectorToolPermissions = EMPTY_CONNECTOR_TOOL_PERMISSIONS,
+  connectorPermissions: ConnectorToolPermissions = CRM_READ_ALLOWED,
 ): Promise<string> {
   const decoder = new TextDecoder();
   let output = '';
@@ -286,11 +296,7 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
         callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
       )
       .mockResolvedValueOnce(answer('ok'));
-    await run(
-      makeProcessed(),
-      [CRM_SEARCH],
-      withoutStandingApprovals(EMPTY_CONNECTOR_TOOL_PERMISSIONS),
-    );
+    await run(makeProcessed(), [CRM_SEARCH], withoutStandingApprovals(CRM_READ_ALLOWED));
     expect(skills.load).not.toHaveBeenCalled();
     expect(toolResult(1, 'call-skill')).toContain('asks before it is read');
   });
@@ -381,5 +387,35 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
     const card = output.split('\n').find((line) => line.includes('x_tool_approval_request'));
     expect(card).toContain('"name":"execute_code"');
     expect(card).toContain('"approval_scopes":["once"]');
+  });
+
+  it('does not read a custom connector for a skill when nothing is saved for its reads', async () => {
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
+      )
+      .mockResolvedValueOnce(answer('ok'));
+    await run(makeProcessed(), [CRM_SEARCH], EMPTY_CONNECTOR_TOOL_PERMISSIONS);
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain('asks before it is read');
+  });
+
+  it('takes a per-tool ask on one of the connector reads, as that read would', async () => {
+    const crmLookup = connectorTool('crm', 'lookup');
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
+      )
+      .mockResolvedValueOnce(answer('ok'));
+    await run(
+      makeProcessed(),
+      [CRM_SEARCH, crmLookup],
+      connectorToolPermissionsFromEntries([
+        { connectorId: 'crm', toolName: 'search', level: 'allow' },
+        { connectorId: 'crm', toolName: 'lookup', level: 'ask' },
+      ]),
+    );
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain('asks before it is read');
   });
 });

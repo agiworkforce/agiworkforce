@@ -5304,6 +5304,46 @@ export async function* runToolLoop(
     );
   }
 
+  // The answer a read of this connector would get now, for a server skill
+  // load: the strictest verdict the gate gives the connector's offered read
+  // tools, or all its offered tools when none is a declared read (an MCP
+  // server's own hints never make a tool a read). With nothing saved that is
+  // an ask unless the account policy auto-approves declared reads, and a
+  // connector set to ask for its reads is never read unasked.
+  function connectorReadLevel(connectorId: string): 'allow' | 'ask' | 'deny' {
+    if (isConnectorReadDenied(connectorPermissions, connectorId)) return 'deny';
+    if (
+      connectorPermissions.levelForConnectorTool(
+        connectorId,
+        connectorCategoryToolName('read_only'),
+      ) === 'ask'
+    ) {
+      return 'ask';
+    }
+    const offered = mcpTools.filter(
+      (tool) =>
+        tool.serverId === connectorId &&
+        tool.origin === 'connector' &&
+        toolOfferedThisTurn(tool.qualifiedName),
+    );
+    const reads = offered.filter(
+      (tool) => resolveToolMetadata(tool.qualifiedName, tool.annotations).actionClass === 'read',
+    );
+    const judged = reads.length > 0 ? reads : offered;
+    if (judged.length === 0) return 'ask';
+    let level: 'allow' | 'ask' = 'allow';
+    for (const tool of judged) {
+      const verdict = gateForToolCall({
+        id: `skill-read:${tool.qualifiedName}`,
+        qualifiedName: tool.qualifiedName,
+        args: {},
+      }).verdict;
+      if (verdict === 'deny') return 'deny';
+      if (verdict === 'ask') level = 'ask';
+    }
+    return level;
+  }
+
   function blockedToolResultMessage(qualifiedName: string): string {
     return (
       `Tool "${qualifiedName}" is blocked by this account's connector permissions and was not ` +
@@ -7429,15 +7469,7 @@ export async function* runToolLoop(
               googleHostedServerIds,
               googleUserDataRouted: processed.googleUserData === true,
               backgroundTaskTurn: { turnId, runId: options.agentRunId ?? null },
-              connectorReadLevel: (connectorId) =>
-                isConnectorReadDenied(connectorPermissions, connectorId)
-                  ? 'deny'
-                  : connectorPermissions.levelForConnectorTool(
-                        connectorId,
-                        connectorCategoryToolName('read_only'),
-                      ) === 'ask'
-                    ? 'ask'
-                    : 'allow',
+              connectorReadLevel,
               noteServerSkillLoaded: () => {
                 actingOnServerSkill = true;
               },
