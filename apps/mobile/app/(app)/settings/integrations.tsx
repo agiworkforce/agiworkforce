@@ -32,7 +32,7 @@ function statusLabel(status: PermissionStatus): string {
     case 'denied':
       return 'Denied';
     case 'undetermined':
-      return 'Not Asked';
+      return 'Not asked';
   }
 }
 
@@ -61,10 +61,7 @@ function StatusIcon({ status, colors }: { status: PermissionStatus; colors: Colo
 function SectionHeader({ title, colors }: { title: string; colors: ColorScheme }) {
   return (
     <View className="flex-row items-center justify-between mb-3">
-      <Text
-        className="text-sm font-semibold uppercase tracking-wider"
-        style={{ color: colors.textMuted }}
-      >
+      <Text className="text-sm font-semibold" style={{ color: colors.textMuted }}>
         {title}
       </Text>
     </View>

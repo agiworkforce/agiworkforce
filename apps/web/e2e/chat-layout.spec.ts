@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { getModelReasoning } from '@agiworkforce/types';
 
 import { signIn } from './qa-capability-harness';
+import { settleConsent } from './lib/settle-consent';
 
 test.describe('chat surface layout', () => {
   test.beforeEach(async ({ page }) => {
@@ -43,6 +44,139 @@ test.describe('chat surface layout', () => {
     expect(Math.abs(edges.composer!.right - edges.message!.right)).toBeLessThanOrEqual(1);
   });
 
+  // The rows sit directly on the composer block: the composer card and the notices attached above
+  // it (usage, model, autonomy, study). The active list and anything else on the home go above the
+  // rows, and a notice that lands after load must not move them.
+  test('the empty home shows three starters as rows above the composer on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    // A server compiling /api/usage for the first time answers later than the rows wait for it, so
+    // the measured load below would time a cold compile, not the product.
+    expect((await page.request.get('/api/usage')).ok()).toBe(true);
+    const usageRead = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/api/usage',
+      { timeout: 30000 },
+    );
+    await page.goto('/chat');
+    const list = page.getByRole('list', { name: 'Suggestions' });
+    await expect(list).toBeVisible({ timeout: 20000 });
+    const rows = list.getByRole('button');
+    await expect(rows).toHaveCount(3);
+    const firstTop = await list.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    await usageRead;
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+
+    const readStack = () =>
+      page.evaluate(() => {
+        const list = document.querySelector('ul[aria-label="Suggestions"]');
+        const block = list?.parentElement?.nextElementSibling;
+        const composer = document.querySelector('#chat-composer');
+        const active = document.querySelector('[data-testid^="home-active-tasks"]');
+        return {
+          listTop: Math.round(list?.getBoundingClientRect().top ?? NaN),
+          listBottom: list?.getBoundingClientRect().bottom ?? NaN,
+          blockTop: block?.getBoundingClientRect().top ?? NaN,
+          composerTop: composer?.getBoundingClientRect().top ?? NaN,
+          blockHoldsComposer: Boolean(
+            composer &&
+            block &&
+            (block.contains(composer) ||
+              block.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING),
+          ),
+          activeBottom: active ? active.getBoundingClientRect().bottom : null,
+        };
+      });
+    let previous = '';
+    let steadyReadings = 0;
+    await expect
+      .poll(
+        async () => {
+          const reading = JSON.stringify(await readStack());
+          steadyReadings = reading === previous ? steadyReadings + 1 : 0;
+          previous = reading;
+          return steadyReadings;
+        },
+        { intervals: [500], timeout: 15000 },
+      )
+      .toBeGreaterThanOrEqual(2);
+
+    const stack = await readStack();
+    const geometry = await page.evaluate(() => {
+      const list = document.querySelector('ul[aria-label="Suggestions"]');
+      const rows = Array.from(list?.querySelectorAll('button') ?? []).map((row) =>
+        row.getBoundingClientRect(),
+      );
+      return {
+        rowHeights: rows.map((row) => Math.round(row.height)),
+        rowTops: rows.map((row) => Math.round(row.top)),
+        pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    for (const height of geometry.rowHeights) expect(height).toBeGreaterThanOrEqual(44);
+    expect(geometry.rowTops).toEqual([...geometry.rowTops].sort((a, b) => a - b));
+    expect(stack.blockHoldsComposer).toBe(true);
+    expect(stack.composerTop).toBeGreaterThanOrEqual(stack.blockTop);
+    expect(stack.blockTop - stack.listBottom).toBeGreaterThanOrEqual(0);
+    expect(stack.blockTop - stack.listBottom).toBeLessThanOrEqual(24);
+    if (stack.activeBottom !== null) {
+      expect(stack.activeBottom).toBeLessThanOrEqual(stack.listTop);
+    }
+    expect(Math.abs(stack.listTop - firstTop)).toBeLessThanOrEqual(1);
+    await expect(page.locator('#chat-composer')).toBeInViewport();
+    expect(geometry.pageOverflow).toBeLessThanOrEqual(0);
+  });
+
+  test('the empty home shows three centred pills under the composer on a wide screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/chat');
+    const list = page.getByRole('list', { name: 'Suggestions' });
+    await expect(list).toBeVisible({ timeout: 20000 });
+    await expect(list.getByRole('button')).toHaveCount(3);
+
+    const geometry = await page.evaluate(() => {
+      const list = document.querySelector('ul[aria-label="Suggestions"]');
+      const composer = document.querySelector('#chat-composer');
+      const buttons = Array.from(list?.querySelectorAll('button') ?? []).map((button) =>
+        button.getBoundingClientRect(),
+      );
+      const left = Math.min(...buttons.map((box) => box.left));
+      const right = Math.max(...buttons.map((box) => box.right));
+      const card = composer?.getBoundingClientRect();
+      return {
+        listTop: list?.getBoundingClientRect().top ?? NaN,
+        composerBottom: card?.bottom ?? NaN,
+        pillHeights: buttons.map((box) => Math.round(box.height)),
+        centreOffset: Math.abs((left + right) / 2 - ((card?.left ?? 0) + (card?.right ?? 0)) / 2),
+      };
+    });
+    expect(geometry.listTop).toBeGreaterThanOrEqual(geometry.composerBottom);
+    for (const height of geometry.pillHeights) expect(height).toBeGreaterThanOrEqual(36);
+    expect(geometry.centreOffset).toBeLessThanOrEqual(2);
+  });
+
+  test('starters disappear while there is a draft and a prompt starter sends nothing', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/chat');
+    const list = page.getByRole('list', { name: 'Suggestions' });
+    await expect(list).toBeVisible({ timeout: 20000 });
+
+    await list.getByRole('button', { name: 'Help me write' }).click();
+    const composer = page.getByRole('textbox', { name: /message input/i });
+    await expect(composer).toHaveValue('Help me write ');
+    await expect(composer).toBeFocused();
+    await expect(list).toBeHidden();
+
+    await composer.fill('');
+    await expect(list).toBeVisible();
+    await list.getByRole('button', { name: 'Help me write' }).click();
+    await expect(composer).toHaveValue('Help me write ');
+  });
+
   // Expanding "All models" made the popover taller than the space above its
   // trigger, and it rendered 45px above the viewport with the search field
   // half cut off and no way to scroll it back.
@@ -71,6 +205,7 @@ test.describe('chat surface layout', () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/chat');
     await expect(page.getByRole('textbox').first()).toBeVisible({ timeout: 20000 });
+    await settleConsent(page);
 
     const catalogueResponse = await page.request.get('/api/models/catalogue');
     expect(catalogueResponse.ok()).toBe(true);

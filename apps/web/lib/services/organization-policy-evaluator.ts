@@ -1,3 +1,4 @@
+import { EXTERNAL_SHARING_DISABLED_CODE } from '@agiworkforce/cloud-contracts';
 import {
   WORKSPACE_FEATURE_LABELS,
   isWorkspaceCountryAllowed,
@@ -55,7 +56,7 @@ export type PolicyDecisionCode =
   | 'privacy_mode_not_allowed'
   | 'surface_sync_disabled'
   | 'audit_export_disabled'
-  | 'external_sharing_disabled'
+  | typeof EXTERNAL_SHARING_DISABLED_CODE
   | 'mfa_required'
   | 'spend_cap_exceeded'
   | 'billing_read_only'
@@ -405,7 +406,7 @@ export function evaluateOrganizationPolicy(
       if (!policy.externalSharingEnabled) {
         return {
           allowed: false,
-          code: 'external_sharing_disabled',
+          code: EXTERNAL_SHARING_DISABLED_CODE,
           reason:
             'Your workspace administrator has turned off public sharing. Links already created are unaffected.',
           obligations,

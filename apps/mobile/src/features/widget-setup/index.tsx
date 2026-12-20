@@ -74,26 +74,10 @@ const SIRI_EXAMPLES: string[] = [
   '"Hey Siri, set reminder via AGI Mobile"',
 ];
 
-function SectionHeader({
-  icon: Icon,
-  title,
-  step,
-}: {
-  icon: typeof Smartphone;
-  title: string;
-  step: number;
-}) {
+function SectionHeader({ icon: Icon, title }: { icon: typeof Smartphone; title: string }) {
   const colors = useThemeColors();
   return (
     <View className="flex-row items-center gap-3 mb-3">
-      <View
-        className="w-8 h-8 rounded-full items-center justify-center"
-        style={{ backgroundColor: `${colors.teal}22` }}
-      >
-        <Text className="text-sm font-bold" style={{ color: colors.teal }}>
-          {step}
-        </Text>
-      </View>
       <Icon size={18} color={colors.teal} />
       <Text className="text-sm font-semibold text-white">{title}</Text>
     </View>
@@ -148,7 +132,7 @@ export default function WidgetSetupScreen() {
       >
         <View className="items-center pt-5 pb-2 gap-3">
           <View
-            className="w-16 h-16 rounded-2xl items-center justify-center"
+            className="w-16 h-16 rounded-xl items-center justify-center"
             style={{ backgroundColor: `${colors.teal}22` }}
           >
             <Zap size={32} color={colors.teal} />
@@ -166,23 +150,18 @@ export default function WidgetSetupScreen() {
         {isIOS ? (
           <>
             <Card>
-              <SectionHeader icon={Mic} title="Siri & Shortcuts" step={1} />
+              <SectionHeader icon={Mic} title="Siri & Shortcuts" />
               <Text className="text-sm text-fg-muted mb-3">
                 These actions register automatically in the{' '}
                 <Text className="text-sm text-fg-secondary font-medium">Shortcuts</Text> app under
                 AGI Mobile, no setup needed.
               </Text>
-              <View
-                className="rounded-xl p-3 gap-2 mb-3"
-                style={{ backgroundColor: colors.surfaceElevated }}
-              >
-                <Text className="text-sm text-fg-muted uppercase tracking-wider mb-1">
-                  Example phrases
-                </Text>
+              <View className="gap-2 mb-3">
+                <Text className="text-sm text-fg-muted mb-1">Example phrases</Text>
                 {SIRI_EXAMPLES.map((example) => (
                   <View key={example} className="flex-row items-start gap-2">
                     <Text className="text-fg-muted text-sm mt-0.5">•</Text>
-                    <Text className="text-sm text-fg-secondary flex-1 italic">{example}</Text>
+                    <Text className="text-sm text-fg-secondary flex-1">{example}</Text>
                   </View>
                 ))}
               </View>
@@ -199,19 +178,14 @@ export default function WidgetSetupScreen() {
             </Card>
 
             <Card>
-              <SectionHeader icon={Share2} title="Share Sheet" step={2} />
+              <SectionHeader icon={Share2} title="Share Sheet" />
               <Text className="text-sm text-fg-muted mb-3">
                 Share text or a web link from another app, choose{' '}
                 <Text className="text-sm text-fg-secondary font-medium">AGI Mobile</Text>, and
                 review the content twice: once while saving and once after you open AGI Mobile.
               </Text>
-              <View
-                className="rounded-xl p-3 gap-2"
-                style={{ backgroundColor: colors.surfaceElevated }}
-              >
-                <Text className="text-sm text-fg-muted uppercase tracking-wider mb-1">
-                  How to share
-                </Text>
+              <View className="gap-2">
+                <Text className="text-sm text-fg-muted mb-1">How to share</Text>
                 <Text className="text-sm text-fg-muted">
                   1. In Safari, Notes, or another app, tap{' '}
                   <Text className="text-sm text-fg-secondary font-medium">Share</Text>
@@ -229,7 +203,7 @@ export default function WidgetSetupScreen() {
             </Card>
 
             <Card>
-              <SectionHeader icon={LayoutGrid} title="Home Screen Widget" step={3} />
+              <SectionHeader icon={LayoutGrid} title="Home Screen Widget" />
               <Text className="text-sm text-fg-muted">
                 Touch and hold the Home Screen, tap{' '}
                 <Text className="text-sm text-fg-secondary font-medium">Edit</Text>, then{' '}
@@ -241,17 +215,12 @@ export default function WidgetSetupScreen() {
         ) : (
           <>
             <Card>
-              <SectionHeader icon={Share2} title="Share From Any App" step={1} />
+              <SectionHeader icon={Share2} title="Share From Any App" />
               <Text className="text-sm text-fg-muted mb-3">
                 Share text or links to AGI Mobile, and review them before sending.
               </Text>
-              <View
-                className="rounded-xl p-3 gap-2"
-                style={{ backgroundColor: colors.surfaceElevated }}
-              >
-                <Text className="text-sm text-fg-muted uppercase tracking-wider mb-1">
-                  How to share
-                </Text>
+              <View className="gap-2">
+                <Text className="text-sm text-fg-muted mb-1">How to share</Text>
                 <Text className="text-sm text-fg-muted">
                   1. In any app, tap{' '}
                   <Text className="text-sm text-fg-secondary font-medium">Share</Text> on text or a
@@ -270,7 +239,7 @@ export default function WidgetSetupScreen() {
             </Card>
 
             <Card>
-              <SectionHeader icon={TextCursorInput} title="Act On Selected Text" step={2} />
+              <SectionHeader icon={TextCursorInput} title="Act On Selected Text" />
               <Text className="text-sm text-fg-muted mb-3">
                 Select text anywhere, then pick{' '}
                 <Text className="text-sm text-fg-secondary font-medium">AGI Mobile</Text> from the
@@ -281,7 +250,7 @@ export default function WidgetSetupScreen() {
             </Card>
 
             <Card>
-              <SectionHeader icon={LayoutGrid} title="Home Screen Widget" step={3} />
+              <SectionHeader icon={LayoutGrid} title="Home Screen Widget" />
               <Text className="text-sm text-fg-muted">
                 Touch and hold your home screen, tap{' '}
                 <Text className="text-sm text-fg-secondary font-medium">Widgets</Text> and drag AGI
@@ -290,7 +259,7 @@ export default function WidgetSetupScreen() {
             </Card>
 
             <Card>
-              <SectionHeader icon={Zap} title="App Shortcuts" step={4} />
+              <SectionHeader icon={Zap} title="App Shortcuts" />
               <Text className="text-sm text-fg-muted">
                 Touch and hold the AGI Mobile icon for{' '}
                 <Text className="text-sm text-fg-secondary font-medium">New chat</Text>,{' '}
@@ -303,7 +272,7 @@ export default function WidgetSetupScreen() {
         )}
 
         <Card>
-          <SectionHeader icon={Link2} title="Links Open In The App" step={isIOS ? 4 : 5} />
+          <SectionHeader icon={Link2} title="Links Open In The App" />
           <Text className="text-sm text-fg-muted">
             Links to <Text className="text-sm text-fg-secondary font-medium">agiworkforce.com</Text>{' '}
             open directly in the app when it is installed

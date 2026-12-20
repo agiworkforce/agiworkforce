@@ -17,6 +17,16 @@ nothing is left.
 | cli | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
+## S79.05: Speed-first profile.
+
+- Done when: A speed-first routing profile can be applied that prefers the fastest eligible route.
+- Wave: 3
+- Already works on: web, desktop, cli, vscode, api
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
+
 ## S79.17: Provider lock.
 
 - Done when: The user can lock requests to one provider for the chosen model.

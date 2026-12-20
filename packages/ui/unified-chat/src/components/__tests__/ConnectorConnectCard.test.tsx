@@ -3,7 +3,7 @@ import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 
 afterEach(cleanup);
 
-import { ConnectorConnectCard } from '../ConnectorConnectCard';
+import { ConnectorConnectCard, ConnectorConnectProvider } from '../ConnectorConnectCard';
 import type { ConnectorConnectRequest } from '../../lib/connector-connect-required';
 
 function request(overrides: Partial<ConnectorConnectRequest> = {}): ConnectorConnectRequest {
@@ -30,7 +30,7 @@ describe('ConnectorConnectCard · connectable provider', () => {
     expect(screen.getByText('write:issues')).toBeTruthy();
   });
 
-  it('points Connect at the envelope connectUrl and returns the user to this conversation', () => {
+  it('without a surface handler, links to the verified start path and returns to this page', () => {
     window.history.pushState({}, '', '/chat/abc?x=1');
     render(<ConnectorConnectCard request={request()} />);
 
@@ -40,17 +40,47 @@ describe('ConnectorConnectCard · connectable provider', () => {
     );
   });
 
+  it('with a surface handler, Connect calls it with the request instead of navigating', () => {
+    const connect = vi.fn();
+    render(
+      <ConnectorConnectProvider value={{ connect }}>
+        <ConnectorConnectCard request={request()} />
+      </ConnectorConnectProvider>,
+    );
+
+    expect(screen.queryByTestId('connector-connect-link')).toBeNull();
+    fireEvent.click(screen.getByTestId('connector-connect-button'));
+    expect(connect).toHaveBeenCalledWith(request());
+    expect(
+      screen.getByText(
+        'This reply continues once Linear is connected, unless it already made a change.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('with a surface handler, offers no button for a connector this deployment cannot connect', () => {
+    const connect = vi.fn();
+    render(
+      <ConnectorConnectProvider value={{ connect }}>
+        <ConnectorConnectCard request={request({ connectUrl: null, scopes: [] })} />
+      </ConnectorConnectProvider>,
+    );
+    expect(screen.queryByTestId('connector-connect-button')).toBeNull();
+    expect(screen.queryByText(/continues once/)).toBeNull();
+  });
+
   it('labels a re-authorization as Reconnect', () => {
     render(<ConnectorConnectCard request={request({ reason: 'authorization_expired' })} />);
     expect(screen.getByRole('group', { name: 'Reconnect Linear' })).toBeTruthy();
     expect(screen.getByTestId('connector-connect-link').textContent).toContain('Reconnect Linear');
   });
 
-  it('says plainly that connecting does not resume the turn, and Retry re-runs it', () => {
+  it('without a surface handler, says to run the turn again after connecting, and Retry re-runs it', () => {
     const onRetryTurn = vi.fn();
     render(<ConnectorConnectCard request={request()} onRetryTurn={onRetryTurn} />);
 
-    expect(screen.getByText(/does not resume this turn/i)).toBeTruthy();
+    expect(screen.getByText('After connecting, run this turn again.')).toBeTruthy();
+    expect(screen.queryByText(/does not resume/i)).toBeNull();
 
     fireEvent.click(screen.getByTestId('connector-connect-retry'));
     expect(onRetryTurn).toHaveBeenCalledTimes(1);

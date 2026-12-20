@@ -246,7 +246,7 @@ describe('ComposerFooter · free section', () => {
     const user = userEvent.setup();
     const dialog = openPicker();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Free models' }));
-    fireEvent.click(await within(dialog).findByRole('button', { name: /More models/ }));
+    fireEvent.click(await within(dialog).findByRole('button', { name: /More free models/ }));
     const search = within(dialog).getByRole('searchbox', { name: 'Search free models' });
 
     await user.type(search, 'q');
@@ -264,6 +264,17 @@ describe('ComposerFooter · free section', () => {
     const toggle = within(dialog).getByRole('button', { name: 'Free models' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(within(dialog).queryByRole('button', { name: READY_NAME })).not.toBeInTheDocument();
+  });
+
+  it('lists no Free models row for a plan the server offers no free models to', async () => {
+    billing.tier = 'enterprise';
+    stubFreeCatalogue(Promise.resolve(new Response('{}', { status: 403 })));
+    const dialog = openPicker();
+
+    await waitFor(() =>
+      expect(within(dialog).queryByRole('button', { name: 'Free models' })).toBeNull(),
+    );
+    expect(within(dialog).getByRole('button', { name: /All models/ })).toBeInTheDocument();
   });
 
   it('draws the free models focus ring on the free default model row too', async () => {

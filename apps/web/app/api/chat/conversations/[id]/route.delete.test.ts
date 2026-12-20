@@ -201,9 +201,11 @@ describe('DELETE /api/chat/conversations/[id]', () => {
 
     expect(response.status).toBe(200);
     const revocation = mocks.query.mock.calls.find(([sql]) =>
-      String(sql).includes('delete from public.shared_sessions'),
+      String(sql).includes('update public.shared_sessions'),
     );
     expect(revocation).toBeDefined();
+    expect(String(revocation?.[0])).toContain('set expires_at = now()');
+    expect(String(revocation?.[0])).toContain('share.expires_at > now()');
     expect(revocation?.[1]).toEqual(['user-1', null, CONVERSATION_ID]);
   });
 });

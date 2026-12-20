@@ -107,9 +107,43 @@ describe('VoicePickerSheet', () => {
     expect(mockSheetProps.current).toMatchObject({
       enablePanDownToClose: true,
       enableDynamicSizing: true,
-      index: -1,
     });
-    expect(mockSheetCalls.snapToIndex).toHaveBeenCalledWith(0);
+  });
+
+  it('opens through its initial index when its first open mounts it, so the open is not lost', () => {
+    const view = render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <VoicePickerSheet visible={false} onStart={jest.fn()} onDismiss={jest.fn()} />
+      </SafeAreaProvider>,
+    );
+    expect(mockSheetProps.current).toBeNull();
+
+    view.rerender(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <VoicePickerSheet visible onStart={jest.fn()} onDismiss={jest.fn()} />
+      </SafeAreaProvider>,
+    );
+
+    expect(mockSheetProps.current).toMatchObject({ index: 0 });
+  });
+
+  it('mounts no backdrop once the sheet has closed, so screen readers and taps skip it', () => {
+    const backdrop = () =>
+      (
+        mockSheetProps.current as { backdropComponent: (props: object) => unknown }
+      ).backdropComponent({ animatedIndex: { value: 0 }, animatedPosition: { value: 0 } });
+    const view = renderSheet();
+    act(() => (mockSheetProps.current as { onChange: (i: number) => void }).onChange(0));
+    expect(backdrop()).not.toBeNull();
+
+    view.rerender(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <VoicePickerSheet visible={false} onStart={jest.fn()} onDismiss={jest.fn()} />
+      </SafeAreaProvider>,
+    );
+    act(() => (mockSheetProps.current as { onChange: (i: number) => void }).onChange(-1));
+
+    expect(backdrop()).toBeNull();
   });
 
   it('draws a grabber from a theme colour and reports a drag-down as a dismissal', () => {

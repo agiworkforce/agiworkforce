@@ -9,6 +9,7 @@ import {
 } from '@/lib/services/context-policy-snapshot';
 import { withoutToolSchemaState, type ToolSchemaState } from './tool-schema-state';
 import { hasUntrustedContext, type TurnTrustSnapshot } from './turn-trust-context';
+import { conversationHoldsOutsideContent } from './stored-outside-content';
 import { stripReservedCallerTools } from './caller-tool-reservation';
 import {
   isManagedToolInventoryVersion,
@@ -34,6 +35,7 @@ import { randomUUID } from 'node:crypto';
 import { isAppError } from '@agiworkforce/utils';
 import { assertAssistantContinuationSeed } from '@/lib/server/assistant-content-edits';
 import { ASSISTANT_CONTENT_CHANGED_REASON } from '@agiworkforce/cloud-contracts';
+import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
@@ -61,6 +63,7 @@ import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
   CONTEXT_WINDOW_FULL_CODE,
+  FREE_ACCOUNT_CAP_REFUSAL_REASON,
   chatContextUpgradeAvailable,
   planRoutingInputBudgets,
   EDIT_IMAGE_TOOL_NAME,
@@ -290,8 +293,9 @@ import {
   type FreeTrialReservation,
 } from '@/lib/services/free-trial-service';
 import {
-  freeUsageRefusalMessage,
+  freeUsageRefusalError,
   freeUsageRefusalResetAt,
+  type FreeUsageRefusalReason,
 } from '@/lib/early-access/free-usage-program';
 import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
@@ -381,9 +385,12 @@ import {
   buildRoutingDecisionTrace,
   developerJurisdictionAllowed,
   evaluateRouteAccess,
+  managedRuntimeProfileForSurfaceTask,
+  offersPageActions,
   resolveAutoRoute,
   resolveManagedAvailability,
   routeDimensionsOf,
+  routingTaskTypeForPageTurn,
   runtimeProfileImplementsTask,
   speedFirstSlots,
   taskFamilyRoutingStageEnabled,
@@ -596,7 +603,6 @@ import {
   selectAutoLoadedFormatSkills,
   selectSkillIndex,
   skillIndexRidesOnTurn,
-  skillsForPlanFormats,
 } from './skill-offer';
 import {
   loadSelectableSkillCatalog,
@@ -625,11 +631,7 @@ import {
   servingModelFor,
   type ModelSelection,
 } from './capability-preamble';
-import {
-  OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
-  createManagedOfficeFileToolDefinition,
-  createTextFileToolDefinition,
-} from '@/lib/services/managed-office-file-service';
+import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 import {
   createTranslationToolDefinition,
   hasTranslationIntent,
@@ -739,6 +741,10 @@ import {
   type TurnToolProhibition,
 } from './turn-tool-prohibition';
 import { type TurnToolOffer, withheldToolNames, withheldToolsTurnNotice } from './turn-tool-offer';
+import {
+  clientOffersPlanUpgrade,
+  planLockedImageRequestNotice,
+} from '@/lib/prompts/plan-locked-request';
 import { offeredForConversation, stableTurnToolsEnabled } from './stable-turn-tools';
 
 const ResearchDomainRulesSchema = z
@@ -1276,9 +1282,10 @@ export function codeCanReadLongTextFiles(
 function taskTypeServedByWebRuntime(
   taskType: RoutingTaskType,
   request: Pick<ChatCompletionRequest, 'tools'>,
+  runtimeProfileId: string,
 ): RoutingTaskType {
   if (taskType === 'image_generation') return 'general';
-  if (runtimeProfileImplementsTask(MANAGED_CLOUD_RUNTIME_PROFILE_ID, taskType)) return taskType;
+  if (runtimeProfileImplementsTask(runtimeProfileId, taskType)) return taskType;
   return (request.tools?.length ?? 0) > 0 ? 'agentic' : 'general';
 }
 
@@ -1288,11 +1295,56 @@ export function resolveToolAwareTaskType(
     ChatCompletionRequest,
     'research' | 'work_mode' | 'office_creation' | 'code_execution' | 'tools'
   >,
+  runtimeProfileId: string = MANAGED_CLOUD_RUNTIME_PROFILE_ID,
 ): RoutingTaskType {
   if (request.research === true) return 'research';
   if (request.work_mode === 'agiwork' || request.office_creation === true) return 'agentic';
   if (request.code_execution === true) return 'coding';
-  return taskTypeServedByWebRuntime(classifiedTaskType, request);
+  return taskTypeServedByWebRuntime(classifiedTaskType, request, runtimeProfileId);
+}
+
+/**
+ * The task type and runtime profile a turn is routed on. A Chrome side-panel turn that can act in
+ * the page and asks to is routed as the extension routes it (the shared `routingTaskTypeForPageTurn`)
+ * on the browser-task profile the harness registry declares for Chrome, which implements computer
+ * use; every other turn keeps the web chat profile. The request's own flags (research, a task, an
+ * office file, code execution) are applied first, and the browser-task profile is kept only when the
+ * turn is still computer use: it implements nothing else, so a page turn that became a task on it
+ * would refuse every named model. The surface is the authenticated one, never a field the client
+ * sends, so no client can claim Chrome to change its routing.
+ */
+export function routingRuntimeForTurn(
+  classifiedTaskType: RoutingTaskType,
+  input: {
+    surface: CloudChatSurface;
+    request: Pick<
+      ChatCompletionRequest,
+      'research' | 'work_mode' | 'office_creation' | 'code_execution' | 'tools'
+    >;
+    text: string;
+  },
+): { taskType: RoutingTaskType; runtimeProfileId: string } {
+  const tools = input.request.tools ?? [];
+  const pageTurn = input.surface === 'chrome' && offersPageActions(tools);
+  const candidate = pageTurn
+    ? routingTaskTypeForPageTurn(classifiedTaskType, { tools, text: input.text })
+    : classifiedTaskType;
+  const browserProfile =
+    pageTurn && candidate === 'computer-use'
+      ? managedRuntimeProfileForSurfaceTask('chrome', candidate)
+      : null;
+  const taskType = resolveToolAwareTaskType(
+    candidate,
+    input.request,
+    browserProfile ?? MANAGED_CLOUD_RUNTIME_PROFILE_ID,
+  );
+  return {
+    taskType,
+    runtimeProfileId:
+      browserProfile && taskType === 'computer-use'
+        ? browserProfile
+        : MANAGED_CLOUD_RUNTIME_PROFILE_ID,
+  };
 }
 
 export { toManagedSkillFromUserSkill } from '@/lib/services/user-skill-service';
@@ -1609,19 +1661,59 @@ export function applyPluginDraftToolCapability(
 export function applyManagedOfficeFileCreation(
   request: ChatCompletionRequest,
   attachments: readonly TurnAttachment[] = [],
-  options: { textFilesOnly?: boolean; earlierFiles?: readonly EarlierOfficeFile[] } = {},
+  options: { earlierFiles?: readonly EarlierOfficeFile[]; continuingFileWork?: boolean } = {},
 ): void {
-  if (!request.office_creation) return;
+  if (!request.office_creation && !options.continuingFileWork) return;
   request.tools = [
     ...(request.tools ?? []).filter((tool) => tool.function.name !== MANAGED_OFFICE_FILE_TOOL_NAME),
-    options.textFilesOnly
-      ? createTextFileToolDefinition()
-      : createManagedOfficeFileToolDefinition(
-          request.office_format,
-          attachments,
-          options.earlierFiles,
-        ),
+    createManagedOfficeFileToolDefinition(request.office_format, attachments, options.earlierFiles),
   ];
+}
+
+const FOLLOW_UP_WINDOW_MESSAGES = 8;
+const RE_NAMED_OFFICE_FILE = /\.(?:docx|pptx|xlsx|pdf|csv)\b/i;
+
+/**
+ * Whether the latest message asks to change a file this chat was just making:
+ * "Add a July column and update the totals" names no file, yet without the
+ * file tool the model can only answer with manual steps. True when the
+ * message has an edit verb and the turns just before it called the file tool,
+ * named an Office file, or asked for one. Unlike a request that names a file,
+ * it only offers the tool: `office_creation` stays unset, so routing, the
+ * sandbox and the model check do not change, and an explicit opt-out
+ * (`office_creation: false`) still wins.
+ */
+export function continuesOfficeFileWork(
+  messages: ChatCompletionRequest['messages'],
+  lastUserIndex: number,
+  prompt: string,
+): boolean {
+  if (lastUserIndex <= 0 || !RE_OFFICE_CREATION_ACTION.test(prompt)) return false;
+  const recent = messages.slice(
+    Math.max(0, lastUserIndex - FOLLOW_UP_WINDOW_MESSAGES),
+    lastUserIndex,
+  );
+  return recent.some((message) => {
+    const calls = (message as { tool_calls?: unknown }).tool_calls;
+    if (
+      Array.isArray(calls) &&
+      calls.some(
+        (call) =>
+          (call as { function?: { name?: unknown } } | null)?.function?.name ===
+          MANAGED_OFFICE_FILE_TOOL_NAME,
+      )
+    ) {
+      return true;
+    }
+    const text = extractTextContent(message.content);
+    if (RE_NAMED_OFFICE_FILE.test(text)) return true;
+    return (
+      message.role === 'user' &&
+      ((RE_OFFICE_CREATION_ACTION.test(text) &&
+        (RE_OFFICE_CREATION_ARTIFACT.test(text) || RE_OFFICE_CREATION_WORD_FILE.test(text))) ||
+        RE_OFFICE_CREATION_DELIVERY.test(text))
+    );
+  });
 }
 
 /**
@@ -1640,7 +1732,6 @@ export function withDiscoverableOfficeFileTool(
     /** A skill on this turn's index or the selected skill declares the tool. */
     skillNeedsOfficeFileTool: boolean;
     toolsCapable: boolean;
-    textFilesOnly: boolean;
     attachments: readonly TurnAttachment[];
     earlierFiles?: readonly EarlierOfficeFile[];
   },
@@ -1651,8 +1742,6 @@ export function withDiscoverableOfficeFileTool(
     request.stream !== true ||
     !params.toolsCapable ||
     !params.skillNeedsOfficeFileTool ||
-    // Free plans get no paid format skill, so nothing there can discover the tool.
-    params.textFilesOnly ||
     !current?.some((tool) => functionToolNameOf(tool) === SKILL_TOOL_NAME) ||
     current.some((tool) => functionToolNameOf(tool) === MANAGED_OFFICE_FILE_TOOL_NAME)
   ) {
@@ -1671,10 +1760,8 @@ function functionToolNameOf(tool: unknown): unknown {
   return (tool as { function?: { name?: unknown } } | null)?.function?.name;
 }
 
-export function offeredFileFormats(textFilesOnly: boolean): string {
-  const definition = textFilesOnly
-    ? createTextFileToolDefinition()
-    : createManagedOfficeFileToolDefinition();
+export function offeredFileFormats(): string {
+  const definition = createManagedOfficeFileToolDefinition();
   return fileFormatList(definition.function.parameters.properties.format.enum);
 }
 
@@ -2229,6 +2316,11 @@ export type ProcessedRequest = {
    * second extractor.
    */
   autoMemorySourceText?: string;
+  /**
+   * The text parts of the latest user message as the client sent it, before
+   * any attachment, pasted document or prepared file text is expanded into it.
+   */
+  typedUserText?: string;
   autoMemoryIncludeSensitiveTopics?: boolean;
   promptVariants?: Readonly<Record<string, number>>;
   /**
@@ -2260,6 +2352,11 @@ export type ProcessedRequest = {
   toolApprovalPolicy?: ToolApprovalPolicy;
   toolLockdown?: boolean;
   connectorsAllowed?: boolean;
+  /**
+   * The apps this reply offers to connect, decided from the request before the
+   * first frame and sent in `X-AGI-Connector-Offer`. Absent for no card.
+   */
+  connectorOffer?: ConnectorOffer | null;
   /** The custom agent this conversation runs as, already checked usable for this turn. */
   agentTurn?: AgentTurnConfig | null;
   toolExecutionObserved?: boolean;
@@ -3531,6 +3628,7 @@ export function buildTaskFamilySignals(
     estimatedInputTokens: number;
     messageCharCount: number;
     priorTurnCount: number;
+    runtimeProfileId?: string;
   },
 ): TaskFamilySignals {
   return {
@@ -3549,7 +3647,7 @@ export function buildTaskFamilySignals(
     estimatedInputTokens: context.estimatedInputTokens,
     messageCharCount: context.messageCharCount,
     priorTurnCount: context.priorTurnCount,
-    runtimeProfileId: MANAGED_CLOUD_RUNTIME_PROFILE_ID,
+    runtimeProfileId: context.runtimeProfileId ?? MANAGED_CLOUD_RUNTIME_PROFILE_ID,
   };
 }
 
@@ -4190,15 +4288,27 @@ export async function managedUsageErrorResponse(
   );
 }
 
+/**
+ * Every Free refusal shares one code; `reason` says which limit it was, so a client can word the
+ * account's own cap (`FREE_ACCOUNT_CAP_REFUSAL_REASON`) apart from a Free program stop such as the
+ * shared daily limit, without reading the sentence.
+ */
 async function freeTrialBudgetReachedResponse(
   subscription: SubscriptionInfo,
-  input: { model: string; resetsAt: string | null; message?: string },
+  input: {
+    model: string;
+    resetsAt: string | null;
+    refusal?: ManagedUsageRequestError;
+    reason: FreeUsageRefusalReason | typeof FREE_ACCOUNT_CAP_REFUSAL_REASON;
+  },
 ): Promise<ProcessFailure> {
-  const error = new ManagedUsageRequestError(
-    input.message ?? FREE_USAGE_LIMIT_REACHED_MESSAGE,
-    429,
-    'free_trial_token_budget_reached',
-  );
+  const error =
+    input.refusal ??
+    new ManagedUsageRequestError(
+      FREE_USAGE_LIMIT_REACHED_MESSAGE,
+      429,
+      'free_trial_token_budget_reached',
+    );
   error.limitContext = await planLimitContext({
     planTier: subscription.plan_tier,
     model: input.model,
@@ -4213,7 +4323,7 @@ async function freeTrialBudgetReachedResponse(
   return {
     ok: false,
     response: NextResponse.json(
-      { error: { ...body.error, trial: { model: FREE_TRIAL_MODEL } } },
+      { error: { ...body.error, reason: input.reason, trial: { model: FREE_TRIAL_MODEL } } },
       {
         status: error.status,
         ...(retryAfterSeconds === undefined
@@ -5021,6 +5131,8 @@ async function processAdmittedRequest(
         assistantContentEditRevision?: string;
         /** The summary a continued chat started from, fenced into every turn's prompt. */
         continuationSummary?: ContinuationSummary;
+        /** A saved reply in this chat records web or other outside content (`conversationHoldsOutsideContent`). */
+        storedOutsideContent?: boolean;
       }
     | ProcessFailure
   > = chatRequest.conversation_id
@@ -5056,7 +5168,7 @@ async function processAdmittedRequest(
           }))
             ? ', c.continuation_summary, c.continuation_summary_untrusted'
             : '';
-          const [ownedRows, studyInstruction] = await Promise.all([
+          const [ownedRows, studyInstruction, storedOutsideContent] = await Promise.all([
             scoped.db.query<{
               id: string;
               project_id: string | null;
@@ -5077,6 +5189,14 @@ async function processAdmittedRequest(
               [chatRequest.conversation_id, userId, scoped.organizationId],
             ),
             readActiveStudyInstruction(scoped.db, userId, conversationId),
+            // Unreadable counts as present: the gate then asks rather than trusting.
+            conversationHoldsOutsideContent(scoped.db, conversationId).catch((error: unknown) => {
+              logger.warn(
+                { error, userId, conversationId },
+                'Stored outside-content read failed; the turn is treated as holding it',
+              );
+              return true;
+            }),
           ]);
           if (!ownedRows[0]) {
             return {
@@ -5186,6 +5306,7 @@ async function processAdmittedRequest(
             studyInstruction,
             conversationInstruction: conversationInstructionBlock(ownedRows[0].instructions),
             agentTurn,
+            ...(storedOutsideContent ? { storedOutsideContent: true } : {}),
             ...(ownedRows[0].continuation_summary && !ownedRows[0].is_temporary
               ? {
                   continuationSummary: {
@@ -5864,7 +5985,12 @@ async function processAdmittedRequest(
     options.turnToolProhibition,
   );
   applyTurnToolProhibition(chatRequest, turnToolProhibition);
-  resolvedTaskType = resolveToolAwareTaskType(resolvedTaskType, chatRequest);
+  const turnRuntime = routingRuntimeForTurn(resolvedTaskType, {
+    surface: chatSurface,
+    request: chatRequest,
+    text: lastUserText,
+  });
+  resolvedTaskType = turnRuntime.taskType;
   const requestedMaxOutputTokens = chatRequest.max_tokens ?? chatRequest.max_completion_tokens;
   const initialResponseBudget =
     chatSurface === 'api' || !adaptiveResponseBudgetEnabled
@@ -5944,6 +6070,7 @@ async function processAdmittedRequest(
           estimatedInputTokens: routeEstimatedInputTokens,
           messageCharCount: lastUserText.length,
           priorTurnCount: routingHistory.length,
+          runtimeProfileId: turnRuntime.runtimeProfileId,
         }),
       ).family
     : null;
@@ -6123,9 +6250,8 @@ async function processAdmittedRequest(
 
   const { decision: baseRouteDecision, routingRequest: baseRoutingRequest } =
     await resolveWithObservedCapabilities(
-      withProprietaryShareSpent(
-        proprietaryShareSpent,
-        buildWebCloudAutoRoutingRequest(
+      withProprietaryShareSpent(proprietaryShareSpent, {
+        ...buildWebCloudAutoRoutingRequest(
           routeSelection,
           subscription.plan_tier,
           resolvedTaskType,
@@ -6152,7 +6278,8 @@ async function processAdmittedRequest(
           trainingOptOut,
           switchedOff,
         ),
-      ),
+        runtimeProfileId: turnRuntime.runtimeProfileId,
+      }),
       routeResolutionNowMs,
     );
 
@@ -6214,8 +6341,6 @@ async function processAdmittedRequest(
   }
 
   const freeLanePlan = freeLaneOutcome.kind === 'dispatch' ? freeLaneOutcome.plan : null;
-  const textFilesOnlyTurn =
-    freeTrialEnabled || freeLanePlan !== null || isFreePlanTier(subscription.plan_tier);
   const routeDecision: AutoRouteDecision =
     freeLaneOutcome.kind === 'dispatch' ? freeLaneOutcome.routeDecision : baseRouteDecision;
   const routingTrace = buildRoutingDecisionTrace(
@@ -6707,20 +6832,17 @@ async function processAdmittedRequest(
   const loadSkillCatalog = async (
     options: { includeNetworkBackedDirectorySkills?: boolean } = {},
   ): Promise<Skill[]> =>
-    skillsForPlanFormats(
-      (
-        await loadSelectableSkillCatalog({
-          db: (await scopedDbPromise).db,
-          organizationId: (await scopedDbPromise).organizationId,
-          userId,
-          loadEnabledPluginIds,
-          loadInstallOverrides: loadSkillInstallOverrides,
-          pluginsAllowed,
-          ...options,
-        })
-      ).filter((skill) => agentAllowsSkill(ownership.agentTurn?.config ?? null, skill.name)),
-      textFilesOnlyTurn,
-    );
+    (
+      await loadSelectableSkillCatalog({
+        db: (await scopedDbPromise).db,
+        organizationId: (await scopedDbPromise).organizationId,
+        userId,
+        loadEnabledPluginIds,
+        loadInstallOverrides: loadSkillInstallOverrides,
+        pluginsAllowed,
+        ...options,
+      })
+    ).filter((skill) => agentAllowsSkill(ownership.agentTurn?.config ?? null, skill.name));
   const webSearchToolOfferPolicy = webSearchToolOfferPolicyFor({
     model: chatRequest.model,
     planTier: subscription.plan_tier,
@@ -6817,16 +6939,21 @@ async function processAdmittedRequest(
   // listing runs, so a skill-discovered tool also gets the earlier files.
   const forcesOfficeTool =
     chatRequest.office_creation === undefined && asksToChangeEarlierOfficeFile(lastUserText);
+  const continuingFileWork =
+    chatRequest.office_creation === undefined &&
+    chatRequest.stream === true &&
+    resolvedModelCaps?.tools !== false &&
+    continuesOfficeFileWork(chatRequest.messages, lastUserIndex, lastUserText);
   const mayOfferOfficeTool =
     chatRequest.office_creation === true ||
     forcesOfficeTool ||
+    continuingFileWork ||
     skillOffer.indexNeedsOfficeFileTool ||
     (selectedSkill !== null &&
       skillRequiredTools(selectedSkill).includes(MANAGED_OFFICE_FILE_TOOL_NAME));
   const earlierOfficeFiles =
     chatRequest.conversation_id &&
     !conversationIsTemporary &&
-    !textFilesOnlyTurn &&
     chatRequest.stream === true &&
     resolvedModelCaps?.tools !== false &&
     mayOfferOfficeTool
@@ -6886,8 +7013,12 @@ async function processAdmittedRequest(
       };
     }
     applyManagedOfficeFileCreation(chatRequest, turnAttachments, {
-      textFilesOnly: textFilesOnlyTurn,
       earlierFiles: earlierOfficeFiles,
+    });
+  } else if (continuingFileWork) {
+    applyManagedOfficeFileCreation(chatRequest, turnAttachments, {
+      earlierFiles: earlierOfficeFiles,
+      continuingFileWork: true,
     });
   }
   const selectedSkillDiscovery = withDiscoverableOfficeFileTool(chatRequest, chatRequest.tools, {
@@ -6895,7 +7026,6 @@ async function processAdmittedRequest(
       selectedSkill !== null &&
       skillRequiredTools(selectedSkill).includes(MANAGED_OFFICE_FILE_TOOL_NAME),
     toolsCapable: resolvedModelCaps?.tools !== false,
-    textFilesOnly: textFilesOnlyTurn,
     attachments: turnAttachments,
     earlierFiles: earlierOfficeFiles,
   });
@@ -7201,6 +7331,7 @@ async function processAdmittedRequest(
   // content gets the gated `url_fetch` instead.
   const turnCarriesUntrustedContent =
     attachmentAssetIds.length > 0 ||
+    ownership.storedOutsideContent === true ||
     recalledChatsInContext ||
     memoryFromOutsideContent ||
     chatRequest.messages.some(
@@ -8120,7 +8251,6 @@ async function processAdmittedRequest(
     const indexDiscovery = withDiscoverableOfficeFileTool(chatRequest, resolvedTools, {
       skillNeedsOfficeFileTool: skillOffer.indexNeedsOfficeFileTool,
       toolsCapable: resolvedModelCaps?.tools !== false,
-      textFilesOnly: textFilesOnlyTurn,
       attachments: turnAttachments,
       earlierFiles: earlierOfficeFiles,
     });
@@ -8206,7 +8336,6 @@ async function processAdmittedRequest(
       ? productPlanLockedFeatures({
           ...productFactsInput,
           schedulesOffered: schedulesReachable,
-          textFilesOnly: textFilesOnlyTurn,
         })
       : undefined;
     const toolsSupported = resolvedModelCaps?.tools !== false;
@@ -8250,7 +8379,7 @@ async function processAdmittedRequest(
         productArtifactConnectors(subscription.plan_tier, productCapabilities),
       ...(productCapabilities ? { productCapabilities } : {}),
       ...(planLockedFeatures ? { planLockedFeatures } : {}),
-      fileFormats: offeredFileFormats(textFilesOnlyTurn),
+      fileFormats: offeredFileFormats(),
       conversation: {
         userTexts: internalMessages
           .filter((message) => message.role === 'user')
@@ -8387,8 +8516,7 @@ async function processAdmittedRequest(
         : REQUIRED_EXECUTION_SYSTEM_NUDGE,
     );
   }
-  const officeOutputFormat =
-    chatRequest.office_creation && !textFilesOnlyTurn ? chatRequest.office_format : undefined;
+  const officeOutputFormat = chatRequest.office_creation ? chatRequest.office_format : undefined;
   const officeOutputToolChoice =
     officeOutputFormat &&
     chatRequest.tool_choice === undefined &&
@@ -8397,11 +8525,6 @@ async function processAdmittedRequest(
     !hasGenericFunctionTool(resolvedTools, EXECUTE_CODE_TOOL)
       ? forcedFunctionToolChoice(MANAGED_OFFICE_FILE_TOOL_NAME)
       : undefined;
-  if (chatRequest.office_creation && textFilesOnlyTurn && chatRequest.office_format) {
-    turnSystemNotices.push(
-      `The reader asked for an Office file, which is not on this plan. Say this in one short line: ${OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE}`,
-    );
-  }
   if (officeOutputFormat) {
     turnSystemNotices.push(
       chatOutputFormatInstruction(officeOutputFormat, {
@@ -8411,6 +8534,13 @@ async function processAdmittedRequest(
   }
   const withheldToolsNotice = resolvedTools ? withheldToolsTurnNotice(turnWithheldTools) : null;
   if (withheldToolsNotice) turnSystemNotices.push(withheldToolsNotice);
+  const imagePlanNotice = planLockedImageRequestNotice({
+    planTier: subscription.plan_tier,
+    userMessage: lastUserText,
+    turnOffersImageTool: hasGenericFunctionTool(resolvedTools, GENERATE_IMAGE_TOOL_NAME),
+    clientOffersUpgrade: clientOffersPlanUpgrade(request.headers),
+  });
+  if (imagePlanNotice) turnSystemNotices.push(imagePlanNotice);
   placeTurnSystemNotices(internalMessages, turnSystemNotices);
   const responseFormat = requestedResponseFormat(chatRequest.response_format);
   const llmRequest: ProcessedRequest['llmRequest'] = {
@@ -8642,15 +8772,17 @@ async function processAdmittedRequest(
               trialReservationResult.reason,
               trialReservationResult.resetAt,
             ),
-            message: freeUsageRefusalMessage(
+            refusal: freeUsageRefusalError(
               trialReservationResult.reason,
               trialReservationResult.resetAt,
               trialReservationResult.feature,
             ),
+            reason: trialReservationResult.reason,
           })
         : freeTrialBudgetReachedResponse(subscription, {
             model: chatRequest.model,
             resetsAt: trialReservationResult.resetAt,
+            reason: FREE_ACCOUNT_CAP_REFUSAL_REASON,
           });
     }
 
@@ -8680,6 +8812,7 @@ async function processAdmittedRequest(
             model: chatRequest.model,
             // A hold cut to the per-hold cap says nothing about the windows.
             resetsAt: freeTrial.heldAtCap ? null : await freeTrialResetAt(userId),
+            reason: FREE_ACCOUNT_CAP_REFUSAL_REASON,
           });
     }
     maxTokens = llmRequest.max_tokens;
@@ -8764,6 +8897,7 @@ async function processAdmittedRequest(
     autoMemoryFacts,
     autoMemoryFactsRequireToolFreeTurn,
     ...(autoMemorySourceText ? { autoMemorySourceText } : {}),
+    typedUserText: requestedUserText,
     autoMemoryIncludeSensitiveTopics: managedMemoryPolicy.includeSensitiveTopics === true,
     promptVariants: rolloutInputs.promptVariants,
     ...(dynamicSystemBlocks.some((block) => block.layer === 'untrusted_context') ||
@@ -8771,6 +8905,7 @@ async function processAdmittedRequest(
     recalledChatsInContext ||
     memoryFromOutsideContent ||
     ownership.continuationSummary?.untrusted === true ||
+    ownership.storedOutsideContent === true ||
     attachmentAssetIds.length > 0
       ? { untrustedContextPresent: true }
       : {}),

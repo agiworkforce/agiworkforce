@@ -80,7 +80,7 @@ describe('saving an artifact into a project', () => {
     });
 
     openMore();
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Runway model' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Save to project: Runway model' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const [projectId, file] = onSave.mock.calls[0] as unknown as [string, File];
@@ -112,7 +112,7 @@ describe('saving an artifact into a project', () => {
     );
 
     openMore();
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Runway model' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Save to project: Runway model' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const [, file] = onSave.mock.calls[0] as unknown as [string, File];

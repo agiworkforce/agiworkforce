@@ -218,14 +218,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product offers prompt suggestions (e.g. follow-up questions) that the user can pick to fill or send the next message.
 - **Code:** partial. Evidence present: apps/web/features/chat/components/messages/ChatMessageList.tsx:1093
-- **Known to be unfinished:** switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1048; generator and settings toggle are built
-- **Where to find it:** Settings > General > 'Show follow-up suggestions in chats' (labels found in the code)
+- **Known to be unfinished:** switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1223 (a turn that searched the web shows follow-ups without it); generator and settings toggle are built
+- **Where to find it:** Settings > General > 'Suggest follow-ups after web searches' (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open Settings from the command palette entry 'Settings' (the account menu route was not verified).
   2. Open the General section.
-  3. Switch on 'Show follow-up suggestions in chats'.
-  4. Go back to a chat, send a message, and wait for the reply.
+  3. Switch on 'Suggest follow-ups after web searches'.
+  4. Go back to a chat, ask a question that needs a web search (for example today's headlines), and wait for the reply.
   5. Check whether follow-up suggestions appear that you can tap to fill or send.
 
 ## S13.21 Prompt-template insertion.
@@ -343,7 +343,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Before sending, the user can choose the output format for the reply (e.g. table, document, code, slides).
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:958; apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:249; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2571; apps/web/lib/hooks/useChatStream.ts:4642; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6650; apps/web/lib/chat-output-format.ts:23
 - **Where to find it:** Composer > + (Add attachments and tools) > Output > Document, Presentation or Spreadsheet (labels found in the code)
-- **Needs:** A plan where office file creation is enabled. When it is not, the Output row is disabled and shows a title explaining why.
+- **Needs:** A model that can create office files (office files are on every cloud plan, Free included, D-2026-12-07-04). On a model that cannot, the Output row is disabled and shows a title explaining why.
 - **Steps:**
   1. Click the + button in the composer.
   2. Click the "Output" row to expand it.

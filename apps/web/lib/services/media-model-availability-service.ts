@@ -19,7 +19,7 @@ import {
 } from '@agiworkforce/types';
 import { getOptionalEnv } from '@shared/utils/env';
 import {
-  IMAGE_ASPECT_RATIOS_BY_API,
+  imageAspectRatiosForModel,
   maxImagesPerRequest,
 } from '@/app/api/media/image/lib/image-generation-provider';
 import { isImageStorageConfigured, isVideoStorageConfigured } from '@/lib/server/media-storage';
@@ -109,7 +109,7 @@ function imageShape(model: ModelMetadata): AdmissionShape {
     supports_edit: supportsManagedMediaImageEdit(model.imageApi),
     ...(model.imageApi
       ? {
-          aspect_ratios: [...IMAGE_ASPECT_RATIOS_BY_API[model.imageApi]],
+          aspect_ratios: [...imageAspectRatiosForModel(model)],
           max_images: maxImagesPerRequest(model.imageApi),
         }
       : {}),

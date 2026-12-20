@@ -135,6 +135,8 @@
   "freeFeature1": "Chat with a model AGI picks, or choose another model your plan includes",
   "freeFeature2": "No credit card required",
   "freeCta": "Start free",
+  "freeCtaPaid": "Manage plan in billing",
+  "checkoutFailed": "Checkout could not start. Nothing was charged. Please try again in a moment.",
   "basicTierBody": "The starting paid plan, for regular light work.",
   "basicFeature2": "Automatic routing across model providers",
   "basicFeature3": "Help centre and email support",
@@ -272,5 +274,14 @@
   "faqSeatsQuestion": "How do {{team}} seats work?",
   "faqSeatsAnswer": "A {{team}} plan needs at least {{seats}} seats. One team can mix Standard and Premium seats, and an owner or admin sets each member's seat.",
   "faqTrainingQuestion": "Do you train on my content?",
-  "faqTrainingAnswer": "No. AGI does not train its models on your content. A model's provider follows its own terms; to use only providers that don't train on chats, turn it on in Settings, Privacy."
+  "faqTrainingAnswer": "No. AGI does not train its models on your content. A model's provider follows its own terms; to use only providers that don't train on chats, turn it on in Settings, Privacy.",
+  "cardFreeMemory": "Memory that carries across your chats",
+  "cardFreeVoice": "Voice conversations",
+  "cardFreeSkillsAndFiles": "Skills, and Word, Excel, PowerPoint, PDF and text files",
+  "cardFreeConnectors": "Connectors for the apps available now",
+  "cardFreeSandbox": "Code that runs in a sandbox",
+  "compareRowOfficeFiles": "Word, Excel, PowerPoint, PDF and text files",
+  "compareRowVoice": "Voice conversations",
+  "compareVoiceMinutes": "{{minutes}} min a month",
+  "compareConnectorsSomeApps": "For the apps available now"
 }

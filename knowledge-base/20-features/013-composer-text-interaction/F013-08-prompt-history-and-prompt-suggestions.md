@@ -2,7 +2,7 @@
 id: "F013-08"
 type: "feature"
 title: "Prompt history and prompt suggestions"
-aliases: ["Prompt history", "history.txt", "Up arrow recall", "Follow-up suggestions", "Related questions", "Show follow-up suggestions in chats", "Suggested follow-ups"]
+aliases: ["Prompt history", "history.txt", "Up arrow recall", "Follow-up suggestions", "Related questions", "Suggest follow-ups after web searches", "Suggested follow-ups"]
 area: "13 Composer text interaction"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "partial", desktop: "partial", mobile: "built", cli: "partial", vscode: "built", chrome: "missing"}
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F013-08 Prompt history and prompt suggestions
 
-CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 30 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel.
+CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 60 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel.
 
 Area: [13. Composer text interaction](README.md). Requirement items: [S13.19](../../10-requirements/capabilities/013-composer-text-interaction.md#s1319), [S13.20](../../10-requirements/capabilities/013-composer-text-interaction.md#s1320).
 
@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - CLI: the TUI composer, keys Up and Down (apps/cli/src/tui/tui_app.rs:4184,4196); the line REPL also uses history.txt (apps/cli/src/repl/mod.rs:236).
 - Web and Desktop: pills under the last reply, group named 'Follow-up suggestions' with a 'Hide' button (apps/web/features/chat/components/FollowUpSuggestions.tsx).
-- Web and Desktop setting: 'Show follow-up suggestions in chats' (apps/web/features/settings/sections/GeneralSection.tsx:631).
+- Web and Desktop setting: 'Suggest follow-ups after web searches' (apps/web/features/settings/sections/GeneralSection.tsx:631).
 - Mobile: chips under the last Cloud answer (apps/mobile/app/(app)/chat/[id].tsx:2597).
 - VS Code: follow-up buttons in the native chat panel: Explain the selected code, Fix issues in the selection, Generate tests (apps/extension-vscode/src/features/chat-participant/chatParticipant.ts:685).
 
@@ -82,7 +82,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 1. CLI: type a prompt, send; it is appended to history.txt (prompt_history.rs:46).
 2. Press Up on an empty or first line; the newest prompt appears, the current text is saved as the draft (prompt_history.rs:66-78).
 3. Press Up again for older ones; Down for newer; Down past the newest restores the saved text (prompt_history.rs:80-90).
-4. Web: after an answer finishes and the reader stays idle for 30 seconds, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it.
+4. Web: after an answer finishes and the reader stays idle for 60 seconds, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it.
 5. Click Hide to dismiss until the next answer.
 
 **What the person sees and gets**
@@ -164,7 +164,7 @@ From reading the code. Not a test result.
 | endpoint | POST follow-ups | `apps/web/app/api/chat/conversations/[id]/messages/[messageId]/follow-ups/route.ts` | Generate or return cached suggestions. |
 | service | generateFollowUpSuggestions | `apps/web/app/api/chat/conversations/[id]/messages/lib/generate-follow-ups.ts` | Utility route admission, usage reservation, sanitising. |
 | config | followUpSuggestionsEnabled | `apps/web/shared/stores/web-settings-store.ts` | Setting, default true. |
-| component | FollowUpSuggestionsRow setting | `apps/web/features/settings/sections/GeneralSection.tsx` | The switch labelled 'Show follow-up suggestions in chats'. |
+| component | FollowUpSuggestionsRow setting | `apps/web/features/settings/sections/GeneralSection.tsx` | The switch labelled 'Suggest follow-ups after web searches'. |
 | component | FollowUpSuggestions (mobile) | `apps/mobile/src/features/chat/components/FollowUpSuggestions.tsx` | Chips with cached, fetched and fallback sets. |
 | service | fetchFollowUpSuggestions | `apps/mobile/src/features/chat/services/followUps.ts` | Calls the follow-ups endpoint. |
 | other | followupProvider | `apps/extension-vscode/src/features/chat-participant/chatParticipant.ts` | Three fixed follow-ups. |

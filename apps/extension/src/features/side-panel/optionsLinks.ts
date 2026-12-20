@@ -2,6 +2,7 @@ export const OPTIONS_DESTINATION = {
   permissions: 'opt-permissions',
   shortcuts: 'opt-shortcuts',
   help: 'opt-help',
+  privacy: 'opt-privacy',
 } as const;
 
 export type OptionsDestinationId = (typeof OPTIONS_DESTINATION)[keyof typeof OPTIONS_DESTINATION];

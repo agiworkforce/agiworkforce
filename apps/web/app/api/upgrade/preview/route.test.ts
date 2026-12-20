@@ -184,8 +184,8 @@ describe('POST /api/upgrade/preview', () => {
   // Both fixtures are transcribed from real Anthropic upgrade invoices, so the
   // expected totals are what a production Stripe `always_invoice` upgrade
   // actually charged rather than a number derived from the same code under test.
-  it('quotes the tax-inclusive proration total, matching a real Pro to Max 5x invoice', async () => {
-    // Invoice DGHE2KZA-0006: Max 5x $100.00 (+$6.60 tax) and unused Claude Pro
+  it('quotes the tax-inclusive proration total, matching a real invoice for a $20 plan upgraded to a $100 plan', async () => {
+    // Invoice DGHE2KZA-0006: the $100 plan $100.00 (+$6.60 tax) and the unused $20 plan
     // -$19.36 (-$1.28 tax) => $85.96 charged.
     stripeMocks.createInvoicePreview.mockResolvedValue({
       amount_due: 18_596,
@@ -210,8 +210,8 @@ describe('POST /api/upgrade/preview', () => {
     expect(await response.json()).toMatchObject({ amountDueNowCents: 8_596 });
   });
 
-  it('matches a real Max 5x to Max 20x invoice', async () => {
-    // Invoice DGHE2KZA-0007: Max 20x $200.00 and unused Max 5x -$89.13,
+  it('matches a real invoice for a $100 plan upgraded to a $200 plan', async () => {
+    // Invoice DGHE2KZA-0007: the $200 plan $200.00 and the unused $100 plan -$89.13,
     // subtotal $110.87 with $7.32 tax => $118.19 charged.
     stripeMocks.createInvoicePreview.mockResolvedValue({
       amount_due: 31_819,
@@ -607,7 +607,7 @@ describe('POST /api/upgrade/preview', () => {
 
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({
-        error: { message: expect.stringMatching(/billing management/i) },
+        error: { message: expect.stringMatching(/Reduce seats from Settings/i) },
       });
       expect(stripeMocks.createInvoicePreview).not.toHaveBeenCalled();
     });

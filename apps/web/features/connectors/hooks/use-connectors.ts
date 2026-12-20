@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import {
+  CONNECTOR_CONNECT_INTENT_PARAM,
   CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM,
   CONNECTOR_OAUTH_RESULT_STATUS_PARAM,
   ConnectConflictResponseSchema,
@@ -21,6 +22,7 @@ import {
   type ConnectorSetupEntry,
   type ConnectorSource,
 } from '@agiworkforce/cloud-contracts';
+import type { ConnectorConnectHandler } from '@agiworkforce/unified-chat';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
 import {
@@ -33,6 +35,24 @@ import {
   openConnectorAuthorization,
   requestConnectorConsent,
 } from '../lib/open-connector-authorization';
+import {
+  beginConnectIntent,
+  clearConnectIntent,
+  consumeConnectLandingOutcome,
+  setConnectIntentAccount,
+  supersedeConnectIntent,
+  withConnectIntentParam,
+  type ConnectIntentTarget,
+} from '../lib/connect-intent';
+import { clearConnectorOfferDismissals } from '../lib/connector-offer-dismissals';
+
+export interface ConnectOptions {
+  /**
+   * The reply whose Connect card was pressed. Present only for a press on
+   * that card; it is what lets the reply continue once the app is connected.
+   */
+  intent?: ConnectIntentTarget;
+}
 
 export interface ConnectorStatus {
   connectedIds: Set<string>;
@@ -48,7 +68,7 @@ export interface ConnectorStatus {
   loading: boolean;
   error: string | null;
   mutatingIds: Set<string>;
-  connect: (id: string, authType: string) => Promise<void>;
+  connect: (id: string, authType: string, options?: ConnectOptions) => Promise<void>;
   reconnect: (id: string) => Promise<void>;
   disconnect: (id: string) => Promise<void>;
   retry: () => void;
@@ -150,6 +170,7 @@ export async function announceVendorNotice(res: Response, connectorId: string): 
 const BROKER_OUTCOME_PARAMS = [
   CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM,
   CONNECTOR_OAUTH_RESULT_STATUS_PARAM,
+  CONNECTOR_CONNECT_INTENT_PARAM,
 ] as const;
 const BANK_CONNECT_FAILED = 'Could not connect your bank account. Try again.';
 const FALLBACK_CONNECTOR_NAME = 'This connector';
@@ -267,20 +288,25 @@ export function useBrokerOutcome(onConnected: () => void): void {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const params = new URLSearchParams(window.location.search);
+    // A sign-in return is read off the address when the page loads, before
+    // anything renders; a bare status from the address is the older form.
+    const landed = consumeConnectLandingOutcome();
+    const params = landed ?? new URLSearchParams(window.location.search);
     const status = params.get(CONNECTOR_OAUTH_RESULT_STATUS_PARAM);
     if (!status) return;
 
     const outcome = BROKER_OUTCOMES[status];
     const connectorId = params.get(CONNECTOR_OAUTH_RESULT_CONNECTOR_PARAM) ?? '';
 
-    for (const key of BROKER_OUTCOME_PARAMS) params.delete(key);
-    const query = params.toString();
-    window.history.replaceState(
-      null,
-      '',
-      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
-    );
+    if (!landed) {
+      for (const key of BROKER_OUTCOME_PARAMS) params.delete(key);
+      const query = params.toString();
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+      );
+    }
 
     if (!outcome) return;
 
@@ -313,16 +339,98 @@ export function currentConnectorReturnPath(): string {
   return /^\/[^/\\]/.test(path) ? path : '/connectors';
 }
 
+function isSameOriginPath(path: string): boolean {
+  return /^\/[^/\\]/.test(path);
+}
+
 export function withConnectorReturnPath(startPath: string, returnPath: string): string | null {
-  if (!/^\/[^/\\]/.test(startPath)) return null;
+  if (!isSameOriginPath(startPath)) return null;
   const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin;
   const url = new URL(startPath, origin);
   url.searchParams.set('returnPath', returnPath);
   return `${url.pathname}${url.search}`;
 }
 
+/**
+ * Asks for consent, then sends the person to the connector's sign-in. A press
+ * on a reply's Connect card passes `intent`, which mints the continuation
+ * nonce and carries it in the return path; any other start replaces a card's
+ * intent for the same connector, so only the card's own sign-in continues it.
+ */
+export async function authorizeConnectorWithConsent(params: {
+  connectorId: string;
+  name: string;
+  startPath: string;
+  intent?: ConnectIntentTarget;
+  onReturn?: () => void;
+}): Promise<boolean> {
+  const consent = await requestConnectorConsent({ id: params.connectorId, name: params.name });
+  if (!consent) return false;
+  const returnPath = currentConnectorReturnPath();
+  let start: string | null;
+  const minted = params.intent ? beginConnectIntent(params.connectorId, params.intent) : null;
+  if (minted) {
+    start = withConnectorReturnPath(
+      params.startPath,
+      withConnectIntentParam(returnPath, minted.nonce),
+    );
+  } else {
+    supersedeConnectIntent(params.connectorId);
+    start = withConnectorReturnPath(params.startPath, returnPath);
+  }
+  if (!start) return false;
+  openConnectorAuthorization(consent, start, params.onReturn);
+  return true;
+}
+
+/**
+ * A tool step's Connect card outside a reply (the voice surfaces): the same
+ * consent dialog and sign-in, with no reply to continue.
+ */
+export const consentConnectHandler: ConnectorConnectHandler = {
+  connect: (request) => {
+    if (!request.connectUrl) return;
+    void authorizeConnectorWithConsent({
+      connectorId: request.connectorId,
+      name: request.connectorName,
+      startPath: request.connectUrl,
+    });
+  },
+};
+
+/**
+ * A tool step's Connect card inside a reply. Only the last reply of its chat,
+ * for a signed-in account, names itself as the one to continue; on any other
+ * reply connecting starts no continuation, and Retry stays the person's own.
+ */
+export function replyConnectHandler(reply: {
+  conversationId: string | undefined;
+  messageId: string;
+  isLatestTurn: boolean;
+}): ConnectorConnectHandler {
+  const intent =
+    reply.isLatestTurn && reply.conversationId
+      ? { conversationId: reply.conversationId, messageId: reply.messageId }
+      : undefined;
+  return {
+    connect: (request) => {
+      if (!request.connectUrl) return;
+      void authorizeConnectorWithConsent({
+        connectorId: request.connectorId,
+        name: request.connectorName,
+        startPath: request.connectUrl,
+        ...(intent ? { intent } : {}),
+      });
+    },
+  };
+}
+
 export function useConnectors(): ConnectorStatus {
-  const { isLoaded, isSignedIn } = useCurrentUser();
+  const { isLoaded, isSignedIn, user } = useCurrentUser();
+  const accountId = isSignedIn ? (user?.id ?? null) : null;
+  useEffect(() => {
+    if (isLoaded) setConnectIntentAccount(accountId);
+  }, [isLoaded, accountId]);
   const router = useRouter();
   const [connectedIds, setConnectedIds] = useState<Set<string>>(new Set());
   const [connectedAtMap, setConnectedAtMap] = useState<Record<string, string>>({});
@@ -364,6 +472,8 @@ export function useConnectors(): ConnectorStatus {
       setLoading(false);
       setError(null);
       invalidateConnectorsCache();
+      clearConnectIntent();
+      clearConnectorOfferDismissals();
       return () => {
         cancelled = true;
       };
@@ -426,7 +536,11 @@ export function useConnectors(): ConnectorStatus {
   useBrokerOutcome(retry);
 
   const runConnect = useCallback(
-    async (id: string, authType: string, options: { optimistic: boolean }) => {
+    async (
+      id: string,
+      authType: string,
+      options: { optimistic: boolean; intent?: ConnectIntentTarget | undefined },
+    ) => {
       if (!isSignedIn) {
         const redirectTo =
           typeof window === 'undefined'
@@ -471,15 +585,21 @@ export function useConnectors(): ConnectorStatus {
             return;
           }
           if (res.status === 409 && body && typeof window !== 'undefined') {
-            const start = body.oauthStartPath
-              ? withConnectorReturnPath(body.oauthStartPath, currentConnectorReturnPath())
-              : body.installStartPath;
-            if (start) {
-              const consent = await requestConnectorConsent({
-                id,
-                name: customNames[id] ?? connectorDisplayName(id),
+            const name = customNames[id] ?? connectorDisplayName(id);
+            if (body.oauthStartPath && isSameOriginPath(body.oauthStartPath)) {
+              await authorizeConnectorWithConsent({
+                connectorId: id,
+                name,
+                startPath: body.oauthStartPath,
+                ...(options.intent ? { intent: options.intent } : {}),
+                onReturn: retry,
               });
-              if (consent) openConnectorAuthorization(consent, start, retry);
+              return;
+            }
+            if (body.installStartPath) {
+              supersedeConnectIntent(id);
+              const consent = await requestConnectorConsent({ id, name });
+              if (consent) openConnectorAuthorization(consent, body.installStartPath, retry);
               return;
             }
           }
@@ -510,7 +630,10 @@ export function useConnectors(): ConnectorStatus {
   );
 
   const connect = useCallback(
-    async (id: string, authType: string) => runConnect(id, authType, { optimistic: true }),
+    async (id: string, authType: string, options: ConnectOptions = {}) =>
+      // A card press keeps the row until the sign-in comes back connected,
+      // rather than showing it connected behind the consent dialog.
+      runConnect(id, authType, { optimistic: !options.intent, intent: options.intent }),
     [runConnect],
   );
 

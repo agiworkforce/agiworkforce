@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROUTE_ISOLATION_COUNTS } from '@/lib/legal/published-counts';
@@ -117,18 +118,26 @@ describe('/trust row-level isolation claim', () => {
       });
     }
 
-    // The support assistant route names a policy-bound helper the classifier
-    // does not look for, so it lands in the same bucket.
-    const ask = readFileSync(join(API_ROOT, 'support/ask/route.ts'), 'utf8');
-    expect(ask, 'support/ask no longer names getCurrentUserRlsDb').toMatch(
-      /\bgetCurrentUserRlsDb\b/u,
-    );
-    expect(measureRouteIsolation(join(API_ROOT, 'support/ask'))).toEqual({
-      rlsScoped: 0,
-      ownerConnection: 0,
-      noDatabase: 1,
-      databaseBacked: 0,
-    });
+    // The chat completions route names a policy-bound helper the classifier
+    // does not look for, so it lands in the same bucket. Other routes live
+    // below it, so its own file is measured alone in a scratch directory.
+    const completions = readFileSync(join(API_ROOT, 'llm/v1/chat/completions/route.ts'), 'utf8');
+    expect(
+      completions,
+      'llm/v1/chat/completions no longer names getVerifiedBearerUserScopedDb',
+    ).toMatch(/\bgetVerifiedBearerUserScopedDb\b/u);
+    const alone = mkdtempSync(join(tmpdir(), 'route-isolation-'));
+    try {
+      writeFileSync(join(alone, 'route.ts'), completions);
+      expect(measureRouteIsolation(alone)).toEqual({
+        rlsScoped: 0,
+        ownerConnection: 0,
+        noDatabase: 1,
+        databaseBacked: 0,
+      });
+    } finally {
+      rmSync(alone, { recursive: true, force: true });
+    }
 
     expect(page).toContain(
       'some of them reach the database through a shared helper or a helper the count does not look for, which this count misses and is an open defect',

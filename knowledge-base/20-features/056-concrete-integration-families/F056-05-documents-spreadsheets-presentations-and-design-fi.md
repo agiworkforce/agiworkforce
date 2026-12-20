@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Leaders let the assistant work in documents and design tools. [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]
 
-**Who uses it.** Paid-plan users with design or document accounts.
+**Who uses it.** Cloud-plan users, Free included, with design or document accounts.
 
 **Problems it solves**
 
@@ -62,12 +62,12 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: Settings 'Connectors' and the connector directory; Canva is selectable now, Figma shows 'Coming soon'. [code] (connector-release.ts:16-30; apps/web/features/connectors/lib/connector-release-lock.ts:19-24)
 - Desktop: hosted web app. [doc: AGENTS.md section 5]
 - Mobile: Settings 'Connectors'; chat shows tool steps in the activity timeline. [code] (apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx; apps/mobile/src/features/settings/cloud-connectors/index.tsx:156)
-- CLI, VS Code: account connectors only. [code] (apps/cli/src/claude_parity.rs:2772)
+- CLI, VS Code: account connectors only. [code] (apps/cli/src/claude_parity.rs:2786-2795, availability())
 - Chrome: 'Connectors' attach menu. [code] (side_panel.ts:14811)
 
 **Before you start**
 
-- Signed in, paid plan, Cloud mode.
+- Signed in, a cloud plan (Free included), Cloud mode.
 - Canva released; Figma, google-sheets, onedrive, sharepoint are not. [code] (connector-release.ts:16-30)
 - Figma needs a pre-registered app and descriptor. [doc: docs/development/connectors-setup.md]
 
@@ -116,7 +116,7 @@ From reading the code. Not a test result.
 **Not available**
 
 - Brief says web, desktop, mobile and Chrome 'done' for document, spreadsheet and presentation editing; the code shows no such connector tools. [inferred]
-- Local and own-key modes; free plan. [code] (claude_parity.rs:2775-2779)
+- Local and own-key modes. [code] (claude_parity.rs:2789-2792, availability())
 
 ## 4. Required behaviour
 
@@ -190,12 +190,12 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | Canva design and asset scopes; Figma file, project, comment and dev-resource scopes. [code] (connector-scopes.ts:184-199) |
-| Subscription | Paid plans. [code] (billing-catalog.ts:332-351) |
+| Subscription | Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | none found in the code. |
 | Feature flags | Release state; kill switch; workspace policy; per-chat switch. |
 | Model compatibility | Tool support required. |
 | Provider restrictions | none found in the code for these connectors. |
-| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2775-2779) |
+| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2789-2792, availability()) |
 
 ## 8. States and edge cases
 
@@ -220,7 +220,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Canva read and edit**
-  1. Connect Canva on a paid account.
+  1. Connect Canva on a cloud account (Free or paid).
   2. Ask to read then rename a design.
   - Expected: Read shows; edit asks first; design changes.
 - **Figma context**
@@ -254,7 +254,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Figma not released and not set up.** Affects: All apps. Evidence: connector-release.ts:16-30; mcp-endpoints.ts:96-100. Work needed: Owner setup and release.
 - **Design tools ask for approval because no metadata is declared.** Affects: All apps. Evidence: tool-metadata.ts:863-883. Work needed: Declare reads.
 - **Brief 'done' for web, desktop, mobile, Chrome is not supported.** Affects: Brief accuracy. Evidence: first-party.json; catalog.ts. Work needed: Re-audit and correct.
-- **CLI and VS Code design-to-code 'done' unverified.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2772. Work needed: Verify.
+- **CLI and VS Code design-to-code 'done' unverified.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2786-2795, availability(). Work needed: Verify.
 
 **Depends on**
 

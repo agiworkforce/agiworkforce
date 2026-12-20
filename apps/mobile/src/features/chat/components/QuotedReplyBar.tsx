@@ -8,6 +8,7 @@ import { getShortDisplayName, UNKNOWN_MODEL_LABEL } from '@/src/features/model-p
 import { useTierStore } from '@/src/features/billing/store';
 import { answerPlainText } from '@/src/features/chat/utils/markdownPlainText';
 import type { ChatMessage } from '@/types/chat';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 interface QuotedReplyBarProps {
   message: ChatMessage;
@@ -41,51 +42,54 @@ export function QuotedReplyBar({ message, onDismiss }: QuotedReplyBarProps) {
   const preview = quotedReplyText(message.content);
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: colors.accentSurface,
-        borderLeftWidth: 3,
-        borderLeftColor: colors.teal,
-        borderRadius: 8,
-        marginHorizontal: 16,
-        marginBottom: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        gap: 8,
-      }}
-    >
-      <Reply size={14} color={colors.teal} />
-      <View style={{ flex: 1 }}>
-        <Text
-          style={{
-            fontSize: typeScale.caption,
-            fontWeight: '600',
-            color: colors.teal,
-            marginBottom: 2,
-          }}
-        >
-          {label}
-        </Text>
-        <Text
-          style={{
-            fontSize: typeScale.caption,
-            color: colors.textMuted,
-          }}
-          numberOfLines={2}
-        >
-          {preview}
-        </Text>
-      </View>
-      <PressableBox
-        onPress={onDismiss}
-        hitSlop={12}
-        accessibilityLabel="Dismiss reply"
-        accessibilityRole="button"
+    <View testID="quoted-reply-bar.column" style={contentColumn('reading')}>
+      <View
+        testID="quoted-reply-bar"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          backgroundColor: colors.accentSurface,
+          borderLeftWidth: 3,
+          borderLeftColor: colors.teal,
+          borderRadius: 8,
+          marginHorizontal: 16,
+          marginBottom: 8,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          gap: 8,
+        }}
       >
-        <X size={16} color={colors.textMuted} />
-      </PressableBox>
+        <Reply size={14} color={colors.teal} />
+        <View style={{ flex: 1 }}>
+          <Text
+            style={{
+              fontSize: typeScale.caption,
+              fontWeight: '600',
+              color: colors.teal,
+              marginBottom: 2,
+            }}
+          >
+            {label}
+          </Text>
+          <Text
+            style={{
+              fontSize: typeScale.caption,
+              color: colors.textMuted,
+            }}
+            numberOfLines={2}
+          >
+            {preview}
+          </Text>
+        </View>
+        <PressableBox
+          onPress={onDismiss}
+          hitSlop={12}
+          accessibilityLabel="Dismiss reply"
+          accessibilityRole="button"
+        >
+          <X size={16} color={colors.textMuted} />
+        </PressableBox>
+      </View>
     </View>
   );
 }

@@ -323,6 +323,42 @@ describe('itinerary invariants, the wrong-city link', () => {
     expect(ItineraryCardBodySchema.safeParse(clone(base)).success).toBe(true);
   });
 
+  it('keeps a position the model gave only on a place nobody looked up', () => {
+    const notLookedUp = {
+      ...clone(base),
+      places: [
+        {
+          status: 'unresolved',
+          query: 'Ferry Building',
+          reason: 'not_looked_up',
+          approximate: { lat: 37.7955, lng: -122.3937 },
+        },
+      ],
+      stops: [{ id: 's1', pin: 1, placeIndex: 0, startTimeLabel: '08:30', note: '', sources: [] }],
+      route: { status: 'unavailable', reason: 'provider_unavailable', unresolvedStopCount: 0 },
+    };
+    expect(ItineraryCardBodySchema.safeParse(notLookedUp).success).toBe(true);
+
+    const notFound = clone(notLookedUp) as {
+      places: Array<Record<string, unknown>>;
+      route: unknown;
+    };
+    notFound.places = [
+      {
+        status: 'unresolved',
+        query: 'South Park',
+        reason: 'no_match',
+        approximate: { lat: 1, lng: 2 },
+      },
+    ];
+    notFound.route = { status: 'unavailable', reason: 'unresolved_stops', unresolvedStopCount: 1 };
+    expect(ItineraryCardBodySchema.safeParse(notFound).success).toBe(false);
+
+    const outOfRange = clone(notLookedUp) as { places: Array<Record<string, unknown>> };
+    outOfRange.places[0]!['approximate'] = { lat: 91, lng: 0 };
+    expect(ItineraryCardBodySchema.safeParse(outOfRange).success).toBe(false);
+  });
+
   it('REFUSES a route marked available while a place is unresolved', () => {
     const body = clone(base) as Record<string, unknown>;
     body['route'] = {

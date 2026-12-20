@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Button, ButtonRow, Eyebrow, Prose, Section } from '@/features/marketing/components/system';
+import { Button, ButtonRow, Prose, Section } from '@/features/marketing/components/system';
 import {
   PRODUCT_NAMES,
   REMOTE_CONTROL_COMING_SOON_DETAIL,
@@ -24,7 +24,6 @@ export function PairBody() {
       <Section id="pair" labelledBy="agi-pair-title">
         <div style={statementStyle}>
           <div>
-            <Eyebrow>Pair your phone</Eyebrow>
             <h1 className="agi-ds-h1" id="agi-pair-title">
               Pairing is coming soon.
             </h1>
@@ -43,7 +42,6 @@ export function PairBody() {
     <Section id="pair" labelledBy="agi-pair-title">
       <div style={statementStyle}>
         <div>
-          <Eyebrow>Pair your phone</Eyebrow>
           <h1 className="agi-ds-h1" id="agi-pair-title">
             Start pairing from Desktop.
           </h1>

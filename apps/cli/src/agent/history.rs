@@ -220,6 +220,7 @@ impl AgentSession {
         root: Option<&std::path::Path>,
     ) {
         let edited = checkpoints::edited_paths(tool, args, root).await;
+        self.turn_writes.started(call_id, edited.clone());
         let authority = self.checkpoint_file_authority().cloned();
         let captured: Vec<std::path::PathBuf> = edited
             .into_iter()
@@ -233,6 +234,12 @@ impl AgentSession {
     }
 
     pub(crate) fn note_file_edit_finished(&mut self, call_id: &str, ok: bool) {
+        let written = self.turn_writes.finished(call_id, ok);
+        if !written.is_empty() {
+            let authority = self.checkpoint_file_authority().cloned();
+            self.checkpoint_log
+                .note_written(&written, authority.as_ref());
+        }
         let Some(captured) = self.checkpoint_captures.remove(call_id) else {
             return;
         };

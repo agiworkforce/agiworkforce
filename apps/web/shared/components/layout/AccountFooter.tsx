@@ -3,7 +3,16 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { ChevronUp, Download } from '@agiworkforce/icons';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@agiworkforce/ui';
+import { useDesktopHost } from '@/features/desktop-host/lib/host';
+import { isReleased, surfaceCta } from '@/lib/surface-status';
 import { SidebarFreePlanNudge, SidebarPlanBadge } from './SidebarPlanNudge';
+
+/** Offered once Desktop ships, and never inside the Desktop window itself. */
+function useDesktopDownload(): { href: string; label: string } | null {
+  const desktopHost = useDesktopHost();
+  if (desktopHost !== null || !isReleased('desktop')) return null;
+  return surfaceCta('desktop');
+}
 
 export interface AccountFooterProps {
   loading: boolean;
@@ -14,7 +23,6 @@ export interface AccountFooterProps {
   isFreeTier: boolean;
   menuItems: ReactNode;
   onFreePlanUpgrade: () => void;
-  desktopDownload: { href: string; label: string } | null;
 }
 
 export function AccountFooter({
@@ -26,8 +34,8 @@ export function AccountFooter({
   isFreeTier,
   menuItems,
   onFreePlanUpgrade,
-  desktopDownload,
 }: AccountFooterProps) {
+  const desktopDownload = useDesktopDownload();
   if (loading) {
     return (
       <div

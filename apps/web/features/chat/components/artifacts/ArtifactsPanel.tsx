@@ -9,7 +9,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Code2, X, FileCode, PanelRightOpen, FolderDown, ShieldCheck } from 'lucide-react';
+import {
+  Code2,
+  X,
+  FileCode,
+  FilePlus2,
+  PanelRightOpen,
+  FolderDown,
+  ShieldCheck,
+} from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import { Button, EmptyState } from '@agiworkforce/ui';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
@@ -39,7 +47,7 @@ import {
 import { uploadProjectKnowledgeFile } from '@features/projects/services/project-knowledge-upload';
 import { StreamingArtifactView } from './StreamingArtifactView';
 import { lineageTabs } from './artifact-lineage';
-import { NewArtifactMenu } from './templates/NewArtifactMenu';
+import { NEW_ARTIFACT_LABEL, NewArtifactMenu } from './templates/NewArtifactMenu';
 import { downloadAllArtifacts } from '../../utils/downloadArtifacts';
 import { groupGeneratedImageOutputs } from '../../utils/turn-artifacts';
 import {
@@ -199,7 +207,7 @@ function ArtifactViewer({
   liveRuntime,
   awaitingApproval,
   panelMenuItems,
-  headerAccessory,
+  panelMenuAnchor,
 }: {
   artifact: Artifact;
   versionHistory: SharedArtifact[];
@@ -214,7 +222,7 @@ function ArtifactViewer({
   liveRuntime: boolean;
   awaitingApproval: boolean;
   panelMenuItems: readonly ArtifactMenuItem[];
-  headerAccessory: ReactNode;
+  panelMenuAnchor: ReactNode;
 }) {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -234,11 +242,13 @@ function ArtifactViewer({
         liveRuntime={liveRuntime}
         awaitingApproval={awaitingApproval}
         panelMenuItems={panelMenuItems}
-        headerAccessory={headerAccessory}
+        panelMenuAnchor={panelMenuAnchor}
       />
     </div>
   );
 }
+
+const PANEL_MENU_GROUP = 'All artifacts';
 
 type ArtifactOriginSource = Pick<
   Artifact,
@@ -317,6 +327,8 @@ export function ArtifactsPanel({
 }: {
   onRequestEdits?: (prompt: string) => boolean;
 } = {}) {
+  const [newFromTemplateOpen, setNewFromTemplateOpen] = useState(false);
+  const menuReturnFocusRef = useRef<HTMLElement | null>(null);
   const {
     getConversationArtifacts,
     getArtifactVersions,
@@ -715,11 +727,28 @@ export function ArtifactsPanel({
   }, [artifacts]);
 
   const panelMenuItems: ArtifactMenuItem[] = [
+    ...(activeConversationId
+      ? [
+          {
+            id: 'new-from-template',
+            label: NEW_ARTIFACT_LABEL,
+            group: PANEL_MENU_GROUP,
+            icon: FilePlus2,
+            testId: 'artifact-new-from-template',
+            onSelect: () => {
+              const opener = document.activeElement;
+              menuReturnFocusRef.current = opener instanceof HTMLElement ? opener : null;
+              setNewFromTemplateOpen(true);
+            },
+          },
+        ]
+      : []),
     ...(artifacts.length > 1
       ? [
           {
             id: 'download-all',
             label: 'Download all',
+            group: PANEL_MENU_GROUP,
             ariaLabel: 'Download all artifacts as zip',
             icon: FolderDown,
             onSelect: downloadAll,
@@ -729,6 +758,7 @@ export function ArtifactsPanel({
     {
       id: 'privacy-settings',
       label: ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL,
+      group: PANEL_MENU_GROUP,
       icon: ShieldCheck,
       testId: 'artifact-privacy-settings',
       onSelect: () => openSettings('privacy'),
@@ -749,7 +779,7 @@ export function ArtifactsPanel({
     <>
       <div
         className={cn(
-          'fixed inset-0 z-[var(--z-panel-backdrop)] bg-black/50 backdrop-blur-sm',
+          'fixed inset-0 z-[var(--z-panel-backdrop)] bg-[var(--scrim)]',
           !isModalOverlay && 'sm:hidden',
         )}
         onClick={() => setPanelOpen(false)}
@@ -772,7 +802,7 @@ export function ArtifactsPanel({
         }
         className={cn(
           'flex flex-col border-s border-border/30 outline-none',
-          'bg-card/95 backdrop-blur-xl',
+          'bg-card',
           'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
           layout === 'unknown' || docked
             ? 'sm:relative sm:inset-auto sm:z-auto sm:w-full md:w-1/2 lg:w-[480px] sm:min-w-[280px] sm:shrink'
@@ -813,7 +843,7 @@ export function ArtifactsPanel({
                   {cloudSyncStatus === 'syncing'
                     ? 'Saving…'
                     : cloudSyncStatus === 'error'
-                      ? 'Couldn’t save · retrying'
+                      ? 'Couldn’t save, retrying'
                       : 'Saved'}
                 </span>
               )}
@@ -862,7 +892,7 @@ export function ArtifactsPanel({
             }
             data-testid="artifact-save-problem"
           >
-            {persistenceDegraded ? 'Not saved' : 'Couldn’t save · retrying'}
+            {persistenceDegraded ? 'Not saved' : 'Couldn’t save, retrying'}
           </p>
         )}
 
@@ -951,10 +981,14 @@ export function ArtifactsPanel({
                   {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
                   liveRuntime={selectedArtifactKey === selectedArtifact.id}
                   panelMenuItems={panelMenuItems}
-                  headerAccessory={
+                  panelMenuAnchor={
                     <NewArtifactMenu
                       conversationId={activeConversationId ?? null}
                       {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
+                      open={newFromTemplateOpen}
+                      onOpenChange={setNewFromTemplateOpen}
+                      hideTrigger
+                      returnFocusRef={menuReturnFocusRef}
                     />
                   }
                 />
@@ -993,7 +1027,7 @@ export function ArtifactsToggleButton({ onToggle }: { onToggle?: () => void } = 
         'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
         panelOpen
           ? 'bg-primary/15 text-primary'
-          : 'bg-card/60 text-muted-foreground shadow-e1 backdrop-blur-sm hover:bg-muted/60 hover:text-foreground',
+          : 'bg-card text-muted-foreground shadow-e1 hover:bg-muted/60 hover:text-foreground',
       )}
       aria-label={panelOpen ? 'Close artifacts panel' : 'Open artifacts panel'}
       title="Artifacts"

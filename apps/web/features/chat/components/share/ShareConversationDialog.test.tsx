@@ -339,6 +339,130 @@ describe('ShareConversationDialog audience', () => {
     expect(screen.queryByLabelText('Who can open this')).toBeNull();
   });
 
+  // WEB-INTERNAL-SHARE-REQUIRES-PUBLICATION-01
+  function workspaceListing(memberCount: number) {
+    return new Response(
+      JSON.stringify({ shares: [], workspace: { memberCount }, complete: true }),
+      { status: 200 },
+    );
+  }
+
+  it('shares straight to the workspace without creating a public link first', async () => {
+    const fetchMock = vi
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(workspaceListing(3))
+      .mockResolvedValueOnce(
+        createdShare({ visibility: 'organization', workspace: { memberCount: 3 } }),
+      );
+
+    render(
+      <ShareConversationDialog
+        open
+        onOpenChange={vi.fn()}
+        conversationId="5d7f3c1a-9b2e-4f6d-8a1c-3e5b7d9f0a2c"
+        conversationTitle="Plan"
+      />,
+    );
+
+    const select = await screen.findByLabelText('Who can open this');
+    fireEvent.change(select, { target: { value: 'organization' } });
+    expect(
+      screen.getByText(/Only members of your workspace can open the link/),
+    ).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Share with workspace · 7 days' }));
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const body = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
+    expect(body.visibility).toBe('organization');
+    expect(await screen.findByText('Shared with your workspace')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some((c) => c[1]?.method === 'PATCH')).toBe(false);
+  });
+
+  it('offers the workspace when the workspace has turned public links off', async () => {
+    const fetchMock = vi
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(workspaceListing(5))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              type: 'forbidden',
+              code: 'external_sharing_disabled',
+              message: 'Your workspace has turned off public sharing.',
+            },
+          }),
+          { status: 403 },
+        ),
+      );
+
+    render(
+      <ShareConversationDialog
+        open
+        onOpenChange={vi.fn()}
+        conversationId="5d7f3c1a-9b2e-4f6d-8a1c-3e5b7d9f0a2c"
+        conversationTitle="Plan"
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Create public link/ })).toBeEnabled(),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Create public link/ }));
+    });
+
+    expect(
+      await screen.findByRole('button', { name: 'Share with workspace · 7 days' }),
+    ).toBeEnabled();
+    expect(screen.getByLabelText('Who can open this')).toHaveValue('organization');
+    expect(screen.getByRole('option', { name: 'Anyone with the link' })).toBeDisabled();
+    expect(screen.getByText(/turned off public links/)).toBeInTheDocument();
+    expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string).visibility).toBe('public');
+  });
+
+  it('leaves no public link to retry when public links are off and no workspace is open to the member', async () => {
+    const fetchMock = vi
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(completeEmptyListing())
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              type: 'forbidden',
+              code: 'external_sharing_disabled',
+              message: 'Your workspace has turned off public sharing.',
+            },
+          }),
+          { status: 403 },
+        ),
+      );
+
+    render(
+      <ShareConversationDialog
+        open
+        onOpenChange={vi.fn()}
+        conversationId="5d7f3c1a-9b2e-4f6d-8a1c-3e5b7d9f0a2c"
+        conversationTitle="Plan"
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Create public link/ })).toBeEnabled(),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Create public link/ }));
+    });
+
+    expect(
+      await screen.findByText('Your workspace has turned off public sharing.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Create public link/ })).toBeDisabled();
+    expect(screen.queryByLabelText('Who can open this')).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('asks before closing the link, naming who loses access and who gains it', async () => {
     vi.spyOn(global, 'fetch')
       .mockResolvedValueOnce(completeEmptyListing())

@@ -74,6 +74,7 @@ describe('runAdsRetention', () => {
       purged: { ad_events: 3, ad_decisions: 2, ad_turn_facts: 5 },
       remaining: false,
       backlog: 0,
+      failures: [],
     });
     expect(db.calls[0]?.sql).toContain('insert into public.ad_metrics_daily');
     expect(db.calls.slice(1, 4).every((call) => call.params[0] === 30)).toBe(true);
@@ -105,6 +106,7 @@ describe('runAdsRetention', () => {
 
     expect(result.rolledUpRows).toBe(0);
     expect(result.purged.ad_events).toBe(7);
+    expect(result.failures).toEqual(['rollup']);
   });
 
   it('runs the cohort rollup between the totals and the purge, which deletes the rows it reads', async () => {
@@ -138,6 +140,7 @@ describe('runAdsRetention', () => {
 
     expect(result.cohortRows).toBe(0);
     expect(result.purged.ad_events).toBe(2);
+    expect(result.failures).toEqual(['cohorts']);
   });
 
   it('keeps going to the other tables when one purge fails, and reports what remains', async () => {
@@ -165,6 +168,7 @@ describe('runAdsRetention', () => {
     expect(result.purged).toEqual({ ad_events: 0, ad_decisions: 4, ad_turn_facts: 4 });
     expect(result.remaining).toBe(true);
     expect(result.backlog).toBe(40);
+    expect(result.failures).toEqual(['purge:ad_events']);
   });
 
   it('deletes in batches until nothing older than the limit remains, however many batches that takes', async () => {
@@ -217,6 +221,24 @@ describe('runAdsRetention', () => {
     expect(result.purged.ad_decisions).toBeGreaterThan(0);
     expect(result.purged.ad_turn_facts).toBeGreaterThan(0);
     expect(result.backlog).toBe(600_000);
+    expect(result.failures).toEqual([]);
+  });
+
+  it('reports a backlog total it could not write as a failed step, after the purge ran', async () => {
+    const db = fakeDb([
+      [
+        /insert into public\.ad_metrics_daily\s+\(day, arm, metric, value\)\s+values/,
+        () => {
+          throw new Error('read only');
+        },
+      ],
+      ...purgeRoutes({ events: [3], decisions: [0], facts: [0] }),
+    ]);
+
+    const result = await runAdsRetention(db, { budgetMs: 10_000 });
+
+    expect(result.purged.ad_events).toBe(3);
+    expect(result.failures).toEqual(['backlog_record']);
   });
 
   it('writes what remains as the day’s total, for no arm and no user', async () => {
@@ -247,7 +269,7 @@ describe('runAdsRetention', () => {
     expect(backlogWrite(db)?.params).toEqual(['all', 'purge_backlog_rows', 0]);
   });
 
-  it('reports an unreadable backlog as a full one, and never fails the purge for it', async () => {
+  it('reports an unreadable backlog as a full one and as a failed step, after the purge ran', async () => {
     let clock = 0;
     const db = fakeDb([
       [
@@ -263,6 +285,7 @@ describe('runAdsRetention', () => {
 
     expect(result.backlog).toBe(3_000_000);
     expect(result.remaining).toBe(true);
+    expect(result.failures).toEqual(['backlog_count']);
   });
 
   it('does nothing and does not fail when the ads tables are not on this database yet', async () => {
@@ -281,6 +304,7 @@ describe('runAdsRetention', () => {
       purged: { ad_events: 0, ad_decisions: 0, ad_turn_facts: 0 },
       remaining: false,
       backlog: 0,
+      failures: [],
     });
     expect(db.calls).toHaveLength(1);
     expect(cohorts.rollUpAdCohorts).not.toHaveBeenCalled();

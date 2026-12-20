@@ -73,4 +73,32 @@ describe('memory capability cache', () => {
     expect(mocks.fetchPreferenceNamespace).toHaveBeenCalledTimes(1);
     unsubscribe();
   });
+
+  // An account change aborts the read in flight. A subscriber that joined it must
+  // read again for the next account instead of settling on the disabled fallback.
+  it('asks its subscribers to read again when a read is aborted by an account change', async () => {
+    mocks.fetchPreferenceNamespace.mockRejectedValueOnce(
+      new DOMException('Preference account changed', 'AbortError'),
+    );
+    mocks.fetchPreferenceNamespace.mockResolvedValue({ memory: true, searchPastChats: false });
+    const changed = vi.fn();
+    const unsubscribe = subscribeMemoryCapability(changed);
+
+    await expect(isMemoryCapabilityEnabled()).resolves.toBe(false);
+
+    expect(changed).toHaveBeenCalledTimes(1);
+    await expect(isMemoryCapabilityEnabled()).resolves.toBe(true);
+    unsubscribe();
+  });
+
+  it('does not ask again after an ordinary failed read', async () => {
+    mocks.fetchPreferenceNamespace.mockRejectedValueOnce(new Error('offline'));
+    const changed = vi.fn();
+    const unsubscribe = subscribeMemoryCapability(changed);
+
+    await expect(isMemoryCapabilityEnabled()).resolves.toBe(false);
+
+    expect(changed).not.toHaveBeenCalled();
+    unsubscribe();
+  });
 });

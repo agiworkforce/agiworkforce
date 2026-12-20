@@ -119,7 +119,7 @@ From reading the code. Not a test result.
 **Established requirements**
 
 - The terminal can attach to a session that lives elsewhere (another device, the cloud or a running remote agent) and continue it. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S72.30)
-- Remote Control and connectors come with paid plans only. (source: doc: docs/product/definition.md:303)
+- Remote Control comes with paid plans only; connectors come with every cloud plan, Free included (D-2026-12-07-04). (source: doc: docs/product/definition.md:474-481)
 - Local and own-key sessions never travel through the account relay. (source: apps/cli/src/remote_control/mod.rs:1337-1360 test; AGENTS.md section 6)
 - Pairing credentials must be sent only to a secure origin. (source: apps/cli/src/remote_control/mod.rs:194-230, 1067-1160 tests)
 

@@ -178,38 +178,53 @@ jest.mock('../src/features/chat/components/AttachmentPreview', () => {
   };
 });
 
+const mockSendSlotPresses: Array<() => void> = [];
 jest.mock('../src/features/chat/components/SendButton', () => {
   const React = require('react');
   const { Pressable, Text } = require('react-native');
+  const labels: Record<string, string> = {
+    idle: 'Send message',
+    streaming: 'Stop generating',
+    queued: 'Queued',
+    voice: 'Start voice mode',
+  };
   return {
     SendButton: ({
       state,
       onPress,
+      onPressIn,
       disabled,
+      stopPending,
       accessibilityLabel,
+      accessibilityHint,
     }: {
       state: string;
       onPress: () => void;
+      onPressIn?: () => void;
       disabled?: boolean;
+      stopPending?: boolean;
       accessibilityLabel?: string;
-    }) => (
-      <Pressable
-        onPress={onPress}
-        disabled={disabled && state === 'idle'}
-        testID="send-button"
-        accessibilityLabel={
-          accessibilityLabel ??
-          (state === 'streaming'
-            ? 'Stop generating'
-            : state === 'queued'
-              ? 'Queued'
-              : 'Send message')
-        }
-        accessibilityRole="button"
-      >
-        <Text>{state === 'streaming' ? 'Stop' : 'Send'}</Text>
-      </Pressable>
-    ),
+      accessibilityHint?: string;
+    }) => {
+      mockSendSlotPresses.push(onPress);
+      const busy = state === 'streaming' && stopPending === true;
+      const inert = busy || Boolean(disabled && state === 'idle');
+      return (
+        <Pressable
+          onPress={onPress}
+          onPressIn={onPressIn}
+          disabled={inert}
+          testID="send-button"
+          accessibilityLabel={accessibilityLabel ?? labels[state]}
+          accessibilityHint={accessibilityHint}
+          accessibilityState={{ disabled: inert, ...(busy ? { busy: true } : {}) }}
+          accessibilityRole="button"
+          style={{ width: 44, height: 44 }}
+        >
+          <Text>{state === 'streaming' ? 'Stop' : state === 'voice' ? 'Voice' : 'Send'}</Text>
+        </Pressable>
+      );
+    },
   };
 });
 
@@ -286,10 +301,20 @@ jest.mock('../src/features/model-picker/service', () => ({
   isFreeQuotaTurnModelId: (id: string) => mockFreeQuotaModelIds.has(id),
 }));
 
-jest.mock('../stores/settingsStore', () => ({
-  useSettingsStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({ hapticsEnabled: false, themeMode: 'dark' }),
-}));
+jest.mock('../stores/settingsStore', () => {
+  const state = {
+    hapticsEnabled: false,
+    themeMode: 'dark',
+    voiceHintSeen: false,
+    setVoiceHintSeen: () => undefined,
+  };
+  return {
+    useSettingsStore: Object.assign(
+      (selector: (s: Record<string, unknown>) => unknown) => selector(state),
+      { getState: () => state },
+    ),
+  };
+});
 
 jest.mock('../src/ui/theme', () => {
   const themeColors = {
@@ -330,8 +355,7 @@ jest.mock('../lib/constants', () => ({
 }));
 
 import { ChatInput, type ChatInputHandle } from '../src/features/chat/components/ChatInput';
-import { HEADER_TEXT_SCALE_LIMIT } from '../src/features/chat/components/WorkModeSwitch';
-import { chatTypography } from '../src/ui/theme/tokens';
+import { chatTypography, HEADER_TEXT_SCALE_LIMIT } from '../src/ui/theme/tokens';
 import { useUploadLifecycleStore } from '../src/features/chat/upload/uploadLifecycle';
 import { runComposerAttachmentPick } from '../src/features/chat/utils/runComposerAttachmentPick';
 import { confirmCloudUpload } from '../src/features/chat/utils/cloudUploadConsent';
@@ -357,6 +381,12 @@ const defaultProps = {
   onOpenConnectors: jest.fn(),
   isOnline: true,
 };
+
+async function drawNextFrame() {
+  await act(async () => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  });
+}
 
 function renderInput(overrides: Partial<React.ComponentProps<typeof ChatInput>> = {}) {
   return render(<ChatInput {...defaultProps} {...overrides} />);
@@ -403,9 +433,9 @@ describe('ChatInput', () => {
       genericWebSearchAvailable: false,
     };
     useChatViewStore.setState({
-      workMode: 'chat',
       styleConversationId: null,
       runCodeByConversation: {},
+      runAsTaskByConversation: {},
     });
     useLocalSettingsStore.setState({ autoCorrectEnabled: true });
     mockGetDraft.mockReturnValue('');
@@ -833,6 +863,131 @@ describe('ChatInput', () => {
       fireEvent.changeText(getByLabelText('Message input'), 'Hello');
       expect(getByTestId('send-button')).toBeTruthy();
     });
+
+    it('keeps one send slot button from voice to send, so no touch is lost to the swap', () => {
+      const onSend = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const { getByLabelText, getByTestId } = renderInput({ onSend, onOpenVoiceMode });
+      const slot = getByTestId('send-button');
+      expect(slot).toHaveAccessibleName('Start voice mode');
+
+      fireEvent.changeText(getByLabelText('Message input'), 'Hello');
+
+      expect(getByTestId('send-button')).toBe(slot);
+      expect(slot).toHaveAccessibleName('Send message');
+    });
+
+    it('neither opens voice nor sends a partial draft when a press began before the text was drawn', () => {
+      const onSend = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const { getByLabelText, getByTestId } = renderInput({ onSend, onOpenVoiceMode });
+      expect(getByTestId('send-button')).toHaveAccessibleName('Start voice mode');
+      const pressFromVoiceRender = mockSendSlotPresses[mockSendSlotPresses.length - 1]!;
+
+      fireEvent.changeText(getByLabelText('Message input'), 'Hello');
+      act(() => pressFromVoiceRender());
+
+      expect(onOpenVoiceMode).not.toHaveBeenCalled();
+      expect(onSend).not.toHaveBeenCalled();
+      fireEvent.press(getByTestId('send-button'));
+      expect(onSend).toHaveBeenCalledWith('Hello', undefined);
+    });
+
+    it('opens voice from the same slot only while the composer is empty', async () => {
+      const onSend = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const { getByRole } = renderInput({ onSend, onOpenVoiceMode });
+      await drawNextFrame();
+
+      fireEvent.press(getByRole('button', { name: 'Start voice mode' }));
+
+      expect(onOpenVoiceMode).toHaveBeenCalledTimes(1);
+      expect(onSend).not.toHaveBeenCalled();
+    });
+
+    it('never opens voice from a press that began on Stop and ended after the reply finished', async () => {
+      const onStop = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const props = { onStop, onOpenVoiceMode };
+      const view = renderInput({ ...props, isStreaming: true });
+      const slot = view.getByTestId('send-button');
+      expect(slot).toHaveAccessibleName('Stop generating');
+
+      fireEvent(slot, 'pressIn');
+      view.rerender(<ChatInput {...defaultProps} {...props} isStreaming={false} />);
+      await drawNextFrame();
+      expect(view.getByTestId('send-button')).toHaveAccessibleName('Start voice mode');
+      fireEvent.press(view.getByTestId('send-button'));
+
+      expect(onOpenVoiceMode).not.toHaveBeenCalled();
+      expect(onStop).not.toHaveBeenCalled();
+    });
+
+    it('drops a tap queued while Stop was on screen until the voice face has been drawn', async () => {
+      const onStop = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const props = { onStop, onOpenVoiceMode };
+      const view = renderInput({ ...props, isStreaming: true });
+      fireEvent.press(view.getByTestId('send-button'));
+      expect(onStop).toHaveBeenCalledTimes(1);
+
+      view.rerender(<ChatInput {...defaultProps} {...props} isStreaming={false} />);
+      fireEvent(view.getByTestId('send-button'), 'pressIn');
+      fireEvent.press(view.getByTestId('send-button'));
+      expect(onOpenVoiceMode).not.toHaveBeenCalled();
+
+      await drawNextFrame();
+      fireEvent(view.getByTestId('send-button'), 'pressIn');
+      fireEvent.press(view.getByTestId('send-button'));
+      expect(onOpenVoiceMode).toHaveBeenCalledTimes(1);
+      expect(onStop).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the slot as stopping at once and takes no second tap while the reply winds down', () => {
+      const onStop = jest.fn();
+      const view = renderInput({ onStop, isStreaming: true });
+
+      fireEvent.press(view.getByTestId('send-button'));
+
+      expect(onStop).toHaveBeenCalledTimes(1);
+      expect(view.getByTestId('send-button')).toBeBusy();
+      expect(view.getByTestId('send-button')).toBeDisabled();
+      fireEvent.press(view.getByTestId('send-button'));
+      expect(onStop).toHaveBeenCalledTimes(1);
+    });
+
+    it('holds Stop from Send until the host accepts the turn, so a second tap never opens voice', async () => {
+      let accept: (accepted: boolean) => void = () => undefined;
+      const onSend = jest.fn(() => new Promise<boolean>((resolve) => (accept = resolve)));
+      const onStop = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const view = renderInput({ onSend, onStop, onOpenVoiceMode });
+      fireEvent.changeText(view.getByLabelText('Message input'), 'Hello');
+      fireEvent.press(view.getByTestId('send-button'));
+      await drawNextFrame();
+
+      expect(onSend).toHaveBeenCalledTimes(1);
+      expect(view.getByTestId('send-button')).toHaveAccessibleName('Stop generating');
+      fireEvent(view.getByTestId('send-button'), 'pressIn');
+      fireEvent.press(view.getByTestId('send-button'));
+      expect(onStop).toHaveBeenCalledTimes(1);
+      expect(onOpenVoiceMode).not.toHaveBeenCalled();
+      expect(onSend).toHaveBeenCalledTimes(1);
+
+      await act(async () => accept(false));
+      await drawNextFrame();
+      expect(view.getByTestId('send-button')).not.toHaveAccessibleName('Stop generating');
+    });
+
+    it('still stops a reply whose press began and ended on Stop', () => {
+      const onStop = jest.fn();
+      const view = renderInput({ onStop, isStreaming: true });
+
+      fireEvent(view.getByTestId('send-button'), 'pressIn');
+      fireEvent.press(view.getByTestId('send-button'));
+
+      expect(onStop).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('attachment send failure', () => {
@@ -1175,16 +1330,52 @@ describe('ChatInput', () => {
       expect(queryByLabelText('Code execution active')).toBeNull();
     });
 
-    it('dismisses the keyboard when opening the + sheet', () => {
-      const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+    it('opens the + sheet at once when the keyboard is down', () => {
+      const visible = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
       const onOpenAddToChat = jest.fn();
 
       const { getAllByLabelText } = renderInput({ onOpenAddToChat });
       fireEvent.press(getAllByLabelText('Add to chat')[0]!);
 
+      expect(onOpenAddToChat).toHaveBeenCalledTimes(1);
+      visible.mockRestore();
+    });
+
+    it('closes the keyboard first and opens the + sheet once it has gone', () => {
+      const visible = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+      const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+      const hideListeners: Array<() => void> = [];
+      const realAddListener = Keyboard.addListener.bind(Keyboard);
+      const add = jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+        if (event !== 'keyboardDidHide') return realAddListener(event, listener);
+        const entry = () => listener({} as never);
+        hideListeners.push(entry);
+        return {
+          remove: () => {
+            const index = hideListeners.indexOf(entry);
+            if (index >= 0) hideListeners.splice(index, 1);
+          },
+        } as never;
+      });
+      const onOpenAddToChat = jest.fn();
+
+      const { getAllByLabelText } = renderInput({ onOpenAddToChat });
+      fireEvent.press(getAllByLabelText('Add to chat')[0]!);
+      fireEvent.press(getAllByLabelText('Add to chat')[0]!);
+
       expect(dismiss).toHaveBeenCalled();
-      expect(onOpenAddToChat).toHaveBeenCalled();
+      expect(onOpenAddToChat).not.toHaveBeenCalled();
+      act(() => {
+        for (const fire of [...hideListeners]) fire();
+      });
+      expect(onOpenAddToChat).toHaveBeenCalledTimes(1);
+      act(() => {
+        for (const fire of [...hideListeners]) fire();
+      });
+      expect(onOpenAddToChat).toHaveBeenCalledTimes(1);
+      add.mockRestore();
       dismiss.mockRestore();
+      visible.mockRestore();
     });
 
     it('never shows an Image status chip, even fully entitled with imageGen on', () => {
@@ -1217,7 +1408,7 @@ describe('ChatInput', () => {
       expect(local.queryByTestId('chat.composer.effort')).toBeNull();
     });
 
-    it('turns into the effort slider in place and back to the message on Done', () => {
+    it('opens the effort slider centered over the message and closes it on Done or the backdrop', () => {
       mockSelectedModel = effortModelId;
       mockAppMode = 'cloud';
       const { getByTestId, queryByTestId, queryByLabelText } = renderInput();
@@ -1225,13 +1416,16 @@ describe('ChatInput', () => {
       fireEvent.press(getByTestId('chat.composer.effort'));
 
       expect(getByTestId('chat.composer.effort-panel')).toBeTruthy();
-      expect(queryByLabelText('Message input')).toBeNull();
-      expect(queryByTestId('chat.composer.model')).toBeNull();
+      expect(queryByLabelText('Message input')).toBeTruthy();
 
       fireEvent.press(getByTestId('chat.composer.effort-done'));
-
       expect(queryByTestId('chat.composer.effort-panel')).toBeNull();
-      expect(queryByLabelText('Message input')).toBeTruthy();
+
+      fireEvent.press(getByTestId('chat.composer.effort'));
+      fireEvent.press(
+        getByTestId('chat.composer.effort-backdrop', { includeHiddenElements: true }),
+      );
+      expect(queryByTestId('chat.composer.effort-panel')).toBeNull();
       expect(getByTestId('chat.composer.model')).toBeTruthy();
     });
   });
@@ -1241,10 +1435,11 @@ describe('ChatInput', () => {
       mockAppMode = 'cloud';
       mockIsClerkSignedIn = true;
       mockTierState = { ...mockTierState, tier: 'premium' };
-      useChatViewStore.setState({ workMode: 'agiwork' });
+      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
 
       const cloud = renderInput();
       expect(cloud.getByLabelText('Message input').props.placeholder).toBe('Work with AGI');
+      expect(cloud.getByLabelText('Run as task on')).toBeTruthy();
       cloud.unmount();
 
       mockAppMode = 'local';
@@ -1267,6 +1462,64 @@ describe('ChatInput', () => {
   });
 
   describe('sending messages', () => {
+    it('keeps every word of a fast burst of keystrokes typed while an attachment is added and prepared', async () => {
+      const clock = jest.spyOn(Date, 'now');
+      let now = 1_000_000;
+      clock.mockImplementation(() => now);
+      try {
+        const onSend = jest.fn(async () => true);
+        const attachRef = React.createRef<ChatInputHandle>();
+        const view = renderInput({
+          onSend,
+          attachRef,
+          draftKey: 'conversation-burst',
+          conversationId: 'conversation-burst',
+          draftProvenance: { scope: 'local' },
+        });
+        const field = () => view.getByLabelText('Message input');
+
+        fireEvent.changeText(field(), 'is? One sentence.');
+        await act(async () => {
+          fireEvent.press(view.getByTestId('send-button'));
+        });
+        expect(onSend).toHaveBeenLastCalledWith('is? One sentence.', undefined);
+        now += 6_000;
+
+        const typed = 'What is in this picture? One sentence.';
+        let shown = '';
+        for (const [index, char] of [...typed].entries()) {
+          shown += char;
+          now += 8;
+          fireEvent.changeText(field(), shown);
+          if (index === 4) {
+            const operation = attachRef.current?.captureAttachmentOperation?.('local');
+            const preparing = operation?.beginPreparing();
+            await act(async () => {
+              operation?.addAttachments([
+                {
+                  id: 'truck',
+                  uri: 'file:///truck.jpg',
+                  mimeType: 'image/jpeg',
+                  fileName: 'truck.jpg',
+                  fileSize: 2048,
+                },
+              ]);
+              preparing?.settle();
+            });
+          }
+          expect(field().props.value).toBe(shown);
+          expect(field().props.selection).toBeUndefined();
+        }
+
+        await act(async () => {
+          fireEvent.press(view.getByTestId('send-button'));
+        });
+        expect(onSend).toHaveBeenLastCalledWith(typed, [expect.objectContaining({ id: 'truck' })]);
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
     it('send button triggers onSend with text', async () => {
       const onSend = jest.fn();
       const { getByLabelText, getByTestId } = renderInput({ onSend });
@@ -1505,8 +1758,19 @@ describe('ChatInput', () => {
 
       function pendingSend<T>() {
         let resolveSend!: (outcome: T) => void;
-        const onSend = jest.fn(() => new Promise<T>((resolve) => (resolveSend = resolve)));
-        return { onSend, resolve: (outcome: T) => resolveSend(outcome) };
+        let rejectSend!: (error: Error) => void;
+        const onSend = jest.fn(
+          () =>
+            new Promise<T>((resolve, reject) => {
+              resolveSend = resolve;
+              rejectSend = reject;
+            }),
+        );
+        return {
+          onSend,
+          resolve: (outcome: T) => resolveSend(outcome),
+          reject: (error: Error) => rejectSend(error),
+        };
       }
 
       function storedTextsFor(key: string): string[] {
@@ -1805,7 +2069,7 @@ describe('ChatInput', () => {
           }
         });
 
-        it('gives back only the sent words when the send fails after the chat took the typing', async () => {
+        it('gives the unsent words to the chat it opened once that chat took the typing', async () => {
           const isFocused = jest.spyOn(TextInput.prototype, 'isFocused').mockReturnValue(true);
           try {
             const send = pendingSend<boolean>();
@@ -1818,14 +2082,37 @@ describe('ChatInput', () => {
               send.resolve(false);
             });
 
-            expect(chat.newChatInput().props.value).toBe(sent);
-            expect(chat.openedInput().props.value).toBe('tea');
+            expect(chat.newChatInput().props.value).toBe('');
+            expect(chat.newChatDraftsSinceHandOver().every((text) => !text.includes(sent))).toBe(
+              true,
+            );
+            expect(chat.openedInput().props.value).toBe(`tea\n\n${sent}`);
+            expect(useComposerPrefillStore.getState().pending['conversation-9']).toBeUndefined();
           } finally {
             isFocused.mockRestore();
           }
         });
 
-        it('keeps the typing in the new chat when the send fails before that chat took it', async () => {
+        it('gives the words of a send that throws to the chat it opened', async () => {
+          const isFocused = jest.spyOn(TextInput.prototype, 'isFocused').mockReturnValue(true);
+          try {
+            const send = pendingSend<boolean>();
+            const chat = sendFromNewChat(send.onSend);
+            chat.handOver('conversation-9');
+            chat.openChat('conversation-9');
+
+            await act(async () => {
+              send.reject(new Error('offline'));
+            });
+
+            expect(chat.newChatInput().props.value).toBe('');
+            expect(chat.openedInput().props.value).toBe(sent);
+          } finally {
+            isFocused.mockRestore();
+          }
+        });
+
+        it('gives the unsent words to the chat it opened when the refusal comes before that chat is drawn', async () => {
           const isFocused = jest.spyOn(TextInput.prototype, 'isFocused').mockReturnValue(true);
           try {
             const send = pendingSend<boolean>();
@@ -1836,10 +2123,53 @@ describe('ChatInput', () => {
             await act(async () => {
               send.resolve(false);
             });
+            expect(chat.newChatInput().props.value).toBe('');
+            expect(chat.newChatDraftsSinceHandOver().every((text) => !text.includes(sent))).toBe(
+              true,
+            );
+
             chat.openChat('conversation-9');
 
-            expect(chat.newChatInput().props.value).toBe(`${sent}\n\ntea`);
-            expect(chat.openedInput().props.value).toBe('');
+            expect(chat.newChatInput().props.value).toBe('');
+            expect(chat.openedInput().props.value).toBe(`tea\n\n${sent}`);
+            expect(useComposerPrefillStore.getState().pending['conversation-9']).toBeUndefined();
+          } finally {
+            isFocused.mockRestore();
+          }
+        });
+
+        it('leaves the words with the draft they came from when the new chat switched drafts before the refusal', async () => {
+          const isFocused = jest.spyOn(TextInput.prototype, 'isFocused').mockReturnValue(true);
+          try {
+            const send = pendingSend<boolean>();
+            const attachRef = React.createRef<ChatInputHandle>();
+            const cloud = { scope: 'cloud' as const, ownerId: 'account-a' };
+            const newChat = (draftProvenance: typeof local | typeof cloud) => (
+              <ChatInput
+                {...defaultProps}
+                onSend={send.onSend}
+                attachRef={attachRef}
+                draftKey="new-chat"
+                draftProvenance={draftProvenance}
+              />
+            );
+            const view = render(newChat(local));
+            fireEvent.changeText(view.getByLabelText('Message input'), sent);
+            fireEvent.press(view.getByTestId('send-button'));
+            act(() => attachRef.current?.handOverTypingTo?.('conversation-9'));
+            await act(async () => {
+              view.rerender(newChat(cloud));
+            });
+            fireEvent.changeText(view.getByLabelText('Message input'), 'Cloud words');
+            mockSetDraft.mockClear();
+
+            await act(async () => {
+              send.resolve(false);
+            });
+
+            expect(mockSetDraft).toHaveBeenCalledWith('new-chat', sent, local, []);
+            expect(view.getByLabelText('Message input').props.value).toBe('Cloud words');
+            expect(useComposerPrefillStore.getState().pending['conversation-9']).toBeUndefined();
           } finally {
             isFocused.mockRestore();
           }
@@ -3797,7 +4127,7 @@ describe('ChatInput', () => {
       mockAppMode = 'cloud';
       mockIsClerkSignedIn = true;
       mockTierState = { ...mockTierState, tier: 'premium' };
-      useChatViewStore.setState({ workMode: 'agiwork' });
+      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
     }
 
     it('shows the out-of-usage card and blocks send while Work usage is exhausted', async () => {

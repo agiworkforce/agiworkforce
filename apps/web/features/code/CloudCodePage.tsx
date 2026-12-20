@@ -1,5 +1,6 @@
 'use client';
 
+import { useDefaultRoutingProfile } from '@features/chat/hooks/use-new-chat-default-model';
 import { SshConnectionControl } from './components/SshConnectionControl';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -136,8 +137,10 @@ import {
   localFolderChoices,
   localModelChoices,
   localModelSetup,
+  localModelTrustMode,
   localProviderSetups,
   localRouteCommandAccessGroup,
+  localRuntimeFailureMessage,
   localSessionArchivedLine,
   localSessionDeletedLine,
   localWorktreeRemovedLine,
@@ -303,6 +306,7 @@ export interface CloudCodePageProps {
 }
 
 export function CloudCodePage(props: CloudCodePageProps) {
+  useDefaultRoutingProfile();
   const { isLoaded, isSignedIn, userId, sessionId } = useSession();
   return (
     <CodeComposerDraftProvider>
@@ -1417,7 +1421,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
             if (owner.isCurrent()) {
               setLocalStartError({
                 rootId,
-                message: toUserMessage(cause, LOCAL_CODE_COPY.turnFailed),
+                message: localRuntimeFailureMessage(
+                  cause,
+                  LOCAL_CODE_COPY.turnFailed,
+                  local.cliProgram,
+                ),
               });
             }
             return false;
@@ -2403,12 +2411,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     models: localChoices,
     setups: localProviderSetups(draftRuntime, local.cliProgram),
     modelId: localModelId,
-    modelTrustMode: commandAccessGroup
-      ? null
-      : (draftRuntime?.hostModels.find((model) => model.id === localModelId)?.trustMode ??
-        (draftRuntime?.models.some((model) => model.id === localModelId && model.local)
-          ? 'local'
-          : null)),
+    modelTrustMode: commandAccessGroup ? null : localModelTrustMode(draftRuntime, localModelId),
     modelUnreachable: localModelSetup(draftRuntime, localModelId) !== null,
     adding: local.adding,
     placement: local.worktrees ? localPlacement : 'local',

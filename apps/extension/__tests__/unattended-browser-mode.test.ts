@@ -14,9 +14,9 @@ describe('unattended browser tasks', () => {
     expect(unattendedComposerTask('Explain -yolo')).toBeUndefined();
     expect(unattendedComposerTask('-yolox')).toBeUndefined();
   });
-  it('persists independently of the existing Full access preference', () => {
+  it('persists apart from Auto, which a stored Full access choice now reads as', () => {
     expect(readBrowserPermissionMode(browserPermissionModeToStored('yolo'))).toBe('yolo');
-    expect(readBrowserPermissionMode(false)).toBe('full');
+    expect(readBrowserPermissionMode(false)).toBe('auto');
   });
   it('admits routine work only on an approved site and preserves every protected action', async () => {
     const context = {

@@ -12,6 +12,7 @@ import {
 } from '../src/features/side-panel/chat-state';
 import {
   getChromeSurfaceAvailability,
+  isChromeScriptingRefusal,
   isRestrictedPageUrl,
 } from '../src/features/side-panel/surface-policy';
 import {
@@ -314,6 +315,35 @@ describe('Chrome side-panel surface ownership', () => {
       sidePanelSource.indexOf('const streamId = beginManagedStream(_ctx.quickMode)', branchStart),
     ).toBeLessThan(sidePanelSource.indexOf('capturePageContext()', branchStart));
     expect(sidePanelSource).not.toContain('stream-${Date.now()}');
+  });
+});
+
+describe('isChromeScriptingRefusal', () => {
+  it("recognises Chrome's own refusals, the Web Store's included, so they read as one plain explanation", () => {
+    for (const message of [
+      'The extensions gallery cannot be scripted.',
+      'Cannot access a chrome:// URL',
+      'Cannot access contents of url "view-source:https://example.com/"',
+      'Frame with ID 0 is showing error page chrome-untrusted://x',
+    ]) {
+      expect(isChromeScriptingRefusal(message), message).toBe(true);
+    }
+    expect(isChromeScriptingRefusal('Cannot access contents of the page.')).toBe(false);
+  });
+
+  it('routes the Web Store refusal to the protected-page reason in the side panel', () => {
+    const describe = sidePanelSource.slice(
+      sidePanelSource.indexOf('function describePageContextFailure('),
+      sidePanelSource.indexOf('let tabCleanupInProgress'),
+    );
+    expect(describe).toContain(
+      'if (isChromeScriptingRefusal(message)) return PAGE_CONTEXT_BLOCKED_REASON;',
+    );
+    const capture = sidePanelSource.slice(
+      sidePanelSource.indexOf('async function capturePageContext('),
+      sidePanelSource.indexOf('async function capturePageContextWithSiteAccess('),
+    );
+    expect(capture).toContain('isRestrictedPageUrl(tab.url)');
   });
 });
 

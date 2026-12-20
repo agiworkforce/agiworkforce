@@ -8,7 +8,7 @@ available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "built", chrome: "missing"}
 verification: {web: "partly seen (2 of 3)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S4.35", "S4.36", "S4.37"]
-depends_on: ["surface:web", "surface:mobile", "surface:cli", "surface:vscode", "api:GET /api/skills", "api:POST /api/plugins/installations", "api:GET /api/connectors", "table:user_skills", "plan:basic", "SYS-connectors-plugins-and-skills", "SYS-authorization-and-workspaces", "SYS-subscriptions-entitlements-and-usage"]
+depends_on: ["surface:web", "surface:mobile", "surface:cli", "surface:vscode", "api:GET /api/skills", "api:POST /api/plugins/installations", "api:GET /api/connectors", "table:user_skills", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "plan:team", "plan:team_premium", "plan:enterprise", "SYS-connectors-plugins-and-skills", "SYS-authorization-and-workspaces", "SYS-subscriptions-entitlements-and-usage"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed in for the panes; signed-out visitors see a public skills list at /skills and a sign-in prompt at /settings/connections.
-- Connectors need a paid plan and a released connector; plugins and skills are on all cloud-chat plans (packages/contracts/types/src/billing-catalog.ts:350).
+- Connectors need a cloud plan (every cloud plan, Free included) and a released connector; plugins and skills are on all cloud-chat plans (packages/contracts/types/src/billing-catalog.ts:350-351).
 
 **Screens and controls**
 
@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Customize, Skills, Plugins or Connectors from settings, or follow a deep link.
+1. Open Settings, then Plugins (web), and pick All, Connectors or Skills, or follow a deep link; Browse plugins opens the directory. Desktop's cloud settings modal still lists Customize with Skills, Connectors and Plugins.
 2. Browse and search the directory.
 3. Press install or Connect; a connector opens the provider's authorization and returns to the settings window.
 4. After a GitHub connect, a toast reads 'GitHub connected.' or an error message.
@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 - Skill authoring returns not found when AGI_USER_SKILL_AUTHORING is 0 (apps/web/lib/services/user-skill-authoring.ts:9).
 - Mobile FEATURES.pluginMarketplaceAdmin false (apps/mobile/lib/v1FeatureFlags.ts:23); bank linking false hides the bank-accounts connector (apps/mobile/app/(app)/connectors/[id].tsx:11).
-- Connectors directory plan-locked for non-paid plans (apps/web/features/directory/services/connectors-directory.ts:1019).
+- Connectors directory plan-locked for plans without the connectors capability (own-key, local-only); Free is not locked (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:455-456, 1305; apps/web/features/directory/services/connectors-directory.ts:1041).
 
 **Not available**
 
@@ -143,7 +143,7 @@ From reading the code. Not a test result.
 2. Signed-out /settings/connections shows the sign-in prompt, not data.
 3. Signed-out /skills shows the public skills list.
 4. After GitHub callback with status connected a success toast shows; with an error status an error toast shows.
-5. A free account sees connectors locked with an upgrade message.
+5. A free account sees released connectors with Connect and unreleased ones as Coming soon.
 6. A connector not on the released list shows 'Coming soon' and cannot connect.
 7. Disconnect asks first and removes saved sign-in and tool permissions.
 8. Installing a plugin lists its dependencies and results in an installation row.
@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in for manage actions; signed-out gets public skills and sign-in prompt. |
 | Permissions | Workspace policy can gate skills (feature gate 'skills') (apps/web/app/api/skills/route.ts:215); connectors may be blocked by organization connector policy [inferred from route name connector-policy]. |
-| Subscription | Skills: all cloud-chat plans; connectors: paid plans (basic and up); canUseConnectors, canUsePlugins, canUseSkills are true on web, desktop and mobile rows (packages/contracts/types/src/billing-catalog.ts:350) (packages/contracts/types/src/capabilities.ts:53). CLI refuses connectors by tier cache (apps/cli/src/lib.rs:7378). |
+| Subscription | Skills and connectors: all cloud-chat plans, Free included; canUseConnectors, canUsePlugins, canUseSkills are true on web, desktop and mobile rows (packages/contracts/types/src/billing-catalog.ts:350-351) (packages/contracts/types/src/capabilities.ts:53). CLI refuses connectors when the cached capability document denies canUseConnectors (apps/cli/src/lib.rs:7449-7454; tier_cache::capability_refusal, apps/cli/src/tier_cache.rs:410). |
 | Limits and metering | Connector tool capacity per plan (apps/web/app/api/connectors/route.ts:480); skill upload size ceiling (apps/web/features/directory/constants.ts:301). |
 | Feature flags | Connector release state 'coming_soon' with a list of released ids (packages/contracts/types/src/connector-release.ts:11); AGI_USER_SKILL_AUTHORING; mobile FEATURES.connectors and skills true. |
 | Model compatibility | none found in the code |
@@ -263,9 +263,9 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Open /settings/connections?github=connected signed in.
   2. Repeat with github=oauth_denied.
   - Expected: Success toast; error toast.
-- **Free plan connectors**
+- **Connectors on Free**
   1. Sign in on Free, open Connectors.
-  - Expected: Locked with an upgrade message.
+  - Expected: Released connectors show Connect; unreleased ones say Coming soon.
 - **Plugin install**
   1. Install a plugin from the Plugins pane.
   - Expected: 'Plugin installed' and the row shows installed.
@@ -306,7 +306,14 @@ What has actually been seen by a person is in the Status table above. This secti
 - api:POST /api/plugins/installations
 - api:GET /api/connectors
 - table:user_skills
+- plan:free
 - plan:basic
+- plan:premium
+- plan:max
+- plan:ultra
+- plan:team
+- plan:team_premium
+- plan:enterprise
 - SYS-connectors-plugins-and-skills
 - SYS-authorization-and-workspaces
 - SYS-subscriptions-entitlements-and-usage

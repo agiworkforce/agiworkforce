@@ -725,7 +725,10 @@ describe('the untrusted leg for a result this turn produced', () => {
 describe('the untrusted leg outside the live turn, as published in 1.1a', () => {
   it('re-derives U from the transcript by tool name, without the live provenance', () => {
     expect(untrustedToolContentInContext(['render_pages'])).toBe(true);
-    expect(untrustedToolContentInContext(['skill'])).toBe(false);
+    // A replayed skill result may be a directory or user skill's files: which
+    // calls held outside content is not kept, so every one counts.
+    expect(untrustedToolContentInContext(['skill'])).toBe(true);
+    expect(untrustedToolContentInContext(['search_memory'])).toBe(true);
     expect(
       batchIntroducesUntrustedContent('call-code', [
         { id: 'call-skill', qualifiedName: 'skill' },

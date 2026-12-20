@@ -111,12 +111,12 @@
   "note": "The Work in progress section only appears when the recap has ongoing work; when memory is off Reflect shows Memory is off.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Reflect.",
+   "Open Settings and choose Wellbeing, then scroll to Reflect and press Show Reflect.",
    "Wait for the recap to load, then scroll down.",
    "Look for a section titled Work in progress that lists chat titles with short descriptions.",
    "Compare: it should list the projects or ongoing work the assistant knows about."
   ],
-  "where": "Settings > Reflect > Work in progress"
+  "where": "Settings > Wellbeing > Reflect > Work in progress"
  },
  "S39.10": {
   "labels": [

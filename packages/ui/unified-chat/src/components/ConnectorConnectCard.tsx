@@ -1,10 +1,44 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  memo,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Plug, RotateCw, ShieldAlert } from 'lucide-react';
+import { useUiTranslation } from '@agiworkforce/ui';
 
 import { cn } from '../lib/utils';
 import { buildConnectHref, type ConnectorConnectRequest } from '../lib/connector-connect-required';
 
+/**
+ * How a surface connects an app from this card: its own consent dialog and
+ * sign-in, and the continuation of this reply once connected. A surface that
+ * provides none gets a plain link to the verified start path.
+ */
+export interface ConnectorConnectHandler {
+  connect: (request: ConnectorConnectRequest) => void;
+}
+
+const ConnectorConnectContext = createContext<ConnectorConnectHandler | null>(null);
+
+export function ConnectorConnectProvider({
+  value,
+  children,
+}: {
+  value: ConnectorConnectHandler | null;
+  children: ReactNode;
+}) {
+  return (
+    <ConnectorConnectContext.Provider value={value}>{children}</ConnectorConnectContext.Provider>
+  );
+}
+
 const MAX_VISIBLE_SCOPES = 8;
+const CONNECT_ACTION_CLASS =
+  'inline-flex h-7 items-center justify-center whitespace-nowrap rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 export interface ConnectorConnectCardProps {
   request: ConnectorConnectRequest;
@@ -41,16 +75,20 @@ function explanationFor(request: ConnectorConnectRequest, toolLabel: string): st
 }
 
 function ConnectorConnectCardImpl({ request, onRetryTurn, className }: ConnectorConnectCardProps) {
+  const { t } = useUiTranslation('chat');
+  const handler = useContext(ConnectorConnectContext);
+  // Only for a surface without a handler: the plain link brings the person
+  // back to the page they left, as it always has.
   const [returnPath, setReturnPath] = useState<string | null>(null);
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (handler || typeof window === 'undefined') return;
     setReturnPath(`${window.location.pathname}${window.location.search}`);
-  }, []);
-
+  }, [handler]);
   const href = useMemo(
     () => (request.connectUrl ? buildConnectHref(request.connectUrl, returnPath) : null),
     [request.connectUrl, returnPath],
   );
+  const actionLabel = `${request.reason === 'not_connected' ? 'Connect' : 'Reconnect'} ${request.connectorName}`;
 
   const toolLabel = `${request.connectorName} · ${request.toolName}`;
   const headline = headlineFor(request);
@@ -116,14 +154,18 @@ function ConnectorConnectCardImpl({ request, onRetryTurn, className }: Connector
           )}
 
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            {href !== null ? (
-              <a
-                href={href}
-                data-testid="connector-connect-link"
-                className="inline-flex h-7 items-center justify-center whitespace-nowrap rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            {href !== null && handler ? (
+              <button
+                type="button"
+                onClick={() => handler.connect(request)}
+                data-testid="connector-connect-button"
+                className={CONNECT_ACTION_CLASS}
               >
-                {request.reason === 'not_connected' ? 'Connect' : 'Reconnect'}{' '}
-                {request.connectorName}
+                {actionLabel}
+              </button>
+            ) : href !== null ? (
+              <a href={href} data-testid="connector-connect-link" className={CONNECT_ACTION_CLASS}>
+                {actionLabel}
               </a>
             ) : null}
             {onRetryTurn && href !== null ? (
@@ -139,10 +181,17 @@ function ConnectorConnectCardImpl({ request, onRetryTurn, className }: Connector
             ) : null}
           </div>
 
-          {href !== null ? (
+          {href !== null && handler ? (
             <p className="text-caption text-muted-foreground">
-              Connecting opens {request.connectorName} in this tab and brings you back here. It does
-              not resume this turn, use Retry after you return to re-run it from your last message.
+              {t(
+                'connectorOffer.continuesWhenConnected',
+                'This reply continues once {{app}} is connected, unless it already made a change.',
+                { app: request.connectorName },
+              )}
+            </p>
+          ) : href !== null && onRetryTurn ? (
+            <p className="text-caption text-muted-foreground">
+              {t('connectorOffer.retryAfterConnect', 'After connecting, run this turn again.')}
             </p>
           ) : null}
         </div>

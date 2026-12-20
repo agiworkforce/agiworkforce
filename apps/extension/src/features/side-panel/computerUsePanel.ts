@@ -21,8 +21,28 @@ import {
   BROWSER_CONTROL_CONSENT_BODY,
   BROWSER_CONTROL_CONSENT_HEADLINE,
 } from '../computer-use/browserControlConsent';
+import {
+  Camera,
+  Check,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  Download,
+  ExternalLink,
+  FilePen,
+  FileText,
+  Globe,
+  MessageSquare,
+  Monitor,
+  Navigation,
+  Play,
+  renderIcon,
+  Search,
+  Square,
+  Terminal,
+  X,
+} from '../../assets/icons';
 import { getAuthToken } from '../computer-use/cloudAgentClient';
-import { WORKER_RESTARTED_REASON } from '../computer-use/runMarker';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
 import { assistantHostWindowId } from '../surface/assistantPanel';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
@@ -598,6 +618,19 @@ export const COMPUTER_USE_PANEL_CSS = `
     margin-bottom: 4px;
   }
 
+  .sp-cu-approval-details {
+    color: var(--agi-ext-text-muted);
+    font-size: var(--type-caption-size);
+    margin-bottom: 8px;
+  }
+  .sp-cu-approval-details summary { cursor: pointer; }
+  .sp-cu-approval-details code {
+    display: block;
+    margin-top: 4px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
   .sp-cu-approval-desc {
     color: var(--agi-ext-text-muted);
     font-size: var(--type-caption-size);
@@ -728,6 +761,17 @@ export const COMPUTER_USE_PANEL_CSS = `
   .sp-browser-turn__notice:empty { display: none; }
   .sp-browser-turn__error { color: var(--agi-ext-danger-text); }
   .sp-browser-turn__error:empty { display: none; }
+  /* A site, start or history card waits on the person like the step card above, so it takes the
+     same frame instead of reading as loose transcript text under a rule. */
+  .sp-agent-approval.sp-browser-grant {
+    margin-top: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--agi-ext-warning-border);
+    border-radius: var(--corner-field);
+    background: var(--agi-ext-warning-bg);
+  }
+  .sp-browser-grant .sp-agent-approval__summary { font-weight: 600; }
+  .sp-browser-grant:focus:not(:focus-visible) { outline: none; }
   .sp-browser-grant__body { color: var(--agi-ext-text-muted); }
   .sp-browser-grant__goal {
     color: var(--agi-ext-text);
@@ -744,28 +788,31 @@ export const COMPUTER_USE_PANEL_CSS = `
   }
 `;
 
-const TOOL_EMOJI: Record<string, string> = {
-  screenshot: '\u{1F4F8}', // camera
-  click: '\u{1F5B1}', // mouse
-  scroll: '\u{1F4DC}', // scroll
-  type: '\u{2328}', // keyboard
-  select_option: '\u{25BE}',
-  read_dom: '\u{1F4C4}', // document
-  navigate: '\u{1F310}', // globe
-  find: '\u{1F50D}', // magnifier
-  download_file: '\u{2B07}', // down arrow
-  read_console: '\u{1F5A5}', // desktop computer
-  read_network: '\u{1F517}', // link
+const TOOL_ICON: Record<string, string> = {
+  screenshot: Camera,
+  click: Navigation,
+  scroll: ChevronDown,
+  type: FilePen,
+  select_option: ChevronDown,
+  read_dom: FileText,
+  navigate: Globe,
+  find: Search,
+  download_file: Download,
+  read_console: Terminal,
+  read_network: ExternalLink,
 };
 
-const KIND_EMOJI: Record<string, string> = {
-  tool_call: '\u{25B6}', // play
-  tool_result: '\u{2713}', // check
-  error: '\u{26A0}', // warning
-  final: '\u{2713}\u{2713}', // double check
-  screenshot: '\u{1F4F8}', // camera
-  user_guidance: '+',
+const KIND_ICON: Record<string, string> = {
+  tool_call: Play,
+  tool_result: Check,
+  error: CircleAlert,
+  final: CircleCheck,
+  screenshot: Camera,
 };
+
+function setStepIcon(target: HTMLElement, icon: string | undefined): void {
+  target.replaceChildren(...(icon ? [renderIcon(icon, 16)] : []));
+}
 
 export type AutofillOutcome = 'escalation' | 'success' | 'error';
 
@@ -776,73 +823,37 @@ const BANNER_PRESENTATION: Record<PanelNoticeKind, { title: string; icon: string
   {
     escalation: {
       title: 'Autofill stalled, switching to computer use',
-      icon: '\u{26A1}', // lightning bolt
+      icon: Monitor,
       style: 'escalation',
     },
     success: {
       title: 'Autofill complete',
-      icon: '\u{2713}', // check mark
+      icon: Check,
       style: 'success',
     },
     error: {
       title: 'Autofill could not run',
-      icon: '\u{26A0}', // warning sign
+      icon: CircleAlert,
       style: 'error',
     },
     browser_error: {
       title: 'Browser task could not run',
-      icon: '\u{26A0}',
+      icon: CircleAlert,
       style: 'error',
     },
     run_stopped: {
       title: 'Browser control stopped',
-      icon: '\u{25A0}', // filled square
+      icon: Square,
       style: 'error',
     },
     handoff: {
       title: 'Your turn',
-      icon: '\u{270B}',
+      icon: MessageSquare,
       style: 'escalation',
     },
   };
 
-/**
- * User-facing copy for each way a run can end. The background broadcasts a
- * machine reason on `AGI_CU_STATE`; without this the panel silently dropped
- * back to idle and the user was never told why the agent stopped driving.
- */
-const CANCELLATION_REASON_COPY: Record<string, string> = {
-  account_changed:
-    'The signed-in AGI Cloud account changed, so the run was stopped. Sign in again and start the task again to continue.',
-  debugger_detached:
-    'You dismissed Chrome’s browser-debugging bar for this tab, so the run was stopped. Start the task again to let AGI continue; Chrome shows the bar while it has control.',
-  panel_closed: 'The side panel closed, so the run was stopped.',
-  site_access_withdrawn:
-    'Access to this site was withdrawn, so the run was stopped. The site was removed from your approved sites, its browser control was revoked, or your administrator blocked it. Approve the site again in the Computer use tab, then start the task again.',
-  site_blocked_by_user:
-    'The page moved to a site you blocked, so the run was stopped before acting. Unblock the site in the extension options if you want AGI to work there.',
-  site_blocked_by_policy:
-    'The page moved to a site your administrator’s policy does not allow, so the run was stopped before acting.',
-  site_declined:
-    'You did not allow AGI to work on the site the page moved to, so the run was stopped.',
-  site_local_page:
-    'The page moved to a local or private-network page that has not been approved, so the run was stopped before acting.',
-  site_not_approved:
-    'The page moved to a site AGI has not been given access to, so the run was stopped before acting. Turn on “Let AGI work on any website” and start the task again.',
-  superseded: 'A newer run replaced this one.',
-  tab_intent_changed:
-    'The tab left the page this run was approved for, so the run was stopped before acting. Go back to that page and start the task again.',
-  tab_removed: 'The tab this run was driving was closed.',
-  takeover_expired: `The page was not handed back within ${USER_TAKEOVER_MAX_MINUTES} minutes, so the task ended and AGI let go of the tab. Start the task again to continue.`,
-  user_cleared: 'The run was stopped when the log was cleared.',
-  user_stopped: 'You stopped the run.',
-  [WORKER_RESTARTED_REASON]:
-    'Chrome stopped the extension in the background, so this task ended and nothing more will happen on the page. Start the task again to continue.',
-};
-
-export function describeCancellationReason(reason: unknown): string | null {
-  return typeof reason === 'string' ? (CANCELLATION_REASON_COPY[reason] ?? null) : null;
-}
+export { describeCancellationReason } from '../computer-use/browserTaskResult';
 
 /**
  * How long the panel waits for any sign of life from an owned run before it
@@ -876,6 +887,8 @@ export interface BrowserApprovalCardOptions {
   /** The label of the approving button; the other is Skip. */
   allowLabel?: string;
   description: string;
+  /** Technical detail of the target (the selector the step was given), shown folded under the card. */
+  details?: string;
   canAllowForTask: boolean;
   upload?: { binding: BrowserUploadBinding; assertCurrent: () => void | Promise<void> };
   isCurrent: (binding: BrowserUploadBinding) => boolean;
@@ -895,6 +908,19 @@ export interface BrowserApprovalCard {
 }
 
 let approvalCardSequence = 0;
+
+/**
+ * Where an upload's files go, in the card's words: the page's site, or for a form from another site
+ * shown inside the page, that site and the page it sits in.
+ */
+export function uploadRecipient(binding: BrowserUploadBinding): string {
+  const page = new URL(binding.tabUrl).origin;
+  if (!binding.destinationUrl) return page;
+  const destination = new URL(binding.destinationUrl).origin;
+  return destination === page
+    ? page
+    : `${destination}, a form from another site shown inside ${page}`;
+}
 
 export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): BrowserApprovalCard {
   const { description, canAllowForTask, resolve, upload } = options;
@@ -956,7 +982,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
     filePreview.className = 'sp-cu-approval-desc';
     filePreview.setAttribute('aria-live', 'polite');
     cardTitle.textContent = 'Approve file upload';
-    cardDesc.textContent = `${description}\n\nAllow sends the selected files to AGI Cloud for inspection, then sends their approved contents to ${new URL(upload.binding.tabUrl).origin}. Choosing files sends nothing.`;
+    cardDesc.textContent = `${description}\n\nAllow sends the selected files to AGI Cloud for inspection, then sends their approved contents to ${uploadRecipient(upload.binding)}. Choosing files sends nothing.`;
     allowBtn.disabled = true;
     fileInput.addEventListener('change', () => {
       selectedFiles = Array.from(fileInput.files ?? []);
@@ -1092,6 +1118,16 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
   btns.appendChild(denyBtn);
   card.appendChild(cardTitle);
   card.appendChild(cardDesc);
+  if (options.details) {
+    const details = document.createElement('details');
+    details.className = 'sp-cu-approval-details';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Details';
+    const code = document.createElement('code');
+    code.textContent = options.details;
+    details.append(summary, code);
+    card.appendChild(details);
+  }
   if (fileInput && filePreview) {
     card.appendChild(fileInput);
     card.appendChild(filePreview);
@@ -1182,7 +1218,6 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
   const MODE_COPY: Record<BrowserPermissionMode, { label: string; tooltip: string }> = {
     ask: { label: t('spAutonomyAskFirst'), tooltip: t('spAutonomyAskFirstTooltip') },
     auto: { label: t('spAutonomyAuto'), tooltip: t('spAutonomyAutoTooltip') },
-    full: { label: t('spAutonomyFullAccess'), tooltip: t('spAutonomyFullAccessTooltip') },
     yolo: { label: t('spAutonomyYolo'), tooltip: t('spAutonomyYoloTooltip') },
   };
 
@@ -1192,10 +1227,12 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
   const modeSelect = document.createElement('select');
   modeSelect.id = 'sp-cu-mode-select';
   modeSelect.setAttribute('aria-label', t('spAutonomyMenuHeading'));
-  for (const mode of ['ask', 'auto', 'full', 'yolo'] as const) {
+  for (const mode of ['auto', 'ask', 'yolo'] as const) {
     const option = document.createElement('option');
     option.value = mode;
     option.textContent = MODE_COPY[mode].label;
+    // YOLO is shown only while an unattended run holds it; it is not offered as a choice.
+    option.hidden = mode === 'yolo';
     modeSelect.appendChild(option);
   }
 
@@ -1493,9 +1530,16 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
     const generation = activeRunGeneration;
     const revision = runStateRevision;
     const [state, windowId] = await Promise.all([readBackgroundRunState(), hostWindow]);
-    if (state?.success !== true || state.running !== true || typeof state.runId !== 'string')
-      return;
-    if (typeof state.windowId === 'number' && state.windowId !== windowId) return;
+    if (state?.success !== true || state.running !== true) return;
+    // Only a run of this tab's own kind is taken back here: a chat's task, or one bound to a chat's
+    // history, is shown in that chat's turn instead.
+    const run = (state.runs ?? []).find(
+      (entry) =>
+        entry.chatLinked !== true &&
+        entry.historyConversationId === undefined &&
+        (typeof entry.windowId !== 'number' || entry.windowId === windowId),
+    );
+    if (!run) return;
     if (
       panelClosed ||
       activeRunId ||
@@ -1503,14 +1547,11 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
       runStateRevision !== revision
     )
       return;
-    setRunState(
-      true,
-      state.runId,
-      typeof state.runGeneration === 'number' ? state.runGeneration : undefined,
-    );
-    if (!ownsRun(state.runId)) return;
+    setRunState(true, run.runId, run.runGeneration);
+    if (!ownsRun(run.runId)) return;
     showHandoffBanner(RUN_RECOVERED_MESSAGE, 'run_stopped');
-    if (state.paused === true) setPaused(true, state.pauseReason);
+    if (run.status === 'paused')
+      setPaused(true, state.runId === run.runId ? state.pauseReason : undefined);
   }
 
   async function requestCancellation(
@@ -1926,8 +1967,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
 
     switch (step.kind) {
       case 'tool_call': {
-        const emoji = (step.toolName && TOOL_EMOJI[step.toolName]) ?? KIND_EMOJI['tool_call'] ?? '';
-        iconEl.textContent = emoji;
+        setStepIcon(iconEl, (step.toolName && TOOL_ICON[step.toolName]) || KIND_ICON['tool_call']);
         titleEl.textContent = formatToolCallTitle(step.toolName ?? '', step.toolArgs);
         if (step.toolName !== 'type' && step.toolArgs && Object.keys(step.toolArgs).length > 0) {
           detailEl.textContent = formatArgs(step.toolArgs);
@@ -1950,13 +1990,10 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
             : failed
               ? 'failed'
               : 'unverified';
-        iconEl.textContent = verified
-          ? '\u{2713}'
-          : refused
-            ? '\u{25CB}'
-            : failed
-              ? '\u{26A0}'
-              : '\u{2022}';
+        if (verified) setStepIcon(iconEl, Check);
+        else if (refused) setStepIcon(iconEl, X);
+        else if (failed) setStepIcon(iconEl, CircleAlert);
+        else iconEl.textContent = '\u{2022}';
         titleEl.textContent = `${verified ? 'Completed' : refused ? 'Skipped' : failed ? 'Not verified' : 'Result'}: ${step.toolName ?? 'action'}`;
         if (step.toolResult) {
           detailEl.textContent = step.toolResult.slice(0, 300);
@@ -1965,7 +2002,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         break;
       }
       case 'error': {
-        iconEl.textContent = KIND_EMOJI['error'] ?? '';
+        setStepIcon(iconEl, KIND_ICON['error']);
         titleEl.textContent = `Error: ${step.toolName ?? 'tool'}`;
         detailEl.textContent = step.errorMessage ?? '';
         if (detailEl.textContent) makeExpandable();
@@ -1973,7 +2010,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         break;
       }
       case 'final': {
-        iconEl.textContent = KIND_EMOJI['final'] ?? '';
+        setStepIcon(iconEl, KIND_ICON['final']);
         titleEl.textContent = 'Agent finished';
         if (step.finalMessage) {
           detailEl.textContent = step.finalMessage.slice(0, 400);
@@ -1983,7 +2020,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         break;
       }
       case 'injection_blocked': {
-        iconEl.textContent = KIND_EMOJI['error'] ?? '';
+        setStepIcon(iconEl, KIND_ICON['error']);
         titleEl.textContent = t('spBrowserStepInjectionBlocked');
         detailEl.textContent = step.errorMessage ?? '';
         if (detailEl.textContent) makeExpandable();
@@ -1991,14 +2028,14 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         break;
       }
       case 'user_guidance': {
-        iconEl.textContent = KIND_EMOJI['user_guidance'] ?? '';
+        iconEl.textContent = '+';
         titleEl.textContent = 'You added details';
         detailEl.textContent = step.guidance ?? '';
         if (detailEl.textContent) detailEl.classList.add('expanded');
         break;
       }
       case 'screenshot': {
-        iconEl.textContent = TOOL_EMOJI['screenshot'] ?? '';
+        setStepIcon(iconEl, TOOL_ICON['screenshot']);
         titleEl.textContent = screenshotUrl ? 'Screenshot captured' : 'Screenshot unavailable';
         break;
       }
@@ -2085,7 +2122,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
   function showHandoffBanner(reason: string, kind: PanelNoticeKind = 'escalation'): void {
     const presentation = BANNER_PRESENTATION[kind];
     bannerTitle.textContent = presentation.title;
-    bannerIcon.textContent = presentation.icon;
+    bannerIcon.replaceChildren(renderIcon(presentation.icon, 18));
     banner.setAttribute('data-kind', presentation.style);
     bannerSub.textContent = reason;
     banner.classList.add('visible');

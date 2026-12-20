@@ -418,14 +418,20 @@ describe('reviewing the open file', () => {
     expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
   });
 
-  it('asks for a file rather than reviewing nothing', async () => {
+  it('offers a review of the local changes when no file is open, and reviews nothing unasked', async () => {
     vscode.window.activeTextEditor = undefined;
+    vi.mocked(vscode.window.showQuickPick).mockResolvedValueOnce(undefined);
 
     await handlers.get('agi-workforce.codeReview')?.();
 
     expect(reviewCode).not.toHaveBeenCalled();
-    expect(vi.mocked(vscode.window.showWarningMessage).mock.calls.at(-1)?.[0]).toContain(
-      'No active editor',
-    );
+    const offered = vi.mocked(vscode.window.showQuickPick).mock.calls.at(-1)?.[0] as Array<{
+      label: string;
+    }>;
+    expect(offered.map((item) => item.label)).toEqual([
+      'Uncommitted changes',
+      'Staged changes',
+      'This branch against the default branch',
+    ]);
   });
 });

@@ -92,6 +92,9 @@ export const HEADER_TEXT_SCALE_LIMIT = 2;
 
 export const STACKED_ROW_TEXT_SCALE = 1.5;
 
+// A monogram fills 40 percent of its circle; past 1.5x the letter would touch the edge.
+export const MONOGRAM_TEXT_SCALE_LIMIT = 1.5;
+
 // 'Personalization' at 15 pt, in Bold Text, still fits a settings row on a 320 pt phone.
 export const ROW_LABEL_TEXT_SCALE_LIMIT = 1.9;
 

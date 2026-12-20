@@ -6,7 +6,7 @@ import {
 } from '../src/features/computer-use/approvalPolicy';
 import {
   actionNeedsApproval,
-  downloadAskedFor,
+  ownWordsAllow,
   goalAuthorizesDownload,
   type BrowserPermissionMode,
 } from '../src/features/computer-use/askBeforeActing';
@@ -23,7 +23,21 @@ import {
 } from '../src/features/computer-use/browserControlConsent';
 import { packagedManifest } from './fixtures/packaged-manifest';
 
-vi.stubGlobal('chrome', { runtime: { getManifest: packagedManifest } });
+// The ordinary site was seen served from a public address; nothing was loaded from a private one.
+const servedAddressRecord = {
+  get: vi.fn(async (): Promise<Record<string, unknown>> => ({
+    agi_served_addresses_v1: {
+      '3': [
+        { tabId: 3, frameId: 0, origin: 'https://en.wikipedia.org', ip: '198.35.26.96', time: 1 },
+      ],
+    },
+  })),
+  set: vi.fn(async () => undefined),
+};
+vi.stubGlobal('chrome', {
+  runtime: { getManifest: packagedManifest },
+  storage: { session: servedAddressRecord },
+});
 
 const SITE = 'https://careers.example.com/en/sites/CX_1';
 
@@ -97,11 +111,17 @@ describe('a routine five-step task on an ordinary site after the one approval', 
 });
 
 describe('what stops a task before a consequential step', () => {
-  it('stops before a form is submitted in Auto and Full access, however the button is named', async () => {
-    for (const label of ['Apply', 'Next', 'Continue', 'Submit application']) {
+  // D-2026-12-12-04: Auto moves through Next and Continue and asks once at the final send.
+  it('asks once at the final send in Auto, moves through the steps before it, and Ask first asks', async () => {
+    for (const label of ['Next', 'Continue']) {
+      const input = { ...submitControl, targetSignature: `button|button|submit||${label}` };
+      expect(await asks('auto', input), label).toBe(false);
+      expect(await asks('ask', input), label).toBe(true);
+    }
+    for (const label of ['Apply', 'Submit application']) {
       const input = { ...submitControl, targetSignature: `button|button|submit||${label}` };
       expect(await asks('auto', input), label).toBe(true);
-      expect(await asks('full', input), label).toBe(true);
+      expect(await asks('ask', input), label).toBe(true);
     }
   });
 
@@ -119,14 +139,18 @@ describe('what stops a task before a consequential step', () => {
     expect(await asks('yolo', submitControl)).toBe(true);
   });
 
-  it('keeps sending, deleting, signing in, accepting terms and buying on the same rule', async () => {
-    for (const label of [
-      'Send',
-      'Delete account',
-      'Sign in',
-      'I agree to the terms',
-      'Place order',
-    ])
+  it('accepts terms in Auto, and still stops before sending, deleting, signing in or buying', async () => {
+    for (const label of ['I agree to the terms'])
+      expect(
+        await asks('auto', {
+          toolName: 'click',
+          args: { index: 1 },
+          pageUrl: SITE,
+          targetSignature: `button|button|||${label}`,
+        }),
+        label,
+      ).toBe(false);
+    for (const label of ['Send', 'Delete account', 'Sign in', 'Place order'])
       expect(
         await asks('auto', {
           toolName: 'click',
@@ -155,7 +179,7 @@ describe('a download the user’s own message asks for', () => {
       expect(goalAuthorizesDownload(goal), goal).toBe(false);
   });
 
-  it('is still a crucial step when nothing in the request asked for it', async () => {
+  it('asks for a program and lets a document through in Auto', async () => {
     expect(
       await asks('auto', {
         toolName: 'download_file',
@@ -163,37 +187,35 @@ describe('a download the user’s own message asks for', () => {
         pageUrl: SITE,
       }),
     ).toBe(true);
-    // A file the task fetches on its own asks too, a document included: only the person's own words
-    // for it (below) let a document proceed without a question.
+    // A document the task fetches proceeds in Auto (D-2026-12-12-02); a program asks.
     expect(
       await asks('auto', {
         toolName: 'download_file',
         args: { url: 'https://example.org/a.pdf' },
         pageUrl: SITE,
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
-  it('proceeds for a document the request asked for, and asks anyway for a file that can run code', () => {
-    const asked = (url: string, goal: string, mode: 'auto' | 'full' | 'ask' | 'yolo' = 'auto') =>
-      downloadAskedFor({
-        reason: 'download',
-        toolName: 'download_file',
-        mode,
-        url,
+  // D-2026-12-12-04: a program asks in Auto unless the person's own message asked for the download.
+  it('downloads a program the request asked for, and asks for one it did not', () => {
+    const program = (url: string, goal: string) =>
+      ownWordsAllow(
+        approvalRequirement({ toolName: 'download_file', args: { url }, pageUrl: SITE }),
         goal,
-      });
-    const goal = 'Download the PDF of my statement';
-    expect(asked('https://example.org/statement.pdf', goal)).toBe(true);
-    expect(asked('https://example.org/statement.pdf', goal, 'full')).toBe(true);
-    // Never for code, whatever the request says, and never for the name a query or a fragment gives.
-    expect(asked('https://example.org/setup.exe', goal)).toBe(false);
-    expect(asked('https://example.org/get?file=setup.exe', goal)).toBe(false);
-    expect(asked('https://example.org/get#filename=tool.msi', goal)).toBe(false);
-    // Not when the request did not ask, not in Ask first and not in YOLO (which does not ask).
-    expect(asked('https://example.org/statement.pdf', 'Summarize this page')).toBe(false);
-    expect(asked('https://example.org/statement.pdf', goal, 'ask')).toBe(false);
-    expect(asked('https://example.org/statement.pdf', goal, 'yolo')).toBe(false);
+      );
+    const goal = 'Download the installer for me';
+    for (const url of [
+      'https://example.org/setup.exe',
+      'https://example.org/get?file=setup.exe',
+      'https://example.org/get#filename=tool.msi',
+    ]) {
+      expect(
+        approvalRequirement({ toolName: 'download_file', args: { url }, pageUrl: SITE }),
+      ).toMatchObject({ runsCode: true });
+      expect(program(url, goal), url).toBe(true);
+      expect(program(url, 'Summarize this page'), url).toBe(false);
+    }
   });
 });
 
@@ -254,6 +276,21 @@ describe('the one approval to work on websites', () => {
       'chrome://settings',
     ])
       expect(isOrdinaryWebsite(origin), origin).toBe(false);
+  });
+
+  it('does not cover an ordinary name an open tab loaded from a private address', async () => {
+    const origin = 'http://careers.northwind.test:4180';
+    servedAddressRecord.get.mockResolvedValueOnce({
+      agi_served_addresses_v1: {
+        '7': [{ tabId: 7, frameId: 0, origin, ip: '127.0.0.1', time: 1 }],
+      },
+    });
+    expect(await allSitesApprovalCovers(origin, recorded())).toBe(false);
+  });
+
+  it('does not cover an ordinary name no tab was seen loading', async () => {
+    servedAddressRecord.get.mockResolvedValueOnce({});
+    expect(await allSitesApprovalCovers('https://en.wikipedia.org', recorded())).toBe(false);
   });
 
   it('counts as approval and control consent for an ordinary site, with Chrome access', async () => {

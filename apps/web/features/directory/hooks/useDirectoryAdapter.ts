@@ -21,6 +21,7 @@ import {
   type PluginCustomizeResponse,
   type PluginSubmissionSummary,
 } from '@agiworkforce/cloud-contracts';
+import { safeOpenTarget } from '@shared/lib/safe-open-target';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
 import type {
   PluginDirectoryEntry,
@@ -157,6 +158,7 @@ import {
   fetchConnectedConnectors,
   fetchConnectorPopularity,
   connectorConnectionState,
+  connectorSetupStateLabel,
   connectorsRequiredByPlugins,
   fetchConnectedRecordsMissingFrom,
   fetchConnectorDirectoryPage,
@@ -1052,6 +1054,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
       const reauthorizing = connectedRef.current
         .filter((connector) => connector.needsReauthorization === true)
         .map((connector) => connector.connectorId);
+      const setup = snapshot?.setup ?? connectorSetup.current;
       const connectors = pluginConnectorRows(
         requiredConnectors,
         servers,
@@ -1065,6 +1068,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
           ]),
           nameOf: (connectorId) =>
             curatedRef.current.find((connector) => connector.id === connectorId)?.name,
+          blockedLabelOf: (connectorId) => connectorSetupStateLabel(setup[connectorId]),
         },
       );
       return { ...detail, connectors };
@@ -1537,7 +1541,8 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
 
   const openHref = useCallback((href: string) => {
     if (typeof window === 'undefined') return;
-    window.open(href, '_blank', 'noopener,noreferrer');
+    const target = safeOpenTarget(href);
+    if (target) window.open(target, '_blank', 'noopener,noreferrer');
   }, []);
 
   const addMarketplace = useCallback(

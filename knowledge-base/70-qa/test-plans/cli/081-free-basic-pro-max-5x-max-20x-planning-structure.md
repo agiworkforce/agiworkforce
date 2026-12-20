@@ -18,11 +18,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Plans differ in feature access (not just usage), the differences are listed, and each gate is enforced server-side.
 - **Code:** done. Evidence present: packages/contracts/types/src/billing-catalog.ts:402; apps/cli/src/plans.rs:198; apps/extension-vscode/src/features/account-auth/planComparison.ts:42
 - **Where to find it:** Type "agi plans" in a terminal (prints the plan table). Inside chat, type "/usage" for account usage. (labels found in the code)
-- **Needs:** A Free account and a paid account (to compare "Adds over" lines from a different current plan). Without sign-in only "Includes:" lines appear.
+- **Needs:** A signed-in account, to see its plan marked. Every row reads the same signed in or out: Free lists what it includes, and each other plan names the plan it builds on ("Everything in") and what it adds.
 - **Steps:**
   1. Sign in with agi login, then run agi plans in a terminal.
-  2. Read the first line: "Plans, with credits per 5 hours / week / month".
-  3. Find the line for your plan marked "(your plan)" and the lines under the other plans that start with "Adds over" (or "Includes:" when not signed in).
+  2. Read the first line: "Plans".
+  3. Find the line for your plan marked "(your plan)" and the line under each plan that starts with "Everything in" (Free: "Includes:").
   4. Compare the feature lists between plans. Expected: each higher plan lists features it adds over the current plan. The server-side enforcement is not visible from the CLI; check it by trying a blocked feature if one is available.
 
 ## S81.14 Separate generation settings.
@@ -82,5 +82,5 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Steps:**
   1. Sign in, then run agi plans.
   2. Find your plan marked "(your plan)" and read its "Includes:" line.
-  3. Read the "Adds over" line under each higher plan to see what it adds over your plan.
+  3. Read the "Everything in" line under each higher plan to see what it adds and how its usage compares.
   4. Type /model in the chat and find a model tagged "needs" with a plan name. Expected: the blocked feature points to the plan that unlocks it.

@@ -124,7 +124,7 @@ From reading the code. Not a test result.
 
 - No domain-specific behaviour: nothing in the code names finance, filings, legal authorities or scientific literature. Domain quality depends on web search and the user's domain allow list [inferred].
 - The brief's code pointers into vendor-directory.json land on unrelated connector entries (for example a lab-results summary listing at line 2843 and an arXiv search listing at line 388); those are directory listings of third-party servers, not research code.
-- Connector sources in research are limited by the connector release state: only 13 connectors are selectively released and none is finance, legal or science specific (connector-release.ts:16-30; route.ts:700-706) [inferred from the list].
+- Connector sources in research are limited by the connector release state: only the selectively released connectors can be used and none is finance, legal or science specific (connector-release.ts:16-34; route.ts:700-706) [inferred from the list].
 
 **Present but disconnected or switched off**
 

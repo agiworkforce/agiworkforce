@@ -10,7 +10,7 @@ import {
   type UsageMeter,
   type UIPlanTier,
 } from '@agiworkforce/types';
-import { fetchTierInfo, type TierInfo } from '../utils/api';
+import { fetchTierInfo, getAccountAuthState, type TierInfo } from '../utils/api';
 import { Config } from '../platform/config';
 import { coerceTier } from '../integrations/tierResolver';
 
@@ -157,6 +157,11 @@ export async function resolveUsageMeter(
   if (tierInfo !== undefined) {
     const managedMeter = buildManagedMeter(tierInfo);
     if (managedMeter !== null) return managedMeter;
+  } else if ((await getAccountAuthState(secrets).catch(() => undefined))?.status === 'signed-in') {
+    // The plan could not be read (a slow or failing account service), which says
+    // nothing about who pays: a signed-in account is not told its own provider
+    // key is billed.
+    return { remaining: null, resetsAt: null, source: 'managed-plan' };
   }
 
   return {

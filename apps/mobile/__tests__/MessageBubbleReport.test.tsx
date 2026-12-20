@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
 import React from 'react';
-import { Modal } from 'react-native';
+import { Dimensions, Modal } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ChatMessage } from '@/types/chat';
 
@@ -81,7 +81,13 @@ jest.mock('@/src/features/chat/components/ArtifactFullScreen', () => ({
   ArtifactFullScreen: () => null,
 }));
 jest.mock('@/src/features/chat/components/StatusStep', () => ({ StatusStep: () => null }));
-jest.mock('@/src/features/chat/components/GeneratedImage', () => ({ GeneratedImage: () => null }));
+const mockGeneratedImageProps = jest.fn();
+jest.mock('@/src/features/chat/components/GeneratedImage', () => ({
+  GeneratedImage: (props: unknown) => {
+    mockGeneratedImageProps(props);
+    return null;
+  },
+}));
 jest.mock('@/src/features/chat/components/ImageGenProgress', () => ({
   ImageGenProgress: () => null,
 }));
@@ -139,6 +145,7 @@ jest.mock('@/lib/mmkv', () => ({
 }));
 
 import { MessageBubble } from '@/src/features/chat/components/MessageBubble';
+import { chatMediaWidth, isTabletScreen } from '@/src/shared/layout/chatMedia';
 
 function makeMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
   return {
@@ -189,6 +196,21 @@ describe('MessageBubble report control', () => {
           contentExcerpt: 'a red fox',
           asset: { kind: 'image', url: 'https://cdn.example.com/img-1.png' },
         }),
+      }),
+    );
+  });
+
+  it('sizes a generated image from the shared chat media width', () => {
+    render(
+      <MessageBubble
+        message={makeMessage({ type: 'image', imageUrl: 'https://cdn.example.com/img-1.png' })}
+      />,
+    );
+
+    const { width } = Dimensions.get('window');
+    expect(mockGeneratedImageProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        width: chatMediaWidth(width, isTabletScreen(Dimensions.get('screen'))),
       }),
     );
   });

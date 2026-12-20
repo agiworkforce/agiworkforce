@@ -278,3 +278,27 @@ describe('settings usage for the Free plan', () => {
     expect(document.getElementById('planPlansButton')?.textContent).toBe('Compare plans');
   });
 });
+
+describe('settings model preference', () => {
+  beforeEach(() => {
+    document.head.innerHTML = '';
+    document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'acquireVsCodeApi');
+    vi.restoreAllMocks();
+  });
+
+  it('shows the model by its name, never the catalog id (VSCODE-SETTINGS-RAW-MODEL-ID-01)', () => {
+    boot();
+    snapshot({
+      values: { ...baseState.values, model: 'fixture-large-v2' },
+      modelLabel: 'Fixture Large',
+    });
+
+    expect((document.getElementById('setting-model') as HTMLInputElement).value).toBe(
+      'Fixture Large',
+    );
+  });
+});

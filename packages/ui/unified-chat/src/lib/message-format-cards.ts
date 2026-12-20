@@ -1,4 +1,4 @@
-import { withoutCodeFences } from './message-format';
+import { numericEquationResult, withoutCodeFences } from './message-format';
 
 export interface ExtraSection {
   heading: string;
@@ -550,7 +550,6 @@ export function parseSteps(content: string): ParsedSteps {
   };
 }
 
-const LATEX_ENVIRONMENT_TAG = /\\(?:begin|end)\{[^}\\]*\}(?:\{[^}]*\})?/g;
 const DISPLAY_MATH_OPEN = '\\[';
 const DISPLAY_MATH_CLOSE = '\\]';
 const CALCULATION_STEP_RE =
@@ -623,6 +622,13 @@ export function parseCalculation(answer: string): ParsedCalculation {
     appendExtraLine(extraSections, '', stripListMarker(cleaned));
   }
 
+  // The title is the heading the answer opens with. A heading below the first formula names a
+  // later section (a table of cases, a note), not the calculation.
+  const firstFormula = [content.indexOf('$$'), content.indexOf(DISPLAY_MATH_OPEN)]
+    .filter((at) => at >= 0)
+    .sort((a, b) => a - b)[0];
+  const beforeFirstFormula = firstFormula === undefined ? content : content.slice(0, firstFormula);
+
   const latexBlocks = content.match(/\$\$([\s\S]+?)\$\$/g) || [];
   for (const block of latexBlocks) {
     const expr = block.replace(/^\$\$/, '').replace(/\$\$$/, '').trim();
@@ -644,7 +650,7 @@ export function parseCalculation(answer: string): ParsedCalculation {
     const trimmed = line.trim();
     if (!trimmed) continue;
 
-    if (!title && /^#{1,2}\s+/.test(trimmed)) {
+    if (!title && /^#{1,2}\s+/.test(trimmed) && beforeFirstFormula.includes(trimmed)) {
       title = trimmed.replace(/^#{1,2}\s+/, '').replace(/\*\*/g, '');
       continue;
     }
@@ -704,16 +710,14 @@ export function parseCalculation(answer: string): ParsedCalculation {
   if (!result && formulas.length > 0) {
     const lastFormula = formulas[formulas.length - 1];
     if (lastFormula) {
-      const lastLine =
-        lastFormula.expression
-          .replace(LATEX_ENVIRONMENT_TAG, '')
-          .split('\\\\')
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .pop() ?? '';
-      const eqParts = lastLine.split('=');
-      if (eqParts.length >= 2) {
-        result = (eqParts[eqParts.length - 1] ?? '').replace(/&/g, '').trim();
+      // A written formula ("Remaining = Budget - Spent") shows its right side. A display equation
+      // does only when it works out to a number: the last one of a derivation is a formula, and
+      // showing it under Result tells the reader the derivation ended in "-b/a".
+      const worked = lastFormula.isLatex
+        ? numericEquationResult(lastFormula.expression)
+        : (lastFormula.expression.split('=').slice(1).pop()?.trim() ?? null);
+      if (worked) {
+        result = worked;
         resultIsLatex = lastFormula.isLatex;
       }
     }

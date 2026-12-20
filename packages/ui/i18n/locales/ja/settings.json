@@ -90,6 +90,7 @@
     "notifications": "通知",
     "reflect": "Reflect",
     "time-focus": "時間と集中",
+    "wellbeing": "ウェルビーイング",
     "help": "ヘルプ",
     "skills": "スキル",
     "connectors": "コネクタ",
@@ -104,7 +105,12 @@
     "storage": "ストレージ",
     "groupSettings": "設定",
     "groupCustomize": "カスタマイズ",
-    "groupDesktop": "デスクトップアプリ"
+    "groupDesktop": "デスクトップアプリ",
+    "groupAccount": "アカウントと請求",
+    "groupAddons": "ワークスペースとアドオン"
+  },
+  "stacked": {
+    "show": "{{name}}を表示"
   },
   "counts": {
     "customCommands_one": "{{count}} 個のカスタムコマンド",
