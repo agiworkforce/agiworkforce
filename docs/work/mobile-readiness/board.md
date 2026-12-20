@@ -497,10 +497,11 @@ Open after landing, mobile:
     comes first.
   - Opening a chat before its last turn is pushed moves the thread back
     (MOBILE-REOPEN-BEFORE-PUSH-ORPHANS-TURN-01).
-  - The rule in `serverSavedTurn` for a question carrying inlined document text is unreachable:
-    a Cloud send uploads every attachment or stops, so its wire text never differs from what
-    was typed (MOBILE-DOC-TEXT-SAVE-RULE-DEAD-01). A turn with a document is saved by the
-    server like any other.
+  - The rule in `serverSavedTurn` for a question carrying inlined document text was
+    unreachable and is removed (MOBILE-DOC-TEXT-SAVE-RULE-DEAD-01, closed). A Cloud send
+    uploads every attachment or stops, so its wire text is what was typed; a test in
+    `cloud-live-turn-state.test.ts` pins that, and fails if a Cloud path ever inlines text.
+    A turn with a document is saved by the server like any other.
 - Pull request 709 carries four mobile rows to close once it lands, with a device run of the
   journey where a paid account sends before its plan loads, and of a refused first send, still
   owed:

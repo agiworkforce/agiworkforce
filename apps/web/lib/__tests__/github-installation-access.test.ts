@@ -97,6 +97,12 @@ describe('gitHubInstallationTokenRefused', () => {
     expect(gitHubInstallationTokenRefused(422, 'the endpoint has been spammed')).toBe(false);
     expect(gitHubInstallationTokenRefused(500, null)).toBe(false);
   });
+
+  it('counts a 403 or 404 as a refusal but not a 401, which rejects the App signature', () => {
+    expect(gitHubInstallationTokenRefused(403, null)).toBe(true);
+    expect(gitHubInstallationTokenRefused(404, null)).toBe(true);
+    expect(gitHubInstallationTokenRefused(401, 'Bad credentials')).toBe(false);
+  });
 });
 
 describe('githubAccessRefusalError', () => {

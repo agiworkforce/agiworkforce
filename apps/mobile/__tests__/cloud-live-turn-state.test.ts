@@ -73,7 +73,7 @@ jest.mock('../lib/mmkv', () => ({
   },
 }));
 
-import { AppState } from 'react-native';
+import { Alert, AppState, type AlertButton } from 'react-native';
 import { INTERACTIVE_CARD_RESPONSE_PATH } from '@agiworkforce/cloud-contracts';
 import { api } from '../services/api';
 import { syncNow } from '../services/cloudSyncEngine';
@@ -98,6 +98,7 @@ import {
   activateCloudAccount,
 } from '../src/features/auth/services/cloudAccountSession';
 import type { ChatMessage } from '../types/chat';
+import type { Attachment } from '../src/features/chat/components/AttachmentPreview';
 import { useArtifactStore } from '../src/features/artifacts/store';
 
 const appStateChangeListeners = (AppState.addEventListener as jest.Mock).mock.calls
@@ -571,6 +572,55 @@ describe('a Cloud turn the server can save without the phone', () => {
       }),
     );
     expect(bodies[0]?.operationId).toBe(answer?.id);
+  });
+
+  it('sends a question with a document as it was typed and the file by its id, so the server saves the words alone', async () => {
+    const guideAssetId = '0190a000-0000-7000-8000-0000000000a1';
+    const guide: Attachment = {
+      id: 'guide-1',
+      uri: 'file:///cache/planting-guide.pdf',
+      mimeType: 'application/pdf',
+      fileName: 'planting-guide.pdf',
+    };
+    jest.spyOn(Alert, 'alert').mockImplementation((title, _message, buttons) => {
+      if (title !== 'Send files to AGI Cloud?') return;
+      (buttons as AlertButton[] | undefined)
+        ?.find((button) => button.text === 'Upload & Send')
+        ?.onPress?.();
+    });
+    mockUploadWithRetry.mockResolvedValue({
+      id: guideAssetId,
+      url: `https://files.example.net/${guideAssetId}`,
+      mimeType: 'application/pdf',
+      name: 'planting-guide.pdf',
+      byteCount: 4096,
+      type: 'file',
+    });
+    const bodies = captureBodies();
+
+    await useChatExecutionStore
+      .getState()
+      .sendMessage(CONV_A, 'Summarise this guide', MODEL, [guide]);
+
+    const stored = useChatCloudMessageStore.getState().messages[CONV_A] ?? [];
+    const question = stored.find((message) => message.role === 'user');
+    const answer = stored.find((message) => message.role === 'assistant');
+    expect(bodies).toHaveLength(1);
+    const wireMessages = bodies[0]?.messages as Array<{ role: string; content: unknown }>;
+    expect(wireMessages.at(-1)).toEqual({
+      role: 'user',
+      content: [
+        { type: 'text', text: 'Summarise this guide' },
+        { type: 'file', file: { asset_id: guideAssetId } },
+      ],
+    });
+    expect(bodies[0]).toEqual(
+      expect.objectContaining({
+        conversation_id: CONV_A,
+        assistant_message_id: answer?.id,
+        user_message: expect.objectContaining({ id: question?.id }),
+      }),
+    );
   });
 
   it('names the resent question and its new answer when a failed answer is retried', async () => {

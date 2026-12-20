@@ -229,3 +229,55 @@ describe('the scan report a session serves', () => {
     expect(mocks.readHead).not.toHaveBeenCalled();
   });
 });
+
+describe('a scan of a session whose sandbox is gone', () => {
+  function sessionDb() {
+    return { query: vi.fn(async (_sql: string, _params?: unknown[]) => []) };
+  }
+
+  function refuseAttach(cause: 'sandbox-ended' | 'provider-error'): void {
+    mocks.getExecutor.mockImplementation(
+      async (_scope: unknown, onUnavailable?: (cause: string) => void) => {
+        onUnavailable?.(cause);
+        return null;
+      },
+    );
+  }
+
+  function sessionUpdates(db: ReturnType<typeof sessionDb>): unknown[][] {
+    return db.query.mock.calls
+      .filter(([sql]) => sql.includes('update cloud_code_sessions'))
+      .map(([, params]) => params ?? []);
+  }
+
+  // Leaving the session ready refused every later scan and turn the same way.
+  it('ends the session and says its files are gone', async () => {
+    const { CLOUD_CODE_SESSION_FAILURES } =
+      await import('@/lib/services/cloud-code-session-service');
+    const ended = CLOUD_CODE_SESSION_FAILURES.environmentEnded;
+    const db = sessionDb();
+    const work = vi.fn();
+    refuseAttach('sandbox-ended');
+
+    await expect(
+      withSecurityScanWorkspace(db as never, OWNER, SESSION_ID, 'premium', work),
+    ).rejects.toThrow(ended);
+
+    expect(sessionUpdates(db)).toContainEqual(
+      expect.arrayContaining([SESSION_ID, 'failed', ended, LEASE]),
+    );
+    expect(work).not.toHaveBeenCalled();
+  });
+
+  it('keeps the session when the sandbox could only not be reached', async () => {
+    const db = sessionDb();
+    refuseAttach('provider-error');
+
+    await expect(
+      withSecurityScanWorkspace(db as never, OWNER, SESSION_ID, 'premium', vi.fn()),
+    ).rejects.toThrow('Managed Code environment could not be attached');
+
+    expect(sessionUpdates(db)).toEqual([]);
+    expect(mocks.release).toHaveBeenCalledWith(db, OWNER, SESSION_ID, LEASE);
+  });
+});

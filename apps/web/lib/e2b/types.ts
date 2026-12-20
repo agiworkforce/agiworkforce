@@ -90,6 +90,16 @@ export interface StagedStorageMemory {
   save(record: StagedStorageRecord, forget?: readonly string[]): Promise<void>;
 }
 
+/**
+ * One workspace read, carried in its own return value so concurrent reads on
+ * one sandbox cannot see each other's failure. `failed` holds the fixed step
+ * sentence for the cause (unreachable, timed out, ended), never the SDK text.
+ */
+export type SandboxReadOutcome<T> =
+  | { readonly status: 'found'; readonly value: T }
+  | { readonly status: 'missing' }
+  | { readonly status: 'failed'; readonly failure: ExecutionResult };
+
 export interface E2BExecutor {
   runCode(input: {
     language: string;
@@ -118,6 +128,10 @@ export interface E2BExecutor {
   git?: E2BGitExecutor;
   listFiles?(path: string): Promise<SandboxFileEntry[] | null>;
   readFileBytes?(path: string): Promise<Uint8Array | null>;
+  /** listFiles, telling a folder that is not there apart from a listing that failed. */
+  listFilesOutcome?(path: string): Promise<SandboxReadOutcome<SandboxFileEntry[]>>;
+  /** readFileBytes, telling a file that is not there apart from a read that failed. */
+  readFileOutcome?(path: string): Promise<SandboxReadOutcome<Uint8Array>>;
   pause?(): Promise<void>;
   dispose(): Promise<void>;
 }

@@ -91,6 +91,11 @@ interface SettingsState {
   highContrast: boolean;
   customCommands: CustomCommand[];
   customCommandsOwner: string | null;
+  /**
+   * The account whose appearance and language these values are: null for this device's own
+   * choices, and never a user id after a reset, so the next account's sync saves none of them.
+   */
+  appearanceOwner: string | null;
   setChatTextSize: (size: ChatTextSize) => void;
   setMotion: (motion: MotionPreference) => void;
   setChatFont: (font: ChatFont) => void;
@@ -117,11 +122,14 @@ interface SettingsState {
   addCustomCommand: (cmd: Omit<CustomCommand, 'id'>) => void;
   updateCustomCommand: (id: string, cmd: Partial<Omit<CustomCommand, 'id'>>) => void;
   deleteCustomCommand: (id: string) => void;
+  reset: () => void;
 }
+
+const LEFT_BY_AN_ACCOUNT = '';
 
 export const useSettingsStore = create<SettingsState>()(
   persist(
-    (set) => ({
+    (set, _get, api) => ({
       chatTextSize: 'default',
       motion: 'system',
       chatFont: 'default',
@@ -146,6 +154,7 @@ export const useSettingsStore = create<SettingsState>()(
       highContrast: false,
       customCommands: [],
       customCommandsOwner: null,
+      appearanceOwner: null,
       setChatTextSize: (size) => set({ chatTextSize: size }),
       setMotion: (motion) => set({ motion }),
       setChatFont: (chatFont) => set({ chatFont }),
@@ -225,6 +234,7 @@ export const useSettingsStore = create<SettingsState>()(
         }),
       deleteCustomCommand: (id) =>
         set((s) => ({ customCommands: s.customCommands.filter((c) => c.id !== id) })),
+      reset: () => set({ ...api.getInitialState(), appearanceOwner: LEFT_BY_AN_ACCOUNT }),
     }),
     {
       name: 'agiworkforce-web-settings',

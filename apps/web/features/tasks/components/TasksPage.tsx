@@ -9,7 +9,7 @@ import { createWebCloudTasksClient, setWebCloudTaskArchived } from '../services/
 import { handOffConversationSend } from '@agiworkforce/client-runtime';
 import { routinePromptFromGoal } from '@/features/schedules/lib/schedule-form';
 import { scheduleFromPromptHref } from '@/features/schedules/components/schedule-from-turn';
-import { useAgentRoster } from '@/features/agents/stores/agent-roster-store';
+import { useAgentRosterStore } from '@/features/agents/stores/agent-roster-store';
 
 const RUN_QUERY_PARAM = 'run';
 const AGENT_QUERY_PARAM = 'agent';
@@ -19,7 +19,8 @@ export function TasksPage() {
   const searchParams = useSearchParams();
   const linkedRunId = searchParams.get(RUN_QUERY_PARAM);
   const linkedAgentId = searchParams.get(AGENT_QUERY_PARAM);
-  const roster = useAgentRoster();
+  // The app shell keeps the roster current; a second poller here would read it twice while busy.
+  const roster = useAgentRosterStore((state) => state.agents);
   const agents = useMemo(
     () => (roster ?? []).map((agent) => ({ id: agent.id, name: agent.name })),
     [roster],

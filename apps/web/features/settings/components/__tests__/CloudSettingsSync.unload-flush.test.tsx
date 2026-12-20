@@ -1,6 +1,8 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+type LanguagesModule = typeof import('@agiworkforce/i18n/languages');
+
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 
 const session = { isLoaded: true, isSignedIn: true, userId: 'user-1' };
@@ -42,12 +44,20 @@ vi.mock('@shared/hooks/useAppTheme', () => ({
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    i18n: { language: 'en', changeLanguage: async (_code: string) => undefined },
+    i18n: {
+      language: 'en',
+      changeLanguage: async (_code: string) => undefined,
+      on: () => undefined,
+      off: () => undefined,
+    },
   }),
 }));
 
-vi.mock('@/app/i18n/index', () => ({
+vi.mock('@/app/i18n/index', async () => ({
   SUPPORTED_LANGUAGES: [{ code: 'en' }],
+  selectableLanguageOrDefault: (
+    await vi.importActual<LanguagesModule>('@agiworkforce/i18n/languages')
+  ).selectableLanguageOrDefault,
   startupLanguageSettled: Promise.resolve(),
 }));
 

@@ -87,11 +87,13 @@ vi.mock('@/lib/github-app', async () => ({
         GitHubTemporarilyUnavailableError,
         describeGitHubTemporaryFailure,
         describeGitHubTokenFailure,
+        gitHubTemporaryFailureError,
       }) => ({
         GitHubInstallationNotLinkedError,
         GitHubTemporarilyUnavailableError,
         describeGitHubTemporaryFailure,
         describeGitHubTokenFailure,
+        gitHubTemporaryFailureError,
       }),
     )),
   GITHUB_WEBHOOK_SECRET: vi.fn(),
@@ -315,7 +317,7 @@ describe('GET /api/code/repositories/branches', () => {
 
   it('does not look for a public repository when GitHub no longer accepts the connection', async () => {
     mocks.getInstallationAccessToken.mockRejectedValue(
-      new GitHubInstallationAccessError(401, 'token'),
+      new GitHubInstallationAccessError(403, 'token'),
     );
 
     await GET(request(VALID));
@@ -325,7 +327,7 @@ describe('GET /api/code/repositories/branches', () => {
 
   it('answers 422 with the reconnect reason when GitHub no longer accepts the connection', async () => {
     mocks.getInstallationAccessToken.mockRejectedValue(
-      new GitHubInstallationAccessError(401, 'token'),
+      new GitHubInstallationAccessError(403, 'token'),
     );
 
     const response = await GET(request(VALID));
@@ -353,6 +355,7 @@ describe('GET /api/code/repositories/branches', () => {
     const body = await response.json();
 
     expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('5');
     expect(body.error.message).toBe('GitHub is not answering right now. Try again shortly.');
     expect(body.error.details).toBeUndefined();
     expect(mocks.readPublicRepositoryToken).not.toHaveBeenCalled();
@@ -368,6 +371,7 @@ describe('GET /api/code/repositories/branches', () => {
     const body = await response.json();
 
     expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('600');
     expect(body.error.message).toBe(
       'GitHub is not answering right now. Try again in about 10 minutes.',
     );

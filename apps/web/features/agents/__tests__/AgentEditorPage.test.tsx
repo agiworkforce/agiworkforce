@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'sonner';
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -552,3 +553,105 @@ describe('AgentEditorPage', () => {
     expect(screen.queryByRole('textbox', { name: 'Website' })).toBeNull();
   });
 });
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+describe('AgentEditorPage across an account change', () => {
+  const AGENT_OF_A = managedAgent({
+    id: '0190a000-0000-7000-8000-0000000000e1',
+    name: 'Quarterly close helper',
+  });
+
+  beforeEach(() => {
+    vi.mocked(toast.success).mockReset();
+    useAgentRosterStore.getState().reset();
+  });
+
+  it('drops an agent the previous account created when the create answers after the change', async () => {
+    const created = deferred<ManagedCloudAgent>();
+    const api = fakeApi({ create: vi.fn(() => created.promise) });
+    render(<AgentEditorPage agentId={null} api={api} />);
+    await userEvent.type(screen.getByLabelText('Name'), 'Draft researcher');
+    await userEvent.click(footerAction('Create agent'));
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
+
+    act(() => useAgentRosterStore.getState().reset());
+
+    expect(screen.getByLabelText('Name')).toHaveValue('');
+    await act(async () => created.resolve({ ...AGENT_OF_A, name: 'Draft researcher' }));
+    expect(useAgentRosterStore.getState().agents ?? []).toEqual([]);
+    expect(replace).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Name')).toHaveValue('');
+  });
+
+  it('clears the previous account agent and draft, and drops its save that answers after the change', async () => {
+    const saved = deferred<ManagedCloudAgent>();
+    const get = vi
+      .fn<AgentsApiGet>()
+      .mockResolvedValueOnce(AGENT_OF_A)
+      .mockReturnValueOnce(new Promise<ManagedCloudAgent>(() => undefined));
+    const api = fakeApi({ get, update: vi.fn(() => saved.promise) });
+    render(<AgentEditorPage agentId={AGENT_OF_A.id} api={api} />);
+    expect(await screen.findByRole('heading', { name: AGENT_OF_A.name })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Name'), ' v2');
+    await userEvent.click(footerAction('Save draft'));
+    await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
+
+    act(() => useAgentRosterStore.getState().reset());
+
+    expect(screen.queryByRole('heading', { name: AGENT_OF_A.name })).toBeNull();
+    expect(screen.queryByDisplayValue(`${AGENT_OF_A.name} v2`)).toBeNull();
+    expect(screen.getByRole('status', { name: 'Loading agent' })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledTimes(2);
+    await act(async () => saved.resolve({ ...AGENT_OF_A, name: `${AGENT_OF_A.name} v2` }));
+    expect(useAgentRosterStore.getState().agents ?? []).toEqual([]);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { name: `${AGENT_OF_A.name} v2` })).toBeNull();
+  });
+
+  it('drops a status change of the previous account that answers after the change', async () => {
+    const paused = deferred<ManagedCloudAgent>();
+    const get = vi
+      .fn<AgentsApiGet>()
+      .mockResolvedValueOnce(AGENT_OF_A)
+      .mockReturnValueOnce(new Promise<ManagedCloudAgent>(() => undefined));
+    const api = fakeApi({ get, setStatus: vi.fn(() => paused.promise) });
+    render(<AgentEditorPage agentId={AGENT_OF_A.id} api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+    await waitFor(() => expect(api.setStatus).toHaveBeenCalledTimes(1));
+
+    act(() => useAgentRosterStore.getState().reset());
+    await act(async () => paused.resolve({ ...AGENT_OF_A, status: 'paused' }));
+
+    expect(useAgentRosterStore.getState().agents ?? []).toEqual([]);
+    expect(screen.queryByRole('heading', { name: AGENT_OF_A.name })).toBeNull();
+  });
+
+  it('leaves the next account alone when a delete of the previous account answers after the change', async () => {
+    const removed = deferred<undefined>();
+    const get = vi
+      .fn<AgentsApiGet>()
+      .mockResolvedValueOnce(AGENT_OF_A)
+      .mockReturnValueOnce(new Promise<ManagedCloudAgent>(() => undefined));
+    const api = fakeApi({ get, remove: vi.fn(() => removed.promise) });
+    render(<AgentEditorPage agentId={AGENT_OF_A.id} api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete agent' }));
+    await waitFor(() => expect(api.remove).toHaveBeenCalledTimes(1));
+
+    act(() => useAgentRosterStore.getState().reset());
+    await act(async () => removed.resolve(undefined));
+
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+type AgentsApiGet = (agentId: string) => Promise<ManagedCloudAgent>;

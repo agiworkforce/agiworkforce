@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   SCHEDULE_DRAFT_QUERY_PARAM,
   takeScheduleDraftPrompt,
@@ -28,6 +28,9 @@ vi.mock('../services/cloud-tasks-client', () => ({
 import { AGENT_EVENT_SCHEMA_VERSION, PRODUCT_NAMES } from '@agiworkforce/types';
 import { TasksPage } from './TasksPage';
 import { useChatStore, PENDING_CONVERSATION_KEY } from '@shared/stores/web-chat-store';
+import { agentsApi } from '@/features/agents/services/agents-client';
+import { useAgentRosterStore } from '@/features/agents/stores/agent-roster-store';
+import { managedAgent } from '@/features/agents/__tests__/agent-test-api';
 
 const GOAL_EVENT = {
   schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
@@ -126,5 +129,71 @@ describe('web TasksPage empty state', () => {
     expect(takeScheduleDraftPrompt(target.searchParams.get(SCHEDULE_DRAFT_QUERY_PARAM))).toBe(
       'Watch competitor prices\n\nConstraints: public sources only\n\nDeliverable: a CSV',
     );
+  });
+});
+
+describe('web TasksPage agent filter', () => {
+  const BUSY_AGENT = managedAgent({
+    id: '0190a000-0000-7000-8000-0000000000d1',
+    name: 'Vendor quote checker',
+    presence: 'working',
+  });
+
+  beforeEach(() => {
+    push.mockReset();
+    search.value = '';
+    getRun.mockReset();
+    listRuns.mockReset();
+    listRuns.mockResolvedValue({
+      runs: [
+        {
+          id: '0190a000-0000-7000-8000-00000000abcf',
+          userId: 'user-1',
+          requestId: 'request-1',
+          conversationId: 'conversation-1',
+          agentId: BUSY_AGENT.id,
+          originSurface: 'web',
+          workMode: 'agiwork',
+          state: 'running',
+          provider: 'openai',
+          model: 'fixture-task-model',
+          lastEventSequence: 0,
+          cancellationRequestedAt: null,
+          completedAt: null,
+          createdAt: '2026-07-30T12:00:00.000Z',
+          updatedAt: '2026-07-30T12:00:10.000Z',
+        },
+      ],
+      nextCursor: null,
+    });
+    useChatStore.getState().reset();
+    useAgentRosterStore.setState({
+      agents: [BUSY_AGENT],
+      error: null,
+      loadedAt: Date.now(),
+      inFlight: null,
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    useAgentRosterStore.getState().reset();
+  });
+
+  it('offers the roster agents without polling the roster beside the app shell', async () => {
+    const rosterRead = vi
+      .spyOn(agentsApi, 'roster')
+      .mockResolvedValue({ agents: [BUSY_AGENT], cloudComputerAvailable: false });
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    expect(document.visibilityState).toBe('visible');
+
+    render(<TasksPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Board' }));
+
+    const filter = await screen.findByRole('combobox', { name: 'Agent' });
+    expect(within(filter).getByRole('option', { name: BUSY_AGENT.name })).toBeInTheDocument();
+    vi.advanceTimersByTime(30_000);
+    expect(rosterRead).not.toHaveBeenCalled();
   });
 });

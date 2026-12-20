@@ -84,6 +84,7 @@ vi.mock('../session-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',
   getE2BSession: async () => null,
+  lookupE2BSession: async () => ({ status: 'missing' }),
   saveE2BSession: async () => {},
   deleteE2BSession: async () => {},
   withUserSandboxLock: (scope: unknown, critical: () => Promise<unknown>) =>
@@ -157,6 +158,7 @@ const DRIVES: Readonly<Record<string, RefusalDrive>> = {
       resource: { kind: 'code_session', id: 'cs-policy' },
       networkAccess: 'none',
       planTier: PLAN_TIER,
+      provisionsCodeSession: true,
     }),
   },
   'over-quota': {
@@ -170,6 +172,16 @@ const DRIVES: Readonly<Record<string, RefusalDrive>> = {
   'provider-error': {
     arrange: () => {},
     scope: () => chatScope('user-outage'),
+  },
+  'sandbox-ended': {
+    arrange: () => {},
+    scope: () => ({
+      tenantId: 'managed-cloud',
+      userId: 'user-reclaimed',
+      resource: { kind: 'code_session', id: 'cs-reclaimed' },
+      networkAccess: 'trusted',
+      planTier: PLAN_TIER,
+    }),
   },
 };
 
