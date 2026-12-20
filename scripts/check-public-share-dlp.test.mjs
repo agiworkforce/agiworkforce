@@ -37,7 +37,7 @@ import { inspectOutboundContent } from '@/lib/security/outbound-content-inspecti
 export async function POST(request) {
   const outbound = await inspectOutboundContent({ text: request.body });
   if (outbound.blocked) return null;
-  return db.query(\`insert into shared_sessions (token, user_id) values ($1, $2)\`, []);
+  return db.query(\`insert into shared_sessions (token, user_id) values ($1, $2)\`, [request.body]);
 }
 `;
 
@@ -450,6 +450,221 @@ export async function saveScheduleShare(db, userId, taskId, snapshot) {
 export async function GET() {
   // saveScheduleShare(db, userId, taskId, snapshot) lives in the share route
   return null;
+}
+`,
+    }),
+  );
+  assert.equal(result.code, 0, result.output);
+});
+
+// AUDIT-OUTBOUND-INSPECTION-TEXT-CREDIT-01: the inspection has to be of the value that is
+// written, and its refusal has to stand in front of the write on every path to it.
+const WRITE =
+  'return db.query(`insert into shared_sessions (token, body) values ($1, $2)`, [token, body]);';
+const NON_ENFORCING_SHARES = {
+  'a voided inspection': `
+export async function POST(request) {
+  const body = await request.json();
+  void inspectOutboundContent({ channel: 'share', value: body });
+  ${WRITE}
+}
+`,
+  'a verdict only logged': `
+export async function POST(request) {
+  const body = await request.json();
+  const outbound = await inspectOutboundContent({ channel: 'share', value: body });
+  console.log(outbound);
+  ${WRITE}
+}
+`,
+  'a refusal swallowed by .catch': `
+export async function POST(request) {
+  const body = await request.json();
+  await inspectOutboundContent({ channel: 'share', value: body }).catch(() => {});
+  ${WRITE}
+}
+`,
+  'a verdict read after the write': `
+export async function POST(request) {
+  const body = await request.json();
+  const outbound = await inspectOutboundContent({ channel: 'share', value: body });
+  const row = await db.query(\`insert into shared_sessions (token, body) values ($1, $2)\`, [token, body]);
+  if (outbound.action === 'blocked') throw new Error('blocked');
+  return row;
+}
+`,
+  'a refusal on a branch the write can skip': `
+export async function POST(request) {
+  const body = await request.json();
+  if (request.headers.get('x-review')) {
+    const outbound = await inspectOutboundContent({ channel: 'share', value: body });
+    if (outbound.action === 'blocked') throw new Error('blocked');
+  }
+  ${WRITE}
+}
+`,
+  'an inspection short-circuited by a condition': `
+export async function POST(request) {
+  const body = await request.json();
+  const outbound = request.flag && (await inspectOutboundContent({ channel: 'share', value: body }));
+  if (outbound && outbound.action === 'blocked') throw new Error('blocked');
+  ${WRITE}
+}
+`,
+  'a refusal that does not leave': `
+export async function POST(request) {
+  const body = await request.json();
+  const outbound = await inspectOutboundContent({ channel: 'share', value: body });
+  if (outbound.action === 'blocked') console.warn('blocked');
+  ${WRITE}
+}
+`,
+  'a scan whose answer is only carried into the row': `
+export async function POST(request) {
+  const body = await request.json();
+  const detections = scanForSecrets(body);
+  return db.query(\`insert into shared_sessions (token, body, flagged) values ($1, $2, $3)\`, [token, body, detections.length]);
+}
+`,
+  'a scan whose answer is carried one hop into the row': `
+export async function POST(request) {
+  const body = await request.json();
+  const detections = scanForSecrets(body);
+  const flagged = detections.length > 0;
+  return db.query(\`insert into shared_sessions (token, body, flagged) values ($1, $2, $3)\`, [token, body, flagged]);
+}
+`,
+  'a redactor whose input is written instead of its output': `
+export async function POST(request) {
+  const body = await request.json();
+  const clean = redactSecrets(body);
+  ${WRITE}
+}
+`,
+  'a part of the written value inspected': `
+export async function POST(request) {
+  const body = await request.json();
+  const outbound = await inspectOutboundContent({ channel: 'share', value: body.title });
+  if (outbound.action === 'blocked') throw new Error('blocked');
+  ${WRITE}
+}
+`,
+  'a different value from the one written': `
+export async function POST(request) {
+  const body = await request.json();
+  const outbound = await inspectOutboundContent({ channel: 'share', value: request.title });
+  if (outbound.action === 'blocked') throw new Error('blocked');
+  ${WRITE}
+}
+`,
+};
+
+test('an inspection that does not enforce, or is of other content, does not admit a write', () => {
+  for (const [shape, source] of Object.entries(NON_ENFORCING_SHARES)) {
+    const result = run(fixture({ 'apps/web/app/api/share/route.ts': source }));
+    assert.equal(result.code, 1, `${shape} was admitted`);
+    assert.match(result.output, /publishes to a public URL without inspecting/);
+  }
+});
+
+test('an inspection that dominates the write, refuses and is of the written value admits it', () => {
+  for (const source of [
+    `
+export async function POST(request) {
+  const body = await request.json();
+  const outbound = await inspectOutboundContent({ channel: 'share', value: body });
+  if (outbound.action === 'blocked') throw new Error('blocked');
+  ${WRITE}
+}
+`,
+    `
+export async function POST(request) {
+  const body = await request.json();
+  const outbound = await inspectOutboundContent({ channel: 'share', value: body });
+  if (outbound.action === 'blocked') return null;
+  const stored = outbound.value;
+  return db.query(\`insert into shared_sessions (token, body) values ($1, $2)\`, [token, stored]);
+}
+`,
+  ]) {
+    const result = run(fixture({ 'apps/web/app/api/share/route.ts': source }));
+    assert.equal(result.code, 0, result.output);
+  }
+});
+
+test('a publishing function called through a namespace is still judged', () => {
+  const service = `
+export async function publishArtifactRecord(db, input) {
+  return db.query(
+    \`insert into public.published_artifacts (token, content) values ($1, $2)\`,
+    [input.token, input.content],
+  );
+}
+`;
+  const leaky = run(
+    fixture({
+      'apps/web/app/api/share/route.ts': INSPECTING_ROUTE,
+      'apps/web/lib/services/published-artifact-service.ts': service,
+      'apps/web/app/api/artifacts/publish/route.ts': `
+import * as artifacts from '@/lib/services/published-artifact-service';
+export async function POST(request) {
+  return artifacts.publishArtifactRecord(db, await request.json());
+}
+`,
+    }),
+  );
+  assert.equal(leaky.code, 1);
+  assert.match(leaky.output, /calls publishArtifactRecord/);
+});
+
+// AUDIT-OUTBOUND-INSPECTION-TEXT-CREDIT-01: the publisher is judged however a route names it.
+test('a publishing function imported under another name, or called through .call, is still judged', () => {
+  const service = `
+export async function publishArtifactRecord(db, input) {
+  return db.query(
+    \`insert into public.published_artifacts (token, content) values ($1, $2)\`,
+    [input.token, input.content],
+  );
+}
+`;
+  for (const route of [
+    `
+import { publishArtifactRecord as pub } from '@/lib/services/published-artifact-service';
+export async function POST(request) {
+  return pub(db, await request.json());
+}
+`,
+    `
+import { publishArtifactRecord } from '@/lib/services/published-artifact-service';
+export async function POST(request) {
+  return publishArtifactRecord.call(null, db, await request.json());
+}
+`,
+  ]) {
+    const leaky = run(
+      fixture({
+        'apps/web/app/api/share/route.ts': INSPECTING_ROUTE,
+        'apps/web/lib/services/published-artifact-service.ts': service,
+        'apps/web/app/api/artifacts/publish/route.ts': route,
+      }),
+    );
+    assert.equal(leaky.code, 1, route);
+    assert.match(leaky.output, /calls publishArtifactRecord/);
+  }
+});
+
+test('a throwing assert helper whose result is not bound still inspects what it was given', () => {
+  const result = run(
+    fixture({
+      'apps/web/app/api/share/route.ts': `
+async function assertClean(value) {
+  const outbound = await inspectOutboundContent({ channel: 'share', value });
+  if (outbound.action === 'blocked') throw new Error('blocked');
+}
+export async function POST(request) {
+  const body = await request.json();
+  await assertClean(body);
+  ${WRITE}
 }
 `,
     }),

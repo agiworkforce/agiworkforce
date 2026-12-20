@@ -35,7 +35,12 @@ export * from './replayed-tool-trust';
 export * from './message-thread';
 export * from './interactive-cards';
 export { googleMapsPlaceUrl, isGoogleMapsLinkUrl } from './map-urls';
-export { cardForStorage } from './places-storage';
+export {
+  PLACES_RESULT_NOT_SAVED_TEXT,
+  cardForStorage,
+  isPlacesContentTool,
+  toolOutputForStorage,
+} from './places-storage';
 export * from './interactive-card-response';
 export * from './answer-ui';
 export * from './managed-cloud-chat-client';

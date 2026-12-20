@@ -9,7 +9,7 @@ import { stripComments } from './module-graph.mjs';
  */
 const CALLER_BYTE_READ = /\b(?:request|req)\s*\.\s*(formData|arrayBuffer|blob|bytes)\s*\(\s*\)/g;
 
-const INSPECTION_CALLS = ['refuseUnsafeUpload', 'scanUploadBytes', 'inspectUploadBytes'];
+const INSPECTION_CALLS = ['scanUploadBytes', 'inspectUploadBytes'];
 
 function parse(source) {
   return ts.createSourceFile('source.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);

@@ -22,9 +22,24 @@ const clerkLocalization = {
   },
 };
 
-export default function BrowserIdentityProvider({ children }: { children: React.ReactNode }) {
+/**
+ * `nonce` is the page's script nonce. The provider renders the tag that loads the identity
+ * scripts into the server HTML, so under `'strict-dynamic'` that tag is trusted only when it carries
+ * the nonce the policy names (WEB-CSP-SCRIPT-GADGET-HOSTS-01).
+ */
+export default function BrowserIdentityProvider({
+  children,
+  nonce,
+}: {
+  children: React.ReactNode;
+  nonce?: string;
+}) {
   return (
-    <ClerkProvider localization={clerkLocalization} telemetry={{ disabled: true }}>
+    <ClerkProvider
+      localization={clerkLocalization}
+      telemetry={{ disabled: true }}
+      {...(nonce ? { nonce } : {})}
+    >
       {children}
     </ClerkProvider>
   );
