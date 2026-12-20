@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-20",
- "built_at_commit": "98a67d3419",
+ "built_at_commit": "45328da72e",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "pages": 2088,
@@ -9,7 +9,7 @@
  "links_checked": 27919,
  "broken_links": [],
  "broken_link_count": 0,
- "code_references_checked": 37647,
+ "code_references_checked": 37650,
  "code_references_not_found": {
   "00-start": 11,
   "20-features": 1,
@@ -19,8 +19,8 @@
   "60-engineering": 1,
   "70-qa": 7
  },
- "graph_nodes": 25185,
- "graph_edges": 88218,
+ "graph_nodes": 25182,
+ "graph_edges": 88201,
  "gaps": 10663,
  "codebase_folders": 78,
  "codebase_folders_not_covered": [],

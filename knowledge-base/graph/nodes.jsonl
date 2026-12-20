@@ -13102,11 +13102,12 @@
 {"id": "test:apps/web/e2e/help-collection-page.spec.ts", "type": "test", "title": "apps/web/e2e/help-collection-page.spec.ts", "path": "apps/web/e2e/help-collection-page.spec.ts"}
 {"id": "file:apps/web/lib/support/agent/corpus.generated.json", "type": "file", "title": "", "path": ""}
 {"id": "F088-02", "type": "feature", "title": "Contact support and support tickets", "path": "20-features/088-support-trust-and-policy-product/F088-02-contact-support-and-support-tickets.md"}
-{"id": "file:apps/web/features/support/components/SupportTicketsPanel.tsx", "type": "file", "title": "apps/web/features/support/components/SupportTicketsPanel.tsx", "path": "apps/web/features/support/components/SupportTicketsPanel.tsx"}
-{"id": "file:apps/web/app/api/support/tickets/route.ts", "type": "file", "title": "apps/web/app/api/support/tickets/route.ts", "path": "apps/web/app/api/support/tickets/route.ts"}
+{"id": "file:apps/web/features/support/lib/conversation-client.ts", "type": "file", "title": "apps/web/features/support/lib/conversation-client.ts", "path": "apps/web/features/support/lib/conversation-client.ts"}
+{"id": "file:apps/web/app/api/support/conversations/route.ts", "type": "file", "title": "apps/web/app/api/support/conversations/route.ts", "path": "apps/web/app/api/support/conversations/route.ts"}
 {"id": "file:apps/mobile/src/features/support/SupportTicketsScreen.tsx", "type": "file", "title": "apps/mobile/src/features/support/SupportTicketsScreen.tsx", "path": "apps/mobile/src/features/support/SupportTicketsScreen.tsx"}
 {"id": "file:apps/mobile/src/features/support/SupportTicketScreen.tsx", "type": "file", "title": "apps/mobile/src/features/support/SupportTicketScreen.tsx", "path": "apps/mobile/src/features/support/SupportTicketScreen.tsx"}
 {"id": "file:apps/mobile/src/features/support/service.ts", "type": "file", "title": "apps/mobile/src/features/support/service.ts", "path": "apps/mobile/src/features/support/service.ts"}
+{"id": "file:apps/web/app/api/support/tickets/route.ts", "type": "file", "title": "apps/web/app/api/support/tickets/route.ts", "path": "apps/web/app/api/support/tickets/route.ts"}
 {"id": "file:apps/web/app/api/support/tickets/[ticketId]/route.ts", "type": "file", "title": "apps/web/app/api/support/tickets/[ticketId]/route.ts", "path": "apps/web/app/api/support/tickets/[ticketId]/route.ts"}
 {"id": "file:apps/web/lib/support/tickets/store.ts", "type": "file", "title": "apps/web/lib/support/tickets/store.ts", "path": "apps/web/lib/support/tickets/store.ts"}
 {"id": "file:apps/web/lib/support/handoff/priority.ts", "type": "file", "title": "apps/web/lib/support/handoff/priority.ts", "path": "apps/web/lib/support/handoff/priority.ts"}
@@ -13125,6 +13126,7 @@
 {"id": "api:POST /api/support/tickets", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:PATCH /api/support/tickets/[ticketId]", "type": "endpoint", "title": "", "path": ""}
 {"id": "F088-03", "type": "feature", "title": "", "path": ""}
+{"id": "file:apps/web/features/support/components/MessengerHumanRequest.tsx", "type": "file", "title": "apps/web/features/support/components/MessengerHumanRequest.tsx", "path": "apps/web/features/support/components/MessengerHumanRequest.tsx"}
 {"id": "file:apps/web/lib/support/diagnostics/collect.ts", "type": "file", "title": "apps/web/lib/support/diagnostics/collect.ts", "path": "apps/web/lib/support/diagnostics/collect.ts"}
 {"id": "file:apps/web/lib/support/diagnostics/schema.ts", "type": "file", "title": "apps/web/lib/support/diagnostics/schema.ts", "path": "apps/web/lib/support/diagnostics/schema.ts"}
 {"id": "file:apps/web/lib/support/diagnostics/export.ts", "type": "file", "title": "apps/web/lib/support/diagnostics/export.ts", "path": "apps/web/lib/support/diagnostics/export.ts"}
@@ -13237,12 +13239,16 @@
 {"id": "file:apps/web/app/subprocessors/page.tsx", "type": "file", "title": "apps/web/app/subprocessors/page.tsx", "path": "apps/web/app/subprocessors/page.tsx"}
 {"id": "file:apps/web/app/security/page.tsx", "type": "file", "title": "apps/web/app/security/page.tsx", "path": "apps/web/app/security/page.tsx"}
 {"id": "file:apps/web/app/.well-known/security.txt/route.ts", "type": "file", "title": "apps/web/app/.well-known/security.txt/route.ts", "path": "apps/web/app/.well-known/security.txt/route.ts"}
+{"id": "file:apps/web/features/support/components/MessengerHome.tsx", "type": "file", "title": "apps/web/features/support/components/MessengerHome.tsx", "path": "apps/web/features/support/components/MessengerHome.tsx"}
+{"id": "file:apps/web/features/support/components/SupportConversationsPanel.tsx", "type": "file", "title": "apps/web/features/support/components/SupportConversationsPanel.tsx", "path": "apps/web/features/support/components/SupportConversationsPanel.tsx"}
+{"id": "file:apps/web/features/support/lib/categories.ts", "type": "file", "title": "apps/web/features/support/lib/categories.ts", "path": "apps/web/features/support/lib/categories.ts"}
+{"id": "file:apps/web/lib/support/tickets/case-service.ts", "type": "file", "title": "apps/web/lib/support/tickets/case-service.ts", "path": "apps/web/lib/support/tickets/case-service.ts"}
 {"id": "file:apps/web/app/legal/archive/[policy]/page.tsx", "type": "file", "title": "apps/web/app/legal/archive/[policy]/page.tsx", "path": "apps/web/app/legal/archive/[policy]/page.tsx"}
+{"id": "file:apps/web/shared/components/legal/PolicyVersionsLink.tsx", "type": "file", "title": "apps/web/shared/components/legal/PolicyVersionsLink.tsx", "path": "apps/web/shared/components/legal/PolicyVersionsLink.tsx"}
 {"id": "file:scripts/archive-policy-versions.mjs", "type": "file", "title": "scripts/archive-policy-versions.mjs", "path": "scripts/archive-policy-versions.mjs"}
 {"id": "file:scripts/check-policy-versions.mjs", "type": "file", "title": "scripts/check-policy-versions.mjs", "path": "scripts/check-policy-versions.mjs"}
-{"id": "file:apps/web/content/support/enterprise-security.md", "type": "file", "title": "apps/web/content/support/enterprise-security.md", "path": "apps/web/content/support/enterprise-security.md"}
-{"id": "file:apps/web/shared/components/legal/PolicyVersionsLink.tsx", "type": "file", "title": "apps/web/shared/components/legal/PolicyVersionsLink.tsx", "path": "apps/web/shared/components/legal/PolicyVersionsLink.tsx"}
 {"id": "file:scripts/check-subprocessor-coverage.mjs", "type": "file", "title": "scripts/check-subprocessor-coverage.mjs", "path": "scripts/check-subprocessor-coverage.mjs"}
+{"id": "file:apps/web/content/support/enterprise-security.md", "type": "file", "title": "apps/web/content/support/enterprise-security.md", "path": "apps/web/content/support/enterprise-security.md"}
 {"id": "test:apps/web/app/subprocessors/page.test.tsx", "type": "test", "title": "apps/web/app/subprocessors/page.test.tsx", "path": "apps/web/app/subprocessors/page.test.tsx"}
 {"id": "test:apps/web/lib/legal/__tests__/policy-archive.test.ts", "type": "test", "title": "apps/web/lib/legal/__tests__/policy-archive.test.ts", "path": "apps/web/lib/legal/__tests__/policy-archive.test.ts"}
 {"id": "test:apps/web/lib/legal/__tests__/policy-archive-integrity.test.ts", "type": "test", "title": "apps/web/lib/legal/__tests__/policy-archive-integrity.test.ts", "path": "apps/web/lib/legal/__tests__/policy-archive-integrity.test.ts"}
@@ -13250,29 +13256,18 @@
 {"id": "test:scripts/check-policy-versions.test.mjs", "type": "test", "title": "scripts/check-policy-versions.test.mjs", "path": "scripts/check-policy-versions.test.mjs"}
 {"id": "test:scripts/check-subprocessor-coverage.test.mjs", "type": "test", "title": "scripts/check-subprocessor-coverage.test.mjs", "path": "scripts/check-subprocessor-coverage.test.mjs"}
 {"id": "test:apps/web/app/security/__tests__/trust-surface-claims.test.ts", "type": "test", "title": "apps/web/app/security/__tests__/trust-surface-claims.test.ts", "path": "apps/web/app/security/__tests__/trust-surface-claims.test.ts"}
-{"id": "test:apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx", "type": "test", "title": "apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx", "path": "apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx"}
 {"id": "F088-11", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/web/features/support/components/SupportWidgetEntry.tsx", "type": "file", "title": "apps/web/features/support/components/SupportWidgetEntry.tsx", "path": "apps/web/features/support/components/SupportWidgetEntry.tsx"}
 {"id": "file:apps/web/features/support/components/SupportWidgetMount.tsx", "type": "file", "title": "apps/web/features/support/components/SupportWidgetMount.tsx", "path": "apps/web/features/support/components/SupportWidgetMount.tsx"}
 {"id": "file:apps/web/features/support/lib/route-visibility.ts", "type": "file", "title": "apps/web/features/support/lib/route-visibility.ts", "path": "apps/web/features/support/lib/route-visibility.ts"}
 {"id": "file:apps/web/features/support/lib/widget-flag.ts", "type": "file", "title": "apps/web/features/support/lib/widget-flag.ts", "path": "apps/web/features/support/lib/widget-flag.ts"}
-{"id": "file:apps/web/features/support/components/SupportPanel.tsx", "type": "file", "title": "apps/web/features/support/components/SupportPanel.tsx", "path": "apps/web/features/support/components/SupportPanel.tsx"}
-{"id": "file:apps/web/features/support/components/SupportAbstentionCard.tsx", "type": "file", "title": "apps/web/features/support/components/SupportAbstentionCard.tsx", "path": "apps/web/features/support/components/SupportAbstentionCard.tsx"}
 {"id": "file:apps/web/features/support/lib/support-client.ts", "type": "file", "title": "apps/web/features/support/lib/support-client.ts", "path": "apps/web/features/support/lib/support-client.ts"}
-{"id": "file:apps/web/app/api/support/ask/route.ts", "type": "file", "title": "apps/web/app/api/support/ask/route.ts", "path": "apps/web/app/api/support/ask/route.ts"}
-{"id": "file:apps/web/lib/support/agent/answer/synthesize.ts", "type": "file", "title": "apps/web/lib/support/agent/answer/synthesize.ts", "path": "apps/web/lib/support/agent/answer/synthesize.ts"}
 {"id": "file:apps/web/lib/support/agent/answer/model-route.ts", "type": "file", "title": "apps/web/lib/support/agent/answer/model-route.ts", "path": "apps/web/lib/support/agent/answer/model-route.ts"}
 {"id": "file:apps/web/lib/support/agent/policy/hard-abstain.ts", "type": "file", "title": "apps/web/lib/support/agent/policy/hard-abstain.ts", "path": "apps/web/lib/support/agent/policy/hard-abstain.ts"}
 {"id": "file:apps/web/lib/support/agent/retrieval/retrieve.ts", "type": "file", "title": "apps/web/lib/support/agent/retrieval/retrieve.ts", "path": "apps/web/lib/support/agent/retrieval/retrieve.ts"}
-{"id": "file:apps/web/lib/support/handoff/handoff-service.ts", "type": "file", "title": "apps/web/lib/support/handoff/handoff-service.ts", "path": "apps/web/lib/support/handoff/handoff-service.ts"}
-{"id": "file:apps/web/app/api/support/handoff", "type": "file", "title": "apps/web/app/api/support/handoff", "path": "apps/web/app/api/support/handoff"}
-{"id": "test:apps/web/app/api/support/ask/route.test.ts", "type": "test", "title": "apps/web/app/api/support/ask/route.test.ts", "path": "apps/web/app/api/support/ask/route.test.ts"}
 {"id": "test:apps/web/lib/support/agent/__tests__/model-route.test.ts", "type": "test", "title": "apps/web/lib/support/agent/__tests__/model-route.test.ts", "path": "apps/web/lib/support/agent/__tests__/model-route.test.ts"}
-{"id": "test:apps/web/lib/support/agent/__tests__/abstain-unknown.test.ts", "type": "test", "title": "apps/web/lib/support/agent/__tests__/abstain-unknown.test.ts", "path": "apps/web/lib/support/agent/__tests__/abstain-unknown.test.ts"}
 {"id": "test:apps/web/lib/support/agent/__tests__/hard-abstain.test.ts", "type": "test", "title": "apps/web/lib/support/agent/__tests__/hard-abstain.test.ts", "path": "apps/web/lib/support/agent/__tests__/hard-abstain.test.ts"}
-{"id": "test:apps/web/lib/support/agent/__tests__/citation-invariant.test.ts", "type": "test", "title": "apps/web/lib/support/agent/__tests__/citation-invariant.test.ts", "path": "apps/web/lib/support/agent/__tests__/citation-invariant.test.ts"}
 {"id": "test:apps/web/lib/support/agent/__tests__/groundedness.test.ts", "type": "test", "title": "apps/web/lib/support/agent/__tests__/groundedness.test.ts", "path": "apps/web/lib/support/agent/__tests__/groundedness.test.ts"}
-{"id": "test:apps/web/lib/support/agent/__tests__/injection.test.ts", "type": "test", "title": "apps/web/lib/support/agent/__tests__/injection.test.ts", "path": "apps/web/lib/support/agent/__tests__/injection.test.ts"}
 {"id": "test:apps/web/lib/support/agent/__tests__/daily-ceilings.test.ts", "type": "test", "title": "apps/web/lib/support/agent/__tests__/daily-ceilings.test.ts", "path": "apps/web/lib/support/agent/__tests__/daily-ceilings.test.ts"}
 {"id": "test:apps/web/lib/support/agent/__tests__/model-route.tier.test.ts", "type": "test", "title": "apps/web/lib/support/agent/__tests__/model-route.tier.test.ts", "path": "apps/web/lib/support/agent/__tests__/model-route.tier.test.ts"}
 {"id": "test:apps/web/lib/support/agent/__tests__/out-of-scope.test.ts", "type": "test", "title": "apps/web/lib/support/agent/__tests__/out-of-scope.test.ts", "path": "apps/web/lib/support/agent/__tests__/out-of-scope.test.ts"}
@@ -13281,6 +13276,8 @@
 {"id": "test:apps/web/e2e/support-only.spec.ts", "type": "test", "title": "apps/web/e2e/support-only.spec.ts", "path": "apps/web/e2e/support-only.spec.ts"}
 {"id": "api:POST /api/support/ask", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:GET /api/support/handoff/availability", "type": "endpoint", "title": "", "path": ""}
+{"id": "file:apps/web/lib/support/agent/answer/synthesize.ts", "type": "file", "title": "", "path": ""}
+{"id": "test:apps/web/app/api/support/ask/route.test.ts", "type": "test", "title": "", "path": ""}
 {"id": "F088-99", "type": "feature", "title": "Other items in Support, trust, and policy product", "path": "20-features/088-support-trust-and-policy-product/F088-99-other-items.md"}
 {"id": "F089-01", "type": "feature", "title": "Sign-in and account standing", "path": "20-features/089-account-and-access-components/F089-01-sign-in-and-account-standing.md"}
 {"id": "file:apps/web/lib/server/identity-account.ts", "type": "file", "title": "apps/web/lib/server/identity-account.ts", "path": "apps/web/lib/server/identity-account.ts"}
@@ -14240,6 +14237,7 @@
 {"id": "file:apps/web/db/neon/0242_support_ticket_escalations.sql", "type": "file", "title": "apps/web/db/neon/0242_support_ticket_escalations.sql", "path": "apps/web/db/neon/0242_support_ticket_escalations.sql"}
 {"id": "test:apps/web/db/neon/support-ticket-escalations-migration.test.ts", "type": "test", "title": "apps/web/db/neon/support-ticket-escalations-migration.test.ts", "path": "apps/web/db/neon/support-ticket-escalations-migration.test.ts"}
 {"id": "api:GET /api/support/tickets", "type": "endpoint", "title": "", "path": ""}
+{"id": "test:apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx", "type": "test", "title": "", "path": ""}
 {"id": "file:apps/web/db/neon/0076_enterprise_control_plane_tables.sql", "type": "file", "title": "apps/web/db/neon/0076_enterprise_control_plane_tables.sql", "path": "apps/web/db/neon/0076_enterprise_control_plane_tables.sql"}
 {"id": "file:apps/web/db/neon/0087_enterprise_audit_event_writes.sql", "type": "file", "title": "apps/web/db/neon/0087_enterprise_audit_event_writes.sql", "path": "apps/web/db/neon/0087_enterprise_audit_event_writes.sql"}
 {"id": "file:apps/web/db/neon/0043_audit_log_immutability.sql", "type": "file", "title": "apps/web/db/neon/0043_audit_log_immutability.sql", "path": "apps/web/db/neon/0043_audit_log_immutability.sql"}
@@ -14767,7 +14765,6 @@
 {"id": "file:apps/web/content/api-docs/code-samples.json", "type": "file", "title": "apps/web/content/api-docs/code-samples.json", "path": "apps/web/content/api-docs/code-samples.json"}
 {"id": "test:apps/web/app/api-docs/__tests__/api-docs-credential-claims.test.ts", "type": "test", "title": "apps/web/app/api-docs/__tests__/api-docs-credential-claims.test.ts", "path": "apps/web/app/api-docs/__tests__/api-docs-credential-claims.test.ts"}
 {"id": "test:apps/web/app/api-docs/__tests__/api-docs-metadata.test.ts", "type": "test", "title": "apps/web/app/api-docs/__tests__/api-docs-metadata.test.ts", "path": "apps/web/app/api-docs/__tests__/api-docs-metadata.test.ts"}
-{"id": "test:apps/web/features/support/__tests__/support-client.test.ts", "type": "test", "title": "apps/web/features/support/__tests__/support-client.test.ts", "path": "apps/web/features/support/__tests__/support-client.test.ts"}
 {"id": "F105-11", "type": "feature", "title": "Plugin testing and publishing", "path": "20-features/105-developer-platform-and-console/F105-11-plugin-testing-and-publishing.md"}
 {"id": "file:apps/web/features/plugins/server/directory/archive-upload.ts", "type": "file", "title": "apps/web/features/plugins/server/directory/archive-upload.ts", "path": "apps/web/features/plugins/server/directory/archive-upload.ts"}
 {"id": "test:apps/web/app/api/plugins/uploads/__tests__/route.test.ts", "type": "test", "title": "apps/web/app/api/plugins/uploads/__tests__/route.test.ts", "path": "apps/web/app/api/plugins/uploads/__tests__/route.test.ts"}

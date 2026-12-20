@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-20",
- "built_at_commit": "98a67d3419",
+ "built_at_commit": "45328da72e",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -11199,7 +11199,7 @@
    "type": "feature",
    "title": "Contact support and support tickets",
    "path": "20-features/088-support-trust-and-policy-product/F088-02-contact-support-and-support-tickets.md",
-   "words": 2866,
+   "words": 2873,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11209,7 +11209,7 @@
    "type": "feature",
    "title": "Bug reports and diagnostic bundle",
    "path": "20-features/088-support-trust-and-policy-product/F088-03-bug-reports-and-diagnostic-bundle.md",
-   "words": 2918,
+   "words": 2928,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11279,7 +11279,7 @@
    "type": "feature",
    "title": "Security, accessibility and policy pages",
    "path": "20-features/088-support-trust-and-policy-product/F088-10-security-accessibility-and-policy-pages.md",
-   "words": 2632,
+   "words": 2641,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11289,7 +11289,7 @@
    "type": "feature",
    "title": "Support assistant (answers, email and WhatsApp, languages, analytics)",
    "path": "20-features/088-support-trust-and-policy-product/F088-11-support-assistant-answers-email-and-whatsapp-langu.md",
-   "words": 2811,
+   "words": 2847,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11309,7 +11309,7 @@
    "type": "area",
    "title": "Support, trust, and policy product",
    "path": "20-features/088-support-trust-and-policy-product/README.md",
-   "words": 1823,
+   "words": 1822,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12479,7 +12479,7 @@
    "type": "feature",
    "title": "Invoices, refunds and disputes",
    "path": "20-features/100-commercial-and-administrative-components/F100-06-invoices-refunds-and-disputes.md",
-   "words": 3501,
+   "words": 3578,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12529,7 +12529,7 @@
    "type": "feature",
    "title": "Support cases",
    "path": "20-features/100-commercial-and-administrative-components/F100-11-support-cases.md",
-   "words": 2651,
+   "words": 2660,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13869,7 +13869,7 @@
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4272,
+   "words": 4407,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14509,7 +14509,7 @@
    "type": "engineering",
    "title": "Configuration",
    "path": "60-engineering/configuration.md",
-   "words": 5134,
+   "words": 5190,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

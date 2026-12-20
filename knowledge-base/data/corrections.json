@@ -994,7 +994,7 @@
    ]
   },
   "20-features/100-commercial-and-administrative-components/F100-06-invoices-refunds-and-disputes.md": {
-   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code",
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code; the unused-refund window, the per-account count and the automatic-refund ceiling became governed settings read by readRefundPolicy (decision D-2026-12-13-05, 494f90033d)",
    "hunks": [
     {
      "from": [
@@ -1009,8 +1009,24 @@
       "- A customer who never used the plan asks within 7 days and is refunded automatically."
      ],
      "to": [
-      "- A customer who never used the plan asks within 7 days and is refunded automatically, unless seat members on their Team plan have a seat this period, when a person decides.",
+      "- A customer who never used the plan asks within the unused-refund window (a governed setting, 7 days by default) and is refunded automatically, unless seat members on their Team plan have a seat this period, when a person decides.",
       "- A Team owner in the EEA or UK withdraws within 14 days: a person decides, and the operator page shows what is owed (the whole payment without recorded consent, otherwise the unused share of every licensed seat's plan usage, a seat nobody used counting as wholly unused) and the date 14 days after the request by which it must be refunded."
+     ]
+    },
+    {
+     "from": [
+      "- None for the person; refund windows are 14 days statutory and 7 days for unused plans, set in apps/web/lib/billing/refund-requests.ts:1-2."
+     ],
+     "to": [
+      "- None for the person; the 14-day statutory window is fixed in apps/web/lib/billing/refund-requests.ts, and the unused-refund window, per-account count and automatic-refund ceiling are governed settings (`REFUND_UNUSED_WINDOW_DAYS`, `REFUND_DISCRETIONARY_PER_ACCOUNT`, `REFUND_AUTO_CEILING_MICROUSD`; defaults 7 days, 1 refund, no ceiling) changed by the CEO with step-up and audit (D-2026-12-13-05)."
+     ]
+    },
+    {
+     "from": [
+      "- Assessment: billing-error reasons go to review; statutory withdrawal in the EEA and UK within 14 days refunds the unused share; an unused plan or top-up within 7 days with no earlier discretionary refund refunds in full; otherwise review (billing-refund-service.ts:389-420; refund-requests.ts:1-2)."
+     ],
+     "to": [
+      "- Assessment: billing-error reasons go to review; statutory withdrawal in the EEA and UK within 14 days refunds the unused share; an unused plan or top-up inside the configured window, below the account's configured count of discretionary refunds and under any configured ceiling, refunds in full; otherwise review, and review too whenever the settings cannot be read (`assessRefundRequest` and `readRefundPolicy` in billing-refund-service.ts)."
      ]
     },
     {
@@ -1020,6 +1036,14 @@
      "to": [
       "- Operator tools: issue a refund, decline, record a store refund, look up an account (billing-refund-service.ts:890-1181; api/admin/billing-refunds/route.ts:228-229).",
       "- A 14-day withdrawal that waits for a person records what is owed when it is filed, and the operator queue shows it with a repayment date 14 days after the request and an overdue marker. Refunding less, or declining, needs an override reason written to the security audit log; when the records could not price it, the whole payment is the floor (billing-refund-service.ts `statutoryTermsOf`, `issueOperatorRefund`, `declineRefundRequest`). No alert fires when one goes overdue; the queue is the only signal."
+     ]
+    },
+    {
+     "from": [
+      "| config | refund windows | `apps/web/lib/billing/refund-requests.ts` | STATUTORY_WITHDRAWAL_DAYS 14 and UNUSED_REFUND_WINDOW_DAYS 7 (lines 1-2). |"
+     ],
+     "to": [
+      "| config | refund windows | `apps/web/lib/billing/refund-requests.ts`; `apps/web/features/admin/lib/settings-definitions.ts` | STATUTORY_WITHDRAWAL_DAYS 14 is fixed by law; the discretionary unused-refund window, per-account count and review ceiling are governed settings (default 7 days, 1 refund, ceiling off) read by `readRefundPolicy` (decision D-2026-12-13-05). |"
      ]
     }
    ]
@@ -1103,6 +1127,258 @@
      "to": [
       "| Provider restrictions | A mobile provider outage disables a row (ModelRow.tsx:76-77); a model whose provider is turned off is not listed (providerConsentVisibility.ts:19-24). |"
      ]
+    }
+   ]
+  },
+  "20-features/088-support-trust-and-policy-product/F088-02-contact-support-and-support-tickets.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` (not found) | Web list, form, thread. |"
+     ],
+     "to": [
+      "| component | SupportConversationsPanel | `apps/web/features/support/components/SupportConversationsPanel.tsx` | Settings, Help: past conversations and Message support, which opens the messenger. |"
+     ]
+    }
+   ]
+  },
+  "20-features/088-support-trust-and-policy-product/F088-03-bug-reports-and-diagnostic-bundle.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` (not found) | Review and download controls. |"
+     ],
+     "to": [
+      "| component | MessengerHumanRequest | `apps/web/features/support/components/MessengerHumanRequest.tsx` | Include diagnostics and review what is sent, before a request goes to a person. |"
+     ]
+    }
+   ]
+  },
+  "20-features/088-support-trust-and-policy-product/F088-10-security-accessibility-and-policy-pages.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` (not found) | Raise a ticket and accessibility ticket buttons. |"
+     ],
+     "to": [
+      "| component | SupportConversationsPanel | `apps/web/features/support/components/SupportConversationsPanel.tsx` | Message support and Report an accessibility barrier buttons. |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx` (not found): Ticket panel."
+     ],
+     "to": [
+      "- `apps/web/features/support/__tests__/SupportWidgetMount.test.tsx`: The messenger, including an accessibility report sent with its category."
+     ]
+    }
+   ]
+  },
+  "20-features/088-support-trust-and-policy-product/F088-11-support-assistant-answers-email-and-whatsapp-langu.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| component | SupportLauncher and SupportPanel | `apps/web/features/support/components/SupportPanel.tsx` (not found) | Button and panel. |",
+      "| component | SupportAbstentionCard | `apps/web/features/support/components/SupportAbstentionCard.tsx` (not found) | Abstention card and escalate button. |"
+     ],
+     "to": [
+      "| component | SupportLauncher and SupportMessenger | `apps/web/features/support/components/SupportMessenger.tsx` | Button and messenger. |",
+      "| component | MessengerConversation | `apps/web/features/support/components/MessengerConversation.tsx` | The thread: assistant answers, abstentions and who is handling it. |"
+     ]
+    },
+    {
+     "from": [
+      "| endpoint | POST /api/support/ask | `apps/web/app/api/support/ask/route.ts` (not found) | Ask route with gates. |",
+      "| service | answerSupportQuestion | `apps/web/lib/support/agent/answer/synthesize.ts` (not found) | Pipeline from question to answer or abstention. |"
+     ],
+     "to": [
+      "| endpoint | POST /api/support/conversations/[conversationId]/messages | `apps/web/app/api/support/conversations/[conversationId]/messages/route.ts` | Send route with gates; the assistant answers after the response. |",
+      "| service | runSupportAssistantTurn | `apps/web/lib/support/agent/turn.ts` | Pipeline from question to answer or abstention. |"
+     ]
+    },
+    {
+     "from": [
+      "| service | handoff service | `apps/web/lib/support/handoff/handoff-service.ts` (not found) | Create and claim handoff sessions. |",
+      "| endpoint | handoff routes | `apps/web/app/api/support/handoff` (not found) | Create, availability, agent queue. |"
+     ],
+     "to": [
+      "| service | conversation service | `apps/web/lib/support/conversation/service.ts` | One persisted support conversation per customer request (decision D-2026-12-13-01). |",
+      "| endpoint | conversation routes | `apps/web/app/api/support/conversations` | Start, read, send, escalate, feedback, close; the live-handoff routes were retired 2026-12-13. |"
+     ]
+    },
+    {
+     "from": [
+      "| Handoff session with transcript summary and citations | Handoff store, table name not read (apps/web/lib/support/handoff/store.ts) | Server | Old sessions are purged by a job (apps/web/lib/support/handoff/handoff-service.ts:21) |"
+     ],
+     "to": [
+      "| Support conversation and its messages | `support_handoff_sessions` and `support_handoff_messages` (apps/web/lib/support/conversation/store.ts) | Server | With the account while it exists; signed-out conversations without a case 90 days after last activity (decision D-2026-12-13-11) |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/app/api/support/ask/route.test.ts` (not found): The ask route."
+     ],
+     "to": [
+      "- `apps/web/app/api/support/conversations/[conversationId]/messages/__tests__/route.test.ts`: The send route."
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/lib/support/agent/__tests__/abstain-unknown.test.ts` (not found): Abstaining when no source exists and when disabled."
+     ],
+     "to": [
+      "- `apps/web/lib/support/agent/__tests__/hard-abstain.test.ts`: The questions the assistant always hands to a person."
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/lib/support/agent/__tests__/citation-invariant.test.ts` (not found): Citations always resolve."
+     ],
+     "to": [
+      "- `apps/web/lib/support/agent/__tests__/groundedness.test.ts`: An answer must be grounded in the sources it cites."
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/lib/support/agent/__tests__/injection.test.ts` (not found): Prompt injection handling."
+     ],
+     "to": [
+      "- `apps/web/lib/support/agent/__tests__/turn-injection.test.ts`: Prompt injection handling."
+     ]
+    }
+   ]
+  },
+  "20-features/088-support-trust-and-policy-product/README.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| `apps/web/features/support/components/SupportTicketsPanel.tsx` (not found) | The support tickets panel: diagnostics review and download, ticket list, and the form to open a ticket. |"
+     ],
+     "to": [
+      "| `apps/web/features/support/components/SupportConversationsPanel.tsx` | Settings, Help: past support conversations, Message support and Report an accessibility barrier, each opening the messenger. |"
+     ]
+    }
+   ]
+  },
+  "20-features/100-commercial-and-administrative-components/F100-11-support-cases.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now",
+   "hunks": [
+    {
+     "from": [
+      "| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` (not found) | Web ticket list, form and thread. |"
+     ],
+     "to": [
+      "| component | SupportConversationsPanel | `apps/web/features/support/components/SupportConversationsPanel.tsx` | Web list of support conversations, each opening its thread in the messenger. |"
+     ]
+    },
+    {
+     "from": [
+      "| service | handoff service | `apps/web/lib/support/handoff/handoff-service.ts` (not found) | Live handoff that can lead to a ticket. |"
+     ],
+     "to": [
+      "| service | conversation service | `apps/web/lib/support/conversation/service.ts` | Asking for a person opens the case on the same conversation. |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx` (not found): Web panel."
+     ],
+     "to": [
+      "- `apps/web/features/support/__tests__/MessengerConversation.test.tsx`: Web thread."
+     ]
+    }
+   ]
+  },
+  "20-features/105-developer-platform-and-console/F105-10-docs-reference-and-support.md": {
+   "why": "The support conversation spine (494f90033d) replaced the ticket panel, the live handoff routes and service, the single-shot assistant route and the old widget tests with one stored conversation, its messenger and the support desk; the page names the components, routes, services and tests that exist now; the plan ids are premium and ultra and API keys need plan:premium or above since the plan-id rename (ec30a4164a)",
+   "hunks": [
+    {
+     "from": [
+      "depends_on: [\"surface:web\", \"surface:desktop\", \"surface:cli\", \"mode:cloud\", \"SYS-api-and-contracts\", \"SYS-model-catalog-and-routing\", \"SYS-subscriptions-entitlements-and-usage\", \"SYS-security-and-privacy\", \"api:GET /api/llm/v1/models\", \"api:POST /api/llm/v1/chat/completions\", \"file:apps/web/public/openapi.json\", \"plan:pro\", \"F105-09\", \"F105-08\"]"
+     ],
+     "to": [
+      "depends_on: [\"surface:web\", \"surface:desktop\", \"surface:cli\", \"mode:cloud\", \"SYS-api-and-contracts\", \"SYS-model-catalog-and-routing\", \"SYS-subscriptions-entitlements-and-usage\", \"SYS-security-and-privacy\", \"api:GET /api/llm/v1/models\", \"api:POST /api/llm/v1/chat/completions\", \"file:apps/web/public/openapi.json\", \"plan:premium\", \"F105-09\", \"F105-08\"]"
+     ]
+    },
+    {
+     "from": [
+      "- To run the samples: an AGI API key with the right scope, which needs plan:pro or above (page.tsx:200-212 text; billing-catalog.ts:358)."
+     ],
+     "to": [
+      "- To run the samples: an AGI API key with the right scope, which needs plan:premium or above (page.tsx:200-212 text; billing-catalog.ts:358)."
+     ]
+    },
+    {
+     "from": [
+      "| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:pro, plan:max, plan:max_15x have none (support-content.ts:15-40). |"
+     ],
+     "to": [
+      "| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:premium, plan:max, plan:ultra have none (support-content.ts:15-40). |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/support/__tests__/support-client.test.ts` (not found): name only; not opened"
+     ],
+     "to": [
+      "- `apps/web/features/support/__tests__/conversation-client.test.ts`: name only; not opened"
+     ]
+    },
+    {
+     "from": [
+      "- plan:pro"
+     ],
+     "to": [
+      "- plan:premium"
+     ]
+    }
+   ]
+  },
+  "60-engineering/configuration.md": {
+   "why": "Stripe prices are found by their agi_* lookup keys and plan metadata, so no price id is configured or needed at boot, and the plans are Free, Basic, Premium, Max, Ultra and Team (494f90033d, ec30a4164a); the AGI_SUPPORT_LIVE_HANDOFF_ENABLED kill switch left with the live handoff routes",
+   "hunks": [
+    {
+     "from": [
+      "| STRIPE_PRICE_BASIC_MONTHLY_USD/_INR, _PRO_MONTHLY(_INR), _MAX_MONTHLY(_INR), _MAX_20X_MONTHLY(_INR), _PRO_YEARLY (retired, kept for renewals) | Individual-plan Price IDs [code] (apps/web/.env.example:235-252) |"
+     ],
+     "to": [
+      "| Stripe price ids | Not configured. Each plan's current Stripe price is found by its `agi_*` lookup key (`agi_basic_monthly`, `agi_premium_monthly`, `agi_max_monthly`, `agi_ultra_monthly` and the team keys), and every price resolves to its plan through the `agi_plan` and `agi_interval` metadata that `scripts/billing/stripe-catalog-sync.mjs` writes. The old `STRIPE_PRICE_*` variables are retired: setting one only produces a warning [code] (apps/web/.env.example Billing section; apps/web/lib/validate-env.ts RETIRED_BILLING_ENV_VARS; packages/contracts/types/src/billing-price-points.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "4. **Env kill switches.** Defaults on: AGI_DURABLE_INITIAL_TURNS, AGI_CONTEXT_COMPACTION_ENABLED, AGI_MODEL_MEMORY_EXTRACTION, AGI_ROUTING_*, response caches, SUPPORT_AGENT_ENABLED, NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED, AGI_USER_SKILL_AUTHORING. Defaults off: AGI_DURABLE_CODE_TURNS, AGI_ARTIFACT_AI_ENABLED, SOFT_DELETED_RESOURCE_PURGE_ENABLED, AGI_SUPPORT_LIVE_HANDOFF_ENABLED, AGI_E2B_EXECUTION, CHAT_LARGE_FILES_ENABLED, MOBILE_IAP_ENABLED, STRIPE_CHECKOUT_ENABLED [code] (apps/web/.env.example comments)."
+     ],
+     "to": [
+      "4. **Env kill switches.** Defaults on: AGI_DURABLE_INITIAL_TURNS, AGI_CONTEXT_COMPACTION_ENABLED, AGI_MODEL_MEMORY_EXTRACTION, AGI_ROUTING_*, response caches, SUPPORT_AGENT_ENABLED, NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED, AGI_USER_SKILL_AUTHORING. Defaults off: AGI_DURABLE_CODE_TURNS, AGI_ARTIFACT_AI_ENABLED, SOFT_DELETED_RESOURCE_PURGE_ENABLED, AGI_E2B_EXECUTION, CHAT_LARGE_FILES_ENABLED, MOBILE_IAP_ENABLED, STRIPE_CHECKOUT_ENABLED [code] (apps/web/.env.example comments)."
+     ]
+    },
+    {
+     "from": [
+      "- **What fails boot (web, production):** missing DATABASE_URL/AGI_DATABASE_URL, missing Clerk, Stripe or app URL critical vars, missing Redis REST credentials, missing any of five individual-plan Stripe Prices (BASIC USD and INR, PRO, MAX, MAX_20X) [code] (validate-env.ts:36-139). Missing Team, enterprise and INR Pro/Max Prices only warn: checkout stays closed [code] (validate-env.ts:100-118)."
+     ],
+     "to": [
+      "- **What fails boot (web, production):** missing DATABASE_URL/AGI_DATABASE_URL, missing Clerk, Stripe (secret key and webhook secret) or app URL critical vars, or missing Redis REST credentials [code] (apps/web/lib/validate-env.ts criticalVars and the rate-limit check). No Stripe price id is required at boot: prices resolve by lookup key at run time, and a retired `STRIPE_PRICE_*` variable that is still set only warns [code] (apps/web/lib/validate-env.ts RETIRED_BILLING_ENV_VARS)."
+     ]
+    },
+    {
+     "from": [
+      "- **Plan naming.** Env names use basic, pro, max, max_20x, team, enterprise; how these map to the customer-facing plan names is not stated in the config files [unknown]."
+     ],
+     "to": [
+      "- **Plan naming.** The plans are Free, Basic, Premium, Max, Ultra and Team, and their ids match: `free`, `basic`, `premium`, `max`, `ultra`, `team` (with `team_premium` and `enterprise`). Stripe prices carry the lookup keys `agi_basic_monthly`, `agi_premium_monthly`, `agi_max_monthly` and `agi_ultra_monthly` [code] (packages/contracts/types/src/billing-catalog.ts; packages/contracts/types/src/billing-price-points.ts). Migration 0474 rewrites stored plan keys to these ids (docs/runbooks/billing-catalog-migration.md)."
+     ]
+    },
+    {
+     "from": [
+      "- How do the env price names (basic, pro, max, max_20x, team, enterprise) map to customer-facing plan names, given the product direction to rename plans?"
+     ],
+     "to": []
     }
    ]
   }
