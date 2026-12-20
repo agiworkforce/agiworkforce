@@ -642,6 +642,10 @@
     "textOnlyModel": "此模型仅支持文本。请选择 Free Auto 以将其作为文件附加。",
     "attach": "作为文件附加",
     "discard": "丢弃此粘贴内容",
-    "noRoom": "此消息已无法再添加文件。请先移除一个，然后再附加。"
+    "noRoom": "此消息已无法再添加文件。请先移除一个，然后再附加。",
+    "keptAsTextWithReason": "{{reason}} 粘贴的内容已作为文本保留在消息中。"
+  },
+  "library": {
+    "unsafeFileAddress": "此文件保存在资料库无法打开的地址。"
   }
 }

@@ -644,6 +644,10 @@
     "textOnlyModel": "Questo modello accetta solo testo. Scegli Free Auto per allegarlo come file.",
     "attach": "Allega come file",
     "discard": "Scarta questo testo incollato",
-    "noRoom": "Questo messaggio non ha spazio per un altro file. Rimuovine uno, poi allegalo."
+    "noRoom": "Questo messaggio non ha spazio per un altro file. Rimuovine uno, poi allegalo.",
+    "keptAsTextWithReason": "{{reason}} Il contenuto incollato è rimasto nel messaggio come testo."
+  },
+  "library": {
+    "unsafeFileAddress": "Questo file è salvato a un indirizzo che la libreria non può aprire."
   }
 }
