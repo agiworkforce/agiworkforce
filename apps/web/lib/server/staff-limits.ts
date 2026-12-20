@@ -310,8 +310,8 @@ export async function releaseLimit(
  * Money, usage and override changes aimed at an account are for customers. A
  * staff member who could aim one at their own account, or at a colleague's,
  * would be paying themselves or a friend inside their own limit, so the target
- * may be neither the actor nor an account holding an active staff role. The CEO
- * is not limited. A lookup that fails refuses: this never admits on an error.
+ * may be neither the actor nor an account holding an active staff role, nor the
+ * CEO's own (a platform admin). The CEO is not limited. A lookup that fails refuses: this never admits on an error.
  */
 export async function assertTargetIsNotStaff(
   actor: LimitedActor,
@@ -323,6 +323,10 @@ export async function assertTargetIsNotStaff(
     throw createError
       .forbidden('This cannot be done on your own account. It needs the CEO.')
       .asUserSafe();
+  }
+  // The CEO holds no staff role row, so the allowlist is checked as well.
+  if (isPlatformAdmin(targetUserId, process.env[PLATFORM_ADMIN_ENV_VAR])) {
+    throw createError.forbidden('That account belongs to staff. It needs the CEO.').asUserSafe();
   }
   let rows: Array<{ user_id: string }>;
   try {

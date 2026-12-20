@@ -957,6 +957,62 @@ describe('unknown outcomes and partial run completion', () => {
     ]);
   });
 
+  // CHAT-WORKFLOW-RAW-FAILURE-REASON-01: a refused first attempt the loop
+  // rotated past made an answered turn read as partial.
+  const providerRow = (
+    operationKey: string,
+    status: string,
+    error: Record<string, unknown> | null = null,
+  ) => ({ ...outcomeRow(operationKey, status, error), operation_kind: 'provider' });
+  const GATEWAY_REFUSAL = {
+    message:
+      'OpenRouter not found (404): 404 No endpoints found for a model. Filter by Guardrails removed an endpoint (ZDR violation (account settings))',
+    status: 404,
+  };
+
+  it('does not count a provider attempt a later attempt of the same step replaced', async () => {
+    vi.mocked(db.query).mockResolvedValueOnce([
+      providerRow('provider:1', 'failed', GATEWAY_REFUSAL),
+      providerRow('provider:1:1', 'completed'),
+    ]);
+
+    const summary = await summarizeCloudAgentRunOutcome(db, { userId: 'user-1', runId: RUN_ID });
+
+    expect(summary.status).toBe('completed');
+    expect(summary.failures).toEqual([]);
+    expect(summary.outcomes.map((outcome) => outcome.operationKey)).toEqual(['provider:1:1']);
+    expect(summary.superseded).toEqual([
+      expect.objectContaining({ operationKey: 'provider:1', reason: GATEWAY_REFUSAL.message }),
+    ]);
+  });
+
+  it('judges a step by its last attempt when every attempt failed', async () => {
+    vi.mocked(db.query).mockResolvedValueOnce([
+      providerRow('provider:1', 'completed'),
+      providerRow('provider:2', 'failed', GATEWAY_REFUSAL),
+      providerRow('provider:2:1', 'failed', { message: 'The second route failed too.' }),
+    ]);
+
+    const summary = await summarizeCloudAgentRunOutcome(db, { userId: 'user-1', runId: RUN_ID });
+
+    expect(summary.status).toBe('completed_partial');
+    expect(summary.failures.map((outcome) => outcome.operationKey)).toEqual(['provider:2:1']);
+    expect(summary.superseded.map((outcome) => outcome.operationKey)).toEqual(['provider:2']);
+  });
+
+  it('leaves tool steps and lone attempts of other steps alone', async () => {
+    vi.mocked(db.query).mockResolvedValueOnce([
+      providerRow('provider:1', 'failed', GATEWAY_REFUSAL),
+      providerRow('provider:2:1', 'completed'),
+      outcomeRow('provider:1:1', 'failed', { message: 'A tool row is never a provider attempt.' }),
+    ]);
+
+    const summary = await summarizeCloudAgentRunOutcome(db, { userId: 'user-1', runId: RUN_ID });
+
+    expect(summary.superseded).toEqual([]);
+    expect(summary.failures).toHaveLength(2);
+  });
+
   it('calls a run with nothing but successes completed', async () => {
     vi.mocked(db.query).mockResolvedValueOnce([
       outcomeRow('tool:a', 'completed'),

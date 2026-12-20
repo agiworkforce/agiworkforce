@@ -1,7 +1,7 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useRef, useState } from 'react';
 import { Modal, View } from 'react-native';
-import { Check, ChevronDown, ShieldCheck, TriangleAlert } from 'lucide-react-native';
+import { Check, ChevronDown, Shield, ShieldCheck } from 'lucide-react-native';
 import {
   TOOL_APPROVAL_POLICY_OPTIONS,
   toolApprovalPolicyOption,
@@ -15,8 +15,11 @@ import { sheetRadius, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 const SHEET_TITLE = 'Tool approvals';
+const CHIP_PREFIX = 'Approvals';
 const SCOPE_NOTE = 'Applies to every chat and session on this account.';
 const AUTONOMOUS: ToolApprovalPolicy = 'autonomous';
+const META_ROW_HEIGHT = 24;
+const TRAILING_HIT_SLOP = { top: 10, bottom: 10, left: 8, right: 8 };
 
 export function ComposerApprovalModeControl() {
   const colors = useThemeColors();
@@ -30,7 +33,8 @@ export function ComposerApprovalModeControl() {
   const options = TOOL_APPROVAL_POLICY_OPTIONS.filter(
     (option) => option.policy !== AUTONOMOUS || !autonomyForbidden,
   );
-  const Glyph = policy === AUTONOMOUS ? TriangleAlert : ShieldCheck;
+  const Glyph = policy === AUTONOMOUS ? Shield : ShieldCheck;
+  const chipLabel = `${CHIP_PREFIX}: ${applied.shortLabel}`;
 
   return (
     <>
@@ -42,29 +46,31 @@ export function ComposerApprovalModeControl() {
         accessibilityLabel={`${SHEET_TITLE}: ${applied.label}`}
         accessibilityHint="Choose when AGI asks before it acts"
         accessibilityState={{ disabled: status === 'loading', busy }}
+        hitSlop={TRAILING_HIT_SLOP}
         style={{
-          alignSelf: 'center',
-          minHeight: 44,
+          minHeight: META_ROW_HEIGHT,
+          flexShrink: 1,
+          minWidth: 0,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 6,
-          paddingHorizontal: 12,
-          borderRadius: 999,
-          backgroundColor: colors.surfaceElevated,
+          gap: 4,
+          paddingHorizontal: 4,
           opacity: status === 'loading' ? 0.5 : 1,
         }}
       >
-        {busy ? (
-          <LoadingIndicator size="small" />
-        ) : (
-          <Glyph size={16} color={policy === AUTONOMOUS ? colors.agentError : colors.textMuted} />
-        )}
+        {busy ? <LoadingIndicator size="small" /> : <Glyph size={14} color={colors.textMuted} />}
         <Text
-          style={{ color: colors.textSecondary, fontSize: typeScale.subhead, fontWeight: '600' }}
+          numberOfLines={1}
+          style={{
+            flexShrink: 1,
+            color: colors.textSecondary,
+            fontSize: typeScale.caption,
+            fontWeight: '600',
+          }}
         >
-          {status === 'error' ? `${applied.shortLabel} · Not synced` : applied.shortLabel}
+          {status === 'error' ? `${chipLabel} · Not synced` : chipLabel}
         </Text>
-        <ChevronDown size={16} color={colors.textMuted} />
+        <ChevronDown size={14} color={colors.textMuted} />
       </PressableBox>
 
       <Modal

@@ -38,6 +38,12 @@ pub(crate) enum FileState {
 pub(crate) struct FileSnapshot {
     pub path: PathBuf,
     pub before: FileState,
+    /// What this conversation's last edit in the checkpoint left the file
+    /// as, so a restore can tell when someone changed it after (another
+    /// conversation, a person) and leave it alone instead of overwriting
+    /// their work. Absent on snapshots saved before this was recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<FileState>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -300,10 +306,43 @@ impl CheckpointLog {
             checkpoint.files.push(FileSnapshot {
                 path: path.to_path_buf(),
                 before,
+                after: None,
             });
         }
         self.persist(false);
         true
+    }
+
+    /// Records what this conversation's edit left each of `paths` as, in the
+    /// newest checkpoint that holds it.
+    pub(crate) fn note_written(
+        &mut self,
+        paths: &[PathBuf],
+        authority: Option<&WorkspaceFileAuthority>,
+    ) {
+        let mut changed = false;
+        for path in paths {
+            let after = match observe(path, authority) {
+                Observed::Absent => FileState::Absent,
+                Observed::Contents(bytes) => {
+                    FileState::Contents(crate::hex::encode(&Sha256::digest(&bytes)))
+                }
+                Observed::Untracked(reason) => FileState::Untracked(reason),
+            };
+            if let Some(snapshot) = self
+                .checkpoints
+                .iter_mut()
+                .rev()
+                .flat_map(|checkpoint| checkpoint.files.iter_mut())
+                .find(|snapshot| &snapshot.path == path)
+            {
+                snapshot.after = Some(after);
+                changed = true;
+            }
+        }
+        if changed {
+            self.persist(false);
+        }
     }
 
     pub(crate) fn forget_unchanged(
@@ -356,7 +395,22 @@ impl CheckpointLog {
         authority: Option<&WorkspaceFileAuthority>,
     ) -> RestoreReport {
         let mut seen = HashSet::new();
+        let mut changed_since: HashSet<PathBuf> = HashSet::new();
         let mut report = RestoreReport::default();
+        // The newest state this conversation left each file in, from the
+        // checkpoints being rewound.
+        let mut last_written: std::collections::HashMap<&Path, &FileState> =
+            std::collections::HashMap::new();
+        for snapshot in self
+            .checkpoints
+            .iter()
+            .skip(from)
+            .flat_map(|checkpoint| checkpoint.files.iter())
+        {
+            if let Some(after) = &snapshot.after {
+                last_written.insert(snapshot.path.as_path(), after);
+            }
+        }
         for snapshot in self
             .checkpoints
             .iter()
@@ -364,6 +418,21 @@ impl CheckpointLog {
             .flat_map(|checkpoint| checkpoint.files.iter())
         {
             let path = &snapshot.path;
+            if changed_since.contains(path) {
+                continue;
+            }
+            if let Some(after) = last_written.get(path.as_path()) {
+                if !matches!(after, FileState::Untracked(_))
+                    && !still_matches(path, after, authority)
+                {
+                    changed_since.insert(path.clone());
+                    report.skipped.push((
+                        path.clone(),
+                        "it changed after this chat edited it (another chat or a person), so it was left as it is".to_string(),
+                    ));
+                    continue;
+                }
+            }
             let resolved = authority
                 .context("the session workspace file authority is unavailable")
                 .and_then(|authority| authority.resolve(path));

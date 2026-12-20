@@ -158,7 +158,7 @@
                 "file": "apps/extension/_locales/en/messages.json"
               }
             ],
-            "note": "The tour is mounted by apps/extension/src/features/side-panel/onboardingPrompt.ts above the composer (apps/extension/src/side_panel.ts). It finishes on the shortcuts step and does not itself start a chat. After install, the welcome page (apps/extension/src/features/onboarding/welcome-page.ts) opens first, with an \"Open side panel\" button."
+            "note": "The tour is mounted by apps/extension/src/features/side-panel/onboardingPrompt.ts above the composer (apps/extension/src/side_panel.ts). It finishes on the shortcuts step and does not itself start a chat. After install, a one-time toolbar pop-up (apps/extension/src/first_run.ts, opened by features/onboarding/installOffer.ts) offers an \"Open side panel\" button."
           }
         ]
       },

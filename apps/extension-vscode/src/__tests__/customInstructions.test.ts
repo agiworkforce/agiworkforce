@@ -11,6 +11,9 @@ import {
   saveCustomInstructions,
 } from '../features/instructions';
 import { setActiveCloudProject } from '../features/projects/activeProject';
+import { setInstructionFileLister } from '../data/projectInstructions';
+import * as os from 'node:os';
+import * as path from 'node:path';
 
 describe('VS Code custom instructions', () => {
   let context: vscode.ExtensionContext;
@@ -21,6 +24,10 @@ describe('VS Code custom instructions', () => {
     vscode.workspace.workspaceFolders = [
       { name: 'workspace', index: 0, uri: vscode.Uri.file('/workspace') },
     ];
+    setInstructionFileLister(async () => [
+      { path: '/workspace/AGENTS.md' },
+      { path: '/workspace/CLAUDE.md' },
+    ]);
   });
 
   it('uses the host value until a non-empty workspace override is saved', async () => {
@@ -112,5 +119,31 @@ describe('VS Code custom instructions', () => {
       'CLAUDE.md',
     ]);
     expect(snapshot.projectSources[0]?.path).toBe('/workspace/AGENTS.md');
+  });
+
+  it('lists exactly the files the CLI loads, in its order, and nothing without it (VSCODE-INSTRUCTION-PREVIEW-DIVERGES-01)', async () => {
+    const globalFile = path.join(os.homedir(), '.agiworkforce', 'instructions.md');
+    setInstructionFileLister(async (folder) => {
+      expect(folder).toBe('/workspace');
+      return [
+        { path: globalFile },
+        { path: '/workspace/AGENTS.md' },
+        { path: '/workspace/.agiworkforce/instructions.md' },
+      ];
+    });
+    vi.mocked(vscode.workspace.fs.readFile).mockResolvedValue(Buffer.from('rule') as never);
+
+    const snapshot = await buildInstructionContextSnapshot(context);
+
+    expect(snapshot.projectSources.map((source) => source.fileName)).toEqual([
+      '~/.agiworkforce/instructions.md',
+      'AGENTS.md',
+      '.agiworkforce/instructions.md',
+    ]);
+
+    setInstructionFileLister(undefined);
+    expect((await buildInstructionContextSnapshot(context)).projectSources).toEqual([]);
+    setInstructionFileLister(async () => undefined);
+    expect((await buildInstructionContextSnapshot(context)).projectSources).toEqual([]);
   });
 });

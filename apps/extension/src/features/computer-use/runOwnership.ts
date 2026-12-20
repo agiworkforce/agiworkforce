@@ -4,6 +4,7 @@ export const COMPUTER_USE_RUN_ID_PATTERN = /^cu_run_[A-Za-z0-9_-]{1,128}$/;
 
 export type ComputerUseCancellationReason =
   | 'account_changed'
+  | 'auth_unavailable'
   | 'debugger_detached'
   | 'panel_closed'
   | 'site_access_withdrawn'
@@ -62,33 +63,80 @@ export class ComputerUseRunCancelledError extends Error {
   }
 }
 
-export class ComputerUseStartCoordinator {
-  private pending: ComputerUseStartIntent | null = null;
+/** A start refused because another browser task already holds the tab it would drive. */
+export class ComputerUseTabBusyError extends Error {
+  constructor(readonly tabId: number) {
+    super('A browser task is already running in this tab. Stop it or wait for it to finish.');
+    this.name = 'ComputerUseTabBusyError';
+  }
+}
 
-  begin(runId: string, generation: number): ComputerUseStartIntent {
-    const intent = { runId, generation };
-    this.pending = intent;
+/**
+ * How many browser tasks may drive tabs at once on this device. A local resource bound, not a plan
+ * entitlement: each running task holds a Chrome debugger session on its tab, runs its own model loop
+ * and adds to the account's request rate. The plan's own concurrent-turn limit (read from the
+ * account) can lower it further, never raise it.
+ */
+export const MAX_PARALLEL_BROWSER_TASKS = 3;
+
+/**
+ * Starts that have been asked for and not yet admitted, one per run. Each reserves its tab, so two
+ * starts on one tab cannot both be admitted.
+ */
+export class ComputerUseStartCoordinator {
+  private readonly pending = new Map<
+    string,
+    ComputerUseStartIntent & { readonly tabId?: number }
+  >();
+
+  begin(runId: string, generation: number, tabId?: number): ComputerUseStartIntent {
+    if (tabId !== undefined && this.holdsTab(tabId, runId))
+      throw new ComputerUseTabBusyError(tabId);
+    const intent = { runId, generation, ...(tabId === undefined ? {} : { tabId }) };
+    this.pending.set(runId, intent);
     return intent;
   }
 
-  getPending(): ComputerUseStartIntent | null {
-    return this.pending;
+  getPending(runId?: string): ComputerUseStartIntent | null {
+    if (runId !== undefined) return this.pending.get(runId) ?? null;
+    return this.pending.values().next().value ?? null;
+  }
+
+  all(): ComputerUseStartIntent[] {
+    return [...this.pending.values()];
+  }
+
+  /** Whether a start other than `exceptRunId` has reserved this tab. */
+  holdsTab(tabId: number, exceptRunId?: string): boolean {
+    for (const intent of this.pending.values())
+      if (intent.tabId === tabId && intent.runId !== exceptRunId) return true;
+    return false;
   }
 
   isCurrent(runId: string, generation: number): boolean {
-    return this.pending?.runId === runId && this.pending.generation === generation;
+    const intent = this.pending.get(runId);
+    return intent?.generation === generation;
   }
 
+  /** Cancels one start, or every start when no run is named. */
   cancel(expectedRunId?: string): ComputerUseStartIntent | null {
-    const intent = this.pending;
-    if (!intent || (expectedRunId !== undefined && intent.runId !== expectedRunId)) return null;
-    this.pending = null;
+    if (expectedRunId === undefined) {
+      const first = this.getPending();
+      this.pending.clear();
+      return first;
+    }
+    const intent = this.pending.get(expectedRunId) ?? null;
+    if (intent) this.pending.delete(expectedRunId);
     return intent;
   }
 }
 
+/**
+ * Every browser task now driving a tab, by run id and by the tab it holds. Tasks on different tabs
+ * run side by side; a tab holds at most one task, and a task never moves into another task's tab.
+ */
 export class ComputerUseRunCoordinator {
-  private active: ComputerUseRunLease | null = null;
+  private readonly runs = new Map<string, ComputerUseRunLease>();
   private readonly targets = new WeakMap<
     ComputerUseRunLease,
     { tabId: number; pending: { token: symbol; tabId: number } | null }
@@ -103,7 +151,8 @@ export class ComputerUseRunCoordinator {
     authOwner: ManagedCloudOwner;
     credential: string;
   }): ComputerUseRunLease {
-    this.cancel('superseded');
+    if (this.forTab(input.tabId)) throw new ComputerUseTabBusyError(input.tabId);
+    this.cancel('superseded', input.runId);
     const target = { tabId: input.tabId, pending: null as { token: symbol; tabId: number } | null };
     const lease: ComputerUseRunLease = {
       runId: input.runId,
@@ -124,7 +173,7 @@ export class ComputerUseRunCoordinator {
       takeover: null,
     };
     this.targets.set(lease, target);
-    this.active = lease;
+    this.runs.set(lease.runId, lease);
     return lease;
   }
 
@@ -148,12 +197,26 @@ export class ComputerUseRunCoordinator {
     return true;
   }
 
-  getActive(): ComputerUseRunLease | null {
-    return this.active;
+  get(runId: string): ComputerUseRunLease | null {
+    return this.runs.get(runId) ?? null;
+  }
+
+  /** The task holding this tab, if any. */
+  forTab(tabId: number): ComputerUseRunLease | null {
+    for (const lease of this.runs.values()) if (lease.tabId === tabId) return lease;
+    return null;
+  }
+
+  all(): ComputerUseRunLease[] {
+    return [...this.runs.values()];
+  }
+
+  get size(): number {
+    return this.runs.size;
   }
 
   isCurrent(lease: ComputerUseRunLease): boolean {
-    return this.active === lease && !lease.controller.signal.aborted;
+    return this.runs.get(lease.runId) === lease && !lease.controller.signal.aborted;
   }
 
   assertCurrent(lease: ComputerUseRunLease): void {
@@ -191,6 +254,8 @@ export class ComputerUseRunCoordinator {
       tabId < 0
     )
       throw new Error('A task tab transition requires one approved active action.');
+    const holder = this.forTab(tabId);
+    if (holder && holder !== lease) throw new ComputerUseTabBusyError(tabId);
     const token = Symbol('task-tab-transition');
     state.pending = { token, tabId };
     return token;
@@ -210,6 +275,8 @@ export class ComputerUseRunCoordinator {
     const state = this.targets.get(lease);
     if (!lease.actionInFlight || !state?.pending || state.pending.token !== token)
       throw new Error('The task tab transition is no longer current.');
+    const holder = this.forTab(state.pending.tabId);
+    if (holder && holder !== lease) throw new ComputerUseTabBusyError(state.pending.tabId);
     state.tabId = state.pending.tabId;
     state.pending = null;
     lease.tabIntentUrl = url;
@@ -226,21 +293,86 @@ export class ComputerUseRunCoordinator {
   }
 
   finish(lease: ComputerUseRunLease): boolean {
-    if (this.active !== lease) return false;
-    this.active = null;
+    if (this.runs.get(lease.runId) !== lease) return false;
+    this.runs.delete(lease.runId);
     lease.actionInFlight = false;
     return true;
   }
 
-  cancel(
-    reason: ComputerUseCancellationReason,
-    expectedRunId?: string,
-  ): ComputerUseRunLease | null {
-    const lease = this.active;
-    if (!lease || (expectedRunId !== undefined && lease.runId !== expectedRunId)) return null;
-    this.active = null;
+  /** Cancels the named run. */
+  cancel(reason: ComputerUseCancellationReason, runId: string): ComputerUseRunLease | null {
+    const lease = this.runs.get(runId);
+    if (!lease) return null;
+    this.runs.delete(runId);
     lease.actionInFlight = false;
     lease.controller.abort(new ComputerUseRunCancelledError(reason));
     return lease;
+  }
+}
+
+/**
+ * Task slots: a run holds one from the moment it may start until it ends. Starts beyond the limit wait
+ * in the order they asked and get a slot when a run releases one.
+ */
+export class ComputerUseSlotQueue {
+  private readonly holders = new Set<string>();
+  private readonly waiting: Array<{
+    runId: string;
+    resolve: () => void;
+    reject: (error: Error) => void;
+  }> = [];
+
+  constructor(private readonly limit: () => number) {}
+
+  private free(): boolean {
+    return this.holders.size < Math.max(1, this.limit());
+  }
+
+  /** Resolves when the run holds a slot; rejects if it is withdrawn while waiting. */
+  acquire(runId: string): Promise<void> {
+    if (this.holders.has(runId)) return Promise.resolve();
+    if (this.waiting.length === 0 && this.free()) {
+      this.holders.add(runId);
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      this.waiting.push({ runId, resolve, reject });
+    });
+  }
+
+  /** 1-based place in line, or 0 when the run is not waiting. */
+  position(runId: string): number {
+    return this.waiting.findIndex((entry) => entry.runId === runId) + 1;
+  }
+
+  queued(): string[] {
+    return this.waiting.map((entry) => entry.runId);
+  }
+
+  /** Takes a waiting start out of line. */
+  withdraw(runId: string, error: Error): boolean {
+    const index = this.waiting.findIndex((entry) => entry.runId === runId);
+    if (index < 0) return false;
+    const [entry] = this.waiting.splice(index, 1);
+    entry!.reject(error);
+    return true;
+  }
+
+  /** Gives the run's slot back and lets the next waiting runs start; returns the ones released. */
+  release(runId: string): string[] {
+    this.holders.delete(runId);
+    return this.pump();
+  }
+
+  /** Lets waiting runs start while slots are free (also after the limit rises). */
+  pump(): string[] {
+    const released: string[] = [];
+    while (this.waiting.length > 0 && this.free()) {
+      const entry = this.waiting.shift()!;
+      this.holders.add(entry.runId);
+      released.push(entry.runId);
+      entry.resolve();
+    }
+    return released;
   }
 }

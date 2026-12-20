@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getWebviewContent } from '../features/sidebar-webview/webviewContent';
 import '../webview/render';
 import { vscodeApiStub } from './vscodeApiStub';
+import { t } from '../l10n';
 
 function makeWebview() {
   return {
@@ -142,10 +143,12 @@ describe('rendered Markdown code-block actions', () => {
       payload: {
         code: 'const answer = 42;\n',
         language: 'typescript',
+        // The reply's answer key, so the host batches this reply's code blocks.
+        replyKey: expect.stringMatching(/^answer-\d+$/),
       },
     });
     expect(applyButton?.disabled).toBe(true);
-    expect(applyButton?.textContent).toBe('Opening…');
+    expect(applyButton?.textContent).toBe(t('webview.applyOpening'));
 
     window.dispatchEvent(
       new MessageEvent('message', {
@@ -156,7 +159,7 @@ describe('rendered Markdown code-block actions', () => {
       }),
     );
     expect(applyButton?.disabled).toBe(false);
-    expect(applyButton?.textContent).toBe('Review opened');
+    expect(applyButton?.textContent).toBe(t('webview.applyReviewOpened'));
 
     applyButton?.click();
     window.dispatchEvent(

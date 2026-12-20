@@ -79,7 +79,10 @@ vi.mock('@features/billing/components/UpgradeWaitlistDialog', () => ({
   UpgradeWaitlistPanel: () => null,
 }));
 
-import { UpgradeAccessRequiredError } from '@features/billing/services/stripe-payments';
+import {
+  AgeConfirmationRequiredError,
+  UpgradeAccessRequiredError,
+} from '@features/billing/services/stripe-payments';
 import { useUpgradePlanFlow } from './useUpgradePlanFlow';
 
 type StripePaymentsModule = typeof import('@features/billing/services/stripe-payments');
@@ -175,6 +178,29 @@ describe('useUpgradePlanFlow', () => {
     expect(await screen.findByText('Waitlist for basic')).toBeVisible();
     expect(screen.queryByText('Waitlist for basic, joining on open')).toBeNull();
     expect(toastMocks.error).not.toHaveBeenCalled();
+  });
+
+  it('sends an account without an age decision to confirm it, not to a toast with a URL', async () => {
+    const assign = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { pathname: '/chat', search: '?x=1', assign },
+    });
+    try {
+      checkoutMocks.upgradeToBasicPlan.mockRejectedValueOnce(
+        new AgeConfirmationRequiredError('Confirm your age: https://example.test/login/complete'),
+      );
+
+      pickBasic('Upgrade to Basic');
+
+      await waitFor(() =>
+        expect(assign).toHaveBeenCalledWith('/login/complete?redirectTo=%2Fchat%3Fx%3D1'),
+      );
+      expect(toastMocks.error).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: original });
+    }
   });
 
   it('reports any other checkout failure and opens no waitlist', async () => {

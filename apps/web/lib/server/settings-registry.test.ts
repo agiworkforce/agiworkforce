@@ -74,11 +74,16 @@ function handle(): DatabaseAdapter {
   return db;
 }
 
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => handle() }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => handle(),
+}));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent: vi.fn(
     async (event: { userId?: string; detail?: Record<string, unknown>; required?: boolean }) => {
       if (state.auditFails) throw new Error('audit insert failed');
@@ -101,7 +106,8 @@ vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
   ),
   readLastAuditedChangesByChangedKey: vi.fn(async () => new Map()),
 }));
-vi.mock('@/lib/server/staff-limits', () => ({
+vi.mock('@/lib/server/staff-limits', async (importOriginal) => ({
+  ...(await importOriginal<StaffLimitsModule>()),
   readStaffLimitDefaults: vi.fn(async () => ({
     support_grant_max_microusd: 50_000_000,
     finance_refund_max_microusd: 100_000_000,
@@ -141,6 +147,11 @@ import {
 } from '@/features/admin/lib/settings-definitions';
 import type { StaffContext } from '@/lib/server/staff-access';
 import { readStaffLimitsView, updateStaffLimits } from '@/lib/server/staff-limits';
+
+type LoggerModule = typeof import('@/lib/logger');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type StaffLimitsModule = typeof import('@/lib/server/staff-limits');
 
 const ceo: StaffContext = { kind: 'platform_admin' };
 const engineer: StaffContext = { kind: 'staff', role: 'engineering', email: 'e@example.test' };
@@ -597,6 +608,10 @@ describe('listing the settings a person may see', () => {
       'finance_refund_max_microusd',
       'finance_money_total_microusd_per_day',
       'finance_plan_changes_per_day',
+      // The refund policy it applies (viewCapability billing.refund_read, D-2026-12-13-07).
+      'REFUND_UNUSED_WINDOW_DAYS',
+      'REFUND_DISCRETIONARY_PER_ACCOUNT',
+      'REFUND_AUTO_CEILING_MICROUSD',
     ]);
     expect(forFinance.every((entry) => !entry.editable)).toBe(true);
     const forOperations = (await listSettings(operations)).settings;

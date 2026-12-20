@@ -387,6 +387,11 @@ pub struct AgentSession {
     pub(crate) original_model: Option<String>,
     pub(crate) checkpoint_log: checkpoints::CheckpointLog,
     pub(crate) checkpoint_captures: std::collections::HashMap<String, Vec<PathBuf>>,
+    /// What this turn's own tools did to the files, for the turn checkpoint's
+    /// attribution: paths its file tools wrote, and whether anything ran
+    /// whose writes look like anyone else's (a command, a subagent, an MCP
+    /// tool). Reset at the start of each developer-session turn.
+    pub(crate) turn_writes: TurnWrites,
     #[allow(dead_code)]
     pub session_name: Option<String>,
     /// Stable, filesystem-safe identifier for this process-local session run.
@@ -405,6 +410,14 @@ pub struct AgentSession {
     pending_privacy_handoff: Option<PendingPrivacyHandoff>,
     workspace_file_authority: Result<crate::path_security::WorkspaceFileAuthority, String>,
     pub attached_context_files: Vec<PathBuf>,
+    /// A digest of the text each attached file had when it was last attached,
+    /// so a file changed on disk since is attached again rather than skipped
+    /// (VSCODE-STALE-ATTACHED-FILE-01). A path listed without a digest, as
+    /// after a restore, counts as changed and is attached once more.
+    attached_context_digests: std::collections::HashMap<PathBuf, u64>,
+    /// Instruction files below the workspace root this conversation was
+    /// already given (VSCODE-NESTED-INSTRUCTIONS-NOT-LOADED-01).
+    delivered_instruction_files: HashSet<PathBuf>,
     /// Rules discovered for this workspace. Unconditional rules are included
     /// in the startup prompt; glob-scoped rules activate as files enter the
     /// live turn context.
@@ -537,9 +550,89 @@ pub struct AddContextDirReport {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AttachFilesReport {
     pub added: Vec<PathBuf>,
+    /// Already attached, changed on disk since, and attached again.
+    pub refreshed: Vec<PathBuf>,
     pub skipped_existing: Vec<PathBuf>,
     pub failed: Vec<(String, String)>,
     pub truncated: Vec<PathBuf>,
+}
+
+/// What one turn's own tools did to the files (see
+/// [`AgentSession::turn_writes`]).
+#[derive(Debug, Clone, Default)]
+pub struct TurnWrites {
+    /// Paths each file-tool call about to write, until it finishes.
+    pending: std::collections::HashMap<String, Vec<PathBuf>>,
+    /// Paths file-tool calls of this turn wrote.
+    pub(crate) written: std::collections::BTreeSet<PathBuf>,
+    /// Something ran whose writes cannot be told from anyone else's.
+    pub(crate) ran_commands: bool,
+}
+
+impl TurnWrites {
+    pub(crate) fn started(&mut self, call_id: &str, paths: Vec<PathBuf>) {
+        if !paths.is_empty() {
+            self.pending.insert(call_id.to_string(), paths);
+        }
+    }
+
+    /// The paths a finished file-tool call wrote, when it succeeded.
+    pub(crate) fn finished(&mut self, call_id: &str, ok: bool) -> Vec<PathBuf> {
+        match self.pending.remove(call_id) {
+            Some(paths) if ok => {
+                self.written.extend(paths.iter().cloned());
+                paths
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Tools whose effect on the files no path names: a shell command, a
+    /// subagent, or a tool server.
+    pub(crate) fn note_tool(&mut self, tool: &str) {
+        const UNATTRIBUTED: &[&str] = &[
+            "run_command",
+            "powershell",
+            "command_output",
+            "task",
+            "spawn_teammate",
+        ];
+        if UNATTRIBUTED.contains(&tool) || tool.starts_with("mcp_") {
+            self.ran_commands = true;
+        }
+    }
+
+    /// The written paths relative to `root`, as a checkpoint names them.
+    pub(crate) fn written_within(&self, root: &std::path::Path) -> Vec<String> {
+        let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+        self.written
+            .iter()
+            .filter_map(|path| {
+                let path = if path.is_absolute() {
+                    path.clone()
+                } else {
+                    root.join(path)
+                };
+                let resolved = path
+                    .parent()
+                    .and_then(|parent| parent.canonicalize().ok())
+                    .zip(path.file_name())
+                    .map_or(path.clone(), |(parent, name)| parent.join(name));
+                resolved
+                    .strip_prefix(&root)
+                    .ok()
+                    .map(|relative| relative.to_string_lossy().replace('\\', "/"))
+            })
+            .collect()
+    }
+}
+
+/// A digest of an attached file's text, to tell whether it changed since.
+fn text_digest(text: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    text.hash(&mut hasher);
+    hasher.finish()
 }
 
 fn normalize_rule_path_candidate(raw: &str) -> Option<PathBuf> {
@@ -917,6 +1010,7 @@ impl AgentSession {
             original_model: None,
             checkpoint_log: checkpoints::CheckpointLog::in_memory(),
             checkpoint_captures: std::collections::HashMap::new(),
+            turn_writes: TurnWrites::default(),
             session_name: None,
             runtime_session_id: session_id,
             host_subagent_withheld: Vec::new(),
@@ -931,6 +1025,8 @@ impl AgentSession {
                 .and_then(|root| crate::path_security::WorkspaceFileAuthority::new(&root))
                 .map_err(|error| format!("{error:#}")),
             attached_context_files: Vec::new(),
+            attached_context_digests: std::collections::HashMap::new(),
+            delivered_instruction_files: HashSet::new(),
             workspace_rules: rules,
             active_rule_sources,
             debug_mode: false,
@@ -1437,11 +1533,43 @@ impl AgentSession {
             .map(|path| path.to_string_lossy().into_owned())
             .collect();
         let active_file_refs: Vec<&str> = active_files.iter().map(String::as_str).collect();
-        memory::activate_matching_rules(
+        let mut context = memory::activate_matching_rules(
             &self.workspace_rules,
             &active_file_refs,
             &mut self.active_rule_sources,
-        )
+        );
+        if let Some(nested) = self.subtree_instructions_for(paths) {
+            if !context.is_empty() {
+                context.push_str("\n\n");
+            }
+            context.push_str(&nested);
+        }
+        context
+    }
+
+    /// The instruction files in the folders between the workspace root and
+    /// each of `paths` that this conversation has not been given yet, framed
+    /// as project instructions, once per file. The root's own files are in
+    /// the opening prompt already. A file read, attached, edited or named in
+    /// a command below a folder with its own `AGENTS.md` brings that file in,
+    /// as Claude Code does with a subfolder's `CLAUDE.md`.
+    fn subtree_instructions_for(&mut self, paths: &[PathBuf]) -> Option<String> {
+        let root = self.workspace_root()?;
+        let mut fresh = Vec::new();
+        for path in paths {
+            let path = if path.is_absolute() {
+                path.clone()
+            } else {
+                root.join(path)
+            };
+            for source in crate::compaction::subtree_instruction_sources(&root, &path) {
+                if self.delivered_instruction_files.insert(source.path.clone()) {
+                    fresh.push(source);
+                }
+            }
+        }
+        let message = crate::compaction::subtree_instructions_message(&fresh)?;
+        Some(prompt::subtree_instructions_block(&message)).filter(|block| !block.is_empty())
     }
 
     fn activate_rules_from_user_input(&mut self, user_input: &str) {
@@ -1537,6 +1665,7 @@ impl AgentSession {
 
         let mut report = AttachFilesReport {
             added: Vec::new(),
+            refreshed: Vec::new(),
             skipped_existing: Vec::new(),
             failed: Vec::new(),
             truncated: Vec::new(),
@@ -1566,13 +1695,21 @@ impl AgentSession {
                     continue;
                 }
             };
-            if self
+            let attached_before = self
                 .attached_context_files
                 .iter()
-                .any(|path| path == &resolved)
-            {
-                report.skipped_existing.push(resolved);
-                continue;
+                .any(|path| path == &resolved);
+            if attached_before {
+                let unchanged = std::fs::read_to_string(&resolved)
+                    .ok()
+                    .map(|content| text_digest(&content))
+                    .is_some_and(|digest| {
+                        self.attached_context_digests.get(&resolved) == Some(&digest)
+                    });
+                if unchanged {
+                    report.skipped_existing.push(resolved);
+                    continue;
+                }
             }
             if remaining == 0 {
                 report.failed.push((
@@ -1603,19 +1740,35 @@ impl AgentSession {
             }
             remaining = remaining.saturating_sub(selected.len());
             segments.push(format!(
-                "<attached_file path=\"{}\"{}>\n{}\n</attached_file>",
+                "<attached_file path=\"{}\"{}{}>\n{}\n</attached_file>",
                 escape_attr(&resolved),
+                if attached_before {
+                    " updated=\"true\""
+                } else {
+                    ""
+                },
                 if truncated { " truncated=\"true\"" } else { "" },
                 selected
             ));
-            self.attached_context_files.push(resolved.clone());
-            report.added.push(resolved);
+            self.attached_context_digests
+                .insert(resolved.clone(), text_digest(&content));
+            if attached_before {
+                report.refreshed.push(resolved);
+            } else {
+                self.attached_context_files.push(resolved.clone());
+                report.added.push(resolved);
+            }
         }
 
         if !segments.is_empty() {
             let activated_rules = self.activate_rules_for_paths(&report.added);
+            let replaces = if report.refreshed.is_empty() {
+                ""
+            } else {
+                "A file marked updated=\"true\" changed on disk since it was attached earlier in this conversation. This copy replaces the earlier one; answer from this copy.\n"
+            };
             let attached_files = format!(
-                "<attached_files>\n{}\n</attached_files>",
+                "<attached_files>\n{replaces}{}\n</attached_files>",
                 segments.join("\n\n"),
             );
             let message = if activated_rules.is_empty() {
@@ -1974,6 +2127,8 @@ impl AgentSession {
         self.loop_strike_count = 0;
         self.reset_plan_state();
         self.attached_context_files.clear();
+        self.attached_context_digests.clear();
+        self.delivered_instruction_files.clear();
         self.pending_privacy_handoff = None;
     }
 
@@ -1982,6 +2137,8 @@ impl AgentSession {
             authority.clear_additional();
         }
         self.attached_context_files.clear();
+        self.attached_context_digests.clear();
+        self.delivered_instruction_files.clear();
         self.pending_image_blocks.clear();
         self.workspace_rules.clear();
         self.active_rule_sources.clear();
@@ -4524,6 +4681,132 @@ mod tests {
             .text_content()
             .contains("Use careful tests."));
         crate::path_security::clear_additional_workspace_roots_for_tests();
+    }
+
+    /// VSCODE-NESTED-INSTRUCTIONS-NOT-LOADED-01: a subfolder's AGENTS.md comes
+    /// in with the first file attached or touched below it, once.
+    #[test]
+    fn a_subfolders_instructions_arrive_with_its_first_file_and_only_once() {
+        let ctx = SystemContext {
+            cwd: "/tmp".to_string(),
+            git_branch: None,
+            git_status_summary: None,
+            git_remote_url: None,
+            project_type: None,
+            project_language: None,
+            ci_providers: vec![],
+            monorepo_type: None,
+            package_manager: None,
+            containerization: vec![],
+            editor_configs: vec![],
+            os: "test".to_string(),
+            shell: "test".to_string(),
+        };
+        let mut session = AgentSession::new("test-model", &ctx, None);
+        // Only an instruction file git tracks unchanged is promoted, so the
+        // workspace is a repository with py/AGENTS.md committed.
+        let tree = tempfile::tempdir().expect("workspace");
+        let root = tree.path().canonicalize().unwrap();
+        let py = root.join("py");
+        std::fs::create_dir_all(&py).unwrap();
+        std::fs::write(py.join("AGENTS.md"), "Use type hints in every Python file.").unwrap();
+        std::fs::write(py.join("inventory.py"), "STOCK = {}").unwrap();
+        std::fs::write(py.join("orders.py"), "ORDERS = []").unwrap();
+        let git = |args: &[&str]| {
+            let status = std::process::Command::new("git")
+                .args(args)
+                .current_dir(&root)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .unwrap();
+            assert!(status.success(), "git {args:?}");
+        };
+        git(&["init", "-q"]);
+        git(&["add", "."]);
+        git(&[
+            "-c",
+            "user.email=t@example.test",
+            "-c",
+            "user.name=t",
+            "commit",
+            "-qm",
+            "init",
+        ]);
+        session.install_workspace_file_authority(
+            crate::path_security::WorkspaceFileAuthority::new(&root).expect("authority"),
+        );
+
+        session.attach_context_files([py.join("inventory.py").to_string_lossy().to_string()]);
+        let first = session.messages.last().unwrap().text_content();
+        assert!(
+            first.contains("Use type hints in every Python file."),
+            "{first}"
+        );
+        assert!(first.contains("project_instructions"), "{first}");
+        assert!(first.contains("STOCK = {}"));
+
+        session.attach_context_files([py.join("orders.py").to_string_lossy().to_string()]);
+        let second = session.messages.last().unwrap().text_content();
+        assert!(second.contains("ORDERS = []"));
+        assert!(
+            !second.contains("Use type hints"),
+            "delivered twice: {second}"
+        );
+        assert!(session
+            .activate_rules_for_paths(&[py.join("inventory.py")])
+            .is_empty());
+    }
+
+    /// VSCODE-STALE-ATTACHED-FILE-01: a file edited on disk between turns is
+    /// attached again, marked updated, and an unchanged one is still skipped.
+    #[test]
+    fn a_file_changed_since_it_was_attached_is_attached_again() {
+        let ctx = SystemContext {
+            cwd: "/tmp".to_string(),
+            git_branch: None,
+            git_status_summary: None,
+            git_remote_url: None,
+            project_type: None,
+            project_language: None,
+            ci_providers: vec![],
+            monorepo_type: None,
+            package_manager: None,
+            containerization: vec![],
+            editor_configs: vec![],
+            os: "test".to_string(),
+            shell: "test".to_string(),
+        };
+        let mut session = AgentSession::new("test-model", &ctx, None);
+        let file = tempfile::Builder::new()
+            .suffix(".js")
+            .tempfile_in(".")
+            .expect("file under workspace");
+        let path = file.path().to_string_lossy().to_string();
+        std::fs::write(file.path(), "const SAVE25 = 0.25;").unwrap();
+        let first = session.attach_context_files([path.clone()]);
+        assert_eq!(first.added.len(), 1);
+        let messages = session.messages.len();
+
+        let unchanged = session.attach_context_files([path.clone()]);
+        assert_eq!(unchanged.skipped_existing.len(), 1);
+        assert_eq!(
+            session.messages.len(),
+            messages,
+            "an unchanged file is not sent twice"
+        );
+
+        std::fs::write(file.path(), "const SAVE25 = 0.35;").unwrap();
+        let changed = session.attach_context_files([path.clone()]);
+        assert_eq!(changed.refreshed.len(), 1, "{changed:?}");
+        assert!(changed.added.is_empty() && changed.skipped_existing.is_empty());
+        let last = session.messages.last().unwrap().text_content();
+        assert!(last.contains("0.35") && !last.contains("0.25"), "{last}");
+        assert!(last.contains("updated=\"true\"") && last.contains("replaces the earlier one"));
+        assert_eq!(session.attached_context_files.len(), 1);
+
+        let again = session.attach_context_files([path]);
+        assert_eq!(again.skipped_existing.len(), 1);
     }
 
     #[test]

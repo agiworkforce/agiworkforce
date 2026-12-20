@@ -33,10 +33,11 @@ const state = vi.hoisted(() => ({
   stepUpCalls: [] as Array<{ action: string; resourceId: string }>,
 }));
 
-vi.mock('@/lib/auth-guards', async () => {
+vi.mock('@/lib/auth-guards', async (importOriginal) => {
   const { createError } = await import('@/lib/errors');
   const { roleHasCapability } = await import('@/features/admin/lib/staff-capabilities');
   return {
+    ...(await importOriginal<AuthGuardsModule>()),
     requireStaffCapability: vi.fn(async (_request: unknown, capability: string) => {
       state.order.push('capability');
       const who = state.who;
@@ -52,9 +53,10 @@ vi.mock('@/lib/auth-guards', async () => {
   };
 });
 
-vi.mock('@/lib/server/step-up-auth', async () => {
+vi.mock('@/lib/server/step-up-auth', async (importOriginal) => {
   const { createError } = await import('@/lib/errors');
   return {
+    ...(await importOriginal<StepUpAuthModule>()),
     requireStepUp: vi.fn(async (requirement: { action: string; resourceId: string }) => {
       state.order.push('step-up');
       state.stepUpCalls.push(requirement);
@@ -159,6 +161,9 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { clearSettingsCache } from '@/lib/server/settings-registry';
 import { GET, POST } from '../route';
 
+type AuthGuardsModule = typeof import('@/lib/auth-guards');
+type StepUpAuthModule = typeof import('@/lib/server/step-up-auth');
+
 function req(method: string, body?: unknown): NextRequest {
   return new NextRequest('http://localhost:3000/api/admin/settings', {
     method,
@@ -211,14 +216,23 @@ describe('GET /api/admin/settings', () => {
     ]);
   });
 
-  it('shows Finance its own limits read-only and nothing else', async () => {
+  it('shows Finance its own limits and the refund policy it applies, read-only, and nothing else', async () => {
     state.who = { kind: 'staff', role: 'finance' };
     const body = (await (await GET(req('GET'))).json()) as {
       settings: Array<{ key: string; editable: boolean }>;
     };
+    const refundPolicy = new Set([
+      'REFUND_UNUSED_WINDOW_DAYS',
+      'REFUND_DISCRETIONARY_PER_ACCOUNT',
+      'REFUND_AUTO_CEILING_MICROUSD',
+    ]);
     expect(
-      body.settings.every((entry) => entry.key.startsWith('finance_') && !entry.editable),
+      body.settings.every(
+        (entry) =>
+          (entry.key.startsWith('finance_') || refundPolicy.has(entry.key)) && !entry.editable,
+      ),
     ).toBe(true);
+    expect(body.settings.filter((entry) => refundPolicy.has(entry.key))).toHaveLength(3);
   });
 
   it.each(['support', 'analyst'])('answers 404 to the %s role', async (role) => {
