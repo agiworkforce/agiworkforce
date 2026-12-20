@@ -176,6 +176,12 @@
       "variables": ["AGI_WDIO_OLLAMA_MODEL_ID"],
       "files": ["apps/desktop/wdio/specs/local-*.spec.ts"],
       "reason": "Tauri WebdriverIO specs against a real installed Ollama model on the machine (each throws unless the name is a real installed model); no workflow runs the wdio suite or has a local inference host."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["AGI_TEST_LIVE_CODE_MODE", "E2B_API_KEY"],
+      "files": ["apps/web/lib/code-execution/code-mode.live.test.ts"],
+      "reason": "A metered Code Mode run in a real isolated E2B sandbox on a real E2B account key, as the file's own note says; no workflow holds an E2B key."
     }
   ]
 }
