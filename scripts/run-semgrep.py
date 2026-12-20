@@ -22,7 +22,14 @@ failure_boundary = ''
 # scan, the report upload and the findings gate, which together take about five.
 SCAN_DEADLINE_SECONDS = 2700
 STREAM_LIMIT_BYTES = 64*1024*1024
-REPORT_LIMIT_BYTES = 256*1024*1024
+# The report carries a time for every (rule, target) pair, because the coverage
+# gate needs time.fixpoint_timeouts and Semgrep writes that list only with
+# --time. Its size therefore grows with files times rules: 269.7 MB on
+# 2026-12-20, over the 256 MiB this limit used to be. The gate and the summary
+# read the report as one string, so the limit stays below the longest string
+# Node can hold (scripts/run-semgrep.test.mjs pins both). A report at this
+# limit parses in Node inside a 1,280 MB heap and here at 4.6 GiB resident.
+REPORT_LIMIT_BYTES = 384*1024*1024
 MEMORY_SAMPLE_SECONDS = 15
 MEMINFO = Path('/proc/meminfo')
 

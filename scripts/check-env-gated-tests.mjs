@@ -490,7 +490,7 @@ class ModuleGraph {
           continue;
         const rest = star === -1 ? '' : specifier.slice(star);
         for (const target of targets) {
-          candidates.push(path.posix.normalize(path.posix.join(base, target.replace('*', rest))));
+          candidates.push(path.posix.normalize(path.posix.join(base, tsPathTarget(target, rest))));
         }
       }
     }
@@ -2390,11 +2390,27 @@ export class Runners {
       if (!underDir(file, dir) || !/\.[cm]?[jt]sx?$/.test(file)) return false;
       const rel = relTo(file, dir);
       if (!match.some((p) => typeof p === 'string' && globMatch(rel, p))) return false;
-      return !ignore.some(
-        (p) => typeof p === 'string' && regexFrom(`/${p.replace(/\//g, '\\/')}/`)?.test(`/${rel}`),
-      );
+      return !ignore.some((p) => typeof p === 'string' && regexFromSource(p)?.test(`/${rel}`));
     });
     return { files };
+  }
+}
+
+/**
+ * A tsconfig `paths` target with the part the pattern's star matched put in place of its star.
+ * A target holds at most one star; one with none maps to itself.
+ */
+export function tsPathTarget(target, rest) {
+  const star = target.indexOf('*');
+  return star === -1 ? target : `${target.slice(0, star)}${rest}${target.slice(star + 1)}`;
+}
+
+/** A regular expression compiled from its source, as Jest's ignore patterns are written; null when it does not compile. */
+export function regexFromSource(source, flags = '') {
+  try {
+    return new RegExp(source, flags);
+  } catch {
+    return null;
   }
 }
 

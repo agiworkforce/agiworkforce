@@ -333,7 +333,9 @@ jobs:
         # package never got checked. That made any commit touching apps/web
         # unable to pass CI, and therefore unable to deploy.
         env:
-          NODE_OPTIONS: --max-old-space-size=8192
+          # The whole web program, tests included, keeps about 8.3 GB live, above the
+          # build's 8192 cap (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01).
+          NODE_OPTIONS: --max-old-space-size=10240
           CI_LANE_BASE: ${{ needs.scope.outputs.js_typecheck_base }}
         shell: bash
         run: |
@@ -723,23 +725,6 @@ jobs:
           done
           echo "registry audit endpoint unreachable after 3 attempts"
           exit 1
-
-      # Headroom for the scan, on a hypothesis: the scanner has ended early on
-      # this runner and memory is the suspect, not yet shown. The summary step's
-      # "Memory during the scan" line settles it on every run: if available
-      # memory never ran low and swap stayed unused, this step was not needed
-      # and should go. The script is the one the private-repository jobs use,
-      # but here it has no condition, since the public runner is where the
-      # scanner ended. It is called directly so that it can never fail the job:
-      # when the disk cannot hold the swap, the scan runs as it did before.
-      - name: Add swap before the Semgrep scan
-        shell: bash
-        env:
-          AGI_SWAP_GIB: '8'
-          AGI_MIN_FREE_GIB: '6'
-        run: |
-          bash .github/actions/prepare-runner-memory/prepare.sh ||
-            echo "::warning::Swap was not added; the Semgrep scan runs without it."
 
       - name: Semgrep (security audit)
         id: semgrep
