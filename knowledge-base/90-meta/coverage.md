@@ -19,7 +19,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | Hands-on test items (item x app) | 7200 |
 | ...with a path whose labels are confirmed in the code | 5657 |
 | Built in the code (item x app) | 7620 |
-| ...seen working by a person | 149 |
+| ...seen working by a person | 157 |
 | Open gaps linked to an area | 8607 |
 
 ## By area
@@ -80,8 +80,8 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 53 | [Skill creation and management](../20-features/053-skill-creation-and-management/README.md) | 36 | 12 | yes | 12 | 65 | 53 | 79 | 4 | 101 |
 | 54 | [Plugin marketplace and customization](../20-features/054-plugin-marketplace-and-customization/README.md) | 40 | 11 | yes | 11 | 92 | 85 | 126 | 7 | 107 |
 | 55 | [Connector setup and account management](../20-features/055-connector-setup-and-account-management/README.md) | 32 | 12 | yes | 12 | 80 | 65 | 80 | 4 | 98 |
-| 56 | [Concrete integration families](../20-features/056-concrete-integration-families/README.md) | 47 | 11 | yes | 11 | 219 | 169 | 219 | 0 | 106 |
-| 57 | [Tool catalog and invocation experience](../20-features/057-tool-catalog-and-invocation-experience/README.md) | 38 | 12 | yes | 12 | 165 | 95 | 165 | 0 | 76 |
+| 56 | [Concrete integration families](../20-features/056-concrete-integration-families/README.md) | 47 | 11 | yes | 11 | 219 | 169 | 219 | 7 | 106 |
+| 57 | [Tool catalog and invocation experience](../20-features/057-tool-catalog-and-invocation-experience/README.md) | 38 | 12 | yes | 12 | 165 | 95 | 165 | 1 | 76 |
 | 58 | [MCP and interactive extension products](../20-features/058-mcp-and-interactive-extension-products/README.md) | 28 | 10 | yes | 10 | 66 | 48 | 72 | 0 | 96 |
 | 59 | [Approvals and human-in-the-loop UI](../20-features/059-approvals-and-human-in-the-loop-ui/README.md) | 31 | 10 | yes | 10 | 161 | 146 | 161 | 0 | 130 |
 | 60 | [Agentic work product](../20-features/060-agentic-work-product/README.md) | 34 | 11 | yes | 11 | 128 | 112 | 137 | 0 | 119 |

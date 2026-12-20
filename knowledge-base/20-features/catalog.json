@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-20",
- "built_at_commit": "98a67d3419",
+ "built_at_commit": "0be0111f5c",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -41405,7 +41405,7 @@
     "chrome": "partial"
    },
    "verification": {
-    "web": "not seen by a person",
+    "web": "partly seen (3 of 5)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
@@ -41443,7 +41443,7 @@
     "create_event",
     "S56.07 to S56.11"
    ],
-   "description": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). Its five read tools are declared reads and create_event, update_event and respond_to_event are declared sends (tool-metadata.ts:882-891), so the policy check passes the reads without asking under the read-only and autonomous approval policies (policyAutoApprovesTool, tool-metadata.ts:1364-1384); delete_event is undeclared and asks. In the one recorded run the list_events read still asked first (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01, root cause not found). google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read. It has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one list_events read (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.",
+   "description": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). Its five read tools are declared reads and create_event, update_event and respond_to_event are declared sends (tool-metadata.ts:882-891), so the policy check passes the reads without asking under the read-only and autonomous approval policies (policyAutoApprovesTool, tool-metadata.ts:1364-1384); delete_event is undeclared and asks. A first local run showed list_events asking; on the integration build later that day the same read ran without asking under Auto, and that known flaw was closed (S55.08, 2026-12-19). google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read. It has been seen working on a local web build with an unverified Google OAuth app: consent, callback, a list_events read and an event created after approval (audit/ledger/verification-records.jsonl S55.08, 2026-12-19). Production and the other apps were not covered.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -41474,7 +41474,7 @@
     "chrome": "partial"
    },
    "verification": {
-    "web": "not seen by a person",
+    "web": "partly seen (1 of 5)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
@@ -41510,7 +41510,7 @@
     "search_directory_people",
     "S56.12"
    ],
-   "description": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and it has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one search_contacts read, which ran without asking (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.",
+   "description": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and it has been seen working on a local web build with an unverified Google OAuth app: consent, callback and search_contacts reads, which ran without asking (audit/ledger/verification-records.jsonl S55.08, 2026-12-19). Production and the other apps were not covered.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -41543,7 +41543,7 @@
     "chrome": "partial"
    },
    "verification": {
-    "web": "not seen by a person",
+    "web": "seen working",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "n/a",
@@ -41576,7 +41576,7 @@
     "create_file",
     "S56.13 to S56.17"
    ],
-   "description": "Lets the assistant search a connected cloud drive, read files and create a file. Google Drive offers search, read, download, create and copy; it has no tool to edit a file, make a folder or change sharing. Not released, and all Drive calls currently ask for approval.",
+   "description": "Lets the assistant search a connected cloud drive, read files and create a file. Google Drive offers search, read, download, create and copy; it has no tool to edit a file, make a folder or change sharing. google-drive is in the selective release list; its reads are declared and run without asking under the read-only and autonomous policies, while create_file and copy_file are undeclared and ask.",
    "area": "56",
    "area_title": "Concrete integration families",
    "implementation": {
@@ -41609,7 +41609,7 @@
     "chrome": "partial"
    },
    "verification": {
-    "web": "not seen by a person",
+    "web": "partly seen (2 of 5)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
@@ -42776,7 +42776,7 @@
     "chrome": "partial"
    },
    "verification": {
-    "web": "not seen by a person",
+    "web": "partly seen (1 of 2)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",

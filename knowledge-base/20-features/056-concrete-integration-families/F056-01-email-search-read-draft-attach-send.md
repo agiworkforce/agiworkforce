@@ -6,7 +6,7 @@ aliases: ["Email connector", "Gmail connector", "Outlook connector", "Mail tools
 area: "56 Concrete integration families"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
+verification: {web: "partly seen (3 of 5)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S56.01", "S56.02", "S56.03", "S56.04", "S56.05", "S56.06"]
 depends_on: ["SYS-connectors-plugins-and-skills", "SYS-agents-tools-and-automation", "SYS-security-and-privacy", "SYS-subscriptions-entitlements-and-usage", "SYS-authentication-and-identity", "SYS-execution-boundaries", "SYS-model-catalog-and-routing", "SYS-chat-turn-pipeline", "surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "mode:cloud", "file:apps/web/lib/connectors/gmail-actions.ts", "file:packages/contracts/cloud-contracts/src/connector-scopes.ts", "file:packages/contracts/types/src/connector-release.ts", "table:connector_oauth_grants", "table:connector_tool_permissions"]
 basis: "code inspection"
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built | partly built | not seen by a person |
+| Web | partly built | partly built | partly seen (3 of 5) |
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
@@ -70,15 +70,15 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Signed in with an AGI account. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:821-829)
+- Signed in with an AGI account. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:849-861)
 - A cloud plan: the 'connectors' capability is granted to free, basic, premium, max, ultra, team, team_premium and enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:315-324, 351)
-- Cloud mode (our managed service). Own-key and Local sessions are not offered account connectors. [code] (apps/cli/src/claude_parity.rs:2786-2795, availability(); apps/mobile/src/features/settings/cloud-connectors/index.tsx:289-290)
-- The connector must be released. Gmail is in the released list today; Outlook is not. [code] (packages/contracts/types/src/connector-release.ts:14, 16-34)
+- Cloud mode (our managed service). Own-key and Local sessions are not offered account connectors. [code] (apps/cli/src/claude_parity.rs:2786-2795, availability(); apps/mobile/src/features/settings/cloud-connectors/index.tsx:438, 524)
+- The connector must be released. Gmail is in the released list today; Outlook is not. [code] (packages/contracts/types/src/connector-release.ts:14, 22-40)
 - The operator must have added the gmail (or outlook) entry and client id and secret to the deployment. [doc: docs/runbooks/connector-oauth-apps.md]
 
 **Screens and controls**
 
-- Connector list with a Connect button per connector, a status per row and a search box ('Search connectors' on mobile). [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:1219)
+- Connector list with a Connect button per connector, a status per row and a search box ('Search connectors' on mobile). [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:1253)
 - Google consent screen opened from Connect. [doc: docs/development/connectors-setup.md]
 - In chat: a step row for each tool call, and an approval prompt with Allow once, Allow for this chat, Always allow, and Deny. [code] (packages/contracts/types/src/tool-approval-policy.ts:26-37)
 - A Connect or Reconnect card appears in the chat when a mail tool reports that authorization is missing, expired or too narrow. [code] (apps/mobile/src/features/chat/utils/connectorConnectSentences.ts:3-25; apps/web/features/chat/components/messages/ToolTimeline.tsx)
@@ -90,9 +90,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. Open a chat on any app, signed in on a cloud plan (Free included), in Cloud mode.
 3. Ask for mail work, for example 'find the last email from Priya'.
 4. The assistant calls a mail tool; the chat shows a step such as a running then finished sentence for Gmail. [code] (packages/ui/unified-chat/src/components/connector-step-sentence.ts:136-170)
-5. For a draft, the assistant calls create_draft; the approval prompt appears first because creating a draft is an irreversible write. [code] (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:706-720)
+5. For a draft, the assistant calls create_draft; the approval prompt appears first because creating a draft is an irreversible write. [code] (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:795-803, 829)
 6. Open Gmail Drafts to review the draft.
-7. To send, the assistant calls send_draft; the approval prompt appears every time, under every approval policy. [code] (tool-metadata.ts:721-728; docs/development/connectors-setup.md)
+7. To send, the assistant calls send_draft; the approval prompt appears every time, under every approval policy. [code] (tool-metadata.ts:805-813, 834; docs/development/connectors-setup.md)
 8. After approval the chat shows the sent message id; if refused or failed the step shows as declined or failed.
 
 **What the person sees and gets**
@@ -107,7 +107,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Tool approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking'. New web accounts default to 'Run actions without asking', but sends and drafts still ask. [code] (packages/contracts/types/src/tool-approval-policy.ts:11-13, 45-75)
 - Per-tool Allow/Ask/Deny and 'Always allow' (refused for critical tools). [code] (connector-tool-permissions.ts:40-100)
 - Per-chat switch-off of a connector (disabled_connector_ids). [code] (apps/web/app/api/llm/v1/chat/completions/route.ts:826-830)
-- Mobile: 'Action approvals' summary row on the Connectors screen. [code] (index.tsx:840-846)
+- Mobile: 'Action approvals' summary row on the Connectors screen. [code] (index.tsx:872-878)
 
 ## 3. Current implementation
 
@@ -115,12 +115,12 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Server-side Gmail actions exist and are wired into the chat tool catalog and executor: send_draft, read_attachments (PDF, Office and text files read as text, max 5 files, 10 MB each), create_draft_with_attachments (up to 5 files, 20 MB total, recipients max 20). [code] (apps/web/lib/connectors/gmail-actions.ts:37-52, 329-479; apps/web/lib/user-connector-tools.ts:2560-2565, 2817-2822)
-- Tool metadata declares Gmail reads as reads, create_draft as an irreversible write, and send_draft as an irreversible external send, so a send always asks. [code] (tool-metadata.ts:699-744)
+- Server-side Gmail actions exist and are wired into the chat tool catalog and executor: send_draft, read_attachments (PDF, Office and text files read as text, max 5 files, 10 MB each), create_draft_with_attachments (up to 5 files, 20 MB total, recipients max 20). [code] (apps/web/lib/connectors/gmail-actions.ts:37-52, 329-479; apps/web/lib/user-connector-tools.ts:2761-2770, 3030-3037)
+- Tool metadata declares Gmail reads as reads, create_draft as an irreversible write, and send_draft as an irreversible external send, so a send always asks. [code] (tool-metadata.ts:786-850)
 - Gmail scope ceiling admits gmail.readonly, gmail.compose and gmail.send only; the full-mailbox scope is forbidden and dropped. [code] (packages/contracts/cloud-contracts/src/connector-scopes.ts:41, 250-262)
-- Outlook built-in adapter has search_mail, read_mail, send_mail with a send that asks under every policy. [code] (apps/web/lib/connectors/microsoft-graph.ts:301-460; tool-metadata.ts:822-843)
+- Outlook built-in adapter has search_mail, read_mail, send_mail with a send that asks under every policy. [code] (apps/web/lib/connectors/microsoft-graph.ts:301-460; tool-metadata.ts:966-990)
 - Not-connected, expired, missing-scope and unreachable cases return a typed 'authorization required' payload with a connect link. [code] (apps/web/lib/connectors/connect-required.ts:23-79; gmail-actions.ts:481-518)
-- Google data is withheld from any turn whose model may train on inputs. [code] (apps/web/lib/user-connector-tools.ts:2500-2515; apps/web/lib/connectors/google-user-data.ts:16-27)
+- Google data is withheld from any turn whose model may train on inputs. [code] (apps/web/lib/user-connector-tools.ts:2701-2716; apps/web/lib/connectors/google-user-data.ts:16-27)
 - CLI and VS Code reach the same server connectors through Managed Cloud; the CLI asks the user to approve each paused connector call and prints a reconnect notice. [code] (apps/cli/src/models/managed_approvals.rs:109-150; apps/cli/src/cloud/connectors.rs:57-87; apps/cli/src/app_server/developer_host.rs:4557)
 
 **Incomplete**
@@ -131,7 +131,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- All app surfaces: CONNECTOR_RELEASE_STATE is 'coming_soon' and outlook is not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, listing, tool catalog and tool execution all refuse it with 'Connectors are coming soon.' gmail is in that list. [code] (connector-release.ts:14-34, 52-58; apps/web/lib/user-connector-tools.ts:2497, 2542, 2771-2773; apps/web/lib/connectors/finish-authorization.ts:65; apps/web/app/api/connectors/route.ts:297; apps/web/lib/connectors/offered-connectors.ts:46)
+- All app surfaces: CONNECTOR_RELEASE_STATE is 'coming_soon' and outlook is not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, listing, tool catalog and tool execution all refuse it with 'Connectors are coming soon.' gmail is in that list. [code] (connector-release.ts:14-40, 73-79; apps/web/lib/user-connector-tools.ts:2693, 2738, 2975-2977; apps/web/lib/connectors/finish-authorization.ts:65; apps/web/app/api/connectors/route.ts:297; apps/web/lib/connectors/offered-connectors.ts:46)
 - Gmail also needs its descriptor and client pair in CONNECTOR_OAUTH_PROVIDERS_JSON, and Google verification for the restricted and sensitive scopes. [doc: docs/runbooks/connector-oauth-apps.md]; whether production has them is unknown.
 
 **Not available**
@@ -166,8 +166,8 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- When no mailbox is connected the Gmail tools are not offered at all, so the 'offer to connect' behaviour depends on the model and any connect suggestion UI, not on a tool error. [code] (apps/web/lib/user-connector-tools.ts:2536-2540) [inferred]
-- Per-plan limits for mail actions do not exist beyond the plan's connectors capability and the connector tool count ceiling. [code] (apps/web/lib/user-connector-tools.ts:2446) [inferred]
+- When no mailbox is connected the Gmail tools are not offered at all, so the 'offer to connect' behaviour depends on the model and any connect suggestion UI, not on a tool error. [code] (apps/web/lib/user-connector-tools.ts:2737-2741) [inferred]
+- Per-plan limits for mail actions do not exist beyond the plan's connectors capability and the connector tool count ceiling. [code] (apps/web/lib/user-connector-tools.ts:2642) [inferred]
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -210,8 +210,8 @@ From reading the code. Not a test result.
 |---|---|---|
 | The person types the request in chat on the app; the app sends the turn to our servers. | device | apps/web/app/api/llm/v1/chat/completions/route.ts:792-800 |
 | The server checks release, the plan's connectors capability and the connectors kill switch for the turn; if any fails no connector tools are offered. | our servers | apps/web/lib/connectors/connector-capability.ts:71-94 (connectorsAllowedForTurn) |
-| The server builds the tool list: Google's hosted mail tools plus the three AGI mail tools, but only for a connected, released Gmail and only if the turn is limited to no-training models. | our servers | apps/web/lib/user-connector-tools.ts:2500-2565 |
-| The chosen model decides to call a tool; the gate allows, asks or denies using saved levels, approval policy and tool metadata. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:62-130 |
+| The server builds the tool list: Google's hosted mail tools plus the three AGI mail tools, but only for a connected, released Gmail and only if the turn is limited to no-training models. | our servers | apps/web/lib/user-connector-tools.ts:2701-2770 |
+| The chosen model decides to call a tool; the gate allows, asks or denies using saved levels, approval policy and tool metadata. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:134-235 |
 | For 'ask', the app shows the approval prompt and posts the decision back; CLI prompts in the terminal. | device | apps/cli/src/models/managed_approvals.rs:109-150; apps/web/app/api/llm/v1/chat/completions/approve/route.ts |
 | Google's hosted tools run on Google's server with the user's token; send_draft, send_composed_email and create_draft_with_attachments call that same server through the connector dial path, and read_attachments calls the Gmail API directly with a 20 second timeout and no redirects. | outside service | apps/web/lib/connectors/gmail-actions.ts:44, 70-73, 312-334, 705 |
 | The result is fenced as untrusted, returned to the model, the conversation is marked as holding Google data, and the step shows on the device. | device and our servers | apps/web/lib/connectors/gmail-actions.ts:470-478; apps/web/lib/connectors/google-user-data.ts:160-175 |
@@ -232,30 +232,30 @@ From reading the code. Not a test result.
 
 | Rule | What the code does |
 |---|---|
-| Account | Signed-in AGI account required. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:821-829) |
+| Account | Signed-in AGI account required. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:849-861) |
 | Permissions | Google scopes gmail.readonly, gmail.compose, gmail.send (Outlook: Mail.Read, Mail.Send). Re-consent is required when a grant lacks gmail.compose. [code] (connector-scopes.ts:41, 63-67; apps/web/lib/connectors/__tests__/oauth-scope-allowlist.test.ts:67) |
 | Subscription | 'connectors' capability for free, basic, premium, max, ultra, team, team_premium and enterprise; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351) |
-| Limits and metering | Connector tool count has a plan ceiling; mail size limits are 5 attachments and 10 MB to read, 5 attachments and 20 MB to attach, 20 recipients, 100000 body characters. [code] (user-connector-tools.ts:2441; gmail-actions.ts:37-47) No separate metering for mail actions found: none found in the code. |
+| Limits and metering | Connector tool count has a plan ceiling; mail size limits are 5 attachments and 10 MB to read, 5 attachments and 20 MB to attach, 20 recipients, 100000 body characters. [code] (user-connector-tools.ts:2642; gmail-actions.ts:37-47) No separate metering for mail actions found: none found in the code. |
 | Feature flags | Release state 'coming_soon', kill switch canUseConnectors, workspace connector policy, per-chat disabled connector ids, mobile FEATURES.connectors. [code] (connector-capability.ts:33-48; apps/mobile/lib/v1FeatureFlags.ts:18) |
 | Model compatibility | Needs a model with tool support and a no-training provider for Google data. [code] (route.ts:792-793; google-user-data.ts:41-49) |
 | Provider restrictions | Google mail data may only go to providers that do not train on it. [code] (google-user-data.ts:16-18) |
-| Local mode | Not offered. Local and own-key sessions do not get account connectors in the CLI; the connectors tier list excludes local-only and byok tiers; the mobile screen needs Cloud mode. [code] (apps/cli/src/claude_parity.rs:2789-2792, availability(); billing-catalog.ts:315-324, 351; index.tsx:289-290) |
+| Local mode | Not offered. Local and own-key sessions do not get account connectors in the CLI; the connectors tier list excludes local-only and byok tiers; the mobile screen needs Cloud mode. [code] (apps/cli/src/claude_parity.rs:2789-2792, availability(); billing-catalog.ts:315-324, 351; index.tsx:438, 524) |
 
 ## 8. States and edge cases
 
 | State | Behaviour | Source |
 |---|---|---|
-| Connectors not released | Connect is refused; tool execution returns 'Connectors are coming soon.'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label; Chrome item is locked. | apps/web/lib/user-connector-tools.ts:2771-2773; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80-85 |
-| Not connected | Gmail tools are not offered at all; the AGI actions return an authorization-required payload if called. | apps/web/lib/user-connector-tools.ts:2536-2540; gmail-actions.ts:490-497 |
+| Connectors not released | Connect is refused; tool execution returns 'Connectors are coming soon.'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label; Chrome item is locked. | apps/web/lib/user-connector-tools.ts:2975-2977; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80-85 |
+| Not connected | Gmail tools are not offered at all; the AGI actions return an authorization-required payload if called. | apps/web/lib/user-connector-tools.ts:2737-2741; gmail-actions.ts:490-497 |
 | Token expired or revoked (401) | Returns 'authorization_expired' and a Reconnect card. | gmail-actions.ts:509-511 |
 | Missing compose scope (403) | Returns 'insufficient_scope' asking for gmail.compose; read_attachments returns the plain error text. | gmail-actions.ts:503-508 |
 | Provider unreachable on refresh | Message tells the user to try again, not to reconnect. | gmail-actions.ts:486-488; apps/web/lib/connectors/__tests__/connector-unreachable-adapters.test.ts:45 |
 | Timeout | Each Gmail request has a 20 second deadline; the error text is returned. | gmail-actions.ts:36, 176-197 |
 | Approval refused | Call is recorded as declined; the step shows declined. | packages/ui/unified-chat/src/components/connector-step-sentence.ts:100-107; apps/mobile/src/features/chat/utils/declinedToolSteps.ts (imported at AgentActivityTimeline.tsx) |
-| Unattended run | A step that would ask is denied unless the run can pause. | tool-call-gate.ts:118-127 |
+| Unattended run | A step that would ask is denied unless the run can pause. | tool-call-gate.ts:398-411 |
 | Offline | not handled in the code for this feature specifically; a failed request returns the error text. | gmail-actions.ts:515-517 |
-| Retry | send_draft and create_draft are declared at-most-once, so they are not retried automatically. | tool-metadata.ts:716-728 |
-| Accessibility | Mobile row has an accessibility label with name and state; VS Code tree items have accessibility labels. | index.tsx:162-167; connectorsTree.ts:35-38 |
+| Retry | send_draft and create_draft are declared at-most-once, so they are not retried automatically. | tool-metadata.ts:795-813 |
+| Accessibility | Mobile row has an accessibility label with name and state; VS Code tree items have accessibility labels. | index.tsx:169-175; connectorsTree.ts:35-38 |
 
 ## 9. Verification
 
@@ -307,7 +307,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Where to look when it fails**
 
-- Log line '[user-connector] Google-hosted connector withheld from a turn that may train'. [code] (user-connector-tools.ts:2509-2511)
+- Log line '[user-connector] Google-hosted connector withheld from a turn that may train'. [code] (user-connector-tools.ts:2707-2710)
 - Log lines starting '[connector-oauth]' for registry load and dropped scopes. [code] (oauth-registry.ts:152-166)
 - Error names GmailApiError and ConnectorAuthorizationRequired payload key agi_connector_authorization_required. [code] (gmail-actions.ts:158-163; apps/cli/src/cloud/connectors.rs:9)
 - Tables connector_call_events, connector_oauth_grants.
@@ -323,13 +323,13 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Outlook is not released, so Outlook mail cannot be used on any app today; Gmail is in the selective release list.** Affects: All six apps, all users. Evidence: packages/contracts/types/src/connector-release.ts:14-30. Work needed: Owner decision to release the ids; finish Google verification and Microsoft app registration first.
-- **Operator setup (descriptor, client pair, Google verification, security assessment) is not evidenced as done.** Affects: Web, desktop, mobile, chrome, CLI, VS Code. Evidence: docs/runbooks/connector-oauth-apps.md (Google section). Work needed: Owner completes setup, then a live journey is recorded.
-- **No live verification of any mail journey is recorded in the repository.** Affects: All. Evidence: docs/development/connectors-setup.md (Gmail public-release gate); no recorded run found. Work needed: Run the real consent, read and draft journeys on the review build.
+- **Outlook is not released, so Outlook mail cannot be used on any app today; Gmail is in the selective release list.** Affects: All six apps, all users. Evidence: packages/contracts/types/src/connector-release.ts:14-40. Work needed: Owner decision to release the ids; finish Google verification and Microsoft app registration first.
+- **Google has not verified the OAuth app (the recorded runs show its unverified-app page), and whether production holds the complete Gmail entry was not read.** Affects: Web, desktop, mobile, chrome, CLI, VS Code. Evidence: docs/runbooks/connector-oauth-apps.md (Google section). Work needed: Owner completes Google verification and the security assessment, then a production run is recorded.
+- **Mail has been seen working only on a local web build with an unverified Google OAuth app: a mailbox search (S55.08, 2026-12-19), a draft after approval (S56.03, 2026-12-20) and a send from the email card (S56.04, 2026-12-20). Reading a whole thread, attachments, production and the other apps are not recorded.** Affects: All. Evidence: audit/ledger/verification-records.jsonl (S55.08, S56.03, S56.04; local web build only). Work needed: Record a thread read, an attachment read and a run on production and on another app.
 - **Brief per-app statuses (CLI 'reading missing', VS Code 'send missing') do not match code, which gives CLI and VS Code the same server tools.** Affects: CLI, VS Code. Evidence: apps/cli/src/claude_parity.rs:2788, availability(); apps/cli/src/app_server/developer_host.rs:4557. Work needed: Re-audit the brief or add a CLI/VS Code surface test.
 - **Outlook cannot draft or read attachments; the assistant can only send directly (with approval).** Affects: Outlook users on all apps. Evidence: docs/development/connectors-setup.md (Outlook section); microsoft-graph.ts tool list. Work needed: Owner decision on Mail.ReadWrite and new adapter tools.
 - **Label tools are offered but unusable because gmail.modify is not admitted.** Affects: Gmail users. Evidence: first-party.json:59-70; connector-scopes.ts:41. Work needed: Hide the tools or admit the scope by owner decision.
-- **No guarantee the assistant offers to connect a mailbox when none is connected.** Affects: All apps. Evidence: user-connector-tools.ts:2536-2540. Work needed: Check the connect suggestion path (mobile NewChatConnectorSuggestions) on every app.
+- **No guarantee the assistant offers to connect a mailbox when none is connected.** Affects: All apps. Evidence: user-connector-tools.ts:2737-2741. Work needed: Check the connect suggestion path (mobile NewChatConnectorSuggestions) on every app.
 
 **Depends on**
 
