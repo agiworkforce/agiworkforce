@@ -84,8 +84,8 @@ describe('BackgroundTaskRows', () => {
     ]);
     render(<BackgroundTaskRows activity={activityWith([TASK, OTHER])} loadTasks={loadTasks} />);
     const statuses = await screen.findAllByTestId('background-task-status');
-    expect(statuses[0].textContent).toContain('Running in the background · Reading 40 accounts');
-    expect(statuses[1].textContent).toContain('Expired before it finished');
+    expect(statuses[0]?.textContent).toContain('Running in the background · Reading 40 accounts');
+    expect(statuses[1]?.textContent).toContain('Expired before it finished');
   });
 
   it.each([
