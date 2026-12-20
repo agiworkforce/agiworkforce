@@ -43,6 +43,12 @@ import {
   rateLimitErrorFrom,
 } from './apiErrors';
 import { ensureCloudSendConsent, ensureLlmGateOpen } from './llmGate';
+import {
+  NamedProviderWithdrawalPendingError,
+  flushNamedProviderConsentWithdrawals,
+  namedProviderWithdrawalPending,
+} from './providerConsent';
+import { chineseHqProviderDisplayName, isChineseHqProvider } from '@agiworkforce/compliance';
 import { StreamConnectionLostError, isIdempotencyReplayRefusal } from './streamConnectionLost';
 import { StreamTimedOutError } from './streamTimedOut';
 import { surfaceTermsNotice } from './termsNotice';
@@ -886,6 +892,19 @@ export async function streamFreeQuotaChat(
       cloudUnlocked: useWaitlistStore.getState().cloudUnlocked,
     });
     await ensureCloudSendConsent();
+    assertCloudAccountEpochCurrent(account);
+    const freeProvider = getProviderOffering(body.model)?.provider;
+    if (
+      freeProvider !== undefined &&
+      isChineseHqProvider(freeProvider) &&
+      namedProviderWithdrawalPending(freeProvider) &&
+      !(await flushNamedProviderConsentWithdrawals())
+    ) {
+      callbacks.onError(
+        new NamedProviderWithdrawalPendingError(chineseHqProviderDisplayName(freeProvider)),
+      );
+      return;
+    }
     assertCloudAccountEpochCurrent(account);
     const timeoutController = new AbortController();
     let timeoutId = setTimeout(() => timeoutController.abort(), TIMEOUTS.STREAMING);

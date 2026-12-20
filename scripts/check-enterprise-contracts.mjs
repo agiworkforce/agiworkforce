@@ -179,20 +179,43 @@ function unwrap(node) {
   return current;
 }
 
-/** The names a node calls, or hands to a call as a callback. */
+// Callees that print, convert or measure a function without ever calling it.
+const NON_INVOKING_CALLEES = new Set(['String', 'Number', 'Boolean', 'BigInt', 'Symbol']);
+const NON_INVOKING_OWNERS = new Set(['console', 'JSON', 'Number', 'Math', 'logger', 'log']);
+
+function isNonInvoking(callee) {
+  if (!callee) return false;
+  if (ts.isIdentifier(callee)) return NON_INVOKING_CALLEES.has(callee.text);
+  return (
+    ts.isPropertyAccessExpression(callee) &&
+    ts.isIdentifier(callee.expression) &&
+    NON_INVOKING_OWNERS.has(callee.expression.text)
+  );
+}
+
+/**
+ * The names a node calls, and the names it hands to a call. A handed-on name is
+ * a callback only when this module defines it, so it is followed and never
+ * credited: `String(requireMemberPermission)` runs nothing.
+ */
 function calledNames(node) {
-  const names = new Set();
+  const callees = new Set();
+  const handedOn = new Set();
   const visit = (child) => {
     if (ts.isCallExpression(child) || ts.isNewExpression(child)) {
-      for (const value of [child.expression, ...(child.arguments ?? [])]) {
-        const inner = unwrap(value);
-        if (inner && ts.isIdentifier(inner)) names.add(inner.text);
+      const callee = unwrap(child.expression);
+      if (callee && ts.isIdentifier(callee)) callees.add(callee.text);
+      if (!isNonInvoking(callee)) {
+        for (const value of child.arguments ?? []) {
+          const inner = unwrap(value);
+          if (inner && ts.isIdentifier(inner)) handedOn.add(inner.text);
+        }
       }
     }
     ts.forEachChild(child, visit);
   };
   visit(node);
-  return names;
+  return { callees, handedOn };
 }
 
 /**
@@ -208,7 +231,22 @@ function moduleBindings(source) {
       if (exportModifier(statement)) exported.set(statement.name.text, statement.name.text);
     } else if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
-        if (!ts.isIdentifier(declaration.name) || !declaration.initializer) continue;
+        if (!declaration.initializer) continue;
+        if (!ts.isIdentifier(declaration.name)) {
+          // `export const { POST } = handlers`: each bound name is what the
+          // initializer hands back, so it runs what the initializer runs.
+          const bind = (pattern) => {
+            for (const element of pattern.elements) {
+              if (!ts.isBindingElement(element)) continue;
+              if (ts.isIdentifier(element.name)) {
+                locals.set(element.name.text, declaration.initializer);
+                if (exportModifier(statement)) exported.set(element.name.text, element.name.text);
+              } else bind(element.name);
+            }
+          };
+          bind(declaration.name);
+          continue;
+        }
         locals.set(declaration.name.text, declaration.initializer);
         if (exportModifier(statement)) {
           exported.set(declaration.name.text, declaration.name.text);
@@ -216,12 +254,23 @@ function moduleBindings(source) {
       }
     } else if (
       ts.isExportDeclaration(statement) &&
-      !statement.moduleSpecifier &&
+      !statement.isTypeOnly &&
       statement.exportClause &&
       ts.isNamedExports(statement.exportClause)
     ) {
       for (const element of statement.exportClause.elements) {
         exported.set(element.name.text, (element.propertyName ?? element.name).text);
+      }
+    } else if (
+      ts.isExportDeclaration(statement) &&
+      !statement.isTypeOnly &&
+      statement.moduleSpecifier &&
+      !statement.exportClause
+    ) {
+      // `export * from './impl'`: whatever handlers that module exports are the
+      // route's, and none of them is visible here, so each method is unmeasured.
+      for (const method of HANDLER_METHODS) {
+        if (!exported.has(method)) exported.set(method, method);
       }
     }
   }
@@ -239,10 +288,15 @@ function reachedCalls(locals, start) {
     seen.add(name);
     const node = locals.get(name);
     if (!node) continue;
-    for (const called of calledNames(node)) {
+    const { callees, handedOn } = calledNames(node);
+    for (const called of callees) {
       calls.add(called);
       if (locals.has(called)) queue.push(called);
     }
+    for (const callback of handedOn) if (locals.has(callback)) queue.push(callback);
+    // `export const { POST } = handlers`: the initializer is the name itself.
+    const bare = unwrap(node);
+    if (bare && ts.isIdentifier(bare) && locals.has(bare.text)) queue.push(bare.text);
   }
   return calls;
 }

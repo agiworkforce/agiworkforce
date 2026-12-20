@@ -17952,6 +17952,24 @@
       "protocol": "provider_native",
       "hostPolicy": "allowlist_only"
     },
+    "llamacpp/chat-completions": {
+      "provider": "llamacpp",
+      "apiFamily": "chat_completions",
+      "adapter": "apps/desktop/src-tauri/src/core/llm/provider_adapter.rs",
+      "trustModes": ["local"],
+      "features": {},
+      "protocol": "provider_native",
+      "hostPolicy": "allowlist_only"
+    },
+    "vllm/chat-completions": {
+      "provider": "vllm",
+      "apiFamily": "chat_completions",
+      "adapter": "apps/desktop/src-tauri/src/core/llm/provider_adapter.rs",
+      "trustModes": ["local"],
+      "features": {},
+      "protocol": "provider_native",
+      "hostPolicy": "allowlist_only"
+    },
     "openai/responses": {
       "provider": "openai",
       "apiFamily": "responses",
@@ -18638,7 +18656,12 @@
       "trustMode": "local",
       "status": "partial",
       "features": {},
-      "allowedHarnessIds": ["ollama/chat", "lmstudio/chat-completions"]
+      "allowedHarnessIds": [
+        "ollama/chat",
+        "lmstudio/chat-completions",
+        "llamacpp/chat-completions",
+        "vllm/chat-completions"
+      ]
     },
     "mobile/cloud-chat": {
       "family": "consumer",

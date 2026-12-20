@@ -165,6 +165,7 @@ import {
   shouldConsolidateMemoryOnClient,
 } from '@/src/features/memory/services/consolidation';
 import { useMemorySyncStateStore } from '@/stores/memory/memorySyncStateStore';
+import { useCloudSyncStateStore } from './cloudSyncStateStore';
 import {
   answerMemoryCommand,
   hasMemoryCommand,
@@ -1049,6 +1050,7 @@ export function clearCloudExecutionState(): void {
   }
   pendingApprovalTurns.clear();
   modelShownAtBannerSwitch.clear();
+  rowsLeftToSyncPush.clear();
   useChatExecutionStore.setState({
     ...streamingFlags(),
     isEditing: false,
@@ -1221,6 +1223,18 @@ AppState.addEventListener('change', (nextState) => {
   }
 });
 const cancelledBeforeStream = new Set<string>();
+// Rows of turns this phone sent without asking the server to save them, kept
+// until the sync push delivers them. Held in memory only: after a restart a
+// still-pending row reads as delivered, so a follow-up to it is refused with a
+// 503 and its Retry fails too, until the push delivers the row.
+const rowsLeftToSyncPush = new Set<string>();
+useCloudSyncStateStore.subscribe((state, previous) => {
+  if (rowsLeftToSyncPush.size === 0 || state.dirtyMessages === previous.dirtyMessages) return;
+  const stillPending = new Set(state.dirtyMessages.map((dirty) => dirty.messageId));
+  for (const { messageId } of previous.dirtyMessages) {
+    if (!stillPending.has(messageId)) rowsLeftToSyncPush.delete(messageId);
+  }
+});
 const MAX_RETRY_ATTEMPTS = 3;
 const modelShownAtBannerSwitch = new Map<string, string>();
 
@@ -3468,10 +3482,23 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       // The server saves the question from the turn's last user text, so it
       // writes the question only when that text is what the person typed; a
       // question carrying inlined document text stays with the sync push, and
-      // so does its answer, whose parent the server could not find yet.
+      // so does its answer, whose parent the server could not find yet. The
+      // server refuses a question whose parent it does not hold with a 503
+      // before dispatch, so a parent left to the sync push keeps the turn with
+      // the push until the push has delivered it.
       const freshQuestion = userMessage && !branchPoint ? userMessage : undefined;
+      const questionParentId = freshQuestion?.parentId;
+      const questionParentAwaitsPush =
+        !!questionParentId &&
+        rowsLeftToSyncPush.has(questionParentId) &&
+        useCloudSyncStateStore
+          .getState()
+          .dirtyMessages.some((dirty) => dirty.messageId === questionParentId) &&
+        !(msgStore.getState().messages[conversationId] ?? []).some(
+          (row) => row.id === questionParentId && row.serverVersion !== undefined,
+        );
       const serverSavedTurn =
-        freshQuestion && messageContent !== content
+        (freshQuestion && messageContent !== content) || questionParentAwaitsPush
           ? {}
           : {
               assistant_message_id: assistantMessageId,
@@ -3488,6 +3515,15 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                   }
                 : {}),
             };
+      if (isFreeQuotaChat) {
+        rowsLeftToSyncPush.add(assistantMessageId);
+      } else if (
+        !CLOUD_CONVERSATION_ID.test(conversationId) ||
+        !('assistant_message_id' in serverSavedTurn)
+      ) {
+        rowsLeftToSyncPush.add(assistantMessageId);
+        if (freshQuestion) rowsLeftToSyncPush.add(freshQuestion.id);
+      }
 
       if (userMessage) {
         recordInFlightTurnSend({

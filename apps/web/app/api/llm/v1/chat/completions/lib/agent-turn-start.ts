@@ -14,6 +14,7 @@ import {
   resolveWorkspaceControlsForRequest,
 } from '@/lib/managed-compute-gate';
 import { transitionCloudAgentRun } from '@/lib/services/cloud-agent-run-service';
+import type { PolicySurface } from '@/lib/services/organization-policy-evaluator';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
 import {
   finalizeManagedUsageRequest,
@@ -59,6 +60,12 @@ import { loadMcpToolDefs } from './tool-loop';
 export async function gateAgentTurn(
   request: NextRequest,
   authResult: AuthGateSuccess,
+  /**
+   * Who is asking, when the credential cannot say: a turn the server starts holds no token, so
+   * its surface resolves to `unknown` and a workspace client allow-list would refuse it
+   * (WEB-SURFACE-ALLOWLIST-UNKNOWN-01).
+   */
+  surface: PolicySurface = resolveAuthenticatedSurface(request, authResult),
 ): Promise<NextResponse | Response | null> {
   const { subscription } = authResult;
   const gateContext = {
@@ -75,7 +82,7 @@ export async function gateAgentTurn(
     (await buildOrganizationPolicyGateResponse(
       authResult.userId,
       request,
-      { ...gateContext, surface: resolveAuthenticatedSurface(request, authResult) },
+      { ...gateContext, surface },
       getSecurityHeaders(),
     )) ??
     (await buildSpendLimitGateResponse(authResult.userId))

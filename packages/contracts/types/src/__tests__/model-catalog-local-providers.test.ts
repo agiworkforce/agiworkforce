@@ -83,10 +83,11 @@ describe('local provider classification follows the registry harness trust modes
     }
   });
 
-  it('does not treat a local runtime without a registered harness as a cloud provider', () => {
-    // llamacpp and vllm are listed as local providers but have no harness yet.
+  it('resolves the local runtimes the desktop serves to the local surface', () => {
+    // The desktop serves llama.cpp and vLLM through its OpenAI-compatible adapter; without a
+    // registered harness they resolved to hidden.
     for (const provider of ['llamacpp', 'vllm']) {
-      expect(['managed_cloud', 'byok']).not.toContain(getProviderSurface(provider));
+      expect(getProviderSurface(provider), `${provider} must resolve to local`).toBe('local');
     }
   });
 

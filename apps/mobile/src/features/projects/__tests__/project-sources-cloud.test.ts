@@ -72,6 +72,7 @@ import {
   StaleCloudAccountOperationError,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { guardedFetch } from '@/lib/egressGuard';
+import { API_URL } from '@/lib/constants';
 import { useCloudProjectStore, type CloudProject } from '@/stores/projects/cloudProjectStore';
 import {
   cloudProjectSources,
@@ -189,6 +190,44 @@ describe('adding sources to a cloud project', () => {
       'x-amz-server-side-encryption': 'AES256',
     });
     expect(mockUploadAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('CLOUD-UPLOAD-RELAY-AUTH-01, sends the account credentials to the API upload relay and keeps the presigned content type', async () => {
+    primeHappyPath();
+    (api.post as jest.Mock).mockImplementation(async (path: string) =>
+      path === '/api/uploads/presign'
+        ? {
+            uploadUrl: `${API_URL}/api/uploads/relay?token=fixture`,
+            uploadMethod: 'PUT',
+            uploadHeaders: { 'Content-Type': 'text/markdown' },
+            storageKey: STORAGE_KEY,
+          }
+        : registeredFile(),
+    );
+
+    await useProjectStore.getState().addSource(CLOUD_PROJECT_ID, PICKED_SOURCE);
+
+    const [url, , options] = (createUploadTask as jest.Mock).mock.calls[0] as [
+      string,
+      string,
+      { headers: Record<string, string> },
+    ];
+    expect(url).toBe(`${API_URL}/api/uploads/relay?token=fixture`);
+    expect(options.headers).toEqual({
+      authorization: 'Bearer original-test-token',
+      'content-type': 'text/markdown',
+    });
+  });
+
+  it('CLOUD-UPLOAD-RELAY-AUTH-01, sends no account credential to external storage', async () => {
+    primeHappyPath();
+
+    await useProjectStore.getState().addSource(CLOUD_PROJECT_ID, PICKED_SOURCE);
+
+    const options = (createUploadTask as jest.Mock).mock.calls[0]?.[2] as {
+      headers: Record<string, string>;
+    };
+    expect(Object.keys(options.headers)).not.toContain('authorization');
   });
 
   it('does not upload when the presigned url needs a header the presign did not return', async () => {

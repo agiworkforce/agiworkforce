@@ -26,6 +26,18 @@ vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
   getUserGithubInstallations: vi.fn(async () => []),
   getUserCustomConnectorSummaries: vi.fn(async () => []),
 }));
+const ageDecision = vi.hoisted(() => ({
+  state: 'confirmed' as 'confirmed' | 'unconfirmed' | 'ineligible',
+  unreadable: false,
+}));
+type AdultEligibilityOriginalModule = typeof import('@/lib/server/adult-eligibility');
+vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
+  ...(await importOriginal<AdultEligibilityOriginalModule>()),
+  readAdultEligibilityState: vi.fn(async () => {
+    if (ageDecision.unreadable) throw new Error('adult eligibility unreadable');
+    return ageDecision.state;
+  }),
+}));
 vi.mock('argon2', () => ({
   default: {
     argon2id: 2,
@@ -59,6 +71,8 @@ const KEY_ID = '66666666-6666-4666-8666-666666666666';
 describe('support actions, regenerate_api_key', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    ageDecision.state = 'confirmed';
+    ageDecision.unreadable = false;
     mocks.db = createFakeNeonDb({
       apiKeys: [
         {
@@ -159,6 +173,45 @@ describe('support actions, regenerate_api_key', () => {
     expect(replacement.expires_at).toBe(expiresAt);
     expect(replacement.project_id).toBe(projectId);
   });
+
+  it.each([
+    ['an unconfirmed account', 'unconfirmed', false, 403, 'Confirm your age'],
+    ['an account that is under the minimum age', 'ineligible', false, 403, null],
+    ['an account whose decision cannot be read', 'confirmed', true, 503, null],
+  ] as const)(
+    'refuses to rotate for %s and leaves the existing key working',
+    async (_label, state, unreadable, status, controlLabel) => {
+      ageDecision.state = state;
+      ageDecision.unreadable = unreadable;
+      const { proposal, confirmationToken } = await proposeSupportAction({
+        db: mocks.db!.adapter,
+        userId: USER,
+        actionId: 'regenerate_api_key',
+        params: { keyId: KEY_ID },
+        surface: 'web',
+        conversationRef: null,
+      });
+
+      await expect(
+        confirmSupportAction({
+          db: mocks.db!.adapter,
+          userId: USER,
+          proposalId: proposal.id,
+          confirmationToken,
+          surface: 'web',
+          request: withRevealProof(proposal.id),
+        }),
+      ).rejects.toMatchObject({
+        code: 'SUPPORT_ACTION_UNAVAILABLE',
+        status,
+        ...(controlLabel ? { control: { label: controlLabel } } : {}),
+      });
+
+      expect(mocks.db!.callsMatching(/insert into api_keys/iu)).toHaveLength(0);
+      expect(mocks.db!.apiKeys).toHaveLength(1);
+      expect(mocks.db!.apiKeys[0]!.revoked_at).toBeNull();
+    },
+  );
 });
 
 type ImportedModule0 = typeof import('@/lib/user-connector-tools');
