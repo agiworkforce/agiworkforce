@@ -56,13 +56,20 @@ beforeEach(() => {
 });
 
 describe('the Computer use tab shows the real permission mode', () => {
-  it('shows Full access, with its own description, when that is the stored mode', () => {
+  it('shows a stored Full access choice as Auto, which it was folded into', () => {
     storage.values[ASK_BEFORE_ACTING_KEY] = false;
     const { select, label } = control();
-    expect(select.value).toBe('full');
-    expect(label.title).toBe(text('spAutonomyFullAccessTooltip'));
-    expect(label.title).not.toBe(text('spAutonomyAutoTooltip'));
+    expect(select.value).toBe('auto');
+    expect(label.title).toBe(text('spAutonomyAutoTooltip'));
     expect(storage.set).not.toHaveBeenCalled();
+  });
+
+  it('offers only Auto and Ask first', () => {
+    const { select } = control();
+    expect([...select.options].filter((o) => !o.hidden).map((o) => o.value)).toEqual([
+      'auto',
+      'ask',
+    ]);
   });
 
   it('shows Ask first and Auto for their stored values, and Auto when nothing is stored', () => {
@@ -74,27 +81,25 @@ describe('the Computer use tab shows the real permission mode', () => {
     expect(control().select.value).toBe('auto');
   });
 
-  it('writes only the mode the user picks, so Full access is never moved to Auto by a toggle', async () => {
-    storage.values[ASK_BEFORE_ACTING_KEY] = false;
+  it('writes only the mode the user picks', async () => {
     const { select } = control();
     select.value = 'ask';
     select.dispatchEvent(new Event('change'));
     await vi.waitFor(() =>
       expect(storage.set).toHaveBeenCalledWith({ [ASK_BEFORE_ACTING_KEY]: true }),
     );
-    select.value = 'full';
+    select.value = 'auto';
     select.dispatchEvent(new Event('change'));
     await vi.waitFor(() =>
-      expect(storage.set).toHaveBeenLastCalledWith({ [ASK_BEFORE_ACTING_KEY]: false }),
+      expect(storage.set).toHaveBeenLastCalledWith({ [ASK_BEFORE_ACTING_KEY]: 'auto' }),
     );
-    expect(storage.set).not.toHaveBeenCalledWith({ [ASK_BEFORE_ACTING_KEY]: 'auto' });
   });
 
   it('follows a change made from the composer chip or Options', () => {
     const { select, label } = control();
     for (const listener of storage.listeners)
-      listener({ [ASK_BEFORE_ACTING_KEY]: { newValue: false } }, 'local');
-    expect(select.value).toBe('full');
-    expect(label.title).toBe(text('spAutonomyFullAccessTooltip'));
+      listener({ [ASK_BEFORE_ACTING_KEY]: { newValue: true } }, 'local');
+    expect(select.value).toBe('ask');
+    expect(label.title).toBe(text('spAutonomyAskFirstTooltip'));
   });
 });

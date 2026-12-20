@@ -49,6 +49,7 @@ import {
 import { EmergencyStopButton } from '@/src/features/companion/components/EmergencyStopButton';
 import { ExecutionStream } from '@/src/features/companion/components/ExecutionStream';
 import type { ApprovalRequest, RiskLevel } from '@/types/chat';
+import { TOOL_APPROVAL_RISK_LABELS } from '@agiworkforce/cloud-contracts';
 
 async function sendAgentCommandOrExplain(
   agentId: string,
@@ -298,9 +299,9 @@ function riskTextColor(risk: RiskLevel, colors: ReturnType<typeof useThemeColors
 }
 
 const RISK_LABELS: Record<RiskLevel, string> = {
-  low: 'Safe',
-  medium: 'Moderate risk',
-  high: 'Dangerous',
+  low: TOOL_APPROVAL_RISK_LABELS.low,
+  medium: TOOL_APPROVAL_RISK_LABELS.medium,
+  high: TOOL_APPROVAL_RISK_LABELS.high,
 };
 
 const TYPE_ICONS: Record<ApprovalRequest['type'], typeof Terminal> = {

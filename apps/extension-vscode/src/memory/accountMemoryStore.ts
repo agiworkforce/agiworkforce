@@ -1,5 +1,9 @@
 import * as vscode from 'vscode';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import {
+  PRODUCT_NAMES,
+  type ManagedMemoryCommandRequest,
+  type ManagedMemoryCommandResponse,
+} from '@agiworkforce/types';
 import { classifyMemoryCategory, normalizeMemoryKey } from '@agiworkforce/agent-core';
 import {
   applyMemoryDeltas,
@@ -228,6 +232,22 @@ export class AccountMemoryStore {
         detail: error instanceof Error ? error.message : String(error),
       };
     }
+  }
+
+  /**
+   * Runs a typed memory command through the account's command path and, when
+   * it changed memory, refreshes the cache so later turns carry the change.
+   * `undefined` when signed out; a failure to reach the account throws.
+   */
+  async runCommand(
+    request: ManagedMemoryCommandRequest,
+  ): Promise<ManagedMemoryCommandResponse | undefined> {
+    if (await this.signedOut()) return undefined;
+    const response = await this.client.command(request);
+    if (response.status === 'stored' || response.status === 'forgotten') {
+      await this.refresh();
+    }
+    return response;
   }
 
   async add(text: string): Promise<AccountMemoryWriteResult> {

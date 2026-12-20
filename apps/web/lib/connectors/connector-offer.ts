@@ -12,10 +12,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { agentAllowsConnector } from '@/lib/agents/agent-turn-config';
 import { isDeviceLocalConnector } from '@/lib/connectors/catalog';
-import {
-  GITHUB_CONNECTOR_ID,
-  getAvailableConnectorIds,
-} from '@/lib/connectors/available-connectors';
+import { GITHUB_CONNECTOR_ID, offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 import {
   connectorKillSwitchOpenForTurn,
   planIncludesConnectors,
@@ -239,7 +236,7 @@ const DEFAULT_DEPS: ConnectorOfferDeps = {
     }
   },
   connectedIds: readConnectedIds,
-  availableIds: () => new Set(getAvailableConnectorIds()),
+  availableIds: () => new Set(offeredConnectorIds()),
   googleConnectionsOpen: async (userId, holdsGoogleGrant) =>
     (await googleAccountGateState({
       userId,

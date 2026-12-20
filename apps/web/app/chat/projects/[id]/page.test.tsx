@@ -105,6 +105,9 @@ vi.mock('@/features/projects/services/managed-cloud-projects', () => ({
 import ProjectDetailPage from './page';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
 import { onAppCommand, PLANS_PAGE_PATH, upgradeCommandDetailFrom } from '@shared/lib/app-commands';
+import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
+import { useStyleStore } from '@features/chat/stores/style-store';
+import { useThinkingStore } from '@shared/stores/thinking-store';
 
 beforeEach(() => {
   projectsSession.accountId = 'user-1';
@@ -274,6 +277,158 @@ describe('project detail composer upgrade entry', () => {
     );
     expect(composerProps.mock.calls.length).toBeGreaterThan(1);
     expect(entries.size).toBe(1);
+  });
+});
+
+describe('project detail composer mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)', () => {
+  type ScopedComposerProps = {
+    toggleScope?: string;
+    onSend: (content: string, attachments?: File[], skillId?: string, meta?: unknown) => unknown;
+  };
+  function latestComposer(): ScopedComposerProps {
+    const props = composerProps.mock.lastCall?.[0] as ScopedComposerProps | undefined;
+    if (!props) throw new Error('the project composer did not render');
+    return props;
+  }
+
+  beforeEach(() => {
+    useChatStore.setState({ composerTogglesByConversation: {} });
+    window.sessionStorage.clear();
+  });
+
+  it('gives the project composer a mode of its own, apart from the home composer', () => {
+    useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, null);
+    render(<ProjectDetailPage />);
+
+    const scope = latestComposer().toggleScope;
+    expect(scope).toBeTruthy();
+    expect(useChatStore.getState().getComposerToggles(scope).workMode).toBe('chat');
+  });
+
+  it("hands the tools chosen here to the new chat, but not this send's own Work, skill or research", () => {
+    useChatStore.getState().setComposerToggles({ codeExecutionEnabled: false }, null);
+    render(<ProjectDetailPage />);
+    const { toggleScope, onSend } = latestComposer();
+    useChatStore.getState().setComposerToggles(
+      {
+        codeExecutionEnabled: true,
+        workMode: 'agiwork',
+        selectedSkillName: 'fixture-skill',
+        researchEnabled: true,
+      },
+      toggleScope,
+    );
+
+    onSend('plan the launch', undefined, undefined, {
+      workMode: 'agiwork',
+      projectId: projectFixture.id,
+    });
+
+    const handed = useChatStore.getState().getComposerToggles(null);
+    expect(handed.codeExecutionEnabled).toBe(true);
+    expect(handed.workMode).toBe('chat');
+    expect(handed.selectedSkillName).toBeNull();
+    expect(handed.researchEnabled).toBe(false);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts the project composer from the project's chat defaults", () => {
+    useChatProjectStore.setState({
+      projects: [{ ...projectFixture, chatDefaults: { codeExecution: true, research: true } }],
+      activeProjectId: null,
+    });
+    render(<ProjectDetailPage />);
+
+    const scoped = useChatStore.getState().getComposerToggles(latestComposer().toggleScope);
+    expect(scoped.codeExecutionEnabled).toBe(true);
+    expect(scoped.researchEnabled).toBe(true);
+    expect(useChatStore.getState().getComposerToggles(null).codeExecutionEnabled).not.toBe(true);
+  });
+
+  it('hands Memory, connectors, style and thinking chosen here to the new chat, and drops the home ones', () => {
+    useChatStore.setState({
+      disabledConnectorIdsByConversation: { [PENDING_CONVERSATION_KEY]: ['home-off'] },
+      memoryDisabledByConversation: {},
+    });
+    useThinkingStore.setState((state) => {
+      state.byConversation[PENDING_CONVERSATION_KEY] = { enabled: true, effort: null };
+    });
+    render(<ProjectDetailPage />);
+    const { toggleScope, onSend } = latestComposer();
+    if (!toggleScope) throw new Error('the project composer has no scope');
+    useChatStore.getState().setMemoryEnabled(false, toggleScope);
+    useChatStore.getState().setConnectorEnabled('project-off', false, toggleScope);
+    useStyleStore.setState((state) => ({
+      selectionsByConversation: {
+        ...state.selectionsByConversation,
+        [toggleScope]: { style: 'concise', length: 'standard', activeCustomStyleId: null },
+      },
+    }));
+
+    onSend('plan the launch', undefined, undefined, {
+      workMode: 'auto',
+      projectId: projectFixture.id,
+    });
+
+    const chat = useChatStore.getState();
+    expect(chat.memoryDisabledByConversation[PENDING_CONVERSATION_KEY]).toBe(true);
+    expect(chat.disabledConnectorIdsByConversation[PENDING_CONVERSATION_KEY]).toEqual([
+      'project-off',
+    ]);
+    expect(useStyleStore.getState().selectionsByConversation[PENDING_CONVERSATION_KEY]?.style).toBe(
+      'concise',
+    );
+    expect(useThinkingStore.getState().byConversation[PENDING_CONVERSATION_KEY]).toBeUndefined();
+    expect(chat.memoryDisabledByConversation[toggleScope]).toBe(true);
+  });
+
+  it('gives the home composer its own choices back when the person goes back before the chat starts', () => {
+    useChatStore.getState().setComposerToggles({ webSearchEnabled: false }, null);
+    useChatStore.setState({
+      disabledConnectorIdsByConversation: { [PENDING_CONVERSATION_KEY]: ['home-off'] },
+      memoryDisabledByConversation: {},
+    });
+    const first = render(<ProjectDetailPage />);
+    const { toggleScope, onSend } = latestComposer();
+    if (!toggleScope) throw new Error('the project composer has no scope');
+    useChatStore.getState().setComposerToggles({ codeExecutionEnabled: true }, toggleScope);
+    useChatStore.getState().setMemoryEnabled(false, toggleScope);
+    onSend('plan the launch', undefined, undefined, {
+      workMode: 'auto',
+      projectId: projectFixture.id,
+    });
+    expect(useChatStore.getState().memoryDisabledByConversation[PENDING_CONVERSATION_KEY]).toBe(
+      true,
+    );
+    first.unmount();
+
+    render(<ProjectDetailPage />);
+
+    const chat = useChatStore.getState();
+    expect(chat.getComposerToggles(null).codeExecutionEnabled).not.toBe(true);
+    expect(chat.getComposerToggles(null).webSearchEnabled).toBe(false);
+    expect(chat.memoryDisabledByConversation[PENDING_CONVERSATION_KEY]).toBeUndefined();
+    expect(chat.disabledConnectorIdsByConversation[PENDING_CONVERSATION_KEY]).toEqual(['home-off']);
+  });
+
+  it('leaves the choices alone once the new chat took them', () => {
+    const first = render(<ProjectDetailPage />);
+    const { toggleScope, onSend } = latestComposer();
+    if (!toggleScope) throw new Error('the project composer has no scope');
+    useChatStore.getState().setMemoryEnabled(false, toggleScope);
+    onSend('plan the launch', undefined, undefined, {
+      workMode: 'auto',
+      projectId: projectFixture.id,
+    });
+    useChatStore.getState().adoptPendingComposerToggles('conversation-1');
+    first.unmount();
+
+    render(<ProjectDetailPage />);
+
+    expect(useChatStore.getState().memoryDisabledByConversation['conversation-1']).toBe(true);
+    expect(
+      useChatStore.getState().memoryDisabledByConversation[PENDING_CONVERSATION_KEY],
+    ).toBeUndefined();
   });
 });
 

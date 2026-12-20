@@ -1,6 +1,15 @@
 import { sanitizePageText } from '../../background/policy';
 import { generateUuid } from '../../lib/uuid';
-import { MAX_PAGE_TEXT_CHARACTERS } from './in-page-panel/pageActions';
+import {
+  collapsePageText,
+  MAX_PAGE_TEXT_CHARACTERS,
+  PAGE_TEXT_EXCERPT_NOTICE,
+} from './in-page-panel/pageActions';
+import {
+  MAX_FULL_PAGE_TEXT_CHARACTERS,
+  windowPageText,
+  type PageTextWindowRequest,
+} from './pageTextWindow';
 import {
   findPageElements,
   isSensitiveField,
@@ -56,12 +65,18 @@ export async function fillObservedForm(
   });
 }
 
-export function capturePageObservation(expectedUrl: string): {
+export function capturePageObservation(
+  expectedUrl: string,
+  windowRequest: PageTextWindowRequest | null = null,
+): {
   success: boolean;
   text?: string;
   truncated?: boolean;
   error?: string;
   formSnapshotId?: string;
+  totalLength?: number;
+  nextStart?: number;
+  matchCount?: number;
 } {
   if (location.href !== expectedUrl)
     return { success: false, error: 'The page changed while it was being read.' };
@@ -166,17 +181,50 @@ export function capturePageObservation(expectedUrl: string): {
       if (value?.trim()) pageText = pageText.split(value).join('[Protected field]');
     }
   }
-  const raw = sanitizePageText(
-    (controls.length ? `Current form state:\n${JSON.stringify(controls)}\n\nPage text:\n` : '') +
-      pageText,
-  );
+  // Offsets are into this form of the text: sanitized, then collapsed the way the panel bounds it.
+  const fullText = collapsePageText(
+    sanitizePageText(pageText.slice(0, MAX_FULL_PAGE_TEXT_CHARACTERS * 2)),
+  ).slice(0, MAX_FULL_PAGE_TEXT_CHARACTERS);
+  if (windowRequest) {
+    // A part of a long page is an answer to a question, not the form the turn works from: it
+    // carries no form state and leaves the saved form snapshot as it was.
+    const part = windowPageText(fullText, windowRequest);
+    if (location.href !== expectedUrl)
+      return { success: false, error: 'The page changed while it was being read.' };
+    return {
+      success: true,
+      text: part.text,
+      truncated: part.nextStart !== undefined,
+      totalLength: part.totalLength,
+      ...(part.nextStart !== undefined ? { nextStart: part.nextStart } : {}),
+      ...(part.matchCount !== undefined ? { matchCount: part.matchCount } : {}),
+    };
+  }
+  const prefix = controls.length
+    ? `Current form state:\n${JSON.stringify(controls)}\n\nPage text:\n`
+    : '';
+  const raw = sanitizePageText(prefix + pageText);
   if (location.href !== expectedUrl)
     return { success: false, error: 'The page changed while it was being read.' };
   latestFormSnapshot = snapshot;
+  const truncated = omittedControls || raw.length > MAX_PAGE_TEXT_CHARACTERS;
+  // Where a read by offset picks up after this one: the page text the panel keeps once it bounds
+  // this answer, less a margin, so the next part overlaps a little rather than leaving a gap.
+  const keptPageText =
+    MAX_PAGE_TEXT_CHARACTERS -
+    PAGE_TEXT_EXCERPT_NOTICE.length -
+    collapsePageText(sanitizePageText(prefix)).length -
+    500;
+  const nextStart =
+    fullText.length > keptPageText
+      ? Math.max(0, Math.min(keptPageText, fullText.length))
+      : undefined;
   return {
     success: true,
     text: raw.slice(0, MAX_PAGE_TEXT_CHARACTERS + 1),
-    truncated: omittedControls || raw.length > MAX_PAGE_TEXT_CHARACTERS,
+    truncated,
     formSnapshotId: snapshot.id,
+    totalLength: fullText.length,
+    ...(nextStart !== undefined ? { nextStart } : {}),
   };
 }

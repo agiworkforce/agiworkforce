@@ -84,6 +84,7 @@ import { exportDocument } from '@features/chat/services/document-export-service'
 import { extractMarkdownHeadings } from '@agiworkforce/unified-chat/markdown-headings';
 import {
   connectorsReleased,
+  safeLinkTarget,
   summarizeGeneratedFileBundle,
   type ArtifactManifest,
   type ComputeSession,
@@ -161,6 +162,7 @@ import { ArtifactRuntimeErrorNotice } from './ArtifactRuntimeErrorNotice';
 import { ArtifactChangesView } from './ArtifactChangesView';
 import { classifyArtifactDocument } from './artifact-document-classification';
 import { cn } from '@shared/lib/utils';
+import { safeOpenTarget } from '@shared/lib/safe-open-target';
 import { useMounted } from '@shared/hooks/useMounted';
 import {
   DropdownMenu,
@@ -509,23 +511,11 @@ function resolveArtifactImageSource(raw: string): string | null {
   const value = raw.trim();
   if (!value) return null;
   if (/^data:image\/(?:png|jpe?g|webp|gif|avif);/i.test(value)) return value;
-  if (value.startsWith('blob:')) return value;
-  if (value.startsWith('/') && !value.startsWith('//')) return value;
-
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'https:') return url.href;
-    if (
-      url.protocol === 'http:' &&
-      typeof window !== 'undefined' &&
-      url.origin === window.location.origin
-    ) {
-      return url.href;
-    }
-  } catch {
-    // Opaque or malformed values are not renderable image sources.
-  }
-  return null;
+  const pageOrigin = typeof window === 'undefined' ? null : window.location.origin;
+  const target = pageOrigin ? safeLinkTarget(value, { pageOrigin }) : safeLinkTarget(value);
+  if (!target || target.startsWith('/')) return target;
+  const url = new URL(target);
+  return url.protocol !== 'http:' || url.origin === pageOrigin ? url.href : null;
 }
 
 const CLOUD_TEXT_MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
@@ -1682,9 +1672,16 @@ export function ArtifactPreview({
         );
         return;
       }
-      const url = body.url;
+      const url = typeof body.url === 'string' ? safeOpenTarget(body.url) : null;
       toast.success('Saved to Google Docs', {
-        action: { label: 'Open', onClick: () => window.open(url, '_blank', 'noopener,noreferrer') },
+        ...(url
+          ? {
+              action: {
+                label: 'Open',
+                onClick: () => window.open(url, '_blank', 'noopener,noreferrer'),
+              },
+            }
+          : {}),
       });
     } catch (error) {
       toast.error(toUserMessage(error, 'The document was not saved to Google Docs.'));
@@ -1781,7 +1778,7 @@ export function ArtifactPreview({
         });
         return;
       }
-      const url = body.url;
+      const url = typeof body.url === 'string' ? safeOpenTarget(body.url) : null;
       toast.success(success, {
         ...(url
           ? {

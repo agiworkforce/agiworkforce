@@ -38,7 +38,11 @@ vi.mock('@/lib/server/neon-db', () => ({
   })),
 }));
 
-import { CONTENT_REPORT_SUBJECT_KINDS } from '@agiworkforce/cloud-contracts';
+import {
+  CONTENT_REPORT_CATEGORIES,
+  CONTENT_REPORT_NOTE_MAX_CHARS,
+  CONTENT_REPORT_SUBJECT_KINDS,
+} from '@agiworkforce/cloud-contracts';
 
 import { POST } from '../route';
 
@@ -158,6 +162,28 @@ describe('POST /api/mobile/content-report', () => {
 
     expect(res.status).toBe(400);
     expect(mockNeonQuery).not.toHaveBeenCalled();
+  });
+
+  it.each(CONTENT_REPORT_CATEGORIES)(
+    'accepts the shared category %s that the report dialogs offer',
+    async (category) => {
+      const res = await POST(makeRequest({ ...validBody, category }, '/api/content-report'));
+
+      expect(res.status).toBe(200);
+      expect(mockNeonQuery.mock.calls[0]?.[1]?.[4]).toBe(category);
+    },
+  );
+
+  it('accepts a note at the shared limit and refuses one past it', async () => {
+    const atLimit = await POST(
+      makeRequest({ ...validBody, userNote: 'x'.repeat(CONTENT_REPORT_NOTE_MAX_CHARS) }),
+    );
+    expect(atLimit.status).toBe(200);
+
+    const pastLimit = await POST(
+      makeRequest({ ...validBody, userNote: 'x'.repeat(CONTENT_REPORT_NOTE_MAX_CHARS + 1) }),
+    );
+    expect(pastLimit.status).toBe(400);
   });
 
   it('400s on a missing conversationId', async () => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, TextInput, View } from 'react-native';
+import { Switch } from '@/components/ui/Switch';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { LifeBuoy, Plus } from 'lucide-react-native';
 import { Button } from '@/components/ui/Button';

@@ -12,3 +12,7 @@ export function parseSourceFaviconDomain(searchParams: URLSearchParams): string 
   const domain = searchParams.get(SOURCE_FAVICON_DOMAIN_PARAM)?.trim().toLowerCase();
   return domain && SOURCE_FAVICON_HOSTNAME.test(domain) ? domain : null;
 }
+
+export function isSourceFaviconDomain(domain: string): boolean {
+  return SOURCE_FAVICON_HOSTNAME.test(domain.trim().toLowerCase());
+}

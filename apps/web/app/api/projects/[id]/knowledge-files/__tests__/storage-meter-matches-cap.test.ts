@@ -37,6 +37,18 @@ describe('the storage meter is computed over the same set the cap enforces', () 
     expect(query).toContain('k.superseded_at is null');
   });
 
+  it('sizes a project copy by the same live, owner-scoped source rows the meter counts', () => {
+    const copy = functionBody(storage, 'export async function assertProjectCopyFitsFileStorage');
+    expect(copy).toContain('from public.project_knowledge_files k');
+    expect(copy).toContain('and p.deleted_at is null');
+    expect(copy).toContain('p.organization_id is not distinct from $3::uuid');
+    expect(copy).toContain('k.deleted_at is null');
+    expect(copy).toContain('k.superseded_at is null');
+    expect(copy).toContain(
+      'assertFileStorageAvailable({ ...scope, db: tx }, sourceBytes, allowance)',
+    );
+  });
+
   it('sizes the meter and the cap from the same seat-aware plan of the active workspace', () => {
     expect(
       storage.match(

@@ -34,3 +34,28 @@ export function isContentReportSubjectKind(value: unknown): value is ContentRepo
     typeof value === 'string' && (CONTENT_REPORT_SUBJECT_KINDS as readonly string[]).includes(value)
   );
 }
+
+/** Why a person reports an answer. The intake route accepts exactly these. */
+export const CONTENT_REPORT_CATEGORIES = [
+  'harmful',
+  'inaccurate',
+  'offensive',
+  'misinformation',
+  'privacy',
+  'other',
+] as const;
+
+export type ContentReportCategory = (typeof CONTENT_REPORT_CATEGORIES)[number];
+
+export function isContentReportCategory(value: unknown): value is ContentReportCategory {
+  return (
+    typeof value === 'string' && (CONTENT_REPORT_CATEGORIES as readonly string[]).includes(value)
+  );
+}
+
+export const CONTENT_REPORT_EXCERPT_MAX_CHARS = 500;
+
+export const CONTENT_REPORT_NOTE_MAX_CHARS = 2_000;
+
+/** The surface-neutral intake path; the mobile apps keep their own alias. */
+export const CONTENT_REPORT_PATH = '/api/content-report';

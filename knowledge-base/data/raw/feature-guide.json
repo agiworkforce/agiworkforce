@@ -22326,7 +22326,7 @@
               "how_it_should_work": [
                 "Lookup is read-only.",
                 "If no match or no connection, the assistant says so and asks for the exact name or email.",
-                "Contacts are not released on web or desktop by the current release gate (see things_that_look_wrong)."
+                "Contacts pass the current release gate: google-contacts is in the selective release list (packages/contracts/types/src/connector-release.ts:16-34); production setup and a recorded run are not confirmed."
               ],
               "on_each_app": "Web: partial. Desktop: partial. Mobile: done (apps/mobile/src/features/settings/cloud-connectors/index.tsx:44 lists the connector). CLI: missing. VS Code: missing. Chrome: partial, read-only through the People API MCP server according to the brief."
             },
@@ -27708,8 +27708,8 @@
               "where": "apps/web/features/chat/components/messages/MessageBubble.tsx:2273-2282 (compare the share fallback at 2284-2304)"
             },
             {
-              "what": "An expired shared conversation returns the global not-found page. The published-artifact page avoids the global not-found page for the same reason, because it misdescribes the cause to the recipient.",
-              "where": "apps/web/app/share/[token]/page.tsx:107-111 versus apps/web/app/shared-artifact/[token]/page.tsx:64-70 (comment and UnavailableArtifact)"
+              "what": "An expired, revoked or missing shared conversation shows the share route's own not-found page ('Shared conversation unavailable'), not the global one, as the published-artifact page does with its own unavailable page.",
+              "where": "apps/web/app/share/[token]/not-found.tsx and apps/web/features/chat/components/share/ExpiredShareBanner.tsx; compare apps/web/app/shared-artifact/[token]/page.tsx (UnavailableArtifact)"
             },
             {
               "what": "Brief citations drifted from the code. Examples: request-processor.ts:4439 is image URL validation, not code execution (the execution gate is at 2292-2312, 5196-5236 and 6417-6421); WebChatPage.tsx:888 is message delete; ArtifactsPanel.tsx:383 is the popstate listener's neighbour (the listener is at 638); layout.tsx:154/163/164 are the banner, script and noscript at 144-157.",
@@ -31797,7 +31797,7 @@
                 "Sign in on any app and see the same plan"
               ],
               "how_it_should_work": [
-                "Capabilities are listed per plan (for example Connectors from Basic up, Deep Research and image generation from Premium up, video generation only on Ultra and Enterprise)",
+                "Capabilities are listed per plan (for example Remote Control, Deep Research and image generation from Basic up, video generation only on Ultra and Enterprise)",
                 "A locked capability says which plans include it, in plain words",
                 "Each surface (web, desktop, mobile, Chrome, CLI, VS Code, API) is checked server-side; the app only hides or shows controls",
                 "Surface rules are separate from plan rules: for example a surface may not run managed cloud chat at all"
@@ -36012,7 +36012,7 @@
                 "Rename the chat yourself to replace the automatic title."
               ],
               "how_it_should_work": [
-                "A short title is first cut from the first question on the server, at the time the question is saved (apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts:169-171; apps/web/lib/chat-title.ts:21-26).",
+                "A short title is first cut from the first question on the server, at the time the question is saved (apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts:169-171; packages/contracts/cloud-contracts/src/conversation-title.ts:21-26).",
                 "A model then writes a better title in the background. The title is saved only if the current title is still the one it replaces, so a title the person set is never overwritten (apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts:335-346).",
                 "If the title step fails, the chat keeps its cut title and a warning is logged (generate-title.ts:353-358). The request that saved the message does not wait for the title (generate-title.ts:368-377).",
                 "Title generation counts against the daily allowance under the feature name conversation_title (generate-title.ts:54)."
@@ -43738,7 +43738,7 @@
               ],
               "how_it_should_work": [
                 "An invalid token, a missing or non-public share, or a share that is not found returns not-found.",
-                "An expired share shows an expired notice, and the copy step is refused with a 410 response.",
+                "An expired or revoked share shows the not-found page and the copy step is refused with a 404 response, the same as a missing link, so a link a legal hold keeps cannot be told from a deleted one.",
                 "Copy step: a new conversation is created with the shared title and model. If the model is rejected, it retries without the model. Messages are copied in batches of 200. Messages longer than 100,000 characters are refused.",
                 "If copying fails part way, the new conversation is deleted; if the delete fails, the user is told a partial copy may remain.",
                 "Organisation-visible shares are read through the signed-in, row-security path, and show Shared by <name>.",
@@ -43865,7 +43865,7 @@
             },
             {
               "step": "Fetch the share as JSON for the copy step",
-              "detail": "The API returns the share with a 410 response when the link has expired, a 404 when it is missing, and a rate limit on the share-view bucket.",
+              "detail": "The API returns the share, answers 404 for an expired or revoked link exactly as for a missing one, and applies a rate limit on the share-view bucket.",
               "code": [
                 "apps/web/app/api/share/[token]/route.ts:60-80"
               ]
@@ -43928,7 +43928,7 @@
             },
             {
               "path": "apps/web/app/api/share/[token]/route.ts",
-              "role": "JSON API for a share; returns 410 when expired and a rate limit on share-view."
+              "role": "JSON API for a share; answers 404 for an expired or revoked link, the same as a missing one, and applies a rate limit on share-view."
             },
             {
               "path": "apps/web/app/gallery/GalleryClient.tsx",
@@ -43997,7 +43997,7 @@
             },
             {
               "name": "Share expiry",
-              "effect": "Expired shares show an expired notice and return 410.",
+              "effect": "An expired or revoked share shows the not-found page and answers 404, the same as a missing link; no reader shows an expired notice.",
               "where": "apps/web/app/api/share/[token]/route.ts:70-80; apps/web/app/share/[token]/page.tsx:78-80"
             },
             {
@@ -44081,7 +44081,7 @@
         "guide": {
           "area": "Specialist workspaces (area 108): finance, health, legal, research, study, business and shopping/travel workspaces",
           "what_it_is_for": "Specialist workspaces give a person focused tools for one field of life or work: money, health records, legal and contract work, research with cited sources, study, sales, support, HR, marketing, shopping and travel. Most of the brief's 35 items are not built yet. Built today: the bank-accounts dashboard (web), the Health space (web, partly), deep research with cited reports (all apps), Study mode (web and mobile), and skill-driven business workflows. Each area is a separate feature, and some of them carry legal limits (US only, not in organisation workspaces, owner sign-offs still pending) that the product must enforce.",
-          "who_uses_it": "Every signed-in person for Study mode (no plan check found in apps/web/app/api/study/sessions/route.ts). Paid plans only for linked bank accounts (connectors capability: PAID_TIERS, packages/contracts/types/src/billing-catalog.ts:351). Deep research only on Pro and higher plans (PRO_TIERS, billing-catalog.ts:354-355) and never on a free-trial turn (apps/web/app/api/llm/v1/chat/completions/route.ts:567). The Health space only for an individual, in the United States, not inside an organisation workspace (apps/web/lib/services/health-space-service.ts:23-29). Workspace admins: no admin-only control for these features was found. Developers: the skill files under .agents/skills define the business workflows.",
+          "who_uses_it": "Every signed-in person for Study mode (no plan check found in apps/web/app/api/study/sessions/route.ts). Linked bank accounts need a cloud plan with the connectors capability, Free included (connectors: CLOUD_CHAT_TIERS, packages/contracts/types/src/billing-catalog.ts:351), and the bank connector released. Deep research on Basic and higher plans (deep_research: PAID_TIERS, packages/contracts/types/src/billing-catalog.ts:355) and never on a free-trial turn (apps/web/app/api/llm/v1/chat/completions/route.ts:625). The Health space only for an individual, in the United States, not inside an organisation workspace (apps/web/lib/services/health-space-service.ts:23-29). Workspace admins: no admin-only control for these features was found. Developers: the skill files under .agents/skills define the business workflows.",
           "features": [
             {
               "name": "Bank accounts and spending dashboard",
@@ -44103,7 +44103,7 @@
                 "Waiting state: 'Your bank is still preparing transactions. Check back in a few minutes.' (FinanceDashboard.tsx:109).",
                 "Failure: if the Plaid link is not finished, the server answers 'not_finished' (apps/web/lib/connectors/bank-accounts.ts:226).",
                 "Setup missing: the link endpoint refuses with the setup message from describeConnectorSetup (bank-accounts.ts:575-577) when PLAID_CLIENT_ID, PLAID_SECRET or PLAID_ENV is absent.",
-                "Limits: paid plans only (connectors capability), United States only (apps/web/lib/connectors/sensitive-data-connectors.ts:22-24), and only read-class bank tools are offered in chat (sensitive-data-connectors.ts:26-40)."
+                "Limits: a cloud plan with the connectors capability (every cloud plan, Free included), United States only (apps/web/lib/connectors/sensitive-data-connectors.ts:22-24), and only read-class bank tools are offered in chat (sensitive-data-connectors.ts:26-40)."
               ],
               "on_each_app": "Web: the page and the chat tools exist (partial: owner must finish Plaid steps before it works in production). Desktop: the public desktop shows the hosted web app, so it has the same page (brief status partial). Mobile: not offered. The bank tools are blocked on mobile turns (apps/web/lib/connectors/plaid-config.ts:15-18) and the mobile flag bankLinking is false (apps/mobile/lib/v1FeatureFlags.ts:30). Chrome: missing per brief; no extension code checked."
             },
@@ -44518,13 +44518,13 @@
             },
             {
               "name": "Plan tier for connectors",
-              "effect": "Connectors (including bank accounts) need a paid plan: basic, pro, max, max_15x, team, team_premium, enterprise.",
-              "where": "packages/contracts/types/src/billing-catalog.ts:351 (connectors: PAID_TIERS)."
+              "effect": "Connectors (including bank accounts) need a cloud plan: free, basic, premium, max, ultra, team, team_premium, enterprise.",
+              "where": "packages/contracts/types/src/billing-catalog.ts:351 (connectors: CLOUD_CHAT_TIERS)."
             },
             {
               "name": "Plan tier for deep research",
-              "effect": "Deep research needs pro or higher.",
-              "where": "packages/contracts/types/src/billing-catalog.ts:355 (deep_research: PRO_TIERS); refusal text at apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1508-1518."
+              "effect": "Deep research needs Basic or higher.",
+              "where": "packages/contracts/types/src/billing-catalog.ts:355 (deep_research: PAID_TIERS); refusal text at apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:2229-2239."
             },
             {
               "name": "Free trial",

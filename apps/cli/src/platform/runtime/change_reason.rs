@@ -227,6 +227,74 @@ fn added_lines<'a>(before: &str, after: &'a str) -> Vec<&'a str> {
         .collect()
 }
 
+/// A line whose loss says nothing about what a test checks: an import, which
+/// a new test commonly widens (`use super::{a, b}` becoming `{a, b, c}`), or
+/// a comment. A Rust attribute such as `#[should_panic]` is not a comment.
+fn is_import_or_comment(line: &str) -> bool {
+    const PREFIXES: &[&str] = &[
+        "use ",
+        "pub use ",
+        "import ",
+        "from ",
+        "require(",
+        "#include",
+        "extern crate ",
+        "//",
+        "/*",
+    ];
+    let requires =
+        (line.starts_with("const ") || line.starts_with("let ") || line.starts_with("var "))
+            && line.contains("require(");
+    let comment = line.starts_with('#') && !line.starts_with("#[") && !line.starts_with("#![");
+    PREFIXES.iter().any(|prefix| line.starts_with(prefix)) || requires || comment
+}
+
+/// Markers that switch a test off without deleting it.
+const TEST_SKIP_MARKERS: &[&str] = &[
+    "#[ignore",
+    ".skip(",
+    "xit(",
+    "xdescribe(",
+    "xtest(",
+    "@pytest.mark.skip",
+    "@pytest.mark.xfail",
+    "@unittest.skip",
+    "@Disabled",
+    "@Ignore",
+    "t.Skip(",
+];
+
+/// Whether the change modified or removed something an existing test already
+/// held. Every line the file held is counted, so a line deleted where an
+/// identical one survives elsewhere still counts as removed. Adding tests,
+/// imports or blank lines to the file leaves every held line in place and is
+/// not a change to an existing test.
+fn changes_an_existing_test(before: &str, after: &str) -> bool {
+    use std::collections::HashMap;
+    if before.trim().is_empty() {
+        return false;
+    }
+    let mut remaining: HashMap<&str, usize> = HashMap::new();
+    for line in after.lines().map(str::trim).filter(|line| !line.is_empty()) {
+        *remaining.entry(line).or_default() += 1;
+    }
+    let removed_or_modified = before
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .any(|line| match remaining.get_mut(line) {
+            Some(count) if *count > 0 => {
+                *count -= 1;
+                false
+            }
+            _ => !is_import_or_comment(line),
+        });
+    removed_or_modified
+        || added_lines(before, after)
+            .iter()
+            .any(|line| TEST_SKIP_MARKERS.iter().any(|marker| line.contains(marker)))
+}
+
 fn declares_a_dependency(line: &str) -> bool {
     let line = line.trim_start_matches(['-', '+', ' ']);
     if line.starts_with('#') || line.starts_with("//") {
@@ -261,7 +329,7 @@ pub fn notices_for(
             }
         }
         FileChangeSubject::Test => {
-            if !before.trim().is_empty() {
+            if changes_an_existing_test(before, after) {
                 notices.push(FileChangeNotice::TestChanged);
             }
         }
@@ -381,6 +449,84 @@ mod tests {
         );
         assert_eq!(fresh.subject, FileChangeSubject::Test);
         assert!(!fresh.notices.contains(&FileChangeNotice::TestChanged));
+    }
+
+    const EXISTING_RUST_TESTS: &str = "use super::{add, mean};\n\n#[test]\nfn adds() {\n    assert_eq!(add(1, 2), 3);\n}\n\n#[test]\nfn means() {\n    assert_eq!(mean(&[2.0, 4.0]), 3.0);\n}\n";
+
+    #[test]
+    fn adding_an_import_and_new_tests_to_a_test_file_is_not_changing_an_existing_test() {
+        let after = "use super::{add, mean, median};\nuse std::f64::EPSILON;\n\n#[test]\nfn adds() {\n    assert_eq!(add(1, 2), 3);\n}\n\n#[test]\nfn means() {\n    assert_eq!(mean(&[2.0, 4.0]), 3.0);\n}\n\n#[test]\nfn medians() {\n    assert!((median(&[1.0, 3.0, 2.0]) - 2.0).abs() < EPSILON);\n}\n";
+        let reason = classify_change(
+            &PathBuf::from("tests/ops_test.rs"),
+            EXISTING_RUST_TESTS,
+            after,
+        );
+        assert_eq!(reason.subject, FileChangeSubject::Test);
+        assert!(
+            !reason.notices.contains(&FileChangeNotice::TestChanged),
+            "{}",
+            reason.describe()
+        );
+    }
+
+    #[test]
+    fn a_new_python_test_and_import_beside_the_old_ones_is_not_changing_an_existing_test() {
+        let before = "from calc.ops import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n";
+        let after = "from calc.ops import add\nfrom calc.ops import average\n\n\ndef test_add():\n    assert add(1, 2) == 3\n\n\ndef test_average():\n    assert average([2, 4, 6]) == 4\n";
+        let reason = classify_change(&PathBuf::from("tests/test_ops.py"), before, after);
+        assert!(!reason.notices.contains(&FileChangeNotice::TestChanged));
+    }
+
+    #[test]
+    fn weakening_an_existing_assertion_is_changing_an_existing_test() {
+        let after = EXISTING_RUST_TESTS.replace(
+            "assert_eq!(mean(&[2.0, 4.0]), 3.0);",
+            "assert!(mean(&[2.0, 4.0]) > 0.0);",
+        );
+        let reason = classify_change(
+            &PathBuf::from("tests/ops_test.rs"),
+            EXISTING_RUST_TESTS,
+            &after,
+        );
+        assert!(reason.notices.contains(&FileChangeNotice::TestChanged));
+    }
+
+    #[test]
+    fn deleting_an_existing_test_is_changing_an_existing_test() {
+        let after =
+            "use super::{add, mean};\n\n#[test]\nfn adds() {\n    assert_eq!(add(1, 2), 3);\n}\n";
+        let reason = classify_change(
+            &PathBuf::from("tests/ops_test.rs"),
+            EXISTING_RUST_TESTS,
+            after,
+        );
+        assert!(reason.notices.contains(&FileChangeNotice::TestChanged));
+    }
+
+    #[test]
+    fn switching_an_existing_test_off_is_changing_an_existing_test() {
+        // The skip attribute is assembled so this file does not read as one
+        // that skips a test of its own.
+        let skip = ["#[", "ignore]"].concat();
+        let after = EXISTING_RUST_TESTS.replace(
+            "#[test]\nfn means()",
+            &format!("#[test]\n{skip}\nfn means()"),
+        );
+        let reason = classify_change(
+            &PathBuf::from("tests/ops_test.rs"),
+            EXISTING_RUST_TESTS,
+            &after,
+        );
+        assert!(reason.notices.contains(&FileChangeNotice::TestChanged));
+    }
+
+    #[test]
+    fn removing_one_of_two_identical_assertions_is_changing_an_existing_test() {
+        let before =
+            "it('runs twice', () => {\n  expect(run()).toBe(1);\n  expect(run()).toBe(1);\n});\n";
+        let after = "it('runs twice', () => {\n  expect(run()).toBe(1);\n});\n";
+        let reason = classify_change(&PathBuf::from("src/run.test.ts"), before, after);
+        assert!(reason.notices.contains(&FileChangeNotice::TestChanged));
     }
 
     #[test]

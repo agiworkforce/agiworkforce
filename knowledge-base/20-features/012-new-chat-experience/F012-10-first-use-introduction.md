@@ -2,7 +2,7 @@
 id: "F012-10"
 type: "feature"
 title: "First-use introduction"
-aliases: ["First-use introduction", "Onboarding", "Welcome page", "OnboardingWizard", "Get started with AGI Code (VS Code walkthrough)", "Welcome to AGI (Chrome page)", "/welcome", "S12.22"]
+aliases: ["First-use introduction", "Onboarding", "Welcome page", "OnboardingWizard", "Get started with AGI Code (VS Code walkthrough)", "Before you start (Chrome panel note)", "/welcome", "S12.22"]
 area: "12 New-chat experience"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "built"}
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F012-10 First-use introduction
 
-Short first-run flows on each app. Web has a two-step wizard at /welcome with starter prompts. Mobile has hero, about-you and device-setup screens. The CLI has a terminal setup wizard. VS Code has a walkthrough and a first-run panel. Chrome opens a Welcome page on install. Each can be skipped.
+Short first-run flows on each app. Web has a two-step wizard at /welcome with starter prompts. Mobile has hero, about-you and device-setup screens. The CLI has a terminal setup wizard. VS Code has a walkthrough and a first-run panel. Chrome opens no page on install; the side panel shows a short Before you start note with the data-handling notes, then a tour and a pin prompt. Each can be skipped except the Chrome note, which needs Got it.
 
 Area: [12. New-chat experience](README.md). Requirement items: [S12.22](../../10-requirements/capabilities/012-new-chat-experience.md#s1222).
 
@@ -54,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - After sign-up on web, answer 'What should we call you?' and pick a starter prompt that fills the composer.
 - Install the mobile app, tap 'Start chatting', accept the notice, download the recommended local model, and land in chat.
 - Run the CLI for the first time and choose how to connect.
-- Install the Chrome extension and read the Welcome page.
+- Install the Chrome extension, open the side panel and read the Before you start note.
 
 ## 2. User experience
 
@@ -64,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: first screen after the age gate when no 'onboarding-done' value exists (apps/mobile/app/index.tsx:16).
 - CLI: first interactive launch with no .setup_complete file, or 'agi onboarding' (apps/cli/src/lib.rs:6119) (apps/cli/src/lib.rs:7803).
 - VS Code: Getting Started walkthrough 'Get started with AGI Code' and the command 'Code: Show Getting Started' (apps/extension-vscode/package.json:818) and a first-run panel in the sidebar (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1392).
-- Chrome: Welcome page opened on install, title 'Welcome to AGI' (apps/extension/src/background.ts:7697) (apps/extension/src/welcome.html:6).
+- Chrome: Before you start note in the side panel listing each data-handling disclosure, with Got it and Read the details (apps/extension/src/features/side-panel/onboardingPrompt.ts).
 - Desktop: the hosted web wizard (doc: AGENTS.md section 5).
 
 **Before you start**
@@ -96,7 +96,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: use-case disclosure 'This picks the suggestions below and nothing else...' (apps/web/features/onboarding/components/OnboardingWizard.tsx:38).
 - Mobile: download progress and speed; error with 'Try again' and 'Continue to chat' (apps/mobile/app/(public)/onboarding.tsx:903).
 - CLI: 'Setup interrupted. Run again to continue.' when the folder-trust step fails or is cancelled; it is the folder-trust failure message, not a general Ctrl+C message (apps/cli/src/onboarding.rs:800-808).
-- Chrome: Welcome page; side-panel tour and pin prompt keys (apps/extension/src/features/side-panel/onboarding.ts:4).
+- Chrome: disclosure acknowledgement, side-panel tour and pin prompt keys (apps/extension/src/features/side-panel/onboarding.ts).
 
 **Settings**
 
@@ -118,7 +118,7 @@ From reading the code. Not a test result.
 - CLI wizard runs once per config folder and writes the .setup_complete marker file when the flow reaches the end, including after 'Skip for now' (apps/cli/src/onboarding.rs:26) (apps/cli/src/onboarding.rs:887-893,1004-1009). Cancelling at the folder-trust or connection-menu step writes no marker, so the wizard returns on the next run (apps/cli/src/onboarding.rs:787-821).
 - CLI 'Skip for now' (AuthChoice::Skip) only prints 'Skipped authentication' and still writes .setup_complete, so the first-run wizard never reappears afterwards (apps/cli/src/onboarding.rs:887-893,1007).
 - VS Code seen flag agiWorkforce.onboardingSeen set on completeOnboarding (apps/extension-vscode/src/features/onboarding/onboardingState.ts:3) (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1595).
-- Chrome opens the Welcome page on install only (apps/extension/src/background.ts:7697).
+- Chrome opens no tab on install or update (apps/extension/src/background.ts, onInstalled listener).
 
 **Incomplete**
 
@@ -151,7 +151,7 @@ From reading the code. Not a test result.
 4. A save failure shows an error and lets the person retry.
 5. Mobile first launch shows the hero, and after finishing, relaunch goes straight to the app.
 6. CLI first run shows the connection menu once; re-run needs 'agi onboarding'.
-7. Chrome install opens the Welcome page once.
+7. Chrome install opens no tab; the first side panel shows the Before you start note until Got it is pressed.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
@@ -184,8 +184,7 @@ From reading the code. Not a test result.
 | service | onboardingState | `apps/extension-vscode/src/features/onboarding/onboardingState.ts` | ONBOARDING_SEEN_KEY and shouldShowOnboarding. |
 | command | agi-workforce.showOnboarding | `apps/extension-vscode/src/core/commandSetup.ts` | Resets the flag and shows the panel (line 2543). |
 | component | VS Code webview onboarding panel | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | First-run panel markup and styles (line 442). |
-| job | Chrome onInstalled welcome | `apps/extension/src/background.ts` | Opens the Welcome page on install (line 7694). |
-| screen | Chrome Welcome page | `apps/extension/src/welcome.ts` | Welcome page logic; markup in welcome.html. |
+| screen | Chrome Before you start note | `apps/extension/src/features/side-panel/onboardingPrompt.ts` | Lists the data-handling notes, records Got it, opens the privacy settings for details. |
 | service | Chrome side-panel onboarding keys | `apps/extension/src/features/side-panel/onboarding.ts` | agi_onboarding_completed, disclosure version, tour and pin prompt keys. |
 | test | onboarding-first-run e2e | `apps/web/e2e/onboarding-first-run.spec.ts` | Walks the web wizard end to end. |
 
@@ -256,7 +255,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/mobile/__tests__/Onboarding.test.tsx`: Mobile onboarding flow.
 - `apps/mobile/__tests__/OnboardingPrivacyNotice.test.tsx`: Mobile privacy notice.
 - `apps/extension-vscode/src/__tests__/onboarding.test.ts`: VS Code onboarding state.
-- `apps/extension/__tests__/onboarding-welcome.test.ts`: Chrome welcome.
+- `apps/extension/__tests__/onboarding-prompt.test.ts`: Chrome panel onboarding note, tour, pin prompt and no tab on install.
 - `apps/cli/src/onboarding.rs`: 16 in-file Rust tests (count by test attribute).
 
 **Test scenarios**
@@ -285,8 +284,8 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Run the CLI in a terminal.
   - Expected: Wizard menu appears once; marker file written.
 - **Chrome install**
-  1. Install the extension fresh.
-  - Expected: Welcome page tab opens once.
+  1. Install the extension fresh, then open the side panel.
+  - Expected: no tab opens; the panel shows Before you start with the data-handling notes until Got it.
 
 **Where to look when it fails**
 

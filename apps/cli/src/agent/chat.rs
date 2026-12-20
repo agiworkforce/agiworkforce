@@ -26,6 +26,13 @@ use super::executor::value_to_legacy_args;
 use super::history::build_assistant_message;
 use super::tools::{execute_mcp_tool, execute_team_tool, is_team_tool};
 use super::{AgentSession, TurnResult};
+/// What the model is told before the prompt that follows a stopped reply.
+pub(crate) const STOPPED_TURN_NOTE: &str = "The user stopped your previous reply before it finished. The \"[stopped]\" at its end was added by AGI, not written by you, so there is nothing to apologise for. A command you started in the background may still be running or may have been ended; check before relying on its result.";
+
+/// Whether `message` is a reply AGI closed with the `[stopped]` marker.
+fn ends_stopped(message: &Message) -> bool {
+    message.text_content().trim_end().ends_with("[stopped]")
+}
 
 /// Turn narration. The TUI renders these same events as transcript cells and a
 /// live status line, and a raw stderr write while it owns the terminal lands
@@ -251,6 +258,33 @@ fn tool_event_output(output: &str) -> String {
 
 /// Fire a tool lifecycle event to the active surface adapter, if installed.
 /// Terminal-only modes retain their existing status/output channels.
+/// The refusal for a prompt that alone is larger than the input the model's
+/// catalog context window leaves once the reply is reserved. Said before the
+/// request is sent: a 100 KB prompt to a model that cannot hold it otherwise
+/// waited silently on the provider. `None` when it fits, or when the catalog
+/// does not know the model's window (a local model reports its own).
+pub(crate) fn prompt_size_refusal(
+    model: &str,
+    prompt: &str,
+    reserved_output_tokens: usize,
+) -> Option<anyhow::Error> {
+    // Only the catalog's own figure refuses: `model_catalog::context_window`
+    // falls back to a default guess for a model the catalog does not list.
+    let window = crate::model_catalog::find(model)
+        .map(|entry| entry.context_window)
+        .filter(|window| *window > 0)?;
+    let usable = window.saturating_sub(reserved_output_tokens);
+    let tokens = crate::compaction::estimate_tokens(prompt);
+    (tokens > usable).then(|| {
+        anyhow::Error::new(CliError::context_overflow(model, tokens, usable)).context(format!(
+            "This prompt is about {tokens} tokens, more than {model} can read in one request \
+             ({window}-token context window, {reserved_output_tokens} kept for the reply). \
+             Shorten it, point the agent at the files with @path so it reads only what it \
+             needs, or choose a model with a larger window"
+        ))
+    })
+}
+
 fn emit_tool_event(sink: Option<&super::ToolEventSink>, ev: crate::tui::app_event::TuiAppEvent) {
     if let Some(sink) = sink {
         (sink.0)(ev);
@@ -549,6 +583,20 @@ impl AgentSession {
             },
         )
         .await;
+    }
+
+    /// Tells the model, once, that the reply before the prompt about to be
+    /// sent was stopped by the user, when it was.
+    fn note_stopped_reply(&mut self) {
+        // System messages added since (a refreshed attachment, new instructions)
+        // do not hide the stopped reply; the note itself ends the search.
+        let previous = self.messages.iter().rev().find(|message| {
+            message.role != "system" || message.text_content() == STOPPED_TURN_NOTE
+        });
+        if previous.is_some_and(|message| message.role == "assistant" && ends_stopped(message)) {
+            self.messages
+                .push(Message::text("system", STOPPED_TURN_NOTE));
+        }
     }
 
     pub fn finalize_cancelled_turn(&mut self, partial: &str) {
@@ -1237,6 +1285,12 @@ impl AgentSession {
             self.pending_image_blocks.clear();
             anyhow::bail!(refusal);
         }
+        if let Some(refusal) =
+            prompt_size_refusal(&self.model, user_input, config.default.max_tokens as usize)
+        {
+            self.pending_image_blocks.clear();
+            return Err(refusal);
+        }
 
         self.fire_turn_hook(hooks::HookEvent::TurnStart, Some(user_input.to_string()))
             .await;
@@ -1407,6 +1461,13 @@ message -- revise and call `update_plan` again.\n\n",
             .await;
             expanded
         };
+
+        // A stopped reply ends with the `[stopped]` marker AGI wrote, in the
+        // assistant's own message so the history stays well formed. Said
+        // before the next prompt, so the model neither apologises for writing
+        // it nor assumes what it started in the background has ended
+        // (CLI-STOPPED-MARKER-READ-AS-OWN-01).
+        self.note_stopped_reply();
 
         // If there are pending image blocks (from `--file` image attachments),
         // build a multipart user message that includes them alongside the text.
@@ -3369,6 +3430,7 @@ impl TurnHost for TurnHostAdapter<'_> {
         prepared: PreparedCall,
         result: ExecResult,
     ) -> ResultBlock {
+        self.session.turn_writes.note_tool(&prepared.name);
         self.offer_discovered_tools(&prepared.name, &prepared.args, result.ok);
         let hcfg = self.session.hooks_config.clone();
         hooks::run_hooks(
@@ -3423,6 +3485,7 @@ impl TurnHost for TurnHostAdapter<'_> {
         args: serde_json::Value,
         result: ExecResult,
     ) -> ResultBlock {
+        self.session.turn_writes.note_tool(&call.name);
         self.offer_discovered_tools(&call.name, &args, result.ok);
         let hcfg = self.session.hooks_config.clone();
         let post_results = hooks::run_hooks(
@@ -3928,6 +3991,36 @@ async fn settle_document(
 mod tests {
     use super::*;
     use std::collections::HashMap;
+
+    fn catalog_model_with_a_window() -> (String, usize) {
+        let model = crate::model_catalog::default_model().to_string();
+        let window = crate::model_catalog::context_window(&model);
+        assert!(window > 0, "the default catalog model has a context window");
+        (model, window)
+    }
+
+    #[test]
+    fn a_prompt_larger_than_the_catalog_window_is_refused_before_it_is_sent() {
+        let (model, window) = catalog_model_with_a_window();
+        let prompt = "word ".repeat(window * 2);
+        let refusal = prompt_size_refusal(&model, &prompt, 4_096).expect("too large");
+        let text = format!("{refusal:#}");
+        assert!(text.contains("This prompt is about"), "{text}");
+        assert!(text.contains(&model), "{text}");
+        assert!(crate::errors::cli_cause(&refusal).is_some_and(CliError::is_context_overflow));
+    }
+
+    #[test]
+    fn a_prompt_that_fits_or_a_model_without_a_known_window_is_sent() {
+        let (model, _) = catalog_model_with_a_window();
+        assert!(prompt_size_refusal(&model, &"word ".repeat(2_000), 4_096).is_none());
+        assert!(prompt_size_refusal(
+            "fixture-local-model-not-in-catalog",
+            &"word ".repeat(500_000),
+            0
+        )
+        .is_none());
+    }
 
     #[test]
     fn a_spent_provider_quota_rotates_to_the_next_model_but_a_plain_refusal_does_not() {
@@ -4915,6 +5008,52 @@ mod tests {
             session.messages.last().unwrap().text_content(),
             "The loop is off\n\n[stopped]"
         );
+    }
+
+    #[test]
+    fn the_prompt_after_a_stopped_reply_says_the_marker_was_not_the_models() {
+        let ctx = crate::context::SystemContext {
+            cwd: "/tmp".to_string(),
+            git_branch: None,
+            git_status_summary: None,
+            git_remote_url: None,
+            project_type: None,
+            project_language: None,
+            ci_providers: vec![],
+            monorepo_type: None,
+            package_manager: None,
+            containerization: vec![],
+            editor_configs: vec![],
+            os: "test".to_string(),
+            shell: "test".to_string(),
+        };
+        let mut session = AgentSession::new("test-model", &ctx, None);
+        session
+            .messages
+            .push(Message::text("user", "wait for sleep 45"));
+        session.finalize_cancelled_turn("");
+        session.note_stopped_reply();
+        let note = session.messages.last().unwrap();
+        assert_eq!(note.role, "system");
+        assert_eq!(note.text_content(), STOPPED_TURN_NOTE);
+        let count = session.messages.len();
+        session.note_stopped_reply();
+        assert_eq!(session.messages.len(), count, "the note is added once");
+        session.messages.pop();
+        session.messages.push(Message::text(
+            "system",
+            "<attached_files>...</attached_files>",
+        ));
+        session.note_stopped_reply();
+        assert_eq!(
+            session.messages.last().unwrap().text_content(),
+            STOPPED_TURN_NOTE,
+            "a system message after the stopped reply does not hide it"
+        );
+        session.messages.push(Message::text("user", "next"));
+        session.messages.push(Message::text("assistant", "done"));
+        session.note_stopped_reply();
+        assert_eq!(session.messages.last().unwrap().text_content(), "done");
     }
 
     #[test]

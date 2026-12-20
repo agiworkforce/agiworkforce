@@ -5,5 +5,13 @@ export type CheckpointDiffResponse = {
   threadId: string;
   turnId: string;
   index: number;
+  /**
+   * The turn's own changes.
+   */
   files: Array<CheckpointFileDiff>;
+  /**
+   * Files that changed while the turn ran but not by its own tools, named
+   * without their patches: they are not this turn's to review or revert.
+   */
+  outsideFiles?: Array<string>;
 };

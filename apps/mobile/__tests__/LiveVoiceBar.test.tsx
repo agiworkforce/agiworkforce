@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dimensions, StyleSheet } from 'react-native';
+import { Alert, Dimensions, StyleSheet, type AlertButton } from 'react-native';
 jest.mock('@/services/fileCreation', () => ({
   downloadGeneratedFile: jest.fn(),
   shareFile: jest.fn().mockResolvedValue(undefined),
@@ -38,6 +38,7 @@ import {
   LIVE_VOICE_MESSAGE,
 } from '@/src/features/voice/services/liveVoiceAvailability';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -119,6 +120,20 @@ describe('LiveVoiceBar', () => {
     expect(stage).toMatchObject({ flex: 1, alignItems: 'center', justifyContent: 'center' });
   });
 
+  it('keeps the call controls and captions in the reading column while the glow spans the pane', () => {
+    const { getByTestId } = renderLiveBar();
+
+    const bar = StyleSheet.flatten(getByTestId('live-voice-bar').props.style);
+    expect(bar.paddingHorizontal).toBeUndefined();
+    expect(StyleSheet.flatten(getByTestId('live-voice-column').props.style)).toMatchObject({
+      flex: 1,
+      ...contentColumn('reading'),
+      paddingHorizontal: 16,
+    });
+    expect(getByTestId('live-voice-column')).toContainElement(getByTestId('live-voice-exit'));
+    expect(getByTestId('live-voice-column')).toContainElement(getByTestId('live-voice-header'));
+  });
+
   it('sizes the orb to about half the window width and never past its stage', () => {
     const { width } = Dimensions.get('window');
     const { getByTestId } = renderLiveBar();
@@ -142,20 +157,44 @@ describe('LiveVoiceBar', () => {
     expect(getByTestId('live-voice-status').props.children).toBe('Connecting live voice...');
   });
 
-  it('shows the denied microphone with a retry and a way back to the keyboard', () => {
+  it('shows a failed connection with a retry and a way back to the keyboard', () => {
     const onRetry = jest.fn();
     const onSwitchToText = jest.fn();
-    const { getByTestId, getByLabelText } = renderLiveBar({
+    const { getByTestId, getByLabelText, queryByTestId } = renderLiveBar({
       status: 'error',
-      error: LIVE_VOICE_MESSAGE.microphoneDenied,
+      error: LIVE_VOICE_MESSAGE.connectionFailed,
       onRetry,
+      onOpenSettings: jest.fn(),
       onSwitchToText,
     });
 
     expect(getByTestId('live-voice-error')).toBeTruthy();
+    expect(queryByTestId('live-voice-open-settings')).toBeNull();
     fireEvent.press(getByTestId('live-voice-retry'));
     expect(onRetry).toHaveBeenCalled();
     fireEvent.press(getByLabelText('Type a message instead'));
+    expect(onSwitchToText).toHaveBeenCalled();
+  });
+
+  it('offers Settings instead of a retry when the microphone is denied', () => {
+    const onRetry = jest.fn();
+    const onOpenSettings = jest.fn();
+    const onSwitchToText = jest.fn();
+    const { getByRole, getByText, queryByTestId } = renderLiveBar({
+      status: 'error',
+      error: LIVE_VOICE_MESSAGE.microphoneDenied,
+      microphoneDenied: true,
+      onRetry,
+      onOpenSettings,
+      onSwitchToText,
+    });
+
+    expect(getByText(LIVE_VOICE_MESSAGE.microphoneDenied)).toBeTruthy();
+    expect(queryByTestId('live-voice-retry')).toBeNull();
+    fireEvent.press(getByRole('button', { name: 'Open Settings to allow the microphone' }));
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+    fireEvent.press(getByRole('button', { name: 'Type a message instead' }));
     expect(onSwitchToText).toHaveBeenCalled();
   });
 
@@ -430,10 +469,32 @@ describe('LiveVoiceBar call controls', () => {
     expect(onTogglePause).toHaveBeenCalledTimes(2);
   });
 
-  it('opens voice settings from the gear', () => {
+  it('asks before the gear leaves a call in progress, and opens voice settings only on Continue', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { getByLabelText } = renderLiveBar();
     fireEvent.press(getByLabelText('Voice settings'));
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledWith(
+      'Changing voice settings ends this call.',
+      'New settings apply to your next call.',
+      expect.any(Array),
+    );
+    const buttons = alert.mock.calls[0]![2] as AlertButton[];
+    buttons.find((button) => button.text === 'Cancel')?.onPress?.();
+    expect(router.push).not.toHaveBeenCalled();
+    buttons.find((button) => button.text === 'Continue')?.onPress?.();
     expect(router.push).toHaveBeenCalledWith('/(app)/settings/voice');
+    alert.mockRestore();
+  });
+
+  it('opens voice settings from the gear straight away when no call is running', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { getByLabelText } = renderLiveBar({ status: 'error', error: 'Live voice stopped' });
+    fireEvent.press(getByLabelText('Voice settings'));
+    expect(alert).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith('/(app)/settings/voice');
+    alert.mockRestore();
   });
 
   it('hides and shows the captions from the header while the call keeps going', () => {

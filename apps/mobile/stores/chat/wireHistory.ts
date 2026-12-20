@@ -1,5 +1,9 @@
 import { readPersistedInteractiveCards } from '@agiworkforce/cloud-contracts';
 import { isAutoModeModelId, replayedReplyEffort, type Effort } from '@agiworkforce/types';
+import {
+  replayAssistantReply,
+  type ReplayedToolCall,
+} from '@agiworkforce/unified-chat/tool-history-replay';
 
 import {
   getMessageStreamErrorCode,
@@ -9,19 +13,62 @@ import { settledClarifyTurn } from '@/src/features/chat/utils/clarifyCard';
 import type { ConversationExecutionMode } from '@/src/features/chat/utils/conversationMode';
 import type { ChatMessage, MessageAttachment } from '@/types/chat';
 
+import { toolTimelineEntriesForSync } from './toolTimelineMetadata';
+
+type WireContentPart = {
+  type: string;
+  text?: string;
+  image_url?: { url: string };
+  file?: { asset_id: string };
+};
+
 export type WireHistoryEntry = {
   role: string;
-  content:
-    | string
-    | Array<{
-        type: string;
-        text?: string;
-        image_url?: { url: string };
-        file?: { asset_id: string };
-      }>;
+  content: string | WireContentPart[];
+  tool_calls?: ReplayedToolCall[];
+  tool_call_id?: string;
   /** On an assistant reply: the effort it ran at (`replayedReplyEffort`). */
   effort?: Effort;
 };
+
+/**
+ * The reply's saved tool entries: the row's own `tools` once it is read back,
+ * otherwise the phone's steps in the same shape (`toolTimelineEntriesForSync`).
+ */
+function replyToolEntries(reply: ChatMessage): unknown {
+  const stored = reply.metadata?.['tools'];
+  if (Array.isArray(stored) && stored.length > 0) return stored;
+  return toolTimelineEntriesForSync(reply.toolCalls);
+}
+
+/**
+ * A Cloud reply as the turns the model is shown: the tool calls it made and
+ * their results (`replayAssistantReply`, shared with web), its text, and the
+ * pages it cited, so a later turn can rely on what this one actually did.
+ */
+function cloudReplyTurns(
+  reply: ChatMessage,
+  content: string | WireContentPart[],
+  effort: Pick<WireHistoryEntry, 'effort'>,
+  usedCallIds: Set<string>,
+  continuing: boolean,
+): WireHistoryEntry[] {
+  return replayAssistantReply<WireContentPart>(
+    {
+      id: reply.id,
+      content,
+      storedText: reply.content,
+      tools: replyToolEntries(reply),
+      searchResults: reply.metadata?.['searchResults'] ?? reply.citations,
+      agentActivity: reply.metadata?.['agentActivity'],
+      toolTextOffsets: reply.metadata?.['toolTextOffsets'] as readonly number[] | undefined,
+      // A continuation carries on from the reply's last character, so nothing follows it.
+      sourcesInContent: continuing,
+      textPart: (text) => ({ type: 'text', text }),
+    },
+    usedCallIds,
+  ).map((turn) => (turn.role === 'assistant' ? { ...turn, ...effort } : turn));
+}
 
 /**
  * The code a reply carries when a provider refused a picture the server's own
@@ -160,9 +207,11 @@ export function wireHistory(
   messages: ChatMessage[],
   executionMode: ConversationExecutionMode,
   documentContextByMessage: ReadonlyMap<string, string[]> = new Map(),
+  options: { continuing?: boolean } = {},
 ): WireHistoryEntry[] {
   const thread = messages.filter((m) => !m.isStreaming);
   const refused = refusedAttachmentsByMessage(thread);
+  const usedCallIds = new Set<string>();
   return thread.flatMap((m, index): WireHistoryEntry[] => {
     const settled =
       m.role === 'assistant'
@@ -188,23 +237,25 @@ export function wireHistory(
           : a.mimeType.startsWith('image/')),
     );
     const effort = replayedReplyEffort(m.role, m.metadata?.['appliedEffort']);
-    if (replayedAttachments && replayedAttachments.length > 0) {
-      return [
-        {
-          role: m.role,
-          ...effort,
-          content: [
-            ...(turnText ? [{ type: 'text' as const, text: turnText }] : []),
+    const content: string | WireContentPart[] =
+      replayedAttachments && replayedAttachments.length > 0
+        ? [
+            ...(turnText ? [{ type: 'text', text: turnText }] : []),
             ...replayedAttachments.map((a) =>
               a.assetId
-                ? { type: 'file' as const, file: { asset_id: a.assetId } }
-                : { type: 'image_url' as const, image_url: { url: a.url } },
+                ? { type: 'file', file: { asset_id: a.assetId } }
+                : { type: 'image_url', image_url: { url: a.url } },
             ),
-          ],
-        },
+          ]
+        : turnText;
+    if (m.role === 'assistant' && executionMode === 'cloud') {
+      return [
+        ...cloudReplyTurns(m, content, effort, usedCallIds, options.continuing === true),
         ...settledTurn,
       ];
     }
-    return [{ role: m.role, content: turnText, ...effort }, ...settledTurn];
+    return typeof content === 'string'
+      ? [{ role: m.role, content, ...effort }, ...settledTurn]
+      : [{ role: m.role, ...effort, content }, ...settledTurn];
   });
 }

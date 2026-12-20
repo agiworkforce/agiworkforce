@@ -658,5 +658,55 @@
       "label": "Explicar um assunto",
       "prompt": "Explique-me "
     }
+  },
+  "shareAudience": {
+    "label": "Quem pode abrir",
+    "public": "Qualquer pessoa com o link",
+    "workspace": "Todos neste espaço de trabalho ({{count}})",
+    "workspaceNotice": "Somente membros do seu espaço de trabalho podem abrir o link, e apenas com a sessão iniciada. Mais ninguém pode, com ou sem o link.",
+    "createWorkspace": "Compartilhar com o espaço de trabalho · {{expiry}}",
+    "publicLinksOff": "Seu espaço de trabalho desativou os links públicos. Você ainda pode compartilhar este chat com seu espaço de trabalho.",
+    "createWorkspaceFailed": "Não foi possível compartilhar este chat com seu espaço de trabalho."
+  },
+  "reportResponse": {
+    "menuItem": "Denunciar esta resposta",
+    "reported": "Denunciada",
+    "title": "Denunciar esta resposta",
+    "description": "Escolha o que há de errado com esta resposta. Nossa equipe de confiança e segurança analisa cada denúncia.",
+    "reasonLegend": "Motivo",
+    "categories": {
+      "harmful": "Nociva ou perigosa",
+      "inaccurate": "Imprecisa ou enganosa",
+      "offensive": "Ofensiva ou de ódio",
+      "misinformation": "Desinformação",
+      "privacy": "Questão de privacidade",
+      "other": "Outro"
+    },
+    "noteLabel": "Detalhes (opcional)",
+    "notePlaceholder": "Conte mais sobre o que deu errado",
+    "sharingNote": "A denúncia inclui o motivo, sua nota, os primeiros {{limit}} caracteres desta resposta, os IDs deste chat e desta resposta e sua conta, se você estiver conectado.",
+    "cancel": "Cancelar",
+    "submit": "Enviar denúncia",
+    "sent": "Denúncia enviada. Obrigado: nossa equipe de confiança e segurança vai analisá-la.",
+    "failed": "Não foi possível enviar a denúncia. Tente novamente.",
+    "rateLimited": "Muitas denúncias por enquanto. Tente novamente mais tarde."
+  },
+  "answerShare": {
+    "shareText": "Compartilhar texto da resposta",
+    "failed": "Não foi possível compartilhar esta resposta"
+  },
+  "composerPaste": {
+    "tooLong": "Este texto colado tem {{count}} caracteres, mais do que os {{limit}} que uma mensagem comporta, por isso ficou fora da mensagem.",
+    "attachInstead": "Anexe-o como arquivo para enviá-lo por inteiro.",
+    "leaveImageMode": "O modo de imagem não aceita isso como arquivo. Saia do modo de imagem para anexá-lo.",
+    "leaveVideoMode": "O modo de vídeo não aceita isso como arquivo. Saia do modo de vídeo para anexá-lo.",
+    "textOnlyModel": "Este modelo aceita apenas texto. Escolha Free Auto para anexá-lo como arquivo.",
+    "attach": "Anexar como arquivo",
+    "discard": "Descartar este texto colado",
+    "noRoom": "Esta mensagem não tem espaço para outro arquivo. Remova um e depois anexe-o.",
+    "keptAsTextWithReason": "{{reason}} O conteúdo colado ficou na sua mensagem como texto."
+  },
+  "library": {
+    "unsafeFileAddress": "Este arquivo está salvo em um endereço que a biblioteca não consegue abrir."
   }
 }

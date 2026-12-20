@@ -184,6 +184,50 @@ export function buildPullRequestReviewPrompt(reference: string): EditorUtilityPr
   };
 }
 
+/** What a change review covers. */
+export type ChangeReviewScope = 'uncommitted' | 'staged' | 'branch';
+
+export const CHANGE_REVIEW_SCOPES: ReadonlyArray<{
+  scope: ChangeReviewScope;
+  label: string;
+  description: string;
+}> = [
+  {
+    scope: 'uncommitted',
+    label: 'Uncommitted changes',
+    description: 'Staged and unstaged edits to tracked files, and new files',
+  },
+  { scope: 'staged', label: 'Staged changes', description: 'Only what the next commit would hold' },
+  {
+    scope: 'branch',
+    label: 'This branch against the default branch',
+    description: 'Every commit since the branch left the default branch, and uncommitted edits',
+  },
+];
+
+/**
+ * A review of local changes in the chat, read with git by the agent: uncommitted, staged, or the
+ * branch against its merge base. The review reads, it never edits.
+ */
+export function buildChangeReviewPrompt(scope: ChangeReviewScope): EditorUtilityPrompt {
+  const read =
+    scope === 'staged'
+      ? 'Read only the staged changes with `git diff --cached`; ignore unstaged edits.'
+      : scope === 'uncommitted'
+        ? 'Read them with `git status` and `git diff HEAD`, and read any new untracked files `git status` lists.'
+        : 'Read them with `git diff $(git merge-base HEAD origin/HEAD)` (fall back to the local default branch if there is no remote), plus `git status` for uncommitted edits.';
+  const what =
+    scope === 'staged'
+      ? 'the staged changes'
+      : scope === 'uncommitted'
+        ? 'the uncommitted changes'
+        : 'the changes on this branch';
+  return {
+    ok: true,
+    prompt: `Review ${what} in this repository. ${read} Report bugs, regressions, risky changes and missing tests file by file, with the line, why it matters and the fix. Run the project's tests if that is quick and safe. Say plainly if you find nothing. Do not edit files.`,
+  };
+}
+
 export function buildSecurityReviewPrompt(): EditorUtilityPrompt {
   return {
     ok: true,

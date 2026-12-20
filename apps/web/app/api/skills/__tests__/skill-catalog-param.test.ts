@@ -7,6 +7,7 @@ const {
   mockRateLimit,
   mockDirectory,
   mockResolveInstalled,
+  mockOverrides,
   mockListEnabledPluginIds,
   mockListUserSkills,
   mockAuthoringEnabled,
@@ -18,6 +19,7 @@ const {
   mockRateLimit: vi.fn(),
   mockDirectory: vi.fn(),
   mockResolveInstalled: vi.fn(),
+  mockOverrides: vi.fn(),
   mockListEnabledPluginIds: vi.fn(),
   mockListUserSkills: vi.fn(),
   mockAuthoringEnabled: vi.fn(),
@@ -61,6 +63,7 @@ vi.mock('@/lib/services/skill-catalog-service', async (importOriginal) => ({
 vi.mock('@/lib/services/skill-install-service', async (importOriginal) => ({
   ...(await importOriginal<SkillInstallServiceModule>()),
   resolveInstalledManagedSkills: mockResolveInstalled,
+  getSkillInstallOverrides: mockOverrides,
 }));
 vi.mock('@/lib/services/user-skill-service', async (importOriginal) => ({
   ...(await importOriginal<UserSkillServiceModule>()),
@@ -134,6 +137,7 @@ describe('GET /api/skills catalog parameter', () => {
     mockAuthoringEnabled.mockReturnValue(false);
     mockDirectory.mockResolvedValue([INSTALLED, REMOVED]);
     mockResolveInstalled.mockResolvedValue([INSTALLED]);
+    mockOverrides.mockResolvedValue(new Map());
     mockInstallTotals.mockResolvedValue(new Map());
   });
 
@@ -279,5 +283,44 @@ describe('GET /api/skills catalog parameter', () => {
     const response = await GET(get('http://localhost:3000/api/skills'));
     expect(response.status).toBe(400);
     expect(mockInvalidateCache).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('GET /api/skills says why each skill is listed', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRateLimit.mockResolvedValue(null);
+    mockAuthUser.mockResolvedValue({ userId: 'user-1' });
+    mockUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
+    mockListEnabledPluginIds.mockResolvedValue([]);
+    mockListUserSkills.mockResolvedValue([]);
+    mockAuthoringEnabled.mockReturnValue(false);
+    mockDirectory.mockResolvedValue([INSTALLED, REMOVED]);
+    mockResolveInstalled.mockResolvedValue([INSTALLED, REMOVED]);
+    mockInstallTotals.mockResolvedValue(new Map());
+  });
+
+  async function reasons(): Promise<Record<string, string | undefined>> {
+    const response = await GET(get('http://localhost/api/skills'));
+    const body = (await response.json()) as { skills: { name: string; installedBy?: string }[] };
+    return Object.fromEntries(body.skills.map((entry) => [entry.name, entry.installedBy]));
+  }
+
+  it('marks a skill the account installed as user and one the catalog includes for everyone as default', async () => {
+    mockOverrides.mockResolvedValue(new Map([['code-review', true]]));
+    expect(await reasons()).toEqual({ 'code-review': 'user', 'data-analysis': 'default' });
+  });
+
+  it('reads the install choices once and hands them to the filter', async () => {
+    const choices = new Map([['code-review', true]]);
+    mockOverrides.mockResolvedValue(choices);
+    await reasons();
+    expect(mockOverrides).toHaveBeenCalledTimes(1);
+    expect(mockResolveInstalled).toHaveBeenCalledWith(
+      expect.anything(),
+      'user-1',
+      expect.any(Array),
+      choices,
+    );
   });
 });

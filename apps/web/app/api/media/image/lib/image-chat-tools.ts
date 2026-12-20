@@ -35,7 +35,7 @@ import {
 import {
   automaticImageModel,
   getDefaultProvider,
-  IMAGE_ASPECT_RATIOS_BY_API,
+  imageAspectRatiosForModel,
   resolveImageCatalogModel,
   type ImageProvider,
 } from './image-generation-provider';
@@ -116,7 +116,7 @@ export function imageChatToolOffer(
   if (!model) return null;
   return {
     edit: editCapableModel(),
-    aspectRatios: [...IMAGE_ASPECT_RATIOS_BY_API[model.imageApi]],
+    aspectRatios: [...imageAspectRatiosForModel(model)],
   };
 }
 

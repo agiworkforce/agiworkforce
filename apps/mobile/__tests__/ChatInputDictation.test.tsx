@@ -664,6 +664,24 @@ describe('ChatInput hold the field to talk', () => {
     expect(mockVoiceCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('still focuses the field when the system takes a short tap away before the hold engages', () => {
+    const focus = jest.spyOn(TextInput.prototype, 'focus');
+    try {
+      const view = renderInput();
+      offerHold();
+      measureTextBlock(view);
+
+      holdField(view, 80);
+      fireEvent(view.getByTestId(HOLD, hidden), 'responderTerminate', touch(20, 10));
+
+      expect(focus).toHaveBeenCalled();
+      expect(mockVoiceHold).not.toHaveBeenCalled();
+      expect(mockVoiceCancel).not.toHaveBeenCalled();
+    } finally {
+      focus.mockRestore();
+    }
+  });
+
   it('leaves a field with text to the platform long press', () => {
     const view = renderInput();
     offerHold();

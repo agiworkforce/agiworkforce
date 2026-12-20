@@ -904,7 +904,7 @@ Answers drawn from connected tools with citations that respect each user's permi
 
 **With different models, providers and the one subscription.** Retrieval is done by the harness; the model sees only what the user may read. Local mode never sends a Local chat to a connector without a labelled fork.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Ledger done on all apps; person-run run found 74 of 87 connectors locked as 'Coming soon' and Free blocked. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Ledger done on all apps; person-run run found 74 of 87 connectors locked as 'Coming soon' and Free blocked. The Free block is superseded by D-2026-12-07-04: released connectors are on every cloud plan, Free included. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S34.06
 - Comparison list ids: WP78

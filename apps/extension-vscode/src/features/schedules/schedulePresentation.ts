@@ -5,7 +5,7 @@ import {
   type ManagedCloudScheduleTask,
 } from '@agiworkforce/cloud-contracts';
 import { tPlural } from '../../l10n';
-import { accountRefusalMessage } from '../../utils/accountRefusal';
+import { accountRefusalMessage, UNEXPLAINED_REFUSAL_SENTENCE } from '../../utils/accountRefusal';
 import { formatDuration, formatTimestamp } from '../../utils/format';
 
 export type ScheduleStatus = ManagedCloudScheduleTask['status'];
@@ -176,7 +176,7 @@ export function describeScheduleFailure(error: unknown): string {
   if (refusal) return refusal;
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 401) return 'your AGI Cloud session expired, sign in again';
-  if (status === 403) return 'this account cannot manage schedules on its current plan';
+  if (status === 403) return UNEXPLAINED_REFUSAL_SENTENCE;
   if (status === 404) return 'this schedule no longer exists';
   if (status === 409) return 'this schedule is already running';
   const raw = error instanceof Error ? error.message.trim() : String(error).trim();

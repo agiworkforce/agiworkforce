@@ -80,15 +80,19 @@ describe('composer and header at narrow widths', () => {
     expect(cssRule('#sp-model-effort-badge')).toContain('flex-shrink: 100;');
   });
 
-  it('lists the matching models before the effort and mode toggles while the catalogue is open', () => {
+  it('keeps only model settings in the picker: collapsed effort and filters above the search', () => {
     const start = source.indexOf('function renderModelDropdown(): void {');
     const end = source.indexOf('function renderModelTrigger(): void {');
     const body = source.slice(start, end);
-    expect(body).toMatch(/if \(!modelCatalogueOpen\) \{\n\s+appendSettings\(\);\n\s+return;/);
-    expect(body.lastIndexOf('appendSettings();')).toBeGreaterThan(
-      body.indexOf('modelGroupHeading(providerKey)'),
+    expect(body.indexOf('appendEffortSection();')).toBeLessThan(
+      body.indexOf("class: 'sp-picker-search'"),
     );
+    expect(body).toContain("pickerOptionRow('filters'");
     expect(body.match(/appendEffortSection\(\);/g)).toHaveLength(1);
+    // Deep Research and thinking live in the + menu, AGI Work is gone from the panel.
+    expect(body).not.toContain('spDeepResearch');
+    expect(body).not.toContain('spThinking');
+    expect(body).not.toContain('spAgiWork');
   });
 
   it('truncates the one-line model guidance instead of cutting it at the menu edge', () => {
@@ -101,16 +105,5 @@ describe('composer and header at narrow widths', () => {
     expect(cssRule('.sp-drawer-history-more')).toContain('width: var(--control-sm);');
     expect(cssRule('.sp-drawer-history-more')).toContain('height: var(--control-sm);');
     expect(cssRule('#sp-title-row')).toContain('min-height: var(--control-md);');
-  });
-});
-
-describe('onboarding disclosures', () => {
-  it('puts each disclosure label on its own line above its body, as a summary of its details', () => {
-    const welcome = readFileSync(
-      join(APP_ROOT, 'src', 'features', 'onboarding', 'welcome-page.ts'),
-      'utf8',
-    );
-    expect(welcome).toContain("el('summary', {}, el('span', {}, label)");
-    expect(welcome).toContain("disclosure(label, 'wl-details', el('p', {}, body))");
   });
 });

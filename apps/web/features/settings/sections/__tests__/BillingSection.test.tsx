@@ -851,7 +851,9 @@ describe('past-due payment notice', () => {
               },
             ],
           }
-        : {};
+        : String(input).includes('/api/billing/dispute')
+          ? { dispute: null }
+          : {};
       return { ok: true, json: async () => body } as Response;
     });
     render(<BillingSection />);

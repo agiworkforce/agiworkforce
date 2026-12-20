@@ -200,9 +200,7 @@ function freeCardIncludes(plan: BillingPlanTier, t: PricingT): string[] {
   const sandboxes = getBillingPlanProductLimits(plan)?.maxSandboxes;
   return presentCopy([
     canUseBillingPlanCapability(plan, 'memory_personalization') ? t('cardFreeMemory') : null,
-    typeof voiceMinutes === 'number' && voiceMinutes > 0
-      ? t('cardFreeVoice', { minutes: voiceMinutes })
-      : null,
+    typeof voiceMinutes === 'number' && voiceMinutes > 0 ? t('cardFreeVoice') : null,
     canUseBillingPlanCapability(plan, 'skills') ? t('cardFreeSkillsAndFiles') : null,
     canUseBillingPlanCapability(plan, 'connectors') && hasReleasedConnectors()
       ? t('cardFreeConnectors')

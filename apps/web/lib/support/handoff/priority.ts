@@ -1,8 +1,13 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import type { SupportCaseCategory } from '@agiworkforce/cloud-contracts/support';
+
+import { isEnterprisePlanTier, isTeamPlanTier } from '@agiworkforce/types';
 
 import { logger } from '@/lib/logger';
+import { getNeonDb } from '@/lib/server/neon-db';
+import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 
 /**
  * Where an escalation sits in the queue.
@@ -56,9 +61,56 @@ const ANONYMOUS: ResolvedSupportPriority = {
 };
 
 /**
- * Resolves the contracted support tier for whoever is escalating.
+ * The published response targets (`/sla`) give the Team and Enterprise plans a first
+ * response within one business day, so an account on either is never queued below
+ * high, contract or not.
+ */
+export function priorityFloorForPlan(planTier: string | null | undefined): HandoffPriority | null {
+  return isTeamPlanTier(planTier) || isEnterprisePlanTier(planTier) ? 'high' : null;
+}
+
+/**
+ * The accessibility statement (/accessibility) promises that a reported barrier is
+ * treated as a top priority, whoever reports it, so the category sets the floor and
+ * the case is never queued below urgent.
+ */
+const CATEGORY_FLOOR: Readonly<Partial<Record<SupportCaseCategory, HandoffPriority>>> =
+  Object.freeze({ accessibility: 'urgent' });
+
+export function priorityFloorForCategory(
+  category: SupportCaseCategory | null | undefined,
+): HandoffPriority | null {
+  return category ? (CATEGORY_FLOOR[category] ?? null) : null;
+}
+
+/** The priority raised to the category's floor, never lowered by it. */
+export function withCategoryFloor(
+  priority: HandoffPriority,
+  category: SupportCaseCategory | null | undefined,
+): HandoffPriority {
+  const floor = priorityFloorForCategory(category);
+  return floor && priorityRank(floor) < priorityRank(priority) ? floor : priority;
+}
+
+/**
+ * The plan the account is entitled to now, from the entitlement owner, so a Team seat
+ * held in someone else's workspace counts as Team.
+ */
+async function planFloor(userId: string): Promise<HandoffPriority | null> {
+  try {
+    const bundle = await resolveEntitlementBundle(getNeonDb(), userId);
+    return bundle.entitled ? priorityFloorForPlan(bundle.plan) : null;
+  } catch (error) {
+    logger.warn({ error, userId }, '[support-handoff] plan unreadable; no plan floor applied');
+    return null;
+  }
+}
+
+/**
+ * Resolves where someone's case sits: the strongest contracted support tier across
+ * their workspaces, raised to their plan's floor.
  *
- * Fails open to `normal`: a database hiccup must never stop an escalation, and
+ * Fails open to normal: a database hiccup must never stop an escalation, and
  * being answered in ordinary order is a far smaller harm than not being
  * answered at all.
  */
@@ -68,6 +120,17 @@ export async function resolveSupportPriority(
 ): Promise<ResolvedSupportPriority> {
   if (!userId) return ANONYMOUS;
 
+  const [best, floor] = await Promise.all([contractedPriority(db, userId), planFloor(userId)]);
+  if (floor && priorityRank(floor) < priorityRank(best.priority)) {
+    return { priority: floor, supportTier: best.supportTier };
+  }
+  return best;
+}
+
+async function contractedPriority(
+  db: Pick<DatabaseAdapter, 'query'>,
+  userId: string,
+): Promise<ResolvedSupportPriority> {
   try {
     const rows = await db.query<{ support_tier: string | null }>(
       `select c.support_tier

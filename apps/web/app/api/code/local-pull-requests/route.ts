@@ -4,7 +4,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
-import { isGitHubAppConfigured, isGitHubInstallationLinkingAvailable } from '@/lib/github-app';
+import {
+  GitHubTemporarilyUnavailableError,
+  describeGitHubTemporaryFailure,
+  isGitHubAppConfigured,
+  isGitHubInstallationLinkingAvailable,
+} from '@/lib/github-app';
 import { withRateLimit } from '@/lib/rate-limit';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -30,6 +35,9 @@ function rethrow(error: unknown): never {
   if (error instanceof LocalPullRequestError) {
     if (error.reason) throw createError.validation(error.message, { reason: error.reason });
     throw createError.validation(error.message);
+  }
+  if (error instanceof GitHubTemporarilyUnavailableError) {
+    throw createError.serviceUnavailable(describeGitHubTemporaryFailure(error)).asUserSafe();
   }
   throw error;
 }

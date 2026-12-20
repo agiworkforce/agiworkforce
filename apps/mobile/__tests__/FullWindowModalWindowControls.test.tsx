@@ -1,13 +1,14 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
-import { NativeModules, StyleSheet, View } from 'react-native';
+import { Modal, NativeModules, StyleSheet, View } from 'react-native';
 import { act, render, waitFor } from '@testing-library/react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
 // Wide enough to pin the sidebar, so a header beside it gets no leading inset.
+let mockWindowWidth = 1366;
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
-  default: () => ({ width: 1366, height: 1024, scale: 2, fontScale: 1 }),
+  default: () => ({ width: mockWindowWidth, height: 1024, scale: 2, fontScale: 1 }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -63,6 +64,7 @@ beforeEach(() => {
     getInsets: jest.fn().mockResolvedValue({ top: 0, leading: LEADING, trailing: 0 }),
   };
   act(() => useSettingsStore.setState({ sidebarCollapsed: false }));
+  mockWindowWidth = 1366;
 });
 
 afterAll(() => {
@@ -97,7 +99,8 @@ describe('a full-window modal on an iPad with the sidebar pinned', () => {
     );
   });
 
-  it('moves the Passkeys back button clear of the window controls', async () => {
+  it('moves the Passkeys back button clear of the window controls in a compact window', async () => {
+    mockWindowWidth = 700;
     const screen = render(
       <PasskeysSection
         keys={{ state: 'listed', items: [] }}
@@ -118,6 +121,52 @@ describe('a full-window modal on an iPad with the sidebar pinned', () => {
         paddingStart: 8 + LEADING,
       }),
     );
+  });
+
+  it('shows Passkeys as a page sheet, not a full-window cover, in a regular-width window', async () => {
+    const screen = render(
+      <PasskeysSection
+        keys={{ state: 'listed', items: [] }}
+        webKeys={[]}
+        open
+        onOpenChange={jest.fn()}
+        ownerId="person-a"
+        withStepUp={jest.fn()}
+        stepUpModal={<View />}
+        onRetry={jest.fn()}
+        onChanged={jest.fn()}
+        onOpenWeb={jest.fn()}
+      />,
+    );
+    await insetsRead();
+
+    const modal = screen.UNSAFE_getByType(Modal);
+    expect(modal.props.presentationStyle).toBe('pageSheet');
+    expect(modal.props.allowSwipeDismissal).toBe(true);
+    expect(flat(headerRowOf(screen.getByLabelText('Go back'))).paddingStart).toBeUndefined();
+  });
+
+  it('keeps the Passkeys sheet header free of Show sidebar and window insets with the sidebar hidden', async () => {
+    act(() => useSettingsStore.setState({ sidebarCollapsed: true }));
+    const screen = render(
+      <PasskeysSection
+        keys={{ state: 'listed', items: [] }}
+        webKeys={[]}
+        open
+        onOpenChange={jest.fn()}
+        ownerId="person-a"
+        withStepUp={jest.fn()}
+        stepUpModal={<View />}
+        onRetry={jest.fn()}
+        onChanged={jest.fn()}
+        onOpenWeb={jest.fn()}
+      />,
+    );
+    await insetsRead();
+
+    expect(screen.UNSAFE_getByType(Modal).props.presentationStyle).toBe('pageSheet');
+    expect(screen.queryByTestId('screen-header-show-sidebar')).toBeNull();
+    expect(flat(headerRowOf(screen.getByLabelText('Go back'))).paddingStart).toBeUndefined();
   });
 
   it('moves the image area editor Cancel button clear of the window controls', async () => {

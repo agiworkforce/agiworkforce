@@ -1523,7 +1523,7 @@
         "api": {
           "reach": {
             "via": "route",
-            "entry": "apps/web/app/api/support/ask/route.ts",
+            "entry": "apps/web/app/api/support/conversations/route.ts",
             "mount": "apps/web/app/layout.tsx"
           }
         }
@@ -1532,6 +1532,58 @@
         "api": {
           "kind": "ledger-has-no-support",
           "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "support-messenger",
+      "label": "Support messenger and cases",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S88.03"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/support/components/SupportWidgetEntry.tsx",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/support/components/SupportWidgetEntry.tsx",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/mobile/src/features/support/service.ts",
+            "mount": "apps/mobile/src/features/support/SupportTicketsScreen.tsx"
+          }
+        },
+        "cli": {
+          "absent": "No in-product messenger and no fixed help or support link: the CLI uploads diagnostics to /api/support/diagnostics (apps/cli/src/diagnostics_bundle.rs) and prints a support link only when a usage-limit refusal from the server carries one (usage_limit_hint in apps/cli/src/errors.rs)."
+        },
+        "vscode": {
+          "absent": "No in-product messenger: the Help menu's Contact support opens the web support page in the browser (apps/extension-vscode/src/features/help/helpMenu.ts), where the messenger runs; Export diagnostics uploads a redacted report."
+        },
+        "chrome": {
+          "absent": "No in-product messenger: the options page's Help section links to the web help centre (/help) and support page (/support) (apps/extension/src/options.ts), where the messenger runs."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/support/conversations/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "S88.03 marks the api cell n/a because it describes what a user does in a product; this cell locates the HTTP route the web, desktop and mobile clients write the conversation through. Both hold."
         }
       }
     },
@@ -2542,7 +2594,8 @@
           "reach": {
             "via": "module",
             "entry": "apps/cli/src/skills.rs",
-            "mount": "apps/cli/src/lib.rs"
+            "mount": "apps/cli/src/lib.rs",
+            "missing": "Coding sessions (CLI and VS Code) sync every catalog skill the account has not switched off, marketing skills included: no catalog field says which skills a coding surface gets by default, so only a budgeted index bounds the prompt cost (SKILLS-CODING-SURFACE-DEFAULTS-01, 2026-12-13)."
           }
         },
         "vscode": {
@@ -3033,7 +3086,8 @@
           "reach": {
             "via": "import",
             "entry": "apps/desktop/electron/runtime/developerSessionService.ts",
-            "mount": "apps/desktop/electron/main.ts"
+            "mount": "apps/desktop/electron/main.ts",
+            "missing": "Restore code (thread/revert) restores only the files this chat wrote and skips files changed after the turn or by another chat without naming them; VS Code lists them for the person to tick (DESKTOP-REVERT-SKIPPED-FILES-UNNAMED-01, 2026-12-13)."
           }
         },
         "mobile": {
@@ -3054,7 +3108,8 @@
           "reach": {
             "via": "import",
             "entry": "apps/extension-vscode/src/integrations/developerSessionHandoff.ts",
-            "mount": "apps/extension-vscode/src/core/commandSetup.ts"
+            "mount": "apps/extension-vscode/src/core/commandSetup.ts",
+            "missing": "VS Code turns reach the server labelled surface cli, not vscode, until the server offers the vscode surface the same coding tools; routing traces, cost events and surface rules cannot tell them from terminal turns (CLI-SURFACE-LABEL-VSCODE-01, 2026-12-13)."
           }
         },
         "chrome": {
@@ -4331,7 +4386,11 @@
           "absent": "Nothing under apps/extension-vscode/src creates a share link."
         },
         "chrome": {
-          "absent": "Nothing under apps/extension/src creates a share link."
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/cloud-bridge/shareClient.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
         },
         "api": {
           "reach": {
@@ -4342,6 +4401,10 @@
         }
       },
       "ledgerDisagreements": {
+        "chrome": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold. The cell was corrected from absent to present on 2026-12-19; the ledger was not changed."
+        },
         "mobile": {
           "kind": "ledger-has-no-support",
           "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."

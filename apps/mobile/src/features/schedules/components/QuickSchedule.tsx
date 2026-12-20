@@ -24,6 +24,7 @@ import { useScheduleStore, type CreateScheduleInput } from '../store';
 import { requestsSubDailySchedule } from '../policy';
 import { isoToZonedDateInput, scheduleTimingProblem, zonedDateAndTimeToIso } from '../timing';
 import { DEFAULT_AUTO_MODE_ID } from '@/lib/models';
+import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
 
 interface ParsedSchedule {
   recurrence: 'daily' | 'weekly' | 'monthly' | 'once';
@@ -401,7 +402,7 @@ export function QuickSchedule({
     setLoading(true);
     try {
       const scheduleInput: CreateScheduleInput = {
-        name: input.length > 40 ? input.slice(0, 40) + '...' : input,
+        name: clientProvisionalTitle(input) || input,
         prompt: prompt.trim(),
         model: DEFAULT_AUTO_MODE_ID,
         recurrence: parsed.recurrence,

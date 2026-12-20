@@ -234,12 +234,39 @@ function resolveReferenceImage(
   return { kind: 'ready', attachment };
 }
 
+const SLASH_IMAGE_REQUEST = /^\/image(?:\s|$)/i;
+
+/** A picture asked for in ordinary chat text, not through /image or the Image mode. */
+export function isTypedPictureRequest(
+  input: Pick<
+    ResolveMobileImageGenerationRequestInput,
+    'executionMode' | 'text' | 'mediaMode' | 'selection' | 'subscriptionTier' | 'attachments'
+  >,
+): boolean {
+  const text = input.text.trim();
+  if (
+    input.executionMode !== 'cloud' ||
+    input.mediaMode === 'image' ||
+    (input.attachments?.length ?? 0) > 0 ||
+    SLASH_IMAGE_REQUEST.test(text)
+  ) {
+    return false;
+  }
+  return (
+    resolveMobileCloudDispatch({
+      selection: input.selection,
+      message: text,
+      subscriptionTier: input.subscriptionTier,
+    }).taskType === 'image_generation'
+  );
+}
+
 export function resolveMobileImageGenerationRequest(
   input: ResolveMobileImageGenerationRequestInput,
 ): MobileImageGenerationRequestDecision {
   const text = input.text.trim();
   const attachments = input.attachments ?? [];
-  const slashImageRequest = /^\/image(?:\s|$)/i.test(text);
+  const slashImageRequest = SLASH_IMAGE_REQUEST.test(text);
   const explicitImageMode = input.mediaMode === 'image';
   const cloudDispatch =
     !explicitImageMode && input.executionMode === 'cloud' && attachments.length === 0

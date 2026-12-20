@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 - POST /api/share creates a token with random bytes, snapshot messages, owner, expiry and visibility (apps/web/app/api/share/route.ts:572-608).
 - Expiry choices are 1, 7 or 30 days (apps/web/app/api/share/route.ts:80).
 - Refresh (PUT) updates a link only while expires_at is in the future (apps/web/app/api/share/route.ts:401).
-- Revoke (DELETE) hard-deletes the live link rows for a conversation (apps/web/app/api/share/route.ts:817) and records a share_link_revoked event.
+- Revoke all (DELETE) deletes every link row of the conversation, live or expired, except a copy a legal hold covers, which is expired and kept (apps/web/lib/services/shared-session-revocation.ts: revokeConversationShares), and records a share_link_revoked event.
 - Published pages: kinds html, react, svg, mermaid, markdown, text, code; content up to 1,000,000 characters; unique per user and artifact id, so publishing again updates the same row (apps/web/db/neon/0095_published_artifacts.sql:47; apps/web/lib/services/published-artifact-service.ts:421).
 - Unpublish deletes the row by token and user (apps/web/lib/services/published-artifact-service.ts:563).
 - No expiry column or expiry check was found for published pages (search of apps/web/lib/services/published-artifact-service.ts for 'expires' returned nothing).
@@ -150,7 +150,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Because revoke deletes rows, a revoked link cannot be distinguished from a never-existing one on the viewer page [inferred from apps/web/app/api/share/route.ts:817].
+- A revoked, expired or missing link answers the same 404 and shows the same not-found page, so a viewer cannot tell them apart (apps/web/app/api/share/[token]/route.ts; apps/web/app/share/[token]/page.tsx).
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -197,7 +197,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Shared snapshot | shared_sessions (messages as jsonb) | Server only; viewers read by token. | Until expiry or revoke (hard delete). |
+| Shared snapshot | shared_sessions (messages as jsonb) | Server only; viewers read by token. | Until revoke (deleted, or expired and kept when a legal hold covers it) or expiry; the nightly sweep empties an expired copy and removes the row 30 days after expiry, skipping a copy a legal hold covers. |
 | Published page content | published_artifacts | Served by token. | Until unpublished; deleted with the conversation via unpublishArtifactsForConversations (apps/web/lib/services/published-artifact-service.ts:581). |
 | Generated media bytes and rows | Object storage plus media_assets and job tables | Library lists them. | Library recovery rules (F103-04). |
 | Reports and citations | research_reports.citations | Read on web. | Cascade with the conversation (apps/web/db/neon/0094_research_reports.sql:28). |

@@ -15,6 +15,7 @@ import dynamic from 'next/dynamic';
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { StudyModeIndicator } from '@/features/study/components/StudyModeIndicator';
 import { isStudySessionActive } from '@/features/study/lib/study-session';
+import { openGetHelp } from '@/features/support/lib/open-get-help';
 import { useConversationStudySession } from '@/features/study/hooks/use-conversation-study-session';
 import { retryableUserMessageId } from '@/features/chat/lib/retryable-turn';
 import {
@@ -27,7 +28,7 @@ import { useConnectIntentContinuation } from '@/features/chat/hooks/useConnectIn
 import { useUsageWarningDismissals } from '@/features/chat/hooks/use-usage-warning-dismissals';
 import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { isKeepableChatMessage } from '@/lib/chat-kept-messages';
-import { clientProvisionalTitle, serverProvisionalTitle } from '@/lib/chat-title';
+import { clientProvisionalTitle, serverProvisionalTitle } from '@agiworkforce/cloud-contracts';
 import { readPersistedRouteLane, readRouteLane } from '@agiworkforce/cloud-contracts';
 import { putActiveLeafMessageId } from '@/features/chat/lib/activeLeafSelection';
 import {
@@ -238,7 +239,6 @@ import {
   CircleAlert,
   RefreshCw,
   X as XIcon,
-  ChevronUp,
   EyeOff,
   ExternalLink,
   SquarePen,
@@ -375,7 +375,7 @@ import {
   toggleProjectPin,
 } from '@shared/components/layout/sidebar-project-actions';
 import { toSidebarSessions } from '@shared/components/layout/sidebar-session-rows';
-import { SidebarFreePlanNudge, SidebarPlanBadge } from '@shared/components/layout/SidebarPlanNudge';
+import { AccountFooter } from '@shared/components/layout/AccountFooter';
 import { useIsWorkspaceAdmin } from '@shared/hooks/use-workspace-admin';
 import {
   useDisabledWorkspaceFeatures,
@@ -7806,7 +7806,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }}
       onOpenHelp={() => {
         setMobileNavOpen(false);
-        router.push('/help');
+        openGetHelp(() => router.push('/help'));
       }}
       onOpenFeedback={() => {
         setMobileNavOpen(false);
@@ -7825,50 +7825,20 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     />
   );
 
-  // footerSlot: web-specific account menu + free-plan nudge.
   const sidebarFooterSlot = (
-    <div className="w-full">
-      {showFreeUpgrade && (
-        <SidebarFreePlanNudge
-          onUpgrade={() => {
-            setMobileNavOpen(false);
-            handleOpenUpgradeDialog();
-          }}
-        />
-      )}
-      {/* Account dropdown */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Account menu for ${displayName}`}
-            aria-busy={isAccountLoading}
-            disabled={isAccountLoading}
-            className="flex w-full items-center gap-2 px-3 py-3 text-start transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.05] outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-wait disabled:opacity-70"
-          >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-              {userInitial}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <p className="truncate text-[13px] font-medium text-foreground">{displayName}</p>
-                <SidebarPlanBadge
-                  tierLabel={tierLabel}
-                  isFreeTier={isFreeBillingPlanTier(currentTier)}
-                />
-              </div>
-              {!isAccountLoading && user?.email && (
-                <p className="truncate text-caption text-muted-foreground">{user.email}</p>
-              )}
-            </div>
-            <ChevronUp className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="w-56 mb-1">
-          {accountMenuItems}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <AccountFooter
+      loading={isAccountLoading}
+      displayName={displayName}
+      initial={userInitial}
+      email={user?.email}
+      tierLabel={tierLabel}
+      isFreeTier={showFreeUpgrade}
+      menuItems={accountMenuItems}
+      onFreePlanUpgrade={() => {
+        setMobileNavOpen(false);
+        handleOpenUpgradeDialog();
+      }}
+    />
   );
 
   const sidebarCollapsedFooterSlot = (

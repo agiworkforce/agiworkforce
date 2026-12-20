@@ -90,7 +90,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Not-found page 'Shared conversation unavailable' for invalid, revoked, expired or workspace-denied links (ExpiredShareBanner.tsx:4-24; apps/web/app/share/[token]/page.tsx:112-114).
-- Copy step shows 'This shared conversation has expired.' on a 410 response (ContinueSharedSession.tsx:107-110, 157-160).
+- Copy step shows 'This shared conversation could not be found.' for an expired, revoked or missing link, which all answer 404 (ContinueSharedSession.tsx:175-178).
 - Copy step shows 'This shared conversation has no messages to continue from.' when empty (ContinueSharedSession.tsx:153-160).
 - Failure text tells whether the half copy was removed or may remain (ContinueSharedSession.tsx:144-155).
 
@@ -108,7 +108,7 @@ From reading the code. Not a test result.
 - Web read-only viewer with title, model badge, sharer name for workspace shares, count and expiry (SharedSessionViewer.tsx:86-108; apps/web/app/share/[token]/page.tsx:51-72).
 - Public rows read first; workspace-only rows read through the row-security path and gated by an admission check (page.tsx:30-49; org-shared-session-service.ts:223-247).
 - Invalid token or missing or expired share returns the not-found page (page.tsx:101-114).
-- GET /api/share/[token] returns 410 with code SHARE_EXPIRED when expired (apps/web/app/api/share/[token]/route.ts:67-80).
+- GET /api/share/[token] returns 404 NOT_FOUND ('Not found') for an expired or revoked link, the same as a missing token (apps/web/app/api/share/[token]/route.ts:70-76).
 - Copy step: creates conversation with title and model, retries without the model if refused, batches of 200, 100,000-character message cap, deletes the new conversation if a batch fails and reports a possible partial copy if the delete fails (ContinueSharedSession.tsx:20-22, 120-165).
 - Attachments are shown as omitted placeholders and carried into the copy as metadata 'sharedAttachments', not as files (ContinueSharedSession.tsx:34-44; SharedSessionViewer.tsx:128-142).
 - System messages are stripped from the shared view and copy (page.tsx:61-65; shared-conversation-snapshot import in route.ts:33).
@@ -116,7 +116,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Public share page never shows an 'expired notice' of its own; an expired share is a not-found page. Only the copy step shows the expired message (page.tsx:112-114; ContinueSharedSession.tsx:157-160).
+- No reader shows an 'expired notice': an expired share is a not-found page, and the copy step says it could not be found (page.tsx:112-114; ContinueSharedSession.tsx:175-178).
 - Public shares show no 'Shared by' name: sharedBy is set only for organization-visibility shares (page.tsx:44-48).
 - 'Where it came from' is limited to sharer name and model; no source-chat or version lineage field is shown (SharedSessionViewer.tsx:86-108) [inferred from absence].
 - Copied conversation keeps no link back to the share beyond attachment and artifact derivation metadata (ContinueSharedSession.tsx:34-44) [inferred].
@@ -139,7 +139,7 @@ From reading the code. Not a test result.
 
 - From a public shared conversation a viewer copies it into their own account and keeps working on it. (source: brief S107.11)
 - Public and third-party content shows who made it and where it came from (publisher, author, source, versions, copied from). (source: brief S107.13)
-- Invalid token, missing or non-public share returns not-found; expired share is refused at the copy step with 410; copy retries without the model; batches of 200; messages over 100,000 characters refused; partial copy is deleted and the user told if the delete fails. (source: task feature draft, checked against code (ContinueSharedSession.tsx:20-22, 120-165))
+- Invalid token, missing, non-public or expired share returns not-found (404) at the copy step; copy retries without the model; batches of 200; messages over 100,000 characters refused; partial copy is deleted and the user told if the delete fails. (source: task feature draft, checked against code (ContinueSharedSession.tsx:20-22, 120-165))
 - Share content is not indexed by search engines. (source: apps/web/app/share/[token]/page.tsx:86-90 (robots index false))
 
 **Acceptance criteria**
@@ -160,7 +160,7 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - Show 'Shared by' on public shares if the owner agrees to show a name [proposed].
-- Show an expired message on /share/<token> instead of generic not-found [proposed].
+- Keep the generic not-found page on /share/<token> for an expired or revoked link, so a link a legal hold keeps cannot be told from a deleted one [code].
 - Carry model and artifacts in the mobile copy [proposed].
 
 ## 5. Implementation map
@@ -173,7 +173,7 @@ From reading the code. Not a test result.
 | screen | ContinueSharedSessionPage | `apps/web/app/chat/from-share/[token]/page.tsx` | Route for the copy step, not indexed. |
 | component | ContinueSharedSession | `apps/web/app/chat/from-share/[token]/ContinueSharedSession.tsx` | Client copy logic: workspace lookup, create, batch copy, cleanup, retry. |
 | service | org-shared-session-service | `apps/web/lib/services/org-shared-session-service.ts` | Token pattern, public read, row-security read, sharer name, audience change. |
-| endpoint | GET/DELETE/PATCH /api/share/[token] | `apps/web/app/api/share/[token]/route.ts` | Read (410 when expired), revoke by owner, switch audience. |
+| endpoint | GET/DELETE/PATCH /api/share/[token] | `apps/web/app/api/share/[token]/route.ts` | Read (404 when expired, the same as missing), revoke by owner, switch audience. |
 | endpoint | POST/GET /api/share | `apps/web/app/api/share/route.ts` | Create and list shares; 7-day default expiry; message and size caps. |
 | service | shared-conversation-snapshot | `apps/web/features/chat/lib/shared-conversation-snapshot.ts` | Reads snapshot messages, attachments, artifacts; removes system messages. |
 | table | shared_sessions | `apps/web/db/neon/0051_shared_sessions.sql` | Stores the snapshot, token, owner, visibility and expiry. |
@@ -200,7 +200,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Shared snapshot (title, messages, model, provider, expiry) | table shared_sessions in our database | Server only; read by link | Deleted on revoke (DELETE) or operator takedown; expires by date (apps/web/app/api/share/[token]/route.ts:150-157; apps/web/app/api/admin/takedown/route.ts:100-118). Cleanup of expired rows: unknown. |
+| Shared snapshot (title, messages, model, provider, expiry) | table shared_sessions in our database | Server only; read by link | Deleted on revoke unless a legal hold keeps the copy, which then stays expired and unreachable, or by operator takedown of a live link; expires by date (apps/web/lib/services/shared-session-revocation.ts: revokeShareLink; apps/web/app/api/admin/takedown/route.ts). A nightly sweep empties a copy once its link has expired and removes the row 30 days after expiry, skipping a copy a legal hold covers (sweepExpiredSharedSessions). |
 | New conversation and messages | the viewer's own conversation tables via the chat API (workspace chosen by header) | Yes, as any cloud conversation | Normal conversation retention; failed copies are deleted by the client |
 | Mobile hidden-sharer list (related) | device store store:mmkv key shared-with-you:hidden-sharers:v1:<account> | No | Until the user unhides |
 
@@ -224,7 +224,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Loading | Copy step shows a status spinner 'Setting up your conversation…' with aria-busy. | ContinueSharedSession.tsx:196-203 |
-| Expired | /share page: not-found. Copy step: expired message and Start a new chat link. | page.tsx:112-114; ContinueSharedSession.tsx:157-160 |
+| Expired | /share page: not-found. Copy step: not-found message and Start a new chat link. | page.tsx:112-114; ContinueSharedSession.tsx:175-178, 252-262 |
 | Invalid or missing | Not-found page; copy step shows 'This share link is invalid.' or 'could not be found.' | ContinueSharedSession.tsx:98-101, 111-114 |
 | Empty | Copy step refuses with 'no messages to continue from'. | ContinueSharedSession.tsx:123-126, 157-160 |
 | Error and retry | Alert with Try again; cleanup message depends on delete result. | ContinueSharedSession.tsx:162-189 |
@@ -239,7 +239,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/app/chat/from-share/[token]/__tests__/fork-from-share.test.tsx`: Copy step: copy all messages, system messages excluded, empty share, expired, not found, partial copy cleanup and warning, workspace header, failure text.
+- `apps/web/app/chat/from-share/[token]/__tests__/fork-from-share.test.tsx`: Copy step: copy all messages, system messages excluded, empty share, expired (answered as not found), not found, partial copy cleanup and warning, workspace header, failure text.
 - `apps/web/app/share/[token]/page.test.tsx`: Expired and revoked links answer not-found, title leak, system messages, admission order.
 - `apps/web/features/chat/components/share/SharedSessionViewer.test.tsx`: Main landmark, attachment placeholder, model badge, sign-up links for signed-out, Open in AGI for signed-in.
 - `apps/web/app/api/share/[token]/route.test.ts`: Share read, revoke and expiry route (file exists; contents not opened).
@@ -260,7 +260,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Expired share**
   1. Set a share's expiry in the past in a test database.
   2. Open /share and /chat/from-share.
-  - Expected: /share shows unavailable page; copy step shows 'has expired'.
+  - Expected: /share shows unavailable page; copy step shows 'could not be found'.
 - **Failure mid-copy**
   1. Make the bulk endpoint fail on the second batch with a chat of over 200 messages.
   - Expected: New conversation is deleted and the page says none was kept; Try again restarts.
@@ -274,7 +274,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Where to look when it fails**
 
-- Look for 410 SHARE_EXPIRED responses and 'Failed to revoke shared session' log (apps/web/app/api/share/[token]/route.ts:76, 128).
+- Look for 404 responses from GET /api/share/[token] (an expired link answers as a missing one) and the 'Failed to revoke shared session' log (apps/web/app/api/share/[token]/route.ts:74-76).
 - Tables shared_sessions and organization_shared_sessions.
 - Audit events share_link_revoked, organization_share_granted, organization_share_revoked.
 
@@ -289,7 +289,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Brief says mobile remix is missing; code has Continue in a new chat but only text and title.** Affects: Mobile users. Evidence: continueSharedChat.ts:28-45; brief S107.11. Work needed: Update brief; decide whether model, artifacts and attachments should be carried; add a viewer for /share links.
 - **Public shares show no sharer name and no lineage.** Affects: Web and desktop viewers. Evidence: page.tsx:44-48. Work needed: Decide what attribution public shares should show and add it.
-- **No expired notice on /share itself.** Affects: Web readers. Evidence: page.tsx:112-114. Work needed: Optional expired-specific page.
+- **/share shows one not-found page for an expired, revoked or missing link.** Affects: Web readers. Evidence: apps/web/app/share/[token]/page.tsx answers notFound() for all three. Work needed: None by design: an expired notice would tell a link a legal hold keeps from a deleted one.
 - **CLI has no way to view or copy a share.** Affects: CLI users. Evidence: apps/cli/src/cloud/shares.rs:31-48. Work needed: Add view and copy commands or mark not applicable.
 - **No offline, cancel or timeout handling on web copy.** Affects: Web users on weak networks. Evidence: ContinueSharedSession.tsx. Work needed: Add cancel and timeout messages.
 
@@ -318,5 +318,5 @@ What has actually been seen by a person is in the Status table above. This secti
 - Whether mobile Local mode allows the /api/share request through the egress guard.
 - What readSnapshotMessages does with an over-length message (refuses versus truncates).
 - Plan rules inside the external-sharing gate.
-- Whether expired share rows are cleaned up by a job.
+- Whether a shared copy stays protected by a legal hold after its workspace share grant is withdrawn.
 - What CLI shows for share attribution.

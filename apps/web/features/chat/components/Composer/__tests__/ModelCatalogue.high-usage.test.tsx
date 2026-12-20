@@ -52,7 +52,7 @@ function renderCatalogue(entries: ModelCatalogueEntry[]) {
   );
 }
 
-describe('the usage warning on More models rows', () => {
+describe('the usage warning on catalogue rows', () => {
   it('marks a premium model Higher usage and describes it for screen readers', () => {
     renderCatalogue([entry(premium)]);
 
