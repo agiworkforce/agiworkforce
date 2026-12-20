@@ -265,11 +265,15 @@ for the compliance file's other "before submission" items.
 
 8. **Test, then record the demo.** Now: in Audience, keep Testing and add the
    test accounts engineering names as test users; Google shows an "unverified
-   app" warning until verification. Later, have: a release path for the review
-   account (the callback refuses an unreleased connector, compliance file N9),
-   a test account on a plan with connectors, harmless sample mail. Record the
-   video with the compliance file's script and upload it to YouTube as
-   Unlisted.
+   app" warning until verification. Have harmless sample mail in a consenting
+   test account. The four Google connectors are released and connectors are on
+   every plan, so the review account needs no release path or paid plan; while
+   the app is unverified, a Google account that holds no grant yet is admitted
+   only under the limit in
+   `docs/decisions/2026-12-20-google-connectors-before-verification.md`
+   (compliance file N9 and N13). Record the video with the compliance file's
+   script, showing the consent screen as it is on the day, and upload it to
+   YouTube as Unlisted.
 9. **Publish and submit.** In Audience, move the app to **In production**, then
    submit verification
    ([requirements](https://support.google.com/cloud/answer/13464321)). Paste the

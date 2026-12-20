@@ -792,8 +792,8 @@ assessment is a paid contract with a Google-approved assessor.
 
 **Where** Google Search Console, Google Cloud console (Google Auth Platform), YouTube (unlisted video), Vercel Production.
 **Needed input** DNS access; a company Google account to own the project; the logo; a support address the console accepts; about an hour for the video; the assessor fee (not published for Gmail).
-**How to verify completion** Google Auth Platform shows the app verified with no unverified-app warning; the assessment letter is on file; `GET /api/connectors` lists `gmail` as available.
-**What remains after founder action** The engineering items in the compliance file's "Not ready" list, of which `CONNECTOR-GMAIL-DIRECT-REST-01` binds from 2027-02-01 whether or not Gmail is submitted; then the release switch above.
+**How to verify completion** Google Auth Platform shows the app verified with no unverified-app warning; the assessment letter is on file; `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` is set in Production, so the limit on new Google accounts no longer applies (`gmail` is already listed as available before verification).
+**What remains after founder action** The engineering items in the compliance file's "Not ready" list, of which `CONNECTOR-GMAIL-DIRECT-REST-01` binds from 2027-02-01 whether or not Gmail is submitted. The four Google connectors are already released, so no release switch remains.
 **Impact** FEATURE-BLOCKING (Gmail, and Calendar, Drive and Contacts if submitted together); EXTERNAL-APPROVAL (Google review: about 6 weeks for restricted scopes)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED; steps 1 and 2 can start now, the submission text is ready but must not be sent before its "before submission" items close
 
