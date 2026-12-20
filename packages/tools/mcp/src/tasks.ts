@@ -134,7 +134,10 @@ export function bridgeTaskResults(
           {
             jsonrpc: '2.0',
             id: reply.id,
-            result: { resultType: 'complete', content: [], _meta: { [key]: task } },
+            // A carrier, never shown: connect.ts reads the task by key before
+            // anything else. isError keeps the SDK from applying a tool's
+            // output schema to it (Client.callTool skips the check for errors).
+            result: { resultType: 'complete', content: [], isError: true, _meta: { [key]: task } },
           } as unknown as typeof message,
           extra,
         );

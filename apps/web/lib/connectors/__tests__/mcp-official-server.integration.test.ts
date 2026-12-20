@@ -52,6 +52,7 @@ const CHECKLIST = 'Check the budget, the owner and the timeline.\n';
 
 interface ServerTask {
   taskId: string;
+  tool: string;
   status: 'working' | 'completed' | 'failed' | 'cancelled';
   createdAt: string;
   lastUpdatedAt: string;
@@ -110,6 +111,17 @@ async function buildServer(skills: SkillsExtension): Promise<McpServer> {
         inputSchema: { type: 'object', properties: { mode: { type: 'string' } } },
         annotations: { readOnlyHint: true },
       },
+      {
+        name: 'count_deals',
+        description: 'Count open deals.',
+        inputSchema: { type: 'object', properties: {} },
+        outputSchema: {
+          type: 'object',
+          properties: { deals: { type: 'number' } },
+          required: ['deals'],
+        },
+        annotations: { readOnlyHint: true },
+      },
     ],
   }));
   mcp.server.setRequestHandler('tools/call', (request, ctx) => {
@@ -125,7 +137,7 @@ async function buildServer(skills: SkillsExtension): Promise<McpServer> {
     // declared the extension; anyone else gets the result inline.
     if (!declared) return { content: [{ type: 'text', text: 'inline result' }] };
     const mode = String((request.params.arguments ?? {})['mode'] ?? 'complete');
-    if (request.params.name !== 'research_account') {
+    if (request.params.name !== 'research_account' && request.params.name !== 'count_deals') {
       throw invalidParams(`Unknown tool: ${request.params.name}`);
     }
     // A server may still answer a declared client inline (the spec leaves it
@@ -177,6 +189,7 @@ async function buildServer(skills: SkillsExtension): Promise<McpServer> {
     taskCounter += 1;
     const task: ServerTask = {
       taskId: `task-${taskCounter}`,
+      tool: request.params.name,
       status: 'working',
       createdAt: now,
       lastUpdatedAt: now,
@@ -210,6 +223,12 @@ async function buildServer(skills: SkillsExtension): Promise<McpServer> {
         task.lastUpdatedAt = new Date().toISOString();
       }
       const base = { ...wireTask(task), resultType: 'complete' };
+      if (task.status === 'completed' && task.tool === 'count_deals') {
+        return {
+          ...base,
+          result: { content: [{ type: 'text', text: '40' }], structuredContent: { deals: 40 } },
+        };
+      }
       if (task.status === 'completed') {
         return {
           ...base,
@@ -417,6 +436,25 @@ describe('Tasks against a server on the official SDK', () => {
     expect(second.kind).toBe('finished');
     expect(table.row.status).toBe('completed');
     expect(table.row.result_text).toContain('Acme has 40 open deals.');
+  });
+
+  it('tracks a task from a tool with an output schema and records its structured result', async () => {
+    const started = await handle.callTool('count_deals', {});
+    expect(started.task).toMatchObject({ status: 'working', resultType: 'task' });
+    // The bridge's carrier never surfaces: no error, no content.
+    expect(started.isError).toBeUndefined();
+    expect(started.content).toEqual([]);
+    const table = taskTable(rowFor(started.task!));
+    for (let poll = 0; poll < 2; poll += 1) {
+      await pollMcpBackgroundTask(
+        table.db,
+        { userId: 'user-1', taskRowId: table.row.id, ignoreSchedule: true },
+        pollDeps(),
+      );
+    }
+    expect(table.row.status).toBe('completed');
+    expect(table.row.result_is_error).toBe(false);
+    expect(table.row.result_text).toContain('40');
   });
 
   it('records a failed task with the server error', async () => {
