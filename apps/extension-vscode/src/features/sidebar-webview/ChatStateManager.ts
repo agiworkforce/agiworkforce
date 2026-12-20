@@ -221,6 +221,12 @@ import {
   resolveAccountPresence,
 } from '../surfaces/accountAccess';
 import {
+  pausedProjectReason,
+  resolveTurnAccountContext,
+  turnMemoryFacts,
+  type TurnAccountContext,
+} from '../surfaces/turnAccountContext';
+import {
   cancelPendingSignIn,
   currentPendingSignIn,
   onDidChangePendingSignIn,
@@ -228,7 +234,7 @@ import {
 } from '../account-auth/deviceCodeActions';
 import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
-import { runTurnMemoryCommand } from '../../memory/memoryCommands';
+import { declineTurnMemoryCommand, runTurnMemoryCommand } from '../../memory/memoryCommands';
 import {
   enforceAgentModeConsent,
   allowedAgentEffort,
@@ -282,7 +288,7 @@ import { t, tPlural } from '../../l10n';
 import { hasUnsavedNotebook, openTurnChanges, writtenFilePath } from './turnChanges';
 import { openPathReference, openWorkspaceFileDiff, type PathReferenceTarget } from '../path-links';
 import { buildCustomInstructionInput } from '../instructions';
-import { clearActiveCloudProject, getActiveCloudProject } from '../projects/activeProject';
+import { clearActiveCloudProject } from '../projects/activeProject';
 import { OPEN_PROJECT_COMMAND } from '../projects/projectsTree';
 import { resolveStartSuggestions, type StartSuggestions } from './startSuggestions';
 import type { SessionReceipt } from './sessionReceipt';
@@ -580,7 +586,10 @@ export type ExtToWebviewMessage =
   | { type: 'conversationCleared' }
   | { type: 'sessionBinding'; payload: { epoch: number; composerThreadId?: string | null } }
   | { type: 'composerThreadStarted'; payload: { threadId: string } }
-  | { type: 'activeProject'; payload: { name: string | null } }
+  | {
+      type: 'activeProject';
+      payload: { name: string | null; paused: { label: string; reason: string } | null };
+    }
   | { type: 'startSuggestions'; payload: StartSuggestions }
   | { type: 'webSearchSetup'; payload: { needsKey: boolean } }
   | { type: 'mcpAuthRequired'; payload: { server: string } }
@@ -1152,6 +1161,9 @@ export class ChatStateManager {
   private _meterCollapsed = false;
   private _activeModel: string;
   private _accountPresentationSeq = 0;
+  private _activeProjectSeq = 0;
+  /** The accounts the project strip last named as the reason it is paused; '' when not paused. */
+  private _projectPausedFor = '';
   private _lastMeterBoundary: string | undefined;
   private _dictation?: { id: number; controller: AbortController };
   private readonly _servedModelByTurn = new Map<string, string>();
@@ -2338,6 +2350,8 @@ export class ChatStateManager {
     // First, so a session borrowed from a CLI that no longer holds it is dropped before the state
     // is read: otherwise the header keeps an account no chat can run on.
     const cli = await resolveAccountPresence(this._secrets, this._cliCapabilities);
+    // Which account runs the chats decides whether the applied project reaches them.
+    this.pushActiveProject();
     const state = await getAccountAuthState(this._secrets);
     // Signed in as different accounts: chats run and bill as the agent's, so only that one shows
     // (VSCODE-EDITOR-CLI-ACCOUNT-MISMATCH-01).
@@ -2504,9 +2518,52 @@ export class ChatStateManager {
   }
 
   public pushActiveProject(): void {
-    const active =
-      this._workspaceState === undefined ? undefined : getActiveCloudProject(this._workspaceState);
-    this._post({ type: 'activeProject', payload: { name: active?.name ?? null } });
+    void this._pushActiveProject();
+  }
+
+  private async _pushActiveProject(): Promise<void> {
+    const attempt = ++this._activeProjectSeq;
+    if (this._workspaceState === undefined) {
+      this._post({ type: 'activeProject', payload: { name: null, paused: null } });
+      return;
+    }
+    const turn = await resolveTurnAccountContext(
+      this._workspaceState,
+      this._secrets,
+      this._cliCapabilities,
+    );
+    if (attempt === this._activeProjectSeq) this._postActiveProject(turn);
+  }
+
+  /**
+   * The strip names the applied project and says when turns do not carry it, so it never shows a
+   * project as applied while another account runs the chats (VSCODE-MISMATCH-PROJECT-RIDES-01).
+   * Returns whether the reason it is paused changed.
+   */
+  private _postActiveProject(turn: TurnAccountContext): boolean {
+    const applied = turn.appliedProject;
+    const withheld = turn.withheldFor;
+    const accounts = withheld?.accounts;
+    const pausedFor =
+      withheld === undefined
+        ? ''
+        : accounts === undefined
+          ? 'unconfirmed'
+          : `${accounts.editor}\n${accounts.cli}`;
+    const reason = applied === undefined ? undefined : pausedProjectReason(applied.name, withheld);
+    const changed = pausedFor !== this._projectPausedFor;
+    this._projectPausedFor = pausedFor;
+    this._post({
+      type: 'activeProject',
+      payload: {
+        name: applied?.name ?? null,
+        paused:
+          applied === undefined || reason === undefined
+            ? null
+            : { label: t('project.paused'), reason },
+      },
+    });
+    return changed;
   }
 
   private async _reconnectMcpServer(server: string): Promise<void> {
@@ -5982,22 +6039,34 @@ export class ChatStateManager {
       try {
         const attachmentEntries = [...request.attachments];
         const admittedAttachments = await this._admittedAttachments(attachmentEntries);
-        const activeProject = getActiveCloudProject(this._context.workspaceState);
+        // What belongs to the editor's account stays out of a turn that another account runs, on
+        // managed, Local and own-key turns alike (VSCODE-MISMATCH-PROJECT-RIDES-01).
+        const turnAccount = await resolveTurnAccountContext(
+          this._context.workspaceState,
+          this._secrets,
+          this._cliCapabilities,
+        );
+        const activeProject = turnAccount.project;
+        this._activeProjectSeq += 1;
+        if (this._postActiveProject(turnAccount)) void this.refreshAccountPresentation();
         const styleInput = outputStyleInput(this._context.globalState);
         const customInstructionInput = buildCustomInstructionInput(this._context, {
           project: activeProject ?? null,
           projectAppliedByServer: activeProject !== undefined && thread.trustMode === 'managed',
         });
         const memoryInput = buildMemoryContextInput(
-          (await getAccountMemoryStore()?.turnFacts()) ?? [],
+          await turnMemoryFacts(turnAccount, getAccountMemoryStore()),
         );
         // A typed "remember …" or "forget …" runs before the turn, and the server's note on
         // what it did goes in with the prompt (MEMORY-COMMANDS-VSCODE-01).
-        const memoryCommandInput = await runTurnMemoryCommand(
-          request.text,
-          getAccountMemoryStore(),
-          { projectId: activeProject?.id },
-        );
+        let memoryCommandInput: UserInput | undefined;
+        if (turnAccount.withheldFor === undefined) {
+          memoryCommandInput = await runTurnMemoryCommand(request.text, getAccountMemoryStore(), {
+            projectId: activeProject?.id,
+          });
+        } else {
+          declineTurnMemoryCommand(request.text, turnAccount.withheldFor);
+        }
         // A file active in another root of the window goes in with its contents, as an @mention
         // of it would, instead of being dropped (VSCODE-CROSS-ROOT-ACTIVE-FILE-DROPPED-01).
         const editorContext = await editorContextForSession(

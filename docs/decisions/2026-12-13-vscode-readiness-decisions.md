@@ -46,9 +46,22 @@ Models are described in words; the catalog owns their identifiers.
 
 - **Decision.** When the editor's own session and the CLI's are different accounts, the header and
   Account & Usage show the CLI account, which runs and bills turns. One notice per window offers
-  "Use B everywhere" and "Sign chats in as A". Turns are not blocked.
+  "Use B everywhere" and "Sign chats in as A". Turns are not blocked. Until the person chooses, what
+  belongs to the editor's account stays out of turns: the project applied in the workspace, its
+  instructions and that account's memory, on Cloud, Local and own-key turns alike. The composer
+  shows the project as paused with the reason, its detail says it is applied here but paused,
+  applying a project gives the same reason with the two choices, and a typed "remember" or "forget"
+  does not run (added 2026-12-20). The same holds until the first comparison for an editor session
+  has been made, so a turn sent before the agent answers carries nothing; a turn waits at most three
+  seconds for the comparison and then goes by what is known. What is known can be out of date: after
+  the agent's account is changed outside the editor, turns still carry the project until a
+  comparison succeeds again, so a late comparison costs the turn that waited for it and a failing
+  one every turn until one succeeds. A settled comparison is kept with its session across window
+  reloads. An agent that cannot say who it is (too old to report its account, or signed in with its
+  cloud off) is not waited for: with no mismatch seen in that session, turns carry the project.
 - **Basis.** Showing one account while another is billed misleads; the agent's account is the
-  source of truth for chats.
+  source of truth for chats. A project applied under one account is not another account's choice,
+  the rule sign-in and sign-out already follow, so it must not reach turns the other account runs.
 
 ## E59 Stop holds queued follow-ups
 

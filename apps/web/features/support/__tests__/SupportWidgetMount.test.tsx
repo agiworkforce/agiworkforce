@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { SupportWidgetMount } from '../components/SupportWidgetMount';
 import {
   forgetSupportMessengerAccount,
+  onBeforeMessengerAccountForgotten,
   openSupportMessenger,
   resetMessengerStateForTests,
 } from '../lib/messenger-store';
@@ -396,6 +397,92 @@ describe('SupportWidgetMount', () => {
       await screen.findByRole('heading', { name: 'Report an accessibility barrier' }),
     ).toBeVisible();
     expect(screen.getByLabelText('What is it about?')).toHaveValue('accessibility');
+  });
+
+  it('keeps keyboard focus on the launcher when the account changes', () => {
+    render(<SupportWidgetMount launcher />);
+    screen.getByRole('button', { name: /open product support/i }).focus();
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /open product support/i }),
+    );
+  });
+
+  it('returns focus to the launcher when the account changes while the messenger is open', async () => {
+    const user = userEvent.setup();
+    render(<SupportWidgetMount launcher />);
+    await user.click(screen.getByRole('button', { name: /open product support/i }));
+    const dialog = await screen.findByRole('dialog', { name: 'Product support' });
+    screen.getByRole('button', { name: 'Close support' }).focus();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /open product support/i }),
+    );
+  });
+
+  it('returns focus to the control that opened the messenger when the account changes where no launcher is shown', async () => {
+    mockPathname.mockReturnValue('/chat');
+    const opener = document.createElement('button');
+    opener.textContent = 'Get help';
+    document.body.append(opener);
+    opener.focus();
+    render(<SupportWidgetMount launcher={false} />);
+    act(() => {
+      openSupportMessenger();
+    });
+    const dialog = await screen.findByRole('dialog', { name: 'Product support' });
+    screen.getByRole('button', { name: 'Close support' }).focus();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it('leaves focus where it is when the account changes and focus is outside the widget', () => {
+    const elsewhere = document.createElement('button');
+    elsewhere.textContent = 'Elsewhere';
+    document.body.append(elsewhere);
+    render(<SupportWidgetMount launcher />);
+    elsewhere.focus();
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
+  });
+
+  it('still forgets the account when noting where focus sat fails', async () => {
+    const user = userEvent.setup();
+    render(<SupportWidgetMount launcher />);
+    await user.click(screen.getByRole('button', { name: /open product support/i }));
+    await screen.findByRole('dialog', { name: 'Product support' });
+    const stop = onBeforeMessengerAccountForgotten(() => {
+      throw new Error('a holder that fails');
+    });
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+    stop();
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('carries the public page palette', () => {

@@ -5,11 +5,7 @@ import {
   loadProjectInstructionSources,
   type ProjectInstructionSource,
 } from '../../data/projectInstructions';
-import {
-  formatActiveProjectPrelude,
-  getActiveCloudProject,
-  type ActiveCloudProject,
-} from '../projects/activeProject';
+import { formatActiveProjectPrelude, type ActiveCloudProject } from '../projects/activeProject';
 
 export const HOST_CUSTOM_INSTRUCTIONS_KEY = 'agiWorkforce.customInstructions.host';
 export const WORKSPACE_CUSTOM_INSTRUCTIONS_KEY = 'agiWorkforce.customInstructions.workspace';
@@ -88,20 +84,23 @@ export function formatCustomInstructionPrelude(instructions: StoredCustomInstruc
 }
 
 export interface TurnPreludeOptions {
-  project?: ActiveCloudProject | null;
+  /**
+   * The project this turn carries, or null for none. It comes from
+   * `resolveTurnAccountContext`, never from the stored project directly, so a
+   * project held back from turns cannot reach one through this prelude.
+   */
+  project: ActiveCloudProject | null;
   projectAppliedByServer?: boolean;
 }
 
 export function buildTurnPrelude(
   context: Pick<vscode.ExtensionContext, 'globalState' | 'workspaceState'>,
-  options: TurnPreludeOptions = {},
+  options: TurnPreludeOptions,
 ): string {
-  const project =
-    options.project === undefined
-      ? getActiveCloudProject(context.workspaceState)
-      : (options.project ?? undefined);
   return [
-    options.projectAppliedByServer === true ? '' : formatActiveProjectPrelude(project),
+    options.projectAppliedByServer === true || options.project === null
+      ? ''
+      : formatActiveProjectPrelude(options.project),
     formatCustomInstructionPrelude(getStoredCustomInstructions(context)),
   ]
     .filter((section) => section !== '')
@@ -110,7 +109,7 @@ export function buildTurnPrelude(
 
 export function buildCustomInstructionInput(
   context: Pick<vscode.ExtensionContext, 'globalState' | 'workspaceState'>,
-  options: TurnPreludeOptions = {},
+  options: TurnPreludeOptions,
 ): UserInput | undefined {
   const text = buildTurnPrelude(context, options);
   return text === '' ? undefined : { type: 'text', text, text_elements: [] };
@@ -125,14 +124,19 @@ function projectSourceSnapshot(source: ProjectInstructionSource): InstructionSou
   };
 }
 
+/**
+ * `turnProject` is the project a turn would carry now (see `resolveTurnAccountContext`), so the
+ * preview never shows instructions a turn does not get.
+ */
 export async function buildInstructionContextSnapshot(
   context: Pick<vscode.ExtensionContext, 'globalState' | 'workspaceState'>,
+  turnProject: ActiveCloudProject | undefined,
 ): Promise<InstructionContextSnapshot> {
   const stored = getStoredCustomInstructions(context);
   const projectSources = await loadProjectInstructionSources();
   return {
     ...stored,
-    turnPrelude: buildTurnPrelude(context),
+    turnPrelude: buildTurnPrelude(context, { project: turnProject ?? null }),
     projectSources: projectSources.map(projectSourceSnapshot),
   };
 }
