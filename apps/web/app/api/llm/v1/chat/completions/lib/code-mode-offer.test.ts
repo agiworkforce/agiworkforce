@@ -49,6 +49,16 @@ describe('codeModeCallableTools', () => {
   });
 });
 
+describe('codeModeCallableTools and records of money and health', () => {
+  it('drops bank and health records, although the bank reads are declared reads', () => {
+    const bank = tool('bank-accounts', 'get_transactions');
+    const health = tool('healthex', 'get_records');
+    expect(codeModeCallableTools([DIFF, bank, health])).toEqual([
+      { name: DIFF.qualifiedName, description: DIFF.description },
+    ]);
+  });
+});
+
 describe('offerCodeModeToTurn', () => {
   it('offers the script tool beside the sandbox tool when a connector read is callable', () => {
     const llmRequest = request(e2bExecutionToolDefs());
