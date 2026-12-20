@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONNECTOR_OAUTH_SCOPE_CEILINGS,
+  GOOGLE_SIGN_IN_CONNECTOR_IDS,
   SCOPE_REVIEW_PENDING,
+  connectorSignsInWithGoogle,
   describeConnectorScope,
   describeGrantedConnectorScopes,
   getConnectorAccountIdentityScopes,
@@ -105,6 +107,21 @@ describe('account identity scopes', () => {
   it('adds nothing for a connector outside the Google identity rule', () => {
     for (const connectorId of ['outlook', 'salesforce', 'linear', 'not-a-connector']) {
       expect(getConnectorAccountIdentityScopes(connectorId), connectorId).toEqual([]);
+    }
+  });
+});
+
+describe('connectors that sign in with Google', () => {
+  it('names every connector whose ceiling admits a Google API scope, and no other', () => {
+    expect(GOOGLE_SIGN_IN_CONNECTOR_IDS).toEqual(
+      expect.arrayContaining(['gmail', 'google-calendar', 'google-drive', 'google-contacts']),
+    );
+    for (const connectorId of GOOGLE_SIGN_IN_CONNECTOR_IDS) {
+      expect(connectorSignsInWithGoogle(connectorId), connectorId).toBe(true);
+    }
+    for (const connectorId of ['outlook', 'onedrive', 'linear', 'airtable', 'not-a-connector']) {
+      expect(connectorSignsInWithGoogle(connectorId), connectorId).toBe(false);
+      expect(GOOGLE_SIGN_IN_CONNECTOR_IDS, connectorId).not.toContain(connectorId);
     }
   });
 });

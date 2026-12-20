@@ -86,6 +86,19 @@ export const ConnectorSetupEntrySchema = z.object({
   missingEnv: z.array(z.string()),
   message: z.string(),
 });
+
+/**
+ * The setup kind of a Google connector held back because Google limits new sign-ins to an OAuth
+ * app it has not verified yet. Nothing in this deployment is missing; `message` says why.
+ */
+export const CONNECTOR_SETUP_KIND_GOOGLE_ACCOUNT_CAP = 'google-account-cap';
+
+/**
+ * Optional machine-readable reason a connect or authorization start was refused, such as
+ * `google_account_cap` or `connectors_coming_soon`. Clients that do not know a code show
+ * `message`, which is always present beside it.
+ */
+const ConnectorRefusalCodeSchema = z.string().min(1).max(64).optional();
 export type ConnectorSetupEntry = z.infer<typeof ConnectorSetupEntrySchema>;
 
 export const ListConnectorsResponseSchema = z.object({
@@ -143,6 +156,7 @@ export const ConnectConflictResponseSchema = z.object({
   plaidExchangePath: z.string().optional(),
   setup: ConnectorSetupEntrySchema.nullable().optional(),
   authType: z.string().optional(),
+  code: ConnectorRefusalCodeSchema,
 });
 export type ConnectConflictResponse = z.infer<typeof ConnectConflictResponseSchema>;
 
@@ -294,6 +308,7 @@ export const ConnectorOAuthStartResponseSchema = z.object({
   credentialsPath: z.string().optional(),
   error: z.string().optional(),
   message: z.string().optional(),
+  code: ConnectorRefusalCodeSchema,
 });
 export type ConnectorOAuthStartResponse = z.infer<typeof ConnectorOAuthStartResponseSchema>;
 

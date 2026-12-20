@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 What the owner registers with each vendor so that AGI Workforce connectors sign
 in the way Claude and ChatGPT connectors do. Most connectors need nothing from
@@ -326,6 +326,53 @@ Drive searches the whole Drive, as Claude and ChatGPT do, so it asks for the
 restricted `drive.readonly` scope with `drive.file`, the two scopes Google's
 Drive MCP server documents. Google may reassess when a restricted scope is added
 after an assessment, so add it before the first submission.
+
+### Google account limit before verification
+
+Until Google verifies the app it allows 100 users over the app's lifetime,
+across every client in the project, the retained desktop app's client included.
+The product stops offering new Google connections before that
+(`apps/web/lib/connectors/google-account-gate.ts`, decision D-2026-12-20-01).
+People who already hold a Google grant keep working and may connect another
+Google connector.
+
+- **Read the count.** Google's figure is in Google Auth Platform, Audience, as
+  "N of 100 users". Ours is a lower bound on it: it leaves out disconnected
+  grants, test users and erased accounts, which Google still counts. Ours can be
+  read on the production database, read-only:
+
+  ```sql
+  select count(distinct lower(btrim(account_label)))
+           filter (where nullif(btrim(account_label), '') is not null)
+       + count(*) filter (where nullif(btrim(account_label), '') is null)
+         as google_accounts
+    from public.connector_oauth_grants
+   where revoked_at is null
+     and connector_id in ('gmail', 'google-calendar', 'google-drive', 'google-contacts',
+                          'google-sheets', 'google-analytics', 'youtube', 'bigquery', 'gcp');
+  ```
+
+  The list of connectors is `GOOGLE_SIGN_IN_CONNECTOR_IDS` in
+  `packages/contracts/cloud-contracts/src/connector-scopes.ts`; the product also
+  counts each person part way through a Google consent. When the gate refuses
+  someone it logs `new Google connection withheld at the configured limit` with
+  the count and the limit.
+
+- **Change the limit.** Set `CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT` in Vercel
+  Production to a whole number from 0 to 100 (default 80). Keep it at least 10
+  below 100 minus the gap between Google's figure and ours: if the console
+  shows 30 while ours shows 22, the gap is 8 and the limit should be 82 or less.
+  A value it cannot read keeps the default. A new value takes effect on the next
+  deployment; the count itself is cached for at most 60 seconds.
+- **Turn it off after verification.** When Google's verification email
+  confirms the app is verified and Audience no longer shows a user cap, set
+  `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` in Vercel Production and redeploy. The
+  gate then reads nothing. Update the known-flaws row
+  CONNECTOR-GOOGLE-OAUTH-APP-UNVERIFIED-01 in the same change.
+- **See it locally.** Set `CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT=0` in
+  `apps/web/.env.local` and restart the dev server: an account with no Google
+  grant sees the Google connectors as unavailable with the limit wording, and a
+  direct call to the start route answers 403 with the code `google_account_cap`.
 
 ## 2. Microsoft: Outlook, OneDrive, SharePoint, Teams and Microsoft 365
 

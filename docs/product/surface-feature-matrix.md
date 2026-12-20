@@ -81,6 +81,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Feature | Declared maturity | web | desktop | mobile | cli | vscode | chrome | api |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Connectors | general_availability | Present | Present | Present | Absent | Present | Absent | Present |
+| Google account limit before verification | not in the feature registry | Unverified | Unverified | Unverified | Absent | Unverified | Absent | Present |
 | Skills | general_availability | Present | Present | Present | Present | Absent | Absent | Present |
 | Plugins | beta | Present | Present | Present | Present | Absent | Absent | Present |
 | MCP | beta | Present | Absent | Absent | Unverified | Unverified | Partial | Present |
@@ -130,7 +131,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-27 of 59 rows name no feature in
+28 of 60 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
@@ -148,6 +149,7 @@ this document.
 - Analyze
 - Camera
 - Screen sharing
+- Google account limit before verification
 - Repository context
 - Local runtime
 - BYOK
@@ -434,6 +436,16 @@ this document.
 - **vscode**: present. `apps/extension-vscode/src/features/connectors/connectorsTree.ts`, reached by `apps/extension-vscode/src/features/connectors/index.ts` (import). Ledger: 79 mapped (21 done, 34 missing, 24 n/a). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src lists or authorizes a connector. Ledger: 79 mapped (21 done, 18 partial, 4 missing, 30 n/a, 6 unverified). Verified: no record.
 - **api**: present. `apps/web/app/api/connectors/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 79 mapped (1 missing, 78 n/a). Verified: no record.
+
+### Google account limit before verification
+
+- **web**: unverified. Settled by: Whether the web directory names a Google connector held at the limit as unavailable: the list moves it to setup with kind google-account-cap and the limit wording, which the row shows as its notice, but setupMode in apps/web/features/directory/services/connectors-directory.ts maps an unknown kind to Needs setup, and a refusal on the redirect-mode start (mail card, reconnect prompt) reaches connectorRefusalNotice in apps/web/features/connectors/hooks/use-connectors.ts, which reads no code and shows the workspace-rules sentence. Ledger: 2 mapped (2 done). Verified: partial on 2026-12-19 at 6b08a70b09.
+- **desktop**: unverified. Settled by: The public Desktop shows the hosted web app, so it shows what the web cell describes; no Desktop-specific code reads the refusal. Ledger: 2 mapped (2 done). Verified: no record.
+- **mobile**: unverified. Settled by: Whether the mobile connectors screen says why a Google connector is missing at the limit: packages/client/client-runtime/src/connectors/parse.ts keeps only the available list, not setup entries, so the connector drops out of the connectable list without the reason; a direct connect shows the server message. Ledger: 2 mapped (2 done). Verified: no record.
+- **cli**: absent. Nothing under apps/cli/src lists or authorizes a connector, so the CLI has nothing to hold back. Ledger: 2 mapped (2 done). Verified: no record.
+- **vscode**: unverified. Settled by: Whether the VS Code connectors tree says why a Google connector is missing at the limit: it reads the available list through the shared client runtime, which keeps no setup entries; connectorsClient.ts shows the refusal message on a direct connect. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **chrome**: absent. Nothing under apps/extension/src lists or authorizes a connector. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **api**: present. `apps/web/lib/connectors/google-account-gate.ts`, reached by `apps/web/app/api/connectors/route.ts` (import). Ledger: 2 mapped (2 n/a). Verified: no record.
 
 ### Skills
 

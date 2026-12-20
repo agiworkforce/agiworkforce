@@ -55,6 +55,21 @@ export const CONNECTORS_COMING_SOON_DETAIL =
 
 export const CONNECTOR_COMING_SOON_NOTICE = 'This connector is coming soon.';
 
+/**
+ * A Google connector refused because Google limits how many accounts may sign in to an OAuth
+ * app it has not verified yet. Distinct from coming soon: the connector is released, the
+ * person's account is fine, and connections they already have keep working.
+ */
+export const CONNECTOR_GOOGLE_ACCOUNT_CAP_CODE = 'google_account_cap' as const;
+
+export const CONNECTOR_GOOGLE_ACCOUNT_CAP_MESSAGE =
+  'Google is still verifying this app and limits new Google sign-ins until it finishes. ' +
+  'Nothing is wrong with your account, and Google connections you already have keep working.';
+
+export const CONNECTOR_GOOGLE_ACCOUNT_CAP_UNREADABLE_MESSAGE =
+  'New Google connections cannot be started right now. Google connections you already have ' +
+  'keep working. Try again in a few minutes.';
+
 export function connectorsReleased(
   state: ConnectorReleaseState = CONNECTOR_RELEASE_STATE,
 ): boolean {

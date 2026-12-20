@@ -38,7 +38,7 @@ import {
 import { CONNECTORS } from '@/features/connectors/data/connectors';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getUserScopedDb } from '@/lib/server/rls-db';
-import { evaluateConnectorPolicyForUser } from '@/lib/services/connector-policy-gate';
+import { evaluateConnectorAuthorizationStart } from '@/lib/services/connector-policy-gate';
 import {
   findDirectoryTargetByRemoteUrl,
   resolveDirectoryTarget,
@@ -216,6 +216,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     status: ConnectorOAuthStartStatus,
     httpStatus: number,
     message: string,
+    code?: string,
   ): NextResponse => {
     if (wantsJson) {
       return NextResponse.json(
@@ -224,6 +225,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
           message,
           connectorId,
           status,
+          ...(code ? { code } : {}),
           ...(discovered
             ? { connectorName: discovered.name, documentationUrl: discovered.documentationUrl }
             : {}),
@@ -260,7 +262,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       : fail(OAUTH_START_STATUS_POLICY_BLOCKED, 403, access.reason);
   }
 
-  const policyDecision = await evaluateConnectorPolicyForUser({
+  const policyDecision = await evaluateConnectorAuthorizationStart({
     db,
     userId,
     organizationId,
@@ -271,7 +273,9 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     surface: surface ?? 'unknown',
   });
   if (!policyDecision.allowed) {
-    return fail(OAUTH_START_STATUS_POLICY_BLOCKED, 403, policyDecision.reason);
+    return policyDecision.temporary
+      ? fail(OAUTH_START_STATUS_UNAVAILABLE, 503, policyDecision.reason, policyDecision.code)
+      : fail(OAUTH_START_STATUS_POLICY_BLOCKED, 403, policyDecision.reason, policyDecision.code);
   }
 
   if (!provider && discovered) {

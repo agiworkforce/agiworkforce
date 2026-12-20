@@ -4143,6 +4143,118 @@
       }
     },
     {
+      "id": "connector-google-account-gate",
+      "label": "Google account limit before verification",
+      "group": "integrations",
+      "featureId": null,
+      "ledgerItems": [
+        "S55.07",
+        "S55.08"
+      ],
+      "cells": {
+        "web": {
+          "state": "unverified",
+          "settledBy": "Whether the web directory names a Google connector held at the limit as unavailable: the list moves it to setup with kind google-account-cap and the limit wording, which the row shows as its notice, but setupMode in apps/web/features/directory/services/connectors-directory.ts maps an unknown kind to Needs setup, and a refusal on the redirect-mode start (mail card, reconnect prompt) reaches connectorRefusalNotice in apps/web/features/connectors/hooks/use-connectors.ts, which reads no code and shows the workspace-rules sentence.",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": {
+            "records": 5,
+            "latest": {
+              "outcome": "partial",
+              "testedOn": "2026-12-19",
+              "buildTested": "6b08a70b096d15d8e0ece471060ea5d1897d1d05"
+            }
+          }
+        },
+        "desktop": {
+          "state": "unverified",
+          "settledBy": "The public Desktop shows the hosted web app, so it shows what the web cell describes; no Desktop-specific code reads the refusal.",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "unverified",
+          "settledBy": "Whether the mobile connectors screen says why a Google connector is missing at the limit: packages/client/client-runtime/src/connectors/parse.ts keeps only the available list, not setup entries, so the connector drops out of the connectable list without the reason; a direct connect shows the server message.",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "Nothing under apps/cli/src lists or authorizes a connector, so the CLI has nothing to hold back.",
+          "ledger": {
+            "items": 2,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "unverified",
+          "settledBy": "Whether the VS Code connectors tree says why a Google connector is missing at the limit: it reads the available list through the shared client runtime, which keeps no setup entries; connectorsClient.ts shows the refusal message on a direct connect.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "Nothing under apps/extension/src lists or authorizes a connector.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/lib/connectors/google-account-gate.ts",
+          "mount": "apps/web/app/api/connectors/route.ts",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
       "id": "skills",
       "label": "Skills",
       "group": "integrations",
