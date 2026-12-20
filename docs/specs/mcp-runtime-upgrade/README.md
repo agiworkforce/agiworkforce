@@ -37,7 +37,7 @@ Read 2026-12-19; these pages are the only authority.
 
 - Tasks (tasks.extensions.modelcontextprotocol.io, spec 2026-07-28). The client declares
   `_meta["io.modelcontextprotocol/clientCapabilities"].extensions["io.modelcontextprotocol/tasks"]`
-  on each `tools/call`; the server alone decides to answer with `CreateTaskResult`
+  on each tools/call request; the server alone decides to answer with `CreateTaskResult`
   (`resultType: "task"`) and must not do so to a client that did not declare it. States:
   `working`, `input_required`, `completed`, `failed`, `cancelled` (the last three terminal).
   `tasks/get` returns the task with `result` (a `CallToolResult`; `isError: true` is still
@@ -209,10 +209,13 @@ Read 2026-12-19; these pages are the only authority.
 - The per-surface rows above are read from code, not seen working on any surface.
 - `mcp-background-tasks-migration.live.test.ts` needs a `_test` Postgres; CI runs it in the web
   shard 1 job against the migrated `agiworkforce_test` database. It has not yet been seen passing.
+- **Release order.** Migration 0486 is applied to production before the web build that carries
+  this branch deploys. Account erasure deletes from `mcp_background_tasks`, so a build that
+  reaches production first fails every erasure (closed, with nothing deleted) until 0486 lands.
 - The SDK client (2.4.0, and 2.6.0 likewise) cannot decode a `resultType: "task"` reply, and strips
   `resultType` from the task methods' results that the ext-tasks schemas require. For a server
   that declares Tasks, `bridgeTaskResults` in `packages/tools/mcp/src/tasks.ts` watches the SDK's
-  transport and hands a task reply to `tools/call` on as an empty complete result carrying the task
+  transport and hands a task reply to tools/call on as an empty complete result carrying the task
   under a per-connection key, marked `isError` so the SDK skips a tool's output schema for it;
   `connect.ts` reads the key first, so the marker never reaches the model or the task record. Only
   responses settle a call, and a call that ends unanswered (abort, timeout, failed send, closed
@@ -294,7 +297,7 @@ HOME=/tmp node runner.mjs`. `tools.call` writes a request file; the host polls, 
 
 - Run once in a real isolated E2B sandbox on the default template (`code-mode.live.test.ts`), not
   from the hosted tool loop and not on the office chat template (`code-interpreter-v1` base in
-  `scripts/build-e2b-office-template.mjs`). A template without `node` fails the run with the
+  `apps/web/scripts/build-e2b-office-template.mjs`). A template without `node` fails the run with the
   runner's error and withdraws only `run_tool_script` for the turn.
 - Only declared connector reads are callable: Outlook, OneDrive, SharePoint and Teams reads,
   GitHub `get_pull_request_diff`, Notion `notion-search` and `notion-fetch`, Jira `getJiraIssue`

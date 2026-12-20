@@ -157,6 +157,21 @@ test('the proof runner reproduces each lane job and refuses what it cannot', () 
     () => laneSteps({ steps: [{ run: 'x', if: "github.event_name == 'push'" }] }, {}),
     /cannot evaluate the condition/,
   );
+  const both = { steps: [{ run: 'x', if: "matrix.lane == 'web' && matrix.shard == 1" }] };
+  assert.equal(laneSteps(both, { lane: 'web', shard: 1 }).length, 1);
+  assert.equal(laneSteps(both, { lane: 'web', shard: 2 }).length, 0);
+  assert.equal(laneSteps(both, { lane: 'rest', shard: 1 }).length, 0);
+  for (const condition of [
+    "matrix.lane == 'web' || matrix.shard == 1",
+    "(matrix.lane == 'web') && matrix.shard == 1",
+    "matrix.lane == 'web' && github.event_name == 'push'",
+  ]) {
+    assert.throws(
+      () => laneSteps({ steps: [{ run: 'x', if: condition }] }, { lane: 'web', shard: 1 }),
+      /cannot evaluate the condition/,
+      condition,
+    );
+  }
 });
 
 test('a proof counts only for the exact commit, a pass, and the recomputed key', () => {
