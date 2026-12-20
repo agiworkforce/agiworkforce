@@ -294,7 +294,11 @@ describe('Chat tab new chat', () => {
     mockChatFeatures = { imageGen: true };
     useChatViewStore.setState({ runAsTaskByConversation: {} });
     useChatAppModeStore.setState({ appMode: 'local' });
-    useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] });
+    useTierStore.setState({
+      tier: 'premium',
+      grantedCapabilities: ['canUseImages'],
+      capabilityHandshakeReceived: false,
+    });
     useAuthStore.setState({
       isClerkLoaded: true,
       isClerkSignedIn: true,
@@ -1007,6 +1011,7 @@ describe('Chat tab new chat', () => {
 
   it('routes a natural-language image request to image generation', async () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
+    useTierStore.setState({ capabilityHandshakeReceived: true });
     useWaitlistStore.setState({
       joined: true,
       email: 'tester@example.com',
@@ -1052,6 +1057,7 @@ describe('Chat tab new chat', () => {
     'Create an image of a blue observatory on Mars',
   ])('does not generate for %s when Image is disabled', async (message) => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
+    useTierStore.setState({ capabilityHandshakeReceived: true });
     useWaitlistStore.setState({ cloudUnlocked: true });
     mockChatFeatures = { imageGen: false };
 
