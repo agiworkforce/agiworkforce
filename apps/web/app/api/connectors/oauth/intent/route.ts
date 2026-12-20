@@ -10,6 +10,7 @@ import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-respo
 import { spendCompletedConnectIntent } from '@/lib/connectors/oauth-store';
 import { replyMayRepeatAChange } from '@/lib/connectors/reply-changes';
 import { requireCsrfToken } from '@/lib/csrf';
+import { withErrorHandler } from '@/lib/error-handler';
 import { logger } from '@/lib/logger';
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -82,4 +83,4 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export const POST = withPrivateNoStore(handlePost);
+export const POST = withPrivateNoStore(withErrorHandler(handlePost));
