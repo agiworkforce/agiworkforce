@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Scheduling is a core assistant job and both leaders connect to Google Calendar. [doc: docs/runbooks/connector-oauth-apps.md]
 
-**Who uses it.** Paid-plan users who connect a calendar on the web app and ask about schedules in chat on any app.
+**Who uses it.** Cloud-plan users, Free included, who connect a calendar on the web app and ask about schedules in chat on any app.
 
 **Problems it solves**
 
@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Signed in, paid plan, Cloud mode. [code] (billing-catalog.ts:332-351; apps/cli/src/claude_parity.rs:2772-2779)
+- Signed in, a cloud plan (Free included), Cloud mode. [code] (billing-catalog.ts:315-324, 351; apps/cli/src/claude_parity.rs:2772-2779)
 - google-calendar released and configured (not true today). [code] (connector-release.ts:14-30)
 - Connected Google account with calendar.readonly and calendar.events. [code] (connector-scopes.ts:42-45)
 
@@ -124,7 +124,7 @@ From reading the code. Not a test result.
 **Not available**
 
 - Local and own-key modes. [code] (apps/cli/src/claude_parity.rs:2775-2779)
-- Free plan. [code] (billing-catalog.ts:332-351)
+- Own-key and local-only plans. [code] (billing-catalog.ts:315-324, 351)
 - Brief says CLI 'invitations missing' and VS Code 'create/edit missing'; the code shows no per-app calendar tools, so those splits are unverified. [inferred]
 
 ## 4. Required behaviour
@@ -203,7 +203,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in AGI account. |
 | Permissions | calendar.readonly, calendar.calendarlist.readonly, calendar.events (Outlook: Calendars.Read, Calendars.ReadWrite). [code] (connector-scopes.ts:42-45, 63-67) |
-| Subscription | Paid plans only (basic and above). [code] (billing-catalog.ts:332-351) |
+| Subscription | Every cloud plan, Free included; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | none found in the code beyond the connector tool-count ceiling per plan. [code] (user-connector-tools.ts:2441) |
 | Feature flags | coming_soon release state; kill switch canUseConnectors; workspace policy; per-chat off switch. [code] (connector-capability.ts:31-67) |
 | Model compatibility | Tool-capable model; no-training provider for Google data. |

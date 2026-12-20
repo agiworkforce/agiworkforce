@@ -76,7 +76,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Mobile
 - Features: [F055-01](../../20-features/055-connector-setup-and-account-management/F055-01-browse-the-connector-catalogue.md), [F055-02](../../20-features/055-connector-setup-and-account-management/F055-02-connector-detail-page.md), [F098-01](../../20-features/098-integration-and-extensibility-components/F098-01-connect-a-service-account.md)
-- Detail: Free plan cannot connect any Settings, Connectors (and Customize) lists connected and available apps with search and category filters; Free plan cannot connect any.
+- Detail: Free plan could not connect any on 2026-11-22 (superseded by D-2026-12-07-04; needs a mobile re-check) Settings, Connectors (and Customize) lists connected and available apps with search and category filters; on 2026-11-22 the Free plan could not connect any, which D-2026-12-07-04 has since opened to Free for released connectors.
 - Evidence: apps/mobile/src/features/settings/cloud-connectors/index.tsx:834; apps/mobile/app/(app)/connectors/index.tsx:3; packages/contracts/types/src/billing-catalog.ts:351
 
 ## CMP-MP70

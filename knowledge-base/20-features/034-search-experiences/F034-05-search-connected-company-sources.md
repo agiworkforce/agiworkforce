@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F034-05 Search connected company sources
 
-The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and only paid plans can use them, so most of the brief's examples are not live.
+The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and every cloud plan, Free included, can use the released ones, so most of the brief's examples are not live.
 
 Area: [34. Search experiences](README.md). Requirement items: [S34.06](../../10-requirements/capabilities/034-search-experiences.md#s3406).
 
@@ -121,7 +121,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Free plan: connectors need a paid tier (billing-catalog.ts:351).
+- Own-key and local-only plans: no connectors capability; Free has it, with up to 25 connector tools a turn (billing-catalog.ts:351, 860).
 - Local mode: connector tools are loaded by the Cloud chat route only [inferred].
 - VS Code and Chrome: no confirmed connector search UI; the brief says done through the shared Cloud service (doc: area brief S34.06).
 
@@ -136,7 +136,7 @@ From reading the code. Not a test result.
 **Acceptance criteria**
 
 1. With a paid account and Notion connected, asking for a page by name makes the assistant call a Notion search tool.
-2. With a Free account, no connector tools are offered.
+2. With a Free account, the tools of connected, released connectors are offered, up to 25 a turn.
 3. With Drive connected but not released, no Drive tool is offered and the app shows coming-soon state.
 4. Switching a connector off for one chat prevents its tools in that chat only.
 5. A tool set to deny is absent from the tool list sent to the model.
@@ -160,7 +160,7 @@ From reading the code. Not a test result.
 | endpoint | POST chat completions (connector catalog) | `apps/web/app/api/llm/v1/chat/completions/route.ts` | Builds connector tools, permissions, per-turn opt-out and the dropped header (lines 792-933). |
 | service | connectorsAllowedForTurn | `apps/web/lib/connectors/connector-capability.ts` | Release, plan and kill-switch gate. |
 | config | connector-release | `packages/contracts/types/src/connector-release.ts` | Release state and selective list. |
-| config | billing plan capabilities | `packages/contracts/types/src/billing-catalog.ts` | connectors capability allowed for paid tiers (line 351). |
+| config | billing plan capabilities | `packages/contracts/types/src/billing-catalog.ts` | connectors capability allowed for every cloud tier, Free included (line 351). |
 | service | loadUserConnectorToolCatalog | `apps/web/lib/user-connector-tools.ts` | Loads and filters tools from connected apps, enforces plan limit and denies. |
 | config | first-party connector directory | `apps/web/lib/connectors/directory/sources/first-party.json` | Names each connector's tools, for example search_files, search_threads, search_events. |
 | hook | useChatStream | `apps/web/lib/hooks/useChatStream.ts` | Sends disabled_connector_ids (line 831). |
@@ -242,7 +242,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: No call in the first chat; call in the second.
 - **Free plan**
   1. Free account asks the same.
-  - Expected: No connector tools.
+  - Expected: The tools of connected, released connectors are offered, as on a paid plan, up to 25 a turn.
 - **CLI approval**
   1. Set a connector tool to ask; run a managed turn.
   - Expected: 'Allow connector action' prompt.

@@ -62868,7 +62868,7 @@
     "Sign in on any app and see the same plan"
    ],
    "how_it_should_work": [
-    "Capabilities are listed per plan (for example Connectors from Basic up, Deep Research and image generation from Premium up, video generation only on Ultra and Enterprise)",
+    "Capabilities are listed per plan (for example Remote Control, Deep Research and image generation from Basic up, video generation only on Ultra and Enterprise)",
     "A locked capability says which plans include it, in plain words",
     "Each surface (web, desktop, mobile, Chrome, CLI, VS Code, API) is checked server-side; the app only hides or shows controls",
     "Surface rules are separate from plan rules: for example a surface may not run managed cloud chat at all"
@@ -83470,7 +83470,7 @@
     "Waiting state: 'Your bank is still preparing transactions. Check back in a few minutes.' (FinanceDashboard.tsx:109).",
     "Failure: if the Plaid link is not finished, the server answers 'not_finished' (apps/web/lib/connectors/bank-accounts.ts:226).",
     "Setup missing: the link endpoint refuses with the setup message from describeConnectorSetup (bank-accounts.ts:575-577) when PLAID_CLIENT_ID, PLAID_SECRET or PLAID_ENV is absent.",
-    "Limits: paid plans only (connectors capability), United States only (apps/web/lib/connectors/sensitive-data-connectors.ts:22-24), and only read-class bank tools are offered in chat (sensitive-data-connectors.ts:26-40)."
+    "Limits: a cloud plan with the connectors capability (every cloud plan, Free included), United States only (apps/web/lib/connectors/sensitive-data-connectors.ts:22-24), and only read-class bank tools are offered in chat (sensitive-data-connectors.ts:26-40)."
    ],
    "on_each_app": "Web: the page and the chat tools exist (partial: owner must finish Plaid steps before it works in production). Desktop: the public desktop shows the hosted web app, so it has the same page (brief status partial). Mobile: not offered. The bank tools are blocked on mobile turns (apps/web/lib/connectors/plaid-config.ts:15-18) and the mobile flag bankLinking is false (apps/mobile/lib/v1FeatureFlags.ts:30). Chrome: missing per brief; no extension code checked.",
    "implementation": {

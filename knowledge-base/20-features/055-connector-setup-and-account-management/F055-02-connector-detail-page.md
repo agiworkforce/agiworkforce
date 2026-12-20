@@ -201,7 +201,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in. Capabilities route resolves the user with getUserScopedDb (capabilities/route.ts:65). |
 | Permissions | Per-user; no admin role needed to view. Workspace connector policy may hide the connector when evaluated at connect or discovery (apps/web/lib/user-connector-tools.ts:1648-1675). |
-| Subscription | Same as F055-01: connectors capability on paid tiers; plan-locked unconnected detail shows the upgrade message (connectors-directory.ts:986-1006). |
+| Subscription | Same as F055-01: connectors capability on every cloud plan, Free included; for a plan without it (own-key, local-only) the unconnected detail shows the upgrade message (connectors-directory.ts:986-1006). |
 | Limits and metering | Capabilities route uses rate bucket chat-conversation (capabilities/route.ts:57). No metering found. |
 | Feature flags | Release state and selective list (connector-release.ts). The capabilities route loads with allowSelective true (capabilities/route.ts:67-71). |
 | Model compatibility | none found in the code. |

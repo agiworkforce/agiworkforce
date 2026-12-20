@@ -172,7 +172,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | none found in the code |
 | Permissions | none found in the code |
-| Subscription | none found in the code. The existing connectors capability is limited to paid plans (packages/contracts/types/src/billing-catalog.ts:352) which a future action feature could reuse [inferred]. |
+| Subscription | none found in the code. The existing connectors capability is on every cloud plan, Free included (packages/contracts/types/src/billing-catalog.ts:351), which a future action feature could reuse [inferred]. |
 | Limits and metering | none found in the code |
 | Feature flags | Connector release state would gate it if built on connectors (connector-release.ts:14). |
 | Model compatibility | none found in the code |

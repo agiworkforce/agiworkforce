@@ -858,7 +858,7 @@
             "access_and_usage": {
               "account": "Signed in. Capabilities route resolves the user with getUserScopedDb (capabilities/route.ts:65).",
               "permissions": "Per-user; no admin role needed to view. Workspace connector policy may hide the connector when evaluated at connect or discovery (apps/web/lib/user-connector-tools.ts:1648-1675).",
-              "subscription": "Same as F055-01: connectors capability on paid tiers; plan-locked unconnected detail shows the upgrade message (connectors-directory.ts:986-1006).",
+              "subscription": "Same as F055-01: connectors capability on every cloud plan, Free included; for a plan without it (own-key, local-only) the unconnected detail shows the upgrade message (connectors-directory.ts:986-1006).",
               "limits_and_metering": "Capabilities route uses rate bucket chat-conversation (capabilities/route.ts:57). No metering found.",
               "flags": "Release state and selective list (connector-release.ts). The capabilities route loads with allowSelective true (capabilities/route.ts:67-71).",
               "model_compatibility": "none found in the code.",
@@ -3952,7 +3952,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:pro",
-                "evidence": "connectors capability list PAID_TIERS at packages/contracts/types/src/billing-catalog.ts:332-351; same for plan:basic, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise"
+                "evidence": "connectors capability list CLOUD_CHAT_TIERS at packages/contracts/types/src/billing-catalog.ts:315-324, 351; same for plan:free, plan:basic, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"
               },
               {
                 "rel": "tested_by",
@@ -6614,7 +6614,7 @@
             "purpose": {
               "what_it_does": "Gives the chat assistant mail tools. For Gmail it uses Google's hosted mail server (search_threads, get_thread, get_message, list_drafts, create_draft) plus three AGI tools: send_draft, read_attachments and create_draft_with_attachments. For Outlook it uses a built-in Microsoft Graph adapter with search_mail, read_mail and send_mail. [code] (apps/web/lib/connectors/directory/sources/first-party.json:59-70; apps/web/lib/connectors/gmail-actions.ts:69-123; apps/web/lib/connectors/catalog.ts:176-181)",
               "why_it_exists": "Claude and ChatGPT both let the assistant work in the user's mailbox, and the product aims for parity with them. [doc: docs/runbooks/connector-oauth-apps.md]",
-              "who_uses_it": "People on a paid plan who connect a mailbox on the web app and then ask for mail help in chat on any app. [code] (packages/contracts/types/src/billing-catalog.ts:351)",
+              "who_uses_it": "People on any cloud plan, Free included, who connect a mailbox on the web app and then ask for mail help in chat on any app. [code] (packages/contracts/types/src/billing-catalog.ts:351)",
               "problems_solved": [
                 "Finding a message without leaving the chat",
                 "Writing a reply or new mail as a draft the person can review in their own mailbox",
@@ -6639,7 +6639,7 @@
               ],
               "prerequisites": [
                 "Signed in with an AGI account. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:821-829)",
-                "A paid plan: the 'connectors' capability is granted to basic, pro, max, max_15x, team, team_premium and enterprise only. [code] (packages/contracts/types/src/billing-catalog.ts:332-351)",
+                "A cloud plan: the 'connectors' capability is granted to free, basic, premium, max, ultra, team, team_premium and enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:315-324, 351)",
                 "Cloud mode (our managed service). Own-key and Local sessions are not offered account connectors. [code] (apps/cli/src/claude_parity.rs:2772-2780; apps/mobile/src/features/settings/cloud-connectors/index.tsx:289-290)",
                 "The connector must be released. Gmail and Outlook are not in the released list today. [code] (packages/contracts/types/src/connector-release.ts:14-30)",
                 "The operator must have added the gmail (or outlook) entry and client id and secret to the deployment. [doc: docs/runbooks/connector-oauth-apps.md]"
@@ -6653,7 +6653,7 @@
               ],
               "journey": [
                 "Open Connectors and connect Gmail; approve Google's consent screen.",
-                "Open a chat on any app, signed in on a paid plan, in Cloud mode.",
+                "Open a chat on any app, signed in on a cloud plan (Free included), in Cloud mode.",
                 "Ask for mail work, for example 'find the last email from Priya'.",
                 "The assistant calls a mail tool; the chat shows a step such as a running then finished sentence for Gmail. [code] (packages/ui/unified-chat/src/components/connector-step-sentence.ts:136-170)",
                 "For a draft, the assistant calls create_draft; the approval prompt appears first because creating a draft is an irreversible write. [code] (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:706-720)",
@@ -6696,7 +6696,7 @@
               "not_available": [
                 "Labels and folders (S56.06): marked not applicable in the brief; no tool is declared. [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]",
                 "Local and own-key modes: no code path offers account connectors to them. [code] (apps/cli/src/claude_parity.rs:2775-2779; packages/contracts/types/src/billing-catalog.ts:332-351)",
-                "Free plan: connectors are not in the free tier list. [code] (billing-catalog.ts:332-351)"
+                "Own-key and local-only plans: connectors are not in their tier lists; Free has them, with up to 25 connector tools a turn. [code] (billing-catalog.ts:315-324, 351, 860)"
               ]
             },
             "required_behaviour": {
@@ -6749,7 +6749,7 @@
               ],
               "inferred": [
                 "When no mailbox is connected the Gmail tools are not offered at all, so the 'offer to connect' behaviour depends on the model and any connect suggestion UI, not on a tool error. [code] (apps/web/lib/user-connector-tools.ts:2536-2540) [inferred]",
-                "Per-plan limits for mail actions do not exist beyond the paid-plan gate and the connector tool count ceiling. [code] (apps/web/lib/user-connector-tools.ts:2441) [inferred]"
+                "Per-plan limits for mail actions do not exist beyond the plan's connectors capability and the connector tool count ceiling. [code] (apps/web/lib/user-connector-tools.ts:2446) [inferred]"
               ],
               "proposed": [
                 "[proposed] Declare tool metadata for Gmail's label tools or hide them from the catalog, so a failing tool is not offered.",
@@ -6792,7 +6792,7 @@
                 "kind": "config",
                 "name": "Plan capability table",
                 "path": "packages/contracts/types/src/billing-catalog.ts",
-                "role": "connectors capability is granted to paid tiers."
+                "role": "connectors capability is granted to every cloud tier, Free included."
               },
               {
                 "kind": "service",
@@ -6911,7 +6911,7 @@
                   "evidence": "apps/web/app/api/llm/v1/chat/completions/route.ts:792-800"
                 },
                 {
-                  "what_happens": "The server checks release, paid plan and the connectors kill switch for the turn; if any fails no connector tools are offered.",
+                  "what_happens": "The server checks release, the plan's connectors capability and the connectors kill switch for the turn; if any fails no connector tools are offered.",
                   "runs_on": "our servers",
                   "evidence": "apps/web/lib/connectors/connector-capability.ts:44-67"
                 },
@@ -6978,12 +6978,12 @@
             "access_and_usage": {
               "account": "Signed-in AGI account required. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:821-829)",
               "permissions": "Google scopes gmail.readonly, gmail.compose, gmail.send (Outlook: Mail.Read, Mail.Send). Re-consent is required when a grant lacks gmail.compose. [code] (connector-scopes.ts:41, 63-67; apps/web/lib/connectors/__tests__/oauth-scope-allowlist.test.ts:67)",
-              "subscription": "'connectors' capability for basic, pro, max, max_15x, team, team_premium and enterprise; not free, own-key or local-only. [code] (billing-catalog.ts:332-351)",
+              "subscription": "'connectors' capability for free, basic, premium, max, ultra, team, team_premium and enterprise; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351)",
               "limits_and_metering": "Connector tool count has a plan ceiling; mail size limits are 5 attachments and 10 MB to read, 5 attachments and 20 MB to attach, 20 recipients, 100000 body characters. [code] (user-connector-tools.ts:2441; gmail-actions.ts:37-47) No separate metering for mail actions found: none found in the code.",
               "flags": "Release state 'coming_soon', kill switch canUseConnectors, workspace connector policy, per-chat disabled connector ids, mobile FEATURES.connectors. [code] (connector-capability.ts:31-42; apps/mobile/lib/v1FeatureFlags.ts:18)",
               "model_compatibility": "Needs a model with tool support and a no-training provider for Google data. [code] (route.ts:792-793; google-user-data.ts:41-49)",
               "provider_restrictions": "Google mail data may only go to providers that do not train on it. [code] (google-user-data.ts:16-18)",
-              "local_mode": "Not offered. Local and own-key sessions do not get account connectors in the CLI; the paid-plan table excludes local-only and byok tiers; the mobile screen needs Cloud mode. [code] (apps/cli/src/claude_parity.rs:2775-2779; billing-catalog.ts:332-351; index.tsx:289-290)"
+              "local_mode": "Not offered. Local and own-key sessions do not get account connectors in the CLI; the connectors tier list excludes local-only and byok tiers; the mobile screen needs Cloud mode. [code] (apps/cli/src/claude_parity.rs:2775-2779; billing-catalog.ts:315-324, 351; index.tsx:289-290)"
             },
             "states_and_edge_cases": [
               {
@@ -7248,11 +7248,6 @@
                 "evidence": "billing-catalog.ts:332-351 lists basic among tiers with connectors; same for plan:pro, plan:max, plan:team, plan:enterprise"
               },
               {
-                "rel": "blocked_by",
-                "to": "plan:free",
-                "evidence": "billing-catalog.ts:332-351 free is not in the connectors list"
-              },
-              {
                 "rel": "stores_data_in",
                 "to": "table:connector_oauth_grants",
                 "evidence": "apps/web/lib/connectors/oauth-store.ts uses public.connector_oauth_grants"
@@ -7338,7 +7333,7 @@
             "purpose": {
               "what_it_does": "Gives chat the Google Calendar tools list_calendars, list_events, get_event, search_events, suggest_time, create_event, update_event, delete_event and respond_to_event from Google's hosted calendar server; Outlook has list_events and create_event through a built-in adapter. [code] (apps/web/lib/connectors/directory/sources/first-party.json:46-67; apps/web/lib/connectors/catalog.ts:176-181)",
               "why_it_exists": "Scheduling is a core assistant job and both leaders connect to Google Calendar. [doc: docs/runbooks/connector-oauth-apps.md]",
-              "who_uses_it": "Paid-plan users who connect a calendar on the web app and ask about schedules in chat on any app.",
+              "who_uses_it": "Cloud-plan users, Free included, who connect a calendar on the web app and ask about schedules in chat on any app.",
               "problems_solved": [
                 "Checking what is on the calendar without opening it",
                 "Finding a free slot",
@@ -7362,7 +7357,7 @@
                 "Chrome: attach menu 'Connectors' item. [code] (apps/extension/src/side_panel.ts:14811)"
               ],
               "prerequisites": [
-                "Signed in, paid plan, Cloud mode. [code] (billing-catalog.ts:332-351; apps/cli/src/claude_parity.rs:2772-2779)",
+                "Signed in, a cloud plan (Free included), Cloud mode. [code] (billing-catalog.ts:315-324, 351; apps/cli/src/claude_parity.rs:2772-2779)",
                 "google-calendar released and configured (not true today). [code] (connector-release.ts:14-30)",
                 "Connected Google account with calendar.readonly and calendar.events. [code] (connector-scopes.ts:42-45)"
               ],
@@ -7406,7 +7401,7 @@
               ],
               "not_available": [
                 "Local and own-key modes. [code] (apps/cli/src/claude_parity.rs:2775-2779)",
-                "Free plan. [code] (billing-catalog.ts:332-351)",
+                "Own-key and local-only plans. [code] (billing-catalog.ts:315-324, 351)",
                 "Brief says CLI 'invitations missing' and VS Code 'create/edit missing'; the code shows no per-app calendar tools, so those splits are unverified. [inferred]"
               ]
             },
@@ -7602,7 +7597,7 @@
             "access_and_usage": {
               "account": "Signed-in AGI account.",
               "permissions": "calendar.readonly, calendar.calendarlist.readonly, calendar.events (Outlook: Calendars.Read, Calendars.ReadWrite). [code] (connector-scopes.ts:42-45, 63-67)",
-              "subscription": "Paid plans only (basic and above). [code] (billing-catalog.ts:332-351)",
+              "subscription": "Every cloud plan, Free included; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351)",
               "limits_and_metering": "none found in the code beyond the connector tool-count ceiling per plan. [code] (user-connector-tools.ts:2441)",
               "flags": "coming_soon release state; kill switch canUseConnectors; workspace policy; per-chat off switch. [code] (connector-capability.ts:31-67)",
               "model_compatibility": "Tool-capable model; no-training provider for Google data.",
@@ -7829,11 +7824,6 @@
                 "rel": "tested_by",
                 "to": "test:apps/web/lib/__tests__/user-connector-tools.google-hosted.test.ts",
                 "evidence": "file exists"
-              },
-              {
-                "rel": "blocked_by",
-                "to": "plan:free",
-                "evidence": "billing-catalog.ts:332-351"
               }
             ],
             "unknowns": [
@@ -7858,7 +7848,7 @@
             "purpose": {
               "what_it_does": "Offers three read tools from Google's People server: get_user_profile, search_contacts, search_directory_people. [code] (apps/web/lib/connectors/directory/sources/first-party.json:69-72; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:746-768)",
               "why_it_exists": "ChatGPT's Google Contacts connector does the same, and the assistant needs a recipient's address before drafting or inviting. [doc: docs/development/connectors-setup.md]",
-              "who_uses_it": "Paid-plan users who connect Google and ask for a person's address.",
+              "who_uses_it": "Cloud-plan users, Free included, who connect Google and ask for a person's address.",
               "problems_solved": [
                 "Finding a recipient's email without leaving chat",
                 "Choosing between people with the same name"
@@ -7878,7 +7868,7 @@
                 "Chrome: 'Connectors' attach menu item. [code] (side_panel.ts:14811)"
               ],
               "prerequisites": [
-                "Signed-in, paid plan, Cloud mode.",
+                "Signed-in, a cloud plan (Free included), Cloud mode.",
                 "google-contacts released (not today) and configured with CONNECTOR_OAUTH_GOOGLE_CONTACTS_CLIENT_ID and _CLIENT_SECRET. [doc: docs/development/connectors-setup.md]",
                 "People API and People MCP API enabled in the Google project. [doc: docs/development/connectors-setup.md]"
               ],
@@ -7916,7 +7906,7 @@
               "not_available": [
                 "CLI and VS Code: brief says missing; code gives them no contacts tool of their own, but they use the same account tool list. [inferred]",
                 "Mobile 'done' in the brief is not supported by the cited line. [code] (index.tsx:44)",
-                "Local and own-key modes; free plan."
+                "Local and own-key modes."
               ]
             },
             "required_behaviour": {
@@ -8070,7 +8060,7 @@
             "access_and_usage": {
               "account": "Signed-in account.",
               "permissions": "contacts.readonly, directory.readonly. [code] (connector-scopes.ts:50-53)",
-              "subscription": "Paid plans only. [code] (billing-catalog.ts:332-351)",
+              "subscription": "Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351)",
               "limits_and_metering": "none found in the code.",
               "flags": "Release state, kill switch, workspace policy, per-chat switch.",
               "model_compatibility": "Tool support required; no-training provider.",
@@ -8265,11 +8255,6 @@
                 "rel": "tested_by",
                 "to": "test:apps/web/lib/connectors/__tests__/google-user-data.test.ts",
                 "evidence": "file exists"
-              },
-              {
-                "rel": "blocked_by",
-                "to": "plan:free",
-                "evidence": "billing-catalog.ts:332-351"
               }
             ],
             "unknowns": [
@@ -8297,7 +8282,7 @@
             "purpose": {
               "what_it_does": "Offers Google Drive tools search_files, list_recent_files, get_file_metadata, get_file_permissions, read_file_content, download_file_content, create_file and copy_file; OneDrive and SharePoint offer search_files and read_file through Microsoft Graph; Dropbox and Box connect through their own servers when configured. [code] (apps/web/lib/connectors/directory/sources/first-party.json:3-15; apps/web/lib/connectors/catalog.ts:187-188; apps/web/lib/connectors/mcp-endpoints.ts:118-126)",
               "why_it_exists": "The leaders let the assistant find and read the user's Drive files. [doc: docs/runbooks/connector-oauth-apps.md]",
-              "who_uses_it": "Paid-plan users with files in a cloud drive.",
+              "who_uses_it": "Cloud-plan users, Free included, with files in a cloud drive.",
               "problems_solved": [
                 "Finding a file by name or content",
                 "Answering questions about a file's content",
@@ -8319,7 +8304,7 @@
                 "Chrome: 'Connectors' attach menu item. [code] (side_panel.ts:14811)"
               ],
               "prerequisites": [
-                "Signed-in, paid plan, Cloud mode.",
+                "Signed-in, a cloud plan (Free included), Cloud mode.",
                 "google-drive released (not today), descriptor and client pair added by the operator. [doc: docs/runbooks/connector-oauth-apps.md]",
                 "Scopes drive.file, drive.readonly (drive.metadata.readonly allowed for older grants). [code] (connector-scopes.ts:46-49)"
               ],
@@ -8361,7 +8346,7 @@
                 "Drive creation is available only when the operator adds the google-drive entry (brief S56.15). [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]"
               ],
               "not_available": [
-                "Local and own-key modes; free plan. [code] (claude_parity.rs:2775-2779; billing-catalog.ts:332-351)"
+                "Local and own-key modes. [code] (claude_parity.rs:2775-2779; billing-catalog.ts:315-324, 351)"
               ]
             },
             "required_behaviour": {
@@ -8556,7 +8541,7 @@
             "access_and_usage": {
               "account": "Signed-in account.",
               "permissions": "drive.file, drive.readonly, drive.metadata.readonly. [code] (connector-scopes.ts:46-49)",
-              "subscription": "Paid plans; artifact connectors need pro or higher. [code] (billing-catalog.ts:351, 361)",
+              "subscription": "Every cloud plan, Free included; artifact connectors need Premium or higher. [code] (billing-catalog.ts:351, 361)",
               "limits_and_metering": "OneDrive read limit 10 MB; artifact cloud save size limit ARTIFACT_CLOUD_SAVE_MAX_BYTES. [code] (app/api/artifacts/save-to-drive/route.ts:51; doc: docs/development/connectors-setup.md)",
               "flags": "Release state, kill switch, workspace policy, per-chat switch.",
               "model_compatibility": "Tool support; no-training provider.",
@@ -8778,11 +8763,6 @@
                 "rel": "tested_by",
                 "to": "test:apps/web/lib/connectors/__tests__/oauth-scope-allowlist.test.ts",
                 "evidence": "file exists"
-              },
-              {
-                "rel": "blocked_by",
-                "to": "plan:free",
-                "evidence": "billing-catalog.ts:332-351"
               }
             ],
             "unknowns": [
@@ -8807,7 +8787,7 @@
             "purpose": {
               "what_it_does": "Canva offers read_design and edit_design; Figma offers get_design_context, get_screenshot, get_metadata, search_design_system and create/generate tools; Notion pages are covered in F056-06. OneDrive and SharePoint read Office files. Separately, the chat can create Office files itself with create_office_file. [code] (apps/web/lib/connectors/directory/sources/first-party.json; apps/web/lib/connectors/catalog.ts:187-188; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:239)",
               "why_it_exists": "Leaders let the assistant work in documents and design tools. [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]",
-              "who_uses_it": "Paid-plan users with design or document accounts.",
+              "who_uses_it": "Cloud-plan users, Free included, with design or document accounts.",
               "problems_solved": [
                 "Changing a design from chat",
                 "Reading a design to produce code",
@@ -8828,7 +8808,7 @@
                 "Chrome: 'Connectors' attach menu. [code] (side_panel.ts:14811)"
               ],
               "prerequisites": [
-                "Signed in, paid plan, Cloud mode.",
+                "Signed in, a cloud plan (Free included), Cloud mode.",
                 "Canva released; Figma, google-sheets, onedrive, sharepoint are not. [code] (connector-release.ts:16-30)",
                 "Figma needs a pre-registered app and descriptor. [doc: docs/development/connectors-setup.md]"
               ],
@@ -8867,7 +8847,7 @@
               ],
               "not_available": [
                 "Brief says web, desktop, mobile and Chrome 'done' for document, spreadsheet and presentation editing; the code shows no such connector tools. [inferred]",
-                "Local and own-key modes; free plan. [code] (claude_parity.rs:2775-2779)"
+                "Local and own-key modes. [code] (claude_parity.rs:2775-2779)"
               ]
             },
             "required_behaviour": {
@@ -9045,7 +9025,7 @@
             "access_and_usage": {
               "account": "Signed-in account.",
               "permissions": "Canva design and asset scopes; Figma file, project, comment and dev-resource scopes. [code] (connector-scopes.ts:184-199)",
-              "subscription": "Paid plans. [code] (billing-catalog.ts:332-351)",
+              "subscription": "Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351)",
               "limits_and_metering": "none found in the code.",
               "flags": "Release state; kill switch; workspace policy; per-chat switch.",
               "model_compatibility": "Tool support required.",
@@ -9228,11 +9208,6 @@
                 "rel": "tested_by",
                 "to": "test:apps/web/lib/connectors/__tests__/connector-selective-release.test.ts",
                 "evidence": "file exists"
-              },
-              {
-                "rel": "blocked_by",
-                "to": "plan:free",
-                "evidence": "billing-catalog.ts:332-351"
               }
             ],
             "unknowns": [
@@ -9257,7 +9232,7 @@
             "purpose": {
               "what_it_does": "Slack through Slack's hosted server (search scopes admitted, tools found at run time); Notion with notion-search, notion-ai-search, notion-fetch, notion-create-pages, notion-update-page, notion-create-database; Confluence with read_confluence, write_confluence, search_confluence; Teams with list_chats, read_chat_messages, list_teams, list_channels. [code] (apps/web/lib/connectors/directory/sources/first-party.json; apps/web/lib/connectors/catalog.ts:183-186; connector-scopes.ts:96-110)",
               "why_it_exists": "Teams keep decisions in chat and wikis; the leaders connect to both. [doc: docs/runbooks/connector-oauth-apps.md]",
-              "who_uses_it": "Paid-plan users and teams with Slack, Notion or Confluence.",
+              "who_uses_it": "Cloud-plan users, Free included, and teams with Slack, Notion or Confluence.",
               "problems_solved": [
                 "Finding a past discussion",
                 "Posting an update without switching apps",
@@ -9281,7 +9256,7 @@
                 "Separate: the AGI Slack app installed from Settings > Slack, which answers messages inside Slack. [doc: docs/runbooks/connector-oauth-apps.md]"
               ],
               "prerequisites": [
-                "Signed in, paid plan, Cloud mode. [code] (billing-catalog.ts:332-351)",
+                "Signed in, a cloud plan (Free included), Cloud mode. [code] (billing-catalog.ts:315-324, 351)",
                 "Notion and Confluence: released; Notion needs no operator credentials because it registers by metadata URL. [code] (mcp-endpoints.ts:37-42; oauth-registry.ts:1376-1378)",
                 "Slack: released status no; operator must register the Slack app with the search scopes and add its entry. [doc: docs/runbooks/connector-oauth-apps.md]",
                 "Only ordinary account chat; not agent, voice, schedule or artifact. [doc: docs/runbooks/connector-oauth-apps.md]"
@@ -9322,7 +9297,7 @@
                 "Microsoft Teams MCP: no verified hosted server, out of scope. [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]"
               ],
               "not_available": [
-                "Local and own-key modes; free plan. [code] (claude_parity.rs:2775-2779)",
+                "Local and own-key modes. [code] (claude_parity.rs:2775-2779)",
                 "Teams posting."
               ]
             },
@@ -9525,7 +9500,7 @@
             "access_and_usage": {
               "account": "Signed-in account.",
               "permissions": "Slack scopes in the ceiling; Notion none; Confluence agent-interface scopes. [code] (connector-scopes.ts:96-110, 139-145)",
-              "subscription": "Paid plans. [code] (billing-catalog.ts:332-351)",
+              "subscription": "Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351)",
               "limits_and_metering": "none found in the code beyond the connector tool-count ceiling. [code] (user-connector-tools.ts:2441)",
               "flags": "Release state, kill switch, workspace policy (an admin can block a connector). [code] (apps/cli/src/claude_parity.rs:4272-4277)",
               "model_compatibility": "Tool support required.",
@@ -9749,11 +9724,6 @@
                 "rel": "tested_by",
                 "to": "test:apps/web/lib/connectors/__tests__/connector-selective-release.test.ts",
                 "evidence": "file exists"
-              },
-              {
-                "rel": "blocked_by",
-                "to": "plan:free",
-                "evidence": "billing-catalog.ts:332-351"
               }
             ],
             "unknowns": [
@@ -9797,7 +9767,7 @@
             "purpose": {
               "what_it_does": "The assistant lists the tools a connected vendor server offers (create or read issues, tasks, boards, CRM objects, tickets), asks the model to call them during a chat turn, and shows an approval card before the call runs. The vendor, not AGI, decides which tools exist; AGI adds the approval rules, the plan limits and the release gate (apps/web/lib/connectors/catalog.ts:94-103 for the record shape; apps/web/lib/user-connector-tools.ts:2437).",
               "why_it_exists": "Claude and ChatGPT let people work with their trackers, CRMs and help desks from chat. The founder decision says connectors the leaders ship are built (doc: docs/decisions/2026-09-27-founder-decisions.md, D-2026-09-28-08).",
-              "who_uses_it": "A signed-in person on a paid managed plan who has connected a vendor account: a product manager, a developer, a salesperson or a support agent. Free, own-key (byok) and local-only plans do not get the connectors capability (packages/contracts/types/src/billing-catalog.ts:351 and the PAID_TIERS list at :332-340).",
+              "who_uses_it": "A signed-in person on a managed cloud plan, Free included, who has connected a vendor account: a product manager, a developer, a salesperson or a support agent. Own-key (byok) and local-only plans do not get the connectors capability (packages/contracts/types/src/billing-catalog.ts:351 and the CLOUD_CHAT_TIERS list at :315-324).",
               "problems_solved": [
                 "Moving between chat and the tracker or CRM to copy data by hand.",
                 "Writing a ticket or deal update from a chat summary.",
@@ -9820,7 +9790,7 @@
                 "Chrome: no connector screen of its own. The side panel shows the approval and input forms of a Cloud turn and a coming-soon lock (apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80; apps/extension/src/features/side-panel/bubbles.ts:1142)."
               ],
               "prerequisites": [
-                "A signed-in AGI account on a paid managed plan (billing-catalog.ts:351).",
+                "A signed-in AGI account on a managed cloud plan, Free included (billing-catalog.ts:351).",
                 "The connector id is released (connector-release.ts:16-30 lists the 13 released ids).",
                 "The operator configured the vendor OAuth client for pre-registered vendors such as HubSpot, Asana, Intercom (doc: docs/runbooks/connector-oauth-apps.md, section 'Descriptor entries').",
                 "The person connected the vendor account.",
@@ -9872,7 +9842,7 @@
               "disconnected_or_disabled": [
                 "CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the 13-id selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2491-2493, :2537, :2572). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:187).",
                 "The test packages/contracts/types/src/__tests__/connector-release.test.ts lists gmail, github, paypal, plaid, stripe, bank-accounts, slack, vercel as not released; the same logic holds for the CRM and help-desk ids [inferred].",
-                "The capability handshake removes canUseConnectors only when no connector at all is released (apps/web/lib/services/capability-handshake-service.ts:99-111); with 13 released ids it stays on for paid plans [inferred].",
+                "The capability handshake removes canUseConnectors only when no connector at all is released (apps/web/lib/services/capability-handshake-service.ts:99-111); the tier layer keeps it for every plan that has the connectors capability, Free included (capability-handshake-service.ts:110) [inferred].",
                 "Pre-registered vendors need an operator client pair. The runbook says Asana, Intercom and others still need a vendor-side step (doc: docs/runbooks/connector-oauth-apps.md, section 'Vendors that advertise registration and refuse it')."
               ],
               "not_available": [
@@ -9921,7 +9891,7 @@
                 "With a Jira connection on a paid plan, asking for a new issue shows an approval card, and no issue exists in Jira until Allow is chosen.",
                 "After Deny, the vendor server receives no create call and the assistant says it did not run.",
                 "With HubSpot not released, the HubSpot card reads 'Coming soon' on web and mobile and no HubSpot tool is offered to the model.",
-                "On the Free plan, no connector tool is offered (maxConnectorTools 0, billing-catalog.ts:626).",
+                "On the Free plan, the tools of connected, released connectors are offered, up to 25 a turn (maxConnectorTools 25, billing-catalog.ts:860).",
                 "A tool set to 'Never run this tool' is not offered to the model.",
                 "Vendor error text reaches the model fenced as untrusted data.",
                 "After disconnecting, the connector's tools are gone from the next turn and its saved tool permissions are removed (CLI confirm text, apps/cli/src/lib.rs:7391-7396)."
@@ -10155,8 +10125,8 @@
             "access_and_usage": {
               "account": "A signed-in AGI account. Mobile also needs Cloud mode (cloud-connectors/index.tsx:519). The CLI refuses connectors when the account tier lacks the capability (apps/cli/src/lib.rs:7377-7381).",
               "permissions": "Per-tool allow, ask or deny; critical tools ask every time; organization connector policy can block members (user-connector-tools.ts:2491-2500); lock-down mode denies tools (connector-tool-permissions.ts, readLockdown).",
-              "subscription": "Connectors capability is for plans basic, pro, max, max_15x, team, team_premium and enterprise (billing-catalog.ts:332-351). Free, local-only and byok are not listed.",
-              "limits_and_metering": "Tool count per plan: free 0, basic 50, pro 150, max_15x 500, team 150 (billing-catalog.ts:626,643,662,682,700); a fallback of 32 when the plan has no product limits (user-connector-tools.ts:135, :177-181). Connector-specific usage metering: none found in the code read; the turn is metered as a normal Cloud turn [inferred].",
+              "subscription": "Connectors capability is for plans free, basic, premium, max, ultra, team, team_premium and enterprise (billing-catalog.ts:315-324, 351). Local-only and byok are not listed.",
+              "limits_and_metering": "Tool count per plan: free 25, basic 50, premium 150, max 300, ultra 500, team 150 (billing-catalog.ts:860, 878, 898, 801, 919, 940); a fallback of 32 when the plan has no product limits (user-connector-tools.ts:135, :177-181). Connector-specific usage metering: none found in the code read; the turn is metered as a normal Cloud turn [inferred].",
               "flags": "CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:14-30); operator kill switch for canUseConnectors (connector-capability.ts:27-37); request field connector_tools_enabled can switch connectors off for a turn (route.ts:795).",
               "model_compatibility": "Needs a model whose capability tools is true; otherwise no connector tools are offered (route.ts:788-791).",
               "provider_restrictions": "none found in the code for model providers. Vendor side: Asana, Intercom and others need operator-registered clients (doc: docs/runbooks/connector-oauth-apps.md).",
@@ -10170,7 +10140,7 @@
               },
               {
                 "state": "Free plan",
-                "behaviour": "No connector tools; tool limit 0.",
+                "behaviour": "Tools of connected, released connectors; tool limit 25.",
                 "evidence": "packages/contracts/types/src/billing-catalog.ts:626"
               },
               {
@@ -10284,7 +10254,7 @@
                     "Sign in on the Free plan.",
                     "Open Connectors."
                   ],
-                  "expected": "Connectors are not offered for use; no connector tool in a chat turn."
+                  "expected": "Released connectors offer Connect; once one is connected, its tools are offered in a chat turn, up to 25."
                 },
                 {
                   "name": "Disconnect",
@@ -10368,7 +10338,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:basic",
-                "evidence": "packages/contracts/types/src/billing-catalog.ts:351 lists connectors for paid tiers; basic has 50 tools at :643."
+                "evidence": "packages/contracts/types/src/billing-catalog.ts:351 lists connectors for every cloud tier, Free included; free has 25 tools at :860 and basic 50 at :878."
               },
               {
                 "rel": "governed_by_subscription",
@@ -10445,7 +10415,7 @@
             "purpose": {
               "what_it_does": "On hosted surfaces the assistant fetches a pull request diff, posts an issue comment or a pull request review through a GitHub App installation, and can use the pinned GitHub MCP server and Vercel MCP server for search, status, logs and deploys. On the coding apps, the CLI reviews a pull request with the local gh tool, reads review threads and failing checks, and VS Code starts a review prompt or opens a pull request.",
               "why_it_exists": "Developers want review help, build status and deploy control inside the assistant, as Claude and ChatGPT offer (doc: docs/decisions/2026-09-27-founder-decisions.md, D-2026-09-28-08).",
-              "who_uses_it": "Developers on a paid managed plan for hosted connectors; any CLI or VS Code user who has the GitHub CLI installed and signed in for the local path.",
+              "who_uses_it": "Developers on a managed cloud plan, Free included, for hosted connectors; any CLI or VS Code user who has the GitHub CLI installed and signed in for the local path.",
               "problems_solved": [
                 "Reading a long diff and writing review notes by hand.",
                 "Finding out why a build failed without opening the CI site.",
@@ -10467,7 +10437,7 @@
                 "Chrome: shows approval cards and results of a Cloud turn only (apps/extension/src/features/side-panel/bubbles.ts:1129-1143)."
               ],
               "prerequisites": [
-                "Hosted path: paid managed plan, the connector released, the GitHub App configured by the operator and installed by the person.",
+                "Hosted path: a managed cloud plan (Free included), the connector released, the GitHub App configured by the operator and installed by the person.",
                 "CLI and VS Code local path: the GitHub CLI (gh) installed and signed in; the CLI says so when it is missing (apps/cli/src/review.rs:153-157).",
                 "For deployments: a Vercel account connected through OAuth; Vercel's client needs vendor approval (doc: docs/runbooks/connector-oauth-apps.md, vendor list)."
               ],
@@ -10770,7 +10740,7 @@
             "access_and_usage": {
               "account": "Hosted path: signed-in AGI account. CLI local review: gh sign-in on GitHub; AGI account only if the Cloud model route is used [inferred].",
               "permissions": "GitHub App installation scope; approval for each external-send call; critical tools cannot be set to always allow (connector-tool-permissions.ts:43-52).",
-              "subscription": "Hosted connectors need a paid managed plan (billing-catalog.ts:351). The local gh path needs no plan [inferred].",
+              "subscription": "Hosted connectors need a managed cloud plan, Free included (billing-catalog.ts:351). The local gh path needs no plan [inferred].",
               "limits_and_metering": "Plan connector-tool limit applies to hosted tools (user-connector-tools.ts:177-181). CLI review metering: unknown.",
               "flags": "connector-release.ts state and ids; operator GitHub App configuration (isGitHubInstallationLinkingAvailable in apps/web/app/api/connectors/route.ts:178-186).",
               "model_compatibility": "Hosted: model must support tools. CLI review: any model the CLI can run.",
@@ -11044,7 +11014,7 @@
             "purpose": {
               "what_it_does": "Database and warehouse vendors publish MCP servers with query tools. AGI connects to them with the person's sign-in, offers their tools to the model and asks for approval before calls. Snowflake and Databricks are added by pasting the account's MCP server URL, because each account has its own address (apps/web/lib/connectors/account-url-connectors.ts:10-31).",
               "why_it_exists": "Analysts and developers want answers from their data inside chat. The founder decision says Snowflake and Databricks are added by account URL, and the Google-hosted BigQuery server is not pinned because it needs a broader scope than the read-only ceiling (doc: docs/decisions/2026-09-27-founder-decisions.md, D-2026-09-28-08).",
-              "who_uses_it": "Analysts, developers and data teams on a paid managed plan.",
+              "who_uses_it": "Analysts, developers and data teams on a managed cloud plan, Free included.",
               "problems_solved": [
                 "Copying SQL results into chat by hand.",
                 "Hunting for the right warehouse endpoint format.",
@@ -11064,7 +11034,7 @@
                 "CLI, VS Code and Chrome: no screen to add one; they see only a Cloud turn's tool steps and approvals."
               ],
               "prerequisites": [
-                "Paid managed plan.",
+                "A managed cloud plan, Free included.",
                 "A vendor MCP server URL for the warehouse (for Snowflake: https://<account>.snowflakecomputing.com/api/v2/databases/<database>/schemas/<schema>/mcp-servers/<server>; for Databricks: https://<workspace-hostname>/api/2.0/mcp/sql) (account-url-connectors.ts:12-31).",
                 "Sign-in with an admin OAuth client or a personal access token (useConnectorsSettingsAdapter.tsx:347).",
                 "Release of the connector id or of connectors in general (user-connector-tools.ts:2491-2493)."
@@ -11319,7 +11289,7 @@
             "access_and_usage": {
               "account": "Signed-in AGI account.",
               "permissions": "Per-tool allow, ask, deny; organization connector policy and approved hosts.",
-              "subscription": "Connectors capability on paid managed plans (billing-catalog.ts:351); custom MCP server count is limited by plan (getCustomRemoteMcpLimit used at route.ts:848).",
+              "subscription": "Connectors capability on every managed cloud plan, Free included (billing-catalog.ts:351); custom MCP server count is limited by plan (getCustomRemoteMcpLimit used at route.ts:848).",
               "limits_and_metering": "Connector tool limit per plan (billing-catalog.ts:626-700); query cost is on the person's warehouse account; AGI metering of connector calls: none found in the code read.",
               "flags": "connector-release.ts; kill switch canUseConnectors.",
               "model_compatibility": "Model must support tools (route.ts:788-791).",
@@ -11588,7 +11558,7 @@
                 "CLI, VS Code, Chrome: no screen of their own."
               ],
               "prerequisites": [
-                "Bank: paid managed plan, United States, operator Plaid variables PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV, and the connector token encryption key (apps/web/lib/connectors/plaid-config.ts:45-58; oauth-setup.ts:130-142).",
+                "Bank: a managed cloud plan (Free included), United States, operator Plaid variables PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV, and the connector token encryption key (apps/web/lib/connectors/plaid-config.ts:45-58; oauth-setup.ts:130-142).",
                 "Health: US only, no workspace, HealthEx OAuth client configured, a Health space (apps/web/lib/services/health-space-service.ts:22-28).",
                 "Phone: the AGI Mobile app in Cloud mode and OS Calendar or Reminders permission.",
                 "All: the connector id must be released; bank-accounts and healthex are not (connector-release.ts:16-30)."
@@ -11901,7 +11871,7 @@
             "access_and_usage": {
               "account": "Signed-in AGI account, United States for bank and health; mobile Cloud mode for phone steps.",
               "permissions": "OS Calendar and Reminders permission; per-tool permissions; confirmation for phone writes (phone-steps.ts, phoneStepNeedsConfirmation); Health space only for HealthEx.",
-              "subscription": "Connectors capability on paid managed plans (billing-catalog.ts:351). Phone steps: plan rule for the device tools was not traced.",
+              "subscription": "Connectors capability on every managed cloud plan, Free included (billing-catalog.ts:351). Phone steps: plan rule for the device tools was not traced.",
               "limits_and_metering": "Transactions: default 100, max 500 per call, up to 20 account ids (bank-accounts.ts:34-37); event range up to 62 days (phone-steps.ts:30). Metering: none found.",
               "flags": "connector-release.ts; FEATURES.bankLinking on mobile (v1FeatureFlags.ts:30); PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV; HealthEx client variable CONNECTOR_OAUTH_HEALTHEX_CLIENT_ID (names only).",
               "model_compatibility": "Model must support tools for bank and health; phone steps arrive from the run, so a tool-capable model is needed [inferred].",
@@ -12206,7 +12176,7 @@
             "purpose": {
               "what_it_does": "Nothing is promised to users yet. The aim is for the assistant to retrieve licensed research, look up products, make bookings, control media and read or send messages through connected services.",
               "why_it_exists": "ChatGPT and Claude are moving toward consumer actions; the brief lists these as wave 3 items that are not built (doc: audit/partial/056-concrete-integration-families.md).",
-              "who_uses_it": "No one today. Intended for consumers on paid managed plans.",
+              "who_uses_it": "No one today. Intended for consumers on managed cloud plans, Free included.",
               "problems_solved": [
                 "Not applicable yet.",
                 "Future: ordering, booking and messaging from chat.",
@@ -12410,7 +12380,7 @@
             "access_and_usage": {
               "account": "Browsing the directory needs the same signed-in access as other connectors; nothing can be connected.",
               "permissions": "none found in the code for these services.",
-              "subscription": "Connectors capability on paid managed plans (billing-catalog.ts:351); no service-specific rule found.",
+              "subscription": "Connectors capability on every managed cloud plan, Free included (billing-catalog.ts:351); no service-specific rule found.",
               "limits_and_metering": "none found in the code.",
               "flags": "connector-release.ts state and ids.",
               "model_compatibility": "not applicable.",
@@ -12552,7 +12522,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:basic",
-                "evidence": "billing-catalog.ts:351 (connectors capability for paid tiers)."
+                "evidence": "billing-catalog.ts:351 (connectors capability for every cloud tier, Free included)."
               },
               {
                 "rel": "tested_by",
@@ -16870,7 +16840,7 @@
               ],
               "prerequisites": [
                 "Connectors released for that connector id (packages/contracts/types/src/connector-release.ts:14-30).",
-                "A paid plan (doc: docs/product/definition.md:303-309; test: apps/web/lib/connectors/__tests__/connector-release.test.ts:112).",
+                "A cloud plan, Free included (doc: docs/product/definition.md:474-481; test: apps/web/lib/connectors/__tests__/connector-release.test.ts:115-135).",
                 "The service connected through OAuth; Google Calendar needs an OAuth client in the server setting CONNECTOR_OAUTH_PROVIDERS_JSON (doc: area brief S57.22 Unfinished; apps/web/lib/connectors/oauth-registry.ts:21)."
               ],
               "screens_and_controls": [
@@ -16934,8 +16904,8 @@
                   "source": "doc: area brief S57.22"
                 },
                 {
-                  "statement": "Connectors stay 'coming soon' on every plan until the release state is released; connectors come with paid plans only.",
-                  "source": "doc: docs/product/definition.md:303-309"
+                  "statement": "Connectors stay 'coming soon' on every plan until the release state is released; connectors come with every cloud plan, Free included (D-2026-12-07-04).",
+                  "source": "doc: docs/product/definition.md:474-483"
                 },
                 {
                   "statement": "Approval prompts are required for external connector writes.",
@@ -16946,7 +16916,7 @@
                 "While release state is coming_soon, no Slack or calendar tool is offered and a direct call returns the coming-soon message.",
                 "After release, an Outlook send_mail or create_event call always produces an approval request unless a saved Allow exists.",
                 "A saved Deny blocks the call and the model is told not to retry.",
-                "A Free account is withheld from released connectors (test: connector-release.test.ts:112).",
+                "A Free account is granted released connectors, as every paid plan is (test: connector-release.test.ts:115-135).",
                 "A Slack send from an unattended run with untrusted content in context is denied rather than asked (gate rank 8).",
                 "The call log lists the call with outcome and duration but no arguments."
               ],
@@ -17117,7 +17087,7 @@
             "access_and_usage": {
               "account": "Signed-in account and a connected service.",
               "permissions": "Per-tool Allow, Ask or Deny; workspace connector policy gate; org dial policy (user-connector-tools.ts:2486-2495).",
-              "subscription": "Connectors are for paid plans only (doc: docs/product/definition.md:303-306); a Free account is withheld (connector-release.test.ts:112).",
+              "subscription": "Connectors are on every cloud plan, Free included (doc: docs/product/definition.md:474-481); released connectors are granted to Free and every paid plan, and an unread or own-key plan is refused (connector-release.test.ts:115-135).",
               "limits_and_metering": "MAX_CONNECTOR_TOOLS_PER_USER caps the tool count (apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-loader.ts:3,16). Per-call cost metering for connectors: none found in the code.",
               "flags": "CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS in code; CONNECTOR_OAUTH_PROVIDERS_JSON and CONNECTOR_OAUTH_REDIRECT_BASE_URL in server settings (oauth-registry.ts:21-22).",
               "model_compatibility": "Tool-capable models only.",
@@ -17160,7 +17130,7 @@
               "existing_tests": [
                 {
                   "path": "apps/web/lib/connectors/__tests__/connector-release.test.ts",
-                  "covers": "Coming-soon gate, paid-plan grant, Free withheld, pending authorization refused"
+                  "covers": "Coming-soon gate, grant to Free and every paid plan, unread or own-key plan refused, pending authorization refused"
                 },
                 {
                   "path": "apps/web/lib/connectors/__tests__/connector-selective-release.test.ts",
@@ -17298,7 +17268,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "docs/product/definition.md:303-306"
+                "evidence": "docs/product/definition.md:474-481"
               },
               {
                 "rel": "stores_data_in",
@@ -18071,7 +18041,7 @@
             "access_and_usage": {
               "account": "Hosted: signed in. CLI: none.",
               "permissions": "Only tools the person's connectors and policies allow are in the pool.",
-              "subscription": "none found in the code for the search itself; connectors are paid (see F057-09).",
+              "subscription": "none found in the code for the search itself; connectors are on every cloud plan, Free included (see F057-09).",
               "limits_and_metering": "24,000 byte default schema budget; Always mode allows four times that; On demand allows zero up front (tool-schema-loader.ts:14-45). Search returns 8; CLI default 10.",
               "flags": "Account setting tool access mode.",
               "model_compatibility": "Any tool-capable model.",
@@ -18245,7 +18215,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "Connectors are paid-plan only (docs/product/definition.md:303)"
+                "evidence": "Connectors are on every cloud plan, Free included (docs/product/definition.md:474-481)"
               }
             ],
             "unknowns": [
@@ -19155,7 +19125,7 @@
             "access_and_usage": {
               "account": "Web, mobile and Tauri cloud list need a signed-in cloud account (apps/mobile/src/features/settings/cloud-connectors/index.tsx:809-818). CLI and VS Code local registry reading needs no account in the code read (apps/cli/src/lib.rs:5096-5160).",
               "permissions": "Web routes use a user-scoped database handle (getUserScopedDb) so a user sees only their rows (apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:62). Workspace connector policy gate applies to discovery (apps/web/lib/user-connector-tools.ts:2089).",
-              "subscription": "Connectors need a plan that includes the connectors capability; Free allows 0 custom servers and 0 connector tools (packages/contracts/types/src/billing-catalog.ts:621-626; apps/web/lib/connectors/connector-capability.ts:19-21).",
+              "subscription": "Connectors need a plan that includes the connectors capability; Free allows 1 custom server and 25 connector tools (packages/contracts/types/src/billing-catalog.ts:855, 860; apps/web/lib/connectors/connector-capability.ts:19-21).",
               "limits_and_metering": "Route is rate limited under the 'chat-conversation' bucket (apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:57). Browser cache 30 seconds. Listing is not metered in the code read; unknown whether it counts toward a quota.",
               "flags": "Release state constant 'coming_soon' and a kill switch 'canUseConnectors' (packages/contracts/types/src/connector-release.ts:14; apps/web/lib/connectors/connector-capability.ts:34-45).",
               "model_compatibility": "none found in the code; the catalog does not depend on the chosen model.",
@@ -19467,7 +19437,7 @@
                 "Chrome: no MCP add flow found."
               ],
               "prerequisites": [
-                "Web, Desktop, mobile: signed in; plan that allows custom servers (Free has 0) (packages/contracts/types/src/billing-catalog.ts:621); organization allowCustomConnectors on; connectors released (apps/web/lib/services/connector-policy-gate.ts:146-153).",
+                "Web, Desktop, mobile: signed in; plan that allows custom servers (Free has 1) (packages/contracts/types/src/billing-catalog.ts:855); organization allowCustomConnectors on; connectors released (apps/web/lib/services/connector-policy-gate.ts:146-153).",
                 "Mobile: Cloud mode.",
                 "CLI and VS Code: the CLI installed; stdio command must exist on the machine."
               ],
@@ -19548,7 +19518,7 @@
               ],
               "acceptance_criteria": [
                 "On a plan with room and connectors released, posting a valid https URL returns 201 with toolCount.",
-                "A free plan gets a refusal naming the plan before any network call.",
+                "A Free plan adds one custom server; a second gets a refusal naming the plan and its limit before any network call.",
                 "A request with a private IP URL is refused as 'targets a private or unsafe network address'.",
                 "With allowCustomConnectors off for the workspace, the request returns 403 and no row is written.",
                 "Adding the same URL twice is refused with 'You already have a custom connector for this URL.'",
@@ -19762,7 +19732,7 @@
             "access_and_usage": {
               "account": "Cloud add needs a signed-in account and a confirmed email (apps/web/lib/services/connector-policy-gate.ts:132-135). CLI and VS Code add need no account in the code read.",
               "permissions": "Workspace policy allowCustomConnectors and host rules can refuse (apps/web/lib/services/connector-policy-gate.ts:196-212; apps/web/app/api/connectors/custom/route.ts:96-117). VS Code asks for confirmation and names what runs with the user's permissions (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:604-625).",
-              "subscription": "Custom servers per plan from the catalog: Free 0, Basic 5, Premium 25, Max unlimited, Ultra unlimited, Team 25, Enterprise set by contract; connector tools per server: Free 0, Basic 50, Premium 150, Max 300, Ultra 500, Team 150 (packages/contracts/types/src/billing-catalog.ts:586-722 (limits blocks), labels at :193-228).",
+              "subscription": "Custom servers per plan from the catalog: Free 1, Basic 5, Premium 25, Max unlimited, Ultra unlimited, Team 25, Enterprise set by contract; connector tools a turn: Free 25, Basic 50, Premium 150, Max 300, Ultra 500, Team 150 (packages/contracts/types/src/billing-catalog.ts:792-963 (limits blocks), labels in BILLING_PLAN_PRICING from :165).",
               "limits_and_metering": "Route rate limit bucket 'chat-conversation'; connection timeout 30 seconds; name 200 chars; token 4096 chars; OAuth secret 4096 chars (apps/web/lib/connectors/custom-connector-creation.ts:26-30). A database function assert_user_resource_limit('custom_connectors') is checked at insert (apps/web/app/api/connectors/custom/route.test.ts:222).",
               "flags": "Release state coming_soon; canUseConnectors kill switch (packages/contracts/types/src/connector-release.ts:14; apps/web/lib/connectors/connector-capability.ts:34-45).",
               "model_compatibility": "none found in the code.",
@@ -19820,7 +19790,7 @@
               "existing_tests": [
                 {
                   "path": "apps/web/app/api/connectors/custom/route.test.ts",
-                  "covers": "Free plan refused before network work; Premium (catalog 'pro') limit used; directory linkage; revocation on delete; refusal as coming soon with no server contact and no write."
+                  "covers": "Free plan adds one custom server and is refused a second before network work (route.test.ts:208-228); Premium limit used; directory linkage; revocation on delete; refusal as coming soon with no server contact and no write."
                 },
                 {
                   "path": "apps/web/lib/connectors/__tests__/mcp-custom-connections.test.ts",
@@ -19985,7 +19955,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:free",
-                "evidence": "packages/contracts/types/src/billing-catalog.ts:621 (customMcpServers 0)"
+                "evidence": "packages/contracts/types/src/billing-catalog.ts:855 (customMcpServers 1)"
               },
               {
                 "rel": "governed_by_subscription",
@@ -87189,8 +87159,8 @@
                   "source": "docs/decisions/wire-or-cut.md:1065"
                 },
                 {
-                  "statement": "Custom MCP servers come with paid plans only.",
-                  "source": "docs/product/definition.md:303"
+                  "statement": "Custom MCP servers come with every cloud plan, Free included, with Free's own lower count.",
+                  "source": "docs/product/definition.md:474-481 (D-2026-12-07-04)"
                 }
               ],
               "acceptance_criteria": [
@@ -87355,7 +87325,7 @@
             "access_and_usage": {
               "account": "The panes live in the signed-in hosted app. MCP servers run under the user's own account on the machine.",
               "permissions": "MCP: approved folder plus per-project server approval. Dictation: macOS Accessibility; microphone for speech; native confirmation to enable.",
-              "subscription": "doc: docs/product/definition.md:303 says custom MCP servers come with paid plans only; no plan check was found in LocalMcpSettings.tsx or the dispatcher MCP cases read, so enforcement for local MCP is unknown.",
+              "subscription": "doc: docs/product/definition.md:474-481 says connectors, custom MCP servers included, come with every cloud plan, Free included, with Free's own lower counts; no plan check was found in LocalMcpSettings.tsx or the dispatcher MCP cases read, so enforcement for local MCP is unknown.",
               "limits_and_metering": "Dictation session limit 10 minutes (dictationElsewhere.ts:45). Others: none found in the code.",
               "flags": "none found in the code",
               "model_compatibility": "Not model dependent.",
@@ -87528,9 +87498,9 @@
                 "work_needed": "Keep as Tauri-only or remove from the shared page"
               },
               {
-                "gap": "Plan check for local MCP not found although docs say paid only",
+                "gap": "Per-plan custom MCP counts (Free 1) have no check for local MCP, and the docs do not say whether they apply to it",
                 "affects": "Subscription consistency",
-                "evidence": "docs/product/definition.md:303; no check in LocalMcpSettings.tsx",
+                "evidence": "docs/product/definition.md:449-481; no check in LocalMcpSettings.tsx",
                 "work_needed": "Confirm where it is enforced or add it"
               }
             ],
@@ -87572,7 +87542,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "docs/product/definition.md:303 paid only for custom MCP; enforcement unknown"
+                "evidence": "docs/product/definition.md:474-481 custom MCP on every cloud plan with Free's lower count; enforcement for local MCP unknown"
               },
               {
                 "rel": "depends_on",
@@ -100415,8 +100385,8 @@
                   "source": "S72.30 (doc: knowledge-base/data/area-briefs/072-cli-and-terminal-application.md)"
                 },
                 {
-                  "statement": "Remote Control and connectors come with paid plans only.",
-                  "source": "doc: docs/product/definition.md:303"
+                  "statement": "Remote Control comes with paid plans only; connectors come with every cloud plan, Free included (D-2026-12-07-04).",
+                  "source": "doc: docs/product/definition.md:474-481"
                 },
                 {
                   "statement": "Local and own-key sessions never travel through the account relay.",
@@ -132364,7 +132334,7 @@
               "Cross-platform entitlement sharing (S81.27)",
               "S81.09 S81.26 S81.27"
             ],
-            "summary": "Plans differ in named capabilities: connectors, Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.",
+            "summary": "Plans differ in named capabilities: Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.",
             "purpose": {
               "what_it_does": "Lists 18 capabilities against plan tiers (packages/contracts/types/src/billing-catalog.ts:343-364), builds the upgrade message that names the plans (lines 424-437), and gates managed chat per app surface (apps/web/lib/free-chat-surface-policy.ts:97-122).",
               "why_it_exists": "So plans differ in what they can do and not only in how much, and every app and the server answer the same question the same way.",
@@ -132375,7 +132345,7 @@
                 "API calls from a plan that does not include API access"
               ],
               "use_cases": [
-                "A Free user taps Connectors and is told which plans include it",
+                "A Free user asks for Remote Control and is told which plans include it",
                 "A Premium user creates an API key and calls the Cloud API",
                 "A Basic user signs in to the CLI with Cloud and is refused with 'Cloud in the CLI and VS Code' needing Premium or higher",
                 "The same account shows the same plan on web, mobile and CLI"
@@ -132408,7 +132378,7 @@
                 "After upgrade the account endpoint returns the new plan and the same feature opens on every app"
               ],
               "feedback_and_outputs": [
-                "Message 'Your plan does not include Connectors. Upgrade to Basic, Premium, Max, Ultra, or Team to use it.' pattern from billingPlanCapabilityUpgradeMessage (billing-catalog.ts:424-437)",
+                "Message 'Your plan does not include Remote Control. Upgrade to Basic, Premium, Max, Ultra, Team, or Enterprise to use it.' from billingPlanCapabilityUpgradeMessage (billing-catalog.ts:468-477; the string is asserted in packages/contracts/types/src/__tests__/billing-catalog.test.ts:284-286)",
                 "'Managed API access requires Premium or higher.' (request-surface.ts:62-66)",
                 "'Managed Cloud chat is not available on this plan.' (request-surface.ts:68-70)",
                 "Card flag kind plan_capability shows no reset time (billing-catalog.ts:869-875,913-921)"
@@ -132419,7 +132389,7 @@
             },
             "current_implementation": {
               "working": [
-                "Capability table: chat, tools, projects, memory, skills, sync on every Cloud plan; Connectors and Remote Control on Basic and above; AGI Work, Deep Research, image generation, Cloud API access, Cloud in CLI and VS Code, Slack app, connected apps in published apps on Premium and above; video generation only Ultra and Enterprise; team admin on Team, Team Premium, Enterprise; SSO, SCIM and admin controls on Enterprise only (billing-catalog.ts:343-364)",
+                "Capability table: chat, tools, projects, memory, skills, connectors and sync on every Cloud plan, Free included; Remote Control, Deep Research and image generation on Basic and above; AGI Work, Cloud API access, Cloud in CLI and VS Code, Slack app, connected apps in published apps on Premium and above; video generation only Ultra and Enterprise; team admin on Team, Team Premium, Enterprise; SSO, SCIM and admin controls on Enterprise only (billing-catalog.ts:346-363)",
                 "Chat surface gate: web, mobile, desktop and Chrome need managed_chat; CLI and VS Code need developer_surfaces; an API key needs managed_api; an unbound token is refused (free-chat-surface-policy.ts:97-122; request-surface.ts:38-80)",
                 "Surface is decided from signed token claims, not from a header the caller sets (request-surface.ts:20-36; free-chat-surface-policy.ts:60-95)",
                 "Server gates found: video generation route, image generation, Remote Control gate, connector capability, API keys, Slack, team admin, SSO and SCIM access, capability handshake (apps/web/app/api/media/video/generate/route.ts:46; apps/web/lib/feature-flags/remote-control-gate.ts:8; apps/web/lib/connectors/connector-capability.ts:5; apps/web/app/api/settings/api-keys/route.ts:23; apps/web/lib/services/capability-handshake-service.ts:51)",
@@ -132433,7 +132403,7 @@
                 "Plan copy is filtered through release state, so a capability in the table can be hidden or labelled 'Coming soon' (apps/web/features/billing/lib/plan-capability-release.ts:47-60)"
               ],
               "disconnected_or_disabled": [
-                "Connectors are in state coming_soon, so pricing and plan views label them 'Coming soon' even though Basic and above include them in the table (packages/contracts/types/src/connector-release.ts:14; apps/web/app/pricing/page.tsx:96-110)",
+                "The connector release state is coming_soon with 17 connectors released one by one, so the pricing comparison says 'For the apps available now' for Connectors rather than included, although every Cloud plan, Free included, has them in the table, and an unreleased connector says 'Coming soon' on every plan (packages/contracts/types/src/connector-release.ts:14-34; apps/web/app/pricing/page.tsx:227-228)",
                 "Only the Web surface is labelled 'Available now'; desktop, CLI, mobile, VS Code and Chrome are labelled 'Coming soon' in pricing (apps/web/lib/surface-status.ts:6-13)",
                 "Mobile hides managed_api, developer_surfaces, Slack, connected apps, team and enterprise controls and gates Remote Control and video generation behind app flags set to false (apps/mobile/src/features/settings/plans/index.tsx:35-55; apps/mobile/lib/v1FeatureFlags.ts:16,28)"
               ],
@@ -132470,7 +132440,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "Free: Connectors and Remote Control are locked and the message names Basic, Premium, Max, Ultra or Team",
+                "Free: a released connector connects and its tools are offered, up to 25 a turn; Remote Control is locked and the message names Basic, Premium, Max, Ultra, Team or Enterprise",
                 "Basic: Deep Research, image generation and Cloud API access are locked; Premium unlocks them",
                 "A video generation request on Premium is refused; Ultra succeeds",
                 "A CLI Cloud request on Basic returns 403 developer_surface_plan_required; on Premium it passes",
@@ -132722,7 +132692,7 @@
               "existing_tests": [
                 {
                   "path": "packages/contracts/types/src/__tests__/billing-catalog.test.ts",
-                  "covers": "Capability tiers: chat tools on Free, images from Premium, video Ultra and Enterprise, Remote Control and connectors paid, plan labels in messages (test titles lines 247-290)"
+                  "covers": "Capability tiers: chat tools on Free, images from Premium, video Ultra and Enterprise, Remote Control paid while connectors, skills and memory are on every plan, Free included, plan labels in messages (test titles lines 246-289)"
                 },
                 {
                   "path": "apps/web/lib/free-chat-surface-policy.test.ts",
@@ -132758,17 +132728,17 @@
                 },
                 {
                   "path": "apps/cli/src/plans.rs",
-                  "covers": "Remote Control and connectors need paid plan; labels exist for every capability (lines 273-285,445-454)"
+                  "covers": "Remote Control needs a paid plan while connectors, skills and memory stay on Free (table lines 173-192, test lines 455-466); labels exist for every capability (lines 194-216)"
                 }
               ],
               "scenarios": [
                 {
-                  "name": "Locked connector message",
+                  "name": "Connectors on Free",
                   "steps": [
                     "Sign in on a Free account",
                     "Try to open Connectors"
                   ],
-                  "expected": "Locked or labelled coming soon; the message names plans that include it"
+                  "expected": "A released connector offers Connect and an unreleased one says Coming soon; no plan message is shown"
                 },
                 {
                   "name": "API key on Basic",
@@ -132809,10 +132779,10 @@
             },
             "gaps": [
               {
-                "gap": "Connectors are included on paid plans in the table but are 'coming soon' in the release state, so the plan lists disagree with the capability table",
+                "gap": "Connectors are on every Cloud plan in the table, Free included, but only 17 are released, so the pricing comparison says 'For the apps available now' rather than included",
                 "affects": "All apps that list connectors",
-                "evidence": "packages/contracts/types/src/connector-release.ts:14; packages/contracts/types/src/billing-catalog.ts:343-353",
-                "work_needed": "Release the connectors or document the label as the intended presentation"
+                "evidence": "packages/contracts/types/src/connector-release.ts:14-34; packages/contracts/types/src/billing-catalog.ts:351; apps/web/app/pricing/page.tsx:227-228",
+                "work_needed": "Release the remaining connectors or record that label as the intended presentation"
               },
               {
                 "gap": "Capabilities such as agi_work, deep_research and memory have no direct server gate found by grep",

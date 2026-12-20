@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- A paid plan with connectors: the capability list is paid tiers (packages/contracts/types/src/billing-catalog.ts:351).
+- A cloud plan with connectors: the capability list is every cloud tier, Free included (packages/contracts/types/src/billing-catalog.ts:351).
 - A confirmed email on the account (apps/web/lib/services/connector-policy-gate.ts, unconfirmedEmailRefusal).
 - Connectors released for this connector: not true now; Docusign is not in the released list (packages/contracts/types/src/connector-release.ts:14-30).
 - The owner has registered a Docusign app and set the operator credentials (docs/runbooks/connector-oauth-apps.md:368-377).
@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account with a confirmed email (apps/web/lib/services/connector-policy-gate.ts:100-125). |
 | Permissions | Workspace administrators can restrict connectors by policy (apps/web/lib/services/connector-policy-gate.ts:101-136, 195-200). Each Docusign tool asks for approval on first use (apps/web/content/support/connectors-and-mcp.md). Risk class is high-impact (packages/contracts/cloud-contracts/src/connector-trust-copy.ts:144). |
-| Subscription | Connectors are a paid-tier capability (packages/contracts/types/src/billing-catalog.ts:351); a plan lacking it is refused with 'plan_upgrade_required' (apps/web/lib/services/connector-policy-gate.ts:182). Exact plan names are in that file's PAID_TIERS; not copied here. |
+| Subscription | Connectors are a capability of every cloud plan, Free included (packages/contracts/types/src/billing-catalog.ts:351); a plan lacking it (own-key, local-only) is refused with 'plan_upgrade_required' (apps/web/lib/services/connector-policy-gate.ts:182-189). Exact plan names are in that file's CLOUD_CHAT_TIERS; not copied here. |
 | Limits and metering | none found for Docusign specifically; general connector call logging exists (apps/web/lib/services/connector-call-log-service.ts). |
 | Feature flags | Global release state 'coming_soon' (packages/contracts/types/src/connector-release.ts:14); kill switch capability canUseConnectors (apps/web/lib/connectors/connector-capability.ts:23-30); operator OAuth environment names CONNECTOR_OAUTH_DOCUSIGN_CLIENT_ID, CONNECTOR_OAUTH_DOCUSIGN_CLIENT_SECRET, CONNECTOR_OAUTH_PROVIDERS_JSON, CONNECTOR_OAUTH_REDIRECT_BASE_URL. |
 | Model compatibility | Needs a model route that supports tool calls [inferred]; no Docusign-specific model rule found. |
@@ -262,10 +262,10 @@ What has actually been seen by a person is in the Status table above. This secti
   3. Ask to send a test PDF to a test email for signature.
   4. Check Docusign.
   - Expected: An envelope exists for the test recipient.
-- **Free plan refusal**
+- **Free plan**
   1. Sign in on a free account.
   2. Try to connect Docusign.
-  - Expected: An upgrade message (plan_upgrade_required).
+  - Expected: The same as on a paid plan: 'Connectors are coming soon.' while Docusign is not released, and no plan_upgrade_required once it is.
 - **Revoke**
   1. Revoke the app in Docusign.
   2. Ask for an envelope list.

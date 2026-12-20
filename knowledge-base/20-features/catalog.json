@@ -25079,7 +25079,7 @@
     "S34.06",
     "Cloud connectors"
    ],
-   "description": "The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and only paid plans can use them, so most of the brief's examples are not live.",
+   "description": "The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and every cloud plan, Free included, can use the released ones, so most of the brief's examples are not live.",
    "area": "34",
    "area_title": "Search experiences",
    "implementation": {
@@ -58076,7 +58076,7 @@
     "Cross-platform entitlement sharing (S81.27)",
     "S81.09 S81.26 S81.27"
    ],
-   "description": "Plans differ in named capabilities: connectors, Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.",
+   "description": "Plans differ in named capabilities: Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.",
    "area": "81",
    "area_title": "Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "implementation": {
@@ -69332,7 +69332,7 @@
     "Multi-account connectors",
     "Needs setup / Coming soon connectors"
    ],
-   "description": "Lets a signed-in person on a paid plan link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only 13 services are released, and a second account of the same service still overwrites the first.",
+   "description": "Lets a signed-in person on any cloud plan, Free included, link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only 13 services are released, and a second account of the same service still overwrites the first.",
    "area": "98",
    "area_title": "Integration and extensibility components",
    "implementation": {

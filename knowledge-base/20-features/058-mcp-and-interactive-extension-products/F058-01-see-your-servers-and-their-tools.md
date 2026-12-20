@@ -213,7 +213,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Web, mobile and Tauri cloud list need a signed-in cloud account (apps/mobile/src/features/settings/cloud-connectors/index.tsx:809-818). CLI and VS Code local registry reading needs no account in the code read (apps/cli/src/lib.rs:5096-5160). |
 | Permissions | Web routes use a user-scoped database handle (getUserScopedDb) so a user sees only their rows (apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:62). Workspace connector policy gate applies to discovery (apps/web/lib/user-connector-tools.ts:2089). |
-| Subscription | Connectors need a plan that includes the connectors capability; Free allows 0 custom servers and 0 connector tools (packages/contracts/types/src/billing-catalog.ts:621-626; apps/web/lib/connectors/connector-capability.ts:19-21). |
+| Subscription | Connectors need a plan that includes the connectors capability; Free allows 1 custom server and 25 connector tools (packages/contracts/types/src/billing-catalog.ts:855, 860; apps/web/lib/connectors/connector-capability.ts:19-21). |
 | Limits and metering | Route is rate limited under the 'chat-conversation' bucket (apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:57). Browser cache 30 seconds. Listing is not metered in the code read; unknown whether it counts toward a quota. |
 | Feature flags | Release state constant 'coming_soon' and a kill switch 'canUseConnectors' (packages/contracts/types/src/connector-release.ts:14; apps/web/lib/connectors/connector-capability.ts:34-45). |
 | Model compatibility | none found in the code; the catalog does not depend on the chosen model. |

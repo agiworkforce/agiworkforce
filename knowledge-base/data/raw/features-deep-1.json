@@ -19758,7 +19758,7 @@
               ],
               "prerequisites": [
                 "Signed in for the panes; signed-out visitors see a public skills list at /skills and a sign-in prompt at /settings/connections.",
-                "Connectors need a paid plan and a released connector; plugins and skills are on all cloud-chat plans (packages/contracts/types/src/billing-catalog.ts:350)."
+                "Connectors need a cloud plan (every cloud plan, Free included) and a released connector; plugins and skills are on all cloud-chat plans (packages/contracts/types/src/billing-catalog.ts:350-351)."
               ],
               "screens_and_controls": [
                 "Settings panes 'Skills', 'Plugins', 'Connectors' with directory lists, search, install and connect buttons.",
@@ -19799,7 +19799,7 @@
               "disconnected_or_disabled": [
                 "Skill authoring returns not found when AGI_USER_SKILL_AUTHORING is 0 (apps/web/lib/services/user-skill-authoring.ts:9).",
                 "Mobile FEATURES.pluginMarketplaceAdmin false (apps/mobile/lib/v1FeatureFlags.ts:23); bank linking false hides the bank-accounts connector (apps/mobile/app/(app)/connectors/[id].tsx:11).",
-                "Connectors directory plan-locked for non-paid plans (apps/web/features/directory/services/connectors-directory.ts:1019)."
+                "Connectors directory plan-locked for plans without the connectors capability (own-key, local-only); Free is not locked (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:455-456, 1305; apps/web/features/directory/services/connectors-directory.ts:1041)."
               ],
               "not_available": [
                 "Chrome extension: no skills, plugins or connectors manager found.",
@@ -19834,7 +19834,7 @@
                 "Signed-out /settings/connections shows the sign-in prompt, not data.",
                 "Signed-out /skills shows the public skills list.",
                 "After GitHub callback with status connected a success toast shows; with an error status an error toast shows.",
-                "A free account sees connectors locked with an upgrade message.",
+                "A free account sees released connectors with Connect and unreleased ones as Coming soon.",
                 "A connector not on the released list shows 'Coming soon' and cannot connect.",
                 "Disconnect asks first and removes saved sign-in and tool permissions.",
                 "Installing a plugin lists its dependencies and results in an installation row."
@@ -20027,7 +20027,7 @@
             "access_and_usage": {
               "account": "Signed in for manage actions; signed-out gets public skills and sign-in prompt.",
               "permissions": "Workspace policy can gate skills (feature gate 'skills') (apps/web/app/api/skills/route.ts:215); connectors may be blocked by organization connector policy [inferred from route name connector-policy].",
-              "subscription": "Skills: all cloud-chat plans; connectors: paid plans (basic and up); canUseConnectors, canUsePlugins, canUseSkills are true on web, desktop and mobile rows (packages/contracts/types/src/billing-catalog.ts:350) (packages/contracts/types/src/capabilities.ts:53). CLI refuses connectors by tier cache (apps/cli/src/lib.rs:7378).",
+              "subscription": "Skills and connectors: all cloud-chat plans, Free included; canUseConnectors, canUsePlugins, canUseSkills are true on web, desktop and mobile rows (packages/contracts/types/src/billing-catalog.ts:350-351) (packages/contracts/types/src/capabilities.ts:53). CLI refuses connectors by tier cache (apps/cli/src/lib.rs:7378).",
               "limits_and_metering": "Connector tool capacity per plan (apps/web/app/api/connectors/route.ts:480); skill upload size ceiling (apps/web/features/directory/constants.ts:301).",
               "flags": "Connector release state 'coming_soon' with a list of released ids (packages/contracts/types/src/connector-release.ts:11); AGI_USER_SKILL_AUTHORING; mobile FEATURES.connectors and skills true.",
               "model_compatibility": "none found in the code",
@@ -20165,11 +20165,11 @@
                   "expected": "Success toast; error toast."
                 },
                 {
-                  "name": "Free plan connectors",
+                  "name": "Connectors on Free",
                   "steps": [
                     "Sign in on Free, open Connectors."
                   ],
-                  "expected": "Locked with an upgrade message."
+                  "expected": "Released connectors show Connect; unreleased ones say Coming soon."
                 },
                 {
                   "name": "Plugin install",
@@ -20272,7 +20272,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:basic",
-                "evidence": "connectors capability needs paid tiers (packages/contracts/types/src/billing-catalog.ts:351)"
+                "evidence": "connectors capability on every cloud tier, Free included (packages/contracts/types/src/billing-catalog.ts:351)"
               },
               {
                 "rel": "blocked_by",

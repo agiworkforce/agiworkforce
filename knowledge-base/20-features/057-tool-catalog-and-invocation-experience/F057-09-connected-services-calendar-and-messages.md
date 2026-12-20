@@ -67,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Connectors released for that connector id (packages/contracts/types/src/connector-release.ts:14-30).
-- A paid plan (doc: docs/product/definition.md:303-309; test: apps/web/lib/connectors/__tests__/connector-release.test.ts:112).
+- A cloud plan, Free included (doc: docs/product/definition.md:474-481; test: apps/web/lib/connectors/__tests__/connector-release.test.ts:115-135).
 - The service connected through OAuth; Google Calendar needs an OAuth client in the server setting CONNECTOR_OAUTH_PROVIDERS_JSON (doc: area brief S57.22 Unfinished; apps/web/lib/connectors/oauth-registry.ts:21).
 
 **Screens and controls**
@@ -132,7 +132,7 @@ From reading the code. Not a test result.
 - Messaging sends only after the person approves the call. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S57.23)
 - Calendar read and create run through the connector tools once the OAuth client exists. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S57.22)
 - Without the OAuth client, the calendar connector cannot connect. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S57.22)
-- Connectors stay 'coming soon' on every plan until the release state is released; connectors come with paid plans only. (source: doc: docs/product/definition.md:303-309)
+- Connectors stay 'coming soon' on every plan until the release state is released; connectors come with every cloud plan, Free included (D-2026-12-07-04). (source: doc: docs/product/definition.md:474-483)
 - Approval prompts are required for external connector writes. (source: doc: docs/product/requirements.md section 9.7 (lines 768-780))
 
 **Acceptance criteria**
@@ -140,7 +140,7 @@ From reading the code. Not a test result.
 1. While release state is coming_soon, no Slack or calendar tool is offered and a direct call returns the coming-soon message.
 2. After release, an Outlook send_mail or create_event call always produces an approval request unless a saved Allow exists.
 3. A saved Deny blocks the call and the model is told not to retry.
-4. A Free account is withheld from released connectors (test: connector-release.test.ts:112).
+4. A Free account is granted released connectors, as every paid plan is (test: connector-release.test.ts:115-135).
 5. A Slack send from an unattended run with untrusted content in context is denied rather than asked (gate rank 10).
 6. The call log lists the call with outcome and duration but no arguments.
 
@@ -203,7 +203,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account and a connected service. |
 | Permissions | Per-tool Allow, Ask or Deny; workspace connector policy gate; org dial policy (user-connector-tools.ts:2486-2495). |
-| Subscription | Connectors are for paid plans only (doc: docs/product/definition.md:303-306); a Free account is withheld (connector-release.test.ts:112). |
+| Subscription | Connectors are on every cloud plan, Free included (doc: docs/product/definition.md:474-481); released connectors are granted to Free and every paid plan, and an unread or own-key plan is refused (connector-release.test.ts:115-135). |
 | Limits and metering | MAX_CONNECTOR_TOOLS_PER_USER caps the tool count (apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-loader.ts:3,16). Per-call cost metering for connectors: none found in the code. |
 | Feature flags | CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS in code; CONNECTOR_OAUTH_PROVIDERS_JSON and CONNECTOR_OAUTH_REDIRECT_BASE_URL in server settings (oauth-registry.ts:21-22). |
 | Model compatibility | Tool-capable models only. |
@@ -227,7 +227,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/lib/connectors/__tests__/connector-release.test.ts`: Coming-soon gate, paid-plan grant, Free withheld, pending authorization refused
+- `apps/web/lib/connectors/__tests__/connector-release.test.ts`: Coming-soon gate, grant to Free and every paid plan, unread or own-key plan refused, pending authorization refused
 - `apps/web/lib/connectors/__tests__/connector-selective-release.test.ts`: Selective release (name only)
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts`: Approval ranks, undeclared connector tools treated as egress
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.connector.e2e.test.ts`: Connector tool loop (name only)

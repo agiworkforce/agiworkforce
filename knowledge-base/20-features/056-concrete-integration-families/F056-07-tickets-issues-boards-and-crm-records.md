@@ -42,7 +42,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Why it exists.** Claude and ChatGPT let people work with their trackers, CRMs and help desks from chat. The founder decision says connectors the leaders ship are built (doc: docs/decisions/2026-09-27-founder-decisions.md, D-2026-09-28-08).
 
-**Who uses it.** A signed-in person on a paid managed plan who has connected a vendor account: a product manager, a developer, a salesperson or a support agent. Free, own-key (byok) and local-only plans do not get the connectors capability (packages/contracts/types/src/billing-catalog.ts:351 and the PAID_TIERS list at :332-340).
+**Who uses it.** A signed-in person on a managed cloud plan, Free included, who has connected a vendor account: a product manager, a developer, a salesperson or a support agent. Own-key (byok) and local-only plans do not get the connectors capability (packages/contracts/types/src/billing-catalog.ts:351 and the CLOUD_CHAT_TIERS list at :315-324).
 
 **Problems it solves**
 
@@ -70,7 +70,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Before you start**
 
-- A signed-in AGI account on a paid managed plan (billing-catalog.ts:351).
+- A signed-in AGI account on a managed cloud plan, Free included (billing-catalog.ts:351).
 - The connector id is released (connector-release.ts:16-30 lists the 13 released ids).
 - The operator configured the vendor OAuth client for pre-registered vendors such as HubSpot, Asana, Intercom (doc: docs/runbooks/connector-oauth-apps.md, section 'Descriptor entries').
 - The person connected the vendor account.
@@ -131,7 +131,7 @@ From reading the code. Not a test result.
 
 - CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the 13-id selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2491-2493, :2537, :2572). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:187).
 - The test packages/contracts/types/src/__tests__/connector-release.test.ts lists gmail, github, paypal, plaid, stripe, bank-accounts, slack, vercel as not released; the same logic holds for the CRM and help-desk ids [inferred].
-- The capability handshake removes canUseConnectors only when no connector at all is released (apps/web/lib/services/capability-handshake-service.ts:99-111); with 13 released ids it stays on for paid plans [inferred].
+- The capability handshake removes canUseConnectors only when no connector at all is released (apps/web/lib/services/capability-handshake-service.ts:99-111); the tier layer keeps it for every plan that has the connectors capability, Free included (capability-handshake-service.ts:110) [inferred].
 - Pre-registered vendors need an operator client pair. The runbook says Asana, Intercom and others still need a vendor-side step (doc: docs/runbooks/connector-oauth-apps.md, section 'Vendors that advertise registration and refuse it').
 
 **Not available**
@@ -159,7 +159,7 @@ From reading the code. Not a test result.
 1. With a Jira connection on a paid plan, asking for a new issue shows an approval card, and no issue exists in Jira until Allow is chosen.
 2. After Deny, the vendor server receives no create call and the assistant says it did not run.
 3. With HubSpot not released, the HubSpot card reads 'Coming soon' on web and mobile and no HubSpot tool is offered to the model.
-4. On the Free plan, no connector tool is offered (maxConnectorTools 0, billing-catalog.ts:626).
+4. On the Free plan, the tools of connected, released connectors are offered, up to 25 a turn (maxConnectorTools 25, billing-catalog.ts:860).
 5. A tool set to 'Never run this tool' is not offered to the model.
 6. Vendor error text reaches the model fenced as untrusted data.
 7. After disconnecting, the connector's tools are gone from the next turn and its saved tool permissions are removed (CLI confirm text, apps/cli/src/lib.rs:7391-7396).
@@ -234,8 +234,8 @@ From reading the code. Not a test result.
 |---|---|
 | Account | A signed-in AGI account. Mobile also needs Cloud mode (cloud-connectors/index.tsx:519). The CLI refuses connectors when the account tier lacks the capability (apps/cli/src/lib.rs:7377-7381). |
 | Permissions | Per-tool allow, ask or deny; critical tools ask every time; organization connector policy can block members (user-connector-tools.ts:2491-2500); lock-down mode denies tools (connector-tool-permissions.ts, readLockdown). |
-| Subscription | Connectors capability is for plans basic, pro, max, max_15x, team, team_premium and enterprise (billing-catalog.ts:332-351). Free, local-only and byok are not listed. |
-| Limits and metering | Tool count per plan: free 0, basic 50, pro 150, max_15x 500, team 150 (billing-catalog.ts:626,643,662,682,700); a fallback of 32 when the plan has no product limits (user-connector-tools.ts:135, :177-181). Connector-specific usage metering: none found in the code read; the turn is metered as a normal Cloud turn [inferred]. |
+| Subscription | Connectors capability is for plans free, basic, premium, max, ultra, team, team_premium and enterprise (billing-catalog.ts:315-324, 351). Local-only and byok are not listed. |
+| Limits and metering | Tool count per plan: free 25, basic 50, premium 150, max 300, ultra 500, team 150 (billing-catalog.ts:860, 878, 898, 801, 919, 940); a fallback of 32 when the plan has no product limits (user-connector-tools.ts:135, :177-181). Connector-specific usage metering: none found in the code read; the turn is metered as a normal Cloud turn [inferred]. |
 | Feature flags | CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:14-30); operator kill switch for canUseConnectors (connector-capability.ts:27-37); request field connector_tools_enabled can switch connectors off for a turn (route.ts:795). |
 | Model compatibility | Needs a model whose capability tools is true; otherwise no connector tools are offered (route.ts:788-791). |
 | Provider restrictions | none found in the code for model providers. Vendor side: Asana, Intercom and others need operator-registered clients (doc: docs/runbooks/connector-oauth-apps.md). |
@@ -246,7 +246,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Connector not released | Card reads 'Coming soon'; its tools are not offered. | apps/mobile/src/features/settings/cloud-connectors/index.tsx:162-164; user-connector-tools.ts:2537 |
-| Free plan | No connector tools; tool limit 0. | packages/contracts/types/src/billing-catalog.ts:626 |
+| Free plan | Tools of connected, released connectors; tool limit 25. | packages/contracts/types/src/billing-catalog.ts:626 |
 | Sign-in expired | A reconnect tool is offered; the CLI prints a notice with a link. | apps/web/lib/user-connector-tools.ts:2538-2540; apps/cli/src/cloud/connectors.rs:25-38 |
 | Vendor error | Error text fenced and truncated to 4,000 characters. | apps/web/lib/user-connector-tools.ts:243-290 |
 | Vendor asks for more input | The run pauses on an input form (attended runs only); Chrome and mobile render the form. | apps/web/lib/user-connector-tools.ts:187-205; apps/extension/src/features/side-panel/connectorInputForm.ts; apps/mobile/stores/chat/chatExecutionStore.ts:503-512 |
@@ -291,7 +291,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Free plan**
   1. Sign in on the Free plan.
   2. Open Connectors.
-  - Expected: Connectors are not offered for use; no connector tool in a chat turn.
+  - Expected: Released connectors offer Connect; once one is connected, its tools are offered in a chat turn, up to 25.
 - **Disconnect**
   1. Run `agi connectors disconnect <id>` and confirm.
   2. Ask a new question that needed it.

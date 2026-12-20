@@ -90,7 +90,7 @@ Entry point: Settings > Plugins > Connectors, or composer + menu > Connectors Si
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 16.7 (Directory, Search, Categories, Connected list, Details)). A signed-in user can browse, search and filter connectors, open a detail page showing publisher, operations and read or write scope, and see why one is unavailable (plan, admin, release state).
 
-**With different models, providers and the one subscription.** Directory is model independent. Availability follows the one AGI Subscription entitlement (billing-catalog connectors paid tiers). In Local mode the directory may be browsed but connecting is blocked with a stated reason, because tokens live in the cloud.
+**With different models, providers and the one subscription.** Directory is model independent. Availability follows the one AGI Subscription entitlement (billing-catalog connectors: every cloud plan, Free included). In Local mode the directory may be browsed but connecting is blocked with a stated reason, because tokens live in the cloud.
 
 **Current implementation, as this trace read it on 2026-11-24: partly built.** Web, Desktop, Mobile have it; CLI and Chrome have none (CLI uses MCP); VS Code has a cloud connectors list. The feature pages and the ledger may say otherwise per app; follow the item links.
 
@@ -125,7 +125,7 @@ Which connectors a person can use depends on plan, release state and admin appro
 
 **AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
-**AGI requirement** (stated requirement; source: docs/product/definition.md (owner decision 2026-10-22: connectors paid plans only; CONNECTOR_RELEASE_STATE) and memory note Free usage = Upgrade only). Every unavailable connector shows the exact reason. Free sees one Upgrade path with no meters. Connectors stay Coming soon until the release state is released, except the named released ids.
+**AGI requirement** (stated requirement; source: docs/product/definition.md, Entitlements (D-2026-12-07-04: connectors on every cloud plan, Free included; CONNECTOR_RELEASE_STATE)). Every unavailable connector shows the exact reason. Free connects released connectors like every cloud plan. Connectors stay Coming soon until the release state is released, except the named released ids.
 
 **With different models, providers and the one subscription.** Gate is read from the AGI Subscription entitlement, never from the model or provider. Same decision on every app. Local mode unaffected by plan because no connector call happens.
 
@@ -139,10 +139,10 @@ Which connectors a person can use depends on plan, release state and admin appro
 
 **Acceptance criteria**
 
-1. Free: + > Connectors > Browse shows 'Your plan does not include Connectors' and one Upgrade button
+1. Free: + > Connectors > Browse lists released connectors with Connect; an unreleased one says Coming soon
 2. Paid: a coming-soon connector is disabled and says why
 3. Notion detail never shows a server variable name
-4. Free chat asking for Drive says connectors need a paid plan
+4. Free chat asking for Drive offers Connect inline and carries on once connected (D-2026-12-07-03)
 
 **Verification: seen working by a person.** scorecards/web.csv W-17 free: Free upgrade path correct (partial overall); W-17 subscribed: blocked, no connect reachable; defect: env var name leak and Free chat reply does not name the plan
 
@@ -352,7 +352,7 @@ A user or admin adds their own MCP server by URL and the assistant can use its t
 
 **AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
-**AGI requirement** (stated requirement; source: docs/product/definition.md (owner decision 2026-10-22: custom MCP servers come with paid plans) and requirements.md 16.7 MCP servers). Paid users add a remote MCP server by URL with optional credentials; the count is capped by plan; discovered tools are reviewed before use; a failing server shows its reason.
+**AGI requirement** (stated requirement; source: docs/product/definition.md, Entitlements (D-2026-12-07-04: custom MCP servers on every cloud plan, with Free's lower count) and requirements.md 16.7 MCP servers). Users on any cloud plan add a remote MCP server by URL with optional credentials; the count is capped by plan (Free one, Basic five); discovered tools are reviewed before use; a failing server shows its reason.
 
 **With different models, providers and the one subscription.** Plan caps in billing-catalog customMcpServers. Tool calls are routed per model through one MCP client, so any provider with tool calling works. Custom remote servers are Cloud-boundary; Local mode cannot call them without an explicit fork.
 
@@ -1445,7 +1445,6 @@ Decisions this topic needs from the owner. Nothing here has been decided.
 - Whether to build the ChatGPT-only extras (Secure MCP Tunnel, developer mode, Sites hosting MCP plugins, app templates, Company Knowledge) or the Claude-only extras (desktop .mcpb extensions, skill recording, GitLab marketplace, Salesforce plugin).
 - Whether any connector beyond the 13 named should be released before the release state changes to released, and which plans get which connectors on 2027-01-01 when subscription sales may start.
 - Whether custom assistants stay as agents, become plugins only, or both, given ChatGPT retires custom GPTs on 11 Dec 2026.
-- Whether skills are open to Free (billing catalog) given ChatGPT documents conflicting plan scope, and whether Free gets one custom connector as Claude does while the owner rule is paid only.
 - Whether Office, Google Workspace, Teams and WhatsApp add-ins belong in scope as AGI surfaces.
 - Whether Local mode may call cloud connectors through an explicit fork with visible provider label, or never.
 - Whether mobile plugins are in v1: the surface matrix says absent, comparison cites screens.
