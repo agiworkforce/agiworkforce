@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Button, ButtonRow, Eyebrow, Prose, Section } from '@/features/marketing/components/system';
+import { Button, ButtonRow, Prose, Section } from '@/features/marketing/components/system';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 
 export const metadata: Metadata = {
@@ -30,7 +30,6 @@ export default function PaymentFailurePage() {
         <Section size="sm">
           <div style={statementStyle}>
             <div>
-              <Eyebrow>Billing</Eyebrow>
               <h1 className="agi-ds-h1">Payment didn&rsquo;t go through.</h1>
             </div>
             <Prose>

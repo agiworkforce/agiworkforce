@@ -342,7 +342,8 @@ The chat's email card sends through `/api/chat/conversations/[id]/mail`
 connector health gate, the release check and `connector_write` outbound
 inspection apply, and the tool-call gate is resolved with `approvalMode: 'manual'`.
 The route refuses a Local, BYOK, temporary or unknown-origin chat at the trust boundary, whatever the client sends.
-It offers and sends only through a released, connected mail connector that the workspace policy allows and the account has not blocked.
+It sends only through a released, connected mail connector that the workspace policy allows and the account has not blocked, and offers a connection only for a released one.
+While no mail connector is released it tells the card that connecting is coming soon, by the connector's name alone: that answer needs no provider configuration, starts no OAuth flow and contacts no provider, and it is withheld when the send tool is denied.
 The person's confirm in the card is the approval and is recorded as `tool_approval_decided` with source `mail_card`; a workspace redaction refuses the send rather than sending text the person did not confirm.
 A retry with the same Idempotency-Key inside the tool idempotency window (`AGI_TOOL_IDEMPOTENCY_WINDOW_MS`, 15 minutes by default) never sends twice, and the route refuses to send without a key-value store to hold that key.
 A provider timeout after the provider accepted the message is still reported
@@ -555,11 +556,11 @@ is released; `connectorsReleased()` reports only the global release state.
 Discovery does not release other IDs or custom connectors. Plan, region and
 provider-setup checks still apply to released connectors.
 
-Connectors and Remote Control are paid-plan capabilities (`BILLING_PLAN_CAPABILITY_TIERS` in
-`packages/contracts/types/src/billing-catalog.ts`): the connector turn gate and
-the capability handshake read the `connectors` capability
-(`lib/connectors/connector-capability.ts`), and `/api/pair/initiate` and
-`/api/pair/claim` refuse a plan without `remote_control` with
+Connectors are a capability of every cloud plan, Free included, and Remote Control of paid
+plans (`BILLING_PLAN_CAPABILITY_TIERS` in `packages/contracts/types/src/billing-catalog.ts`,
+D-2026-12-07-04): the connector turn gate and the capability handshake read the `connectors`
+capability and refuse an absent or unrecognised plan (`lib/connectors/connector-capability.ts`),
+and `/api/pair/initiate` and `/api/pair/claim` refuse a plan without `remote_control` with
 `plan_upgrade_required`.
 While Remote Control is Coming soon (`packages/contracts/types/src/remote-control-release.ts`),
 those routes and the relay's `/api/pair/standing` recheck refuse every account first with

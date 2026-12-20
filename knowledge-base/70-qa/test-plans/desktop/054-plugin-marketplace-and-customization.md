@@ -13,24 +13,24 @@ area: "54"
 
 The line **Code** says what the code audit found and whether the code it pointed to is still there today. It is not proof that the feature works.
 
-## S54.01 Unified Customize destination.
+## S54.01 Unified Plugins destination.
 
-- **Expected:** One Customize destination gathers skills, connectors and plugins.
+- **Expected:** One Plugins destination gathers skills, connectors and plugins.
 - **Code:** done. Evidence present: packages/ui/ui/src/settings-nav.ts:374; apps/web/app/chat/customize/page.tsx:5; packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/directory/hooks/useDirectoryAdapter.ts:776; apps/web/features/directory/hooks/useDirectoryAdapter.ts:475
-- **Where to find it:** Settings > Customize (group) > Skills, Connectors, Plugins (labels found in the code)
+- **Where to find it:** Settings > Plugins (with its Skills and Connectors filters) (labels found in the code)
 - **Steps:**
   1. Open Settings from the account menu.
   2. Look for the group named Customize in the left list.
-  3. Open Skills, then Connectors, then Plugins: all three sit under that one group.
-  4. Compare: one Customize group gathers skills, connectors and plugins.
+  3. Open Plugins and use its Skills and Connectors filters: all three kinds sit in that one list.
+  4. Compare: one Plugins entry gathers skills, connectors and plugins.
 
 ## S54.02 Plugins tab.
 
 - **Expected:** A Plugins section lists available and installed plugins.
 - **Code:** done. Evidence present: packages/ui/ui/src/settings-nav.ts:173; packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/directory/hooks/useDirectoryAdapter.ts:776; apps/web/features/directory/services/plugins-directory.ts:1313
-- **Where to find it:** Settings > Customize > Plugins (labels found in the code)
+- **Where to find it:** Settings > Plugins (labels found in the code)
 - **Steps:**
-  1. Open Settings, then click Plugins under Customize.
+  1. Open Settings, then click Plugins.
   2. Look for the headings Installed and All plugins.
   3. Check that the list shows installed and available plugins.
 
@@ -38,9 +38,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A Skills section sits beside plugins in the customization area.
 - **Code:** done. Evidence present: packages/ui/ui/src/settings-nav.ts:376; packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/settings/components/WebSettingsModal.tsx:222; apps/web/features/directory/hooks/useDirectoryAdapter.ts:475
-- **Where to find it:** Settings > Customize > Skills (labels found in the code)
+- **Where to find it:** Settings > Plugins > Skills (labels found in the code)
 - **Steps:**
-  1. Open Settings, then click Skills under Customize, right beside Plugins.
+  1. Open Settings, then click Plugins, then the Skills filter, right beside Plugins.
   2. Look for the headings Installed and All skills.
   3. Check that the Skills page opens next to the Plugins entry.
 
@@ -48,20 +48,20 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A Connectors section sits in the customization area.
 - **Code:** done. Evidence present: packages/ui/ui/src/settings-nav.ts:377; packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/settings/components/WebSettingsModal.tsx:332; apps/web/features/directory/services/connectors-directory.ts:431
-- **Where to find it:** Settings > Customize > Connectors (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors (labels found in the code)
 - **Steps:**
-  1. Open Settings, then click Connectors under Customize.
+  1. Open Settings, then click Plugins, then the Connectors filter.
   2. Look for the headings Connected and All connectors.
-  3. Check that the Connectors section sits in the same Customize group.
+  3. Check that the Connectors filter sits in the same Plugins list.
 
 ## S54.05 Public marketplace.
 
 - **Expected:** A user can browse a public plugin marketplace and install from it.
 - **Code:** done. Evidence present: packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/directory/hooks/useDirectoryAdapter.ts:776; apps/web/features/directory/services/plugins-directory.ts:1313; apps/web/features/plugins/server/directory/constants.ts:17; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1363; apps/web/features/plugins/server/directory/install.ts:311
 - **Owner decision is open on this item.**
-- **Where to find it:** Settings > Customize > Plugins > Add marketplace > Browse AGI sources (labels found in the code)
+- **Where to find it:** Settings > Plugins > Add marketplace > Browse AGI sources (labels found in the code)
 - **Steps:**
-  1. Open Settings > Customize > Plugins.
+  1. Open Settings > Plugins.
   2. Click Add marketplace.
   3. Click Browse AGI sources (text: Curated marketplaces of plugins from AGI and partners).
   4. Look for a list of marketplaces and install a plugin from one of them, to compare with Expected.
@@ -81,10 +81,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can add a git repository as a plugin marketplace and install plugins listed in it.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/DirectoryPanel.tsx:459; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1546; apps/web/app/api/plugins/marketplaces/route.ts:61; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1909
-- **Where to find it:** Settings > Customize > Plugins > Add marketplace > Add from a repository (labels found in the code)
+- **Where to find it:** Settings > Plugins > Add marketplace > Add from a repository (labels found in the code)
 - **Needs:** a git repository url that holds a plugin marketplace
 - **Steps:**
-  1. Open Settings > Customize > Plugins and click Add marketplace.
+  1. Open Settings > Plugins and click Add marketplace.
   2. Click Add from a repository.
   3. Type a git repository url in Repository url, optionally a branch or tag, then click Sync marketplace.
   4. Look for the plugins listed under Plugins in this marketplace, then install one, to compare with Expected.
@@ -93,9 +93,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can search the plugin catalogue and filter the results.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/DirectoryToolbar.tsx:109; apps/web/features/directory/services/plugins-directory.ts:1126; apps/web/features/directory/hooks/useDirectoryAdapter.ts:776
-- **Where to find it:** Settings > Customize > Plugins (labels found in the code)
+- **Where to find it:** Settings > Plugins (labels found in the code)
 - **Steps:**
-  1. Open Settings > Customize > Plugins.
+  1. Open Settings > Plugins.
   2. Click the search box (placeholder Search plugins) and type a plugin name.
   3. Click Filter by, then Sort by, and try a choice.
   4. Look for the list to narrow to matching plugins, to compare with Expected.
@@ -104,9 +104,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Plugins are grouped into role or use-case categories a user can browse.
 - **Code:** done. Evidence present: apps/web/features/directory/services/plugins-directory.ts:1139; apps/web/features/plugins/server/directory/query.ts:60; apps/web/app/api/plugins/route.ts:36
-- **Where to find it:** Settings > Customize > Plugins > Filter by > Category (labels found in the code)
+- **Where to find it:** Settings > Plugins > Filter by > Category (labels found in the code)
 - **Steps:**
-  1. Open Settings > Customize > Plugins.
+  1. Open Settings > Plugins.
   2. Click Filter by and look for the group Category.
   3. Pick a category and check that the list shows only plugins in it.
 
@@ -114,9 +114,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can see details about a plugin's publisher.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/PluginDetailView.tsx:1118; packages/ui/ui/src/directory/DirectoryPanel.tsx:623; apps/web/features/directory/services/plugins-directory.ts:1152; apps/web/features/plugins/server/directory/query.ts:113
-- **Where to find it:** Settings > Customize > Plugins > click a plugin > Publisher (labels found in the code)
+- **Where to find it:** Settings > Plugins > click a plugin > Publisher (labels found in the code)
 - **Steps:**
-  1. Open Settings > Customize > Plugins and click a plugin.
+  1. Open Settings > Plugins and click a plugin.
   2. Scroll to the Publisher section.
   3. Check the publisher name, the link More from and the Website link.
 
@@ -124,9 +124,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can open a plugin's detail page.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/PluginDetailView.tsx:899; packages/ui/ui/src/directory/PluginDetailView.tsx:113 (quoted code not found in the file now); packages/ui/ui/src/directory/PluginDetailView.tsx:1141; packages/ui/ui/src/directory/PluginDetailView.tsx:1151; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1076
-- **Where to find it:** Settings > Customize > Plugins > click a plugin (labels found in the code)
+- **Where to find it:** Settings > Plugins > click a plugin (labels found in the code)
 - **Steps:**
-  1. Open Settings > Customize > Plugins.
+  1. Open Settings > Plugins.
   2. Click a plugin card, or its More info link.
   3. Check the detail page: name, Install or Uninstall button, Plugin contents tabs.
 
@@ -134,7 +134,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A plugin shows the skills it includes, and they become usable when installed.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/PluginDetailView.tsx:161; packages/ui/ui/src/directory/PluginDetailView.tsx:553; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1899; apps/web/app/api/plugins/[id]/settings/route.ts:69
-- **Where to find it:** Settings > Customize > Plugins > click a plugin > Includes > Skills (labels found in the code)
+- **Where to find it:** Settings > Plugins > click a plugin > Includes > Skills (labels found in the code)
 - **Needs:** a plugin that includes skills
 - **Steps:**
   1. Open a plugin's detail page.
@@ -145,7 +145,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A plugin shows the connectors it includes, and they work when installed.
 - **Code:** done. Evidence present: apps/web/features/plugins/server/directory/inspection.ts:256; apps/web/features/plugins/server/directory/archive.ts:490; apps/web/lib/connectors/plugin-connectors.ts:39; apps/web/app/api/plugins/marketplace-installations/route.ts:99; apps/web/app/api/plugins/uploads/route.ts:87
-- **Where to find it:** Settings > Customize > Plugins > click a plugin > Plugin contents > Connectors (labels found in the code)
+- **Where to find it:** Settings > Plugins > click a plugin > Plugin contents > Connectors (labels found in the code)
 - **Needs:** a plugin that includes connectors
 - **Steps:**
   1. Open a plugin's detail page that lists connectors.
@@ -156,7 +156,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A plugin shows the agents it includes, and they are usable when installed.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/PluginDetailView.tsx:172; apps/cli/src/agents.rs:296
-- **Where to find it:** Settings > Customize > Plugins > click a plugin > Includes > Agents (labels found in the code)
+- **Where to find it:** Settings > Plugins > click a plugin > Includes > Agents (labels found in the code)
 - **Needs:** a plugin that includes agents; the agi CLI if you want to use them
 - **Steps:**
   1. Open a plugin's detail page that includes agents.
@@ -167,7 +167,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A plugin shows the commands it includes, and they are usable when installed.
 - **Code:** done. Evidence moved: apps/web/features/plugins/server/directory/inspection.ts:200; apps/web/features/plugins/server/directory/skill-files.ts:26 (quoted code not found in the file now); apps/web/features/plugins/server/directory/install.ts:331; apps/web/features/plugins/server/directory/archive.ts:462; apps/web/features/plugins/server/directory/inspection.ts:445
-- **Where to find it:** Settings > Customize > Plugins > click a plugin > Includes > Commands (labels found in the code)
+- **Where to find it:** Settings > Plugins > click a plugin > Includes > Commands (labels found in the code)
 - **Needs:** a plugin that includes commands
 - **Steps:**
   1. Open a plugin's detail page that includes commands.
@@ -178,7 +178,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Before and after installing, a user sees the permissions a plugin requires.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/PluginDetailView.tsx:1066; packages/ui/ui/src/directory/DirectoryPanel.tsx:361; apps/web/lib/services/plugin-lifecycle.ts:142
-- **Where to find it:** Settings > Customize > Plugins > click a plugin > Permissions (labels found in the code)
+- **Where to find it:** Settings > Plugins > click a plugin > Permissions (labels found in the code)
 - **Needs:** a plugin that lists permissions
 - **Steps:**
   1. Open a plugin's detail page before installing it.
@@ -190,7 +190,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A plugin shows which surfaces it works on.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/PluginDetailView.tsx:1141; apps/web/features/directory/services/plugins-directory.ts:1126; packages/ui/ui/src/directory/PluginDetailView.tsx:998
 - **Owner decision is open on this item.**
-- **Where to find it:** Settings > Customize > Plugins > click a plugin > Works with (labels found in the code)
+- **Where to find it:** Settings > Plugins > click a plugin > Works with (labels found in the code)
 - **Steps:**
   1. Open a plugin's detail page.
   2. Look at the Works with line and the Desktop and CLI note.
@@ -200,7 +200,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can install a plugin.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/PluginDetailView.tsx:899; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1363; apps/web/app/api/plugins/installations/route.ts:58 (quoted code not found in the file now); apps/web/features/plugins/server/directory/install.ts:311
-- **Where to find it:** Settings > Customize > Plugins > click a plugin > Install (labels found in the code)
+- **Where to find it:** Settings > Plugins > click a plugin > Install (labels found in the code)
 - **Steps:**
   1. Open a plugin's detail page.
   2. Click Install.
@@ -211,7 +211,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can configure an installed plugin's settings.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/PluginDetailView.tsx:553; packages/ui/ui/src/directory/PluginDetailView.tsx:600; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1899; apps/web/app/api/plugins/[id]/settings/route.ts:69
-- **Where to find it:** Settings > Customize > Plugins > click an installed plugin (labels found in the code)
+- **Where to find it:** Settings > Plugins > click an installed plugin (labels found in the code)
 - **Needs:** an installed plugin
 - **Steps:**
   1. Open an installed plugin's detail page.
@@ -222,7 +222,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can authenticate the connections a plugin bundles.
 - **Code:** done. Evidence present: apps/web/lib/connectors/plugin-connectors.ts:51; apps/web/features/directory/constants.ts:355; apps/web/lib/connectors/plugin-connectors.ts:82; apps/web/app/api/plugins/marketplace-installations/[id]/route.ts:150; apps/web/db/neon/0332_custom_connector_plugin_source.sql:20
-- **Where to find it:** Settings > Customize > Plugins > click an installed plugin > Plugin contents > Connectors > Connect (labels found in the code)
+- **Where to find it:** Settings > Plugins > click an installed plugin > Plugin contents > Connectors > Connect (labels found in the code)
 - **Needs:** an installed plugin with connectors; an outside account for connectors that sign in with a service
 - **Steps:**
   1. Open an installed plugin that bundles connectors.
@@ -234,7 +234,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can turn an installed plugin off and on without uninstalling it.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/PluginDetailView.tsx:461; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1265 (quoted code not found in the file now); apps/web/app/api/plugins/installations/[id]/route.ts:83
-- **Where to find it:** Settings > Customize > Plugins > click an installed plugin > Enabled (labels found in the code)
+- **Where to find it:** Settings > Plugins > click an installed plugin > Enabled (labels found in the code)
 - **Needs:** an installed plugin
 - **Steps:**
   1. Open an installed plugin's detail page.
@@ -246,7 +246,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can update an installed plugin to a newer version.
 - **Code:** done. Evidence present: apps/web/features/directory/services/plugins-directory.ts:712; packages/ui/ui/src/directory/PluginDetailView.tsx:1058; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1850; apps/web/features/directory/services/plugins-directory.ts:1584
-- **Where to find it:** Settings > Customize > Plugins > click an installed plugin > Update to (labels found in the code)
+- **Where to find it:** Settings > Plugins > click an installed plugin > Update to (labels found in the code)
 - **Needs:** an installed plugin with a newer version published
 - **Steps:**
   1. Open an installed plugin that has a newer version.
@@ -258,7 +258,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can pin a plugin to a specific version.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/PluginDetailView.tsx:369; apps/web/features/directory/services/plugins-directory.ts:1555; apps/web/app/api/plugins/[id]/versions/route.ts:25
-- **Where to find it:** Settings > Customize > Plugins > click an installed plugin > Choose a version (labels found in the code)
+- **Where to find it:** Settings > Plugins > click an installed plugin > Choose a version (labels found in the code)
 - **Needs:** an installed plugin with more than one version
 - **Steps:**
   1. Open an installed plugin's detail page.
@@ -270,7 +270,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can customize an installed plugin (edit its skills or content).
 - **Code:** done. Evidence present: apps/web/lib/services/user-skill-authoring.ts:11
-- **Where to find it:** Settings > Customize > Plugins > click an installed plugin > Customize (labels found in the code)
+- **Where to find it:** Settings > Plugins > click an installed plugin > Customize (labels found in the code)
 - **Needs:** an installed plugin
 - **Steps:**
   1. Open an installed plugin's detail page.
@@ -282,7 +282,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can fork a plugin into their own editable copy.
 - **Code:** done. Evidence present: apps/web/lib/services/user-skill-authoring.ts:11
-- **Where to find it:** Settings > Customize > Plugins > click an installed plugin > Customize > Make my copy (labels found in the code)
+- **Where to find it:** Settings > Plugins > click an installed plugin > Customize > Make my copy (labels found in the code)
 - **Needs:** an installed plugin
 - **Steps:**
   1. Open an installed plugin's detail page.
@@ -293,11 +293,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can uninstall a plugin.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/PluginDetailView.tsx:899; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1057 (quoted code not found in the file now); apps/web/app/api/plugins/installations/[id]/route.ts:132
-- **Where to find it:** Settings > Customize > Plugins > Remove (beside an installed plugin) > Remove in the "Remove plugin?" box. A second route: open the plugin's detail and click Uninstall. (labels found in the code)
+- **Where to find it:** Settings > Plugins > Remove (beside an installed plugin) > Remove in the "Remove plugin?" box. A second route: open the plugin's detail and click Uninstall. (labels found in the code)
 - **Needs:** an account with at least one installed plugin
 - **Steps:**
   1. Sign in and open Settings.
-  2. Under Customize, click Plugins.
+  2. Click Plugins.
   3. On a plugin that shows as installed, click Remove.
   4. In the "Remove plugin?" box, click Remove.
   5. Compare with Expected: the plugin leaves the installed list and its skills and commands stop working. Then open the plugin's detail and check that Uninstall is gone or changed.
@@ -319,10 +319,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can see a plugin's security-scan result.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/PluginDetailView.tsx:307; apps/web/lib/services/plugin-marketplace-service.ts:1064; apps/web/app/api/plugins/[id]/scan/route.ts:25; packages/ui/ui/src/directory/UploadFileDialog.tsx:136
-- **Where to find it:** Settings > Customize > Plugins > click a plugin row > Security scan (labels found in the code)
+- **Where to find it:** Settings > Plugins > click a plugin row > Security scan (labels found in the code)
 - **Needs:** a plugin that has a scan result (for example one you uploaded as an archive)
 - **Steps:**
-  1. Open Settings, then Customize, then Plugins.
+  1. Open Settings, then Plugins.
   2. Click a plugin row to open its detail.
   3. Scroll to the section headed Security scan.
   4. Read the verdict line under the heading.
@@ -332,10 +332,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product warns when a plugin is not compatible with this surface or version.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/PluginDetailView.tsx:1013; apps/web/features/directory/services/plugins-directory.ts:680; packages/ui/ui/src/directory/PluginDetailView.tsx:998
-- **Where to find it:** Settings > Customize > Plugins > open an installed plugin's detail > Not available on this surface (labels found in the code)
+- **Where to find it:** Settings > Plugins > open an installed plugin's detail > Not available on this surface (labels found in the code)
 - **Needs:** a plugin the server has stopped running on this surface; ask the owner for one
 - **Steps:**
-  1. Open Settings, then Customize, then Plugins.
+  1. Open Settings, then Plugins.
   2. Open an installed plugin that the server no longer runs on this surface.
   3. Look for the row headed "Not available on this surface" with the hint "Still installed, but the server no longer runs it here."
   4. Compare with Expected: the warning replaces the Enabled switch for that plugin.
@@ -344,10 +344,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When a plugin's dependency is missing, the product offers to fix it.
 - **Code:** done. Evidence present: apps/web/features/directory/hooks/useDirectoryAdapter.ts:1781; packages/ui/ui/src/directory/PluginDetailView.tsx:992
-- **Where to find it:** Settings > Customize > Plugins > open an installed plugin's detail > Reload skills or Connect (labels found in the code)
+- **Where to find it:** Settings > Plugins > open an installed plugin's detail > Reload skills or Connect (labels found in the code)
 - **Needs:** an installed plugin with a missing skill or an unconnected connector
 - **Steps:**
-  1. Open Settings, then Customize, then Plugins.
+  1. Open Settings, then Plugins.
   2. Open an installed plugin whose skill failed to load or whose connector is not connected.
   3. Look for the line "These skills did not load:" with the skill names and a Reload skills button, or the line "Its skills need the connector" with a Connect button.
   4. Click the button shown and compare with Expected: skills reload, or the connector's connect flow opens.
@@ -356,16 +356,16 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product helps a user build a plugin with an assistant.
 - **Code:** done. Evidence present: apps/web/lib/services/user-skill-authoring.ts:11
-- **Where to find it:** not found in the code. No assistant was found. The only plugin-making flow is the "Create a plugin" form (packages/ui/ui/src/directory/constants.ts, opened from DirectoryPanel.tsx when the plugins section has createPlugin). apps/web/lib/services/user-skill-authoring.ts only holds an on/off switch (AGI_USER_SKILL_AUTHORING) and no assistant UI. I did not confirm the form is shown in Settings > Customize > Plugins.
+- **Where to find it:** not found in the code. No assistant was found. The only plugin-making flow is the "Create a plugin" form (packages/ui/ui/src/directory/constants.ts, opened from DirectoryPanel.tsx when the plugins section has createPlugin). apps/web/lib/services/user-skill-authoring.ts only holds an on/off switch (AGI_USER_SKILL_AUTHORING) and no assistant UI. I did not confirm the form is shown in Settings > Plugins.
 
 ## S54.36 Submission and review workflow.
 
 - **Expected:** A publisher can submit a plugin for review and track the review.
 - **Code:** done. Evidence present: apps/web/app/api/plugins/submissions/route.ts:57; apps/web/features/admin/pages/PluginModerationPage.tsx:776; apps/web/lib/services/plugin-submission-service.ts:329
-- **Where to find it:** Settings > Customize > Plugins > open a plugin you created > Submit to the directory > Submit for review (labels found in the code)
+- **Where to find it:** Settings > Plugins > open a plugin you created > Submit to the directory > Submit for review (labels found in the code)
 - **Needs:** a plugin you created, and a platform staff account to review it
 - **Steps:**
-  1. Open Settings, then Customize, then Plugins.
+  1. Open Settings, then Plugins.
   2. Open a plugin you created (through Create a plugin).
   3. Click Submit to the directory.
   4. Click Submit for review in the confirmation.
@@ -375,7 +375,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Platform staff can moderate listings (suspend, deprecate).
 - **Code:** done. Evidence present: apps/web/features/admin/pages/PluginModerationPage.tsx:794; apps/web/features/admin/pages/PluginModerationPage.tsx:998; apps/web/app/api/admin/plugin-submissions/[id]/route.ts:102
-- **Where to find it:** Admin console > Plugin moderation (page at /admin/plugins) (labels found in the code)
+- **Where to find it:** Admin console > Plugin moderation (page at /admin/plugins) (some labels not found in the code; trust the screen)
 - **Needs:** a platform staff account
 - **Steps:**
   1. Sign in as platform staff and open the admin console.

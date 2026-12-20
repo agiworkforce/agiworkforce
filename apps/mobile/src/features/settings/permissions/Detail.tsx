@@ -121,6 +121,8 @@ export default function PermissionDetailScreen() {
           <Pressable
             onPress={handleBack}
             hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
             style={({ pressed }) => ({
               width: 42,
               height: 42,

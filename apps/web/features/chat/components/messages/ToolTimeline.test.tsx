@@ -264,7 +264,7 @@ describe('ToolTimeline · parallel groups', () => {
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => {
-      expect(screen.getByText('parallel')).toBeInTheDocument();
+      expect(screen.getByText('Parallel')).toBeInTheDocument();
     });
   });
 
@@ -275,7 +275,7 @@ describe('ToolTimeline · parallel groups', () => {
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => {
-      expect(screen.queryByText('parallel')).not.toBeInTheDocument();
+      expect(screen.queryByText('Parallel')).not.toBeInTheDocument();
     });
   });
 });

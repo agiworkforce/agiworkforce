@@ -6709,9 +6709,9 @@
  {
   "from": "SYS-repository-and-guards",
   "rel": "documented_in",
-  "to": "file:docs/development/agent-operability.md",
+  "to": "file:docs/development/agent-workflow.md",
   "evidence": [
-   "docs/development/agent-operability.md Hook Rules"
+   "docs/development/agent-workflow.md Git hooks"
   ],
   "basis": "code",
   "source_page": "SYS-repository-and-guards"

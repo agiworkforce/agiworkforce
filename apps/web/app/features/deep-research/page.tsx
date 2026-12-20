@@ -7,7 +7,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -68,9 +67,8 @@ export default function DeepResearchPage() {
         <section className="agi-lp-section" aria-labelledby={IDS.plan}>
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <p className="agi-lp-eyebrow">Review the plan</p>
               <h2 className="agi-lp-h2" id={IDS.plan}>
-                Review the plan <em className="agi-lp-accent">before web gathering.</em>
+                Review the plan before web gathering.
               </h2>
             </div>
             <div className="agi-lp-moments">
@@ -92,15 +90,14 @@ export default function DeepResearchPage() {
 
         <Section id="inside-a-run" labelledBy={IDS.run} rule ground="2">
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Inside a run</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.run}>
                 A bounded loop that runs on the server.
               </h2>
               <Prose>
                 Follow planning, approval, searching and report-writing progress in chat.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Stages of a deep research run"
               rows={[
@@ -136,9 +133,6 @@ export default function DeepResearchPage() {
 
         <div className="agi-lp-factline">
           <div className="agi-ds-container">
-            <p className="agi-lp-eyebrow" style={{ marginBottom: '0.75rem' }}>
-              Gathering limits
-            </p>
             <h2 className="agi-ds-h3" style={{ marginBottom: '1rem' }}>
               Configured limits bound the gathering phase.
             </h2>
@@ -154,7 +148,7 @@ export default function DeepResearchPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                Choose a plan <em className="agi-lp-accent">with Deep Research.</em>
+                Choose a plan with Deep Research.
               </h2>
               <p className="agi-lp-lede">
                 Deep Research is included on {RESEARCH_PLANS} plans. Choose Auto or a model with

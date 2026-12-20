@@ -18,6 +18,7 @@ import {
 } from '../directory-public';
 
 const getSnapshotViewMock = vi.hoisted(() => vi.fn());
+const signedInMock = vi.hoisted(() => vi.fn());
 
 type MemoryCacheModule = typeof import('@/lib/connectors/directory/memory-cache');
 
@@ -25,6 +26,7 @@ vi.mock('@/lib/connectors/directory/memory-cache', async (importOriginal) => ({
   ...(await importOriginal<MemoryCacheModule>()),
   getSnapshotView: getSnapshotViewMock,
 }));
+vi.mock('../directory-visitor', () => ({ isDirectoryVisitorSignedIn: signedInMock }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
 vi.mock('@/features/marketing/components/system/MarketingFooter', () => ({
   MarketingFooter: () => null,
@@ -98,6 +100,8 @@ function manyRecords(count: number): DirectoryRecord[] {
 
 beforeEach(() => {
   getSnapshotViewMock.mockReset();
+  signedInMock.mockReset();
+  signedInMock.mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -158,13 +162,10 @@ describe('McpDirectoryPage', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(PAGE_SIZE);
     const note = screen.getByText(/Showing the first 60 of 65\./);
-    expect(note).toHaveTextContent(
-      'Search or choose a category to narrow the list, or sign in to browse all of them.',
-    );
-    expect(within(note).getByRole('link', { name: 'sign in' })).toHaveAttribute(
-      'href',
-      '/login?redirectTo=%2Fconnectors',
-    );
+    expect(note).toHaveTextContent('Search or choose a category to narrow the list.');
+    // The list lives in the registry index, which signing in does not open up.
+    expect(within(note).queryByRole('link')).toBeNull();
+    expect(note.textContent).not.toMatch(/browse all of them/);
     expect(document.body.textContent).not.toMatch(/sign in to search/i);
   });
 
@@ -407,5 +408,58 @@ describe('McpDirectoryPage', () => {
       await renderPage();
       expect(screen.queryByText(SHORT_LIST_NOTICE, { exact: false })).toBeNull();
     });
+  });
+});
+
+describe('McpDirectoryPage for a signed-in visitor', () => {
+  it('sends them to their connectors instead of asking them to sign in', async () => {
+    signedInMock.mockResolvedValue(true);
+    getSnapshotViewMock.mockResolvedValue(snapshot([record()]));
+
+    await renderPage();
+
+    expect(screen.queryByRole('link', { name: /sign in/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /create an account/i })).toBeNull();
+    const open = screen.getAllByRole('link', { name: 'Open your connectors' });
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.every((link) => link.getAttribute('href') === '/connectors')).toBe(true);
+    expect(document.body.textContent).not.toMatch(/Sign in to (see|connect)/);
+  });
+
+  it('sends the custom connector card to the form itself, not to the list', async () => {
+    signedInMock.mockResolvedValue(true);
+    getSnapshotViewMock.mockResolvedValue(snapshot([record()]));
+
+    await renderPage();
+
+    if (!connectorsReleased()) {
+      expect(screen.queryByTestId('mcp-directory-custom-row')).toBeNull();
+      return;
+    }
+    const card = screen.getByTestId('mcp-directory-custom-row');
+    expect(card).toHaveAttribute('href', '/chat#settings/customize-connectors/new');
+    expect(card).toHaveTextContent('Opens in Plugins.');
+  });
+
+  it('keeps the sign-in call to action for a visitor who is not signed in', async () => {
+    getSnapshotViewMock.mockResolvedValue(snapshot([record()]));
+
+    await renderPage();
+
+    expect(
+      screen.getAllByRole('link', { name: SIGN_IN_LABEL_BY_RELEASE_STATE[CONNECTOR_RELEASE_STATE] })
+        .length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'Open your connectors' })).not.toBeInTheDocument();
+  });
+
+  it('does not report an index that has not been built as zero connectors', async () => {
+    signedInMock.mockResolvedValue(true);
+    getSnapshotViewMock.mockResolvedValue(snapshot([], false));
+
+    await renderPage();
+
+    expect(screen.getByText('The directory index is still being built.')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/0 connectors indexed so far/);
   });
 });

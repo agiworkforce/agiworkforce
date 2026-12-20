@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { isFreeBillingPlanTier } from '@agiworkforce/types';
+import { isAutoModeModelId, isFreeBillingPlanTier } from '@agiworkforce/types';
 import { isModelOnPlan, useKnownPlanTier } from '@features/chat/lib/default-model-preference';
 import { freeQuotaSelection } from '@features/chat/lib/free-quota-selection';
-import { useLastPickedModelId } from '@features/chat/lib/last-picked-model';
+import { getLastPickedModelId } from '@features/chat/lib/last-picked-model';
 import { useFreeModelPromotion } from '@features/chat/hooks/use-free-model-promotion';
 import {
   findSelectableModel,
@@ -30,7 +30,8 @@ export function usePlanReplacedModelNotice(
   const tier = useKnownPlanTier();
   const { promotion } = useFreeModelPromotion(tier !== null && isFreeBillingPlanTier(tier));
   const selectedModelId = useModelStore((state) => state.selectedModelId);
-  const pickedModelId = useLastPickedModelId();
+  // Read on each render: a pick changes the selected model, which re-renders this hook.
+  const pickedModelId = conversationId === null ? getLastPickedModelId() : null;
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
 
   const intended = findSelectableModel(
@@ -43,6 +44,7 @@ export function usePlanReplacedModelNotice(
     return { notice: null, dismiss };
   }
   const onPlan =
+    isAutoModeModelId(intended.id) ||
     freeQuotaSelection(intended.id) !== null ||
     intended.id === promotion?.modelId ||
     isModelOnPlan(intended, tier);

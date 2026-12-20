@@ -1,13 +1,20 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/identity/client';
-import { confirmNavigation, SettingsModal, SETTINGS_NAV_GROUP_DESKTOP } from '@agiworkforce/ui';
+import {
+  confirmNavigation,
+  SettingsModal,
+  SETTINGS_NAV_GROUP_CUSTOMIZE,
+  SETTINGS_NAV_GROUP_DESKTOP,
+  SETTINGS_NAV_GROUP_SETTINGS,
+} from '@agiworkforce/ui';
 import type {
+  DirectorySectionKey,
   SettingsDataAdapter,
-  SettingsModalProps,
+  SettingsNavBadge,
   SettingsNavGroupResolved,
 } from '@agiworkforce/ui';
 import {
@@ -17,16 +24,17 @@ import {
   replaceSettingsHash,
   settingsHashForSection,
 } from '@/features/directory';
+import { LifeBuoy } from 'lucide-react';
+import { PluginsPane } from '@/features/directory/components/PluginsPane';
 import { useConnectorsSettingsAdapter } from '@/features/connectors/hooks/useConnectorsSettingsAdapter';
 import { useSkillsSettingsAdapter } from '@/features/skills/hooks/useSkillsSettingsAdapter';
 import {
   canonicalWebSettingsSection,
-  WEB_SETTINGS_MERGED_BLOCKS,
-  webSettingsBlocksFor,
-  webPluginsFilterFor,
-  webSectionForPluginsFilter,
+  isSamePane,
+  pluginsFilterFor,
+  webSettingsAnchorFor,
   webSettingsPaneFor,
-  WEB_SETTINGS_PLUGINS_PANE,
+  WEB_SETTINGS_STACKED_SECTIONS,
   type WebSettingsHostedSection,
   type WebSettingsPane,
 } from '../lib/web-settings-sections';
@@ -61,18 +69,17 @@ import { SlackSection } from '../sections/SlackSection';
 import { KeyboardShortcutsPane } from '@/features/chat/components/dialogs/KeyboardShortcutsDialog';
 import { KEYBOARD_SHORTCUT_DOCS } from '@/features/chat/hooks/use-keyboard-shortcuts';
 import { SettingsSectionNavigationProvider } from './SettingsSectionLink';
+import { StackedSettingsPane, type StackedSettingsSection } from './StackedSettingsPane';
 import { CapabilityDeniedNotice } from './CapabilityDeniedNotice';
 import { useCapabilityDecision } from '@agiworkforce/unified-chat';
 import { loadOnboardingSeed } from '@/features/onboarding/lib/onboarding-preferences';
 import {
   HOSTED_SETTINGS_NAV_GROUPS,
   WEB_SETTINGS_NAV_GROUPS,
-  foldNavBadges,
-  pluginPacksMaturityLabel,
+  STACKED_SECTION_HEADINGS,
   settingsSectionFromPath,
-  WEB_SETTINGS_SECTION_LABELS,
+  webSettingsSectionLabel,
 } from './web-settings-navigation';
-import { MergedSettingsPane } from './MergedSettingsPane';
 import { SkillEditorDialog } from '@features/skills/components/SkillEditorDialog';
 
 export { SETTINGS_CONNECTORS } from '@/features/connectors/hooks/useConnectorsSettingsAdapter';
@@ -92,9 +99,17 @@ function SectionSkeleton() {
 }
 
 const SETTINGS_SECTION_CONNECTORS = 'connectors';
+const PLUGINS_PANE = 'plugins';
+
+/** Sections that do something the moment they open, so they wait for the person to ask or address them. */
+const DEFERRED_SECTIONS: ReadonlySet<string> = new Set(['referrals', 'reflect']);
 
 const NAV_GROUP_LABEL_KEYS: Record<string, string> = {
+  [SETTINGS_NAV_GROUP_SETTINGS]: 'nav.groupSettings',
+  [SETTINGS_NAV_GROUP_CUSTOMIZE]: 'nav.groupCustomize',
   [SETTINGS_NAV_GROUP_DESKTOP]: 'nav.groupDesktop',
+  'Account and billing': 'nav.groupAccount',
+  'Workspace and add-ons': 'nav.groupAddons',
 };
 
 const ELECTRON_ONLY_SECTIONS: ReadonlySet<string> = new Set<WebSettingsHostedSection>([
@@ -129,8 +144,44 @@ function translateNavGroups(
     items: group.items.map((item) => ({
       ...item,
       label: t(`nav.${item.key}`, { defaultValue: item.label }),
+      ...(item.fields
+        ? {
+            // A stacked section is found by its heading, which is shown in the
+            // reader's language, so the name it is searched and revealed by is too.
+            fields: item.fields.map((field) => {
+              const address = STACKED_SECTION_HEADINGS[field.label];
+              return address
+                ? { ...field, label: t(`nav.${address}`, { defaultValue: field.label }) }
+                : field;
+            }),
+          }
+        : {}),
     })),
   }));
+}
+
+/**
+ * Help is a link under the rail, not an entry in a group: it answers questions
+ * rather than holding settings.
+ */
+function HelpLink({ active, onOpen }: { active: boolean; onOpen: () => void }) {
+  const { t } = useTranslation('settings');
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-current={active ? 'page' : undefined}
+      aria-controls="settings-pane"
+      className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        active
+          ? 'bg-accent font-medium text-accent-foreground'
+          : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+      }`}
+    >
+      <LifeBuoy aria-hidden className="size-4 shrink-0 opacity-60" />
+      {t('nav.help', { defaultValue: 'Help' })}
+    </button>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -179,20 +230,31 @@ export function WebSettingsModal({
     }
   }, [open, initialSection, sectionFromPath]);
 
-  const paneSection = webSettingsPaneFor(activeSection);
-  const pluginsFilter = webPluginsFilterFor(activeSection);
-  const activeSectionRef = useRef(activeSection);
-  activeSectionRef.current = activeSection;
+  /**
+   * Opening an entry again, from its rail entry or a link to one of its
+   * sections, starts it over on the address that was just written: the Plugins
+   * pane returns to its list, and a stacked entry scrolls to the section named.
+   */
+  const [navEpoch, setNavEpoch] = useState(0);
 
   const handleSectionChange = useCallback((requested: string) => {
     const key = canonicalWebSettingsSection(requested);
     setActiveSection(key);
     const next = settingsHashForSection(key, window.location.hash);
     if (next !== null) replaceSettingsHash(next);
+    setNavEpoch((epoch) => epoch + 1);
   }, []);
 
+  const activeSectionRef = useRef(activeSection);
+  activeSectionRef.current = activeSection;
+
   const handleSectionLink = useCallback(
-    (key: string) => confirmNavigation(() => handleSectionChange(key)),
+    (key: string) => {
+      // A link to a section of the pane already open only scrolls, and the
+      // pane's unsaved edits stay where they are, so there is nothing to discard.
+      if (isSamePane(activeSectionRef.current, key)) handleSectionChange(key);
+      else confirmNavigation(() => handleSectionChange(key));
+    },
     [handleSectionChange],
   );
 
@@ -212,11 +274,7 @@ export function WebSettingsModal({
     setCustomConnectorOpen(next);
     const hash = next
       ? buildSettingsCustomConnectorHash()
-      : buildSettingsHash(
-          webSettingsPaneFor(activeSectionRef.current) === WEB_SETTINGS_PLUGINS_PANE
-            ? activeSectionRef.current
-            : SETTINGS_SECTION_CONNECTORS,
-        );
+      : buildSettingsHash(SETTINGS_SECTION_CONNECTORS);
     if (hash && window.location.hash !== hash) replaceSettingsHash(hash);
   }, []);
 
@@ -233,7 +291,11 @@ export function WebSettingsModal({
     [getToken],
   );
 
-  const skills = useSkillsSettingsAdapter({ open, activeSection: paneSection, authedHeaders });
+  const stackedHeading = (key: string) =>
+    t(`nav.${key}`, { defaultValue: webSettingsSectionLabel(key) ?? key });
+  const pane = webSettingsPaneFor(activeSection);
+  const anchor = webSettingsAnchorFor(activeSection);
+  const skills = useSkillsSettingsAdapter({ open, activeSection: pane, authedHeaders });
   const openCustomConnector = useCallback(
     () => handleCustomConnectorOpenChange(true),
     [handleCustomConnectorOpenChange],
@@ -254,90 +316,121 @@ export function WebSettingsModal({
   );
 
   const adapter: SettingsDataAdapter = connectors.adapter;
-  const navBadges = useMemo(() => foldNavBadges(connectors.navBadges), [connectors.navBadges]);
-  const directoryHub = useMemo<NonNullable<SettingsModalProps['directoryHub']>>(() => {
-    const packsMaturityLabel = pluginPacksMaturityLabel();
-    return {
-      filter: pluginsFilter,
-      onFilterChange: (filter) => handleSectionChange(webSectionForPluginsFilter(filter)),
-      ...(packsMaturityLabel ? { packsMaturityLabel } : {}),
-    };
-  }, [pluginsFilter, handleSectionChange]);
   const skillsDecision = useCapabilityDecision('canUseSkills');
   const pluginsDecision = useCapabilityDecision('canUsePlugins');
 
+  const pluginsGates = useMemo(() => {
+    const gates: Partial<Record<DirectorySectionKey, React.ReactNode>> = {};
+    if (connectors.planPane) gates.connectors = connectors.planPane;
+    if (skillsDecision?.allowed === false && skillsDecision.reason) {
+      gates.skills = <CapabilityDeniedNotice reason={skillsDecision.reason} />;
+    }
+    if (pluginsDecision?.allowed === false && pluginsDecision.reason) {
+      gates.plugins = <CapabilityDeniedNotice reason={pluginsDecision.reason} />;
+    }
+    return gates;
+  }, [connectors.planPane, skillsDecision, pluginsDecision]);
+
+  const connectorLockAction = connectors.directoryHeaderActions?.[SETTINGS_SECTION_CONNECTORS];
+
+  const navBadges = useMemo<Partial<Record<string, SettingsNavBadge>> | undefined>(() => {
+    const badge = connectors.navBadges?.[SETTINGS_SECTION_CONNECTORS];
+    return badge ? { [PLUGINS_PANE]: badge } : undefined;
+  }, [connectors.navBadges]);
+
+  /** The sections an entry holds, stacked in order, each under the name it had as an entry. */
+  const stacked = (entry: WebSettingsPane, contents: readonly React.ReactNode[]) => {
+    const keys = WEB_SETTINGS_STACKED_SECTIONS[entry] ?? [entry];
+    const sections: StackedSettingsSection[] = keys.map((key, index) => ({
+      key,
+      heading: stackedHeading(key),
+      content: contents[index],
+      ...(DEFERRED_SECTIONS.has(key)
+        ? {
+            deferred: t('stacked.show', {
+              defaultValue: 'Show {{name}}',
+              name: stackedHeading(key),
+            }),
+          }
+        : {}),
+    }));
+    return (
+      <StackedSettingsPane
+        sections={sections}
+        anchor={pane === entry ? anchor : null}
+        epoch={navEpoch}
+      />
+    );
+  };
+
   const sectionContent: Record<WebSettingsPane, React.ReactNode> &
-    Partial<
-      Record<WebSettingsHostedSection | 'connectors' | 'skills' | 'plugins', React.ReactNode>
-    > = {
+    Partial<Record<WebSettingsHostedSection | 'plugins', React.ReactNode>> = {
     ...(host ? { desktop: <DesktopSettingsSection /> } : {}),
     ...(electronHost ? { 'computer-use': <ComputerUseSettings /> } : {}),
     ...(electronHost ? { 'browser-pane': <BrowserPaneSettings /> } : {}),
     ...(electronHost ? { 'local-mcp': <LocalMcpSettings /> } : {}),
     ...(electronHost ? { storage: <StorageSettings /> } : {}),
-    ...(connectors.planPane ? { connectors: connectors.planPane } : {}),
-    ...(skillsDecision?.allowed === false && skillsDecision.reason
-      ? { skills: <CapabilityDeniedNotice reason={skillsDecision.reason} /> }
-      : {}),
-    ...(pluginsDecision?.allowed === false && pluginsDecision.reason
-      ? { plugins: <CapabilityDeniedNotice reason={pluginsDecision.reason} /> }
-      : {}),
-    general: <GeneralSection />,
-    appearance: <AppearanceSection />,
-    account: (
-      <AccountSection
-        emailEditorActive={open && paneSection === 'account'}
-        deletionActionsActive={open && paneSection === 'account'}
+    plugins: (
+      <PluginsPane
+        key={navEpoch}
+        directoryAdapter={connectors.directoryAdapter}
+        initialFilter={pluginsFilterFor(activeSection) ?? 'all'}
+        gates={pluginsGates}
+        {...(connectorLockAction ? { lockActions: { connectors: connectorLockAction } } : {})}
+        {...(adapter.addCustomConnector ? { onAddCustomConnector: openCustomConnector } : {})}
       />
     ),
+    general: stacked('general', [
+      <GeneralSection key="general" />,
+      <AppearanceSection key="appearance" />,
+      <KeyboardShortcutsPane key="keyboard" shortcuts={KEYBOARD_SHORTCUT_DOCS} />,
+    ]),
+    account: stacked('account', [
+      <AccountSection
+        key="account"
+        emailEditorActive={open && pane === 'account'}
+        deletionActionsActive={open && pane === 'account'}
+      />,
+      <SecuritySection
+        key="security"
+        deviceSignInActive={open && pane === 'account'}
+        twoFactorActive={open && pane === 'account'}
+        passwordEditorActive={open}
+        signInMethodsActive={open && pane === 'account'}
+      />,
+    ]),
     team: (
       <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
         <WorkspaceConsolePointer />
-        <TeamSection active={open && paneSection === 'team'} />
+        <TeamSection active={open && activeSection === 'team'} />
       </div>
     ),
-    security: (
-      <SecuritySection
-        deviceSignInActive={open && paneSection === 'account'}
-        twoFactorActive={open && paneSection === 'account'}
-        passwordEditorActive={open}
-        signInMethodsActive={open && paneSection === 'account'}
-      />
-    ),
-    safety: <SafetySection />,
     // Retire privacy intents on close, before the dialog's exit animation ends.
-    privacy: open ? <PrivacySection /> : <></>,
+    privacy: stacked('privacy', [
+      open ? <PrivacySection key="privacy" /> : <Fragment key="privacy" />,
+      <SafetySection key="safety" />,
+    ]),
     archived: open ? <ArchivedChatsSection /> : <></>,
     'deleted-chats': open ? <DeletedChatsSection /> : <></>,
     'shared-links': <SharedLinksSection />,
-    billing: <BillingSection />,
+    billing: stacked('billing', [
+      <BillingSection key="billing" />,
+      <ReferralsSection key="referrals" />,
+    ]),
     usage: <UsageSection />,
-    referrals: <ReferralsSection />,
-    capabilities: <CapabilitiesSection />,
+    capabilities: stacked('capabilities', [
+      <CapabilitiesSection key="capabilities" />,
+      <VoiceSection key="voice" />,
+    ]),
     personalization: <PersonalizationSection />,
     notifications: <NotificationsSection />,
-    voice: <VoiceSection />,
-    keyboard: <KeyboardShortcutsPane shortcuts={KEYBOARD_SHORTCUT_DOCS} />,
-    reflect: <ReflectSection active={open && paneSection === 'time-focus'} />,
-    'time-focus': <TimeFocusSection />,
-    slack: <SlackSection active={open && paneSection === 'slack'} />,
+    wellbeing: stacked('wellbeing', [
+      <TimeFocusSection key="time-focus" />,
+      <ReflectSection key="reflect" active={open && pane === 'wellbeing'} />,
+    ]),
+    slack: <SlackSection active={open && activeSection === 'slack'} />,
     help: <HelpSection />,
-    // connectors / skills / plugins fall through to adapter-driven built-in panels
   };
-
-  const paneContent: Partial<Record<string, React.ReactNode>> = { ...sectionContent };
-  for (const pane of new Set(Object.values(WEB_SETTINGS_MERGED_BLOCKS))) {
-    paneContent[pane] = (
-      <MergedSettingsPane
-        focusKey={activeSection}
-        blocks={webSettingsBlocksFor(pane).map((key) => ({
-          key,
-          label: t(`nav.${key}`, { defaultValue: WEB_SETTINGS_SECTION_LABELS[key] ?? key }),
-          content: sectionContent[key],
-        }))}
-      />
-    );
-  }
 
   const [workRole, setWorkRole] = useState<string | null>(null);
   useEffect(() => {
@@ -361,9 +454,9 @@ export function WebSettingsModal({
         <SettingsModal
           open={open}
           onClose={onClose}
-          activeSection={paneSection}
+          activeSection={pane}
           onSectionChange={handleSectionChange}
-          sectionContent={paneContent}
+          sectionContent={sectionContent}
           navGroups={navGroups}
           adapter={adapter}
           directoryAdapter={connectors.directoryAdapter}
@@ -371,7 +464,9 @@ export function WebSettingsModal({
           navBadges={navBadges}
           openCustomConnector={customConnectorOpen}
           onCustomConnectorOpenChange={changeCustomConnectorOpen}
-          directoryHub={directoryHub}
+          customConnectorSection={PLUGINS_PANE}
+          size="wide"
+          navFooter={<HelpLink active={pane === 'help'} onOpen={() => handleSectionLink('help')} />}
           workRole={workRole}
         />
         <SkillEditorDialog {...skills.skillEditorProps} />

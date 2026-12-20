@@ -30428,7 +30428,7 @@
                   "packages/contracts/types/src/connector-release.ts:13",
                   "docs/product/requirements.md:1563"
                 ],
-                "entry_point": "Settings > Connectors, or composer + menu > Connectors",
+                "entry_point": "Settings > Plugins > Connectors, or composer + menu > Connectors",
                 "size": "medium",
                 "changed_since_study": false
               },
@@ -30636,7 +30636,7 @@
                   "packages/contracts/types/src/connector-release.ts:16-29",
                   "docs/product/requirements.md:1575"
                 ],
-                "entry_point": "Settings > Connectors > Connect on a released app",
+                "entry_point": "Settings > Plugins > Connectors > Connect on a released app",
                 "size": "large",
                 "changed_since_study": false
               },
@@ -30935,7 +30935,7 @@
                   "commit 162427d405",
                   "commit 9b1b1692b4"
                 ],
-                "entry_point": "Code surface > Connect GitHub; Jira, Linear and similar in Settings > Connectors",
+                "entry_point": "Code surface > Connect GitHub; Jira, Linear and similar in Settings > Plugins > Connectors",
                 "size": "large",
                 "changed_since_study": true
               },
@@ -31652,7 +31652,7 @@
                 ],
                 "evidence": [
                   "apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2898",
-                  "apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx:36"
+                  "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx:47"
                 ]
               },
               "gap": "Suggestion cards for plugins missing.",
@@ -31681,7 +31681,7 @@
                 "as_of": "2026-12-12",
                 "basis": "re-traced against main on 2026-12-12",
                 "surfaces": {
-                  "web": "@ mention lists connected connectors (limit 6) in the composer; new-chat connector suggestions card",
+                  "web": "@ mention lists connected connectors (limit 6) in the composer; a Connectors starter on the new chat opens the connector directory",
                   "mobile": "not checked",
                   "desktop": "shows hosted web",
                   "cli": "not checked",
@@ -31692,7 +31692,7 @@
                 "evidence": [
                   "apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3073-3077",
                   "apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3260",
-                  "apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx:36",
+                  "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx:68",
                   "audit/registers/capability-gaps.csv:27"
                 ],
                 "entry_point": "Type @ in the web composer; new chat screen",
@@ -32048,7 +32048,7 @@
                   "apps/mobile/src/features/skills/service.ts:208",
                   "apps/cli/src/skills.rs:1031"
                 ],
-                "entry_point": "Settings > Skills (web, mobile), Customize screen on mobile",
+                "entry_point": "Settings > Plugins > Skills (web), Settings > Skills and the Customize screen on mobile",
                 "size": "medium",
                 "changed_since_study": true
               },
@@ -59639,7 +59639,7 @@
                   "apps/extension/src/features/cloud-bridge/deviceHeartbeat.ts:27",
                   "apps/extension-vscode/src/features/device-registry/deviceHeartbeat.ts:29"
                 ],
-                "entry_point": "Settings > Security (Log out everywhere); Settings > Account (sessions, linked devices)",
+                "entry_point": "Settings > Account > Security (Log out everywhere); Settings > Account (sessions, linked devices)",
                 "size": "small",
                 "changed_since_study": true
               },

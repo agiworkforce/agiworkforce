@@ -52,7 +52,7 @@ export const TwoFactorPanel: React.FC<TwoFactorPanelProps> = ({
 }) => (
   <Card className="border-border bg-card">
     <CardHeader>
-      <CardTitle className="text-foreground">Security Settings</CardTitle>
+      <CardTitle className="text-foreground">Security settings</CardTitle>
       <CardDescription>Manage your account security and authentication</CardDescription>
     </CardHeader>
     <CardContent className="space-y-6">
@@ -97,7 +97,7 @@ export const TwoFactorPanel: React.FC<TwoFactorPanelProps> = ({
               ) : (
                 <Save className="me-2 h-4 w-4" />
               )}
-              Save Security Settings
+              Save security settings
             </Button>
           </div>
         </form>
@@ -146,7 +146,7 @@ export function PasswordPanel({
       <Form {...passwordForm}>
         <form onSubmit={onPasswordSubmit} className="space-y-4">
           <h4 className="font-medium text-foreground">
-            {hasPassword ? 'Change Password' : 'Set a password'}
+            {hasPassword ? 'Change password' : 'Set a password'}
           </h4>
 
           {hasPassword ? (
@@ -272,7 +272,7 @@ export function PasswordPanel({
             ) : (
               <Key className="me-2 h-4 w-4" />
             )}
-            {hasPassword ? 'Change Password' : 'Set password'}
+            {hasPassword ? 'Change password' : 'Set password'}
           </Button>
           {blocked ? (
             <Button type="button" variant="outline" onClick={onAcknowledge}>

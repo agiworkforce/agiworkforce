@@ -121,7 +121,7 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
         'group flex items-start gap-3 rounded-lg p-3 no-underline',
         'bg-muted/20 hover:bg-muted/40',
         'border border-border/20 hover:border-border/50',
-        'transition-all duration-quick',
+        'transition-colors duration-quick',
       )}
     >
       {badge !== undefined && (
@@ -407,7 +407,7 @@ export function ResearchPanel({
       {detached ? null : (
         <div
           className={cn(
-            'fixed inset-0 z-[var(--z-panel-backdrop)] bg-black/50 backdrop-blur-sm',
+            'fixed inset-0 z-[var(--z-panel-backdrop)] bg-[var(--scrim)]',
             !isModalOverlay && 'sm:hidden',
           )}
           onClick={close}
@@ -422,7 +422,7 @@ export function ResearchPanel({
             ? 'flex min-h-0 flex-1 flex-col bg-card'
             : cn(
                 'flex flex-col border-s border-border/30',
-                'bg-card/95 backdrop-blur-xl',
+                'bg-card',
                 'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
                 layout === 'unknown' || docked
                   ? 'sm:relative sm:inset-auto sm:z-auto sm:w-[360px] sm:min-w-[280px] sm:shrink'
@@ -608,7 +608,7 @@ export function ResearchToggleButton({ onToggle }: { onToggle?: () => void }) {
         'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
         panelOpen
           ? 'bg-primary/15 text-primary'
-          : 'bg-card/60 text-muted-foreground shadow-e1 backdrop-blur-sm hover:bg-muted/60 hover:text-foreground',
+          : 'bg-card text-muted-foreground shadow-e1 hover:bg-muted/60 hover:text-foreground',
       )}
       aria-label={panelOpen ? 'Close sources panel' : 'Open sources panel'}
       title="Research sources"

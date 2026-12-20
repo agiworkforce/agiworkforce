@@ -106,17 +106,17 @@ describe('SendPreview', () => {
   it('applies different accent classes per provider mode', () => {
     const { rerender } = render(<SendPreview presentation={localPresentation()} />);
     let root = screen.getByTestId('send-preview');
-    expect(root.className).toMatch(/emerald/);
+    expect(root.className).toMatch(/success-fill/);
 
     rerender(<SendPreview presentation={summarizeSendPreview({ providerMode: 'DirectByok' })} />);
     root = screen.getByTestId('send-preview');
-    expect(root.className).toMatch(/amber/);
+    expect(root.className).toMatch(/warning-fill/);
 
     rerender(
       <SendPreview presentation={summarizeSendPreview({ providerMode: 'ManagedGateway' })} />,
     );
     root = screen.getByTestId('send-preview');
-    expect(root.className).toMatch(/sky/);
+    expect(root.className).toMatch(/info-fill/);
   });
 
   it('surfaces the source-session label in details when supplied', () => {

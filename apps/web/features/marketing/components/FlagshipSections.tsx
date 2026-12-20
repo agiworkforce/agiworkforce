@@ -9,7 +9,6 @@ import { Stage } from './motion/Stage';
 const TRUST_STAGGER_MS = 80;
 const CAP_STAGGER_MS = 60;
 const CAP_COLUMNS = 3;
-const HERO_DEPTH_PX = 28;
 const FRAME_DEPTH_PX = 12;
 const SURFACE_DECK_LABEL = 'The six surfaces';
 
@@ -61,7 +60,6 @@ export function LandingHero({
 }) {
   return (
     <section className="agi-fl-hero agi-fl-hero--flagship" aria-labelledby="agi-fl-hero-title">
-      <div className="agi-fl-hero-backdrop" aria-hidden="true" />
       <div className="agi-fl-hero-split">
         <div className="agi-fl-hero-copy">
           <div className="agi-fl-hero-brand-wrap">
@@ -116,9 +114,7 @@ export function LandingHero({
             </div>
           )}
         </div>
-        <Stage depthPx={HERO_DEPTH_PX}>
-          <div className="agi-fl-hero-visual agi-fl-hero-frame--main">{visual}</div>
-        </Stage>
+        <div className="agi-fl-hero-visual agi-fl-hero-frame--main">{visual}</div>
       </div>
     </section>
   );
@@ -148,14 +144,14 @@ export function LandingSurfaceIndex({
   lede,
   items,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   lede: string;
   items: SurfaceIndexItem[];
 }) {
   return (
     <section className="agi-fl-section" aria-labelledby="agi-fl-surfaces-title">
-      <p className="agi-fl-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
       <h2 id="agi-fl-surfaces-title" className="agi-fl-h2">
         {title}
       </h2>
@@ -167,9 +163,6 @@ export function LandingSurfaceIndex({
           id: item.index,
           copy: (
             <div className="agi-fl-surface-copy">
-              <span className="agi-fl-surface-num" aria-hidden="true">
-                {item.index}
-              </span>
               <h3 className="agi-fl-surface-name">
                 <Link href={item.href} className="agi-fl-surface-link">
                   {item.name}
@@ -211,7 +204,7 @@ export function LandingSurfaceIndex({
 
 export interface TrustModeCard {
   mode: string;
-  glyph: string;
+  glyph?: string;
   title: string;
   body: string;
   points: string[];
@@ -224,14 +217,14 @@ export function LandingTrustTriptych({
   lede,
   cards,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   lede: string;
   cards: TrustModeCard[];
 }) {
   return (
     <section className="agi-fl-section" aria-labelledby="agi-fl-trust-title">
-      <p className="agi-fl-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
       <h2 id="agi-fl-trust-title" className="agi-fl-h2">
         {title}
       </h2>
@@ -239,9 +232,7 @@ export function LandingTrustTriptych({
       <div className="agi-fl-trust-grid">
         {cards.map((card, i) => (
           <Reveal key={card.mode} delay={i * TRUST_STAGGER_MS} className="agi-fl-trust-card">
-            <p className="agi-fl-trust-mode">
-              <span aria-hidden="true">{card.glyph}</span> {card.mode}
-            </p>
+            <p className="agi-fl-trust-mode">{card.mode}</p>
             <h3 className="agi-fl-trust-title">{card.title}</h3>
             <p className="agi-fl-trust-body">{card.body}</p>
             <ul className="agi-fl-trust-points">
@@ -258,7 +249,7 @@ export function LandingTrustTriptych({
 }
 
 export interface CapabilityItem {
-  meta: string;
+  meta?: string;
   title: string;
   body: string;
   href: string;
@@ -269,13 +260,13 @@ export function LandingCapabilityGrid({
   title,
   items,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   items: CapabilityItem[];
 }) {
   return (
     <section className="agi-fl-section" aria-labelledby="agi-fl-cap-title">
-      <p className="agi-fl-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
       <h2 id="agi-fl-cap-title" className="agi-fl-h2">
         {title}
       </h2>
@@ -287,7 +278,7 @@ export function LandingCapabilityGrid({
             className="agi-fl-cap-cardwrap"
           >
             <Link href={item.href} className="agi-fl-cap-card">
-              <span className="agi-fl-cap-meta">{item.meta}</span>
+              {item.meta ? <span className="agi-fl-cap-meta">{item.meta}</span> : null}
               <span className="agi-fl-cap-title">{item.title}</span>
               <span className="agi-fl-cap-body">{item.body}</span>
               <span className="agi-fl-cap-arrow" aria-hidden="true">
@@ -302,26 +293,30 @@ export function LandingCapabilityGrid({
 }
 
 export function LandingDevBand({
+  id,
   eyebrow,
   title,
   body,
   ctas,
   visual,
 }: {
-  eyebrow: string;
+  id?: string;
+  eyebrow?: string;
   title: string;
   body: string;
   ctas: LandingCta[];
   visual: ReactNode;
 }) {
-  const titleId = `agi-fl-dev-title-${eyebrow
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '')}`;
+  const titleId =
+    id ??
+    `agi-fl-dev-title-${(eyebrow || title)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')}`;
   return (
     <section className="agi-fl-devband" aria-labelledby={titleId}>
       <div className="agi-fl-devband-copy">
-        <p className="agi-fl-eyebrow">{eyebrow}</p>
+        {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
         <h2 id={titleId} className="agi-fl-h2">
           {title}
         </h2>
@@ -371,7 +366,7 @@ export function LatestBlock({
   entries,
   more,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   entries: LatestEntry[];
   more: LandingCta;
@@ -380,7 +375,7 @@ export function LatestBlock({
     <section className="agi-fl-section agi-fl-latest" aria-labelledby="agi-fl-latest-title">
       <div className="agi-fl-latest-head">
         <div>
-          <p className="agi-fl-eyebrow">{eyebrow}</p>
+          {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
           <h2 id="agi-fl-latest-title" className="agi-fl-h2">
             {title}
           </h2>
@@ -414,13 +409,13 @@ export function StartCards({
   title,
   cards,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   cards: StartCard[];
 }) {
   return (
     <section className="agi-fl-section agi-fl-start" aria-labelledby="agi-fl-start-title">
-      <p className="agi-fl-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
       <h2 id="agi-fl-start-title" className="agi-fl-h2">
         {title}
       </h2>

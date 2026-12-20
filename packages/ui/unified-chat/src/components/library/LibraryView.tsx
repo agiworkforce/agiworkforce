@@ -25,6 +25,7 @@ import {
   MessageSquarePlus,
   Mic,
   MoreHorizontal,
+  Pencil,
   Play,
   Plus,
   RotateCcw,
@@ -33,7 +34,6 @@ import {
   SlidersHorizontal,
   Trash2,
   Upload,
-  Wand2,
   X,
   ZoomIn,
   ZoomOut,
@@ -1226,7 +1226,7 @@ function FileViewerOverlay({
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-3">
         <nav
           aria-label="Breadcrumb"
-          className="flex min-w-0 items-center gap-1.5 rounded-md bg-[var(--chat-surface-base)]/90 px-2.5 py-1 text-sm text-[var(--chat-text-secondary)] backdrop-blur-sm"
+          className="flex min-w-0 items-center gap-1.5 rounded-md bg-[var(--chat-surface-base)] px-2.5 py-1 text-sm text-[var(--chat-text-secondary)]"
         >
           <span className="shrink-0">Library</span>
           <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -1234,7 +1234,7 @@ function FileViewerOverlay({
             {libraryItemDisplayName(item)}
           </span>
         </nav>
-        <div className="flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--chat-surface-base)]/90 p-1 backdrop-blur-sm">
+        <div className="flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--chat-surface-base)] p-1">
           {previewUri ? (
             <div
               role="group"
@@ -1344,7 +1344,7 @@ function FileViewerOverlay({
 
       {askAboutFile ? (
         <form
-          className="absolute inset-x-0 bottom-6 mx-auto flex h-12 w-full max-w-[600px] shrink-0 items-center gap-1 rounded-hero border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] px-2 shadow-e3 backdrop-blur-sm"
+          className="absolute inset-x-0 bottom-6 mx-auto flex h-12 w-full max-w-[600px] shrink-0 items-center gap-1 rounded-hero border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] px-2 shadow-e3 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]"
           onSubmit={(event) => {
             event.preventDefault();
             submitQuestion();
@@ -1572,8 +1572,7 @@ const TILE_MEDIA_CLASS = `flex aspect-square w-full items-center justify-center 
 
 const TILE_GLYPH_CLASS = 'h-1/3 w-1/3 text-[var(--chat-text-secondary)]';
 
-const HEADER_CELL_CLASS =
-  'px-3 py-2 text-start text-xs font-medium uppercase tracking-wide text-[var(--chat-text-muted)]';
+const HEADER_CELL_CLASS = 'px-3 py-2 text-start text-xs font-medium text-[var(--chat-text-muted)]';
 
 function LibraryList(props: LibraryListProps) {
   return (
@@ -1854,7 +1853,7 @@ function ItemMenu({
                   className={MENU_ITEM_CLASS}
                   onClick={choose(() => actions.onRemix?.(item))}
                 >
-                  <Wand2 className="h-4 w-4" aria-hidden />
+                  <Pencil className="h-4 w-4" aria-hidden />
                   Remix
                 </button>
               ) : null}

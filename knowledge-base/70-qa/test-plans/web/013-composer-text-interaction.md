@@ -218,14 +218,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product offers prompt suggestions (e.g. follow-up questions) that the user can pick to fill or send the next message.
 - **Code:** partial. Evidence present: apps/web/features/chat/components/messages/ChatMessageList.tsx:1093
-- **Known to be unfinished:** switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1048; generator and settings toggle are built
-- **Where to find it:** Settings > General > 'Show follow-up suggestions in chats' (labels found in the code)
+- **Known to be unfinished:** switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1223 (a turn that searched the web shows follow-ups without it); generator and settings toggle are built
+- **Where to find it:** Settings > General > 'Suggest follow-ups after web searches' (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open Settings from the command palette entry 'Settings' (the account menu route was not verified).
   2. Open the General section.
-  3. Switch on 'Show follow-up suggestions in chats'.
-  4. Go back to a chat, send a message, and wait for the reply.
+  3. Switch on 'Suggest follow-ups after web searches'.
+  4. Go back to a chat, ask a question that needs a web search (for example today's headlines), and wait for the reply.
   5. Check whether follow-up suggestions appear that you can tap to fill or send.
 
 ## S13.21 Prompt-template insertion.

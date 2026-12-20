@@ -274,7 +274,6 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **Brief says adapters cover password, social, passkey and SSO; the code has one provider adapter (Clerk).** Affects: All apps; provider independence. Evidence: packages/platform/identity/src/types.ts:1; factory.ts:47-52. Work needed: Add a second adapter or restate the requirement as 'one adapter behind the port'.
-- **No record of how each app renders the denial notice.** Affects: Desktop, Mobile, CLI, VS Code, Chrome. Evidence: brief S89.01 lists status n/a for every app. Work needed: Trace each client's handling of ACCOUNT_UNAVAILABLE and add tests.
 - **The status cache lives 5 minutes (apps/web/lib/server/request-context-cache.ts:10,64-86) and is cleared only by invalidateAccountStatusCache(userId); a lock or suspension written without that call takes up to 5 minutes to take effect. Which lock and suspend write paths call the invalidation was not traced.** Affects: Time between a lock and its effect. Evidence: apps/web/lib/api-auth.ts:245 uses getCachedAccountStatus; apps/web/lib/server/request-context-cache.ts:10,64-86. Work needed: Trace the lock/suspend writers for invalidateAccountStatusCache calls and test the delay.
 
 **Depends on**

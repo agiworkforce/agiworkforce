@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings, Connectors, add by URL or from the directory; public /connectors/mcp-directory page 'Browse the MCP directory' (app/connectors/page.tsx:33; app/connectors/mcp-directory).
+- Web: Settings, Plugins, Connectors, add by URL or from the directory; public /connectors/mcp-directory page 'Browse the MCP directory' (app/connectors/page.tsx:33; app/connectors/mcp-directory).
 - Web chat: card titled '<tool name> interactive result', text 'Loading MCP App…', buttons 'Allow once' and 'Deny' (McpAppCard.tsx:147-236, 440).
 - Mobile: plain result text; messages 'This MCP App result expired or is unavailable.' and 'The tool returned no text to show.' (apps/mobile/src/features/chat/components/cards/McpAppCard.tsx:12-13).
 - CLI: 'agi mcp add/list/remove' style commands (apps/cli/src/lib.rs:5112-5388) [command names not fully read].

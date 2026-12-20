@@ -896,7 +896,7 @@ See signed-in devices and end one or all sessions.
 
 **AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
 
-Entry point: Settings > Security (Log out everywhere); Settings > Account (sessions, linked devices) Size of the work: small.
+Entry point: Settings > Account > Security (Log out everywhere); Settings > Account (sessions, linked devices) Size of the work: small.
 
 - web: built: sessions list, per-session sign-out, Log out everywhere (step-up, also revokes device refresh credentials), Linked devices panel lists desktop, cli, vscode, chrome, mobile with revoke
 - mobile: built: account-security/index.tsx

@@ -7,6 +7,10 @@ const EDGE_TOLERANCE_PX = 1;
 interface ScrollEdges {
   start: boolean;
   end: boolean;
+  /** More content above the visible part. */
+  top: boolean;
+  /** More content below the visible part. */
+  bottom: boolean;
 }
 
 export function useScrollEdges<T extends HTMLElement>(): {
@@ -14,7 +18,12 @@ export function useScrollEdges<T extends HTMLElement>(): {
   edges: ScrollEdges;
 } {
   const ref = useRef<T>(null);
-  const [edges, setEdges] = useState<ScrollEdges>({ start: false, end: false });
+  const [edges, setEdges] = useState<ScrollEdges>({
+    start: false,
+    end: false,
+    top: false,
+    bottom: false,
+  });
 
   const measure = useCallback(() => {
     const element = ref.current;
@@ -23,9 +32,16 @@ export function useScrollEdges<T extends HTMLElement>(): {
     const next = {
       start: offset > EDGE_TOLERANCE_PX,
       end: offset + element.clientWidth < element.scrollWidth - EDGE_TOLERANCE_PX,
+      top: element.scrollTop > EDGE_TOLERANCE_PX,
+      bottom: element.scrollTop + element.clientHeight < element.scrollHeight - EDGE_TOLERANCE_PX,
     };
     setEdges((current) =>
-      current.start === next.start && current.end === next.end ? current : next,
+      current.start === next.start &&
+      current.end === next.end &&
+      current.top === next.top &&
+      current.bottom === next.bottom
+        ? current
+        : next,
     );
   }, []);
 

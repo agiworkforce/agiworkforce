@@ -773,7 +773,7 @@ export function ModelPickerSheet({
           marginHorizontal: 16,
           marginBottom: 12,
           minHeight: 48,
-          borderRadius: 24,
+          borderRadius: radii.full,
           paddingHorizontal: 13,
           paddingVertical: 6,
           flexDirection: 'row',

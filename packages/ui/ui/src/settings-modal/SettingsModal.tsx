@@ -38,8 +38,8 @@ import { CUSTOM_MCP_UNVERIFIED_NOTICE, isUnverifiedCustomConnector } from './typ
 import { SETTINGS_NAV_KEYWORDS } from '../settings-nav';
 import type { SettingsNavField, SettingsNavGroupResolved, SettingsNavKey } from '../settings-nav';
 import { ConnectorLogo } from './ConnectorLogo';
-import { DirectoryHub, DirectoryPanel } from '../directory';
-import type { DirectoryAdapter, DirectoryHubFilter, DirectorySectionKey } from '../directory';
+import { DirectoryPanel } from '../directory';
+import type { DirectoryAdapter } from '../directory';
 import {
   Dialog,
   DialogClose,
@@ -55,8 +55,6 @@ import {
 } from './custom-mcp-json-import';
 
 const ADD_CUSTOM_CONNECTOR_LABEL = 'Add custom connector';
-const ADD_CUSTOM_CONNECTOR_ACTION_ID = 'add-custom-connector';
-const DIRECTORY_HUB_SECTION = 'plugins';
 const BROWSE_CONNECTORS_LABEL = 'Browse connectors';
 const CONNECTORS_ADD_MENU_LABEL = 'Add';
 const DIRECTORY_SEARCH_SELECTOR = 'input[type="search"]';
@@ -131,7 +129,6 @@ interface NavEntry {
   icon: LucideIcon;
 }
 
-export const NAV_GROUP_TESTID = 'settings-nav-group';
 export const NAV_GROUP_LABEL_TESTID = 'settings-nav-group-label';
 export const NAV_MATCHED_FIELD_TESTID = 'settings-nav-matched-field';
 export const NAV_MATURITY_LABEL_TESTID = 'settings-nav-maturity-label';
@@ -2083,17 +2080,22 @@ export interface SettingsModalProps {
   openCustomConnector?: boolean;
   onCustomConnectorOpenChange?: (open: boolean) => void;
   /**
-   * Shows connectors, skills and plugin packs together on the Plugins pane,
-   * filtered by kind. The surface owns the filter so its own address can name
-   * one; `sectionContent` entries for those kinds then replace only that kind.
-   * Omit to keep one pane per kind.
+   * The section whose pane hosts the custom connector form. A surface that
+   * folds Connectors into another pane names that pane here.
    */
-  directoryHub?: {
-    filter: DirectoryHubFilter;
-    onFilterChange: (filter: DirectoryHubFilter) => void;
-    packsMaturityLabel?: string;
-  };
+  customConnectorSection?: string;
+  /** `wide` gives the dialog and its content column more room. */
+  size?: SettingsModalSize;
+  /** A control kept under the rail's scrolling list, such as a Help link. Absent renders nothing. */
+  navFooter?: React.ReactNode;
 }
+
+export type SettingsModalSize = 'default' | 'wide';
+
+const MODAL_SIZE_CLASSES: Record<SettingsModalSize, { dialog: string; pane: string }> = {
+  default: { dialog: 'roomy:w-[min(96vw,860px)]', pane: 'max-w-[672px]' },
+  wide: { dialog: 'roomy:w-[min(96vw,1024px)]', pane: 'max-w-[736px]' },
+};
 
 export function SettingsModal({
   open,
@@ -2115,8 +2117,11 @@ export function SettingsModal({
   title,
   openCustomConnector,
   onCustomConnectorOpenChange,
-  directoryHub,
+  customConnectorSection = 'connectors',
+  size = 'default',
+  navFooter,
 }: SettingsModalProps) {
+  const sizeClasses = MODAL_SIZE_CLASSES[size];
   const { t } = useUiTranslation('settings');
   const [navSearch, setNavSearch] = useState('');
   const [fieldToReveal, setFieldToReveal] = useState<{
@@ -2160,6 +2165,7 @@ export function SettingsModal({
     return navGroups
       .map((g) => ({
         label: g.label,
+        labelHidden: g.labelHidden,
         items: navFilter ? g.items.filter((i) => matchesNavFilter(i, navFilter)) : g.items,
       }))
       .filter((g) => g.items.length > 0);
@@ -2210,52 +2216,17 @@ export function SettingsModal({
     return () => window.clearTimeout(afterHandBack);
   }, [activeSection, fieldToReveal]);
 
-  function renderDirectoryHub(
-    hub: NonNullable<SettingsModalProps['directoryHub']>,
-    hubAdapter: DirectoryAdapter,
-  ) {
-    if (customConnectorOpen && adapter?.addCustomConnector) {
-      return (
-        <AddCustomConnectorForm adapter={adapter} onBack={() => changeCustomConnectorOpen(false)} />
-      );
-    }
-    const overrides: Partial<Record<DirectorySectionKey, React.ReactNode>> = {};
-    for (const kind of DIRECTORY_SECTIONS) {
-      if (sectionContent[kind] !== undefined) overrides[kind] = sectionContent[kind];
-    }
-    return (
-      <DirectoryHub
-        adapter={hubAdapter}
-        filter={hub.filter}
-        onFilterChange={hub.onFilterChange}
-        sectionOverrides={overrides}
-        {...(directoryHeaderActions ? { sectionHeaderActions: directoryHeaderActions } : {})}
-        connectorAddActions={
-          adapter?.addCustomConnector
-            ? [
-                {
-                  id: ADD_CUSTOM_CONNECTOR_ACTION_ID,
-                  label: ADD_CUSTOM_CONNECTOR_LABEL,
-                  onSelect: () => changeCustomConnectorOpen(true),
-                },
-              ]
-            : []
-        }
-        {...(hub.packsMaturityLabel ? { packsMaturityLabel: hub.packsMaturityLabel } : {})}
-      />
-    );
-  }
-
   function renderSection() {
-    if (directoryHub && directoryAdapter && activeSection === DIRECTORY_HUB_SECTION) {
-      return renderDirectoryHub(directoryHub, directoryAdapter);
-    }
     if (
       directoryAdapter &&
       isDirectorySection(activeSection) &&
       directoryAdapter.sections.includes(activeSection)
     ) {
-      if (activeSection === 'connectors' && customConnectorOpen && adapter?.addCustomConnector) {
+      if (
+        activeSection === customConnectorSection &&
+        customConnectorOpen &&
+        adapter?.addCustomConnector
+      ) {
         return (
           <AddCustomConnectorForm
             adapter={adapter}
@@ -2356,10 +2327,12 @@ export function SettingsModal({
     const item = navGroups?.flatMap((group) => group.items).find((entry) => entry.key === key);
     const field = navFieldToReveal(item, navFilter);
     const openSection = (afterPrompt: boolean) => {
-      onSectionChange(key);
-      setFieldToReveal(field ? { section: key, label: field.label, afterPrompt } : null);
+      onSectionChange(field?.section ?? key);
+      setFieldToReveal(
+        field && !field.section ? { section: key, label: field.label, afterPrompt } : null,
+      );
     };
-    if (key === activeSection) {
+    if (key === activeSection && !field?.section) {
       openSection(false);
       return;
     }
@@ -2377,11 +2350,15 @@ export function SettingsModal({
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={keepOpenForMenuEscape}
-        className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-border/60 bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)] roomy:w-5xl roomy:max-w-[96vw] roomy:flex-row roomy:rounded-xl pointer-coarse:[&_[role=switch][data-state]]:relative pointer-coarse:[&_[role=switch][data-state]]:after:absolute pointer-coarse:[&_[role=switch][data-state]]:after:inset-x-0 pointer-coarse:[&_[role=switch][data-state]]:after:-inset-y-2.5 pointer-coarse:[&_[role=switch][data-state]]:after:content-[''] pointer-coarse:[&_select]:min-h-11"
+        className={cn(
+          'flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-border/60 bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)]',
+          sizeClasses.dialog,
+          "roomy:flex-row roomy:rounded-xl pointer-coarse:[&_[role=switch][data-state]]:relative pointer-coarse:[&_[role=switch][data-state]]:after:absolute pointer-coarse:[&_[role=switch][data-state]]:after:inset-x-0 pointer-coarse:[&_[role=switch][data-state]]:after:-inset-y-2.5 pointer-coarse:[&_[role=switch][data-state]]:after:content-[''] pointer-coarse:[&_select]:min-h-11",
+        )}
       >
         <nav
           aria-label={t('modal.navigation', 'Settings navigation')}
-          className="relative flex w-full shrink-0 flex-col border-b border-border/60 py-3 cramped:pt-0 roomy:w-56 roomy:border-b-0 roomy:border-e roomy:pb-5 roomy:pt-7"
+          className="relative flex w-full shrink-0 flex-col border-b border-border/60 py-3 cramped:pt-0 roomy:w-[220px] roomy:border-b-0 roomy:border-e roomy:pb-5 roomy:pt-7"
         >
           {/* Title */}
           <DialogTitle className="mb-3 px-4 pe-12 text-base font-semibold text-foreground cramped:mb-1 cramped:flex cramped:h-12 cramped:items-center roomy:pe-4">
@@ -2416,15 +2393,19 @@ export function SettingsModal({
             />
             <div aria-hidden="true" className="hidden h-6 shrink-0 roomy:block" />
             {visibleGroups ? (
-              <div className="flex flex-row gap-1 roomy:flex-col roomy:gap-3 roomy:px-2">
+              <div
+                data-testid="settings-nav-groups"
+                className={cn(
+                  'flex flex-row roomy:flex-col roomy:gap-3 roomy:px-2',
+                  // Groups whose names are not printed are told apart by space alone,
+                  // in the narrow strip as in the wide rail.
+                  visibleGroups.some((group) => group.labelHidden === true) ? 'gap-4' : 'gap-1',
+                )}
+              >
                 {visibleGroups.map((group, gi) => (
                   <div
                     key={group.label ?? `group-${gi}`}
-                    data-testid={NAV_GROUP_TESTID}
-                    className={cn(
-                      'flex flex-row gap-1 roomy:flex-col roomy:gap-0.5',
-                      gi > 0 && !group.label && 'roomy:border-t roomy:border-border/60 roomy:pt-3',
-                    )}
+                    className="flex flex-row gap-1 roomy:flex-col roomy:gap-0.5"
                   >
                     {group.label && (
                       <div
@@ -2432,6 +2413,7 @@ export function SettingsModal({
                         className={cn(
                           'flex shrink-0 items-center whitespace-nowrap px-3 pb-1 pt-1 text-sm font-medium text-muted-foreground roomy:block',
                           gi === 0 && 'cramped:hidden',
+                          group.labelHidden === true && 'sr-only',
                         )}
                       >
                         {group.label}
@@ -2483,6 +2465,11 @@ export function SettingsModal({
               )}
             />
           </div>
+          {navFooter ? (
+            <div data-testid="settings-nav-footer" className="shrink-0 px-2">
+              {navFooter}
+            </div>
+          ) : null}
         </nav>
 
         {/* Right pane */}
@@ -2491,7 +2478,10 @@ export function SettingsModal({
           id="settings-pane"
           tabIndex={-1}
         >
-          <div ref={paneRef} className="w-full">
+          {/* Bound the measure: without it the same pane renders 576px wide in
+              the Cloud shell and 720px in the Local one, and grows unbounded
+              with the window. */}
+          <div ref={paneRef} className={cn('mx-auto w-full', sizeClasses.pane)}>
             {renderSection()}
           </div>
         </section>

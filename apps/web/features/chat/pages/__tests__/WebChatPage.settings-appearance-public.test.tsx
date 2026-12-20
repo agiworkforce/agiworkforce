@@ -474,11 +474,12 @@ describe('public settings window appearance', () => {
     const account = await screen.findByRole('button', { name: 'Account' });
     await user.click(account);
 
-    expect(await screen.findByRole('heading', { name: 'Account' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Account', level: 2 })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Security', level: 2 })).toBeVisible();
     expect(screen.getByText('No email address on this account.')).toBeVisible();
   });
 
-  it('shows the shortcut list in General on the public settings window', async () => {
+  it('shows the shortcut list under General, where Keyboard now lives, in the public settings window', async () => {
     render(<SettingsIndexPage />);
 
     await waitFor(() => {
@@ -495,14 +496,13 @@ describe('public settings window appearance', () => {
       </PublicChatWindow>,
     );
 
-    const keyboard = await screen.findByRole('region', { name: 'Keyboard' });
-
-    expect(within(keyboard).getByRole('heading', { name: 'Keyboard' })).toBeVisible();
-    expect(within(keyboard).getByText('Copy last message')).toBeVisible();
-    expect(within(keyboard).getByText('Send message')).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Keyboard', level: 2 })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Keyboard' })).toBeVisible();
+    expect(screen.getByText('Copy last message')).toBeVisible();
+    expect(screen.getByText('Send message')).toBeVisible();
   });
 
-  it('turns Dictation off from the Voice block of General on the public settings window', async () => {
+  it('turns Dictation off from Voice under Capabilities in the public settings window', async () => {
     const user = userEvent.setup();
     useSettingsStore.setState({ dictationEnabled: true });
     render(<SettingsIndexPage />);
@@ -521,8 +521,9 @@ describe('public settings window appearance', () => {
       </PublicChatWindow>,
     );
 
-    const voice = await screen.findByRole('region', { name: 'Voice' });
-    const dictation = within(voice).getByRole('switch', { name: 'Dictation' });
+    await user.click(await screen.findByRole('button', { name: 'Capabilities' }));
+    expect(await screen.findByRole('heading', { name: 'Voice', level: 2 })).toBeVisible();
+    const dictation = await screen.findByRole('switch', { name: 'Dictation' });
     expect(dictation).toHaveAttribute('aria-checked', 'true');
 
     await user.click(dictation);
@@ -553,15 +554,17 @@ describe('public settings window appearance', () => {
     );
 
     await user.click(await screen.findByRole('button', { name: 'Plugins' }));
-    const kinds = await screen.findByRole('group', { name: 'Show' });
-    await user.click(within(kinds).getByRole('button', { name: 'Connectors' }));
+    await user.click(await screen.findByRole('button', { name: 'Connectors' }));
 
-    expect(within(kinds).getByRole('button', { name: 'Connectors' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
+    await user.type(
+      await screen.findByRole('searchbox', { name: 'Filter your plugins' }),
+      'GitHub',
     );
-    expect(await screen.findByRole('button', { name: 'Figma, Coming soon' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Connect Figma' })).toBeNull();
+    const github = (await screen.findByRole('button', { name: 'GitHub' })).closest(
+      '[data-testid="plugins-row"]',
+    ) as HTMLElement;
+    expect(within(github).getByText('Coming soon')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Connect GitHub' })).toBeNull();
   });
 
   it('opens Plugins from the settings page the public window loads without installing one', async () => {
@@ -584,9 +587,9 @@ describe('public settings window appearance', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Plugins' }));
 
-    expect(await screen.findByRole('heading', { name: 'Plugins' })).toBeVisible();
-    expect(screen.getByPlaceholderText('Search plugins, connectors and skills')).toBeVisible();
-    expect(await screen.findByRole('region', { name: 'Your plugins' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Plugins', level: 2 })).toBeVisible();
+    expect(screen.getByRole('searchbox', { name: 'Filter your plugins' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Install /u })).toBeNull();
   });
 
   it('opens Skills from the settings page the public window loads without installing one', async () => {
@@ -608,14 +611,11 @@ describe('public settings window appearance', () => {
     );
 
     await user.click(await screen.findByRole('button', { name: 'Plugins' }));
-    const kinds = await screen.findByRole('group', { name: 'Show' });
-    await user.click(within(kinds).getByRole('button', { name: 'Skills' }));
+    const skills = await screen.findByRole('button', { name: 'Skills' });
+    await user.click(skills);
 
-    expect(within(kinds).getByRole('button', { name: 'Skills' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByPlaceholderText('Search plugins, connectors and skills')).toBeVisible();
+    expect(skills).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('searchbox', { name: 'Filter your plugins' })).toBeVisible();
   });
 
   it('turns Reply ready off from Notifications on the public settings window', async () => {
@@ -695,7 +695,7 @@ describe('public settings window appearance', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Billing' }));
 
-    expect(await screen.findByRole('heading', { name: 'Billing' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Billing', level: 2 })).toBeVisible();
     expect(screen.getByText('Free plan')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Upgrade plan' })).toBeVisible();
     expect(mocks.routerReplace).not.toHaveBeenCalledWith('/upgrade');
@@ -855,7 +855,7 @@ describe('public settings window appearance', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Privacy' }));
 
-    expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Privacy', level: 2 })).toBeVisible();
     const reports = await screen.findByRole('switch', { name: 'Share crash and error reports' });
     await waitFor(() => expect(reports).toBeEnabled());
     expect(reports).toHaveAttribute('aria-checked', 'false');

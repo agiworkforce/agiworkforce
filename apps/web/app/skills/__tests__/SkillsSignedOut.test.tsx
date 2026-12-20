@@ -104,9 +104,31 @@ describe('/skills is decided on the server', () => {
 
     const body = await firstResponse();
 
-    expect(body.textContent).toContain('review-checklist');
+    expect(body.textContent).toContain('Review checklist');
     expect(body.textContent).toContain('Walks a change through a review checklist.');
     expect(body.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('names a skill by its title and describes it for a person, not by its slash name and model instruction', async () => {
+    mocks.identity.mockResolvedValue(SIGNED_OUT);
+    mocks.getManagedSkillCatalog.mockResolvedValue([
+      {
+        name: 'ab-testing',
+        contentHash: 'hash-ab',
+        body: '# A/B testing\n\nSteps.',
+        description:
+          'When the user wants to plan, design, or implement an A/B test or experiment. Use when they mention variants.',
+      },
+    ]);
+
+    const body = await firstResponse();
+
+    expect(body.textContent).toContain('A/B testing');
+    expect(body.textContent).toContain(
+      'Helps you plan, design, or implement an A/B test or experiment.',
+    );
+    expect(body.textContent).not.toContain('ab-testing');
+    expect(body.textContent).not.toContain('When the user wants to plan');
   });
 
   it('says so when the skill catalogue cannot be read, and still serves the page', async () => {
@@ -179,7 +201,7 @@ describe('/skills is decided on the server', () => {
 
       expect(body.querySelector('h1')?.textContent).toBe('Skills live in your workspace');
       expect(body.querySelector(`a[href="${SIGN_IN_HREF}"]`)).not.toBeNull();
-      expect(body.textContent).toContain('review-checklist');
+      expect(body.textContent).toContain('Review checklist');
       expect(mocks.logger.error).toHaveBeenCalledTimes(1);
       expect(mocks.logger.error).toHaveBeenCalledWith(
         { error: failure, route: '/skills' },

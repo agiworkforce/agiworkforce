@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F086-01 Sign-in methods and password
 
-Settings, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.
+Settings, Account, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.
 
 Area: [86. Security and connected-access settings](README.md). Requirement items: [S86.01](../../10-requirements/capabilities/086-security-and-connected-access-settings.md#s8601), [S86.02](../../10-requirements/capabilities/086-security-and-connected-access-settings.md#s8602).
 
@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Security, panel 'Sign-in methods' (apps/web/features/settings/sections/SecuritySection.tsx:241-244). The Password editor is inside the two-factor panel below it (SecuritySection.tsx:264-275).
+- Web and Desktop: Settings, Account, Security, panel 'Sign-in methods' (apps/web/features/settings/sections/SecuritySection.tsx:241-244). The Password editor is inside the two-factor panel below it (SecuritySection.tsx:264-275).
 - Mobile (Cloud mode): Settings, Account security. Rows 'Sign-in methods', 'Add or remove a sign-in method' (value 'Web') and 'Change password' or 'Set a password' (apps/mobile/src/features/settings/account-security/index.tsx:629-650 region).
 - CLI, VS Code, Chrome: no settings screen for this was found in the code opened.
 
@@ -80,7 +80,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings, Security.
+1. Open Settings, Account, Security.
 2. Read the list. Each linked identity shows when it was added and last used.
 3. To remove one, press 'Remove', confirm in the dialog, and complete the re-check if asked.
 4. To change the password, press 'Change' on the Password row (it focuses the password form), enter the current password and a new one, submit.

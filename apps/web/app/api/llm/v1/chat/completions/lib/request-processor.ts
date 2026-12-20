@@ -34,6 +34,7 @@ import { randomUUID } from 'node:crypto';
 import { isAppError } from '@agiworkforce/utils';
 import { assertAssistantContinuationSeed } from '@/lib/server/assistant-content-edits';
 import { ASSISTANT_CONTENT_CHANGED_REASON } from '@agiworkforce/cloud-contracts';
+import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
@@ -597,7 +598,6 @@ import {
   selectAutoLoadedFormatSkills,
   selectSkillIndex,
   skillIndexRidesOnTurn,
-  skillsForPlanFormats,
 } from './skill-offer';
 import {
   loadSelectableSkillCatalog,
@@ -627,11 +627,7 @@ import {
   servingModelFor,
   type ModelSelection,
 } from './capability-preamble';
-import {
-  OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
-  createManagedOfficeFileToolDefinition,
-  createTextFileToolDefinition,
-} from '@/lib/services/managed-office-file-service';
+import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 import {
   createTranslationToolDefinition,
   hasTranslationIntent,
@@ -710,7 +706,7 @@ import {
   planIncludesConnectors,
 } from '@/lib/connectors/connector-capability';
 import { loadSelectedMcpContext, McpContextError } from '@/lib/connectors/mcp-context-service';
-import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
+import { getAvailableConnectorIds } from '@/lib/connectors/available-connectors';
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
@@ -742,6 +738,10 @@ import {
   type TurnToolProhibition,
 } from './turn-tool-prohibition';
 import { type TurnToolOffer, withheldToolNames, withheldToolsTurnNotice } from './turn-tool-offer';
+import {
+  clientOffersPlanUpgrade,
+  planLockedImageRequestNotice,
+} from '@/lib/prompts/plan-locked-request';
 import { offeredForConversation, stableTurnToolsEnabled } from './stable-turn-tools';
 
 const ResearchDomainRulesSchema = z
@@ -1612,19 +1612,59 @@ export function applyPluginDraftToolCapability(
 export function applyManagedOfficeFileCreation(
   request: ChatCompletionRequest,
   attachments: readonly TurnAttachment[] = [],
-  options: { textFilesOnly?: boolean; earlierFiles?: readonly EarlierOfficeFile[] } = {},
+  options: { earlierFiles?: readonly EarlierOfficeFile[]; continuingFileWork?: boolean } = {},
 ): void {
-  if (!request.office_creation) return;
+  if (!request.office_creation && !options.continuingFileWork) return;
   request.tools = [
     ...(request.tools ?? []).filter((tool) => tool.function.name !== MANAGED_OFFICE_FILE_TOOL_NAME),
-    options.textFilesOnly
-      ? createTextFileToolDefinition()
-      : createManagedOfficeFileToolDefinition(
-          request.office_format,
-          attachments,
-          options.earlierFiles,
-        ),
+    createManagedOfficeFileToolDefinition(request.office_format, attachments, options.earlierFiles),
   ];
+}
+
+const FOLLOW_UP_WINDOW_MESSAGES = 8;
+const RE_NAMED_OFFICE_FILE = /\.(?:docx|pptx|xlsx|pdf|csv)\b/i;
+
+/**
+ * Whether the latest message asks to change a file this chat was just making:
+ * "Add a July column and update the totals" names no file, yet without the
+ * file tool the model can only answer with manual steps. True when the
+ * message has an edit verb and the turns just before it called the file tool,
+ * named an Office file, or asked for one. Unlike a request that names a file,
+ * it only offers the tool: `office_creation` stays unset, so routing, the
+ * sandbox and the model check do not change, and an explicit opt-out
+ * (`office_creation: false`) still wins.
+ */
+export function continuesOfficeFileWork(
+  messages: ChatCompletionRequest['messages'],
+  lastUserIndex: number,
+  prompt: string,
+): boolean {
+  if (lastUserIndex <= 0 || !RE_OFFICE_CREATION_ACTION.test(prompt)) return false;
+  const recent = messages.slice(
+    Math.max(0, lastUserIndex - FOLLOW_UP_WINDOW_MESSAGES),
+    lastUserIndex,
+  );
+  return recent.some((message) => {
+    const calls = (message as { tool_calls?: unknown }).tool_calls;
+    if (
+      Array.isArray(calls) &&
+      calls.some(
+        (call) =>
+          (call as { function?: { name?: unknown } } | null)?.function?.name ===
+          MANAGED_OFFICE_FILE_TOOL_NAME,
+      )
+    ) {
+      return true;
+    }
+    const text = extractTextContent(message.content);
+    if (RE_NAMED_OFFICE_FILE.test(text)) return true;
+    return (
+      message.role === 'user' &&
+      ((RE_OFFICE_CREATION_ACTION.test(text) &&
+        (RE_OFFICE_CREATION_ARTIFACT.test(text) || RE_OFFICE_CREATION_WORD_FILE.test(text))) ||
+        RE_OFFICE_CREATION_DELIVERY.test(text))
+    );
+  });
 }
 
 /**
@@ -1643,7 +1683,6 @@ export function withDiscoverableOfficeFileTool(
     /** A skill on this turn's index or the selected skill declares the tool. */
     skillNeedsOfficeFileTool: boolean;
     toolsCapable: boolean;
-    textFilesOnly: boolean;
     attachments: readonly TurnAttachment[];
     earlierFiles?: readonly EarlierOfficeFile[];
   },
@@ -1654,8 +1693,6 @@ export function withDiscoverableOfficeFileTool(
     request.stream !== true ||
     !params.toolsCapable ||
     !params.skillNeedsOfficeFileTool ||
-    // Free plans get no paid format skill, so nothing there can discover the tool.
-    params.textFilesOnly ||
     !current?.some((tool) => functionToolNameOf(tool) === SKILL_TOOL_NAME) ||
     current.some((tool) => functionToolNameOf(tool) === MANAGED_OFFICE_FILE_TOOL_NAME)
   ) {
@@ -1674,10 +1711,8 @@ function functionToolNameOf(tool: unknown): unknown {
   return (tool as { function?: { name?: unknown } } | null)?.function?.name;
 }
 
-export function offeredFileFormats(textFilesOnly: boolean): string {
-  const definition = textFilesOnly
-    ? createTextFileToolDefinition()
-    : createManagedOfficeFileToolDefinition();
+export function offeredFileFormats(): string {
+  const definition = createManagedOfficeFileToolDefinition();
   return fileFormatList(definition.function.parameters.properties.format.enum);
 }
 
@@ -2232,6 +2267,11 @@ export type ProcessedRequest = {
    * second extractor.
    */
   autoMemorySourceText?: string;
+  /**
+   * The text parts of the latest user message as the client sent it, before
+   * any attachment, pasted document or prepared file text is expanded into it.
+   */
+  typedUserText?: string;
   autoMemoryIncludeSensitiveTopics?: boolean;
   promptVariants?: Readonly<Record<string, number>>;
   /**
@@ -2263,6 +2303,11 @@ export type ProcessedRequest = {
   toolApprovalPolicy?: ToolApprovalPolicy;
   toolLockdown?: boolean;
   connectorsAllowed?: boolean;
+  /**
+   * The apps this reply offers to connect, decided from the request before the
+   * first frame and sent in `X-AGI-Connector-Offer`. Absent for no card.
+   */
+  connectorOffer?: ConnectorOffer | null;
   /** The custom agent this conversation runs as, already checked usable for this turn. */
   agentTurn?: AgentTurnConfig | null;
   toolExecutionObserved?: boolean;
@@ -6217,8 +6262,6 @@ async function processAdmittedRequest(
   }
 
   const freeLanePlan = freeLaneOutcome.kind === 'dispatch' ? freeLaneOutcome.plan : null;
-  const textFilesOnlyTurn =
-    freeTrialEnabled || freeLanePlan !== null || isFreePlanTier(subscription.plan_tier);
   const routeDecision: AutoRouteDecision =
     freeLaneOutcome.kind === 'dispatch' ? freeLaneOutcome.routeDecision : baseRouteDecision;
   const routingTrace = buildRoutingDecisionTrace(
@@ -6710,20 +6753,17 @@ async function processAdmittedRequest(
   const loadSkillCatalog = async (
     options: { includeNetworkBackedDirectorySkills?: boolean } = {},
   ): Promise<Skill[]> =>
-    skillsForPlanFormats(
-      (
-        await loadSelectableSkillCatalog({
-          db: (await scopedDbPromise).db,
-          organizationId: (await scopedDbPromise).organizationId,
-          userId,
-          loadEnabledPluginIds,
-          loadInstallOverrides: loadSkillInstallOverrides,
-          pluginsAllowed,
-          ...options,
-        })
-      ).filter((skill) => agentAllowsSkill(ownership.agentTurn?.config ?? null, skill.name)),
-      textFilesOnlyTurn,
-    );
+    (
+      await loadSelectableSkillCatalog({
+        db: (await scopedDbPromise).db,
+        organizationId: (await scopedDbPromise).organizationId,
+        userId,
+        loadEnabledPluginIds,
+        loadInstallOverrides: loadSkillInstallOverrides,
+        pluginsAllowed,
+        ...options,
+      })
+    ).filter((skill) => agentAllowsSkill(ownership.agentTurn?.config ?? null, skill.name));
   const webSearchToolOfferPolicy = webSearchToolOfferPolicyFor({
     model: chatRequest.model,
     planTier: subscription.plan_tier,
@@ -6820,16 +6860,21 @@ async function processAdmittedRequest(
   // listing runs, so a skill-discovered tool also gets the earlier files.
   const forcesOfficeTool =
     chatRequest.office_creation === undefined && asksToChangeEarlierOfficeFile(lastUserText);
+  const continuingFileWork =
+    chatRequest.office_creation === undefined &&
+    chatRequest.stream === true &&
+    resolvedModelCaps?.tools !== false &&
+    continuesOfficeFileWork(chatRequest.messages, lastUserIndex, lastUserText);
   const mayOfferOfficeTool =
     chatRequest.office_creation === true ||
     forcesOfficeTool ||
+    continuingFileWork ||
     skillOffer.indexNeedsOfficeFileTool ||
     (selectedSkill !== null &&
       skillRequiredTools(selectedSkill).includes(MANAGED_OFFICE_FILE_TOOL_NAME));
   const earlierOfficeFiles =
     chatRequest.conversation_id &&
     !conversationIsTemporary &&
-    !textFilesOnlyTurn &&
     chatRequest.stream === true &&
     resolvedModelCaps?.tools !== false &&
     mayOfferOfficeTool
@@ -6889,8 +6934,12 @@ async function processAdmittedRequest(
       };
     }
     applyManagedOfficeFileCreation(chatRequest, turnAttachments, {
-      textFilesOnly: textFilesOnlyTurn,
       earlierFiles: earlierOfficeFiles,
+    });
+  } else if (continuingFileWork) {
+    applyManagedOfficeFileCreation(chatRequest, turnAttachments, {
+      earlierFiles: earlierOfficeFiles,
+      continuingFileWork: true,
     });
   }
   const selectedSkillDiscovery = withDiscoverableOfficeFileTool(chatRequest, chatRequest.tools, {
@@ -6898,7 +6947,6 @@ async function processAdmittedRequest(
       selectedSkill !== null &&
       skillRequiredTools(selectedSkill).includes(MANAGED_OFFICE_FILE_TOOL_NAME),
     toolsCapable: resolvedModelCaps?.tools !== false,
-    textFilesOnly: textFilesOnlyTurn,
     attachments: turnAttachments,
     earlierFiles: earlierOfficeFiles,
   });
@@ -8123,7 +8171,6 @@ async function processAdmittedRequest(
     const indexDiscovery = withDiscoverableOfficeFileTool(chatRequest, resolvedTools, {
       skillNeedsOfficeFileTool: skillOffer.indexNeedsOfficeFileTool,
       toolsCapable: resolvedModelCaps?.tools !== false,
-      textFilesOnly: textFilesOnlyTurn,
       attachments: turnAttachments,
       earlierFiles: earlierOfficeFiles,
     });
@@ -8209,7 +8256,6 @@ async function processAdmittedRequest(
       ? productPlanLockedFeatures({
           ...productFactsInput,
           schedulesOffered: schedulesReachable,
-          textFilesOnly: textFilesOnlyTurn,
         })
       : undefined;
     const toolsSupported = resolvedModelCaps?.tools !== false;
@@ -8254,7 +8300,7 @@ async function processAdmittedRequest(
               organizationId,
               request,
               surface: chatSurface,
-              connectorIds: offeredConnectorIds(),
+              connectorIds: getAvailableConnectorIds(),
             }),
           )
         : undefined;
@@ -8274,7 +8320,7 @@ async function processAdmittedRequest(
       ...(productCapabilities ? { productCapabilities } : {}),
       ...(connectableConnectorIds ? { connectableConnectorIds } : {}),
       ...(planLockedFeatures ? { planLockedFeatures } : {}),
-      fileFormats: offeredFileFormats(textFilesOnlyTurn),
+      fileFormats: offeredFileFormats(),
       conversation: {
         userTexts: internalMessages
           .filter((message) => message.role === 'user')
@@ -8406,8 +8452,7 @@ async function processAdmittedRequest(
         : REQUIRED_EXECUTION_SYSTEM_NUDGE,
     );
   }
-  const officeOutputFormat =
-    chatRequest.office_creation && !textFilesOnlyTurn ? chatRequest.office_format : undefined;
+  const officeOutputFormat = chatRequest.office_creation ? chatRequest.office_format : undefined;
   const officeOutputToolChoice =
     officeOutputFormat &&
     chatRequest.tool_choice === undefined &&
@@ -8416,11 +8461,6 @@ async function processAdmittedRequest(
     !hasGenericFunctionTool(resolvedTools, EXECUTE_CODE_TOOL)
       ? forcedFunctionToolChoice(MANAGED_OFFICE_FILE_TOOL_NAME)
       : undefined;
-  if (chatRequest.office_creation && textFilesOnlyTurn && chatRequest.office_format) {
-    turnSystemNotices.push(
-      `The reader asked for an Office file, which is not on this plan. Say this in one short line: ${OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE}`,
-    );
-  }
   if (officeOutputFormat) {
     turnSystemNotices.push(
       chatOutputFormatInstruction(officeOutputFormat, {
@@ -8430,6 +8470,13 @@ async function processAdmittedRequest(
   }
   const withheldToolsNotice = resolvedTools ? withheldToolsTurnNotice(turnWithheldTools) : null;
   if (withheldToolsNotice) turnSystemNotices.push(withheldToolsNotice);
+  const imagePlanNotice = planLockedImageRequestNotice({
+    planTier: subscription.plan_tier,
+    userMessage: lastUserText,
+    turnOffersImageTool: hasGenericFunctionTool(resolvedTools, GENERATE_IMAGE_TOOL_NAME),
+    clientOffersUpgrade: clientOffersPlanUpgrade(request.headers),
+  });
+  if (imagePlanNotice) turnSystemNotices.push(imagePlanNotice);
   placeTurnSystemNotices(internalMessages, turnSystemNotices);
   const responseFormat = requestedResponseFormat(chatRequest.response_format);
   const llmRequest: ProcessedRequest['llmRequest'] = {
@@ -8783,6 +8830,7 @@ async function processAdmittedRequest(
     autoMemoryFacts,
     autoMemoryFactsRequireToolFreeTurn,
     ...(autoMemorySourceText ? { autoMemorySourceText } : {}),
+    typedUserText: requestedUserText,
     autoMemoryIncludeSensitiveTopics: managedMemoryPolicy.includeSensitiveTopics === true,
     promptVariants: rolloutInputs.promptVariants,
     ...(dynamicSystemBlocks.some((block) => block.layer === 'untrusted_context') ||

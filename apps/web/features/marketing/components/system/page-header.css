@@ -118,7 +118,7 @@
 }
 
 [data-design='agi'] .agi-ds-pagehead-em {
-  color: var(--agi-accent-text);
+  color: inherit;
 }
 
 [data-design='agi'] .agi-ds-pagehead .agi-ds-pagehead-lede {

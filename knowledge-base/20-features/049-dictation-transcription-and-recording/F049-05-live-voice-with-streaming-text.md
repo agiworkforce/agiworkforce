@@ -85,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Web Settings > Voice: voice carousel, live voice language picker and reasoning level (VoiceSection.tsx:93-100 area).
+- Web Settings > Capabilities > Voice: voice carousel, live voice language picker and reasoning level (VoiceSection.tsx:93-100 area).
 - Phone Settings > Voice for voice mode and audio route.
 
 ## 3. Current implementation

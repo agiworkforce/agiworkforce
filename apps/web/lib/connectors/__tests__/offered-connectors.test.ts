@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { productFactValues } from '@/lib/prompts/product-facts';
 
-import { offeredConnectorIds } from '../offered-connectors';
+import { getAvailableConnectorIds } from '../available-connectors';
 import { __resetConnectorOAuthRegistryCacheForTests } from '../oauth-registry';
 
 const ENV_KEYS = [
@@ -57,15 +57,15 @@ afterEach(() => {
 
 describe('a released connector that signs in through a provider app', () => {
   it('is not offered, and reads as coming soon, where that app is not set up', () => {
-    expect(offeredConnectorIds()).not.toContain('gmail');
-    expect(offeredConnectorIds()).toContain('notion');
+    expect(getAvailableConnectorIds()).not.toContain('gmail');
+    expect(getAvailableConnectorIds()).toContain('notion');
     expect(facts().connectorsComingSoon?.split(', ')).toContain('Gmail');
     expect(facts().connectorsConnectable?.split(', ')).not.toContain('Gmail');
   });
 
   it('is offered, and reads as connectable, once the app is set up', () => {
     configureGmailProviderApp();
-    expect(offeredConnectorIds()).toContain('gmail');
+    expect(getAvailableConnectorIds()).toContain('gmail');
     expect(facts().connectorsConnectable?.split(', ')).toContain('Gmail');
     expect(facts().connectorsComingSoon?.split(', ') ?? []).not.toContain('Gmail');
   });
@@ -81,7 +81,7 @@ describe('a released connector that signs in through a provider app', () => {
       mcpUrl: 'https://mcp.box.com/',
       scopes: ['root_readonly'],
     });
-    expect(offeredConnectorIds()).not.toContain('box');
+    expect(getAvailableConnectorIds()).not.toContain('box');
     expect(facts().connectorsComingSoon?.split(', ')).toContain('Box');
   });
 });

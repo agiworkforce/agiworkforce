@@ -299,7 +299,7 @@ function modelSummary(
   shortened: boolean,
 ): string {
   return [
-    `Rendered a comparison card titled "${body.title}" above your reply, with each product's price, store, buy link and specs side by side. The user can already see it.`,
+    `Rendered a comparison card titled "${body.title}", with each product's price, store, buy link and specs side by side. The user can already see it. Do not say where on the screen it sits, because that depends on the app and on what you have written before it.`,
     ...body.products.map(
       (product, index) =>
         `${index + 1}. ${product.name}: ${priceLabel(product)}${product.buyUrl ? ', buy link shown' : ', no buy link'}`,

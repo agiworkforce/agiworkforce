@@ -18,7 +18,8 @@ const SIGN_IN_LABEL_BY_RELEASE_STATE = {
   coming_soon: 'Sign in to see connectors',
 } as const satisfies Record<ConnectorReleaseState, string>;
 
-const { getSnapshotRecords, getSnapshotView, notFound } = vi.hoisted(() => ({
+const { getSnapshotRecords, getSnapshotView, notFound, visitorSignedIn } = vi.hoisted(() => ({
+  visitorSignedIn: vi.fn(async () => false),
   getSnapshotRecords: vi.fn(),
   getSnapshotView: vi.fn(),
   notFound: vi.fn(() => {
@@ -34,6 +35,7 @@ vi.mock('@/lib/connectors/directory/memory-cache', async (importOriginal) => ({
   getSnapshotView,
 }));
 vi.mock('next/navigation', () => ({ notFound }));
+vi.mock('../directory-visitor', () => ({ isDirectoryVisitorSignedIn: visitorSignedIn }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
 vi.mock('@/features/marketing/components/system/MarketingFooter', () => ({
   MarketingFooter: () => null,
@@ -82,6 +84,7 @@ async function renderPage(id?: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  visitorSignedIn.mockResolvedValue(false);
   snapshot([record()]);
 });
 
@@ -174,6 +177,32 @@ describe('public connector details', () => {
     const encoded = directoryRecordPath('org/a server%').split('/').slice(3);
     render(await ConnectorDetailPage({ params: Promise.resolve({ id: encoded }) }));
     expect(screen.getByRole('heading', { level: 1, name: 'Linear' })).toBeInTheDocument();
+  });
+});
+
+describe('public connector details for a signed-in visitor', () => {
+  it('sends them to their connectors instead of asking them to sign in', async () => {
+    visitorSignedIn.mockResolvedValue(true);
+    await renderPage();
+    expect(screen.queryByRole('link', { name: /sign in/i })).toBeNull();
+    const open = screen.getAllByRole('link', { name: 'Open your connectors' });
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.every((link) => link.getAttribute('href') === '/connectors')).toBe(true);
+  });
+
+  it('tells the visitor read which address was asked for, so an image-like id is not read', async () => {
+    snapshot([record({ id: 'org/server.png' })]);
+    const encoded = directoryRecordPath('org/server.png').split('/').slice(3);
+    render(await ConnectorDetailPage({ params: Promise.resolve({ id: encoded }) }));
+    expect(visitorSignedIn).toHaveBeenCalledWith(
+      '/connectors/mcp-directory',
+      directoryRecordPath('org/server.png'),
+    );
+  });
+
+  it('does not read the visitor for an address no record answers', async () => {
+    await expect(renderPage('nothing/here.png')).rejects.toThrow('not found');
+    expect(visitorSignedIn).not.toHaveBeenCalled();
   });
 });
 

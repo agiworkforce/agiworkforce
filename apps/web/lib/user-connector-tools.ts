@@ -629,7 +629,7 @@ function connectorOwnerDb(userId: string) {
   return createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
 }
 
-async function getUserActiveConnectorIds(userId: string): Promise<Set<string>> {
+export async function getUserActiveConnectorIds(userId: string): Promise<Set<string>> {
   const rows = await connectorOwnerDb(userId).query<{ connector_id: string }>(
     `select connector_id from user_connectors where user_id = $1 and is_active = true`,
     [userId],
@@ -1257,7 +1257,7 @@ async function executeCustomConnectorTool(
       }
       return {
         handled: true,
-        content: `${row.name} rejected the saved credential (HTTP ${challenge.status}). Ask the user to update this connector's token in Settings > Connectors, then try again.`,
+        content: `${row.name} rejected the saved credential (HTTP ${challenge.status}). Ask the user to update this connector's token in their connector settings, then try again.`,
         isError: true,
       };
     }

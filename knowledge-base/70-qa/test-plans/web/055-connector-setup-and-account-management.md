@@ -18,11 +18,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A signed-in user can browse a catalogue of connectors they could add, with each entry's name, publisher and state.
 - **Code:** done. Evidence present: packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/settings/components/WebSettingsModal.tsx:332; apps/web/features/directory/services/connectors-directory.ts:431; apps/web/app/api/connectors/directory/route.ts:129
 - **Earlier check in the running app:** UI_ONLY: E016 [UI_ONLY; directory UI]: After search settled, github narrowed the curated list to exactly GitHub (Showing 1 of 1). The wider directory reports 0 indexed connectors and incomplete indexing. External authorization and connection testing remain blocked by setup/permission.
-- **Where to find it:** Settings > Connectors > Add > Browse connectors (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Browse connectors (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Sign in and open Settings (the account menu entry that opens Settings was not traced in code).
-  2. Click Connectors in the Settings list.
+  2. Click Plugins in the Settings list, then the Connectors filter.
   3. Click Add, then Browse connectors.
   4. Look for a catalogue of connectors, each showing its name, publisher and connection state, and compare with Expected.
 
@@ -31,7 +31,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Typing in a connector search box narrows the catalogue by name, publisher, tools or description.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/DirectoryToolbar.tsx:109; packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/directory/services/connectors-directory.ts:431; apps/web/app/api/connectors/directory/route.ts:37
 - **Earlier check in the running app:** PASS: E016 [PASS; interaction]: After search settled, github narrowed the curated list to exactly GitHub (Showing 1 of 1). The wider directory reports 0 indexed connectors and incomplete indexing. External authorization and connection testing remain blocked by setup/permission.
-- **Where to find it:** Settings > Connectors > Add > Browse connectors (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Browse connectors (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open Browse connectors as in S55.01.
@@ -43,7 +43,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The catalogue can be filtered by category (e.g. Productivity, Developer, Communication).
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/DirectoryPanel.tsx:869; apps/web/features/directory/services/connectors-directory.ts:312; apps/web/app/api/connectors/directory/route.ts:61
-- **Where to find it:** Settings > Connectors > Add > Browse connectors (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Browse connectors (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open Browse connectors as in S55.01.
@@ -56,7 +56,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Selecting a connector opens a detail page with its description, publisher, sign-in requirement, tools and links.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/ConnectorDetailView.tsx:224; packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/directory/services/connectors-directory.ts:930
 - **Earlier check in the running app:** PASS: E017 [PASS; read-only interaction]: GitHub detail opens, describes operations and permissions, and names missing GitHub App configuration. Connect cannot be exercised on this deployment.
-- **Where to find it:** Settings > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub) (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub) (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open Browse connectors as in S55.01.
@@ -69,7 +69,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The connector page lists the operations/tools the connector exposes (before or after connecting).
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/ConnectorDetailView.tsx:388; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:786 (quoted code not found in the file now); apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:86
 - **Earlier check in the running app:** PASS: E017 [PASS; read-only interaction]: GitHub detail opens, describes operations and permissions, and names missing GitHub App configuration. Connect cannot be exercised on this deployment.
-- **Where to find it:** Settings > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub) (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub) (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open a connector's detail page as in S55.04, before connecting.
@@ -81,7 +81,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Before connecting, the user sees in plain language what the connector can read and what it can change.
 - **Code:** done. Evidence present: apps/web/features/connectors/components/ConnectorScopeList.tsx:39; apps/web/features/connectors/components/ConnectorScopeList.tsx:22
 - **Earlier check in the running app:** PASS: E017 [PASS; read-only interaction]: GitHub detail opens, describes operations and permissions, and names missing GitHub App configuration. Connect cannot be exercised on this deployment.
-- **Where to find it:** Settings > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub) (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub) (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open a connector's detail page before connecting.
@@ -93,7 +93,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A Connect action on a connector starts its real authorization or credential flow.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/ConnectorDetailView.tsx:292 (quoted code not found in the file now); apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:757; apps/web/app/api/connectors/route.ts:690
 - **Earlier check in the running app:** BLOCKED: E017 [BLOCKED; deployment configuration]: GitHub detail opens, describes operations and permissions, and names missing GitHub App configuration. Connect cannot be exercised on this deployment.
-- **Where to find it:** Settings > Connectors > Add > Browse connectors > GitHub > Connect (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Browse connectors > GitHub > Connect (labels found in the code)
 - **Needs:** an outside account (Google or GitHub) and a configured connector
 - **Steps:**
   1. Open a connector's detail page as in S55.04.
@@ -106,7 +106,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Connecting an OAuth provider opens the provider consent page and stores the returned grant.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/ConnectorDetailView.tsx:292 (quoted code not found in the file now); apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:757; apps/web/app/api/connectors/oauth/start/route.ts:320; apps/web/app/api/connectors/oauth/callback/route.ts:153 (quoted code not found in the file now)
 - **Earlier check in the running app:** BLOCKED: E016 [BLOCKED; external authorization/setup]: After search settled, github narrowed the curated list to exactly GitHub (Showing 1 of 1). The wider directory reports 0 indexed connectors and incomplete indexing. External authorization and connection testing remain blocked by setup/permission.
-- **Where to find it:** Settings > Connectors > Add > Browse connectors > an OAuth connector > Connect (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Browse connectors > an OAuth connector > Connect (labels found in the code)
 - **Needs:** an outside account (Google) that can approve access
 - **Steps:**
   1. Open an OAuth connector's detail page, such as Google Drive.
@@ -118,7 +118,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A connector that needs an API key offers a form to enter it, stores it encrypted, and connects.
 - **Code:** done. Evidence present: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1177; apps/web/app/api/connectors/[connectorId]/credentials/route.ts:200; packages/ui/ui/src/settings-modal/SettingsModal.tsx:778
-- **Where to find it:** Settings > Connectors > Add > Browse connectors > an API-key connector > Connect (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Browse connectors > an API-key connector > Connect (labels found in the code)
 - **Needs:** an API key for a connector that uses one
 - **Steps:**
   1. Open a connector that needs an API key.
@@ -156,7 +156,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** After connecting, the user can see which scopes/permissions were actually granted.
 - **Code:** done. Evidence present: apps/web/features/connectors/components/ConnectorScopeList.tsx:83; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1236
-- **Where to find it:** Settings > Connectors > (connected connector, e.g. Google Drive) > click the connector card (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > (connected connector, e.g. Google Drive) > click the connector card (labels found in the code)
 - **Needs:** a connected connector (a paid or Free account depending on the connector)
 - **Steps:**
   1. Connect a connector, or open one that is already connected.
@@ -169,10 +169,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Each connector shows whether it is healthy, needs reauthorization or is not responding.
 - **Code:** done. Evidence moved: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1259; apps/web/app/api/connectors/health/route.ts:22; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:702; apps/web/app/api/connectors/route.ts:282 (quoted code not found in the file now)
 - **Earlier check in the running app:** UI_ONLY: E017 [UI_ONLY; empty-state UI]: GitHub detail opens, describes operations and permissions, and names missing GitHub App configuration. Connect cannot be exercised on this deployment.
-- **Where to find it:** Settings > Connectors (connector row status) (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors (connector row status) (labels found in the code)
 - **Needs:** a connector whose grant has expired or been revoked, or a healthy one
 - **Steps:**
-  1. Open Settings > Connectors.
+  1. Open Settings > Plugins > Connectors.
   2. Look at each connector's status label.
   3. Check that a connector needing reauthorization shows Reconnect.
   4. Compare with Expected.
@@ -182,11 +182,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** An expired or revoked connection offers a Reconnect action that re-runs authorization.
 - **Code:** partial. Evidence present: packages/ui/ui/src/directory/ConnectorDetailView.tsx:306
 - **Known to be unfinished:** live-check: with a revoked or expired OAuth grant (e.g. Google Drive), open Connectors on web and in Electron: Reconnect shows beside Disconnect and re-runs OAuth, settings and tool permissions persist, and chat shows the agi_reconnect card
-- **Where to find it:** Settings > Connectors > (connector needing reauthorization, e.g. Google Drive) > Reconnect (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > (connector needing reauthorization, e.g. Google Drive) > Reconnect (labels found in the code)
 - **Needs:** a revoked or expired OAuth grant, for example Google Drive
 - **Steps:**
   1. Use a connector whose OAuth grant was revoked or expired.
-  2. Open Settings > Connectors and find the Reconnect button beside Disconnect.
+  2. Open Settings > Plugins > Connectors and find the Reconnect button beside Disconnect.
   3. Click Reconnect and check that the authorization flow runs again.
   4. Check that connector settings and tool permissions remain, and that a chat shows the reconnect card.
 
@@ -202,10 +202,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can disconnect a connector and it stops being available to the assistant.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/ConnectorDetailView.tsx:323; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:998; apps/web/app/api/connectors/route.ts:880
-- **Where to find it:** Settings > Connectors > (connected connector) > Disconnect (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > (connected connector) > Disconnect (labels found in the code)
 - **Needs:** a connected connector
 - **Steps:**
-  1. Open a connected connector's detail page in Settings > Connectors.
+  1. Open a connected connector's detail page in Settings > Plugins > Connectors.
   2. Click Disconnect.
   3. Read the confirmation dialog titled Disconnect <name>? and confirm.
   4. Ask the assistant to use the connector and check it is no longer available.
@@ -239,7 +239,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user controls whether a connector's write actions run automatically, need approval, or are blocked.
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorConsentSummary.tsx:5 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors > (connected connector) > Tool permissions (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > (connected connector) > Tool permissions (labels found in the code)
 - **Needs:** a connected connector with tools
 - **Steps:**
   1. Open a connected connector's detail page.
@@ -251,7 +251,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** At connect time the product explains what connector data it stores and for how long.
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorConsentSummary.tsx:23 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors > Add > Browse connectors > a connector > Connect (consent step) (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Browse connectors > a connector > Connect (consent step) (labels found in the code)
 - **Needs:** a Free or paid account, and a connector that is not connected yet
 - **Steps:**
   1. Click Connect on a connector that is not yet connected.

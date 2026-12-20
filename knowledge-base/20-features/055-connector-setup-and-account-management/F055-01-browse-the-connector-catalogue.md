@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: Settings modal, Connectors section (apps/web/features/settings/components/WebSettingsModal.tsx:226-233,332); also the page /connectors (apps/web/app/connectors/page.tsx) and the public page /connectors/mcp-directory (apps/web/app/connectors/mcp-directory/page.tsx).
-- Desktop (Electron): the same hosted web Settings, Connectors section (doc: AGENTS.md section 5). A separate Tauri desktop gallery exists in apps/desktop/src/features/connectors/ConnectorGallery.tsx but AGENTS.md says Tauri is retained internal code, so it is not the public Desktop.
+- Desktop (Electron): the same hosted web Settings, Plugins, Connectors section (doc: AGENTS.md section 5). A separate Tauri desktop gallery exists in apps/desktop/src/features/connectors/ConnectorGallery.tsx but AGENTS.md says Tauri is retained internal code, so it is not the public Desktop.
 - Mobile: Settings, Connectors screen titled Connectors (apps/mobile/src/features/settings/cloud-connectors/index.tsx:832; routes apps/mobile/app/(app)/connectors/index.tsx).
 - CLI: no catalogue. agi connectors lists connected connectors and the ids 'Available to connect' (apps/cli/src/cloud/connectors.rs:176-215; apps/cli/src/lib.rs:1029-1032).
 - VS Code: tree view of connected connectors only, no catalogue (apps/extension-vscode/src/features/connectors/connectorsTree.ts). Chrome: not covered.
@@ -250,7 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Search by tool name**
-  1. Sign in on Web, open Settings, Connectors.
+  1. Sign in on Web, open Settings, Plugins, Connectors.
   2. Type a tool name of a listed connector.
   3. Wait 250 ms.
   - Expected: List narrows to connectors whose tool names, name, publisher or description match; best matches first.

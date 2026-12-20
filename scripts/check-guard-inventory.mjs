@@ -1,16 +1,20 @@
 #!/usr/bin/env node
 /**
  * A guard nothing runs is a green check that measures nothing. This enumerates
- * every scripts/check-*.mjs and asks the one question the chain cannot answer
- * about itself: does anything execute it.
+ * check-*.mjs under scripts/, at any depth, and asks the one question the chain cannot answer
+ * about itself: does anything execute it. It asks the same of every test file under scripts/:
+ * a test that no chain or workflow step runs is either declared unrun, with its reason, or a
+ * failure.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { GUARD_INVENTORY_BASELINE } from './lib/repo-paths.mjs';
+
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const BASELINE_PATH = 'scripts/config/guard-inventory.json';
+export const BASELINE_PATH = GUARD_INVENTORY_BASELINE;
 export const ROOT_CHAIN = 'check:llm-operability';
 const WORKFLOW_DIR = '.github/workflows';
 const MIN_REASON = 60;
@@ -20,12 +24,55 @@ function read(root, relative) {
   return fs.readFileSync(path.join(root, relative), 'utf8');
 }
 
+// Fixture trees hold guard-shaped files that are inputs to a test, not guards.
+const SKIPPED_DIRS = new Set(['node_modules', '__fixtures__']);
+
+/**
+ * Guards live in subfolders too (scripts/release/, scripts/public-export/), so the walk is
+ * recursive. Each entry is the path below scripts/, which is what package.json and workflow
+ * steps cite after `scripts/`.
+ */
 export function guardFiles(root) {
-  const dir = path.join(root, 'scripts');
-  return fs
-    .readdirSync(dir)
-    .filter((name) => /^check-.*\.mjs$/.test(name) && !name.endsWith('.test.mjs'))
-    .sort();
+  const found = [];
+  const walk = (relative) => {
+    for (const entry of fs.readdirSync(path.join(root, 'scripts', relative), {
+      withFileTypes: true,
+    })) {
+      const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!SKIPPED_DIRS.has(entry.name)) walk(child);
+      } else if (
+        entry.isFile() &&
+        /^check-.*\.mjs$/.test(entry.name) &&
+        !entry.name.endsWith('.test.mjs')
+      ) {
+        found.push(child);
+      }
+    }
+  };
+  walk('');
+  return found.sort();
+}
+
+const TEST_FILE = /\.test\.(?:mjs|cjs|js|ts|py|sh)$/;
+
+/** Every test file under scripts/, as the path below scripts/. */
+export function testFiles(root) {
+  const found = [];
+  const walk = (relative) => {
+    for (const entry of fs.readdirSync(path.join(root, 'scripts', relative), {
+      withFileTypes: true,
+    })) {
+      const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!SKIPPED_DIRS.has(entry.name)) walk(child);
+      } else if (entry.isFile() && TEST_FILE.test(entry.name)) {
+        found.push(child);
+      }
+    }
+  };
+  walk('');
+  return found.sort();
 }
 
 /**
@@ -81,7 +128,7 @@ function scriptNamesFor(scripts, file) {
   return Object.keys(scripts).filter((name) => scripts[name].includes(`scripts/${file}`));
 }
 
-export function inventory(root) {
+function executed(root) {
   const manifest = JSON.parse(read(root, 'package.json'));
   const scripts = manifest.scripts ?? {};
   const chain = chainClosure(scripts, [ROOT_CHAIN]);
@@ -92,6 +139,25 @@ export function inventory(root) {
       (match) => match[1],
     ),
   );
+  return { scripts, chain, workflows, fromWorkflows };
+}
+
+/**
+ * Test files under scripts/ that no command in the chain or a workflow step names. A guard's own
+ * self-test is left to the guard's entry, which already fails when nothing runs it.
+ */
+export function unrunTests(root) {
+  const { chain, workflows, fromWorkflows } = executed(root);
+  const commands = [chain.commands, fromWorkflows.commands, workflows].join('\n');
+  const guards = new Set(guardFiles(root));
+  return testFiles(root).filter(
+    (file) =>
+      !guards.has(file.replace(/\.test\.mjs$/, '.mjs')) && !commands.includes(`scripts/${file}`),
+  );
+}
+
+export function inventory(root) {
+  const { scripts, chain, workflows, fromWorkflows } = executed(root);
 
   return guardFiles(root).map((file) => {
     const names = scriptNamesFor(scripts, file);
@@ -167,16 +233,45 @@ export function checkGuardInventory(root = REPO_ROOT) {
     }
   }
 
-  return { guards, failures };
+  const unrun = unrunTests(root);
+  const declaredTests = new Map((baseline.unrunTests ?? []).map((entry) => [entry.test, entry]));
+  for (const file of unrun) {
+    const entry = declaredTests.get(file);
+    if (entry === undefined) {
+      failures.push(
+        `scripts/${file} is a test that no chain or workflow step runs; add it to check:script-tests, or declare it in ${BASELINE_PATH} unrunTests with the reason`,
+      );
+    } else if ((entry.reason ?? '').trim().length < MIN_REASON) {
+      failures.push(`${BASELINE_PATH}: unrun test ${file} needs a reason, not a name`);
+    }
+  }
+  const tests = new Set(testFiles(root));
+  const unrunSet = new Set(unrun);
+  for (const file of declaredTests.keys()) {
+    if (!tests.has(file)) {
+      failures.push(`${BASELINE_PATH}: ${file} is no longer a test in the tree`);
+    } else if (!unrunSet.has(file)) {
+      failures.push(`${file} runs now; drop its unrunTests entry from ${BASELINE_PATH}`);
+    }
+  }
+
+  return { guards, failures, unrunTests: unrun };
 }
 
 const UNWIRED_REASON =
   'The guard exists and passes, but no chain and no workflow step executes it, so it is a green check that measures nothing. This is an oversight, not a decision.';
 
+const UNRUN_TEST_REASON =
+  'Nothing runs this test, so whatever it asserts is never checked. This is an oversight, not a decision.';
+
 function owedLine(file) {
-  const name = file.replace(/^check-/, '').replace(/\.mjs$/, '');
+  const name = path.posix
+    .basename(file)
+    .replace(/^check-/, '')
+    .replace(/\.mjs$/, '');
+  const stem = file.replace(/\.mjs$/, '');
   return (
-    `Add "check:${name}": "node --test scripts/check-${name}.test.mjs && node scripts/check-${name}.mjs" ` +
+    `Add "check:${name}": "node --test scripts/${stem}.test.mjs && node scripts/${file}" ` +
     `to the root manifest and "pnpm check:${name}" to check:llm-operability, then delete this entry.`
   );
 }
@@ -186,7 +281,13 @@ function owedLine(file) {
  * from the tree rather than by hand. Reasons already recorded are kept.
  */
 function writeBaseline(root) {
-  const previous = new Map((loadBaseline(root).unwired ?? []).map((entry) => [entry.guard, entry]));
+  const loaded = loadBaseline(root);
+  const previous = new Map((loaded.unwired ?? []).map((entry) => [entry.guard, entry]));
+  const previousTests = new Map((loaded.unrunTests ?? []).map((entry) => [entry.test, entry]));
+  const unrun = unrunTests(root).map((file) => ({
+    test: file,
+    reason: previousTests.get(file)?.reason ?? UNRUN_TEST_REASON,
+  }));
   const unwired = inventory(root)
     .filter((guard) => !guard.inChain && !guard.inWorkflow)
     .map((guard) => ({
@@ -201,15 +302,18 @@ function writeBaseline(root) {
         _description:
           'Guards that nothing executes. Every entry names why and the line that removes it. ' +
           'The guard refuses an undeclared unwired guard, and refuses an entry for a guard that ' +
-          'has since been wired, so this list only shrinks.',
+          'has since been wired, so this list only shrinks. unrunTests does the same for test ' +
+          'files under scripts/ that no chain or workflow step runs, each with its reason.',
         unwired,
+        unrunTests: unrun,
       },
       null,
       2,
     ) + '\n',
   );
   console.log(
-    `check-guard-inventory: ${BASELINE_PATH} written, ${unwired.length} unwired guard(s).`,
+    `check-guard-inventory: ${BASELINE_PATH} written, ${unwired.length} unwired guard(s), ` +
+      `${unrun.length} unrun test(s).`,
   );
 }
 
@@ -218,7 +322,7 @@ function main() {
     writeBaseline(process.cwd());
     return;
   }
-  const { guards, failures } = checkGuardInventory(process.cwd());
+  const { guards, failures, unrunTests: unrun } = checkGuardInventory(process.cwd());
   const wired = guards.filter((guard) => guard.inChain || guard.inWorkflow).length;
   if (failures.length > 0) {
     console.error('Guards that measure nothing:\n');
@@ -229,7 +333,8 @@ function main() {
   console.log(
     `check-guard-inventory: ${guards.length} guard(s), ${wired} wired, ` +
       `${guards.length - wired} declared unwired, ` +
-      `${guards.filter((guard) => guard.selfTest).length} with a self-test.`,
+      `${guards.filter((guard) => guard.selfTest).length} with a self-test, ` +
+      `${unrun.length} declared unrun test(s).`,
   );
 }
 

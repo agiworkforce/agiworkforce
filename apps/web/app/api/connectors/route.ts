@@ -106,8 +106,11 @@ import {
   type McpProbeResult,
 } from '@/lib/connectors/mcp-custom-connections';
 import { setCachedToolNames } from '@/lib/connectors/directory/tool-names-cache';
+import {
+  GITHUB_CONNECTOR_ID,
+  getAvailableConnectorIds,
+} from '@/lib/connectors/available-connectors';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
-import { GITHUB_CONNECTOR_ID, offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 
 const GITHUB_INSTALL_START_PATH = '/api/github/install/start';
 const RATE_LIMIT_BUCKET = 'chat-conversation';
@@ -295,7 +298,7 @@ async function handleGetConnectors(request: NextRequest) {
     });
   }
 
-  const available = offeredConnectorIds();
+  const available = getAvailableConnectorIds();
   const availableSet = new Set(available);
   // Observed from this account's own recent calls. A log that cannot be read
   // leaves every connector on its configuration-derived state rather than
@@ -622,7 +625,7 @@ async function handleCreateConnector(request: NextRequest) {
         { status: 501 },
       );
     }
-    const message = `Add ${byAccountUrl.name} in Settings, Connectors, Add custom connector, with your account's MCP server URL.`;
+    const message = `Add ${byAccountUrl.name} in Settings, Plugins, Add, Add custom connector, with your account's MCP server URL.`;
     return NextResponse.json(
       {
         error: message,
