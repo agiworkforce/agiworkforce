@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 import console from 'node:console';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { RECORDS, loadRecords, recordProblems } from './lib/verification-records.mjs';
+import { RECORDS, buildInClone, loadRecords, recordProblems } from './lib/verification-records.mjs';
 
 const root = process.cwd();
 const ledgerIds = new Set(
@@ -14,14 +13,7 @@ const ledgerIds = new Set(
     .filter(Boolean)
     .map((line) => JSON.parse(line).id),
 );
-const commitExists = (sha) => {
-  try {
-    execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], { cwd: root, stdio: 'ignore' });
-    return true;
-  } catch {
-    return false;
-  }
-};
+const commitExists = buildInClone(root);
 const fileExists = (file) => fs.existsSync(path.join(root, file));
 
 const { records, parseErrors } = loadRecords(root);
