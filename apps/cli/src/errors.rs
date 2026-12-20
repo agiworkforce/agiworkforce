@@ -1419,7 +1419,7 @@ mod tests {
         assert!(!failure.retryable);
         assert!(failure.message.contains("Your account has been suspended."));
         let page = failure.recovery_href.as_deref().expect("the page to go to");
-        assert!(page.ends_with("/appeal") && page.contains("://"), "{page}");
+        assert!(page.ends_with("/appeal") && page.contains("://"));
         assert!(failure.message.contains(page), "{}", failure.message);
         for on in [
             crate::routing::fallback::FallbackOn::RateLimit,

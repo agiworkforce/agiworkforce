@@ -2302,7 +2302,7 @@ function isUnitEntry(unit, filePath) {
 
 function mentionsAny(source, names) {
   return names.some((name) =>
-    new RegExp(`(?<![\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`).test(source),
+    new RegExp(`(?<![\\w$])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$])`).test(source),
   );
 }
 

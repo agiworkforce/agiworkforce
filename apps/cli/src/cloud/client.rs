@@ -1222,13 +1222,12 @@ mod tests {
     fn a_403_that_refuses_the_account_keeps_its_heading_and_page() {
         let body = r#"{"error":{"code":"ACCOUNT_UNAVAILABLE","message":"Your account has been suspended.","details":{"reason":"suspended","recoveryPath":"/appeal"}}}"#;
         let error = CloudError::from_reply(403, body);
-        assert!(
-            matches!(error, CloudError::AccountUnavailable(_)),
-            "{error:?}"
-        );
+        assert!(matches!(error, CloudError::AccountUnavailable(_)));
         let shown = error.to_string();
-        assert!(shown.starts_with("This account is suspended\nYour account has been suspended.\nAppeal this suspension: "), "{shown}");
-        assert!(!shown.contains("HTTP 403"), "{shown}");
+        assert!(shown.starts_with(
+            "This account is suspended\nYour account has been suspended.\nAppeal this suspension: "
+        ));
+        assert!(!shown.contains("HTTP 403"));
     }
 
     #[test]
