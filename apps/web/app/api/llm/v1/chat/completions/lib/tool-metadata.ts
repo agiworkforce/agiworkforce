@@ -807,13 +807,15 @@ const DOCUMENTED_CONNECTOR_READ: ToolMetadata = Object.freeze({
 
 // A documented read that also opens items outside the connector's own
 // workspace by an id or URL the model passes, where the documentation does not
-// say which targets it refuses. Kept on the egress leg: the read-only level
-// asks for it, and with outside content and a private source in reach the
-// injection check asks for it under every level but autonomous, where only an
-// outward call completes the triple.
+// say which targets it refuses. It keeps the egress leg, so the read-only level
+// asks for it, and it fetches by an address the model builds, so under every
+// level, autonomous included, it asks once outside content and a private source
+// are in the run. Its address argument is not `url`, so the gate never finds it
+// among the addresses the conversation showed.
 const DOCUMENTED_CONNECTOR_READ_REACHING_OTHER_SOURCES: ToolMetadata = Object.freeze({
   ...DOCUMENTED_CONNECTOR_READ,
   createsEgressPath: true,
+  fetchesUrl: true,
 });
 
 // developers.notion.com/guides/mcp/tools-search-reference: notion-search
@@ -832,19 +834,21 @@ const NOTION_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.free
 });
 
 // support.atlassian.com/atlassian-ai-gateway/docs/supported-tools (read
-// 2026-12-20): getJiraIssue (read_jira group, "Get a Jira work item by ID or
-// key") and searchJiraIssuesUsingJql (search_jira group, "Search Jira work items
-// using JQL"); the server runs read_ and search_ tools through executeRead,
-// apart from executeWrite and executeDestructive. Both stay inside the site.
+// 2026-12-20): getJiraIssue (read_jira group, scope read:jira:agent-interface,
+// "Get a Jira work item by ID or key") and searchJiraIssuesUsingJql (search_jira
+// group, scope search:jira:agent-interface, "Search Jira work items using JQL").
+// The page groups tools by intent (read_, search_, write_, delete_, manage_).
 const JIRA_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
   getJiraIssue: DOCUMENTED_CONNECTOR_READ,
   searchJiraIssuesUsingJql: DOCUMENTED_CONNECTOR_READ,
 });
 
-// The same page: getConfluenceContent (read_confluence group, "Read any
-// Confluence content") and searchConfluence (search_confluence group, "Search
-// Confluence content with CQL"). read_confluence and search_confluence are the
-// page's group names, not tools, so they are not declared.
+// The same page: getConfluenceContent (read_confluence group, scope
+// read:confluence:agent-interface, "Read any Confluence content") and
+// searchConfluence (search_confluence group, scope
+// search:confluence:agent-interface, "Search Confluence content with CQL").
+// read_confluence and search_confluence are the page's group names, not tools,
+// so they are not declared.
 const CONFLUENCE_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
   getConfluenceContent: DOCUMENTED_CONNECTOR_READ,
   searchConfluence: DOCUMENTED_CONNECTOR_READ,

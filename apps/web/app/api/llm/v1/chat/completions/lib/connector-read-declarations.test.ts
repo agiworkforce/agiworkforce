@@ -106,12 +106,13 @@ describe.each(Object.entries(LEFT_OPEN))(
 // Gmail and others) by an id or URL, and Notion's reference does not say which
 // URLs it refuses, so it is a read that keeps the egress leg.
 describe('notion-fetch, a documented read that reaches other sources', () => {
-  it('is a declared read with an egress path', () => {
+  it('is a declared read with an egress path that fetches by address', () => {
     expect(resolveConnectorToolMetadata('notion', 'notion-fetch')).toMatchObject({
       actionClass: 'read',
       reversible: true,
       acceptsUntrustedContent: true,
       createsEgressPath: true,
+      fetchesUrl: true,
       declared: true,
     });
   });
@@ -133,9 +134,23 @@ describe('notion-fetch, a documented read that reaches other sources', () => {
     ).toMatchObject({ verdict: 'allow', reason: 'always_allow' });
   });
 
-  it('stays a read under autonomous, where only an outward call completes the triple', () => {
+  it('asks under autonomous too once outside content is in the run, and runs before that', () => {
     expect(
       gate('notion', 'notion-fetch', { policy: 'autonomous', untrustedContentInContext: true }),
+    ).toMatchObject({ verdict: 'ask', heldForInjection: true });
+    expect(
+      gate('notion', 'notion-fetch', {
+        policy: 'autonomous',
+        untrustedContentInContext: true,
+        savedLevel: 'allow',
+      }),
+    ).toMatchObject({ verdict: 'ask', reason: 'lethal_trifecta' });
+    expect(gate('notion', 'notion-fetch', { policy: 'autonomous' })).toMatchObject({
+      verdict: 'allow',
+    });
+    // notion-search opens nothing by a model-built address, so it still runs.
+    expect(
+      gate('notion', 'notion-search', { policy: 'autonomous', untrustedContentInContext: true }),
     ).toMatchObject({ verdict: 'allow' });
   });
 });
