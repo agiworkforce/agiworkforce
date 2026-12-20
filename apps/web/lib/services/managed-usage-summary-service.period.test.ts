@@ -191,9 +191,10 @@ describe('managed usage summary, Free program stop', () => {
 
     const summary = await getManagedUsageSummary(db, 'user-free');
 
+    expect(previewFreeUsageStop).toHaveBeenCalledTimes(1);
     expect(previewFreeUsageStop).toHaveBeenCalledWith(db, {
       userId: 'user-free',
-      provider: expect.any(String),
+      providers: expect.arrayContaining([expect.any(String)]),
       feature: 'chat',
     });
     expect(summary.has_usage_remaining).toBe(false);
@@ -206,17 +207,16 @@ describe('managed usage summary, Free program stop', () => {
     expect(summary.session_usage_percentage).toBe(20);
   });
 
-  it('keeps the composer open when only one provider is stopped, such as a paused provider', async () => {
+  it('asks about every provider a Free model runs on in one read, so one paused provider cannot close the composer', async () => {
+    // The preview answers a stop only when every provider it is asked about would refuse.
     const { previewFreeUsageStop } = await import('@/lib/early-access/free-usage-program');
-    vi.mocked(previewFreeUsageStop).mockImplementation(async (_db, { provider }) =>
-      provider === vi.mocked(previewFreeUsageStop).mock.calls[0]?.[1].provider
-        ? { reason: 'provider_paused', resetAt: null }
-        : null,
-    );
 
     const summary = await getManagedUsageSummary(db, 'user-free');
 
-    expect(vi.mocked(previewFreeUsageStop).mock.calls.length).toBeGreaterThan(1);
+    expect(previewFreeUsageStop).toHaveBeenCalledTimes(1);
+    const asked = vi.mocked(previewFreeUsageStop).mock.calls[0]?.[1].providers ?? [];
+    expect(asked.length).toBeGreaterThan(1);
+    expect(new Set(asked).size).toBe(asked.length);
     expect(summary.has_usage_remaining).toBe(true);
     expect(summary).not.toHaveProperty('program_stop');
   });

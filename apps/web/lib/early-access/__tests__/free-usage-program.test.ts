@@ -136,54 +136,73 @@ describe('Free usage program configuration', () => {
 });
 
 describe('previewFreeUsageStop', () => {
-  const input = { userId: 'user-free', provider: 'openai', feature: 'chat' as const };
-  const dbAnswering = (rows: unknown[] | Error) =>
-    ({
-      query: vi.fn(async () => {
-        if (rows instanceof Error) throw rows;
-        return rows;
-      }),
-    }) as never;
+  const input = {
+    userId: 'user-free',
+    providers: ['openai', 'anthropic'],
+    feature: 'chat' as const,
+  };
+  const refusal = (reason: string, resetAt: Date | string | null = null) => ({
+    decision: 'refuse',
+    reason,
+    reset_at: resetAt,
+  });
+  const admit = { decision: 'admit', reason: null, reset_at: null };
+  const dbAnswering = (rows: unknown[] | Error) => {
+    const query = vi.fn(async () => {
+      if (rows instanceof Error) throw rows;
+      return rows;
+    });
+    return { db: { query } as never, query };
+  };
 
-  it('reads the stop the next turn would meet, with the reset a refusal would name', async () => {
-    const db = dbAnswering([
-      {
-        decision: 'refuse',
-        reason: 'public_budget_exhausted',
-        reset_at: new Date('2026-12-14T00:00:00Z'),
-      },
+  it("asks about every provider in one statement and names the first provider's stop", async () => {
+    const { db, query } = dbAnswering([
+      refusal('public_budget_exhausted', new Date('2026-12-14T00:00:00Z')),
+      refusal('provider_paused'),
     ]);
+
     await expect(previewFreeUsageStop(db, input)).resolves.toEqual({
       reason: 'public_budget_exhausted',
       resetAt: '2026-12-14T00:00:00.000Z',
     });
-    expect((db as { query: ReturnType<typeof vi.fn> }).query).toHaveBeenCalledWith(
-      'select * from public.free_usage_admission_preview($1, $2, $3, $4)',
-      ['user-free', 'openai', 'chat', 'provisional_free'],
-    );
+    expect(query).toHaveBeenCalledTimes(1);
+    const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
+    expect(sql).toContain('public.free_usage_admission_preview($1, asked.provider, $3, $4)');
+    expect(sql).toContain('order by asked.position');
+    expect(params).toEqual(['user-free', ['openai', 'anthropic'], 'chat', 'provisional_free']);
   });
 
   it('names no reset for a stop that does not lift by itself', async () => {
-    await expect(
-      previewFreeUsageStop(
-        dbAnswering([{ decision: 'refuse', reason: 'feature_paused', reset_at: null }]),
-        input,
-      ),
-    ).resolves.toEqual({ reason: 'feature_paused', resetAt: null });
+    const { db } = dbAnswering([refusal('feature_paused'), refusal('feature_paused')]);
+
+    await expect(previewFreeUsageStop(db, input)).resolves.toEqual({
+      reason: 'feature_paused',
+      resetAt: null,
+    });
   });
 
-  it('answers nothing for a turn that would be admitted', async () => {
-    await expect(
-      previewFreeUsageStop(
-        dbAnswering([{ decision: 'admit', reason: null, reset_at: null }]),
-        input,
-      ),
-    ).resolves.toBeNull();
+  it('answers nothing while one provider would still admit the turn', async () => {
+    const { db } = dbAnswering([refusal('provider_paused'), admit]);
+
+    await expect(previewFreeUsageStop(db, input)).resolves.toBeNull();
+  });
+
+  it('answers nothing when a provider has no row', async () => {
+    const { db } = dbAnswering([refusal('provider_paused')]);
+
+    await expect(previewFreeUsageStop(db, input)).resolves.toBeNull();
+  });
+
+  it('asks nothing when there is no provider to ask about', async () => {
+    const { db, query } = dbAnswering([]);
+
+    await expect(previewFreeUsageStop(db, { ...input, providers: [] })).resolves.toBeNull();
+    expect(query).not.toHaveBeenCalled();
   });
 
   it('answers nothing when the preview cannot be read; admission still decides the turn', async () => {
-    await expect(
-      previewFreeUsageStop(dbAnswering(new Error('no such function')), input),
-    ).resolves.toBeNull();
+    const { db } = dbAnswering(new Error('no such function'));
+
+    await expect(previewFreeUsageStop(db, input)).resolves.toBeNull();
   });
 });
