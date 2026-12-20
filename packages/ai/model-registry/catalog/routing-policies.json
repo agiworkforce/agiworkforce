@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 75,
+    "policyVersion": 76,
     "records": [
       {
         "version": 1,
@@ -687,6 +687,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-19",
         "reason": "chat.system@37 with settings_help_web and settings_help_account naming the entries web Settings has since skills, connectors and plugins became one Plugins entry (D-2026-12-09-05): connected apps, skills and plugins are sent to Plugins, and Connectors and Skills, which are no longer Settings entries, are not named. settings_help_mobile is unchanged because the phone keeps its own Connectors screen. The pinned chat.system@26 and chat.system@27 to @37 still name the removed entries (WEB-SETTINGS-PROMPT-NAMES-01), so promote this version or a later one rather than any of them. Every other section renders as chat.system@37, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 76,
+        "artifact": "prompt",
+        "id": "chat.system@39",
+        "channel": "internal",
+        "effectiveOn": "2026-12-20",
+        "reason": "chat.system@38 plus connector_reads, sent in the cached body whenever connected apps are on for the chat: a connected app's search returns previews, so a request for what an email, message, document, file or event says, or for a summary or quote, opens the item with the app's read tool first, and a preview answers only a find, list or count request or an app with no read tool, said as a preview. On 2026-12-20 the web app answered what one email said from the mail search preview with no read of the message. The line names no app or tool, so it holds for any connector with a search and a read, and approval of a read is unchanged. Every other section renders as chat.system@38 and chat.system@26 to @38 render no connector_reads, which deterministic tests check. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },
