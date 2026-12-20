@@ -180,6 +180,18 @@ export const queryClient: QueryClient = new AccountFencedQueryClient({
   },
 });
 
+/**
+ * Empties the cache once no account is signed in. Active queries go back to
+ * pending without fetching, so nothing is asked for as a visitor; each one
+ * reads again when its screen mounts or its key changes. A read in flight is
+ * cancelled, so its answer never lands.
+ */
+export async function forgetAccountQueries(): Promise<void> {
+  await queryClient.cancelQueries();
+  queryClient.removeQueries({ type: 'inactive' });
+  for (const query of queryClient.getQueryCache().getAll()) query.reset();
+}
+
 interface QueryProviderProps {
   children: React.ReactNode;
 }

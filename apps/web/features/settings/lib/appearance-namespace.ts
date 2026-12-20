@@ -209,6 +209,13 @@ export function acknowledgedAppearance(
   return acknowledged as AppearanceNamespace;
 }
 
+export function acknowledgedOverShown(
+  stored: AppearanceNamespace | null,
+  shown: Required<AppearanceNamespace>,
+): AppearanceNamespace {
+  return { ...shown, ...acknowledgedAppearance(stored, shown) };
+}
+
 export function readStoredLocale(stored: unknown, supported: readonly string[]): string | null {
   if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return null;
   const locale = (stored as Record<string, unknown>)['locale'];
