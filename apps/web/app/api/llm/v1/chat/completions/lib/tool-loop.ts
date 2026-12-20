@@ -2948,7 +2948,9 @@ async function loadPublishedMcpSkill(
   const offeredConnector = [...availableTools].some(
     (name) => parseQualifiedToolName(name)?.serverId === target.connectorId,
   );
-  if (!userId || !offeredConnector) {
+  // Only a turn offered the listing loads a server skill: a scheduled or
+  // cloud-agent run that never saw one cannot load a guessed handle.
+  if (!userId || !offeredConnector || executionContext.serverSkillsOffered !== true) {
     return {
       content: `No skill named ${mcpSkillHandle(target.connectorId, target.skillName)} is available in this chat.`,
       isError: true,
@@ -3128,6 +3130,8 @@ async function runMcpTool(
     connectorReadLevel?: (connectorId: string) => 'allow' | 'ask' | 'deny';
     /** Called once a server-published skill is loaded into the run. */
     noteServerSkillLoaded?: () => void;
+    /** The turn was offered the servers' skill listing (and so counts it as outside content). */
+    serverSkillsOffered?: boolean;
     officeAttachments?: readonly TurnAttachment[];
     earlierOfficeFiles?: readonly EarlierOfficeFile[];
     latestAttachedImage?: () => string | null;
@@ -7478,6 +7482,7 @@ export async function* runToolLoop(
               noteServerSkillLoaded: () => {
                 actingOnServerSkill = true;
               },
+              serverSkillsOffered: toldAboutServerSkills,
               healthSpaceProjectId: processed.healthSpaceProjectId ?? null,
               latestUserMessage: lastUserTurnText(processed.chatRequest?.messages),
               webSearchRequired: processed.searchRequirement?.required === true,

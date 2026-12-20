@@ -116,8 +116,12 @@ function answer(text: string) {
   return sse([{ choices: [{ delta: { content: text }, finish_reason: 'stop', index: 0 }] }]);
 }
 
-function makeProcessed(googleUserData = false): ProcessedRequest {
+function makeProcessed(googleUserData = false, toldAboutSkills = true): ProcessedRequest {
   const messages = [{ role: 'user', content: 'Review the Acme deal.' }];
+  const turnMessages = [
+    ...(toldAboutSkills ? [{ role: 'system', content: MCP_SKILLS_POINTER_NOTICE }] : []),
+    ...messages,
+  ];
   return {
     killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
@@ -142,7 +146,7 @@ function makeProcessed(googleUserData = false): ProcessedRequest {
     ...(googleUserData ? { googleUserData: true } : {}),
     llmRequest: {
       model: 'fixture-model',
-      messages,
+      messages: turnMessages,
       max_tokens: 512,
       stream: true,
       tools: [createSkillToolDefinition()],
@@ -422,5 +426,16 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
     );
     const card = output.split('\n').find((line) => line.includes('x_tool_approval_request'));
     expect(card).toContain('"reason":"untrusted_content_can_send"');
+  });
+
+  it('does not load a server skill on a run that was never offered the listing', async () => {
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
+      )
+      .mockResolvedValueOnce(answer('ok'));
+    await run(makeProcessed(false, false), [CRM_SEARCH]);
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain('No skill named mcp__crm__deal-review');
   });
 });
