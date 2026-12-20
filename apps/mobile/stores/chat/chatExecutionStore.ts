@@ -3479,13 +3479,12 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         thinkingEnabled,
       });
 
-      // The server saves the question from the turn's last user text, so it
-      // writes the question only when that text is what the person typed; a
-      // question carrying inlined document text stays with the sync push, and
-      // so does its answer, whose parent the server could not find yet. The
-      // server refuses a question whose parent it does not hold with a 503
-      // before dispatch, so a parent left to the sync push keeps the turn with
-      // the push until the push has delivered it.
+      // The server saves the question from the turn's last user text. On a
+      // Cloud send that text is what the person typed: every attachment goes
+      // out by its asset id and nothing is inlined into it. The server refuses
+      // a question whose parent it does not hold with a 503 before dispatch,
+      // so a parent left to the sync push keeps the turn with the push until
+      // the push has delivered it.
       const freshQuestion = userMessage && !branchPoint ? userMessage : undefined;
       const questionParentId = freshQuestion?.parentId;
       const questionParentAwaitsPush =
@@ -3497,24 +3496,21 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         !(msgStore.getState().messages[conversationId] ?? []).some(
           (row) => row.id === questionParentId && row.serverVersion !== undefined,
         );
-      const serverSavedTurn =
-        (freshQuestion && messageContent !== content) || questionParentAwaitsPush
-          ? {}
-          : {
-              assistant_message_id: assistantMessageId,
-              ...(assistantParentId !== undefined
-                ? { assistant_parent_id: assistantParentId }
-                : {}),
-              ...(freshQuestion
-                ? {
-                    user_message: {
-                      id: freshQuestion.id,
-                      metadata: freshQuestion.metadata ?? {},
-                      ...(freshQuestion.parentId ? { parent_id: freshQuestion.parentId } : {}),
-                    },
-                  }
-                : {}),
-            };
+      const serverSavedTurn = questionParentAwaitsPush
+        ? {}
+        : {
+            assistant_message_id: assistantMessageId,
+            ...(assistantParentId !== undefined ? { assistant_parent_id: assistantParentId } : {}),
+            ...(freshQuestion
+              ? {
+                  user_message: {
+                    id: freshQuestion.id,
+                    metadata: freshQuestion.metadata ?? {},
+                    ...(freshQuestion.parentId ? { parent_id: freshQuestion.parentId } : {}),
+                  },
+                }
+              : {}),
+          };
       if (isFreeQuotaChat) {
         rowsLeftToSyncPush.add(assistantMessageId);
       } else if (
