@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** ChatGPT's Google Contacts connector does the same, and the assistant needs a recipient's address before drafting or inviting. [doc: docs/development/connectors-setup.md]
 
-**Who uses it.** Paid-plan users who connect Google and ask for a person's address.
+**Who uses it.** Cloud-plan users, Free included, who connect Google and ask for a person's address.
 
 **Problems it solves**
 
@@ -66,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Signed-in, paid plan, Cloud mode.
+- Signed-in, a cloud plan (Free included), Cloud mode.
 - google-contacts released (not today) and configured with CONNECTOR_OAUTH_GOOGLE_CONTACTS_CLIENT_ID and _CLIENT_SECRET. [doc: docs/development/connectors-setup.md]
 - People API and People MCP API enabled in the Google project. [doc: docs/development/connectors-setup.md]
 
@@ -114,7 +114,7 @@ From reading the code. Not a test result.
 
 - CLI and VS Code: brief says missing; code gives them no contacts tool of their own, but they use the same account tool list. [inferred]
 - Mobile 'done' in the brief is not supported by the cited line. [code] (index.tsx:44)
-- Local and own-key modes; free plan.
+- Local and own-key modes.
 
 ## 4. Required behaviour
 
@@ -183,7 +183,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | contacts.readonly, directory.readonly. [code] (connector-scopes.ts:50-53) |
-| Subscription | Paid plans only. [code] (billing-catalog.ts:332-351) |
+| Subscription | Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | none found in the code. |
 | Feature flags | Release state, kill switch, workspace policy, per-chat switch. |
 | Model compatibility | Tool support required; no-training provider. |

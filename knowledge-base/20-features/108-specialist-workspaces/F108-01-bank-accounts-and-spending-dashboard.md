@@ -42,7 +42,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Why it exists.** The founder decision D-2026-09-28-08 says bank accounts connect read-only like the leaders' personal finance experience, opt-in, US only, never used for training, and stay off until the owner signs the vendor agreement and a lawyer confirms the rules (doc: docs/decisions/2026-09-27-founder-decisions.md:198-215).
 
-**Who uses it.** A person on a paid plan, in the United States, on the web app (and the Desktop window that shows the hosted web app, per doc: AGENTS.md section 5).
+**Who uses it.** A person on any cloud plan, Free included, in the United States, on the web app (and the Desktop window that shows the hosted web app, per doc: AGENTS.md section 5).
 
 **Problems it solves**
 
@@ -71,7 +71,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - Signed in with a confirmed email (apps/web/lib/services/connector-policy-gate.ts:118-137,155-158).
-- A plan that includes Connectors: any paid tier, not Free (packages/contracts/types/src/billing-catalog.ts:351; connector-policy-gate.ts:179-186).
+- A plan that includes Connectors: every cloud tier, Free included; not own-key or local-only (packages/contracts/types/src/billing-catalog.ts:351; connector-policy-gate.ts:182-189).
 - Request from the United States (apps/web/lib/connectors/sensitive-data-connectors.ts:23-25,46-55).
 - Deployment configured with PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV (apps/web/lib/connectors/plaid-config.ts:52-58).
 - Connectors released for bank-accounts. Today the release state is 'coming_soon' and bank-accounts is not in the released list, so linking is refused (packages/contracts/types/src/connector-release.ts:14-30; connector-policy-gate.ts:147-154).
@@ -166,7 +166,7 @@ From reading the code. Not a test result.
 3. Switching period changes the totals and the date range returned by /api/finance/overview?period=30d|90d|12m; any other period is refused.
 4. Unticking an account removes it from totals, from the accounts list and from chat tool results.
 5. Remove bank asks for confirmation and, once confirmed, the bank disappears and Plaid item removal is called; a Plaid failure keeps the bank and shows the removal-failed message.
-6. A Free account, or a request from outside the US, cannot start linking and sees a refusal message.
+6. A request from outside the US, or from a plan without the connectors capability (own-key, local-only), cannot start linking and sees a refusal message; a Free account is not refused for its plan.
 7. A mobile-started chat turn never receives the bank tools.
 8. After a bank tool returns data in a turn, save_memory is refused in that turn.
 
@@ -242,7 +242,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in with an active account; confirmed email required to link (overview/route.ts:21-22; connector-policy-gate.ts:155-158). |
 | Permissions | Workspace connector policy can block bank-accounts at link time (link/route.ts:42-50; tests link route test 177-198). Linking is refused inside no organisation rule specifically beyond that policy. Bank rows are per user with row-level security (0350 migration). |
-| Subscription | Connectors capability, paid tiers only: basic, pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:351; connector-policy-gate.ts:179-186). Overview and items reads do not check the plan (overview/route.ts:20-36). |
+| Subscription | Connectors capability on every cloud tier: free, basic, premium, max, ultra, team, team_premium, enterprise (billing-catalog.ts:315-324, 351; connector-policy-gate.ts:182-189). Overview and items reads do not check the plan (overview/route.ts:20-36). |
 | Limits and metering | Rate limit bucket 'chat-conversation' for link, exchange and items; 'finance-overview' per user for the overview (link/route.ts:28,33; overview/route.ts:23). Up to 20 account ids and 500 transactions per tool call; overview reads at most 2,000 transactions (bank-accounts.ts:51-53,828-829). Plaid bills the balance call per use (doc: docs/development/connectors-setup.md:610-615). No credit or quota counter found in the code for this feature. |
 | Feature flags | Connector release state (connector-release.ts:14), env PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV, kill switch canUseConnectors read by connectorsAllowedWithoutRequest (connector-capability.ts:29-93), mobile FEATURES.bankLinking false. |
 | Model compatibility | Any model that can call tools; models flagged without tools get none. No model identifier is named in the code for this feature. |

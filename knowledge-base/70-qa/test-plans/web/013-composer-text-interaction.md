@@ -343,7 +343,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Before sending, the user can choose the output format for the reply (e.g. table, document, code, slides).
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:958; apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:249; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2571; apps/web/lib/hooks/useChatStream.ts:4642; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6650; apps/web/lib/chat-output-format.ts:23
 - **Where to find it:** Composer > + (Add attachments and tools) > Output > Document, Presentation or Spreadsheet (labels found in the code)
-- **Needs:** A plan where office file creation is enabled. When it is not, the Output row is disabled and shows a title explaining why.
+- **Needs:** A model that can create office files (office files are on every cloud plan, Free included, D-2026-12-07-04). On a model that cannot, the Output row is disabled and shows a title explaining why.
 - **Steps:**
   1. Click the + button in the composer.
   2. Click the "Output" row to expand it.

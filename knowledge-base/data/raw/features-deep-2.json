@@ -18628,7 +18628,7 @@
                 "CLI, VS Code, Chrome: not available."
               ],
               "prerequisites": [
-                "A paid plan with connectors: the capability list is paid tiers (packages/contracts/types/src/billing-catalog.ts:351).",
+                "A cloud plan with connectors: the capability list is every cloud tier, Free included (packages/contracts/types/src/billing-catalog.ts:351).",
                 "A confirmed email on the account (apps/web/lib/services/connector-policy-gate.ts, unconfirmedEmailRefusal).",
                 "Connectors released for this connector: not true now; Docusign is not in the released list (packages/contracts/types/src/connector-release.ts:14-30).",
                 "The owner has registered a Docusign app and set the operator credentials (docs/runbooks/connector-oauth-apps.md:368-377)."
@@ -18909,7 +18909,7 @@
             "access_and_usage": {
               "account": "Signed-in account with a confirmed email (apps/web/lib/services/connector-policy-gate.ts:100-125).",
               "permissions": "Workspace administrators can restrict connectors by policy (apps/web/lib/services/connector-policy-gate.ts:101-136, 195-200). Each Docusign tool asks for approval on first use (apps/web/content/support/connectors-and-mcp.md). Risk class is high-impact (packages/contracts/cloud-contracts/src/connector-trust-copy.ts:144).",
-              "subscription": "Connectors are a paid-tier capability (packages/contracts/types/src/billing-catalog.ts:351); a plan lacking it is refused with 'plan_upgrade_required' (apps/web/lib/services/connector-policy-gate.ts:182). Exact plan names are in that file's PAID_TIERS; not copied here.",
+              "subscription": "Connectors are a capability of every cloud plan, Free included (packages/contracts/types/src/billing-catalog.ts:351); a plan lacking it (own-key, local-only) is refused with 'plan_upgrade_required' (apps/web/lib/services/connector-policy-gate.ts:182-189). Exact plan names are in that file's CLOUD_CHAT_TIERS; not copied here.",
               "limits_and_metering": "none found for Docusign specifically; general connector call logging exists (apps/web/lib/services/connector-call-log-service.ts).",
               "flags": "Global release state 'coming_soon' (packages/contracts/types/src/connector-release.ts:14); kill switch capability canUseConnectors (apps/web/lib/connectors/connector-capability.ts:23-30); operator OAuth environment names CONNECTOR_OAUTH_DOCUSIGN_CLIENT_ID, CONNECTOR_OAUTH_DOCUSIGN_CLIENT_SECRET, CONNECTOR_OAUTH_PROVIDERS_JSON, CONNECTOR_OAUTH_REDIRECT_BASE_URL.",
               "model_compatibility": "Needs a model route that supports tool calls [inferred]; no Docusign-specific model rule found.",
@@ -19028,12 +19028,12 @@
                   "expected": "An envelope exists for the test recipient."
                 },
                 {
-                  "name": "Free plan refusal",
+                  "name": "Free plan",
                   "steps": [
                     "Sign in on a free account.",
                     "Try to connect Docusign."
                   ],
-                  "expected": "An upgrade message (plan_upgrade_required)."
+                  "expected": "The same as on a paid plan: 'Connectors are coming soon.' while Docusign is not released, and no plan_upgrade_required once it is."
                 },
                 {
                   "name": "Revoke",
@@ -19137,7 +19137,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "connectors: PAID_TIERS at packages/contracts/types/src/billing-catalog.ts:351; refusal at apps/web/lib/services/connector-policy-gate.ts:182."
+                "evidence": "connectors: CLOUD_CHAT_TIERS at packages/contracts/types/src/billing-catalog.ts:351; refusal for a plan without it at apps/web/lib/services/connector-policy-gate.ts:182-189."
               },
               {
                 "rel": "configured_by",
@@ -31848,7 +31848,7 @@
               "S34.06",
               "Cloud connectors"
             ],
-            "summary": "The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and only paid plans can use them, so most of the brief's examples are not live.",
+            "summary": "The assistant can call the search tools of apps the user has connected, such as Drive, Gmail or Notion, during a chat. Today the connector release switch is set to 'coming soon' with only 13 named connectors released, and every cloud plan, Free included, can use the released ones, so most of the brief's examples are not live.",
             "purpose": {
               "what_it_does": "On a Cloud chat turn, offers the model the tools of the user's connected apps (for example search_files for Drive or search_threads for Gmail), runs them with the user's saved permission, and reports tools that were cut by the plan.",
               "why_it_exists": "ChatGPT and Claude let people search their work apps from chat; the product competes with them (doc: AGENTS.md section 10).",
@@ -31916,7 +31916,7 @@
                 "The dropped-tools header has no reader in apps or packages (searched case-insensitively): only route.ts sets it."
               ],
               "not_available": [
-                "Free plan: connectors need a paid tier (billing-catalog.ts:351).",
+                "Own-key and local-only plans: no connectors capability; Free has it, with up to 25 connector tools a turn (billing-catalog.ts:351, 860).",
                 "Local mode: connector tools are loaded by the Cloud chat route only [inferred].",
                 "VS Code and Chrome: no confirmed connector search UI; the brief says done through the shared Cloud service (doc: area brief S34.06)."
               ]
@@ -31938,7 +31938,7 @@
               ],
               "acceptance_criteria": [
                 "With a paid account and Notion connected, asking for a page by name makes the assistant call a Notion search tool.",
-                "With a Free account, no connector tools are offered.",
+                "With a Free account, the tools of connected, released connectors are offered, up to 25 a turn.",
                 "With Drive connected but not released, no Drive tool is offered and the app shows coming-soon state.",
                 "Switching a connector off for one chat prevents its tools in that chat only.",
                 "A tool set to deny is absent from the tool list sent to the model.",
@@ -31977,7 +31977,7 @@
                 "kind": "config",
                 "name": "billing plan capabilities",
                 "path": "packages/contracts/types/src/billing-catalog.ts",
-                "role": "connectors capability allowed for paid tiers (line 351)."
+                "role": "connectors capability allowed for every cloud tier, Free included (line 351)."
               },
               {
                 "kind": "service",
@@ -32186,7 +32186,7 @@
                   "steps": [
                     "Free account asks the same."
                   ],
-                  "expected": "No connector tools."
+                  "expected": "The tools of connected, released connectors are offered, as on a paid plan, up to 25 a turn."
                 },
                 {
                   "name": "CLI approval",
@@ -36138,7 +36138,7 @@
             "access_and_usage": {
               "account": "Signed in.",
               "permissions": "Connector tool permissions (allow, ask, deny) and per-chat switches decide which apps are read; temporary chats drop standing approvals; workspace and agent site rules limit sites [research-run-options.ts:46-63,150].",
-              "subscription": "Connectors need a paid tier in the billing catalog (connectors: PAID_TIERS) [billing-catalog.ts:348]; research needs pro and above.",
+              "subscription": "Connectors are on every cloud plan, Free included (connectors: CLOUD_CHAT_TIERS) [billing-catalog.ts:351]; Deep Research needs Basic or above (deep_research: PAID_TIERS) [billing-catalog.ts:355].",
               "limits_and_metering": "Up to 32 site rules per list, 8 connectors, 12 file sources; connector reads are limited per app (3 queries, 6 sources, 3 fetches).",
               "flags": "None specific.",
               "model_compatibility": "Not tied to a model.",
@@ -130927,7 +130927,7 @@
             "access_and_usage": {
               "account": "none found in the code",
               "permissions": "none found in the code",
-              "subscription": "none found in the code. The existing connectors capability is limited to paid plans (packages/contracts/types/src/billing-catalog.ts:352) which a future action feature could reuse [inferred].",
+              "subscription": "none found in the code. The existing connectors capability is on every cloud plan, Free included (packages/contracts/types/src/billing-catalog.ts:351), which a future action feature could reuse [inferred].",
               "limits_and_metering": "none found in the code",
               "flags": "Connector release state would gate it if built on connectors (connector-release.ts:14).",
               "model_compatibility": "none found in the code",

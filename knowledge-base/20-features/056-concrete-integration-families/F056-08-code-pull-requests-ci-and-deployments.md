@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Developers want review help, build status and deploy control inside the assistant, as Claude and ChatGPT offer (doc: docs/decisions/2026-09-27-founder-decisions.md, D-2026-09-28-08).
 
-**Who uses it.** Developers on a paid managed plan for hosted connectors; any CLI or VS Code user who has the GitHub CLI installed and signed in for the local path.
+**Who uses it.** Developers on a managed cloud plan, Free included, for hosted connectors; any CLI or VS Code user who has the GitHub CLI installed and signed in for the local path.
 
 **Problems it solves**
 
@@ -68,7 +68,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Hosted path: paid managed plan, the connector released, the GitHub App configured by the operator and installed by the person.
+- Hosted path: a managed cloud plan (Free included), the connector released, the GitHub App configured by the operator and installed by the person.
 - CLI and VS Code local path: the GitHub CLI (gh) installed and signed in; the CLI says so when it is missing (apps/cli/src/review.rs:153-157).
 - For deployments: a Vercel account connected through OAuth; Vercel's client needs vendor approval (doc: docs/runbooks/connector-oauth-apps.md, vendor list).
 
@@ -219,7 +219,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Hosted path: signed-in AGI account. CLI local review: gh sign-in on GitHub; AGI account only if the Cloud model route is used [inferred]. |
 | Permissions | GitHub App installation scope; approval for each external-send call; critical tools cannot be set to always allow (connector-tool-permissions.ts:43-52). |
-| Subscription | Hosted connectors need a paid managed plan (billing-catalog.ts:351). The local gh path needs no plan [inferred]. |
+| Subscription | Hosted connectors need a managed cloud plan, Free included (billing-catalog.ts:351). The local gh path needs no plan [inferred]. |
 | Limits and metering | Plan connector-tool limit applies to hosted tools (user-connector-tools.ts:177-181). CLI review metering: unknown. |
 | Feature flags | connector-release.ts state and ids; operator GitHub App configuration (isGitHubInstallationLinkingAvailable in apps/web/app/api/connectors/route.ts:178-186). |
 | Model compatibility | Hosted: model must support tools. CLI review: any model the CLI can run. |

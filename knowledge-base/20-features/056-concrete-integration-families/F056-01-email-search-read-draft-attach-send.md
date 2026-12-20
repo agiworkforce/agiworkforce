@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Claude and ChatGPT both let the assistant work in the user's mailbox, and the product aims for parity with them. [doc: docs/runbooks/connector-oauth-apps.md]
 
-**Who uses it.** People on a paid plan who connect a mailbox on the web app and then ask for mail help in chat on any app. [code] (packages/contracts/types/src/billing-catalog.ts:351)
+**Who uses it.** People on any cloud plan, Free included, who connect a mailbox on the web app and then ask for mail help in chat on any app. [code] (packages/contracts/types/src/billing-catalog.ts:351)
 
 **Problems it solves**
 
@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed in with an AGI account. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:821-829)
-- A paid plan: the 'connectors' capability is granted to basic, pro, max, max_15x, team, team_premium and enterprise only. [code] (packages/contracts/types/src/billing-catalog.ts:332-351)
+- A cloud plan: the 'connectors' capability is granted to free, basic, premium, max, ultra, team, team_premium and enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:315-324, 351)
 - Cloud mode (our managed service). Own-key and Local sessions are not offered account connectors. [code] (apps/cli/src/claude_parity.rs:2772-2780; apps/mobile/src/features/settings/cloud-connectors/index.tsx:289-290)
 - The connector must be released. Gmail and Outlook are not in the released list today. [code] (packages/contracts/types/src/connector-release.ts:14-30)
 - The operator must have added the gmail (or outlook) entry and client id and secret to the deployment. [doc: docs/runbooks/connector-oauth-apps.md]
@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Open Connectors and connect Gmail; approve Google's consent screen.
-2. Open a chat on any app, signed in on a paid plan, in Cloud mode.
+2. Open a chat on any app, signed in on a cloud plan (Free included), in Cloud mode.
 3. Ask for mail work, for example 'find the last email from Priya'.
 4. The assistant calls a mail tool; the chat shows a step such as a running then finished sentence for Gmail. [code] (packages/ui/unified-chat/src/components/connector-step-sentence.ts:136-170)
 5. For a draft, the assistant calls create_draft; the approval prompt appears first because creating a draft is an irreversible write. [code] (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:706-720)
@@ -138,7 +138,7 @@ From reading the code. Not a test result.
 
 - Labels and folders (S56.06): marked not applicable in the brief; no tool is declared. [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]
 - Local and own-key modes: no code path offers account connectors to them. [code] (apps/cli/src/claude_parity.rs:2775-2779; packages/contracts/types/src/billing-catalog.ts:332-351)
-- Free plan: connectors are not in the free tier list. [code] (billing-catalog.ts:332-351)
+- Own-key and local-only plans: connectors are not in their tier lists; Free has them, with up to 25 connector tools a turn. [code] (billing-catalog.ts:315-324, 351, 860)
 
 ## 4. Required behaviour
 
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - When no mailbox is connected the Gmail tools are not offered at all, so the 'offer to connect' behaviour depends on the model and any connect suggestion UI, not on a tool error. [code] (apps/web/lib/user-connector-tools.ts:2536-2540) [inferred]
-- Per-plan limits for mail actions do not exist beyond the paid-plan gate and the connector tool count ceiling. [code] (apps/web/lib/user-connector-tools.ts:2441) [inferred]
+- Per-plan limits for mail actions do not exist beyond the plan's connectors capability and the connector tool count ceiling. [code] (apps/web/lib/user-connector-tools.ts:2446) [inferred]
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -184,7 +184,7 @@ From reading the code. Not a test result.
 | service | Microsoft Graph adapter | `apps/web/lib/connectors/microsoft-graph.ts` | Outlook search_mail, read_mail, send_mail. |
 | config | Scope ceilings | `packages/contracts/cloud-contracts/src/connector-scopes.ts` | Lists the only scopes gmail and outlook may request; forbids broader ones. |
 | config | Release gate | `packages/contracts/types/src/connector-release.ts` | coming_soon state and the released connector ids. |
-| config | Plan capability table | `packages/contracts/types/src/billing-catalog.ts` | connectors capability is granted to paid tiers. |
+| config | Plan capability table | `packages/contracts/types/src/billing-catalog.ts` | connectors capability is granted to every cloud tier, Free included. |
 | service | Connector capability gate | `apps/web/lib/connectors/connector-capability.ts` | Release, plan and kill-switch checks per turn. |
 | config | OAuth provider registry | `apps/web/lib/connectors/oauth-registry.ts` | Reads CONNECTOR_OAUTH_PROVIDERS_JSON and credential env names; drops scopes above the ceiling. |
 | config | Directory entry | `apps/web/lib/connectors/directory/sources/first-party.json` | Gmail entry with MCP url and the tool names. |
@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | The person types the request in chat on the app; the app sends the turn to our servers. | device | apps/web/app/api/llm/v1/chat/completions/route.ts:792-800 |
-| The server checks release, paid plan and the connectors kill switch for the turn; if any fails no connector tools are offered. | our servers | apps/web/lib/connectors/connector-capability.ts:44-67 |
+| The server checks release, the plan's connectors capability and the connectors kill switch for the turn; if any fails no connector tools are offered. | our servers | apps/web/lib/connectors/connector-capability.ts:44-67 |
 | The server builds the tool list: Google's hosted mail tools plus the three AGI mail tools, but only for a connected, released Gmail and only if the turn is limited to no-training models. | our servers | apps/web/lib/user-connector-tools.ts:2500-2565 |
 | The chosen model decides to call a tool; the gate allows, asks or denies using saved levels, approval policy and tool metadata. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:62-130 |
 | For 'ask', the app shows the approval prompt and posts the decision back; CLI prompts in the terminal. | device | apps/cli/src/models/managed_approvals.rs:109-150; apps/web/app/api/llm/v1/chat/completions/approve/route.ts |
@@ -234,12 +234,12 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in AGI account required. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:821-829) |
 | Permissions | Google scopes gmail.readonly, gmail.compose, gmail.send (Outlook: Mail.Read, Mail.Send). Re-consent is required when a grant lacks gmail.compose. [code] (connector-scopes.ts:41, 63-67; apps/web/lib/connectors/__tests__/oauth-scope-allowlist.test.ts:67) |
-| Subscription | 'connectors' capability for basic, pro, max, max_15x, team, team_premium and enterprise; not free, own-key or local-only. [code] (billing-catalog.ts:332-351) |
+| Subscription | 'connectors' capability for free, basic, premium, max, ultra, team, team_premium and enterprise; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | Connector tool count has a plan ceiling; mail size limits are 5 attachments and 10 MB to read, 5 attachments and 20 MB to attach, 20 recipients, 100000 body characters. [code] (user-connector-tools.ts:2441; gmail-actions.ts:37-47) No separate metering for mail actions found: none found in the code. |
 | Feature flags | Release state 'coming_soon', kill switch canUseConnectors, workspace connector policy, per-chat disabled connector ids, mobile FEATURES.connectors. [code] (connector-capability.ts:31-42; apps/mobile/lib/v1FeatureFlags.ts:18) |
 | Model compatibility | Needs a model with tool support and a no-training provider for Google data. [code] (route.ts:792-793; google-user-data.ts:41-49) |
 | Provider restrictions | Google mail data may only go to providers that do not train on it. [code] (google-user-data.ts:16-18) |
-| Local mode | Not offered. Local and own-key sessions do not get account connectors in the CLI; the paid-plan table excludes local-only and byok tiers; the mobile screen needs Cloud mode. [code] (apps/cli/src/claude_parity.rs:2775-2779; billing-catalog.ts:332-351; index.tsx:289-290) |
+| Local mode | Not offered. Local and own-key sessions do not get account connectors in the CLI; the connectors tier list excludes local-only and byok tiers; the mobile screen needs Cloud mode. [code] (apps/cli/src/claude_parity.rs:2775-2779; billing-catalog.ts:315-324, 351; index.tsx:289-290) |
 
 ## 8. States and edge cases
 

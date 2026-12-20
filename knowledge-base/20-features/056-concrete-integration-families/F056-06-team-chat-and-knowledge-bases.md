@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Teams keep decisions in chat and wikis; the leaders connect to both. [doc: docs/runbooks/connector-oauth-apps.md]
 
-**Who uses it.** Paid-plan users and teams with Slack, Notion or Confluence.
+**Who uses it.** Cloud-plan users, Free included, and teams with Slack, Notion or Confluence.
 
 **Problems it solves**
 
@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Signed in, paid plan, Cloud mode. [code] (billing-catalog.ts:332-351)
+- Signed in, a cloud plan (Free included), Cloud mode. [code] (billing-catalog.ts:315-324, 351)
 - Notion and Confluence: released; Notion needs no operator credentials because it registers by metadata URL. [code] (mcp-endpoints.ts:37-42; oauth-registry.ts:1376-1378)
 - Slack: released status no; operator must register the Slack app with the search scopes and add its entry. [doc: docs/runbooks/connector-oauth-apps.md]
 - Only ordinary account chat; not agent, voice, schedule or artifact. [doc: docs/runbooks/connector-oauth-apps.md]
@@ -121,7 +121,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Local and own-key modes; free plan. [code] (claude_parity.rs:2775-2779)
+- Local and own-key modes. [code] (claude_parity.rs:2775-2779)
 - Teams posting.
 
 ## 4. Required behaviour
@@ -201,7 +201,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | Slack scopes in the ceiling; Notion none; Confluence agent-interface scopes. [code] (connector-scopes.ts:96-110, 139-145) |
-| Subscription | Paid plans. [code] (billing-catalog.ts:332-351) |
+| Subscription | Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | none found in the code beyond the connector tool-count ceiling. [code] (user-connector-tools.ts:2441) |
 | Feature flags | Release state, kill switch, workspace policy (an admin can block a connector). [code] (apps/cli/src/claude_parity.rs:4272-4277) |
 | Model compatibility | Tool support required. |

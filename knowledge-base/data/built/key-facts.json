@@ -1043,7 +1043,7 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Plan capabilities: chat, tools, projects, memory, skills and sync are in every tier from free; connectors and remote control are PAID_TIERS; AGI Work, deep research, image generation, managed API and developer surfaces are PRO_TIERS; video only max_15x and enterprise.",
+  "fact": "Plan capabilities: chat, tools, projects, memory, skills, connectors and sync are in every tier from free; remote control is PAID_TIERS; AGI Work, deep research, image generation, managed API and developer surfaces are PRO_TIERS; video only max_15x and enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:343-364"
@@ -1061,7 +1061,7 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Plan limits by tier: Free has 5 projects, 5 uploads per day, 0 custom MCP servers, 0 connector tools, 2 sandboxes, 0 scheduled tasks and no coding-agent budget; Basic has 3 scheduled tasks and 5 sandboxes; Premium (pro) has 5 scheduled tasks and 10 sandboxes. local-only and byok tiers have 0 sandboxes and 0 scheduled tasks.",
+  "fact": "Plan limits by tier: Free has 5 projects, 5 uploads per day, 1 custom MCP server, 25 connector tools, 2 sandboxes, 0 scheduled tasks and no coding-agent budget; Basic has 3 scheduled tasks and 5 sandboxes; Premium (pro) has 5 scheduled tasks and 10 sandboxes. local-only and byok tiers have 0 sandboxes and 0 scheduled tasks.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:583-680"
@@ -1313,7 +1313,7 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Capabilities by tier: connectors and Remote Control from Basic; AGI Work, Deep Research, images, managed API, developer surfaces from Premium; video only Ultra and Enterprise; team admin on team plans and Enterprise.",
+  "fact": "Capabilities by tier: connectors on every cloud plan, Free included; Remote Control from Basic; AGI Work, Deep Research, images, managed API, developer surfaces from Premium; video only Ultra and Enterprise; team admin on team plans and Enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:322-364"
@@ -1339,7 +1339,7 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Free accounts are admitted through a separate Free ledger (free_daily_usage_reservations and website_auto_economy_trial_usage); the paid ledger helpers give Free a zero budget. Free product limits include 5 projects, 0 custom MCP servers, 0 connector tools, 0 scheduled tasks, 5 daily attachment uploads and 2 sandboxes.",
+  "fact": "Free accounts are admitted through a separate Free ledger (free_daily_usage_reservations and website_auto_economy_trial_usage); the paid ledger helpers give Free a zero budget. Free product limits include 5 projects, 1 custom MCP server, 25 connector tools, 0 scheduled tasks, 5 daily attachment uploads and 2 sandboxes.",
   "basis": "code",
   "evidence": [
    "apps/web/lib/services/free-trial-service.ts:40-46",
@@ -5153,7 +5153,7 @@
  },
  {
   "page": "SURF-web",
-  "fact": "Capability tiers: connectors from any paid plan; agi_work, deep_research, image_generation, managed_api, developer_surfaces from pro up; video_generation only max_15x and enterprise.",
+  "fact": "Capability tiers: connectors on every cloud plan, Free included; agi_work, deep_research, image_generation, managed_api, developer_surfaces from pro up; video_generation only max_15x and enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:346-361"

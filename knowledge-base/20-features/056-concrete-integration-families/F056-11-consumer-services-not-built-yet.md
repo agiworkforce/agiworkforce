@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** ChatGPT and Claude are moving toward consumer actions; the brief lists these as wave 3 items that are not built (doc: audit/partial/056-concrete-integration-families.md).
 
-**Who uses it.** No one today. Intended for consumers on paid managed plans.
+**Who uses it.** No one today. Intended for consumers on managed cloud plans, Free included.
 
 **Problems it solves**
 
@@ -183,7 +183,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Browsing the directory needs the same signed-in access as other connectors; nothing can be connected. |
 | Permissions | none found in the code for these services. |
-| Subscription | Connectors capability on paid managed plans (billing-catalog.ts:351); no service-specific rule found. |
+| Subscription | Connectors capability on every managed cloud plan, Free included (billing-catalog.ts:351); no service-specific rule found. |
 | Limits and metering | Connector tools are capped per plan by maxConnectorTools (billing-catalog.ts:571-722; read by getPlanMaxConnectorTools at 812-813, applied via resolveConnectorToolLimit at user-connector-tools.ts:2441). No service-specific limit exists. |
 | Feature flags | connector-release.ts state and ids. |
 | Model compatibility | not applicable. |

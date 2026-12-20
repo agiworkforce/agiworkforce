@@ -246,8 +246,8 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F058-08](../../20-features/058-mcp-and-interactive-extension-products/F058-08-interactive-mcp-app-panels-in-chat.md), [F098-04](../../20-features/098-integration-and-extensibility-components/F098-04-connect-mcp-servers-and-show-their-interactive-app.md)
-- Detail: No fullscreen or picture-in-picture mode MCP app UIs render in a sandboxed card inside the answer; no fullscreen or picture-in-picture mode; needs a paid plan and a released connector.
-- Evidence: apps/web/features/chat/components/messages/cards/McpAppCard.tsx:5; apps/web/features/chat/components/messages/InteractiveCardBlock.tsx:48
+- Detail: No fullscreen or picture-in-picture mode MCP app UIs render in a sandboxed card inside the answer; no fullscreen or picture-in-picture mode; needs a released connector (any cloud plan
+- Evidence: Free included
 
 ## CMP-WP172
 

@@ -180,7 +180,6 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Whether to build the ChatGPT-only extras (Secure MCP Tunnel, developer mode, Sites hosting MCP plugins, app templates, Company Knowledge) or the Claude-only extras (desktop .mcpb extensions, skill recording, GitLab marketplace, Salesforce plugin).
 - Whether any connector beyond the 13 named should be released before the release state changes to released, and which plans get which connectors on 2027-01-01 when subscription sales may start.
 - Whether custom assistants stay as agents, become plugins only, or both, given ChatGPT retires custom GPTs on 11 Dec 2026.
-- Whether skills are open to Free (billing catalog) given ChatGPT documents conflicting plan scope, and whether Free gets one custom connector as Claude does while the owner rule is paid only.
 - Whether Office, Google Workspace, Teams and WhatsApp add-ins belong in scope as AGI surfaces.
 - Whether Local mode may call cloud connectors through an explicit fork with visible provider label, or never.
 - Whether mobile plugins are in v1: the surface matrix says absent, comparison cites screens.

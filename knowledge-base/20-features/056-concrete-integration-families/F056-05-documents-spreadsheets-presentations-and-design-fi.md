@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Leaders let the assistant work in documents and design tools. [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]
 
-**Who uses it.** Paid-plan users with design or document accounts.
+**Who uses it.** Cloud-plan users, Free included, with design or document accounts.
 
 **Problems it solves**
 
@@ -67,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Signed in, paid plan, Cloud mode.
+- Signed in, a cloud plan (Free included), Cloud mode.
 - Canva released; Figma, google-sheets, onedrive, sharepoint are not. [code] (connector-release.ts:16-30)
 - Figma needs a pre-registered app and descriptor. [doc: docs/development/connectors-setup.md]
 
@@ -116,7 +116,7 @@ From reading the code. Not a test result.
 **Not available**
 
 - Brief says web, desktop, mobile and Chrome 'done' for document, spreadsheet and presentation editing; the code shows no such connector tools. [inferred]
-- Local and own-key modes; free plan. [code] (claude_parity.rs:2775-2779)
+- Local and own-key modes. [code] (claude_parity.rs:2775-2779)
 
 ## 4. Required behaviour
 
@@ -190,7 +190,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | Canva design and asset scopes; Figma file, project, comment and dev-resource scopes. [code] (connector-scopes.ts:184-199) |
-| Subscription | Paid plans. [code] (billing-catalog.ts:332-351) |
+| Subscription | Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | none found in the code. |
 | Feature flags | Release state; kill switch; workspace policy; per-chat switch. |
 | Model compatibility | Tool support required. |
