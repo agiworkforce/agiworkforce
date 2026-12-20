@@ -10881,8 +10881,8 @@
    "name": "Connector setup and account management",
    "app": "",
    "ledger_says": "",
-   "page_says": "Connectors are gated: the release state defaults to coming_soon and only 13 IDs are released, enforced at connect finish and capability checks. The brief marks catalogue and connect as done without noting this gate.",
-   "quote": "packages/contracts/types/src/connector-release.ts:14-32; apps/web/lib/connectors/finish-authorization.ts:65",
+   "page_says": "Connectors are gated: the release state defaults to coming_soon and only the seventeen ids in the selective release list are released, enforced at connect finish and capability checks. The brief marks catalogue and connect as done without noting this gate.",
+   "quote": "packages/contracts/types/src/connector-release.ts:14-40; apps/web/lib/connectors/finish-authorization.ts:65",
    "items": []
   },
   {

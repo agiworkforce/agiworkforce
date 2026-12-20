@@ -13752,7 +13752,7 @@
    "agi_status": "partly built",
    "agi_status_now": "partly built",
    "agi_as_of": "2026-12-20",
-   "agi_size": "medium",
+   "agi_size": "large",
    "agi_missing_now": "Google has not verified the OAuth app and no production run is recorded; Drive as a project source and connectors in scheduled runs stay on the global release state, which is coming soon.",
    "ledger_ids": [
     "S56.01",

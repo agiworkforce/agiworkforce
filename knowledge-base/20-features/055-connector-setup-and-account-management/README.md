@@ -94,7 +94,7 @@ Plan gates, flags and settings that turn parts of this area on or off.
 
 From reading only; not confirmed in the running app. Each line is also in the gap register.
 
-- Connectors are gated: the release state defaults to coming_soon and only 13 IDs are released, enforced at connect finish and capability checks. The brief marks catalogue and connect as done without noting this gate. (packages/contracts/types/src/connector-release.ts:14-32; apps/web/lib/connectors/finish-authorization.ts:65)
+- Connectors are gated: the release state defaults to coming_soon and only the seventeen ids in the selective release list are released, enforced at connect finish and capability checks. The brief marks catalogue and connect as done without noting this gate. (packages/contracts/types/src/connector-release.ts:14-40; apps/web/lib/connectors/finish-authorization.ts:65)
 - Brief citations that do not match the code: accounts.ts:134 does not exist (file has 31 lines); callback route:153 does not exist (file has 82 lines); route.ts:684 is inside the connect handler, not disconnect (disconnect is DELETE at :880). (apps/web/lib/connectors/accounts.ts; apps/web/app/api/connectors/oauth/callback/route.ts; apps/web/app/api/connectors/route.ts:684 and :880)
 - The brief marks mobile account name and identity as missing, but a mobile account-rows component exists. (apps/mobile/src/features/settings/cloud-connectors/ConnectorAccountSummary.tsx)
 - Multiple accounts are marked not applicable, but the storage layer keys grants by account and lists accounts per connector. The connector list keeps only the first grant per connector, so a second account would not show in the list. (apps/web/lib/connectors/oauth-store.ts:90 and :613; apps/web/app/api/connectors/route.ts:274-276)
