@@ -135,6 +135,12 @@ export async function admitFreeUsage(
   return parseAdmissionRow(row);
 }
 
+/** One row per provider asked about, in the order asked: the first names the stop that is shown. */
+const FREE_USAGE_PREVIEW_STATEMENT = `select preview.decision, preview.reason, preview.reset_at
+  from unnest($2::text[]) with ordinality as asked(provider, position)
+  cross join lateral public.free_usage_admission_preview($1, asked.provider, $3, $4) as preview
+  order by asked.position`;
+
 export interface FreeUsageStop {
   reason: FreeUsageRefusalReason;
   /** When the stop lifts by itself, as a turn refused for it would name; null when it does not. */
@@ -142,33 +148,38 @@ export interface FreeUsageStop {
 }
 
 /**
- * The Free program stop the account's next metered turn would meet, read without admitting it
- * (0485, free_usage_admission_preview: no counter lock, no enrolment, no write). Null when the
- * turn would be admitted, or when the preview cannot be read: this only informs what the client
- * shows, and the turn itself is still decided, fail-closed, by free_usage_admit.
+ * The Free program stop the account's next metered turn would meet on every one of these
+ * providers, read without admitting it (0485, free_usage_admission_preview: no counter lock, no
+ * enrolment, no write) in one statement. Null when a provider would admit the turn, or when the
+ * preview cannot be read: this only informs what the client shows, and the turn itself is still
+ * decided, fail-closed, by free_usage_admit. The function answers only for the account `db` is
+ * claimed for; the caller chooses that connection.
  */
 export async function previewFreeUsageStop(
   db: DatabaseAdapter,
-  input: { userId: string; provider: string; feature: FreeUsageFeature },
+  input: { userId: string; providers: readonly string[]; feature: FreeUsageFeature },
 ): Promise<FreeUsageStop | null> {
+  if (input.providers.length === 0) return null;
   try {
-    const [row] = await db.query<{
+    const rows = await db.query<{
       decision: string;
       reason: string | null;
       reset_at: string | Date | null;
-    }>('select * from public.free_usage_admission_preview($1, $2, $3, $4)', [
+    }>(FREE_USAGE_PREVIEW_STATEMENT, [
       input.userId,
-      input.provider,
+      [...input.providers],
       input.feature,
       OUTSIDE_COHORT_DEFAULT_MODE,
     ]);
-    if (!row || row.decision !== 'refuse') return null;
-    const reason = asReason(row.reason);
+    const [first] = rows;
+    if (!first || rows.length !== input.providers.length) return null;
+    if (rows.some((row) => row.decision !== 'refuse')) return null;
+    const reason = asReason(first.reason);
     const at =
-      row.reset_at instanceof Date
-        ? row.reset_at.toISOString()
-        : typeof row.reset_at === 'string'
-          ? row.reset_at
+      first.reset_at instanceof Date
+        ? first.reset_at.toISOString()
+        : typeof first.reset_at === 'string'
+          ? first.reset_at
           : null;
     return { reason, resetAt: freeUsageRefusalResetAt(reason, at) };
   } catch (error) {
