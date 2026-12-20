@@ -31,35 +31,31 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('the account cleanup and the last picked model', () => {
-  it('does not count the cleanup as a pick, so the next account still gets its own default model', async () => {
+  it('sets the model store back to its start for the next account without recording a pick', async () => {
     const { useModelStore } = await import('../model-store');
-    const { trackLastPickedModel, hasPickedModel, selectWithoutPicking } =
+    const { selectWithoutPicking, getLastPickedModelId, resetLastPickedModelForTest } =
       await import('@/features/chat/lib/last-picked-model');
+    resetLastPickedModelForTest();
     const startingModel = useModelStore.getInitialState().selectedModelId;
     const preferred = [
       getRoutingSlotModel('coding_balanced'),
       getRoutingSlotModel('fast_anthropic'),
     ]
       .map((modelId) => {
-        useModelStore.getState().setSelectedModelId(modelId);
+        selectWithoutPicking(() => useModelStore.getState().setSelectedModelId(modelId));
         return useModelStore.getState().selectedModelId;
       })
       .find((modelId) => modelId !== startingModel);
-    useModelStore.setState(useModelStore.getInitialState(), true);
     if (!preferred) throw new Error('no selectable model other than the starting one');
-
-    // The leaving account's saved default model applied the way a new chat applies it: no pick.
-    trackLastPickedModel();
-    selectWithoutPicking(() => useModelStore.getState().setSelectedModelId(preferred), {
-      displaces: false,
-    });
-    expect(useModelStore.getState().selectedModelId).toBe(preferred);
-    expect(hasPickedModel()).toBe(false);
+    // The leaving account's saved default model, applied the way a new chat applies it: no pick.
+    selectWithoutPicking(() => useModelStore.getState().setSelectedModelId(preferred));
+    expect(getLastPickedModelId()).toBeNull();
 
     const auth = await import('../authentication-store');
     await auth.cleanupAllStores();
 
-    expect(hasPickedModel()).toBe(false);
+    expect(useModelStore.getState().selectedModelId).toBe(startingModel);
+    expect(getLastPickedModelId()).toBeNull();
   });
 
   it('keeps this device chat layout and theme through the cleanup', async () => {

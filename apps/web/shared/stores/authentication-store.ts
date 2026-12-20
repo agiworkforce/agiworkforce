@@ -80,14 +80,11 @@ const MODULE_WORKSPACE_CLEANUP_METHODS = new Set([
 ]);
 
 /**
- * Persisted stores the generic reset leaves alone. Setting the model store back
- * to its start reaches the last-picked-model subscriber as a pick of the default
- * (features/chat/lib/last-picked-model.ts), which then skips the next account's
- * own default model; it needs a reset of its own that selects without picking.
- * The chat UI store holds this device's sidebar, theme and panel width, not an
- * account's, and setting it back rewrites the desktop shell's saved layout.
+ * Persisted stores the generic reset leaves alone. The chat UI store holds this
+ * device's sidebar, theme and panel width, not an account's, and setting it back
+ * rewrites the desktop shell's saved layout.
  */
-const NO_GENERIC_RESET_STORES: ReadonlySet<string> = new Set(['agi-model-store', 'chat-ui-store']);
+const NO_GENERIC_RESET_STORES: ReadonlySet<string> = new Set(['chat-ui-store']);
 
 function resetStoreState(
   handle: ZustandStoreHandle,
