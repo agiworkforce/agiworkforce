@@ -150,10 +150,13 @@ type UnreadConversationsModule = typeof import('../unread-conversations-store');
 type CoworkFolderModule = typeof import('../cowork-folder-store');
 type ImageTranscriptRecoveryModule =
   typeof import('@/features/chat/stores/image-transcript-recovery-store');
+type SupportMessengerModule = typeof import('@/features/support/lib/messenger-store');
 
 const SCOPE_KEY = 'agi.cache-scope';
 const DRAFT_KEY = 'agi-composer-draft:v1:owner:new';
 const SETTINGS_KEY = 'agi-fixture-settings';
+const MESSENGER_KEY = 'agi.support.messenger.v1';
+const MESSENGER_AT_REST = { open: false, view: { kind: 'home' }, request: null };
 const mediaOwner = {
   userId: 'media-user',
   sessionId: 'media-session',
@@ -244,6 +247,7 @@ beforeAll(async () => {
     import('../unread-conversations-store'),
     import('../cowork-folder-store'),
     import('@/features/chat/stores/image-transcript-recovery-store'),
+    import('@/features/support/lib/messenger-store'),
     import('../authentication-store'),
   ]);
 }, 60_000);
@@ -494,6 +498,8 @@ describe('account cleanup reaches every cache that holds account data', () => {
   let UNREAD_STORAGE_KEY: UnreadConversationsModule['UNREAD_STORAGE_KEY'];
   let useCoworkFolderStore: CoworkFolderModule['useCoworkFolderStore'];
   let useImageTranscriptRecoveryStore: ImageTranscriptRecoveryModule['useImageTranscriptRecoveryStore'];
+  let openSupportMessenger: SupportMessengerModule['openSupportMessenger'];
+  let getMessengerState: SupportMessengerModule['getMessengerState'];
 
   async function answerNext(memory: boolean): Promise<void> {
     await vi.waitFor(() => expect(preferences.answers.length).toBeGreaterThan(0));
@@ -510,6 +516,8 @@ describe('account cleanup reaches every cache that holds account data', () => {
     ({ useCoworkFolderStore } = await import('../cowork-folder-store'));
     ({ useImageTranscriptRecoveryStore } =
       await import('@/features/chat/stores/image-transcript-recovery-store'));
+    ({ openSupportMessenger, getMessengerState } =
+      await import('@/features/support/lib/messenger-store'));
     await cleanupAllStores();
     fetchMock.mockClear();
     preferences.answers.length = 0;
@@ -587,6 +595,16 @@ describe('account cleanup reaches every cache that holds account data', () => {
 
     expect(useImageTranscriptRecoveryStore.getState().recoveries).toEqual({});
     expect(useImageTranscriptRecoveryStore.getState().mutationsInFlight).toEqual({});
+  });
+
+  it('closes the support messenger on the conversation the previous account had open', async () => {
+    openSupportMessenger({ conversationId: 'conversation-of-a' });
+    expect(sessionStorage.getItem(MESSENGER_KEY)).toContain('conversation-of-a');
+
+    await cleanupAllStores();
+
+    expect(getMessengerState()).toEqual(MESSENGER_AT_REST);
+    expect(sessionStorage.getItem(MESSENGER_KEY)).toBeNull();
   });
 });
 
@@ -768,5 +786,24 @@ describe('the shared storage across a switch seen by several tabs', () => {
     expect(mocks.resetQueries).toHaveBeenCalled();
     expect(usePublishedSitesStore.getState().byArtifactId).toEqual({});
     expect(usePublishedSitesStore.getState().lease).not.toBeNull();
+  });
+
+  it('closes the support messenger in a tab that sees the switch late', async () => {
+    const store = await loadSignedInAs('user_a');
+    const { openSupportMessenger, getMessengerState } =
+      await import('@/features/support/lib/messenger-store');
+    openSupportMessenger({ conversationId: 'conversation-of-a' });
+
+    // Another tab switched to B first.
+    localStorage.setItem(SCOPE_KEY, 'user_b/personal');
+
+    signInAs('user_b', 200);
+    void store.getState().resyncSession();
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    answer(1, account('user_b'));
+    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+
+    await vi.waitFor(() => expect(getMessengerState()).toEqual(MESSENGER_AT_REST));
+    expect(sessionStorage.getItem(MESSENGER_KEY)).toBeNull();
   });
 });

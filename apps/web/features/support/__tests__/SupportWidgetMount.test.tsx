@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SupportWidgetMount } from '../components/SupportWidgetMount';
-import { openSupportMessenger, resetMessengerStateForTests } from '../lib/messenger-store';
+import {
+  forgetSupportMessengerAccount,
+  openSupportMessenger,
+  resetMessengerStateForTests,
+} from '../lib/messenger-store';
 import { SUPPORT_WIDGET_ROUTE_PREFIXES, isSupportWidgetVisible } from '../lib/route-visibility';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
@@ -184,6 +188,47 @@ describe('SupportWidgetMount', () => {
     mockPathname.mockReturnValue('/pricing');
     render(<SupportWidgetMount launcher />);
     expect(await screen.findByRole('textbox', { name: 'Message support' })).toBeInTheDocument();
+  });
+
+  it('shows nothing of the previous account once the account changes, and asks again who is signed in', async () => {
+    let conversations: unknown[] = [SUMMARY];
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/support/account/context')) {
+        return Promise.resolve(jsonResponse({ error: 'unauthorized' }, 401));
+      }
+      if (url.startsWith('/api/support/conversations') && !url.includes('/conversations/')) {
+        return Promise.resolve(jsonResponse({ conversations, nextCursor: null }));
+      }
+      return Promise.resolve(jsonResponse({}, 404));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const signedInReads = () =>
+      fetchMock.mock.calls.filter(([input]) =>
+        String(input).includes('/api/support/account/context'),
+      ).length;
+    const user = userEvent.setup();
+    render(<SupportWidgetMount launcher />);
+    await user.click(screen.getByRole('button', { name: /open product support/i }));
+    await user.click(await screen.findByRole('button', { name: /refund for a duplicate charge/i }));
+    expect(await screen.findByRole('button', { name: /back to support home/i })).toBeVisible();
+    expect(signedInReads()).toBe(1);
+
+    conversations = [{ ...SUMMARY, id: 'conv-2', title: 'A question about an invoice' }];
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /open product support/i }));
+    expect(
+      await screen.findByRole('button', { name: /a question about an invoice/i }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: /back to support home/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /refund for a duplicate charge/i }),
+    ).not.toBeInTheDocument();
+    expect(signedInReads()).toBe(2);
   });
 
   it('opens an email link from the fragment, sends its token only as a header, clears the address and allows only reading and replying', async () => {
