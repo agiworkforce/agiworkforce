@@ -38,6 +38,10 @@ interface UnreadConversationsState {
   ids: ReadonlySet<string>;
   toggle: (conversationId: string) => void;
   connect: () => () => void;
+  /** Account and workspace cleanup: storage is cleared by the caller, so nothing is written here. */
+  resetOnLogout: () => void;
+  /** Takes the marks another tab saved for the account now signed in. */
+  reloadFromStorage: () => void;
 }
 
 let connections = 0;
@@ -57,6 +61,10 @@ export const useUnreadConversationsStore = create<UnreadConversationsState>()((s
     writeStoredIds(next);
     set({ ids: next });
   },
+
+  resetOnLogout: () => set({ ids: NO_IDS }),
+
+  reloadFromStorage: () => set({ ids: readStoredIds() }),
 
   connect: () => {
     set({ ids: readStoredIds() });

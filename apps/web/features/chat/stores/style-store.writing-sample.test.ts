@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/app/settings/_lib/preferences-client', () => ({
   fetchStoredPreferenceNamespace: vi.fn(async () => ({})),
+  invalidatePreferencesSnapshot: vi.fn(),
   savePreferenceNamespace: vi.fn(async () => ({ version: null })),
 }));
 

@@ -19,11 +19,17 @@ export interface PreferenceNamespaceSavedDetail {
 
 const PREFERENCES_SNAPSHOT_TTL_MS = 60_000;
 
-let snapshotInFlight: Promise<Record<string, unknown>> | null = null;
+interface PreferencesSnapshot {
+  settings: Record<string, unknown>;
+  version: string | null;
+  organizationMemoryAllowed: boolean;
+  autonomousToolApprovalsAllowed: boolean;
+}
+
+let snapshotInFlight: Promise<PreferencesSnapshot> | null = null;
 let snapshotLoadedAt = 0;
-let storedVersion: string | null = null;
-let organizationMemoryAllowed = true;
-let autonomousToolApprovalsAllowed = false;
+/** Moves on when the account changes; a read started under an older value never answers. */
+let snapshotAccount = 0;
 
 export interface PreferenceOwner {
   readonly session: SessionAuthority;
@@ -196,7 +202,7 @@ function readVersion(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-async function requestPreferencesSnapshot(): Promise<Record<string, unknown>> {
+async function requestPreferencesSnapshot(): Promise<PreferencesSnapshot> {
   const response = await fetch(MANAGED_CLOUD_SETTINGS_PREFERENCES_PATH, {
     credentials: 'include',
   });
@@ -211,44 +217,52 @@ async function requestPreferencesSnapshot(): Promise<Record<string, unknown>> {
     organizationMemoryAllowed?: unknown;
     autonomousToolApprovalsAllowed?: unknown;
   };
-  storedVersion = readVersion(data.version);
-  organizationMemoryAllowed = data.organizationMemoryAllowed !== false;
-  autonomousToolApprovalsAllowed = data.autonomousToolApprovalsAllowed === true;
-  return data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)
-    ? (data.settings as Record<string, unknown>)
-    : {};
+  return {
+    settings:
+      data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)
+        ? (data.settings as Record<string, unknown>)
+        : {},
+    version: readVersion(data.version),
+    organizationMemoryAllowed: data.organizationMemoryAllowed !== false,
+    autonomousToolApprovalsAllowed: data.autonomousToolApprovalsAllowed === true,
+  };
 }
 
 export async function readPreferencesVersion(): Promise<string | null> {
-  await loadPreferencesSnapshot();
-  return storedVersion;
+  return (await loadPreferencesSnapshot()).version;
 }
 
 export async function readOrganizationMemoryAllowed(): Promise<boolean> {
-  await loadPreferencesSnapshot();
-  return organizationMemoryAllowed;
+  return (await loadPreferencesSnapshot()).organizationMemoryAllowed;
 }
 
 // The workspace answers this, never the client. A snapshot that will not load
 // leaves the answer at its fail-closed initial value.
 export async function readAutonomousToolApprovalsAllowed(): Promise<boolean> {
-  await loadPreferencesSnapshot();
-  return autonomousToolApprovalsAllowed;
+  return (await loadPreferencesSnapshot()).autonomousToolApprovalsAllowed;
 }
 
-function loadPreferencesSnapshot(): Promise<Record<string, unknown>> {
+function loadPreferencesSnapshot(): Promise<PreferencesSnapshot> {
   const now = Date.now();
   if (snapshotInFlight && now - snapshotLoadedAt < PREFERENCES_SNAPSHOT_TTL_MS) {
     return snapshotInFlight;
   }
   snapshotLoadedAt = now;
-  const pending = requestPreferencesSnapshot().catch((error: unknown) => {
-    if (snapshotInFlight === pending) {
-      snapshotInFlight = null;
-      snapshotLoadedAt = 0;
-    }
-    throw error;
-  });
+  const account = snapshotAccount;
+  const pending = requestPreferencesSnapshot()
+    .then((snapshot) => {
+      if (account !== snapshotAccount) {
+        throw new DOMException('Preference account changed', 'AbortError');
+      }
+      return snapshot;
+    })
+    .catch((error: unknown) => {
+      if (snapshotInFlight === pending) {
+        snapshotInFlight = null;
+        snapshotLoadedAt = 0;
+      }
+      throw error;
+    });
   snapshotInFlight = pending;
   return snapshotInFlight;
 }
@@ -256,6 +270,16 @@ function loadPreferencesSnapshot(): Promise<Record<string, unknown>> {
 export function invalidatePreferencesSnapshot(): void {
   invalidateLegacyPreferencesSnapshot();
   expireOwnedPreferencesSnapshot();
+}
+
+/**
+ * Called when the signed-in account goes away or changes. A cookie-authenticated
+ * read still in flight then settles as aborted, so it can never answer for the
+ * next account. Owned reads are already bound to the session that started them.
+ */
+export function forgetPreferencesAccount(): void {
+  snapshotAccount += 1;
+  invalidateLegacyPreferencesSnapshot();
 }
 
 function invalidateLegacyPreferencesSnapshot(): void {
@@ -266,8 +290,8 @@ function invalidateLegacyPreferencesSnapshot(): void {
 export async function fetchStoredPreferenceNamespace<T extends object>(
   namespace: string,
 ): Promise<Partial<T>> {
-  const snapshot = await loadPreferencesSnapshot();
-  const value = snapshot[namespace];
+  const { settings } = await loadPreferencesSnapshot();
+  const value = settings[namespace];
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Partial<T>) : {};
 }
 
