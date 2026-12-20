@@ -82,6 +82,9 @@ export interface UpdateVoiceSessionInput {
   lastTurnId?: string | undefined;
 }
 
+/** A timestamptz as the driver returns it: a Date, or text from a driver configured to keep it. */
+type Timestamp = string | Date;
+
 interface VoiceSessionRow {
   id: string;
   user_id: string;
@@ -98,18 +101,18 @@ interface VoiceSessionRow {
   last_turn_id: string | null;
   status: VoiceSessionStatus;
   close_reason: string | null;
-  started_at: string;
-  last_seen_at: string;
-  closed_at: string | null;
+  started_at: Timestamp;
+  last_seen_at: Timestamp;
+  closed_at: Timestamp | null;
   funded_seconds: number | string | null;
-  provider_ended_at: string | null;
+  provider_ended_at: Timestamp | null;
   provider_end_result: VoiceProviderEndResult | null;
   provider_usage_seconds: number | string | null;
   provider_active_seconds: number | string | null;
   provider_standby_seconds: number | string | null;
   provider_end_attempts: number | string | null;
   billed_seconds: number | string | null;
-  settled_at: string | null;
+  settled_at: Timestamp | null;
   backend_model_id: string | null;
   backend_price_model_id: string | null;
 }
@@ -125,6 +128,19 @@ function reportedOrNull(value: number | string | null): number | null {
   if (value === null) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * A record carries its instants as ISO text to the millisecond. Read straight
+ * from the driver they are Dates, which every string reading of them (a
+ * `Date.parse`, a template) cuts to the whole second.
+ */
+function isoText(value: Timestamp): string {
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+function isoTextOrNull(value: Timestamp | null): string | null {
+  return value === null ? null : isoText(value);
 }
 
 function wholeOrNull(value: number | string | null): number | null {
@@ -155,18 +171,18 @@ function toRecord(row: VoiceSessionRow): VoiceSessionRecord {
     lastTurnId: row.last_turn_id,
     status: row.status,
     closeReason: row.close_reason,
-    startedAt: row.started_at,
-    lastSeenAt: row.last_seen_at,
-    closedAt: row.closed_at,
+    startedAt: isoText(row.started_at),
+    lastSeenAt: isoText(row.last_seen_at),
+    closedAt: isoTextOrNull(row.closed_at),
     fundedSeconds: wholeOrNull(row.funded_seconds),
-    providerEndedAt: row.provider_ended_at,
+    providerEndedAt: isoTextOrNull(row.provider_ended_at),
     providerEndResult: row.provider_end_result,
     providerUsageSeconds: wholeOrNull(row.provider_usage_seconds),
     providerActiveSeconds: reportedOrNull(row.provider_active_seconds),
     providerStandbySeconds: reportedOrNull(row.provider_standby_seconds),
     providerEndAttempts: wholeOrNull(row.provider_end_attempts) ?? 0,
     billedSeconds: wholeOrNull(row.billed_seconds),
-    settledAt: row.settled_at,
+    settledAt: isoTextOrNull(row.settled_at),
     backendModelId: row.backend_model_id,
     backendPriceModelId: row.backend_price_model_id,
   };
@@ -483,6 +499,70 @@ export async function closeVoiceSessionsPastFunding(input: {
     ],
   );
   return rows.map(toRecord);
+}
+
+export interface VoiceSessionFundingClock {
+  status: VoiceSessionStatus;
+  /** What the row is funded for now; more than was asked once a later extension raised it. */
+  fundedSeconds: number | null;
+  /** The funded deadline asked about, in epoch milliseconds, never before the database's own. */
+  deadlineMs: number;
+  /** From the database's now() to that deadline, never short of it; zero or less once it passed. */
+  remainingMs: number;
+}
+
+/**
+ * When the time a session is funded for runs out, read on the database clock
+ * that {@link closeVoiceSessionsPastFunding} decides against. `started_at` is
+ * written by the database to the microsecond, and a timestamp read back into
+ * JavaScript loses that, so the deadline is computed here and rounded up to the
+ * millisecond: a wait or a queued run built from it can only land at or after
+ * the moment the close accepts. `fundedSeconds` names the funding the caller
+ * armed for; null reads the row's own.
+ */
+export async function readVoiceSessionFundingClock(input: {
+  db: VoiceSessionDb;
+  userId: string;
+  voiceSessionId: string;
+  fundedSeconds: number | null;
+  /** What a row written before funded time was recorded is read as. */
+  blockSeconds: number;
+  graceSeconds: number;
+}): Promise<VoiceSessionFundingClock | null> {
+  const [row] = await input.db.query<{
+    status: VoiceSessionStatus;
+    funded_seconds: number | string | null;
+    deadline_ms: string;
+    remaining_ms: string;
+  }>(
+    `select session.status, session.funded_seconds,
+            ceil(extract(epoch from due.deadline) * 1000)::text as deadline_ms,
+            ceil(extract(epoch from due.deadline - now()) * 1000)::text as remaining_ms
+       from public.voice_sessions session
+       cross join lateral (
+         select session.started_at + make_interval(
+                  secs => coalesce($3::int, session.funded_seconds, $4::int) + $5::int
+                ) as deadline
+       ) due
+      where session.user_id = $1 and session.id = $2`,
+    [
+      input.userId,
+      input.voiceSessionId,
+      input.fundedSeconds === null ? null : Math.max(1, Math.trunc(input.fundedSeconds)),
+      Math.max(1, Math.trunc(input.blockSeconds)),
+      Math.max(0, Math.trunc(input.graceSeconds)),
+    ],
+  );
+  if (!row) return null;
+  const deadlineMs = Number(row.deadline_ms);
+  const remainingMs = Number(row.remaining_ms);
+  if (!Number.isFinite(deadlineMs) || !Number.isFinite(remainingMs)) return null;
+  return {
+    status: row.status,
+    fundedSeconds: wholeOrNull(row.funded_seconds),
+    deadlineMs,
+    remainingMs,
+  };
 }
 
 /** Closed sessions still to be ended at the provider or settled, oldest first. */
