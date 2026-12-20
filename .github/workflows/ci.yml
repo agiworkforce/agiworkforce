@@ -419,6 +419,14 @@ jobs:
       - name: Prepare the test database
         run: pnpm db:migrate -- apply --target ci
 
+      - name: Verify MCP background task row-level security (0475)
+        # Runs this one live test against the database migrated above; no other
+        # live test reads this variable in this step.
+        if: matrix.lane == 'web' && matrix.shard == 1
+        env:
+          AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
+        run: pnpm --filter @agiworkforce/web exec vitest run db/neon/mcp-background-tasks-migration.live.test.ts
+
       - name: Verify both database driver contracts
         if: matrix.lane == 'rest'
         env:
