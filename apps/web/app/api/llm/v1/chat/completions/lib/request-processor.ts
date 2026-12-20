@@ -9,6 +9,7 @@ import {
 } from '@/lib/services/context-policy-snapshot';
 import { withoutToolSchemaState, type ToolSchemaState } from './tool-schema-state';
 import { hasUntrustedContext, type TurnTrustSnapshot } from './turn-trust-context';
+import { conversationHoldsOutsideContent } from './stored-outside-content';
 import { stripReservedCallerTools } from './caller-tool-reservation';
 import {
   isManagedToolInventoryVersion,
@@ -290,7 +291,7 @@ import {
   type FreeTrialReservation,
 } from '@/lib/services/free-trial-service';
 import {
-  freeUsageRefusalMessage,
+  freeUsageRefusalError,
   freeUsageRefusalResetAt,
 } from '@/lib/early-access/free-usage-program';
 import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
@@ -4192,13 +4193,15 @@ export async function managedUsageErrorResponse(
 
 async function freeTrialBudgetReachedResponse(
   subscription: SubscriptionInfo,
-  input: { model: string; resetsAt: string | null; message?: string },
+  input: { model: string; resetsAt: string | null; refusal?: ManagedUsageRequestError },
 ): Promise<ProcessFailure> {
-  const error = new ManagedUsageRequestError(
-    input.message ?? FREE_USAGE_LIMIT_REACHED_MESSAGE,
-    429,
-    'free_trial_token_budget_reached',
-  );
+  const error =
+    input.refusal ??
+    new ManagedUsageRequestError(
+      FREE_USAGE_LIMIT_REACHED_MESSAGE,
+      429,
+      'free_trial_token_budget_reached',
+    );
   error.limitContext = await planLimitContext({
     planTier: subscription.plan_tier,
     model: input.model,
@@ -5021,6 +5024,8 @@ async function processAdmittedRequest(
         assistantContentEditRevision?: string;
         /** The summary a continued chat started from, fenced into every turn's prompt. */
         continuationSummary?: ContinuationSummary;
+        /** A saved reply in this chat records web or other outside content (`conversationHoldsOutsideContent`). */
+        storedOutsideContent?: boolean;
       }
     | ProcessFailure
   > = chatRequest.conversation_id
@@ -5056,7 +5061,7 @@ async function processAdmittedRequest(
           }))
             ? ', c.continuation_summary, c.continuation_summary_untrusted'
             : '';
-          const [ownedRows, studyInstruction] = await Promise.all([
+          const [ownedRows, studyInstruction, storedOutsideContent] = await Promise.all([
             scoped.db.query<{
               id: string;
               project_id: string | null;
@@ -5077,6 +5082,14 @@ async function processAdmittedRequest(
               [chatRequest.conversation_id, userId, scoped.organizationId],
             ),
             readActiveStudyInstruction(scoped.db, userId, conversationId),
+            // Unreadable counts as present: the gate then asks rather than trusting.
+            conversationHoldsOutsideContent(scoped.db, conversationId).catch((error: unknown) => {
+              logger.warn(
+                { error, userId, conversationId },
+                'Stored outside-content read failed; the turn is treated as holding it',
+              );
+              return true;
+            }),
           ]);
           if (!ownedRows[0]) {
             return {
@@ -5186,6 +5199,7 @@ async function processAdmittedRequest(
             studyInstruction,
             conversationInstruction: conversationInstructionBlock(ownedRows[0].instructions),
             agentTurn,
+            ...(storedOutsideContent ? { storedOutsideContent: true } : {}),
             ...(ownedRows[0].continuation_summary && !ownedRows[0].is_temporary
               ? {
                   continuationSummary: {
@@ -7201,6 +7215,7 @@ async function processAdmittedRequest(
   // content gets the gated `url_fetch` instead.
   const turnCarriesUntrustedContent =
     attachmentAssetIds.length > 0 ||
+    ownership.storedOutsideContent === true ||
     recalledChatsInContext ||
     memoryFromOutsideContent ||
     chatRequest.messages.some(
@@ -8642,7 +8657,7 @@ async function processAdmittedRequest(
               trialReservationResult.reason,
               trialReservationResult.resetAt,
             ),
-            message: freeUsageRefusalMessage(
+            refusal: freeUsageRefusalError(
               trialReservationResult.reason,
               trialReservationResult.resetAt,
               trialReservationResult.feature,
@@ -8771,6 +8786,7 @@ async function processAdmittedRequest(
     recalledChatsInContext ||
     memoryFromOutsideContent ||
     ownership.continuationSummary?.untrusted === true ||
+    ownership.storedOutsideContent === true ||
     attachmentAssetIds.length > 0
       ? { untrustedContextPresent: true }
       : {}),

@@ -45,8 +45,6 @@ jest.mock('@/stores/chatStore', () => ({
       loadConversations: jest.fn(),
       createConversation: jest.fn(async () => 'conv-1'),
       sendMessage: jest.fn(),
-      workMode: 'chat',
-      setWorkMode: jest.fn(),
       deleteMessage: jest.fn(),
       setPaywallError: jest.fn(),
       clearError: jest.fn(),

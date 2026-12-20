@@ -73,6 +73,7 @@ vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
   return {
     ...actual,
     getCloudCodeSession: vi.fn(),
+    getCloudCodeAgentTurn: vi.fn(actual.getCloudCodeAgentTurn),
     claimCloudCodeSessionForRun: vi.fn(async () => ({ state: 'running' })),
     releaseCloudCodeSessionAfterRun: vi.fn(async () => ({ state: 'ready' })),
   };
@@ -85,7 +86,9 @@ import { dirname, join, sep } from 'node:path';
 import { SLOT_REGISTRY, listCanonicalModels } from '@agiworkforce/types';
 import { getE2BExecutor } from '@/lib/e2b/runtime';
 import {
+  CloudCodeConflictError,
   claimCloudCodeSessionForRun,
+  getCloudCodeAgentTurn,
   getCloudCodeSession,
   releaseCloudCodeSessionAfterRun,
 } from '@/lib/services/cloud-code-session-service';
@@ -93,7 +96,10 @@ import {
   CLOUD_CODE_AGENT_MAX_STEPS,
   runCloudCodeAgentTurn,
 } from '@/lib/services/cloud-code-agent-loop';
-import { runCloudCodeTurn } from '@/lib/services/cloud-code-turn-transport';
+import {
+  CloudCodeTurnStillRunningError,
+  runCloudCodeTurn,
+} from '@/lib/services/cloud-code-turn-transport';
 import {
   accumulateObservedProviderUsage,
   createObservedProviderUsage,
@@ -1268,5 +1274,109 @@ describe('a Cloud Code turn outlives the request that started it', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('a Code request sent again under the same key follows the turn it started', () => {
+  const REPLAYED_TURN_ID = '22222222-2222-4222-8222-222222222222';
+
+  /** A db where the key already named a turn: the insert conflicts and the lookup finds it. */
+  function replayDb(sessionId = 'session-1'): TrackedDb {
+    return {
+      query: vi.fn(async (text: string) => {
+        const sql = String(text);
+        if (sql.startsWith('insert into cloud_code_agent_turns')) return [];
+        if (sql.includes('where user_id = $1 and idempotency_key = $2')) {
+          return [{ id: REPLAYED_TURN_ID, session_id: sessionId }];
+        }
+        return [];
+      }),
+    };
+  }
+
+  function storedTurn(stopReason: CloudCodeAgentStopReason | null) {
+    return {
+      turnId: REPLAYED_TURN_ID,
+      goal: 'Fix the failing test',
+      mode: 'agent',
+      stopReason,
+      stepsUsed: 3,
+      inputTokens: 120,
+      outputTokens: 40,
+      cancelRequestedAt: null,
+      finalMessage: stopReason ? 'All tests pass now.' : '',
+      errorMessage: null,
+      createdAt: '2026-12-13T10:00:00.000Z',
+      steps: [],
+    } as never;
+  }
+
+  function expectNotRunAgain(db: TrackedDb) {
+    expect(vi.mocked(claimCloudCodeSessionForRun)).not.toHaveBeenCalled();
+    expect(vi.mocked(reserveManagedUsageRequest)).not.toHaveBeenCalled();
+    expect(vi.mocked(runCloudCodeAgentTurn)).not.toHaveBeenCalled();
+    expect(
+      db.query.mock.calls.some(([text]) => String(text).includes("set state = 'failed'")),
+    ).toBe(false);
+  }
+
+  it('returns the stored outcome of a finished turn without running or failing it', async () => {
+    const db = replayDb();
+    vi.mocked(getCloudCodeAgentTurn).mockResolvedValueOnce(storedTurn('done'));
+
+    const outcome = await startTurn(db);
+
+    expect(outcome).toMatchObject({
+      turnId: REPLAYED_TURN_ID,
+      stopReason: 'done',
+      stepsUsed: 3,
+      finalMessage: 'All tests pass now.',
+    });
+    expectNotRunAgain(db);
+  });
+
+  it('answers that a turn still running is still running, without a second run', async () => {
+    const db = replayDb();
+    vi.mocked(getCloudCodeAgentTurn).mockResolvedValueOnce(storedTurn(null));
+
+    await expect(startTurn(db)).rejects.toBeInstanceOf(CloudCodeTurnStillRunningError);
+    expectNotRunAgain(db);
+  });
+
+  it('refuses a key that started a turn in a different session', async () => {
+    const db = replayDb('another-session');
+
+    await expect(startTurn(db)).rejects.toBeInstanceOf(CloudCodeConflictError);
+    expectNotRunAgain(db);
+  });
+
+  it('ends a new turn that never started because the session was busy', async () => {
+    const db = trackedDb();
+    vi.mocked(claimCloudCodeSessionForRun).mockResolvedValueOnce(null as never);
+
+    await expect(startTurn(db)).rejects.toBeInstanceOf(CloudCodeConflictError);
+
+    const failed = db.query.mock.calls.find(([text]) =>
+      String(text).includes("set state = 'failed'"),
+    );
+    expect(failed?.[1]?.[0]).toBe('turn-1');
+    expect(vi.mocked(runCloudCodeAgentTurn)).not.toHaveBeenCalled();
+  });
+
+  it('runs a turn for a key it has not seen, as before', async () => {
+    const db = trackedDb();
+    vi.mocked(runCloudCodeAgentTurn).mockResolvedValue({
+      stopReason: 'done',
+      stepsUsed: 1,
+      usage: NO_USAGE,
+      finalMessage: 'done',
+      messages: [],
+    });
+
+    const outcome = await startTurn(db);
+
+    expect(outcome.turnId).toBe('turn-1');
+    expect(vi.mocked(runCloudCodeAgentTurn)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(getCloudCodeAgentTurn)).not.toHaveBeenCalled();
   });
 });

@@ -1,10 +1,11 @@
 import { create } from 'zustand';
+import { storage } from '@/lib/mmkv';
 import type { PushNotificationAccountContext } from '@/services/notifications';
 import { pushRegistrationPostsSettled } from '@/services/pushRegistrationPosts';
 import {
   PushTokenCleanupCredentialRejectedError,
-  releasePushDeviceForAccountHandover,
-  unregisterPushTokenForSignOut,
+  releasePushDeviceRegistration,
+  type PushDeviceRelease,
 } from '@/src/features/auth/services/signOutPushTokenCleanup';
 
 export type ClerkTokenResolver = () => Promise<string | null>;
@@ -42,11 +43,80 @@ interface PushTokenOwnerBinding {
   capturedToken: Promise<string | null>;
   published: boolean;
   suspended: boolean;
+  released: boolean;
+  /** Its session signed out: every release, retries included, must end that session on the server. */
+  endsSession: boolean;
   inheritedCleanupToken: Promise<string | null> | null;
 }
 
 function mayHaveRegistered(binding: PushTokenOwnerBinding): boolean {
   return binding.published || binding.inheritedCleanupToken !== null;
+}
+
+/**
+ * Accounts whose hold on this phone's push registration may still stand on the
+ * server: their release failed, or their captured credential had expired by
+ * the time it was retried. Kept across restarts. Only a later successful
+ * registration of this phone, which the server gives to the account now signed
+ * in, settles them; until then pushes for those accounts can still arrive here.
+ */
+const PENDING_RELEASE_KEY = 'push.pending-device-release.v1';
+
+function readPendingReleases(): string[] {
+  try {
+    const raw = storage.getString(PENDING_RELEASE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePendingReleases(ownerIds: readonly string[]): void {
+  try {
+    if (ownerIds.length === 0) storage.delete(PENDING_RELEASE_KEY);
+    else storage.set(PENDING_RELEASE_KEY, JSON.stringify([...new Set(ownerIds)]));
+  } catch (error) {
+    console.warn('[push] could not record a pending device release:', error);
+  }
+}
+
+function markReleasePending(ownerId: string): void {
+  const pending = readPendingReleases();
+  if (!pending.includes(ownerId)) writePendingReleases([...pending, ownerId]);
+}
+
+function markReleased(ownerId: string): void {
+  const pending = readPendingReleases();
+  if (pending.includes(ownerId)) writePendingReleases(pending.filter((id) => id !== ownerId));
+}
+
+/**
+ * While the server still holds this phone for an account that left, the
+ * phone's own push token is retired so that account's notifications stop
+ * reaching the lock screen. Not while an account now on this phone has
+ * registered, whose token that would also retire.
+ */
+async function stopDeliveryWhileReleasePending(): Promise<void> {
+  if (readPendingReleases().length === 0) return;
+  if (activeBinding && mayHaveRegistered(activeBinding)) return;
+  try {
+    // Loaded here: the notification service pulls in its own stores, and every
+    // screen that reads device accounts imports this module.
+    const { stopPushDeliveryToThisDevice } = await import('@/services/notifications');
+    await stopPushDeliveryToThisDevice();
+  } catch (error) {
+    console.warn('[push] could not retire this phone push token:', error);
+  }
+}
+
+export function pendingPushDeviceReleases(): readonly string[] {
+  return readPendingReleases();
+}
+
+/** This phone was registered again, so no earlier account holds it on the server any more. */
+export function settlePendingPushDeviceReleases(): void {
+  writePendingReleases([]);
 }
 
 let activeBinding: PushTokenOwnerBinding | null = null;
@@ -81,26 +151,42 @@ function enqueueCleanup(binding: PushTokenOwnerBinding | null): Promise<void> {
     cleanupQueue.push(binding);
   }
 
+  // Every queued account is tried on each drain. One that fails stays queued,
+  // in order, for the next drain, and the drain rejects with the first failure
+  // after trying the rest, so one unreachable server never strands the others.
+  // A credential the server rejects cannot be retried, so that account leaves
+  // the queue but stays recorded as pending, not as released.
   const drain = cleanupTail
     .catch(() => undefined)
     .then(async () => {
-      while (cleanupQueue.length > 0) {
-        const queuedBinding = cleanupQueue[0]!;
-        const token =
-          (await queuedBinding.capturedToken) ?? (await queuedBinding.inheritedCleanupToken);
-        if (token) {
-          try {
-            await unregisterPushTokenForSignOut(token);
-          } catch (error) {
-            if (!(error instanceof PushTokenCleanupCredentialRejectedError)) throw error;
+      const attempted = [...cleanupQueue];
+      const failed: PushTokenOwnerBinding[] = [];
+      let firstFailure: unknown = null;
+      for (const queuedBinding of attempted) {
+        if (queuedBinding.released) continue;
+        try {
+          const token =
+            (await queuedBinding.capturedToken) ?? (await queuedBinding.inheritedCleanupToken);
+          if (token) {
+            await releasePushDeviceRegistration(
+              token,
+              queuedBinding.endsSession ? 'session' : 'device',
+            );
+            markReleased(queuedBinding.ownerId);
+          } else if (mayHaveRegistered(queuedBinding)) {
+            markReleasePending(queuedBinding.ownerId);
           }
-        } else if (mayHaveRegistered(queuedBinding)) {
-          throw new Error(
-            `Cannot safely transfer the push token from Clerk account ${queuedBinding.ownerId}: its cleanup credential is unavailable`,
-          );
+        } catch (error) {
+          markReleasePending(queuedBinding.ownerId);
+          if (!(error instanceof PushTokenCleanupCredentialRejectedError)) {
+            failed.push(queuedBinding);
+            firstFailure ??= error;
+          }
         }
-        cleanupQueue.shift();
       }
+      cleanupQueue = [...failed, ...cleanupQueue.filter((binding) => !attempted.includes(binding))];
+      await stopDeliveryWhileReleasePending();
+      if (firstFailure !== null) throw firstFailure;
     });
   cleanupTail = drain;
   return drain;
@@ -126,6 +212,8 @@ export async function beginPushTokenAccountSession(
     capturedToken: captureToken(getToken),
     published: false,
     suspended: false,
+    released: false,
+    endsSession: false,
     inheritedCleanupToken:
       previousBinding?.ownerId === normalizedOwnerId
         ? previousBinding.published
@@ -139,7 +227,13 @@ export async function beginPushTokenAccountSession(
     previousBinding && previousBinding.ownerId !== normalizedOwnerId
       ? enqueueCleanup(previousBinding)
       : enqueueCleanup(null);
-  await cleanup;
+  // A cleanup that still fails stays queued and recorded as pending. It does
+  // not keep this account from registering, which is what moves the phone's
+  // registration to this account; holding this account back would leave the
+  // earlier account's registration in place for the whole process instead.
+  await cleanup.catch((error: unknown) => {
+    console.warn('[push] the previous account could not be released from this device yet:', error);
+  });
   if (!bindingIsCurrent(binding)) return null;
 
   const initialToken = await binding.capturedToken;
@@ -158,13 +252,69 @@ export async function beginPushTokenAccountSession(
   };
 }
 
-export async function releasePushDeviceForAccountChange(authToken: string | null): Promise<void> {
-  if (activeBinding) activeBinding.suspended = true;
-  await pushRegistrationPostsSettled();
-  if (!authToken) {
-    throw new Error('The push registration cannot be released without the account credential');
+async function releaseBinding(
+  binding: PushTokenOwnerBinding | null,
+  authToken: string | null,
+  release: PushDeviceRelease,
+): Promise<void> {
+  if (binding) {
+    binding.suspended = true;
+    if (release === 'session') binding.endsSession = true;
   }
-  await releasePushDeviceForAccountHandover(authToken);
+  await pushRegistrationPostsSettled();
+  try {
+    if (!authToken) {
+      throw new Error('The push registration cannot be released without the account credential');
+    }
+    await releasePushDeviceRegistration(authToken, release);
+  } catch (error) {
+    // A sign-out whose release did not reach the server is owed: the queue
+    // retries it as a session release when this account leaves the phone,
+    // and until one succeeds this phone's push token is retired.
+    if (binding && release === 'session' && mayHaveRegistered(binding)) {
+      markReleasePending(binding.ownerId);
+    }
+    throw error;
+  }
+  if (binding) {
+    binding.released = true;
+    markReleased(binding.ownerId);
+  }
+}
+
+export function releasePushDeviceForAccountChange(
+  authToken: string | null,
+  release: PushDeviceRelease = 'device',
+): Promise<void> {
+  return releaseBinding(activeBinding, authToken, release);
+}
+
+/**
+ * Called synchronously when a sign-out starts, before the signed-in state
+ * changes. The layout clears the account's binding as soon as that state
+ * changes, possibly before the sign-out's own release runs, so the binding is
+ * marked here and returned: whichever release reaches it first, the
+ * sign-out's or the queue's, ends its session on the server, and a failed one
+ * stays owed. The sign-out passes the result back to its release, so a
+ * binding another account opened meanwhile is never touched.
+ */
+export function markPushSessionEnding(): { readonly binding: PushTokenOwnerBinding | null } {
+  const binding = activeBinding;
+  if (binding) {
+    binding.suspended = true;
+    binding.endsSession = true;
+  }
+  return { binding };
+}
+
+export type PushSessionEnding = ReturnType<typeof markPushSessionEnding>;
+
+/** The release a sign-out makes: it also ends the session's registration on the server. */
+export function releasePushDeviceForSignOut(
+  authToken: string | null,
+  ending: PushSessionEnding,
+): Promise<void> {
+  return releaseBinding(ending.binding, authToken, 'session');
 }
 
 export async function clearPushTokenAccountSession(): Promise<void> {

@@ -208,8 +208,19 @@ export const useModelStore = create<ModelState>()(
         if (mode === 'cloud' && !cloudUnlocked) return;
         const tier = useTierStore.getState().tier;
         const remembered = get().newChatModels[mode];
-        const chosen =
-          mode === 'cloud' && get().newChatModelOwner !== cloudAccountOwnerId() ? null : remembered;
+        const ownerId = mode === 'cloud' ? cloudAccountOwnerId() : null;
+        // While the account that made the choice is momentarily unknown (a
+        // session being restored on resume) the choice cannot be checked
+        // against it; replacing it then would swap a model the person chose.
+        if (
+          mode === 'cloud' &&
+          ownerId === null &&
+          get().newChatModelOwner !== null &&
+          remembered !== null
+        ) {
+          return;
+        }
+        const chosen = mode === 'cloud' && get().newChatModelOwner !== ownerId ? null : remembered;
         const usable =
           chosen !== null &&
           isSelectableModelIdForAccess(chosen, cloudUnlocked, tier) &&
@@ -227,7 +238,7 @@ export const useModelStore = create<ModelState>()(
             ? {}
             : {
                 newChatModels: { ...get().newChatModels, [mode]: target },
-                ...(mode === 'cloud' ? { newChatModelOwner: cloudAccountOwnerId() } : {}),
+                ...(mode === 'cloud' ? { newChatModelOwner: ownerId } : {}),
               }),
           conversationModelShown: false,
         });

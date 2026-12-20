@@ -183,9 +183,9 @@ exports[`ChatInput expand to full-screen editor matches the composer snapshot in
           accessibilityRole="button"
           accessibilityState={
             {
-              "busy": undefined,
+              "busy": false,
               "checked": undefined,
-              "disabled": undefined,
+              "disabled": false,
               "expanded": undefined,
               "selected": undefined,
             }
@@ -348,7 +348,7 @@ exports[`ChatInput expand to full-screen editor matches the composer snapshot in
               {
                 "busy": undefined,
                 "checked": undefined,
-                "disabled": undefined,
+                "disabled": false,
                 "expanded": undefined,
                 "selected": undefined,
               }
@@ -375,31 +375,15 @@ exports[`ChatInput expand to full-screen editor matches the composer snapshot in
             onStartShouldSetResponder={[Function]}
             style={
               {
-                "alignItems": "center",
                 "height": 44,
-                "justifyContent": "center",
                 "width": 44,
               }
             }
+            testID="send-button"
           >
-            <View
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#fff",
-                  "borderRadius": 9999,
-                  "height": 36,
-                  "justifyContent": "center",
-                  "width": 36,
-                }
-              }
-            >
-              <View
-                color="#1a1a1a"
-                size={18}
-                testID="icon-AudioLines"
-              />
-            </View>
+            <Text>
+              Voice
+            </Text>
           </View>
         </View>
       </View>
@@ -644,9 +628,9 @@ exports[`ChatInput expand to full-screen editor matches the composer snapshot in
           accessibilityRole="button"
           accessibilityState={
             {
-              "busy": undefined,
+              "busy": false,
               "checked": undefined,
-              "disabled": undefined,
+              "disabled": false,
               "expanded": undefined,
               "selected": undefined,
             }
@@ -783,6 +767,12 @@ exports[`ChatInput expand to full-screen editor matches the composer snapshot in
             onResponderTerminate={[Function]}
             onResponderTerminationRequest={[Function]}
             onStartShouldSetResponder={[Function]}
+            style={
+              {
+                "height": 44,
+                "width": 44,
+              }
+            }
             testID="send-button"
           >
             <Text>

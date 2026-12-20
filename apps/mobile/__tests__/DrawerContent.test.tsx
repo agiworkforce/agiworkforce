@@ -90,8 +90,9 @@ jest.mock('../src/features/chat/components/ModeSwitchModal', () => {
 import { resources } from '@agiworkforce/i18n';
 import i18n from '../src/i18n';
 import { DrawerContent } from '../src/features/drawer/components/DrawerContent';
-import { HEADER_TEXT_SCALE_LIMIT } from '../src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { useChatStore } from '../stores/chatStore';
+import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '../stores/chat/chatViewStore';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
 import { useAuthStore } from '../src/features/auth/store';
 import { useProjectStore } from '../src/features/projects/store';
@@ -303,15 +304,15 @@ describe('DrawerContent', () => {
     expect(mockPush).not.toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
   });
 
-  it('switches back to Local from the sidebar and drops Work', () => {
+  it('switches back to Local from the sidebar and drops Run as task', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
-    useChatStore.getState().setWorkMode('agiwork');
+    useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
     const { getByTestId } = renderDrawer();
 
     fireEvent.press(getByTestId('chat.mode-toggle.local'));
 
     expect(useChatAppModeStore.getState().appMode).toBe('local');
-    expect(useChatStore.getState().workMode).toBe('chat');
+    expect(useChatViewStore.getState().runAsTaskByConversation[NEW_CHAT_STYLE_KEY]).toBeUndefined();
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
   });
 
@@ -402,13 +403,44 @@ describe('DrawerContent', () => {
 
   // mobile/VQ-3: six navigation rows and an open Projects section pushed Recents below the
   // pinned Settings row, so an account with history saw no chat on open.
-  it('lists Recents before the Projects section, so an open Projects list never hides chats', () => {
+  it('lists the Projects section above Recents, so a project chat never sits below thirty recents', () => {
     const { toJSON } = renderDrawer();
     const tree = JSON.stringify(toJSON());
 
     expect(tree.indexOf('Recents')).toBeGreaterThan(-1);
     expect(tree.indexOf('"Collapse projects"')).toBeGreaterThan(-1);
-    expect(tree.indexOf('Recents')).toBeLessThan(tree.indexOf('"Collapse projects"'));
+    expect(tree.indexOf('"Collapse projects"')).toBeLessThan(tree.indexOf('Recents'));
+  });
+
+  it('lists Recents newest first, so a chat that just got a reply moves to the top', () => {
+    useChatStore.setState({
+      conversations: [
+        {
+          id: 'local-old',
+          title: 'Older chat',
+          updatedAt: '2026-07-02T10:00:00.000Z',
+          createdAt: '2026-07-01T10:00:00.000Z',
+          messageCount: 1,
+          executionMode: 'local',
+        },
+        {
+          id: 'local-new',
+          title: 'Chat with a new reply',
+          updatedAt: '2026-07-20T10:00:00.000Z',
+          createdAt: '2026-06-01T10:00:00.000Z',
+          messageCount: 4,
+          executionMode: 'local',
+        },
+      ],
+    });
+
+    const { getAllByLabelText } = renderDrawer();
+    const titles = getAllByLabelText(/^Open conversation: /).map((node) =>
+      (node.props.accessibilityLabel as string).replace('Open conversation: ', ''),
+    );
+
+    expect(titles.indexOf('Chat with a new reply')).toBeLessThan(titles.indexOf('Older chat'));
+    expect(titles.indexOf('Older chat')).toBeGreaterThan(-1);
   });
 
   it('folds and unfolds the Projects section', () => {
@@ -1069,12 +1101,14 @@ describe('DrawerContent', () => {
   });
 
   it('bounds the recents so a long history does not render every chat', () => {
+    // Recents list newest first, so each chat is a minute older than the one before it.
+    const newest = Date.parse('2026-12-01T12:00:00.000Z');
     useChatStore.setState({
       conversations: Array.from({ length: 40 }, (_, index) => ({
         id: `local-${index + 1}`,
         title: `Local recent ${index + 1}`,
-        updatedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
+        updatedAt: new Date(newest - index * 60_000).toISOString(),
+        createdAt: new Date(newest - index * 60_000).toISOString(),
         messageCount: 1,
         pinned: false,
         executionMode: 'local',

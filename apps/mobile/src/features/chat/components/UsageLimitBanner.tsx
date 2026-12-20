@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useReportUsageLimitNotice } from '@/src/features/chat/hooks/useUsageLimitNoticeVisible';
 import { X } from 'lucide-react-native';
@@ -7,7 +8,6 @@ import { USAGE_RESET_REMINDER_MAX_AHEAD_MS } from '@agiworkforce/cloud-contracts
 import {
   FREE_USAGE_LIMIT_NEAR_HEADLINE,
   FREE_USAGE_LIMIT_REACHED_HEADLINE,
-  normalizeUsagePercentage,
   selectUsageWarning,
   type ManagedUsageBucketReading,
   type ManagedUsageWarning,
@@ -24,28 +24,29 @@ import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import type { UsageSnapshot } from '@/services/usage';
+import { usagePercentRemaining } from '@/services/usagePercent';
 
 /** Percentages and reset times only: a plan's allowance is never stated in credits. */
 export function usageReadingsFromSnapshot(snapshot: UsageSnapshot): ManagedUsageBucketReading[] {
   return [
     {
       bucket: 'session',
-      percentRemaining: 100 - normalizeUsagePercentage(snapshot.sessionUsagePercentage),
+      percentRemaining: usagePercentRemaining(snapshot.sessionUsagePercentage),
       resetAt: snapshot.sessionResetAt,
     },
     {
       bucket: 'weekly',
-      percentRemaining: 100 - normalizeUsagePercentage(snapshot.weeklyUsagePercentage),
+      percentRemaining: usagePercentRemaining(snapshot.weeklyUsagePercentage),
       resetAt: snapshot.weeklyResetAt,
     },
     {
       bucket: 'weeklyFlagship',
-      percentRemaining: 100 - normalizeUsagePercentage(snapshot.flagshipWeeklyUsagePercentage),
+      percentRemaining: usagePercentRemaining(snapshot.flagshipWeeklyUsagePercentage),
       resetAt: snapshot.flagshipWeeklyResetAt,
     },
     {
       bucket: 'period',
-      percentRemaining: 100 - normalizeUsagePercentage(snapshot.usagePercentage),
+      percentRemaining: usagePercentRemaining(snapshot.usagePercentage),
       resetAt: snapshot.usageResetAt,
     },
   ];
@@ -165,7 +166,10 @@ export function UsageLimitBanner({
 }) {
   const colors = useThemeColors();
   const resetReminder = useUsageResetReminder(warning);
-  useReportUsageLimitNotice(warning !== null && warning.percentRemaining <= 0);
+  // The chat tab's notice stays mounted under an open thread; only the one a
+  // person can see may stand in for the thread's own failure card.
+  const focused = useIsFocused();
+  useReportUsageLimitNotice(focused && warning !== null && warning.percentRemaining <= 0);
   if (!warning) return null;
   const reminderState = resetReminder.reminder?.state ?? null;
   const reminderError =
@@ -189,10 +193,10 @@ export function UsageLimitBanner({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Text
             testID="chat.usage-limit.line"
-            numberOfLines={1}
             style={{
               flex: 1,
               minWidth: 0,
+              paddingVertical: 6,
               color: colors.textPrimary,
               fontSize: typeScale.footnote,
               fontWeight: '500',

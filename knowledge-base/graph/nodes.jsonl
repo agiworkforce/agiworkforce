@@ -6711,7 +6711,7 @@
 {"id": "F018-01", "type": "feature", "title": "Test", "path": "20-features/018-conversation-level-controls/F018-01-test.md"}
 {"id": "file:apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts", "type": "file", "title": "apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts", "path": "apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts"}
 {"id": "file:apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts", "type": "file", "title": "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts", "path": "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts"}
-{"id": "file:apps/web/lib/chat-title.ts", "type": "file", "title": "apps/web/lib/chat-title.ts", "path": "apps/web/lib/chat-title.ts"}
+{"id": "file:packages/contracts/cloud-contracts/src/conversation-title.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/conversation-title.ts", "path": "packages/contracts/cloud-contracts/src/conversation-title.ts"}
 {"id": "file:apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.test.ts", "type": "file", "title": "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.test.ts", "path": "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.test.ts"}
 {"id": "file:apps/web/app/api/chat/conversations/[id]/messages/route.activation.test.ts", "type": "file", "title": "apps/web/app/api/chat/conversations/[id]/messages/route.activation.test.ts", "path": "apps/web/app/api/chat/conversations/[id]/messages/route.activation.test.ts"}
 {"id": "test:apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.test.ts", "type": "test", "title": "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.test.ts", "path": "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.test.ts"}
@@ -14329,7 +14329,6 @@
 {"id": "file:packages/client/client-runtime/src/queue/messageQueueManager.ts", "type": "file", "title": "packages/client/client-runtime/src/queue/messageQueueManager.ts", "path": "packages/client/client-runtime/src/queue/messageQueueManager.ts"}
 {"id": "file:packages/client/sync/src/cursor.ts", "type": "file", "title": "packages/client/sync/src/cursor.ts", "path": "packages/client/sync/src/cursor.ts"}
 {"id": "file:packages/client/sync/src/tombstones.ts", "type": "file", "title": "packages/client/sync/src/tombstones.ts", "path": "packages/client/sync/src/tombstones.ts"}
-{"id": "file:apps/mobile/lib/sendQueue.ts", "type": "file", "title": "apps/mobile/lib/sendQueue.ts", "path": "apps/mobile/lib/sendQueue.ts"}
 {"id": "test:packages/client/sync/src/__tests__/conversations.test.ts", "type": "test", "title": "packages/client/sync/src/__tests__/conversations.test.ts", "path": "packages/client/sync/src/__tests__/conversations.test.ts"}
 {"id": "test:packages/client/sync/src/__tests__/cursor.test.ts", "type": "test", "title": "packages/client/sync/src/__tests__/cursor.test.ts", "path": "packages/client/sync/src/__tests__/cursor.test.ts"}
 {"id": "test:apps/extension/__tests__/scheduled-task-cancellation.test.ts", "type": "test", "title": "apps/extension/__tests__/scheduled-task-cancellation.test.ts", "path": "apps/extension/__tests__/scheduled-task-cancellation.test.ts"}

@@ -7,6 +7,7 @@ import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { FLOATING_PRIMARY_ACTION_LIST_PADDING } from '@/src/shared/components/FloatingPrimaryAction';
 import { contentColumnWidth } from '@/src/shared/layout/contentColumn';
+import { usePinnedSidebarWidth } from '@/src/shared/layout/pinnedSidebar';
 import { elevation, motion, radii, spacing, useThemeColors, zIndex } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { useReduceMotion } from '@/src/ui/theme/useReduceMotion';
@@ -68,9 +69,10 @@ function ToastBody({
 }) {
   const colors = useThemeColors();
   const { width: windowWidth } = useWindowDimensions();
+  const sidebarWidth = usePinnedSidebarWidth();
   const maxWidth = Math.min(
     TOAST_MAX_WIDTH,
-    contentColumnWidth('reading', windowWidth - 2 * spacing.lg),
+    contentColumnWidth('reading', windowWidth - sidebarWidth - 2 * spacing.lg),
   );
   return (
     <View
@@ -132,6 +134,7 @@ function ToastBody({
 
 export function ToastHost() {
   const insets = useSafeAreaInsets();
+  const sidebarWidth = usePinnedSidebarWidth();
   const reduceMotion = useReduceMotion();
   const current = useToastStore((s) => s.current);
   const guard = useToastStore((s) => s.guard);
@@ -174,8 +177,8 @@ export function ToastHost() {
       pointerEvents="box-none"
       style={{
         position: 'absolute',
-        left: spacing.lg,
-        right: spacing.lg,
+        start: spacing.lg + sidebarWidth,
+        end: spacing.lg,
         bottom: insets.bottom + FLOATING_PRIMARY_ACTION_LIST_PADDING,
         alignItems: 'center',
         zIndex: zIndex.notification,
