@@ -3347,6 +3347,9 @@ mod tests {
         fixture.assert_inputs(&[Input::DeviceIdentity, Input::ManagedSettings]);
     }
 
+    // Only the macOS sandbox makes these folders, and Windows refuses the
+    // plain open of a folder that ages one here.
+    #[cfg(unix)]
     #[test]
     fn scratch_folders_a_killed_cli_left_are_swept_and_nothing_else_is() {
         let parent = tempfile::tempdir().unwrap();
@@ -3359,7 +3362,6 @@ mod tests {
         }
         let target = tempfile::tempdir().unwrap();
         std::fs::write(target.path().join("keep.txt"), "keep").unwrap();
-        #[cfg(unix)]
         std::os::unix::fs::symlink(target.path(), parent.path().join("agi-sandbox-link")).unwrap();
         let day_ago =
             std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 24 * 60 * 60);
