@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-07
+Last updated: 2026-12-20
 
 What the founder pastes into Google's and Microsoft's consoles to get the `gmail` and `outlook`
 connectors verified, and the places where the product today does not match what those submissions
@@ -35,8 +35,10 @@ founder-action entry named.
 - **Today.** Google's hosted Gmail MCP server serves the read and draft tools, but four of our own
   tools call `https://gmail.googleapis.com/gmail/v1/users/me` directly
   `[code: apps/web/lib/connectors/gmail-actions.ts:30-35]`: `send_composed_email` posts to
-  `/messages/send` (`:340`), `create_draft_with_attachments` to `/drafts` (`:436`), `send_draft` to
-  `/drafts/send` (`:458`) and `read_attachments` reads `/messages/{id}/attachments/{id}` (`:509`).
+  `/messages/send` (`:420`), or, when its card stands for a draft, updates that draft and posts to
+  `/drafts/send` (`:393-408`); `create_draft_with_attachments` posts to `/drafts` (`:516`),
+  `send_draft` to `/drafts/send` (`:538`), and `read_attachments` reads the message and then
+  `/messages/{id}/attachments/{id}` (`:561-566,586-591`).
   Gmail triggers also call the REST API (`watch`, `stop`, `history`, `messages`) with no user
   present `[code: apps/web/lib/triggers/gmail-watch.ts:26,93,200,298,362,418]`; their results start
   an agent routine. User-initiated Drive import and export call the Drive REST API
@@ -206,11 +208,23 @@ founder-action entry named.
 - **Closes it.** Release `gmail` and `outlook` (founder action "[Connectors] Release switch"), or an
   engineering gate that admits named review accounts only.
 
-### N10. `gmail.send` is redundant beside `gmail.compose`
+### N10. `gmail.send` is redundant beside `gmail.compose` (closed for the web product)
 
-- **Today.** The Gmail ceiling admits `gmail.readonly`, `gmail.compose` and `gmail.send`
-  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:41]`, and the reconnect prompt
-  for `send_composed_email` names `gmail.send` `[code: apps/web/lib/connectors/gmail-actions.ts:564]`.
+- **Today.** Closed for the web product on 2026-12-19 by commit 7e3635a100. The Gmail ceiling admits
+  the Google identity scopes, `gmail.readonly` and `gmail.compose`, and not `gmail.send`
+  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:22-25,41]`; a descriptor scope
+  above the ceiling is dropped. `send_message`, `reply`, `forward` and `send_composed_email` accept
+  any one of `gmail.send`, `gmail.compose`, `gmail.modify` or full mail access, and `send_draft`
+  needs `gmail.compose`, `gmail.modify` or full mail access
+  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:275-276,333-335,342-343]`
+  (`reply` and `forward` also need a read scope). The two Gmail scopes the ceiling admits therefore
+  satisfy every send tool, and none needs `gmail.send`. `apps/web/lib/connectors/gmail-actions.ts` no longer names `gmail.send` (search,
+  2026-12-20); its reconnect prompt carries no scope list of its own
+  `[code: apps/web/lib/connectors/gmail-actions.ts:184-198]`, and its test asserts that the prompt lists
+  the scopes the Gmail descriptor requests
+  `[code: apps/web/lib/connectors/__tests__/gmail-send-composed-email.test.ts:120,135]`. The
+  runbook's Google scope table asks for `gmail.readonly` and `gmail.compose` only
+  (`docs/runbooks/connector-oauth-apps.md`, Google section).
 - **Vendor.** `users.messages.send` accepts any one of `gmail.send`, `gmail.compose`,
   `gmail.modify` or full mail access
   `[source: https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/send, read 2026-12-07]`,
@@ -218,12 +232,19 @@ founder-action entry named.
   `[source: https://developers.google.com/workspace/gmail/api/auth/scopes, read 2026-12-07]`. With
   `gmail.compose` granted, `gmail.send` adds nothing, and a reviewer can reject a scope that adds
   nothing.
-- **Closes it.** Drop `gmail.send` from the descriptor, the ceiling and the reconnect prompt
-  (`apps/web/lib/connectors/gmail-actions.ts:37,564`) and their tests, or keep it only if
-  `gmail.compose` is dropped. Whether the mail card can send does not depend on the scope
-  (`apps/web/lib/connectors/mail-send.ts` checks release, account and permissions, not scopes). The
-  retained Tauri app also lists it (`apps/desktop/src/features/connectors/connectorDefinitions.ts:75`).
-- **Tracked.** `CONNECTOR-GMAIL-SEND-SCOPE-REDUNDANT-01`.
+- **Retained Tauri app.** The Tauri desktop app kept in the repository, which is not the released
+  desktop product, has its own Gmail definition that requests `gmail.readonly` and `gmail.send` and
+  not `gmail.compose`
+  `[code: apps/desktop/src/features/connectors/connectorDefinitions.ts:73-76]`,
+  `[code: apps/desktop/src-tauri/src/sys/commands/mcp_oauth.rs:372-373]`. There `gmail.send` is the
+  only scope that sends, so it is not redundant. It affects this verification only if that app is
+  released under the same Google OAuth client. Before such a release, either change both of its
+  Gmail scope lists to `gmail.readonly` and `gmail.compose` and confirm its send path works with
+  that grant, or add `gmail.send` to the verification request with its own justification and demo
+  shot. Whether a separate client in the same Google Cloud project would share this verification
+  was not established `[unknown]`.
+- **Closes it.** Nothing remains for the web product: declare exactly the rows marked **Submit** in
+  "Scopes and justifications" below, none of which is `gmail.send`.
 
 ### N11. Microsoft's email API terms limit use to sync and backup unless the customer grants more
 
@@ -268,18 +289,17 @@ agent" ticked, authorized redirect URI `https://agiworkforce.com/api/connectors/
 ### Scopes and justifications (Data access)
 
 The ceiling in `packages/contracts/cloud-contracts/src/connector-scopes.ts:22-25,41` admits the
-eight scopes below, and the descriptor in `CONNECTOR_OAUTH_PROVIDERS_JSON` (set by the founder in
+seven scopes below, and the descriptor in `CONNECTOR_OAUTH_PROVIDERS_JSON` (set by the founder in
 Vercel) decides which of them are requested; anything above the ceiling is dropped. Request, and
-declare in Data access, exactly the rows marked **Submit**. `gmail.send` is in the code today and is
-marked **Drop before submitting** (N10).
+declare in Data access, exactly the rows marked **Submit**. `gmail.send` is not among them: the
+ceiling stopped admitting it in commit 7e3635a100 (N10).
 
-| Scope (prefix `https://www.googleapis.com/auth/` except the first three) | Class         | Status                       | User-facing feature                                                                                                                                                                                                                                                  | Why a narrower scope will not do                                                                                                                                                                                                                                      |
-| ------------------------------------------------------------------------ | ------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `openid`, `email`, `profile`                                             | non-sensitive | Submit                       | Shows which Google account is connected, so a user with several accounts can tell them apart in Settings, Connectors.                                                                                                                                                | These are the minimum identity scopes.                                                                                                                                                                                                                                |
-| `userinfo.email`, `userinfo.profile`                                     | non-sensitive | Submit                       | The same account label; Google lists them as the long forms of `email` and `profile`.                                                                                                                                                                                | Same as above; they grant nothing beyond the short forms `[inferred]`.                                                                                                                                                                                                |
-| `gmail.readonly`                                                         | restricted    | Submit                       | When the user asks in a chat, the assistant searches their mail, reads the messages and threads it finds, and reads a message's attachments (PDF, Word, Excel, PowerPoint, text) to answer questions such as "what did the landlord say about the deposit?".         | `gmail.metadata` gives headers and labels but not the body or attachments, which is what the user asks about. There is no narrower scope that reads message content. We do not request `gmail.modify` or full mail access, so we cannot change labels or delete mail. |
-| `gmail.compose`                                                          | restricted    | Submit                       | The assistant writes a draft, with files the user attached in the chat if they ask, into the user's Drafts; the user reviews it, and when the user approves that specific draft it is sent. A message the user composes in a chat card is sent when they press Send. | `gmail.send` can send but cannot create or update a draft, and the draft is how the user reviews mail before it leaves. `gmail.compose` covers both.                                                                                                                  |
-| `gmail.send`                                                             | sensitive     | Drop before submitting (N10) | The chat card's Send button (`send_composed_email`).                                                                                                                                                                                                                 | `gmail.compose` already permits sending, so this adds nothing.                                                                                                                                                                                                        |
+| Scope (prefix `https://www.googleapis.com/auth/` except the first three) | Class         | Status | User-facing feature                                                                                                                                                                                                                                                  | Why a narrower scope will not do                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------ | ------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openid`, `email`, `profile`                                             | non-sensitive | Submit | Shows which Google account is connected, so a user with several accounts can tell them apart in Settings, Connectors.                                                                                                                                                | These are the minimum identity scopes.                                                                                                                                                                                                                                |
+| `userinfo.email`, `userinfo.profile`                                     | non-sensitive | Submit | The same account label; Google lists them as the long forms of `email` and `profile`.                                                                                                                                                                                | Same as above; they grant nothing beyond the short forms `[inferred]`.                                                                                                                                                                                                |
+| `gmail.readonly`                                                         | restricted    | Submit | When the user asks in a chat, the assistant searches their mail, reads the messages and threads it finds, and reads a message's attachments (PDF, Word, Excel, PowerPoint, text) to answer questions such as "what did the landlord say about the deposit?".         | `gmail.metadata` gives headers and labels but not the body or attachments, which is what the user asks about. There is no narrower scope that reads message content. We do not request `gmail.modify` or full mail access, so we cannot change labels or delete mail. |
+| `gmail.compose`                                                          | restricted    | Submit | The assistant writes a draft, with files the user attached in the chat if they ask, into the user's Drafts; the user reviews it, and when the user approves that specific draft it is sent. A message the user composes in a chat card is sent when they press Send. | `gmail.send` can send but cannot create or update a draft, and the draft is how the user reviews mail before it leaves. `gmail.compose` covers both.                                                                                                                  |
 
 Classes are from Google's Gmail scopes page, read 2026-12-07; trust the console's label if it
 differs.
@@ -290,7 +310,7 @@ reassess when a restricted scope is added after an assessment.
 
 ### Demo video script
 
-Record only after N1, N2, N9 and N10 are closed, on the build under review, in English, with a
+Record only after N1, N2 and N9 are closed, on the build under review, in English, with a
 consenting test account and harmless sample mail. Upload to YouTube as Unlisted. Never show a
 password, client secret, token or authorization code. Shots 5 to 8 exercise the four tools N1 may
 replace or drop; rewrite them to the tools the review build actually has before recording.
@@ -385,7 +405,7 @@ Status of each paragraph on 2026-12-07:
   `docs/security/security.md` section 3.
 - **Safety:** reads are declared as carrying untrusted content
   `[code: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:774-781]`, attachment text
-  is fenced as data `[code: apps/web/lib/connectors/gmail-actions.ts:57-59]`, and every draft and
+  is fenced as data `[code: apps/web/lib/connectors/gmail-actions.ts:55-57,606-610]`, and every draft and
   send asks `[code: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:789-815,823-829,1248-1256]`.
   Whether Google MCP read results are fenced the same way was not checked `[unknown]`.
 
@@ -415,7 +435,7 @@ Google's Trust and Safety team says when it is due
 `[source: https://support.google.com/cloud/answer/13465431, read by the 2026-12-07 research pass]`.
 Price and duration for Gmail were not established `[unknown]`. Prepare, before the assessor asks:
 
-- [ ] Close N1 to N4 and N10; an assessor reads the same code.
+- [ ] Close N1 to N4; an assessor reads the same code.
 - [ ] A data-flow description for Gmail data: OAuth broker, token storage, MCP and REST calls, where
       results land (chat, index, run history), which model providers receive them. Sources:
       `apps/web/lib/connectors/oauth-registry.ts`, `apps/web/lib/connectors/google-user-data.ts`,
