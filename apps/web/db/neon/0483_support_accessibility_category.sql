@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0482: an accessibility barrier is its own support case category
+-- Migration 0483: an accessibility barrier is its own support case category
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
 --                   shared or production database (applied to an isolated local
@@ -11,7 +11,7 @@
 --          as a case category the messenger can open and the desk can filter
 --          (known flaw WEB-SUPPORT-ACCESSIBILITY-CHANNEL-01).
 --
--- Depends: 0476 (support_tickets_category_check)
+-- Depends: 0477 (support_tickets_category_check)
 -- =============================================================================
 
 begin;

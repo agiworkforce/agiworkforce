@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0475: Stripe event idempotency stores real instants, and records
+-- Migration 0476: Stripe event idempotency stores real instants, and records
 --                 events that can never be processed
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running.

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0476: one support conversation, with the ticket as its case record
+-- Migration 0477: one support conversation, with the ticket as its case record
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
 --                   shared or production database (applied to an isolated local
@@ -394,7 +394,7 @@ create index if not exists idx_support_tickets_category
   on public.support_tickets (category, created_at desc);
 
 comment on table public.support_ticket_replies is
-  'Superseded by 0476: replies are messages in the ticket''s conversation. Copied there by 0476 and no longer written; dropped by a later migration.';
+  'Superseded by 0477: replies are messages in the ticket''s conversation. Copied there by 0477 and no longer written; dropped by a later migration.';
 
 -- -----------------------------------------------------------------------------
 -- 4. Internal notes (staff only, never in the thread)

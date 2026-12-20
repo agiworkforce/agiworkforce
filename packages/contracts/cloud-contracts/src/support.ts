@@ -283,7 +283,7 @@ export function ticketFollowPath(subject: string): string {
   return TICKET_FOLLOW_PATH;
 }
 
-/** Mirrors support_tickets_status_check (migration 0476). */
+/** Mirrors support_tickets_status_check (migration 0477). */
 export const TICKET_STATUSES = [
   'open',
   'in_progress',
@@ -655,10 +655,10 @@ export interface SupportActionIssueResponse {
 }
 
 // =============================================================================
-// Support conversation spine (D-2026-12-13-01 to -10, migration 0476).
+// Support conversation spine (D-2026-12-13-01 to -10, migration 0477).
 // One conversation (support_handoff_sessions), one thread
 // (support_handoff_messages), the ticket as its case. Every vocabulary below
-// mirrors a CHECK constraint in 0476; the migration test pins them.
+// mirrors a CHECK constraint in 0477; the migration test pins them.
 // =============================================================================
 
 export const SUPPORT_CONVERSATIONS_PATH = '/api/support/conversations';
@@ -720,7 +720,7 @@ export function supportStaffTicketReturnToAssistantPath(ticketId: string): strin
   return `${supportStaffTicketPath(ticketId)}/return-to-assistant`;
 }
 
-// --- Vocabularies (each mirrors a 0476 CHECK) --------------------------------
+// --- Vocabularies (each mirrors a 0477 CHECK) --------------------------------
 
 /** support_conversations_handler_check. Who answers now; decided on the server. */
 export const SUPPORT_HANDLERS = ['ai', 'human_requested', 'human'] as const;
@@ -1820,7 +1820,7 @@ export function supportStaffReviewItemPath(itemId: string): string {
   return `${SUPPORT_STAFF_REVIEW_PATH}/${encodeURIComponent(itemId)}`;
 }
 
-/** support_review_items kind check (0480). */
+/** support_review_items kind check (0481). */
 export const SUPPORT_REVIEW_KINDS = [
   'abstention',
   'negative_feedback',

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0483: a support notification records when it last changed
+-- Migration 0484: a support notification records when it last changed
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
 --                   shared or production database (applied to an isolated local
@@ -18,7 +18,7 @@
 --
 -- Empty  : existing rows read their send time, else their creation time.
 --
--- Depends: 0076 (set_row_updated_at), 0476 (support_notifications)
+-- Depends: 0076 (set_row_updated_at), 0477 (support_notifications)
 -- =============================================================================
 
 begin;

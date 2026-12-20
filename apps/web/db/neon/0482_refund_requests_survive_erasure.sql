@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0481: a refund decision is a financial record that outlives the account
+-- Migration 0482: a refund decision is a financial record that outlives the account
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
 --                   shared or production database (applied to an isolated local
