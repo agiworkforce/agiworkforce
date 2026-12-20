@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CONNECTOR_RELEASE_STATE,
+  CONNECTORS_COMING_SOON_DETAIL,
   SELECTIVELY_RELEASED_CONNECTOR_IDS,
   connectorReleased,
+  connectorsAvailabilityNote,
   connectorsReleased,
   hasReleasedConnectors,
 } from '../connector-release';
@@ -16,6 +18,12 @@ describe('selective connector release', () => {
     expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toHaveLength(17);
     expect(new Set(SELECTIVELY_RELEASED_CONNECTOR_IDS).size).toBe(17);
     expect(Object.isFrozen(SELECTIVELY_RELEASED_CONNECTOR_IDS)).toBe(true);
+  });
+
+  it('says some apps connect today while only named connectors are released', () => {
+    expect(connectorsAvailabilityNote()).toBe(CONNECTORS_COMING_SOON_DETAIL);
+    expect(connectorsAvailabilityNote('coming_soon')).toBe(CONNECTORS_COMING_SOON_DETAIL);
+    expect(connectorsAvailabilityNote('released')).toBe('');
   });
 
   it.each(SELECTIVELY_RELEASED_CONNECTOR_IDS)('releases the exact %s ID', (connectorId) => {
