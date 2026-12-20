@@ -735,6 +735,16 @@ jobs:
           echo "count=$findings" >> "$GITHUB_OUTPUT"
           echo "Semgrep ran successfully and reported $findings finding(s)."
 
+      # Counts, paths and times only. It turns a broken-scanner failure into
+      # something the job log can explain without downloading the report, and
+      # it never fails by itself: the Semgrep step has already failed the job.
+      - name: Summarize the report of a failed Semgrep run
+        if: failure() && steps.semgrep.outcome == 'failure'
+        shell: bash
+        run: |
+          node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json ||
+            echo "The report summary could not be produced."
+
       - name: Upload Semgrep findings
         if: always() && hashFiles('semgrep-results.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
