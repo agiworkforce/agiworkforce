@@ -1,7 +1,8 @@
-
 import type { Skill, SkillSource } from './types';
 
 const PRECEDENCE: Record<SkillSource, number> = {
+  // Below every other origin, so a server's skill never replaces one of ours.
+  mcp: -1,
   bundled: 0,
   'managed-local': 1,
   personal: 2,

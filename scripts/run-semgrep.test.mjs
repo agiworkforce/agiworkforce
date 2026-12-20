@@ -7,6 +7,7 @@ import process from 'node:process';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, URL } from 'node:url';
 import { parse } from 'yaml';
+import { runnerLine, summarizeSemgrepReport } from './summarize-semgrep-report.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PRODUCER = path.join(ROOT, 'scripts/run-semgrep.py');
@@ -267,6 +268,245 @@ test('failure diagnostics identify reached boundaries without exception contents
     } finally {
       fs.rmSync(fixture.directory, { recursive: true, force: true });
     }
+  }
+});
+
+const BROKEN_SCANNER = 'This is a broken scanner, not a clean scan.';
+
+function scannerEntrypoint(scanBody) {
+  return `import json,os,pathlib,sys,time\nimport semgrep\nargs=sys.argv[1:]\nassert args[0]=='scan'\noutput=pathlib.Path(args[args.index('--output')+1])\nreport={'version':semgrep.__VERSION__,'results':[]}\nsys.stderr.write('fixture-private-url')\n${scanBody}\n`;
+}
+
+test('failure diagnostics name the scanner boundary that failed and nothing else', () => {
+  const written = 'output.write_text(json.dumps(report))';
+  for (const [boundary, stage, scanBody, limits] of [
+    [
+      'deadline of 1 s exceeded',
+      'scanner-execution',
+      'time.sleep(30)',
+      'p.SCAN_DEADLINE_SECONDS=1',
+    ],
+    [
+      'output stream limit exceeded',
+      'scanner-execution',
+      `sys.stdout.write('x'*64)\n${written}`,
+      'p.STREAM_LIMIT_BYTES=32',
+    ],
+    [
+      'output stream limit exceeded',
+      'scanner-execution',
+      "sys.stdout.write('x'*64)\nsys.stdout.flush()\ntime.sleep(30)",
+      'p.STREAM_LIMIT_BYTES=32',
+    ],
+    ['scanner exit status 7', 'scanner-report', `${written}\nsys.exit(7)`, ''],
+    ['scanner exit status -9', 'scanner-report', `${written}\nos.kill(os.getpid(),9)`, ''],
+    ['report file missing', 'scanner-report', 'pass', ''],
+    ['report file over the size limit', 'scanner-report', written, 'p.REPORT_LIMIT_BYTES=8'],
+    ['report is not JSON', 'scanner-report', "output.write_text('fixture-private-url')", ''],
+    ['report is not a JSON object', 'scanner-report', "output.write_text('[]')", ''],
+    ['report nests too deeply', 'scanner-report', "output.write_text('['*100000)", ''],
+    [
+      'report version differs from the engine',
+      'scanner-report',
+      "output.write_text(json.dumps({**report,'version':'9.9.9'}))",
+      '',
+    ],
+    [
+      'report has no results list',
+      'scanner-report',
+      "output.write_text(json.dumps({'version':semgrep.__VERSION__}))",
+      '',
+    ],
+  ]) {
+    const fixture = sdkFixture();
+    try {
+      fs.writeFileSync(
+        path.join(fixture.installed, 'console_scripts', 'entrypoint.py'),
+        scannerEntrypoint(scanBody),
+      );
+      const result = fixture.run(limits, true);
+      assert.equal(result.status, 1, boundary);
+      assert.equal(result.stderr, `Semgrep failed at ${stage} (${boundary}). ${BROKEN_SCANNER}\n`);
+      assert.equal(result.stdout, '');
+    } finally {
+      fs.rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }
+});
+
+test('a completed scan reports how much of its deadline it used', () => {
+  const fixture = sdkFixture();
+  try {
+    const result = fixture.run('', true);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(
+      result.stdout,
+      /^Semgrep completed in \d+ s of the 2700 s deadline with 0 finding\(s\); /,
+    );
+  } finally {
+    fs.rmSync(fixture.directory, { recursive: true, force: true });
+  }
+});
+
+test('the scan deadline leaves the rest of the security job inside its timeout', () => {
+  const workflow = parse(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
+  const jobSeconds = workflow.jobs.security['timeout-minutes'] * 60;
+  const result = validate('print(p.SCAN_DEADLINE_SECONDS)');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const deadline = Number(result.stdout.trim());
+  // Measured on main's passing job: about a minute before the Semgrep step,
+  // under a minute inside it before the scan, the upload and a three-minute gate.
+  const measuredOverheadSeconds = 300;
+  // Each of the two audit steps can sleep 60 s twice before a third attempt passes.
+  const auditRetrySleepSeconds = 240;
+  assert.ok(Number.isSafeInteger(deadline) && deadline > 1800);
+  assert.ok(deadline + measuredOverheadSeconds + auditRetrySleepSeconds <= jobSeconds);
+});
+
+test('a failed run gets a summary of its report in counts, paths and times', () => {
+  const report = {
+    version: '1.0.0',
+    results: [{}, {}],
+    paths: { scanned: ['a.ts', 'b.ts', 'c.ts'] },
+    errors: [
+      {
+        level: 'warn',
+        type: 'Timeout',
+        path: 'apps/web/slow.ts',
+        rule_id: 'rules.slow-rule',
+        message: 'fixture-private-url',
+      },
+      { level: 'warn', type: ['PartialParsing', [{}]], path: 'apps/web/slow.ts' },
+      { level: 'error', type: { OutOfMemory: null }, path: 'apps/web/big.ts' },
+      { level: 'warn', type: 'Timeout', path: 'apps/web/other.ts', rule_id: 'rules.slow-rule' },
+    ],
+    time: {
+      max_memory_bytes: 3 * 1024 ** 3,
+      fixpoint_timeouts: [],
+      targets: [
+        { path: 'apps/web/big.ts', num_bytes: 900, run_time: 41.25 },
+        { path: 'apps/web/slow.ts', num_bytes: 120, match_times: [1, 2], parse_times: [0.5] },
+        { path: 'apps/web/fast.ts', num_bytes: 10, run_time: 0.1 },
+      ],
+    },
+  };
+  const summary = summarizeSemgrepReport(Buffer.from(JSON.stringify(report)));
+  assert.deepEqual(summary, [
+    `Report size: ${Buffer.byteLength(JSON.stringify(report))} bytes.`,
+    'Engine version in the report: 1.0.0.',
+    'Results: 2.',
+    'Paths scanned: 3.',
+    'Errors: 4.',
+    '  2 x warn / Timeout',
+    '  1 x error / OutOfMemory',
+    '  1 x warn / PartialParsing',
+    'Paths with errors: 3. Most errors:',
+    '  2 x apps/web/slow.ts',
+    '  1 x apps/web/big.ts',
+    '  1 x apps/web/other.ts',
+    'Rules with errors: 1. Most errors:',
+    '  2 x rules.slow-rule',
+    'Timed targets: 3, 44.9 s in total.',
+    'Scanner peak memory: 3.00 GiB.',
+    'Fixpoint timeouts: 0.',
+    'Slowest 3 target(s):',
+    '  41.3 s  apps/web/big.ts (900 bytes)',
+    '  3.5 s  apps/web/slow.ts (120 bytes)',
+    '  0.1 s  apps/web/fast.ts (10 bytes)',
+  ]);
+  assert.match(runnerLine(), /^Runner: \d+ core\(s\), [\d.]+ GiB memory, [\d.]+ GiB free now\.$/);
+  assert.ok(!summary.join('\n').includes('fixture-private-url'));
+});
+
+test('the report summary survives a truncated report and cannot issue workflow commands', () => {
+  assert.deepEqual(summarizeSemgrepReport(Buffer.from('{"version":"1.0.0","results":[')), [
+    'Report size: 30 bytes.',
+    'Report is not JSON.',
+  ]);
+  assert.deepEqual(summarizeSemgrepReport(Buffer.from('[]')), [
+    'Report size: 2 bytes.',
+    'Report is not a JSON object.',
+  ]);
+  const hostile = '::error file=x::injected\n::add-mask::secret %0A';
+  const lines = summarizeSemgrepReport(
+    Buffer.from(
+      JSON.stringify({
+        version: hostile,
+        results: 'none',
+        errors: [{ level: hostile, type: hostile, path: hostile, rule_id: hostile }],
+        time: { targets: [{ path: hostile, run_time: 1 }, null, 'x'] },
+      }),
+    ),
+  );
+  assert.ok(lines.length < 20);
+  for (const line of lines) {
+    assert.ok(!line.includes('::') && !line.includes('\n') && !line.includes('%'), line);
+  }
+  assert.ok(lines.includes('Results: no list.'));
+  const many = {
+    version: '1.0.0',
+    results: [],
+    errors: Array.from({ length: 500 }, (_, index) => ({
+      level: 'warn',
+      type: `Kind${index}`,
+      path: `src/file-${index}.ts`,
+      rule_id: `rule-${index}`,
+    })),
+    time: {
+      targets: Array.from({ length: 500 }, (_, index) => ({
+        path: `src/file-${index}.ts`,
+        run_time: index,
+      })),
+    },
+  };
+  assert.ok(summarizeSemgrepReport(Buffer.from(JSON.stringify(many))).length <= 80);
+});
+
+test('the summary runs only after a failed scan, before the upload, and never fails the job', () => {
+  const workflow = parse(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
+  const steps = workflow.jobs.security.steps;
+  const scan = steps.findIndex((step) => step.id === 'semgrep');
+  const summary = steps.findIndex((step) =>
+    step.run?.includes('scripts/summarize-semgrep-report.mjs'),
+  );
+  assert.equal(summary, scan + 1);
+  assert.equal(steps[summary].if, "failure() && steps.semgrep.outcome == 'failure'");
+  assert.match(steps[summary].run, /semgrep-results\.json \|\|\n\s*echo /);
+  assert.ok(steps[summary + 1].name.startsWith('Upload Semgrep findings'));
+  const result = spawnSync(
+    process.execPath,
+    [path.join(ROOT, 'scripts/summarize-semgrep-report.mjs'), path.join(ROOT, 'missing.json')],
+    { encoding: 'utf8' },
+  );
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /^Runner: .*\nThe scanner left no report\.\n$/);
+  const imported = spawnSync(
+    process.execPath,
+    ['--input-type=module', '-e', "await import('./scripts/summarize-semgrep-report.mjs')"],
+    { cwd: ROOT, encoding: 'utf8' },
+  );
+  assert.equal(imported.status, 0, imported.stderr);
+  assert.equal(imported.stdout, '');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'semgrep-summary-'));
+  try {
+    const truncated = path.join(directory, 'semgrep-results.json');
+    fs.writeFileSync(truncated, '{"version":"1.0.0","results":[');
+    const partial = spawnSync(
+      process.execPath,
+      [path.join(ROOT, 'scripts/summarize-semgrep-report.mjs'), truncated],
+      { encoding: 'utf8' },
+    );
+    assert.equal(partial.status, 0);
+    assert.match(partial.stdout, /^Runner: .*\nReport size: 30 bytes\.\nReport is not JSON\.\n$/);
+    const unreadable = spawnSync(
+      process.execPath,
+      [path.join(ROOT, 'scripts/summarize-semgrep-report.mjs'), directory],
+      { encoding: 'utf8' },
+    );
+    assert.equal(unreadable.status, 0);
+    assert.match(unreadable.stdout, /^Runner: .*\nThe report could not be read\.\n$/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
   }
 });
 

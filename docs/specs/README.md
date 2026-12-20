@@ -35,6 +35,9 @@ Checked 2026-12-12 against origin/main `241fadb64b` for the folders listed here 
 - `guardian-phase-3/`: Guardian phase 3
 - `jev-auto-routing/`: Jev-assisted Auto model selection
 - `large-file-uploads/`: large chat file uploads
+- `mcp-runtime-upgrade/`: MCP Tasks, Skills over MCP and Code Mode on the hosted runtime; one
+  `README.md` holding sources, audit, design and per-surface state; wave 1 (Tasks) built on a
+  branch, waves 2 and 3 open
 - `semantic-decisions/`: semantic decision audit and Jev evaluation
 - `web-ui-parity/`: web chat rendering
 

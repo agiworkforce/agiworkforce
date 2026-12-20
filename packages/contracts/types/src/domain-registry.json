@@ -575,6 +575,7 @@
       "concepts": [],
       "tables": [
         "mcp_app_payloads",
+        "mcp_background_tasks",
         "mcp_discovery_cache",
         "mcp_oauth_clients",
         "mcp_response_cache",

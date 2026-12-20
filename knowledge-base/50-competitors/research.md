@@ -262,11 +262,11 @@ Research reads data from apps such as Drive, Gmail, Slack or GitHub that the use
 
 **AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
 
-Missing: Only the 13 released connectors can feed research while CONNECTOR_RELEASE_STATE is coming_soon.
+Missing: Only the connectors in the selective release list (seventeen since 2026-12-19) can feed research while CONNECTOR_RELEASE_STATE is coming_soon.
 
 Entry point: Run Deep Research with a released connector connected Size of the work: small.
 
-- web: Research reads connectors only through their search and fetch tools (constants SEARCH_TOOL and FETCH_TOOL), so write tools are not called; limited to the 13 released connectors
+- web: Research reads connectors only through their search and fetch tools (constants SEARCH_TOOL and FETCH_TOOL), so write tools are not called; limited to the connectors in the selective release list (seventeen since 2026-12-19)
 - mobile: not checked
 - desktop: shows hosted web
 - cli: not checked

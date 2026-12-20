@@ -6638,14 +6638,14 @@
                 "Chrome: the attach menu item 'Connectors' opens the web connectors page; it carries a 'Coming soon' tag while the server holds connectors back. [code] (apps/extension/src/side_panel.ts:14811-14830; apps/extension/_locales/en/messages.json:796)"
               ],
               "prerequisites": [
-                "Signed in with an AGI account. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:821-829)",
+                "Signed in with an AGI account. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:849-861)",
                 "A cloud plan: the 'connectors' capability is granted to free, basic, premium, max, ultra, team, team_premium and enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:315-324, 351)",
-                "Cloud mode (our managed service). Own-key and Local sessions are not offered account connectors. [code] (apps/cli/src/claude_parity.rs:2786-2795, availability(); apps/mobile/src/features/settings/cloud-connectors/index.tsx:289-290)",
-                "The connector must be released. Gmail is in the released list today; Outlook is not. [code] (packages/contracts/types/src/connector-release.ts:14, 16-34)",
+                "Cloud mode (our managed service). Own-key and Local sessions are not offered account connectors. [code] (apps/cli/src/claude_parity.rs:2786-2795, availability(); apps/mobile/src/features/settings/cloud-connectors/index.tsx:438, 524)",
+                "The connector must be released. Gmail is in the released list today; Outlook is not. [code] (packages/contracts/types/src/connector-release.ts:14, 22-40)",
                 "The operator must have added the gmail (or outlook) entry and client id and secret to the deployment. [doc: docs/runbooks/connector-oauth-apps.md]"
               ],
               "screens_and_controls": [
-                "Connector list with a Connect button per connector, a status per row and a search box ('Search connectors' on mobile). [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:1219)",
+                "Connector list with a Connect button per connector, a status per row and a search box ('Search connectors' on mobile). [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:1253)",
                 "Google consent screen opened from Connect. [doc: docs/development/connectors-setup.md]",
                 "In chat: a step row for each tool call, and an approval prompt with Allow once, Allow for this chat, Always allow, and Deny. [code] (packages/contracts/types/src/tool-approval-policy.ts:26-37)",
                 "A Connect or Reconnect card appears in the chat when a mail tool reports that authorization is missing, expired or too narrow. [code] (apps/mobile/src/features/chat/utils/connectorConnectSentences.ts:3-25; apps/web/features/chat/components/messages/ToolTimeline.tsx)",
@@ -6656,9 +6656,9 @@
                 "Open a chat on any app, signed in on a cloud plan (Free included), in Cloud mode.",
                 "Ask for mail work, for example 'find the last email from Priya'.",
                 "The assistant calls a mail tool; the chat shows a step such as a running then finished sentence for Gmail. [code] (packages/ui/unified-chat/src/components/connector-step-sentence.ts:136-170)",
-                "For a draft, the assistant calls create_draft; the approval prompt appears first because creating a draft is an irreversible write. [code] (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:706-720)",
+                "For a draft, the assistant calls create_draft; the approval prompt appears first because creating a draft is an irreversible write. [code] (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:795-803, 829)",
                 "Open Gmail Drafts to review the draft.",
-                "To send, the assistant calls send_draft; the approval prompt appears every time, under every approval policy. [code] (tool-metadata.ts:721-728; docs/development/connectors-setup.md)",
+                "To send, the assistant calls send_draft; the approval prompt appears every time, under every approval policy. [code] (tool-metadata.ts:805-813, 834; docs/development/connectors-setup.md)",
                 "After approval the chat shows the sent message id; if refused or failed the step shows as declined or failed."
               ],
               "feedback_and_outputs": [
@@ -6671,17 +6671,17 @@
                 "Tool approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking'. New web accounts default to 'Run actions without asking', but sends and drafts still ask. [code] (packages/contracts/types/src/tool-approval-policy.ts:11-13, 45-75)",
                 "Per-tool Allow/Ask/Deny and 'Always allow' (refused for critical tools). [code] (connector-tool-permissions.ts:40-100)",
                 "Per-chat switch-off of a connector (disabled_connector_ids). [code] (apps/web/app/api/llm/v1/chat/completions/route.ts:826-830)",
-                "Mobile: 'Action approvals' summary row on the Connectors screen. [code] (index.tsx:840-846)"
+                "Mobile: 'Action approvals' summary row on the Connectors screen. [code] (index.tsx:872-878)"
               ]
             },
             "current_implementation": {
               "working": [
-                "Server-side Gmail actions exist and are wired into the chat tool catalog and executor: send_draft, read_attachments (PDF, Office and text files read as text, max 5 files, 10 MB each), create_draft_with_attachments (up to 5 files, 20 MB total, recipients max 20). [code] (apps/web/lib/connectors/gmail-actions.ts:37-52, 329-479; apps/web/lib/user-connector-tools.ts:2560-2565, 2817-2822)",
-                "Tool metadata declares Gmail reads as reads, create_draft as an irreversible write, and send_draft as an irreversible external send, so a send always asks. [code] (tool-metadata.ts:699-744)",
+                "Server-side Gmail actions exist and are wired into the chat tool catalog and executor: send_draft, read_attachments (PDF, Office and text files read as text, max 5 files, 10 MB each), create_draft_with_attachments (up to 5 files, 20 MB total, recipients max 20). [code] (apps/web/lib/connectors/gmail-actions.ts:37-52, 329-479; apps/web/lib/user-connector-tools.ts:2761-2770, 3030-3037)",
+                "Tool metadata declares Gmail reads as reads, create_draft as an irreversible write, and send_draft as an irreversible external send, so a send always asks. [code] (tool-metadata.ts:786-850)",
                 "Gmail scope ceiling admits gmail.readonly, gmail.compose and gmail.send only; the full-mailbox scope is forbidden and dropped. [code] (packages/contracts/cloud-contracts/src/connector-scopes.ts:41, 250-262)",
-                "Outlook built-in adapter has search_mail, read_mail, send_mail with a send that asks under every policy. [code] (apps/web/lib/connectors/microsoft-graph.ts:301-460; tool-metadata.ts:822-843)",
+                "Outlook built-in adapter has search_mail, read_mail, send_mail with a send that asks under every policy. [code] (apps/web/lib/connectors/microsoft-graph.ts:301-460; tool-metadata.ts:966-990)",
                 "Not-connected, expired, missing-scope and unreachable cases return a typed 'authorization required' payload with a connect link. [code] (apps/web/lib/connectors/connect-required.ts:23-79; gmail-actions.ts:481-518)",
-                "Google data is withheld from any turn whose model may train on inputs. [code] (apps/web/lib/user-connector-tools.ts:2500-2515; apps/web/lib/connectors/google-user-data.ts:16-27)",
+                "Google data is withheld from any turn whose model may train on inputs. [code] (apps/web/lib/user-connector-tools.ts:2701-2716; apps/web/lib/connectors/google-user-data.ts:16-27)",
                 "CLI and VS Code reach the same server connectors through Managed Cloud; the CLI asks the user to approve each paused connector call and prints a reconnect notice. [code] (apps/cli/src/models/managed_approvals.rs:109-150; apps/cli/src/cloud/connectors.rs:57-87; apps/cli/src/app_server/developer_host.rs:4557)"
               ],
               "incomplete": [
@@ -6690,7 +6690,7 @@
                 "The brief marks CLI 'reading missing' and VS Code 'send missing'. The code shows CLI and VS Code have no mail tools of their own; they use the same server tool list, so both would have get_message and send_draft once released. The brief's per-app split could not be reproduced from code. [code] (apps/cli/src/claude_parity.rs:2788, availability()) [inferred]"
               ],
               "disconnected_or_disabled": [
-                "All app surfaces: CONNECTOR_RELEASE_STATE is 'coming_soon' and outlook is not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, listing, tool catalog and tool execution all refuse it with 'Connectors are coming soon.' gmail is in that list. [code] (connector-release.ts:14-34, 52-58; apps/web/lib/user-connector-tools.ts:2497, 2542, 2771-2773; apps/web/lib/connectors/finish-authorization.ts:65; apps/web/app/api/connectors/route.ts:297; apps/web/lib/connectors/offered-connectors.ts:46)",
+                "All app surfaces: CONNECTOR_RELEASE_STATE is 'coming_soon' and outlook is not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, listing, tool catalog and tool execution all refuse it with 'Connectors are coming soon.' gmail is in that list. [code] (connector-release.ts:14-40, 73-79; apps/web/lib/user-connector-tools.ts:2693, 2738, 2975-2977; apps/web/lib/connectors/finish-authorization.ts:65; apps/web/app/api/connectors/route.ts:297; apps/web/lib/connectors/offered-connectors.ts:46)",
                 "Gmail also needs its descriptor and client pair in CONNECTOR_OAUTH_PROVIDERS_JSON, and Google verification for the restricted and sensitive scopes. [doc: docs/runbooks/connector-oauth-apps.md]; whether production has them is unknown."
               ],
               "not_available": [
@@ -6748,8 +6748,8 @@
                 "On a model whose provider may train on inputs, Gmail tools are withheld and the chat tells the user to pick another model."
               ],
               "inferred": [
-                "When no mailbox is connected the Gmail tools are not offered at all, so the 'offer to connect' behaviour depends on the model and any connect suggestion UI, not on a tool error. [code] (apps/web/lib/user-connector-tools.ts:2536-2540) [inferred]",
-                "Per-plan limits for mail actions do not exist beyond the plan's connectors capability and the connector tool count ceiling. [code] (apps/web/lib/user-connector-tools.ts:2446) [inferred]"
+                "When no mailbox is connected the Gmail tools are not offered at all, so the 'offer to connect' behaviour depends on the model and any connect suggestion UI, not on a tool error. [code] (apps/web/lib/user-connector-tools.ts:2737-2741) [inferred]",
+                "Per-plan limits for mail actions do not exist beyond the plan's connectors capability and the connector tool count ceiling. [code] (apps/web/lib/user-connector-tools.ts:2642) [inferred]"
               ],
               "proposed": [
                 "[proposed] Declare tool metadata for Gmail's label tools or hide them from the catalog, so a failing tool is not offered.",
@@ -6918,12 +6918,12 @@
                 {
                   "what_happens": "The server builds the tool list: Google's hosted mail tools plus the three AGI mail tools, but only for a connected, released Gmail and only if the turn is limited to no-training models.",
                   "runs_on": "our servers",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:2500-2565"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:2701-2770"
                 },
                 {
                   "what_happens": "The chosen model decides to call a tool; the gate allows, asks or denies using saved levels, approval policy and tool metadata.",
                   "runs_on": "our servers",
-                  "evidence": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:62-130"
+                  "evidence": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:134-235"
                 },
                 {
                   "what_happens": "For 'ask', the app shows the approval prompt and posts the decision back; CLI prompts in the terminal.",
@@ -6976,25 +6976,25 @@
               "models_and_providers": "The model only chooses and fills in tool calls; it needs tool support. [code] (route.ts:792-793) Mail content goes to the model, so the turn must use a model whose provider does not train on inputs; otherwise the Google tools are withheld. [code] (apps/web/lib/connectors/google-user-data.ts:41-49) Which providers qualify is set by routing, not by this feature: unknown here."
             },
             "access_and_usage": {
-              "account": "Signed-in AGI account required. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:821-829)",
+              "account": "Signed-in AGI account required. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:849-861)",
               "permissions": "Google scopes gmail.readonly, gmail.compose, gmail.send (Outlook: Mail.Read, Mail.Send). Re-consent is required when a grant lacks gmail.compose. [code] (connector-scopes.ts:41, 63-67; apps/web/lib/connectors/__tests__/oauth-scope-allowlist.test.ts:67)",
               "subscription": "'connectors' capability for free, basic, premium, max, ultra, team, team_premium and enterprise; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351)",
-              "limits_and_metering": "Connector tool count has a plan ceiling; mail size limits are 5 attachments and 10 MB to read, 5 attachments and 20 MB to attach, 20 recipients, 100000 body characters. [code] (user-connector-tools.ts:2441; gmail-actions.ts:37-47) No separate metering for mail actions found: none found in the code.",
+              "limits_and_metering": "Connector tool count has a plan ceiling; mail size limits are 5 attachments and 10 MB to read, 5 attachments and 20 MB to attach, 20 recipients, 100000 body characters. [code] (user-connector-tools.ts:2642; gmail-actions.ts:37-47) No separate metering for mail actions found: none found in the code.",
               "flags": "Release state 'coming_soon', kill switch canUseConnectors, workspace connector policy, per-chat disabled connector ids, mobile FEATURES.connectors. [code] (connector-capability.ts:33-48; apps/mobile/lib/v1FeatureFlags.ts:18)",
               "model_compatibility": "Needs a model with tool support and a no-training provider for Google data. [code] (route.ts:792-793; google-user-data.ts:41-49)",
               "provider_restrictions": "Google mail data may only go to providers that do not train on it. [code] (google-user-data.ts:16-18)",
-              "local_mode": "Not offered. Local and own-key sessions do not get account connectors in the CLI; the connectors tier list excludes local-only and byok tiers; the mobile screen needs Cloud mode. [code] (apps/cli/src/claude_parity.rs:2789-2792, availability(); billing-catalog.ts:315-324, 351; index.tsx:289-290)"
+              "local_mode": "Not offered. Local and own-key sessions do not get account connectors in the CLI; the connectors tier list excludes local-only and byok tiers; the mobile screen needs Cloud mode. [code] (apps/cli/src/claude_parity.rs:2789-2792, availability(); billing-catalog.ts:315-324, 351; index.tsx:438, 524)"
             },
             "states_and_edge_cases": [
               {
                 "state": "Connectors not released",
                 "behaviour": "Connect is refused; tool execution returns 'Connectors are coming soon.'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label; Chrome item is locked.",
-                "evidence": "apps/web/lib/user-connector-tools.ts:2771-2773; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80-85"
+                "evidence": "apps/web/lib/user-connector-tools.ts:2975-2977; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80-85"
               },
               {
                 "state": "Not connected",
                 "behaviour": "Gmail tools are not offered at all; the AGI actions return an authorization-required payload if called.",
-                "evidence": "apps/web/lib/user-connector-tools.ts:2536-2540; gmail-actions.ts:490-497"
+                "evidence": "apps/web/lib/user-connector-tools.ts:2737-2741; gmail-actions.ts:490-497"
               },
               {
                 "state": "Token expired or revoked (401)",
@@ -7024,7 +7024,7 @@
               {
                 "state": "Unattended run",
                 "behaviour": "A step that would ask is denied unless the run can pause.",
-                "evidence": "tool-call-gate.ts:118-127"
+                "evidence": "tool-call-gate.ts:398-411"
               },
               {
                 "state": "Offline",
@@ -7034,12 +7034,12 @@
               {
                 "state": "Retry",
                 "behaviour": "send_draft and create_draft are declared at-most-once, so they are not retried automatically.",
-                "evidence": "tool-metadata.ts:716-728"
+                "evidence": "tool-metadata.ts:795-813"
               },
               {
                 "state": "Accessibility",
                 "behaviour": "Mobile row has an accessibility label with name and state; VS Code tree items have accessibility labels.",
-                "evidence": "index.tsx:162-167; connectorsTree.ts:35-38"
+                "evidence": "index.tsx:169-175; connectorsTree.ts:35-38"
               }
             ],
             "verification": {
@@ -7149,7 +7149,7 @@
                 }
               ],
               "diagnostics": [
-                "Log line '[user-connector] Google-hosted connector withheld from a turn that may train'. [code] (user-connector-tools.ts:2509-2511)",
+                "Log line '[user-connector] Google-hosted connector withheld from a turn that may train'. [code] (user-connector-tools.ts:2707-2710)",
                 "Log lines starting '[connector-oauth]' for registry load and dropped scopes. [code] (oauth-registry.ts:152-166)",
                 "Error names GmailApiError and ConnectorAuthorizationRequired payload key agi_connector_authorization_required. [code] (gmail-actions.ts:158-163; apps/cli/src/cloud/connectors.rs:9)",
                 "Tables connector_call_events, connector_oauth_grants."
@@ -7159,20 +7159,20 @@
               {
                 "gap": "Outlook is not released, so Outlook mail cannot be used on any app today; Gmail is in the selective release list.",
                 "affects": "All six apps, all users",
-                "evidence": "packages/contracts/types/src/connector-release.ts:14-30",
+                "evidence": "packages/contracts/types/src/connector-release.ts:14-40",
                 "work_needed": "Owner decision to release the ids; finish Google verification and Microsoft app registration first."
               },
               {
-                "gap": "Operator setup (descriptor, client pair, Google verification, security assessment) is not evidenced as done.",
+                "gap": "Google has not verified the OAuth app (the recorded runs show its unverified-app page), and whether production holds the complete Gmail entry was not read.",
                 "affects": "Web, desktop, mobile, chrome, CLI, VS Code",
                 "evidence": "docs/runbooks/connector-oauth-apps.md (Google section)",
-                "work_needed": "Owner completes setup, then a live journey is recorded."
+                "work_needed": "Owner completes Google verification and the security assessment, then a production run is recorded."
               },
               {
-                "gap": "No live verification of any mail journey is recorded in the repository.",
+                "gap": "Mail has been seen working only on a local web build with an unverified Google OAuth app: a mailbox search (S55.08, 2026-12-19), a draft after approval (S56.03, 2026-12-20) and a send from the email card (S56.04, 2026-12-20). Reading a whole thread, attachments, production and the other apps are not recorded.",
                 "affects": "All",
-                "evidence": "docs/development/connectors-setup.md (Gmail public-release gate); no recorded run found",
-                "work_needed": "Run the real consent, read and draft journeys on the review build."
+                "evidence": "audit/ledger/verification-records.jsonl (S55.08, S56.03, S56.04; local web build only)",
+                "work_needed": "Record a thread read, an attachment read and a run on production and on another app."
               },
               {
                 "gap": "Brief per-app statuses (CLI 'reading missing', VS Code 'send missing') do not match code, which gives CLI and VS Code the same server tools.",
@@ -7195,7 +7195,7 @@
               {
                 "gap": "No guarantee the assistant offers to connect a mailbox when none is connected.",
                 "affects": "All apps",
-                "evidence": "user-connector-tools.ts:2536-2540",
+                "evidence": "user-connector-tools.ts:2737-2741",
                 "work_needed": "Check the connect suggestion path (mobile NewChatConnectorSuggestions) on every app."
               }
             ],
@@ -7275,7 +7275,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:mobile",
-                "evidence": "cloud-connectors/index.tsx:832-836"
+                "evidence": "cloud-connectors/index.tsx:864-868"
               },
               {
                 "rel": "available_on",
@@ -7329,7 +7329,7 @@
               "create_event",
               "S56.07 to S56.11"
             ],
-            "summary": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). Its five read tools are declared reads and create_event, update_event and respond_to_event are declared sends (tool-metadata.ts:882-891), so the policy check passes the reads without asking under the read-only and autonomous approval policies (policyAutoApprovesTool, tool-metadata.ts:1364-1384); delete_event is undeclared and asks. In the one recorded run the list_events read still asked first (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01, root cause not found). google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read. It has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one list_events read (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.",
+            "summary": "Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). Its five read tools are declared reads and create_event, update_event and respond_to_event are declared sends (tool-metadata.ts:882-891), so the policy check passes the reads without asking under the read-only and autonomous approval policies (policyAutoApprovesTool, tool-metadata.ts:1364-1384); delete_event is undeclared and asks. A first local run showed list_events asking; on the integration build later that day the same read ran without asking under Auto, and that known flaw was closed (S55.08, 2026-12-19). google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read. It has been seen working on a local web build with an unverified Google OAuth app: consent, callback, a list_events read and an event created after approval (audit/ledger/verification-records.jsonl S55.08, 2026-12-19). Production and the other apps were not covered.",
             "purpose": {
               "what_it_does": "Gives chat the Google Calendar tools list_calendars, list_events, get_event, search_events, suggest_time, create_event, update_event, delete_event and respond_to_event from Google's hosted calendar server; Outlook has list_events and create_event through a built-in adapter. [code] (apps/web/lib/connectors/directory/sources/first-party.json:46-67; apps/web/lib/connectors/catalog.ts:176-181)",
               "why_it_exists": "Scheduling is a core assistant job and both leaders connect to Google Calendar. [doc: docs/runbooks/connector-oauth-apps.md]",
@@ -7351,14 +7351,14 @@
               "where_to_find_it": [
                 "Web: Settings 'Connectors' tab and /connectors. [code] (packages/ui/ui/src/settings-modal/SettingsModal.tsx:193)",
                 "Desktop (public Electron): the hosted web app. [doc: AGENTS.md section 5] Internal Tauri build: Google Calendar card in its gallery. [code] (apps/desktop/src/features/connectors/connectorDefinitions.ts:80)",
-                "Mobile: Settings 'Connectors'. The phone's own calendar is a different source with tools device_calendar_events, device_calendar_availability and device_calendar_create_event run on the phone. [code] (apps/mobile/src/features/integrations/services/phoneDeviceSteps.ts:254-262; tool-metadata.ts:366-390)",
+                "Mobile: Settings 'Connectors'. The phone's own calendar is a different source with tools device_calendar_events, device_calendar_availability and device_calendar_create_event run on the phone. [code] (apps/mobile/src/features/integrations/services/phoneDeviceSteps.ts:254-262; tool-metadata.ts:455-479)",
                 "CLI: 'agi connectors' for list and disconnect; chat tools come from the account. [code] (apps/cli/src/lib.rs:7377)",
                 "VS Code: 'Connectors' tree view. [code] (apps/extension-vscode/package.json:723-734)",
                 "Chrome: attach menu 'Connectors' item. [code] (apps/extension/src/side_panel.ts:14811)"
               ],
               "prerequisites": [
                 "Signed in, a cloud plan (Free included), Cloud mode. [code] (billing-catalog.ts:315-324, 351; apps/cli/src/claude_parity.rs:2786-2795, availability())",
-                "google-calendar released (it is in the selective release list) and its sign-in client configured in production (not read). [code] (connector-release.ts:16-34)",
+                "google-calendar released (it is in the selective release list) and its sign-in client configured in production (not read). [code] (connector-release.ts:22-40)",
                 "Connected Google account with calendar.readonly and calendar.events. [code] (connector-scopes.ts:42-45)"
               ],
               "screens_and_controls": [
@@ -7369,7 +7369,7 @@
               "journey": [
                 "Connect Google Calendar.",
                 "Ask 'what is free Thursday afternoon'.",
-                "The assistant calls suggest_time or list_events. Both are declared reads, so under the read-only and autonomous policies the policy check (policyAutoApprovesTool) passes them without asking; in the one recorded run list_events still showed an approval prompt (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). [code] (tool-metadata.ts:882-891, 1364-1384)",
+                "The assistant calls suggest_time or list_events. Both are declared reads, so under the read-only and autonomous policies the policy check (policyAutoApprovesTool) passes them without asking; on a local web build list_events ran without asking under Auto (S55.08, 2026-12-19). [code] (tool-metadata.ts:882-891, 1364-1384)",
                 "Ask to create an event; review the proposed title, time and attendees in the prompt.",
                 "Allow or Deny.",
                 "The chat shows the step as finished or failed."
@@ -7387,16 +7387,16 @@
             "current_implementation": {
               "working": [
                 "Directory declares the nine Google Calendar tools and the OAuth ceiling admits calendar.readonly, calendar.calendarlist.readonly and calendar.events. [code] (first-party.json:46-67; connector-scopes.ts:42-45)",
-                "Outlook adapter has list_events and create_event; create_event is an external send that always asks. [code] (microsoft-graph.ts:364-460; tool-metadata.ts:822-843)",
+                "Outlook adapter has list_events and create_event; create_event is an external send that always asks. [code] (microsoft-graph.ts:364-460; tool-metadata.ts:966-990)",
                 "Google data rule and connect-required handling apply to calendar like Gmail. [code] (google-user-data.ts:19-21)"
               ],
               "incomplete": [
-                "google-calendar declares list_calendars, list_events, search_events, get_event and suggest_time as reads and create_event, update_event and respond_to_event as sends; delete_event stays undeclared, so it is treated as an unknown irreversible write and asks under every approval policy. In the one recorded run a declared read (list_events) still asked first, against the 'read without approval' expectation; the root cause is not found (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). [code] (tool-metadata.ts:877-891, 1025-1031, 1049-1053; docs/work/connectors-readiness/README.md:58-64)",
+                "google-calendar declares list_calendars, list_events, search_events, get_event and suggest_time as reads and create_event, update_event and respond_to_event as sends; delete_event stays undeclared, so it is treated as an unknown irreversible write and asks under every approval policy. [code] (tool-metadata.ts:877-891, 1025-1031, 1049-1053)",
                 "Outlook has no free/busy, edit, cancel or invitation-response tool. [code] (catalog.ts:179-181)",
                 "The phone's local calendar tools are separate and not part of this connector. [code] (phoneDeviceSteps.ts:254-262)"
               ],
               "disconnected_or_disabled": [
-                "outlook is not in the released list, so connecting it and running its calendar tools are refused on every app; google-calendar is in that list and passes the release gate. [code] (connector-release.ts:16-34; user-connector-tools.ts:2771-2773)",
+                "outlook is not in the released list, so connecting it and running its calendar tools are refused on every app; google-calendar is in that list and passes the release gate. [code] (connector-release.ts:22-40; user-connector-tools.ts:2975-2977)",
                 "Needs descriptor and client pair for google-calendar. [doc: docs/runbooks/connector-oauth-apps.md]"
               ],
               "not_available": [
@@ -7445,7 +7445,7 @@
                 "Read calls follow the documented posture for read tools (see the gap on declared reads that still ask)."
               ],
               "inferred": [
-                "Expected 'read without approval' needs declared read metadata for the calendar read tools (declared, tool-metadata.ts:882-891) and an approval path that honours it (the one recorded read still asked). [inferred]"
+                "Expected 'read without approval' needs declared read metadata for the calendar read tools (declared, tool-metadata.ts:882-891) and an approval path that honours it; on a local web build the read ran without asking under Auto (S55.08). [inferred]"
               ],
               "proposed": [
                 "[proposed] Declare metadata for each calendar tool. Done in the code for the five reads and for create_event, update_event and respond_to_event as sends (tool-metadata.ts:882-891); delete_event stays undeclared, and the code comment says the server marks it destructive, which raises it to a delete (tool-metadata.ts:877-881).",
@@ -7559,17 +7559,17 @@
                 {
                   "what_happens": "Server connects to Google's hosted calendar server with the user's token and lists tools, withheld on turns that may train.",
                   "runs_on": "our servers",
-                  "evidence": "user-connector-tools.ts:2536-2565"
+                  "evidence": "user-connector-tools.ts:2737-2770"
                 },
                 {
-                  "what_happens": "The gate asks for a send and for the undeclared delete_event; the policy check lets a declared read run without asking except under 'Ask before every action', yet in the one recorded run the list_events read also asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). The app shows the approval prompt.",
+                  "what_happens": "The gate asks for a send and for the undeclared delete_event; the policy check lets a declared read run without asking except under 'Ask before every action', and on a local web build list_events ran without asking under Auto (S55.08). The app shows the approval prompt for what asks.",
                   "runs_on": "device and our servers",
-                  "evidence": "tool-metadata.ts:877-891, 1364-1384; tool-call-gate.ts:62-130"
+                  "evidence": "tool-metadata.ts:877-891, 1364-1385; tool-call-gate.ts:134-235"
                 },
                 {
                   "what_happens": "After approval the call runs on Google's server and the answer returns through our server to the model and device.",
                   "runs_on": "outside service",
-                  "evidence": "user-connector-tools.ts:2768-2820 (guarded, in makeUserConnectorExecutor)"
+                  "evidence": "user-connector-tools.ts:2972-3024 (guarded, in makeUserConnectorExecutor)"
                 }
               ],
               "data": [
@@ -7598,7 +7598,7 @@
               "account": "Signed-in AGI account.",
               "permissions": "calendar.readonly, calendar.calendarlist.readonly, calendar.events (Outlook: Calendars.Read, Calendars.ReadWrite). [code] (connector-scopes.ts:42-45, 63-67)",
               "subscription": "Every cloud plan, Free included; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351)",
-              "limits_and_metering": "none found in the code beyond the connector tool-count ceiling per plan. [code] (user-connector-tools.ts:2441)",
+              "limits_and_metering": "none found in the code beyond the connector tool-count ceiling per plan. [code] (user-connector-tools.ts:2642)",
               "flags": "coming_soon release state; kill switch canUseConnectors; workspace policy; per-chat off switch. [code] (connector-capability.ts:31-67)",
               "model_compatibility": "Tool-capable model; no-training provider for Google data.",
               "provider_restrictions": "Google data only to no-training providers. [code] (google-user-data.ts:16-18)",
@@ -7608,17 +7608,17 @@
               {
                 "state": "Not released (Outlook calendar)",
                 "behaviour": "Outlook calendar calls return 'Connectors are coming soon.'; the web card shows 'Coming soon'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label.",
-                "evidence": "user-connector-tools.ts:2771-2773; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810"
+                "evidence": "user-connector-tools.ts:2975-2977; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810"
               },
               {
                 "state": "Not connected",
                 "behaviour": "Calendar tools are not offered.",
-                "evidence": "user-connector-tools.ts:2536-2540"
+                "evidence": "user-connector-tools.ts:2737-2741"
               },
               {
                 "state": "Grant needs reauthorization",
                 "behaviour": "A reconnect tool is offered in place of the real tools.",
-                "evidence": "user-connector-tools.ts:2551-2556"
+                "evidence": "user-connector-tools.ts:2752-2757"
               },
               {
                 "state": "Approval refused",
@@ -7698,7 +7698,7 @@
                     "Set policy to 'Run read-only actions without asking'.",
                     "Ask for a calendar search."
                   ],
-                  "expected": "No prompt, which is what the policy check predicts for a declared read (policyAutoApprovesTool, tool-metadata.ts:1364-1384); the one recorded list_events read showed one (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). Record which happens."
+                  "expected": "No prompt, which is what the policy check predicts for a declared read (policyAutoApprovesTool, tool-metadata.ts:1364-1384); on a local web build under Auto none appeared (S55.08). Record which happens under the read-only policy."
                 },
                 {
                   "name": "Unreleased state",
@@ -7718,14 +7718,14 @@
               {
                 "gap": "Outlook calendar is not released (google-calendar is in the selective release list).",
                 "affects": "All apps",
-                "evidence": "connector-release.ts:16-34",
+                "evidence": "connector-release.ts:22-40",
                 "work_needed": "Owner release decision for outlook after verification."
               },
               {
-                "gap": "Calendar read tools are declared reads, yet the one recorded list_events read asked for approval; the root cause is not found (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).",
+                "gap": "Calendar reads have been seen running without asking only under Auto on a local web build; the read-only policy and 'Ask before every action' were not exercised.",
                 "affects": "All apps",
-                "evidence": "tool-metadata.ts:882-891, 1364-1384; audit/registers/known-flaws.md (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01)",
-                "work_needed": "Find why a declared read asks (tool-call-gate.ts, tool-loop.ts) and fix it under WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01."
+                "evidence": "tool-metadata.ts:882-891, 1364-1385; audit/ledger/verification-records.jsonl (S55.08)",
+                "work_needed": "Record a calendar read under the read-only policy and under 'Ask before every action'."
               },
               {
                 "gap": "No evidence the Google Calendar OAuth client and descriptor exist in production.",
@@ -7746,9 +7746,9 @@
                 "work_needed": "Re-audit."
               },
               {
-                "gap": "One calendar run is recorded, a list_events read on a local web build (S55.08); no create, edit, cancel or invitation run is recorded, and none in production or on the other apps.",
+                "gap": "Calendar runs are recorded only on a local web build: a list_events read and an event created after approval (S55.08); no edit, cancel or invitation run is recorded, and none in production or on the other apps.",
                 "affects": "All",
-                "evidence": "audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64",
+                "evidence": "audit/ledger/verification-records.jsonl (S55.08)",
                 "work_needed": "Record a run on a review build."
               }
             ],
@@ -7788,7 +7788,7 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "connector-release.ts:14-30"
+                "evidence": "connector-release.ts:14-40"
               },
               {
                 "rel": "governed_by_subscription",
@@ -7844,9 +7844,9 @@
               "search_directory_people",
               "S56.12"
             ],
-            "summary": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and it has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one search_contacts read, which ran without asking (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.",
+            "summary": "Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and it has been seen working on a local web build with an unverified Google OAuth app: consent, callback and search_contacts reads, which ran without asking (audit/ledger/verification-records.jsonl S55.08, 2026-12-19). Production and the other apps were not covered.",
             "purpose": {
-              "what_it_does": "Offers three read tools from Google's People server: get_user_profile, search_contacts, search_directory_people. [code] (apps/web/lib/connectors/directory/sources/first-party.json:69-72; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:746-768)",
+              "what_it_does": "Offers three read tools from Google's People server: get_user_profile, search_contacts, search_directory_people. [code] (apps/web/lib/connectors/directory/sources/first-party.json:69-72; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:893-915)",
               "why_it_exists": "ChatGPT's Google Contacts connector does the same, and the assistant needs a recipient's address before drafting or inviting. [doc: docs/development/connectors-setup.md]",
               "who_uses_it": "Cloud-plan users, Free included, who connect Google and ask for a person's address.",
               "problems_solved": [
@@ -7869,7 +7869,7 @@
               ],
               "prerequisites": [
                 "Signed-in, a cloud plan (Free included), Cloud mode.",
-                "google-contacts released (it is in the selective release list, connector-release.ts:16-34) and configured with CONNECTOR_OAUTH_GOOGLE_CONTACTS_CLIENT_ID and _CLIENT_SECRET. [doc: docs/development/connectors-setup.md]",
+                "google-contacts released (it is in the selective release list, connector-release.ts:22-40) and configured with CONNECTOR_OAUTH_GOOGLE_CONTACTS_CLIENT_ID and _CLIENT_SECRET. [doc: docs/development/connectors-setup.md]",
                 "People API and People MCP API enabled in the Google project. [doc: docs/development/connectors-setup.md]"
               ],
               "screens_and_controls": [
@@ -7892,15 +7892,15 @@
             },
             "current_implementation": {
               "working": [
-                "Three tools declared as reads of private data that return untrusted content, with no egress path, so they run without asking under 'Run read-only actions without asking' and 'Run actions without asking'. [code] (tool-metadata.ts:746-768; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; doc: docs/development/connectors-setup.md)",
+                "Three tools declared as reads of private data that return untrusted content, with no egress path, so they run without asking under 'Run read-only actions without asking' and 'Run actions without asking'. [code] (tool-metadata.ts:893-915; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1364-1385; doc: docs/development/connectors-setup.md)",
                 "Scope ceiling admits contacts.readonly and directory.readonly; the contacts write scope is not admitted. [code] (connector-scopes.ts:50-53)"
               ],
               "incomplete": [
                 "Under 'Ask before every action' every call still asks. [code] (packages/contracts/types/src/tool-approval-policy.ts:45-52)",
-                "Contacts tools are not marked readsPrivateData, which the trifecta rule uses; whether that matters is unknown. [code] (tool-metadata.ts:746-768) [inferred]"
+                "Contacts tools are not marked readsPrivateData, which the trifecta rule uses; whether that matters is unknown. [code] (tool-metadata.ts:893-915) [inferred]"
               ],
               "disconnected_or_disabled": [
-                "No release refusal: google-contacts is in the selective release list, so the tool catalog and the executor pass the release check; the tools are still offered only for a connected grant on a no-training turn, and whether production has the Google Contacts sign-in client configured was not read. [code] (connector-release.ts:16-34; user-connector-tools.ts:2542, 2771-2773)",
+                "No release refusal: google-contacts is in the selective release list, so the tool catalog and the executor pass the release check; the tools are still offered only for a connected grant on a no-training turn, and whether production has the Google Contacts sign-in client configured was not read. [code] (connector-release.ts:22-40; user-connector-tools.ts:2738, 2975-2977)",
                 "Needs descriptor and client pair; Google's People MCP is a Developer Preview. [doc: docs/development/connectors-setup.md]"
               ],
               "not_available": [
@@ -8023,12 +8023,12 @@
                 {
                   "what_happens": "Server checks release, plan, kill switch; Contacts tools offered only for a connected, released grant on a no-training turn.",
                   "runs_on": "our servers",
-                  "evidence": "user-connector-tools.ts:2536-2565"
+                  "evidence": "user-connector-tools.ts:2737-2770"
                 },
                 {
                   "what_happens": "Gate allows reads under read-only or autonomous policy.",
                   "runs_on": "our servers",
-                  "evidence": "tool-metadata.ts:1083-1100"
+                  "evidence": "tool-metadata.ts:1364-1385"
                 },
                 {
                   "what_happens": "Our server calls Google's People MCP server with the token; Google answers.",
@@ -8038,7 +8038,7 @@
                 {
                   "what_happens": "Result returns to the model and the person.",
                   "runs_on": "our servers",
-                  "evidence": "user-connector-tools.ts:2768-2820 (guarded, in makeUserConnectorExecutor)"
+                  "evidence": "user-connector-tools.ts:2972-3024 (guarded, in makeUserConnectorExecutor)"
                 }
               ],
               "data": [
@@ -8071,7 +8071,7 @@
               {
                 "state": "Taken off the release list",
                 "behaviour": "google-contacts is on the selective release list today; a connector id that is not on it is refused with 'Connectors are coming soon.'",
-                "evidence": "connector-release.ts:16-34; user-connector-tools.ts:2771-2773"
+                "evidence": "connector-release.ts:22-40; user-connector-tools.ts:2975-2977"
               },
               {
                 "state": "No match",
@@ -8081,12 +8081,12 @@
               {
                 "state": "Expired authorization",
                 "behaviour": "Reconnect tool offered in place of real tools.",
-                "evidence": "user-connector-tools.ts:2551-2556"
+                "evidence": "user-connector-tools.ts:2752-2757"
               },
               {
                 "state": "Tool returns untrusted text",
                 "behaviour": "Declared as accepting untrusted content, which feeds the injection escalation rule.",
-                "evidence": "tool-metadata.ts:754-760; tool-call-gate.ts:112-130"
+                "evidence": "tool-metadata.ts:901-907; tool-call-gate.ts:218-235"
               },
               {
                 "state": "Offline, timeout, retry",
@@ -8159,9 +8159,9 @@
             },
             "gaps": [
               {
-                "gap": "Released in the code and seen working only once, on a local web build with an unverified Google OAuth app (consent, callback and one search_contacts read, S55.08); not seen in production or on the other apps, and whether production has its sign-in client configured was not read.",
+                "gap": "Released in the code and seen working only on a local web build with an unverified Google OAuth app (consent, callback and search_contacts reads, S55.08); not seen in production or on the other apps, and whether production has its sign-in client configured was not read.",
                 "affects": "All apps",
-                "evidence": "connector-release.ts:16-34; audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64",
+                "evidence": "connector-release.ts:22-40; audit/ledger/verification-records.jsonl (S55.08)",
                 "work_needed": "Confirm the client is configured in production and record a run on a review build."
               },
               {
@@ -8177,7 +8177,7 @@
                 "work_needed": "Owner checks preview eligibility."
               },
               {
-                "gap": "No evidence of descriptor and client in production, and no run in production; the one recorded run was on a local web build (S55.08).",
+                "gap": "No evidence of descriptor and client in production, and no run in production; the recorded runs were on a local web build (S55.08).",
                 "affects": "All",
                 "evidence": "none found for production; audit/ledger/verification-records.jsonl (S55.08, local web build only)",
                 "work_needed": "Setup and recorded run."
@@ -8209,7 +8209,7 @@
               {
                 "rel": "implemented_by",
                 "to": "file:apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts",
-                "evidence": "tool-metadata.ts:746-768"
+                "evidence": "tool-metadata.ts:893-915"
               },
               {
                 "rel": "configured_by",
@@ -8224,7 +8224,7 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "connector-release.ts:14-30"
+                "evidence": "connector-release.ts:14-40"
               },
               {
                 "rel": "governed_by_subscription",
@@ -8278,7 +8278,7 @@
               "create_file",
               "S56.13 to S56.17"
             ],
-            "summary": "Lets the assistant search a connected cloud drive, read files and create a file. Google Drive offers search, read, download, create and copy; it has no tool to edit a file, make a folder or change sharing. Not released, and all Drive calls currently ask for approval.",
+            "summary": "Lets the assistant search a connected cloud drive, read files and create a file. Google Drive offers search, read, download, create and copy; it has no tool to edit a file, make a folder or change sharing. google-drive is in the selective release list; its reads are declared and run without asking under the read-only and autonomous policies, while create_file and copy_file are undeclared and ask.",
             "purpose": {
               "what_it_does": "Offers Google Drive tools search_files, list_recent_files, get_file_metadata, get_file_permissions, read_file_content, download_file_content, create_file and copy_file; OneDrive and SharePoint offer search_files and read_file through Microsoft Graph; Dropbox and Box connect through their own servers when configured. [code] (apps/web/lib/connectors/directory/sources/first-party.json:3-15; apps/web/lib/connectors/catalog.ts:187-188; apps/web/lib/connectors/mcp-endpoints.ts:118-126)",
               "why_it_exists": "The leaders let the assistant find and read the user's Drive files. [doc: docs/runbooks/connector-oauth-apps.md]",
@@ -8299,13 +8299,13 @@
               "where_to_find_it": [
                 "Web: Settings 'Connectors'; also the project source picker for Google Drive and artifact 'save to Drive' and 'export to Google Docs' endpoints. [code] (apps/web/app/api/connectors/google-drive/picker/route.ts; apps/web/app/api/artifacts/save-to-drive/route.ts; apps/web/app/api/artifacts/export/google-docs/route.ts)",
                 "Desktop: the hosted web app. [doc: AGENTS.md section 5]",
-                "Mobile: Settings 'Connectors'. [code] (index.tsx:832)",
+                "Mobile: Settings 'Connectors'. [code] (index.tsx:864)",
                 "CLI/VS Code: account connector list; tools come from the account. [code] (cloud/connectors.rs:176)",
                 "Chrome: 'Connectors' attach menu item. [code] (side_panel.ts:14811)"
               ],
               "prerequisites": [
                 "Signed-in, a cloud plan (Free included), Cloud mode.",
-                "google-drive released (not today), descriptor and client pair added by the operator. [doc: docs/runbooks/connector-oauth-apps.md]",
+                "google-drive released (it is in the selective release list), descriptor and client pair added by the operator. [doc: docs/runbooks/connector-oauth-apps.md]",
                 "Scopes drive.file, drive.readonly (drive.metadata.readonly allowed for older grants). [code] (connector-scopes.ts:46-49)"
               ],
               "screens_and_controls": [
@@ -8315,7 +8315,7 @@
               "journey": [
                 "Connect Google Drive.",
                 "Ask 'find the Q3 plan'.",
-                "Assistant calls search_files; today an approval prompt appears because the tools are undeclared. [code] (tool-metadata.ts:863-883)",
+                "Assistant calls search_files, a declared read, so it runs without asking under the read-only and autonomous policies. [code] (tool-metadata.ts:861-875, 1364-1385)",
                 "Ask to read the file; read_file_content returns text.",
                 "Ask to create a file; review the prompt; Allow.",
                 "The new file appears in Drive (drive.file only sees files this app created or the user opened with it). [code] (scope-description in connector-scopes.ts:'drive.file')"
@@ -8337,12 +8337,12 @@
               ],
               "incomplete": [
                 "No Google Drive tool edits an existing file, creates a folder or changes sharing; get_file_permissions only reads. The brief's 'done' for editing and folders/sharing is not supported by the tool list. [code] (first-party.json:3-15)",
-                "Drive tools have no declared metadata: search and read ask for approval like writes. [code] (tool-metadata.ts:863-883)",
+                "Drive reads are declared (search_files, list_recent_files, read_file_content, download_file_content, get_file_metadata, get_file_permissions and three more); create_file and copy_file are not, so each asks as an unknown irreversible write. [code] (tool-metadata.ts:861-875, 1025-1031)",
                 "Box folders and shared links need root_readwrite, which the ceiling refuses. [doc: docs/development/connectors-setup.md]"
               ],
               "disconnected_or_disabled": [
-                "google-drive, onedrive, sharepoint, dropbox and box are not released. [code] (connector-release.ts:14-30)",
-                "Artifact save, picker and project import routes call assertConnectorsReleased, which needs the full-launch switch, so they refuse today. [code] (app/api/artifacts/save-to-drive/route.ts:43; app/api/connectors/google-drive/picker/route.ts:22; apps/web/lib/connectors/connector-capability.ts:27-29)",
+                "onedrive, sharepoint, dropbox and box are not released; google-drive is in the selective release list. [code] (connector-release.ts:14, 22-40)",
+                "Artifact save, picker and project import routes call assertConnectorsReleased, which needs the full-launch switch, so they refuse today. [code] (app/api/artifacts/save-to-drive/route.ts:44; app/api/connectors/google-drive/picker/route.ts:23; apps/web/lib/connectors/connector-capability.ts:33-35)",
                 "Drive creation is available only when the operator adds the google-drive entry (brief S56.15). [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]"
               ],
               "not_available": [
@@ -8392,7 +8392,7 @@
                 "Edit, folder and sharing requirements need new tools or a wider scope. [inferred]"
               ],
               "proposed": [
-                "[proposed] Declare metadata: reads for search, list, metadata, permissions, read and download; write for create and copy.",
+                "[proposed] Declare create_file and copy_file as writes; the reads are declared already (tool-metadata.ts:861-875).",
                 "[proposed] Decide whether edit and sharing are in scope and which scope they need."
               ]
             },
@@ -8455,13 +8455,13 @@
                 "kind": "config",
                 "name": "Release gate",
                 "path": "packages/contracts/types/src/connector-release.ts",
-                "role": "Drive not released."
+                "role": "coming_soon state and the selective release list, which holds google-drive."
               },
               {
                 "kind": "config",
                 "name": "Tool metadata",
                 "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts",
-                "role": "No Drive entry; OneDrive and SharePoint reads declared."
+                "role": "Drive reads declared and Drive writes undeclared; OneDrive and SharePoint reads declared."
               },
               {
                 "kind": "service",
@@ -8498,12 +8498,12 @@
                 {
                   "what_happens": "Server checks release, plan, kill switch and the Google data rule.",
                   "runs_on": "our servers",
-                  "evidence": "connector-capability.ts:44-67; user-connector-tools.ts:2500-2515"
+                  "evidence": "connector-capability.ts:44-67; user-connector-tools.ts:2701-2716"
                 },
                 {
-                  "what_happens": "Gate asks (undeclared tools); person approves in the app.",
+                  "what_happens": "Declared reads run without asking under the read-only and autonomous policies; the gate asks for create_file and copy_file, which are undeclared, and the person approves in the app.",
                   "runs_on": "device and our servers",
-                  "evidence": "tool-metadata.ts:876-883"
+                  "evidence": "tool-metadata.ts:861-875, 1025-1031, 1364-1385"
                 },
                 {
                   "what_happens": "Our server calls Google's Drive MCP server with the token.",
@@ -8651,9 +8651,9 @@
             },
             "gaps": [
               {
-                "gap": "Drive is not released and routes refuse.",
+                "gap": "The Drive routes outside chat (artifact save, picker, project import) refuse while the global release state is coming soon, although google-drive is in the selective release list.",
                 "affects": "All apps",
-                "evidence": "connector-capability.ts:27-29; connector-release.ts:14-30",
+                "evidence": "connector-capability.ts:33-35; connector-release.ts:14, 22-40",
                 "work_needed": "Release decision."
               },
               {
@@ -8663,9 +8663,9 @@
                 "work_needed": "Add tools or accept scope limits; fix brief."
               },
               {
-                "gap": "Drive search and read ask for approval since no metadata is declared.",
+                "gap": "Drive create_file and copy_file have no declared metadata, so each asks as an unknown irreversible write; the reads are declared.",
                 "affects": "All apps",
-                "evidence": "tool-metadata.ts:863-883",
+                "evidence": "tool-metadata.ts:861-875, 1025-1031",
                 "work_needed": "Declare metadata."
               },
               {
@@ -8681,10 +8681,10 @@
                 "work_needed": "New adapter tools."
               },
               {
-                "gap": "No live run recorded.",
+                "gap": "Seen working only on a local web build with an unverified Google OAuth app: a Drive search and a file created after approval (S55.08, 2026-12-19); download, copy, production and the other apps are not recorded.",
                 "affects": "All",
-                "evidence": "none found",
-                "work_needed": "Run on a review build."
+                "evidence": "audit/ledger/verification-records.jsonl (S55.08, local web build only)",
+                "work_needed": "Record the other actions, then a production run."
               }
             ],
             "depends_on": [
@@ -8722,7 +8722,7 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "connector-release.ts:14-30"
+                "evidence": "connector-release.ts:14-40"
               },
               {
                 "rel": "governed_by_subscription",
@@ -8785,7 +8785,7 @@
             ],
             "summary": "Covers editing documents, sheets and decks in a connected account and inspecting design files. The code has no Google Docs, Sheets or Slides editing connector. Canva (read and edit design) is released; Figma (design context, metadata) is not. The brief's 'done' marks are not supported by the code.",
             "purpose": {
-              "what_it_does": "Canva offers read_design and edit_design; Figma offers get_design_context, get_screenshot, get_metadata, search_design_system and create/generate tools; Notion pages are covered in F056-06. OneDrive and SharePoint read Office files. Separately, the chat can create Office files itself with create_office_file. [code] (apps/web/lib/connectors/directory/sources/first-party.json; apps/web/lib/connectors/catalog.ts:187-188; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:239)",
+              "what_it_does": "Canva offers read_design and edit_design; Figma offers get_design_context, get_screenshot, get_metadata, search_design_system and create/generate tools; Notion pages are covered in F056-06. OneDrive and SharePoint read Office files. Separately, the chat can create Office files itself with create_office_file. [code] (apps/web/lib/connectors/directory/sources/first-party.json; apps/web/lib/connectors/catalog.ts:187-188; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:326)",
               "why_it_exists": "Leaders let the assistant work in documents and design tools. [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]",
               "who_uses_it": "Cloud-plan users, Free included, with design or document accounts.",
               "problems_solved": [
@@ -8801,15 +8801,15 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings 'Connectors' and the connector directory; Canva is selectable now, Figma shows 'Coming soon'. [code] (connector-release.ts:16-30; apps/web/features/connectors/lib/connector-release-lock.ts:19-24)",
+                "Web: Settings 'Connectors' and the connector directory; Canva is selectable now, Figma shows 'Coming soon'. [code] (connector-release.ts:22-40; apps/web/features/connectors/lib/connector-release-lock.ts:19-24)",
                 "Desktop: hosted web app. [doc: AGENTS.md section 5]",
-                "Mobile: Settings 'Connectors'; chat shows tool steps in the activity timeline. [code] (apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx; apps/mobile/src/features/settings/cloud-connectors/index.tsx:156)",
+                "Mobile: Settings 'Connectors'; chat shows tool steps in the activity timeline. [code] (apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx; apps/mobile/src/features/settings/cloud-connectors/index.tsx:161)",
                 "CLI, VS Code: account connectors only. [code] (apps/cli/src/claude_parity.rs:2786-2795, availability())",
                 "Chrome: 'Connectors' attach menu. [code] (side_panel.ts:14811)"
               ],
               "prerequisites": [
                 "Signed in, a cloud plan (Free included), Cloud mode.",
-                "Canva released; Figma, google-sheets, onedrive, sharepoint are not. [code] (connector-release.ts:16-30)",
+                "Canva released; Figma, google-sheets, onedrive, sharepoint are not. [code] (connector-release.ts:22-40)",
                 "Figma needs a pre-registered app and descriptor. [doc: docs/development/connectors-setup.md]"
               ],
               "screens_and_controls": [
@@ -8832,17 +8832,17 @@
             "current_implementation": {
               "working": [
                 "Canva and Figma entries exist in the directory with tool names; the ceilings admit Canva design read and write scopes and Figma read and dev-resource scopes. [code] (first-party.json; connector-scopes.ts:184-199)",
-                "Canva is in the released list, so it can be connected and used in ordinary account chat once its credentials exist. [code] (connector-release.ts:18)",
+                "Canva is in the released list, so it can be connected and used in ordinary account chat once its credentials exist. [code] (connector-release.ts:24)",
                 "OneDrive and SharePoint Graph adapters read Word, Excel and PowerPoint. [doc: docs/development/connectors-setup.md]",
-                "create_office_file lets the chat create a new Office file in the conversation; this is not editing a connected account's file. [code] (tool-metadata.ts:239)"
+                "create_office_file lets the chat create a new Office file in the conversation; this is not editing a connected account's file. [code] (tool-metadata.ts:326)"
               ],
               "incomplete": [
                 "No Google Docs, Google Sheets or Google Slides tool exists; google-sheets has a catalog record and ceiling but no directory entry or documented descriptor, and no Docs or Slides record exists. [code] (catalog.ts:174; connector-scopes.ts:54-57; first-party.json)",
                 "Microsoft 365 MCP scopes are read-only organization data. [code] (connector-scopes.ts:76-83)",
-                "Canva and Figma tools have no declared metadata, so all calls ask. [code] (tool-metadata.ts:863-883)"
+                "Canva and Figma tools have no declared metadata, so all calls ask. [code] (tool-metadata.ts:1010-1032)"
               ],
               "disconnected_or_disabled": [
-                "figma, google-sheets, onedrive, sharepoint, microsoft-365 not released. [code] (connector-release.ts:16-30)",
+                "figma, google-sheets, onedrive, sharepoint, microsoft-365 not released. [code] (connector-release.ts:22-40)",
                 "Figma needs a pre-registered client. [code] (mcp-endpoints.ts:96-100)"
               ],
               "not_available": [
@@ -8988,12 +8988,12 @@
                 {
                   "what_happens": "Server checks release and plan; Canva tools are built from the vendor server's runtime tool list.",
                   "runs_on": "our servers",
-                  "evidence": "catalog.ts:Canva record; user-connector-tools.ts:2536-2565"
+                  "evidence": "catalog.ts:Canva record; user-connector-tools.ts:2737-2770"
                 },
                 {
                   "what_happens": "Gate asks; person approves.",
                   "runs_on": "device and our servers",
-                  "evidence": "tool-metadata.ts:876-883"
+                  "evidence": "tool-metadata.ts:1025-1032"
                 },
                 {
                   "what_happens": "Our server calls the vendor's MCP server (Canva, Figma) with the token.",
@@ -9120,13 +9120,13 @@
               {
                 "gap": "Figma not released and not set up.",
                 "affects": "All apps",
-                "evidence": "connector-release.ts:16-30; mcp-endpoints.ts:96-100",
+                "evidence": "connector-release.ts:22-40; mcp-endpoints.ts:96-100",
                 "work_needed": "Owner setup and release."
               },
               {
                 "gap": "Design tools ask for approval because no metadata is declared.",
                 "affects": "All apps",
-                "evidence": "tool-metadata.ts:863-883",
+                "evidence": "tool-metadata.ts:1010-1032",
                 "work_needed": "Declare reads."
               },
               {
@@ -9247,7 +9247,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings 'Connectors' and directory; Notion and Confluence connectable, Slack 'Coming soon'. [code] (connector-release.ts:16-30; connector-release-lock.ts:19-24)",
+                "Web: Settings 'Connectors' and directory; Notion and Confluence connectable, Slack 'Coming soon'. [code] (connector-release.ts:22-40; connector-release-lock.ts:19-24)",
                 "Desktop: hosted web app. [doc: AGENTS.md section 5]",
                 "Mobile: Settings 'Connectors'; it lists a connector only when it is released or already connected, with no release label. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710)",
                 "CLI: 'agi connectors'; its text names Google Drive, Slack and Notion as examples. [code] (apps/cli/src/claude_parity.rs:2788, availability())",
@@ -9281,18 +9281,18 @@
             },
             "current_implementation": {
               "working": [
-                "Notion and Confluence are in the released list; Notion is self-service and Confluence/Jira share the Atlassian server by metadata client. [code] (connector-release.ts:16-30; mcp-endpoints.ts:29-47)",
+                "Notion and Confluence are in the released list; Notion is self-service and Confluence/Jira share the Atlassian server by metadata client. [code] (connector-release.ts:22-40; mcp-endpoints.ts:29-47)",
                 "Slack search scopes search:read.public, .private, .im, .mpim and chat:write are in the ceiling. [code] (connector-scopes.ts:96-109)",
-                "Teams adapter reads chats, teams and channels; results fenced as untrusted. [code] (microsoft-graph.ts:645-740; tool-metadata.ts:856-861)"
+                "Teams adapter reads chats, teams and channels; results fenced as untrusted. [code] (microsoft-graph.ts:645-740; tool-metadata.ts:1003-1008)"
               ],
               "incomplete": [
-                "All Slack, Notion and Confluence tools are undeclared in metadata, so every call asks, reads included. [code] (tool-metadata.ts:863-883)",
+                "All Slack, Notion and Confluence tools are undeclared in metadata, so every call asks, reads included. [code] (tool-metadata.ts:1010-1032)",
                 "Slack tools are discovered at run time; this repository does not list them, so a post tool's exact name is unknown. [code] (first-party.json Slack entry has empty toolNames)",
                 "Teams: no search and no posting; the ceiling admits ChatMessage.Send but no adapter tool uses it, and channel message reading is not admitted. [code] (connector-scopes.ts:73-83; catalog.ts:183-186; docs/development/connectors-setup.md)",
                 "Brief says CLI knowledge-base search is missing and VS Code team search is missing; the code gives both the same account tool list, so those splits are unverified. [inferred]"
               ],
               "disconnected_or_disabled": [
-                "slack, teams and microsoft-365 are not released. [code] (connector-release.ts:16-30)",
+                "slack, teams and microsoft-365 are not released. [code] (connector-release.ts:22-40)",
                 "Slack needs a pre-registered client and entry. [code] (mcp-endpoints.ts:113-117)",
                 "Microsoft Teams MCP: no verified hosted server, out of scope. [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]"
               ],
@@ -9457,12 +9457,12 @@
                 {
                   "what_happens": "Server connects to Notion's, Confluence's or Slack's hosted MCP server with the user's token and lists tools.",
                   "runs_on": "our servers",
-                  "evidence": "user-connector-tools.ts:2536-2565"
+                  "evidence": "user-connector-tools.ts:2737-2770"
                 },
                 {
                   "what_happens": "Gate asks for each undeclared tool; the app shows the prompt.",
                   "runs_on": "device and our servers",
-                  "evidence": "tool-metadata.ts:876-883"
+                  "evidence": "tool-metadata.ts:1025-1032"
                 },
                 {
                   "what_happens": "The vendor server performs the search or write.",
@@ -9501,7 +9501,7 @@
               "account": "Signed-in account.",
               "permissions": "Slack scopes in the ceiling; Notion none; Confluence agent-interface scopes. [code] (connector-scopes.ts:96-110, 139-145)",
               "subscription": "Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351)",
-              "limits_and_metering": "none found in the code beyond the connector tool-count ceiling. [code] (user-connector-tools.ts:2441)",
+              "limits_and_metering": "none found in the code beyond the connector tool-count ceiling. [code] (user-connector-tools.ts:2642)",
               "flags": "Release state, kill switch, workspace policy (an admin can block a connector). [code] (apps/cli/src/claude_parity.rs:4272-4277)",
               "model_compatibility": "Tool support required.",
               "provider_restrictions": "none found in the code for these connectors.",
@@ -9511,7 +9511,7 @@
               {
                 "state": "Slack not released",
                 "behaviour": "Tool calls return 'Connectors are coming soon.'; the web card shows 'Coming soon'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label.",
-                "evidence": "user-connector-tools.ts:2771-2773; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810"
+                "evidence": "user-connector-tools.ts:2975-2977; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810"
               },
               {
                 "state": "Blocked by workspace admin",
@@ -9531,7 +9531,7 @@
               {
                 "state": "Injected text in a page or message",
                 "behaviour": "Content fenced; with private data and an egress tool the gate escalates to ask even for saved allow.",
-                "evidence": "tool-call-gate.ts:82-90, 112-130"
+                "evidence": "tool-call-gate.ts:187-191, 218-235"
               },
               {
                 "state": "Timeout, offline, retry",
@@ -9606,7 +9606,7 @@
               ],
               "diagnostics": [
                 "connector_call_events",
-                "'[connector-policy]' log lines. [code] (user-connector-tools.ts:2616)",
+                "'[connector-policy]' log lines. [code] (user-connector-tools.ts:2135, 2151, 2166, 2193, 2814)",
                 "Tool result 'Connectors are coming soon.'"
               ]
             },
@@ -9614,13 +9614,13 @@
               {
                 "gap": "Slack and Teams not released; Slack not set up.",
                 "affects": "All apps",
-                "evidence": "connector-release.ts:16-30; mcp-endpoints.ts:113-117",
+                "evidence": "connector-release.ts:22-40; mcp-endpoints.ts:113-117",
                 "work_needed": "Owner setup and release."
               },
               {
                 "gap": "No tool metadata for Slack, Notion, Confluence, so searches ask.",
                 "affects": "All apps",
-                "evidence": "tool-metadata.ts:863-883",
+                "evidence": "tool-metadata.ts:1010-1032",
                 "work_needed": "Declare metadata."
               },
               {
@@ -9765,7 +9765,7 @@
             ],
             "summary": "Lets the AGI assistant, in a Cloud chat turn, use a connected tracker, board, CRM or help desk (for example Jira, Linear, HubSpot, Intercom) through that vendor's hosted MCP server. Today the global connector release state is coming_soon, so only Jira, Linear, Monday, ClickUp, Airtable and Todoist can reach a turn. CRM and help-desk connectors are withheld.",
             "purpose": {
-              "what_it_does": "The assistant lists the tools a connected vendor server offers (create or read issues, tasks, boards, CRM objects, tickets), asks the model to call them during a chat turn, and shows an approval card before the call runs. The vendor, not AGI, decides which tools exist; AGI adds the approval rules, the plan limits and the release gate (apps/web/lib/connectors/catalog.ts:94-103 for the record shape; apps/web/lib/user-connector-tools.ts:2437).",
+              "what_it_does": "The assistant lists the tools a connected vendor server offers (create or read issues, tasks, boards, CRM objects, tickets), asks the model to call them during a chat turn, and shows an approval card before the call runs. The vendor, not AGI, decides which tools exist; AGI adds the approval rules, the plan limits and the release gate (apps/web/lib/connectors/catalog.ts:94-103 for the record shape; apps/web/lib/user-connector-tools.ts:2638).",
               "why_it_exists": "Claude and ChatGPT let people work with their trackers, CRMs and help desks from chat. The founder decision says connectors the leaders ship are built (doc: docs/decisions/2026-09-27-founder-decisions.md, D-2026-09-28-08).",
               "who_uses_it": "A signed-in person on a managed cloud plan, Free included, who has connected a vendor account: a product manager, a developer, a salesperson or a support agent. Own-key (byok) and local-only plans do not get the connectors capability (packages/contracts/types/src/billing-catalog.ts:351 and the CLOUD_CHAT_TIERS list at :315-324).",
               "problems_solved": [
@@ -9782,7 +9782,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: the Connectors page (apps/web/app/connectors/page.tsx) and the Connectors section of the settings modal (packages/ui/ui/src/settings-modal/SettingsModal.tsx); an unreleased connector shows 'Coming soon' (packages/contracts/types/src/connector-release.ts:38).",
+                "Web: the Connectors page (apps/web/app/connectors/page.tsx) and the Connectors section of the settings modal (packages/ui/ui/src/settings-modal/SettingsModal.tsx); an unreleased connector shows 'Coming soon' (packages/contracts/types/src/connector-release.ts:49).",
                 "Desktop: the public Electron Desktop shows the hosted web app, so it uses the same screens (doc: AGENTS.md section 5; doc: docs/product/surface-feature-matrix.md:385). The retained Tauri code has its own connector files (apps/desktop/src/features/connectors/) that the public Desktop does not show (doc: AGENTS.md section 5).",
                 "Mobile: Settings, Connectors (apps/mobile/src/features/settings/cloud-connectors/index.tsx). An unreleased connector is not listed unless the person already holds a connection to it, and no row reads 'Coming soon' (index.tsx:601-607, 705-710). It needs a signed-in account and Cloud mode (index.tsx:524).",
                 "CLI: `agi connectors` lists connected connectors and `agi connectors disconnect <id>` removes one (apps/cli/src/lib.rs:7375-7410). Connecting is done in a browser through a link (apps/cli/src/cloud/connectors.rs:169-173 area, function connect_url).",
@@ -9791,13 +9791,13 @@
               ],
               "prerequisites": [
                 "A signed-in AGI account on a managed cloud plan, Free included (billing-catalog.ts:351).",
-                "The connector id is released (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34).",
+                "The connector id is released (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:22-40).",
                 "The operator configured the vendor OAuth client for pre-registered vendors such as HubSpot, Asana, Intercom (doc: docs/runbooks/connector-oauth-apps.md, section 'Descriptor entries').",
                 "The person connected the vendor account.",
                 "A chat model that supports tools; a model whose registry capability tools is false gets no connector tools (apps/web/app/api/llm/v1/chat/completions/route.ts:788-791)."
               ],
               "screens_and_controls": [
-                "Connector card with Connect, status ('Connected', 'Needs reauthorization', 'Not responding'; mobile index.tsx:150-160).",
+                "Connector card with Connect, status ('Connected', 'Needs reauthorization', 'Not responding'; mobile index.tsx:155-165).",
                 "Tool Permissions panel: groups 'Read-only tools' and 'Write and delete tools'; per tool levels 'Always run without asking', 'Needs approval each time', 'Never run this tool'; a 'Reset all to default' action (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:46-100).",
                 "Approval card in chat with 'Allow once', 'Allow for this chat', 'Always allow', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31).",
                 "Activity timeline row 'Needs approval' (packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:341)."
@@ -9809,38 +9809,38 @@
                 "The turn shows a tool step; for a tool that needs approval the run pauses and shows an approval card.",
                 "Choose Allow once, Allow for this chat, Always allow (only where permitted) or Deny.",
                 "The server calls the vendor server, fences the result as untrusted data and the model answers using it.",
-                "If the vendor sign-in expired the model sees a reconnect tool and the person is told to reconnect (user-connector-tools.ts:2536-2539 area)."
+                "If the vendor sign-in expired the model sees a reconnect tool and the person is told to reconnect (user-connector-tools.ts:2737-2740 area)."
               ],
               "feedback_and_outputs": [
                 "Tool step with status and elapsed time in the timeline.",
                 "Approval card naming the connector and tool.",
-                "Plain error text from the vendor server, fenced as untrusted (user-connector-tools.ts:273-290).",
+                "Plain error text from the vendor server, fenced as untrusted (user-connector-tools.ts:316-333).",
                 "CLI prints a reconnect notice with a link (apps/cli/src/cloud/connectors.rs:25-38)."
               ],
               "settings": [
                 "Per-tool permission levels saved per account (table connector_tool_permissions, connector-tool-permissions.ts:68-90).",
                 "Account tool-approval default: ask_every_time, auto_approve_read_only or autonomous (packages/contracts/types/src/tool-approval-policy.ts:3-9).",
                 "Per-chat and per-account connector off switches (connector-tool-permissions.ts, readDisabledConnectorIds).",
-                "Workspace connector policy for organization members (apps/web/lib/services/connector-policy-service.ts, used at user-connector-tools.ts:2491-2500)."
+                "Workspace connector policy for organization members (apps/web/lib/services/connector-policy-service.ts, used at user-connector-tools.ts:2692-2701)."
               ]
             },
             "current_implementation": {
               "working": [
-                "A generic remote-MCP client builds a tool catalog per connected vendor and runs calls with the person's own token (apps/web/lib/user-connector-tools.ts:2437-2600).",
+                "A generic remote-MCP client builds a tool catalog per connected vendor and runs calls with the person's own token (apps/web/lib/user-connector-tools.ts:2638-2809).",
                 "Approval gating exists: tool metadata, per-tool allow/ask/deny, session grants and a lock-down mode (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts, connector-tool-permissions.ts).",
                 "Hosted MCP endpoints are pinned for Linear, Jira, Asana, Monday, ClickUp, Airtable, Todoist, HubSpot, Intercom (apps/web/lib/connectors/mcp-endpoints.ts:11,41,47,78,90,115,145,151).",
-                "Per-plan tool count limits are enforced when the catalog is built (user-connector-tools.ts:177-181; billing-catalog.ts:860, 878, 898, 801, 919, 940 (maxConnectorTools: Free, Basic, Premium, Max, Ultra, Team)).",
-                "Released and connectable in principle today: Jira, Linear, Monday, ClickUp, Airtable, Todoist (connector-release.ts:16-30).",
+                "Per-plan tool count limits are enforced when the catalog is built (user-connector-tools.ts:188-192; billing-catalog.ts:860, 878, 898, 801, 919, 940 (maxConnectorTools: Free, Basic, Premium, Max, Ultra, Team)).",
+                "Released and connectable in principle today: Jira, Linear, Monday, ClickUp, Airtable, Todoist (connector-release.ts:22-40).",
                 "Jira directory entry names getJiraIssue, createJiraIssue, searchJiraIssuesUsingJql; Asana names search_tasks, get_task, create_tasks, update_tasks; HubSpot names search_crm_objects, manage_crm_objects, query_crm_data (apps/web/lib/connectors/directory/sources/first-party.json entries jira, asana, hubspot). Linear, Monday and ClickUp list no tool names, so their tools are known only after connecting (first-party.json)."
               ],
               "incomplete": [
-                "Lookups do not run without approval for these connectors. Their tools are undeclared in AGI's metadata, and an undeclared tool resolves to an irreversible write with an egress path (tool-metadata.ts:876-882). The comment on policyAutoApprovesTool says an undeclared connector tool still asks, even under autonomous (tool-metadata.ts:1066-1083). Only a saved per-tool Always allow, or an allow for this chat, removes the prompt.",
+                "Lookups do not run without approval for these connectors. Their tools are undeclared in AGI's metadata, and an undeclared tool resolves to an irreversible write with an egress path (tool-metadata.ts:1025-1031). The comment on policyAutoApprovesTool says an undeclared connector tool still asks, even under autonomous (tool-metadata.ts:1340-1364). Only a saved per-tool Always allow, or an allow for this chat, removes the prompt.",
                 "The Read-only tools category in Tool Permissions looks up a tool's action class, and an undeclared tool counts as a write, so that category does not cover these vendor tools (connector-tool-permissions.ts, function lookupLevel, about line 190).",
                 "Jira has no update or transition tool in its listed tool names (first-party.json, jira entry), so 'update an issue status' on Jira depends on what the vendor server returns after connecting [inferred].",
                 "No test was found that drives an issue create, a CRM lookup or a ticket action end to end."
               ],
               "disconnected_or_disabled": [
-                "CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2497, :2542, :2577). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:297, filtered at apps/web/lib/connectors/offered-connectors.ts:46).",
+                "CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2693, :2738, :2781). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:297, filtered at apps/web/lib/connectors/offered-connectors.ts:46).",
                 "The test packages/contracts/types/src/__tests__/connector-release.test.ts lists gmail, github, paypal, plaid, stripe, bank-accounts, slack, vercel as not released; the same logic holds for the CRM and help-desk ids [inferred].",
                 "The capability handshake removes canUseConnectors only when no connector at all is released (apps/web/lib/services/capability-handshake-service.ts:99-111); the tier layer keeps it for every plan that has the connectors capability, Free included (capability-handshake-service.ts:110) [inferred].",
                 "Pre-registered vendors need an operator client pair. The runbook says Asana, Intercom and others still need a vendor-side step (doc: docs/runbooks/connector-oauth-apps.md, section 'Vendors that advertise registration and refuse it')."
@@ -9897,11 +9897,11 @@
                 "After disconnecting, the connector's tools are gone from the next turn and its saved tool permissions are removed (CLI confirm text, apps/cli/src/lib.rs:7391-7396)."
               ],
               "inferred": [
-                "Lookups should run without approval when the policy is auto_approve_read_only, but that only holds for declared read tools; vendor tools are undeclared, so the brief line 'lookups run without approval' is not met today [inferred from tool-metadata.ts:1083].",
-                "Release of CRM and help-desk connectors needs the global state or an id added to the selective list [inferred from connector-release.ts:52-58]."
+                "Lookups should run without approval when the policy is auto_approve_read_only, but that only holds for declared read tools; vendor tools are undeclared, so the brief line 'lookups run without approval' is not met today [inferred from tool-metadata.ts:1364].",
+                "Release of CRM and help-desk connectors needs the global state or an id added to the selective list [inferred from connector-release.ts:79-85]."
               ],
               "proposed": [
-                "[proposed] Treat a vendor tool whose server annotation says read-only as read for the Read-only tools category, but only after the platform confirms it by a named allow list, since annotations are untrusted (tool-metadata.ts:885-899).",
+                "[proposed] Treat a vendor tool whose server annotation says read-only as read for the Read-only tools category, but only after the platform confirms it by a named allow list, since annotations are untrusted (tool-metadata.ts:1034-1048).",
                 "[proposed] Declare metadata for the common Jira, Linear, HubSpot and Intercom read tools so lookups can run unasked under auto_approve_read_only.",
                 "[proposed] Add an end-to-end test per released connector for create, update and lookup."
               ]
@@ -10057,7 +10057,7 @@
                 {
                   "what_happens": "The person types a request in chat on web, mobile, Chrome, CLI or VS Code. Desktop shows the web app.",
                   "runs_on": "device",
-                  "evidence": "doc: AGENTS.md section 5; apps/mobile/src/features/settings/cloud-connectors/index.tsx:519"
+                  "evidence": "doc: AGENTS.md section 5; apps/mobile/src/features/settings/cloud-connectors/index.tsx:524"
                 },
                 {
                   "what_happens": "The client sends a Cloud chat turn to AGI's chat endpoint.",
@@ -10077,12 +10077,12 @@
                 {
                   "what_happens": "The server asks each connected, released vendor MCP server for its tools using the person's stored token, then trims to the plan's tool limit.",
                   "runs_on": "outside service",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:2437-2600, :177-181"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:2638-2809, :188-192"
                 },
                 {
                   "what_happens": "The model picks a tool. The server checks the gate; an undeclared tool needs approval, so the run pauses and the client shows an approval card.",
                   "runs_on": "our servers",
-                  "evidence": "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:876-882, :1083-1100"
+                  "evidence": "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1025-1031, :1364-1385"
                 },
                 {
                   "what_happens": "The person decides on the device; the decision is sent to the approve endpoint.",
@@ -10092,12 +10092,12 @@
                 {
                   "what_happens": "The server calls the vendor MCP server; the vendor creates or reads the record.",
                   "runs_on": "outside service",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:211-225"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:254-268"
                 },
                 {
                   "what_happens": "The result or error is fenced as untrusted data and returned to the model, which writes the answer.",
                   "runs_on": "our servers",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:273-290"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:316-333"
                 }
               ],
               "data": [
@@ -10123,11 +10123,11 @@
               "models_and_providers": "The chat model comes from the normal model catalog and routing; any model whose capability tools is true can call connector tools (route.ts:788-791). The vendor MCP server is an outside service. Provider choice does not change which connectors exist [inferred]."
             },
             "access_and_usage": {
-              "account": "A signed-in AGI account. Mobile also needs Cloud mode (cloud-connectors/index.tsx:519). The CLI refuses connectors when the account tier lacks the capability (apps/cli/src/lib.rs:7377-7381).",
-              "permissions": "Per-tool allow, ask or deny; critical tools ask every time; organization connector policy can block members (user-connector-tools.ts:2491-2500); lock-down mode denies tools (connector-tool-permissions.ts, readLockdown).",
+              "account": "A signed-in AGI account. Mobile also needs Cloud mode (cloud-connectors/index.tsx:524). The CLI refuses connectors when the account tier lacks the capability (apps/cli/src/lib.rs:7377-7381).",
+              "permissions": "Per-tool allow, ask or deny; critical tools ask every time; organization connector policy can block members (user-connector-tools.ts:2692-2701); lock-down mode denies tools (connector-tool-permissions.ts, readLockdown).",
               "subscription": "Connectors capability is for plans free, basic, premium, max, ultra, team, team_premium and enterprise (billing-catalog.ts:315-324, 351). Local-only and byok are not listed.",
-              "limits_and_metering": "Tool count per plan: free 25, basic 50, premium 150, max 300, ultra 500, team 150 (billing-catalog.ts:860, 878, 898, 801, 919, 940); a fallback of 32 when the plan has no product limits (user-connector-tools.ts:135, :177-181). Connector-specific usage metering: none found in the code read; the turn is metered as a normal Cloud turn [inferred].",
-              "flags": "CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:14-30); operator kill switch for canUseConnectors (connector-capability.ts:27-37); request field connector_tools_enabled can switch connectors off for a turn (route.ts:795).",
+              "limits_and_metering": "Tool count per plan: free 25, basic 50, premium 150, max 300, ultra 500, team 150 (billing-catalog.ts:860, 878, 898, 801, 919, 940); a fallback of 32 when the plan has no product limits (user-connector-tools.ts:144, :188-192). Connector-specific usage metering: none found in the code read; the turn is metered as a normal Cloud turn [inferred].",
+              "flags": "CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:14-40); operator kill switch for canUseConnectors (connector-capability.ts:27-37); request field connector_tools_enabled can switch connectors off for a turn (route.ts:795).",
               "model_compatibility": "Needs a model whose capability tools is true; otherwise no connector tools are offered (route.ts:788-791).",
               "provider_restrictions": "none found in the code for model providers. Vendor side: Asana, Intercom and others need operator-registered clients (doc: docs/runbooks/connector-oauth-apps.md).",
               "local_mode": "Not available. Connector tools load only in the Cloud chat route, and the byok and local-only tiers lack the connectors capability (billing-catalog.ts:351). Local inference on device does not call vendor tracker or CRM servers; whether any Local-mode path reaches a connector on mobile or Desktop is unknown."
@@ -10136,7 +10136,7 @@
               {
                 "state": "Connector not released",
                 "behaviour": "On web the directory card is marked coming soon; mobile shows no card for it unless the person already holds a connection to it, which then shows as a connected row with no 'Coming soon' label; its tools are not offered.",
-                "evidence": "apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; user-connector-tools.ts:2542"
+                "evidence": "apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; user-connector-tools.ts:2738"
               },
               {
                 "state": "Free plan",
@@ -10146,17 +10146,17 @@
               {
                 "state": "Sign-in expired",
                 "behaviour": "A reconnect tool is offered; the CLI prints a notice with a link.",
-                "evidence": "apps/web/lib/user-connector-tools.ts:2538-2540; apps/cli/src/cloud/connectors.rs:25-38"
+                "evidence": "apps/web/lib/user-connector-tools.ts:2739-2741; apps/cli/src/cloud/connectors.rs:25-38"
               },
               {
                 "state": "Vendor error",
                 "behaviour": "Error text fenced and truncated to 4,000 characters.",
-                "evidence": "apps/web/lib/user-connector-tools.ts:243-290"
+                "evidence": "apps/web/lib/user-connector-tools.ts:286-333"
               },
               {
                 "state": "Vendor asks for more input",
                 "behaviour": "The run pauses on an input form (attended runs only); Chrome and mobile render the form.",
-                "evidence": "apps/web/lib/user-connector-tools.ts:187-205; apps/extension/src/features/side-panel/connectorInputForm.ts; apps/mobile/stores/chat/chatExecutionStore.ts:503-512"
+                "evidence": "apps/web/lib/user-connector-tools.ts:198-221; apps/extension/src/features/side-panel/connectorInputForm.ts; apps/mobile/stores/chat/chatExecutionStore.ts:503-512"
               },
               {
                 "state": "Approval resume expired or already finished",
@@ -10171,7 +10171,7 @@
               {
                 "state": "Accessibility",
                 "behaviour": "Mobile rows carry accessibilityLabel with name and status; VS Code tree items carry accessibilityInformation.",
-                "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:166-171; apps/extension-vscode/src/features/connectors/connectorsTree.ts:54"
+                "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:170-175; apps/extension-vscode/src/features/connectors/connectorsTree.ts:54"
               }
             ],
             "verification": {
@@ -10238,7 +10238,7 @@
                     "Set the account default to auto_approve_read_only.",
                     "Ask for the status of an issue."
                   ],
-                  "expected": "Per the code, the lookup still asks, because the Linear tools are undeclared. Record the real behaviour; a run that does not ask contradicts tool-metadata.ts:1083."
+                  "expected": "Per the code, the lookup still asks, because the Linear tools are undeclared. Record the real behaviour; a run that does not ask contradicts tool-metadata.ts:1364."
                 },
                 {
                   "name": "Unreleased CRM",
@@ -10266,7 +10266,7 @@
                 }
               ],
               "diagnostics": [
-                "Log line '[connector-policy] custom MCP host not approved; connector not dialled' (user-connector-tools.ts:2606 area).",
+                "Log line '[connector-policy] custom MCP host not approved; connector not dialled' (user-connector-tools.ts:2814).",
                 "Log '[user-connector] Google-hosted connector withheld from a turn that may train'.",
                 "GET /api/connectors/health returns per-connector health (apps/web/app/api/connectors/health/route.ts).",
                 "Errors ConnectorToolPermissionStaleError and ConnectorToolPermissionChangedError (connector-tool-permissions.ts:93-111).",
@@ -10277,13 +10277,13 @@
               {
                 "gap": "Lookups ask for approval on vendor tools; the brief says lookups run without approval.",
                 "affects": "All apps; Jira, Linear, Monday, ClickUp, Airtable, Todoist today; HubSpot and Intercom after release.",
-                "evidence": "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:876-882, :1066-1083",
+                "evidence": "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1025-1031, :1340-1364",
                 "work_needed": "Declare read metadata for named vendor tools or add a vetted read-only classification."
               },
               {
                 "gap": "CRM and help-desk connectors are not released, so the 'done' status in the brief is not reachable by a user.",
                 "affects": "Web, Desktop, Mobile, Chrome, CLI, VS Code.",
-                "evidence": "packages/contracts/types/src/connector-release.ts:14-30",
+                "evidence": "packages/contracts/types/src/connector-release.ts:14-40",
                 "work_needed": "Owner completes vendor client setup, then release the ids; live-check each."
               },
               {
@@ -10333,7 +10333,7 @@
               {
                 "rel": "implemented_by",
                 "to": "file:apps/web/lib/user-connector-tools.ts",
-                "evidence": "apps/web/lib/user-connector-tools.ts:2437 builds the connector tool catalog."
+                "evidence": "apps/web/lib/user-connector-tools.ts:2638 builds the connector tool catalog."
               },
               {
                 "rel": "governed_by_subscription",
@@ -10388,7 +10388,7 @@
               {
                 "rel": "depends_on",
                 "to": "SYS-authorization-and-workspaces",
-                "evidence": "user-connector-tools.ts:2491-2500 applies the workspace connector policy."
+                "evidence": "user-connector-tools.ts:2692-2701 applies the workspace connector policy."
               }
             ],
             "unknowns": [
@@ -10444,7 +10444,7 @@
               "screens_and_controls": [
                 "CLI flag --post: posts the review as a pull request comment (apps/cli/src/lib.rs:790-792).",
                 "VS Code modal confirm before pushing or opening a pull request; title and base-branch prompts (apps/extension-vscode/src/features/surfaces/pullRequest.ts:14-100).",
-                "Approval card for hosted tools; post_issue_comment and post_pull_request_review are critical and ask every time (tool-metadata.ts:669-700; connector-tool-permissions.ts:43-52)."
+                "Approval card for hosted tools; post_issue_comment and post_pull_request_review are critical and ask every time (tool-metadata.ts:758-789; connector-tool-permissions.ts:43-52)."
               ],
               "journey": [
                 "Hosted: connect GitHub (install the GitHub App), start a chat, ask about a pull request.",
@@ -10454,7 +10454,7 @@
                 "VS Code: run the command, type a number or branch, and the editor utility chat runs the review prompt."
               ],
               "feedback_and_outputs": [
-                "Diff and review text in chat; the diff reaches the model fenced as untrusted (user-connector-tools.ts:243-253).",
+                "Diff and review text in chat; the diff reaches the model fenced as untrusted (user-connector-tools.ts:286-296).",
                 "CLI prints the review and, with --post, posts it; errors say 'gh <cmd> failed: ...' (review.rs:166-170).",
                 "VS Code shows 'created' or 'finish on GitHub' toasts with a View button (pullRequest.ts:46-55)."
               ],
@@ -10467,7 +10467,7 @@
             },
             "current_implementation": {
               "working": [
-                "GitHub App adapter with three tools: get_pull_request_diff (read), post_issue_comment and post_pull_request_review (external send, irreversible, at most once) (apps/web/lib/user-connector-tools.ts:299-345; tool-metadata.ts:669-700).",
+                "GitHub App adapter with three tools: get_pull_request_diff (read), post_issue_comment and post_pull_request_review (external send, irreversible, at most once) (apps/web/lib/user-connector-tools.ts:342-388; tool-metadata.ts:758-789).",
                 "Installation and repository ownership checks and PR review code exist (apps/web/lib/github-app.ts; github-app.pr-review.test.ts).",
                 "CLI `agi review --pr` and --post run through local gh; /pr-comments and /autofix-pr read threads, reviews and failing checks through gh (apps/cli/src/review.rs:141-170; apps/cli/src/pr_feedback.rs:62-72, :212-300).",
                 "CLI repository search of the local checkout: search and grep tools with a credential-file filter (apps/cli/src/features/exec/tools/dir_ops/mod.rs:66-100).",
@@ -10476,12 +10476,12 @@
               ],
               "incomplete": [
                 "Hosted repository search and CI status/logs are not tools of the GitHub App adapter; they would come from the pinned github-mcp server (first-party.json, github-mcp entry, tools discovered at runtime) after the owner creates the GitHub App with Actions read (brief S56.31, S56.33).",
-                "Vercel and github-mcp tools are undeclared in AGI's metadata, so every call, reads included, asks (tool-metadata.ts:876-882, :1083).",
+                "Vercel and github-mcp tools are undeclared in AGI's metadata, so every call, reads included, asks (tool-metadata.ts:1025-1031, :1364).",
                 "VS Code has no CI or deployment code of its own (searched apps/extension-vscode/src); its repository search uses the local runtime (brief cites localRuntimeClient.ts:950, not traced further).",
                 "CircleCI has a catalog entry (api-key) with no remote endpoint, so it cannot be connected (catalog.ts circleci; oauth-setup.ts:155-162)."
               ],
               "disconnected_or_disabled": [
-                "The ids github, github-mcp and vercel are not released (connector-release.ts:16-30; connector-release.test.ts lists github and vercel as not released), so the hosted tools never reach a turn (user-connector-tools.ts:2451, :2537).",
+                "The ids github, github-mcp and vercel are not released (connector-release.ts:22-40; connector-release.test.ts lists github and vercel as not released), so the hosted tools never reach a turn (user-connector-tools.ts:2652, :2738).",
                 "The GitHub App adapter loads only with a verified installation and when the operator set up installation linking (apps/web/app/api/connectors/route.ts:178-186, :599-620).",
                 "CONNECTOR_OAUTH_GITHUB_MCP_CLIENT_ID and _CLIENT_SECRET are operator steps recorded as not done in the brief (doc: docs/runbooks/connector-oauth-apps.md, section 4)."
               ],
@@ -10528,7 +10528,7 @@
                 "With github not released, the GitHub card reads 'Coming soon' and no GitHub tool is offered."
               ],
               "inferred": [
-                "Reads should run without approval only under auto_approve_read_only and only for declared read tools [inferred from tool-metadata.ts:1083]; github-mcp and Vercel reads would still ask until declared.",
+                "Reads should run without approval only under auto_approve_read_only and only for declared read tools [inferred from tool-metadata.ts:1364]; github-mcp and Vercel reads would still ask until declared.",
                 "The local gh path runs on the device and does not use the Cloud connectors capability [inferred from apps/cli/src/review.rs]."
               ],
               "proposed": [
@@ -10687,7 +10687,7 @@
                 {
                   "what_happens": "The server adds GitHub App tools only if github is released and the person has an installation.",
                   "runs_on": "our servers",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:2451-2455"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:2652-2656"
                 },
                 {
                   "what_happens": "The model calls a tool; critical tools pause for approval on the device.",
@@ -10697,7 +10697,7 @@
                 {
                   "what_happens": "The server calls GitHub's API with the installation token and fences the diff.",
                   "runs_on": "outside service",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:243-253, :299-345; apps/web/lib/github-app.ts"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:286-296, :342-388; apps/web/lib/github-app.ts"
                 },
                 {
                   "what_happens": "CLI local path: `agi review --pr` runs gh on the device to read the diff.",
@@ -10741,7 +10741,7 @@
               "account": "Hosted path: signed-in AGI account. CLI local review: gh sign-in on GitHub; AGI account only if the Cloud model route is used [inferred].",
               "permissions": "GitHub App installation scope; approval for each external-send call; critical tools cannot be set to always allow (connector-tool-permissions.ts:43-52).",
               "subscription": "Hosted connectors need a managed cloud plan, Free included (billing-catalog.ts:351). The local gh path needs no plan [inferred].",
-              "limits_and_metering": "Plan connector-tool limit applies to hosted tools (user-connector-tools.ts:177-181). CLI review metering: unknown.",
+              "limits_and_metering": "Plan connector-tool limit applies to hosted tools (user-connector-tools.ts:188-192). CLI review metering: unknown.",
               "flags": "connector-release.ts state and ids; operator GitHub App configuration (isGitHubInstallationLinkingAvailable in apps/web/app/api/connectors/route.ts:178-186).",
               "model_compatibility": "Hosted: model must support tools. CLI review: any model the CLI can run.",
               "provider_restrictions": "GitHub only for the pinned server; GitLab has no pinned server (brief).",
@@ -10771,7 +10771,7 @@
               {
                 "state": "Unreleased connector",
                 "behaviour": "'Coming soon' on web; mobile does not list it unless already connected; no tools.",
-                "evidence": "apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710; apps/web/lib/user-connector-tools.ts:2542"
+                "evidence": "apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710; apps/web/lib/user-connector-tools.ts:2738"
               },
               {
                 "state": "GitHub install not available on this deployment",
@@ -10781,7 +10781,7 @@
               {
                 "state": "Write outcome unknown after a failure",
                 "behaviour": "The server reconciles whether the GitHub write landed and logs it.",
-                "evidence": "apps/web/lib/user-connector-tools.ts:432-448"
+                "evidence": "apps/web/lib/user-connector-tools.ts:468-484"
               },
               {
                 "state": "Accessibility, VS Code",
@@ -10868,8 +10868,8 @@
                 }
               ],
               "diagnostics": [
-                "Log '[user-connector] github write outcome reconciled: it landed' or 'did not land' or 'could not be reconciled' (user-connector-tools.ts:432-448).",
-                "Log '[user-connector] github tool execution failed' (user-connector-tools.ts:543).",
+                "Log '[user-connector] github write outcome reconciled: it landed' or 'did not land' or 'could not be reconciled' (user-connector-tools.ts:468-484).",
+                "Log '[user-connector] github tool execution failed' (user-connector-tools.ts:583).",
                 "CLI 'gh ... failed' messages.",
                 "Table github_installations."
               ]
@@ -10878,7 +10878,7 @@
               {
                 "gap": "Hosted repository search and CI status/logs have no declared tools and no released connector.",
                 "affects": "Web, Desktop, Mobile, Chrome.",
-                "evidence": "first-party.json github-mcp entry lists no tools; connector-release.ts:16-30 omits github-mcp",
+                "evidence": "first-party.json github-mcp entry lists no tools; connector-release.ts:22-40 omits github-mcp",
                 "work_needed": "Owner creates the GitHub App with Actions read and sets the github-mcp client; release the id; declare read metadata."
               },
               {
@@ -10890,7 +10890,7 @@
               {
                 "gap": "Deployment tools (Vercel) all ask, reads included.",
                 "affects": "Cloud turns once released.",
-                "evidence": "tool-metadata.ts:876-882",
+                "evidence": "tool-metadata.ts:1025-1031",
                 "work_needed": "Declare read metadata for list and inspect tools."
               },
               {
@@ -10928,12 +10928,12 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "connector-release.ts:14-30 leaves github, github-mcp and vercel unreleased."
+                "evidence": "connector-release.ts:14-40 leaves github, github-mcp and vercel unreleased."
               },
               {
                 "rel": "implemented_by",
                 "to": "file:apps/web/lib/user-connector-tools.ts",
-                "evidence": "user-connector-tools.ts:299 defines the GitHub App tools."
+                "evidence": "user-connector-tools.ts:342 defines the GitHub App tools."
               },
               {
                 "rel": "implemented_by",
@@ -11037,7 +11037,7 @@
                 "A managed cloud plan, Free included.",
                 "A vendor MCP server URL for the warehouse (for Snowflake: https://<account>.snowflakecomputing.com/api/v2/databases/<database>/schemas/<schema>/mcp-servers/<server>; for Databricks: https://<workspace-hostname>/api/2.0/mcp/sql) (account-url-connectors.ts:12-31).",
                 "Sign-in with an admin OAuth client or a personal access token (useConnectorsSettingsAdapter.tsx:347).",
-                "Release of the connector id or of connectors in general (user-connector-tools.ts:2491-2493)."
+                "Release of the connector id or of connectors in general (user-connector-tools.ts:2692-2694)."
               ],
               "screens_and_controls": [
                 "Custom connector form with the preset name, URL format, hint and documentation link.",
@@ -11060,7 +11060,7 @@
               "settings": [
                 "Per-tool permissions.",
                 "Account tool-approval default.",
-                "Workspace connector policy and approved MCP hosts (user-connector-tools.ts:2604-2610)."
+                "Workspace connector policy and approved MCP hosts (user-connector-tools.ts:2813-2819)."
               ]
             },
             "current_implementation": {
@@ -11068,17 +11068,17 @@
                 "Account-URL presets and URL validation for Snowflake and Databricks (account-url-connectors.ts:10-47; custom-connector-creation.ts:72-77).",
                 "POST /api/connectors answers a Snowflake or Databricks request with the custom-form preset instead of a directory toggle (apps/web/app/api/connectors/route.ts:638-660; the 409 branch is read by useConnectorsSettingsAdapter.tsx:795).",
                 "Directory entries for Neon and Supabase exist with tools discovered at runtime (first-party.json, neon and supabase entries); the vendor directory snapshot lists PlanetScale and others (vendor-directory.json).",
-                "The generic client fences tool output and applies approval gating (user-connector-tools.ts:243-290)."
+                "The generic client fences tool output and applies approval gating (user-connector-tools.ts:286-333)."
               ],
               "incomplete": [
-                "Read-only queries are not enforced by AGI. A database tool is undeclared, so it is treated as a write that asks every time (tool-metadata.ts:876-882). No code was found that checks a query is a SELECT.",
+                "Read-only queries are not enforced by AGI. A database tool is undeclared, so it is treated as a write that asks every time (tool-metadata.ts:1025-1031). No code was found that checks a query is a SELECT.",
                 "Warehouse analysis was never live-checked with a real Snowflake or Databricks account (brief S56.37 'Unfinished').",
                 "No dashboard-creation tool is declared anywhere in AGI. PostHog and Datadog are released with runtime-discovered tools, so whether a create-dashboard tool exists is unknown (mcp-endpoints.ts:59,84).",
                 "No test was found for account-url-connectors.ts."
               ],
               "disconnected_or_disabled": [
-                "Custom connectors, including account-URL ones, are blocked while the release state is coming_soon: dialPermitted calls connectorReleased on the custom server id and custom ids are never in the selective list (user-connector-tools.ts:2491-2493; connector-release.test.ts asserts custom-<id> is not released).",
-                "Neon, Supabase, Snowflake, Databricks, BigQuery are not in SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:16-30).",
+                "Custom connectors, including account-URL ones, are blocked while the release state is coming_soon: dialPermitted calls connectorReleased on the custom server id and custom ids are never in the selective list (user-connector-tools.ts:2692-2694; connector-release.test.ts asserts custom-<id> is not released).",
+                "Neon, Supabase, Snowflake, Databricks, BigQuery are not in SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:22-40).",
                 "GET /api/connectors drops unreleased ids from available (route.ts:187), so the cards cannot connect [inferred]."
               ],
               "not_available": [
@@ -11252,22 +11252,22 @@
                 {
                   "what_happens": "In a chat turn the server dials the vendor MCP server and lists its tools, only if the connector is released and the host approved.",
                   "runs_on": "outside service",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:2491-2493, :2599-2625"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:2692-2694, :2808-2834"
                 },
                 {
                   "what_happens": "The model proposes a query; the run pauses for approval on the device.",
                   "runs_on": "device and our servers",
-                  "evidence": "tool-metadata.ts:876-882, :1083"
+                  "evidence": "tool-metadata.ts:1025-1031, :1364"
                 },
                 {
                   "what_happens": "The vendor runs the query on the person's warehouse and returns rows.",
                   "runs_on": "outside service",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:211-225"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:254-268"
                 },
                 {
                   "what_happens": "The server fences the result and gives it to the model, which writes the answer.",
                   "runs_on": "our servers",
-                  "evidence": "user-connector-tools.ts:273-290"
+                  "evidence": "user-connector-tools.ts:316-333"
                 }
               ],
               "data": [
@@ -11310,17 +11310,17 @@
               {
                 "state": "Host not approved by workspace policy",
                 "behaviour": "Connector not dialled; log '[connector-policy] custom MCP host not approved'.",
-                "evidence": "apps/web/lib/user-connector-tools.ts:2604-2610"
+                "evidence": "apps/web/lib/user-connector-tools.ts:2813-2819"
               },
               {
                 "state": "Connector unreleased",
                 "behaviour": "No tools offered.",
-                "evidence": "user-connector-tools.ts:2491-2493"
+                "evidence": "user-connector-tools.ts:2692-2694"
               },
               {
                 "state": "Sign-in expired",
                 "behaviour": "Reconnect tool offered.",
-                "evidence": "user-connector-tools.ts:2538-2540"
+                "evidence": "user-connector-tools.ts:2739-2741"
               },
               {
                 "state": "Timeouts and retries for long queries",
@@ -11404,13 +11404,13 @@
               {
                 "gap": "No read-only guard for database queries.",
                 "affects": "All apps using Cloud turns.",
-                "evidence": "tool-metadata.ts:876-882 treats the tool as a write; no SQL check found.",
+                "evidence": "tool-metadata.ts:1025-1031 treats the tool as a write; no SQL check found.",
                 "work_needed": "Decide the rule (vendor role, tool annotation allow list, or SQL check) and implement it."
               },
               {
                 "gap": "Custom and warehouse connectors are blocked by the release gate.",
                 "affects": "Web, Desktop, Mobile, Chrome.",
-                "evidence": "user-connector-tools.ts:2491-2493; connector-release.test.ts",
+                "evidence": "user-connector-tools.ts:2692-2694; connector-release.test.ts",
                 "work_needed": "Release state change or a selective rule for custom ids."
               },
               {
@@ -11463,7 +11463,7 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "connector-release.ts:14; user-connector-tools.ts:2491-2493."
+                "evidence": "connector-release.ts:14; user-connector-tools.ts:2692-2694."
               },
               {
                 "rel": "exposes_api",
@@ -11478,7 +11478,7 @@
               {
                 "rel": "stores_data_in",
                 "to": "table:user_custom_connectors",
-                "evidence": "user-connector-tools.ts:893."
+                "evidence": "user-connector-tools.ts:965."
               },
               {
                 "rel": "stores_data_in",
@@ -11503,7 +11503,7 @@
               {
                 "rel": "depends_on",
                 "to": "SYS-authorization-and-workspaces",
-                "evidence": "user-connector-tools.ts:2604-2610 applies approved MCP hosts."
+                "evidence": "user-connector-tools.ts:2813-2819 applies approved MCP hosts."
               },
               {
                 "rel": "tested_by",
@@ -11552,7 +11552,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and Desktop (hosted web): Connectors, 'Bank accounts' card; Finance page at /chat/finance with a 'Linked banks' section (apps/web/app/chat/finance/layout.tsx:5; apps/web/features/finance/components/LinkedBanks.tsx:101-110).",
-                "Mobile: Settings, Connectors shows 'Link a bank account' only when FEATURES.bankLinking is on; it is off (apps/mobile/lib/v1FeatureFlags.ts:30; cloud-connectors/index.tsx:1007-1022).",
+                "Mobile: Settings, Connectors shows 'Link a bank account' only when FEATURES.bankLinking is on; it is off (apps/mobile/lib/v1FeatureFlags.ts:30; cloud-connectors/index.tsx:1041-1056).",
                 "Health: a Health space route (apps/web/app/api/health-space/) and /chat/health page folder (apps/web/app/chat/health).",
                 "Phone notes and calendar: no screen; the assistant asks the OS for Calendar or Reminders permission in a chat turn (apps/mobile/src/features/integrations/services/phoneDeviceSteps.ts:62-80).",
                 "CLI, VS Code, Chrome: no screen of their own."
@@ -11561,7 +11561,7 @@
                 "Bank: a managed cloud plan (Free included), United States, operator Plaid variables PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV, and the connector token encryption key (apps/web/lib/connectors/plaid-config.ts:45-58; oauth-setup.ts:130-142).",
                 "Health: US only, no workspace, HealthEx OAuth client configured, a Health space (apps/web/lib/services/health-space-service.ts:22-28).",
                 "Phone: the AGI Mobile app in Cloud mode and OS Calendar or Reminders permission.",
-                "All: the connector id must be released; bank-accounts and healthex are not (connector-release.ts:16-30)."
+                "All: the connector id must be released; bank-accounts and healthex are not (connector-release.ts:22-40)."
               ],
               "screens_and_controls": [
                 "'Remove bank' button with confirm 'Remove <name>?' and 'Remove bank' (LinkedBanks.tsx:67-80).",
@@ -11591,8 +11591,8 @@
             "current_implementation": {
               "working": [
                 "Bank code: link token and hosted link creation, exchange, several banks per account, per-bank removal, account exclusion, balances and transactions tools, sealed tokens, row-level security (apps/web/lib/connectors/bank-accounts.ts:167-575, :583-830; apps/web/db/neon/0350_bank_account_items.sql).",
-                "Bank read tools are declared reads, so under auto_approve_read_only they can run unasked (tool-metadata.ts:814-818 and :1083).",
-                "Health code: HealthEx read tools declared (tool-metadata.ts:778-812), Health space service, region and workspace refusal, 30-minute authorization window (sensitive-data-connectors.ts:20-25; health-space-service.ts).",
+                "Bank read tools are declared reads, so under auto_approve_read_only they can run unasked (tool-metadata.ts:961-965 and :1083).",
+                "Health code: HealthEx read tools declared (tool-metadata.ts:925-959), Health space service, region and workspace refusal, 30-minute authorization window (sensitive-data-connectors.ts:20-25; health-space-service.ts).",
                 "Phone steps: calendar events, availability, create event, create reminder; writes need confirmation; permission-off messages; wrong-device guard (phone-steps.ts:5-45; phoneDeviceSteps.ts:259-279).",
                 "Desktop host refuses phone steps (apps/web/features/desktop-host/lib/device-steps.ts:432)."
               ],
@@ -11602,11 +11602,11 @@
                 "The brief names migration 0349; the bank items migration is 0350_bank_account_items.sql (apps/web/db/neon/0350_bank_account_items.sql). 0349 is mobile_intent_tokens."
               ],
               "disconnected_or_disabled": [
-                "bank-accounts and healthex are not released, so their tools are never offered (user-connector-tools.ts:2478-2484, :2537; connector-release.test.ts).",
+                "bank-accounts and healthex are not released, so their tools are never offered (user-connector-tools.ts:2679-2685, :2738; connector-release.test.ts).",
                 "The public page says connectors cannot be connected yet in any country (apps/web/app/supported-countries/page.tsx:75).",
                 "Mobile: bank tools are withheld for any turn the mobile app starts (plaid-config.ts:12-19; route.ts:856) and bank linking is off in the app (v1FeatureFlags.ts:30).",
                 "Health stays off by owner decision, pending vendor agreement and legal sign-off (doc: audit/partial/056-concrete-integration-families.md, S56.46 row; docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-08).",
-                "Health tools are offered only inside a Health space project (user-connector-tools.ts:2520-2521, :2540-2541)."
+                "Health tools are offered only inside a Health space project (user-connector-tools.ts:2721-2722, :2741-2742)."
               ],
               "not_available": [
                 "Health on mobile: no health-specific code found in the mobile Connectors screen; the brief's 'mobile health done' cites a generic file (cloud-connectors/index.tsx:44 is an import).",
@@ -11817,7 +11817,7 @@
                 {
                   "what_happens": "In a chat turn, bank tools are added only if released, granted, Plaid is configured and the turn is not from mobile.",
                   "runs_on": "our servers",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:2478-2484; plaid-config.ts:15-18"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:2679-2685; plaid-config.ts:15-18"
                 },
                 {
                   "what_happens": "The model calls a bank tool; AGI asks Plaid for balances or transactions now, per bank, skipping excluded accounts.",
@@ -12040,7 +12040,7 @@
               {
                 "gap": "Bank accounts is built but unreleased and hidden on mobile.",
                 "affects": "All apps.",
-                "evidence": "connector-release.ts:16-30; v1FeatureFlags.ts:30; plaid-config.ts:15",
+                "evidence": "connector-release.ts:22-40; v1FeatureFlags.ts:30; plaid-config.ts:15",
                 "work_needed": "Owner Plaid steps, legal review, release id, flip bankLinking and remove mobile exclusion."
               },
               {
@@ -12191,7 +12191,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web, Desktop (hosted web) and Mobile: the connector directory may list vendors such as Booking.com, Expedia, Spotify, Instacart, Taskrabbit and Twilio from a vendor snapshot (apps/web/lib/connectors/directory/sources/vendor-directory.json); they read 'Coming soon' while unreleased (mobile index.tsx:162-164).",
+                "Web, Desktop (hosted web) and Mobile: the connector directory may list vendors such as Booking.com, Expedia, Spotify, Instacart, Taskrabbit and Twilio from a vendor snapshot (apps/web/lib/connectors/directory/sources/vendor-directory.json); on web they read 'Coming soon' while unreleased, and mobile does not list them (apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710).",
                 "Web Connectors settings catalog lists Telegram, WhatsApp and Twilio as api-key entries (apps/web/features/connectors/data/connectors.ts:637-662).",
                 "CLI, VS Code, Chrome: nothing."
               ],
@@ -12207,7 +12207,7 @@
                 "Asking the assistant for the action reaches no connector tool."
               ],
               "feedback_and_outputs": [
-                "'Coming soon' label (connector-release.ts:38).",
+                "'Coming soon' label (connector-release.ts:49).",
                 "Setup requirement message from the server."
               ],
               "settings": [
@@ -12216,15 +12216,15 @@
             },
             "current_implementation": {
               "working": [
-                "Directory listing and 'Coming soon' labelling for these vendors exist as part of the general connector directory (apps/web/lib/connectors/directory/; mobile index.tsx:162).",
-                "General custom remote MCP connectors exist, which could reach a vendor that publishes an MCP server, but they are blocked by the release gate today (user-connector-tools.ts:2491-2493)."
+                "Directory listing and 'Coming soon' labelling for these vendors exist as part of the general connector directory on web (apps/web/lib/connectors/directory/); mobile leaves unreleased listings out (apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710).",
+                "General custom remote MCP connectors exist, which could reach a vendor that publishes an MCP server, but they are blocked by the release gate today (user-connector-tools.ts:2692-2694)."
               ],
               "incomplete": [
                 "Telegram, WhatsApp and Twilio are catalog entries with api-key auth (catalog.ts:226-228) but no MCP endpoint, so describeConnectorSetup reports no remote server (oauth-setup.ts:155-162).",
                 "The vendor snapshot lists Booking.com, Expedia, Spotify, Instacart and Taskrabbit with MCP URLs, but nothing in AGI declares tool metadata or approval rules for booking, purchase or playback actions."
               ],
               "disconnected_or_disabled": [
-                "All of these ids are outside the selective release list (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34), so their tools never reach a turn."
+                "All of these ids are outside the selective release list (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:22-40), so their tools never reach a turn."
               ],
               "not_available": [
                 "Native messaging (iMessage, SMS, WhatsApp, Telegram): no integration code found in apps, packages or crates (searched for iMessage; the only matches were unrelated names ending in UiMessage).",
@@ -12268,7 +12268,7 @@
                 "A future messaging or booking send always asks for approval and is irreversible-class (matches tool-metadata.ts external_send rules)."
               ],
               "inferred": [
-                "Anything that sends a message, books or buys is an external send or irreversible write and must ask every time [inferred from tool-metadata.ts:933-939 risk tiers]."
+                "Anything that sends a message, books or buys is an external send or irreversible write and must ask every time [inferred from tool-metadata.ts:1085-1091 risk tiers]."
               ],
               "proposed": [
                 "[proposed] Write a design and approval rules per family before any build, as the brief row states.",
@@ -12354,7 +12354,7 @@
                 {
                   "what_happens": "The person opens Connectors and sees a vendor card.",
                   "runs_on": "device",
-                  "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:162"
+                  "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710"
                 },
                 {
                   "what_happens": "The server builds the listing and marks the entry unavailable or needs-setup.",
@@ -12364,7 +12364,7 @@
                 {
                   "what_happens": "Nothing further runs: unreleased ids are skipped when the tool catalog is built.",
                   "runs_on": "our servers",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:2537, :2572"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:2738, :2781"
                 }
               ],
               "data": [
@@ -12391,7 +12391,7 @@
               {
                 "state": "Unreleased vendor",
                 "behaviour": "Card reads 'Coming soon'; no connect.",
-                "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:162-164"
+                "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710"
               },
               {
                 "state": "Entry without MCP endpoint",
@@ -12401,7 +12401,7 @@
               {
                 "state": "Asking the assistant for these actions",
                 "behaviour": "No tool exists; the model can only answer in text. A guard that stops the model from claiming it acted was not looked for [unknown].",
-                "evidence": "no tool offered per user-connector-tools.ts:2537"
+                "evidence": "no tool offered per user-connector-tools.ts:2738"
               },
               {
                 "state": "Offline, retry, cancel, timeout",
@@ -12492,7 +12492,7 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "connector-release.ts:14-30."
+                "evidence": "connector-release.ts:14-40."
               },
               {
                 "rel": "depends_on",
@@ -12507,7 +12507,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:mobile",
-                "evidence": "Mobile shows the 'Coming soon' rows (index.tsx:162)."
+                "evidence": "Mobile leaves unreleased listings out (index.tsx:705-710)."
               },
               {
                 "rel": "available_on",
@@ -16325,7 +16325,7 @@
             "current_implementation": {
               "working": [
                 "Hosted memory tools: save_memory, search_memory, forget_memory with argument limits and refusals for temporary chat, memory off, exclusions and sensitive topics (apps/web/lib/server/tools/memory-tools.ts:19-30,140-258; apps/web/lib/services/memory-commands.ts:114-139).",
-                "forget_memory is classified as an irreversible delete, so no account default runs it on its own (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:290-295; apps/web/lib/tool-copy.ts:124-128).",
+                "forget_memory is classified as an irreversible delete, so no account default runs it on its own (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:378-383; apps/web/lib/tool-copy.ts:124-128).",
                 "create_schedule with advisory lock and plan quota check inside one transaction (apps/web/lib/server/tools/schedule-tool.ts:145-157).",
                 "Offer rules: memory needs an explicit memory phrase; schedule needs a schedule phrase (request-processor.ts:1116-1121; schedule-tool.ts:22-31).",
                 "CLI memory tool writes user or project memory files and asks before saving and forgetting when confirmation is required (apps/cli/src/features/exec/tools/memory_tool.rs:88-160).",
@@ -16353,7 +16353,7 @@
                 },
                 {
                   "statement": "Forget always asks the person to approve first.",
-                  "source": "doc: area brief S57.21; tool-metadata.ts:290-295 (irreversible delete)"
+                  "source": "doc: area brief S57.21; tool-metadata.ts:378-383 (irreversible delete)"
                 },
                 {
                   "statement": "Sensitive topics are saved only when the person asks and the sensitive-topics setting is on.",
@@ -16386,7 +16386,7 @@
                 "In the CLI, remember asks before saving unless approvals are skipped."
               ],
               "inferred": [
-                "[inferred] Under the default web account policy (skip approvals), save_memory and create_schedule run without a prompt because they are reversible writes (packages/contracts/types/src/tool-approval-policy.ts:13; tool-metadata.ts:1093).",
+                "[inferred] Under the default web account policy (skip approvals), save_memory and create_schedule run without a prompt because they are reversible writes (packages/contracts/types/src/tool-approval-policy.ts:13; tool-metadata.ts:1378).",
                 "[inferred] A saved 'always allow' for a non-connector tool does not apply because levels come from connector permissions."
               ],
               "proposed": [
@@ -16527,7 +16527,7 @@
                 {
                   "what_happens": "The model calls the tool; the gate decides allow or ask. forget_memory is an irreversible delete so it asks.",
                   "runs_on": "our servers",
-                  "evidence": "tool-call-gate.ts:68-126; tool-metadata.ts:290-295"
+                  "evidence": "tool-call-gate.ts:134-235; tool-metadata.ts:378-383"
                 },
                 {
                   "what_happens": "Memory tools read or write the user's rows through a caller-scoped database handle.",
@@ -16717,7 +16717,7 @@
               {
                 "gap": "Hosted 'forget always asks' rests on tool metadata, not a dedicated check.",
                 "affects": "Web, Desktop, Mobile, Chrome",
-                "evidence": "tool-metadata.ts:290-295; tool-metadata.ts:1083-1100",
+                "evidence": "tool-metadata.ts:378-383; tool-metadata.ts:1364-1385",
                 "work_needed": "Add a test that forget_memory asks under every policy."
               }
             ],
@@ -16839,9 +16839,9 @@
                 "CLI and VS Code: hosted connector approvals are relayed to the terminal or editor in Cloud mode (apps/cli/src/models/managed_approvals.rs:126-143)."
               ],
               "prerequisites": [
-                "Connectors released for that connector id (packages/contracts/types/src/connector-release.ts:14-30).",
+                "Connectors released for that connector id (packages/contracts/types/src/connector-release.ts:14-40).",
                 "A cloud plan, Free included (doc: docs/product/definition.md:474-481; test: apps/web/lib/connectors/__tests__/connector-release.test.ts:115-135).",
-                "The service connected through OAuth; Google Calendar needs an OAuth client in the server setting CONNECTOR_OAUTH_PROVIDERS_JSON (doc: area brief S57.22 Unfinished; apps/web/lib/connectors/oauth-registry.ts:21)."
+                "The service connected through OAuth; Google Calendar needs its client pair and an entry in the server setting CONNECTOR_OAUTH_PROVIDERS_JSON. The client exists and connected on a local web build (S55.08, 2026-12-19); whether production holds a complete entry was not read (apps/web/lib/connectors/oauth-registry.ts:21)."
               ],
               "screens_and_controls": [
                 "Approval card buttons 'Allow', 'Allow for this chat', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31; packages/ui/unified-chat/src/components/ToolCallCard.tsx:405-435).",
@@ -16859,7 +16859,7 @@
               "feedback_and_outputs": [
                 "Tool card with status, arguments and result.",
                 "'Connection required: <connector>' summary when the service needs sign-in (apps/web/features/chat/components/messages/ToolTimeline.tsx:555-556).",
-                "Coming-soon message 'Connectors are coming soon.' when a call hits an unreleased connector (apps/web/lib/user-connector-tools.ts:2771-2773).",
+                "Coming-soon message 'Connectors are coming soon.' when a call hits an unreleased connector (apps/web/lib/user-connector-tools.ts:2975-2977).",
                 "Call log outcomes 'Worked', 'Failed', 'Blocked here' (ConnectorCallLog.tsx:20-24)."
               ],
               "settings": [
@@ -16869,19 +16869,19 @@
             },
             "current_implementation": {
               "working": [
-                "Outlook adapter tools: search_mail, read_mail, list_events, send_mail, create_event; send and create are marked external send (apps/web/lib/connectors/microsoft-graph.ts:301-460; tool-metadata.ts:818-863).",
-                "Teams adapter reads only: list_chats, read_chat_messages, list_teams, list_channels (tool-metadata.ts:853-858).",
+                "Outlook adapter tools: search_mail, read_mail, list_events, send_mail, create_event; send and create are marked external send (apps/web/lib/connectors/microsoft-graph.ts:301-460; tool-metadata.ts:966-1008).",
+                "Teams adapter reads only: list_chats, read_chat_messages, list_teams, list_channels (tool-metadata.ts:1003-1008).",
                 "Google Calendar tool names are declared in the directory: list_calendars, list_events, get_event, search_events, suggest_time, create_event, update_event, delete_event, respond_to_event (apps/web/lib/connectors/directory/sources/first-party.json:47-62).",
                 "Slack is a preregistered remote MCP endpoint (apps/web/lib/connectors/mcp-endpoints.ts:157-162); its tool list is not declared in the directory (first-party.json:81-90).",
-                "Approval for undeclared tools: an undeclared tool counts as an irreversible write with an egress path, so it asks (tool-metadata.ts:876-882).",
+                "Approval for undeclared tools: an undeclared tool counts as an irreversible write with an egress path, so it asks (tool-metadata.ts:1025-1031).",
                 "CLI relays hosted connector approvals to the terminal (managed_approvals.rs:126-143)."
               ],
               "incomplete": [
-                "Google Calendar needs the owner to create an OAuth client and add it to CONNECTOR_OAUTH_PROVIDERS_JSON (doc: area brief S57.22 Unfinished).",
-                "Google Calendar declares its five reads and its create, update and respond sends (tool-metadata.ts:882-891, 1018), yet the one recorded list_events read asked first (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01). Slack has no entry in CONNECTOR_TOOL_METADATA (tool-metadata.ts:1010-1022), so every Slack tool, reads included, counts as an undeclared write and asks."
+                "Google Calendar has been seen only on a local web build with an unverified Google OAuth app (S55.08); Google verification and a production run are still to come.",
+                "Google Calendar declares its five reads and its create, update and respond sends (tool-metadata.ts:882-891, 1018), and on a local web build list_events ran without asking under Auto (S55.08). Slack has no entry in CONNECTOR_TOOL_METADATA (tool-metadata.ts:1010-1022), so every Slack tool, reads included, counts as an undeclared write and asks."
               ],
               "disconnected_or_disabled": [
-                "Connector release state is coming_soon, and the selective list includes google-calendar but not slack, outlook or teams (packages/contracts/types/src/connector-release.ts:16-34). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2497,2542) and execution refuses them (user-connector-tools.ts:2771-2773; apps/web/lib/services/connector-policy-gate.ts:148-155). This applies on all six apps because they share the hosted route.",
+                "Connector release state is coming_soon, and the selective list includes google-calendar but not slack, outlook or teams (packages/contracts/types/src/connector-release.ts:22-40). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2693,2738) and execution refuses them (user-connector-tools.ts:2975-2977; apps/web/lib/services/connector-policy-gate.ts:148-155). This applies on all six apps because they share the hosted route.",
                 "Authorization completion is also refused for an unreleased connector (apps/web/lib/connectors/finish-authorization.ts:65)."
               ],
               "not_available": [
@@ -16896,11 +16896,11 @@
                   "source": "doc: area brief S57.23"
                 },
                 {
-                  "statement": "Calendar read and create run through the connector tools once the OAuth client exists.",
+                  "statement": "Calendar read and create run through the connector tools once the connector is configured and connected.",
                   "source": "doc: area brief S57.22"
                 },
                 {
-                  "statement": "Without the OAuth client, the calendar connector cannot connect.",
+                  "statement": "Without its client pair and provider entry in the deployment, the calendar connector cannot connect.",
                   "source": "doc: area brief S57.22"
                 },
                 {
@@ -16917,16 +16917,16 @@
                 "After release, an Outlook send_mail or create_event call always produces an approval request unless a saved Allow exists.",
                 "A saved Deny blocks the call and the model is told not to retry.",
                 "A Free account is granted released connectors, as every paid plan is (test: connector-release.test.ts:115-135).",
-                "A Slack send from an unattended run with untrusted content in context is denied rather than asked (gate rank 8).",
+                "A Slack send from an unattended run with untrusted content in context is denied rather than asked (gate rank 12).",
                 "The call log lists the call with outcome and duration but no arguments."
               ],
               "inferred": [
                 "[inferred] The brief's 'done' for messaging describes code that exists; it does not account for the release switch.",
-                "[inferred] A saved 'Always allow' lets a send run without a prompt (tool-call-gate.ts:88-92), except under the untrusted-content-plus-private-data escalation (rank 3)."
+                "[inferred] A saved 'Always allow' lets a send run without a prompt (tool-call-gate.ts:193-197), except under the untrusted-content-plus-private-data escalation (rank 7)."
               ],
               "proposed": [
                 "[proposed] Update the brief status for S57.23 (messaging) to disabled until Slack, Outlook or Teams is released; the release gate no longer holds S57.22 (calendar) for Google Calendar, only for Outlook calendar.",
-                "[proposed] Declare Slack tool metadata so reads can run without a prompt under the read-only policy; Google Calendar's is declared (tool-metadata.ts:882-891) and its one recorded read still asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).",
+                "[proposed] Declare Slack tool metadata so reads can run without a prompt under the read-only policy; Google Calendar's is declared (tool-metadata.ts:882-891) and its reads ran without asking under Auto on a local web build (S55.08).",
                 "[proposed] Add Teams message send only after a design decision."
               ]
             },
@@ -17039,12 +17039,12 @@
                 {
                   "what_happens": "The turn builds the connector tool list; unreleased connector ids are skipped.",
                   "runs_on": "our servers",
-                  "evidence": "apps/web/lib/user-connector-tools.ts:2497,2542 (loadUserConnectorToolCatalog)"
+                  "evidence": "apps/web/lib/user-connector-tools.ts:2693,2738 (loadUserConnectorToolCatalog)"
                 },
                 {
                   "what_happens": "The model calls a tool; the gate returns allow, ask or deny from saved levels, policy and the injection escalation.",
                   "runs_on": "our servers",
-                  "evidence": "tool-call-gate.ts:68-126"
+                  "evidence": "tool-call-gate.ts:134-235"
                 },
                 {
                   "what_happens": "If ask, the stream pauses with an approval request; the client shows a card and sends the decision to the approve route.",
@@ -17086,7 +17086,7 @@
             },
             "access_and_usage": {
               "account": "Signed-in account and a connected service.",
-              "permissions": "Per-tool Allow, Ask or Deny; workspace connector policy gate; org dial policy (user-connector-tools.ts:2486-2495).",
+              "permissions": "Per-tool Allow, Ask or Deny; workspace connector policy gate; org dial policy (user-connector-tools.ts:2687-2696).",
               "subscription": "Connectors are on every cloud plan, Free included (doc: docs/product/definition.md:474-481); released connectors are granted to Free and every paid plan, and an unread or own-key plan is refused (connector-release.test.ts:115-135).",
               "limits_and_metering": "MAX_CONNECTOR_TOOLS_PER_USER caps the tool count (apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-loader.ts:3,16). Per-call cost metering for connectors: none found in the code.",
               "flags": "CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS in code; CONNECTOR_OAUTH_PROVIDERS_JSON and CONNECTOR_OAUTH_REDIRECT_BASE_URL in server settings (oauth-registry.ts:21-22).",
@@ -17098,7 +17098,7 @@
               {
                 "state": "Unreleased connector",
                 "behaviour": "Tool not offered; a direct call returns the coming-soon message",
-                "evidence": "user-connector-tools.ts:2542,2771-2773"
+                "evidence": "user-connector-tools.ts:2738,2975-2977"
               },
               {
                 "state": "Service not connected",
@@ -17113,7 +17113,7 @@
               {
                 "state": "Unattended run with risky mix",
                 "behaviour": "Denied instead of asked",
-                "evidence": "tool-call-gate.ts:150-155"
+                "evidence": "tool-call-gate.ts:398-411"
               },
               {
                 "state": "Connector unreachable",
@@ -17206,25 +17206,25 @@
               {
                 "gap": "Brief says messaging is done on all apps; in code it is switched off for every unreleased connector.",
                 "affects": "All six apps and the API",
-                "evidence": "connector-release.ts:16-34; user-connector-tools.ts:2542",
+                "evidence": "connector-release.ts:22-40; user-connector-tools.ts:2738",
                 "work_needed": "Release the connector ids or correct the brief and tests."
               },
               {
-                "gap": "Google Calendar OAuth client is not created.",
+                "gap": "Google Calendar is seen only on a local web build with an unverified Google OAuth app.",
                 "affects": "All apps",
                 "evidence": "doc: area brief S57.22 Unfinished",
-                "work_needed": "Owner creates the client and sets CONNECTOR_OAUTH_PROVIDERS_JSON."
+                "work_needed": "Owner completes Google verification; record a production run."
               },
               {
-                "gap": "Slack tools have no risk metadata, so even reads ask; Google Calendar declares it for every tool but delete_event, yet the one recorded Calendar read still asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).",
-                "affects": "All apps (Google Calendar today, Slack once it is released)",
-                "evidence": "tool-metadata.ts:882-891,1010-1031; audit/registers/known-flaws.md (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01)",
-                "work_needed": "Declare per-tool metadata for Slack; find why a declared Calendar read asks."
+                "gap": "Slack tools have no risk metadata, so even reads ask; Google Calendar declares it for every tool but delete_event.",
+                "affects": "All apps (Slack once it is released; Google Calendar's delete_event)",
+                "evidence": "tool-metadata.ts:877-891, 1010-1023",
+                "work_needed": "Declare per-tool metadata for Slack."
               },
               {
                 "gap": "No Teams or other messaging send tool.",
                 "affects": "All apps",
-                "evidence": "tool-metadata.ts:853-858",
+                "evidence": "tool-metadata.ts:1003-1008",
                 "work_needed": "Design and add if wanted."
               }
             ],
@@ -17298,7 +17298,7 @@
             ],
             "unknowns": [
               "The OAuth token table name.",
-              "Whether Google Calendar tools are reachable at all without the OAuth client in any environment.",
+              "Whether production holds a complete Google Calendar entry (not read).",
               "Whether Slack offers read and send tool names (the directory lists none).",
               "Retention of connector_call_events rows.",
               "Mobile Local mode connector behaviour."
@@ -22171,7 +22171,7 @@
                 "Published servers are read by members with a null credential header, so a server that needs authorization can pass the admin's probe but may fail for members: not confirmed either way (user-connector-tools.ts:1712-1714)."
               ],
               "disconnected_or_disabled": [
-                "Publishing and re-publishing are switched off in the current build: assertConnectorsReleased throws 'Connectors are coming soon.' because CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:12; apps/web/lib/connectors/connector-capability.ts:27-29; route.ts:143,245). Retiring and unpublishing still work (test: route.test.ts 'still lets an administrator retire a server').",
+                "Publishing and re-publishing are switched off in the current build: assertConnectorsReleased throws 'Connectors are coming soon.' because CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:12; apps/web/lib/connectors/connector-capability.ts:33-35; route.ts:143,245). Retiring and unpublishing still work (test: route.test.ts 'still lets an administrator retire a server').",
                 "Whether members actually receive published servers also depends on the same connector release and plan gate (apps/web/lib/connectors/connector-capability.ts:44-52): exact member-side outcome while coming-soon is unknown."
               ],
               "not_available": [

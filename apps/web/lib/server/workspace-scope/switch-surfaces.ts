@@ -75,7 +75,12 @@ export const WORKSPACE_SWITCH_SURFACES: readonly WorkspaceSwitchSurface[] = [
   {
     surface: 'connectors',
     effect: 'partitioned',
-    tables: ['user_connectors', 'user_custom_connectors', 'connector_call_events'],
+    tables: [
+      'user_connectors',
+      'user_custom_connectors',
+      'connector_call_events',
+      'mcp_background_tasks',
+    ],
     transferable: false,
     copyable: false,
     exportable: false,

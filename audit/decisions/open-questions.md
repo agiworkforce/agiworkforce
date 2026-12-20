@@ -291,3 +291,32 @@ Legal and compliance review:
     captures only text revisions, so a reader of the archive cannot see a runtime
     change. Options: (A) the audit record suffices (today's behaviour); (B) each
     change of one of these settings also adds a published archive entry.
+
+## From the MCP runtime upgrade of 2026-12-19
+
+Founder business decisions:
+
+41. **A model turn started by a finished background task.** When a connector
+    tool call that ran as an MCP background task finishes after its chat turn
+    ended, the host retrieves and stores the result and hands it to the
+    conversation's next turn (`docs/specs/mcp-runtime-upgrade/README.md`,
+    `apps/web/lib/connectors/mcp-background-tasks.ts`). It does not start a
+    model turn by itself, because that turn is paid for with nobody present.
+    Options: (A) keep today's behaviour, the default until this is answered;
+    (B) start a turn when a result arrives, within the person's plan and with a
+    notification, at the cost of model spend the person did not ask for in that
+    moment.
+
+42. **Google data that arrives through another vendor's connector.** Notion's
+    hosted MCP server documents that `notion-fetch` opens results from a
+    workspace's connected sources, Gmail and Google Drive among them, by id or
+    address, through that person's own Notion connection
+    (developers.notion.com, tools reference, read 2026-12-20). Such content
+    reaches a turn under the `notion` connector id, so the rules keyed on
+    Google connector ids (Code Mode's exclusion, the Google-routed turn hold in
+    `docs/security/security.md`) do not see it. The data is fetched under
+    Notion's integration and Notion's Google verification, not this product's
+    Google OAuth client. Options: (A) treat it as the vendor's data, today's
+    behaviour, with `notion-fetch` already asking once outside content and a
+    private source are in reach; (B) apply the Google user data handling to any
+    connector result whose source the vendor labels as Gmail or Drive.

@@ -1562,6 +1562,11 @@
       "why": "a single-use WebAuthn challenge or browser handoff, created and consumed within minutes by the ceremony that minted it for its owner, so there is nothing to version"
     },
     {
+      "table": "mcp_background_tasks",
+      "exempt": ["createdBy", "version"],
+      "why": "the host's record of a task a connector server runs for its owner: only the poller, the cancel paths and the delivery claim write it, never a client under an If-Match precondition, and the person whose turn started the call is its owner, so created_by would repeat user_id"
+    },
+    {
       "table": "connector_tool_session_grants",
       "exempt": ["updatedAt", "createdBy", "version"],
       "why": "a grant is only inserted or deleted, never edited: app_rls holds select, insert and delete on it and no update, so there is no last write to date or version, and the person who allows the tool is its owner, so created_by would repeat user_id"
@@ -1703,6 +1708,11 @@
     },
     {
       "table": "mcp_task_bindings",
+      "disposition": "operational",
+      "why": "the system record of one execution or one transfer, derived from a canonical object and rebuildable from it"
+    },
+    {
+      "table": "mcp_background_tasks",
       "disposition": "operational",
       "why": "the system record of one execution or one transfer, derived from a canonical object and rebuildable from it"
     },

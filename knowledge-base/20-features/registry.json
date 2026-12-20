@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-20",
- "built_at_commit": "f6c2fe31d4",
+ "built_at_commit": "457a19fc46",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -44703,7 +44703,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "not seen by a person",
+    "web": "partly seen (3 of 5)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
@@ -44778,7 +44778,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "not seen by a person",
+    "web": "partly seen (1 of 5)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
@@ -44832,7 +44832,7 @@
    "how_it_should_work": [
     "Lookup is read-only.",
     "If no match or no connection, the assistant says so and asks for the exact name or email.",
-    "Contacts pass the current release gate: google-contacts is in the selective release list (packages/contracts/types/src/connector-release.ts:16-34); production setup is not confirmed; one run is recorded, on a local web build with an unverified Google OAuth app: consent, callback and one read (audit/ledger/verification-records.jsonl S55.08; docs/work/connectors-readiness/README.md:58-64)."
+    "Contacts pass the current release gate: google-contacts is in the selective release list (packages/contracts/types/src/connector-release.ts:22-40); production setup is not confirmed; one run is recorded, on a local web build with an unverified Google OAuth app: consent, callback and one read (audit/ledger/verification-records.jsonl S55.08; docs/work/connectors-readiness/README.md:58-64)."
    ],
    "on_each_app": "Web: partial. Desktop: partial. Mobile: done (apps/mobile/src/features/settings/cloud-connectors/index.tsx:44 lists the connector). CLI: missing. VS Code: missing. Chrome: partial, read-only through the People API MCP server according to the brief.",
    "implementation": {
@@ -44848,7 +44848,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "not seen by a person",
+    "web": "seen working",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "n/a",
@@ -44925,7 +44925,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "not seen by a person",
+    "web": "partly seen (2 of 5)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
@@ -46150,7 +46150,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "not seen by a person",
+    "web": "partly seen (1 of 2)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",

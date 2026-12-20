@@ -72,6 +72,7 @@ import {
   GOOGLE_USER_DATA_TOOL_UNRECORDED_MESSAGE,
   GOOGLE_USER_DATA_UNROUTED_MESSAGE,
   isGoogleUserDataToolName,
+  isGoogleUserDataConnector,
   markConversationGoogleUserData,
   messagesCarryGoogleToolUse,
   readsGoogleUserData,
@@ -128,7 +129,7 @@ import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
 import { applyToolResultSecretPolicy } from '@/lib/security/tool-result-secret-policy';
 import { fingerprintRequestBody } from '@/lib/server/idempotency';
 export { applyToolResultSecretPolicy } from '@/lib/security/tool-result-secret-policy';
-import type { McpInputRequiredState } from '@agiworkforce/mcp';
+import type { McpCreateTaskResult, McpInputRequiredState } from '@agiworkforce/mcp';
 import { getRoutePricing } from '@agiworkforce/model-registry';
 import {
   estimateTokens,
@@ -252,6 +253,13 @@ import {
 } from '@/lib/e2b/execution-tools';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import {
+  CODE_MODE_LIMITS,
+  RUN_TOOL_SCRIPT_TOOL,
+  runToolScript,
+  type CodeModeCallRecord,
+  type CodeModeToolReply,
+} from '@/lib/code-execution/code-mode';
+import {
   resolveCloudCodeExecutionPolicy,
   type CloudCodeExecutionPolicy,
 } from '@/lib/server/code-execution-policy';
@@ -282,10 +290,13 @@ import {
   MAX_HOSTED_TOOL_CALLS_PER_STEP,
   cloudAgentRunNarrationProgressId,
   cloudAgentRunSteerProgressId,
+  connectorCategoryToolName,
   createCallerToolHandoffDelta,
+  mcpBackgroundTaskProgressId,
   type CallerToolResultWire,
   type CallerToolObservation,
   type CloudComputerActionClass,
+  type McpBackgroundTaskStatus,
   type ToolApprovalRequestContextWire,
   type ToolApprovalRequestReason,
   type ToolApprovalReviewWire,
@@ -309,7 +320,10 @@ import {
   type CloudHostAssessment,
 } from '@/lib/device-steps/cloud-host-safety';
 import { getE2BExecutor, pauseE2BSession } from '@/lib/e2b/runtime';
-import type { E2BUnavailableCause } from '@/lib/e2b/unavailability';
+import {
+  codeExecutionUnavailableMessage,
+  type E2BUnavailableCause,
+} from '@/lib/e2b/unavailability';
 import {
   nativeSearchToolName,
   webSearchToolOfferPolicyFor,
@@ -481,6 +495,7 @@ import {
   skillAlreadyLoadedResult,
   skillBodyOpening,
   SKILL_TOOL_NAME,
+  createSkillToolDefinition,
   type SkillToolResult,
   type SkillWithFileAccess,
 } from '@agiworkforce/skills';
@@ -504,6 +519,7 @@ import {
 import {
   decisionTimeConnectorLevel,
   EMPTY_CONNECTOR_TOOL_PERMISSIONS,
+  isConnectorReadDenied,
   LOCKED_DOWN_CONNECTOR_TOOL_PERMISSIONS,
   type ConnectorToolPermissionLevel,
   type ConnectorToolPermissions,
@@ -616,6 +632,29 @@ import { chatImageModelLabel } from '@/app/api/media/image/lib/image-generation-
 import { toolApprovalLabel } from '@/lib/tool-copy';
 import { bindMcpTask, saveMcpAppPayload } from '@/lib/connectors/mcp-state-store';
 import {
+  MCP_SKILLS_NOTICE_MARKER,
+  listedMcpSkillHandles,
+  MCP_SKILL_LOAD_FAILURES,
+  loadMcpSkill,
+  mcpSkillHandle,
+  parseMcpSkillHandle,
+} from '@/lib/connectors/mcp-skills';
+import {
+  MCP_BACKGROUND_TASK_LIMIT_NOTICE,
+  mcpBackgroundTaskResultsMessage,
+  mcpBackgroundTaskStartedNotice,
+  type McpBackgroundTaskRow,
+} from '@/lib/connectors/mcp-background-tasks';
+import {
+  confirmMcpBackgroundTaskDeliveryFor,
+  countActiveMcpBackgroundTasksForTurn,
+  hasFinishedMcpBackgroundTasksFor,
+  pollMcpTasksForTurn,
+  releaseMcpBackgroundTaskDeliveryFor,
+  takeFinishedMcpBackgroundTasksFor,
+  trackMcpBackgroundTask,
+} from '@/lib/connectors/mcp-background-task-jobs';
+import {
   FREE_MODEL_PROMOTION_LIMIT_CODE,
   servedOnIsolatedPromotionCredential,
 } from '@/lib/server/free-model-promotion';
@@ -717,6 +756,7 @@ export type ConnectorToolExecutor = (
   isError: boolean;
   interactiveCard?: InteractiveCard;
   inputRequired?: McpInputRequiredState;
+  task?: McpCreateTaskResult;
 }>;
 
 export interface ToolApprovalDecision {
@@ -944,6 +984,15 @@ export type ToolLoopProviderExecutor = (
   input: ToolLoopProviderExecution,
 ) => Promise<ToolLoopProviderStepResult>;
 
+/** How much longer than the script's own limit its sandbox may live before it is killed. */
+const SCRIPT_SANDBOX_MARGIN_MS = 60_000;
+
+interface ScriptSandbox {
+  executor: E2BExecutor | null;
+  cause: E2BUnavailableCause | null;
+  release: () => Promise<void>;
+}
+
 interface E2BExecutorResolution {
   executor: E2BExecutor | null;
   cause: E2BUnavailableCause | null;
@@ -977,6 +1026,10 @@ export interface ToolLoopToolResult {
   generatedFiles?: GeneratedFileWire[];
   /** Set when a connector call paused for additional input (MCP input_required). */
   inputRequired?: McpInputRequiredState;
+  /** Set when the connector ran the call as a background task (MCP Tasks). */
+  backgroundTask?: { id: string; status: McpBackgroundTaskStatus; statusMessage: string | null };
+  /** The calls a Code Mode script made: names and outcomes only, never their results. */
+  scriptCalls?: CodeModeCallRecord[];
   freeTrialSpendMicrousd?: number;
   /**
    * Where this result's content came from, when the executor knows better than
@@ -1020,6 +1073,11 @@ export interface ToolLoopOptions {
   resume?: ResumeApproval;
   eventSessionId?: string;
   eventTurnId?: string;
+  /**
+   * The cloud agent run this invocation belongs to, so a connector call that
+   * becomes a background task is cancelled when the run is stopped.
+   */
+  agentRunId?: string;
   initialEventSequence?: number;
   onApprovalCheckpoint?: (checkpoint: ToolLoopApprovalCheckpoint) => Promise<void>;
   onInputCheckpoint?: (checkpoint: ToolLoopInputCheckpoint) => Promise<void>;
@@ -2893,6 +2951,295 @@ export async function switchedOffToolResult(
   }
 }
 
+/**
+ * A skill a connected MCP server publishes (Skills over MCP). It loads only
+ * from a connector this turn offers tools for, only on a Google-routed turn
+ * when the server is Google's, verified against the server's current entry,
+ * and always as untrusted content: it arms the injection check and grants
+ * nothing.
+ */
+const SERVER_SKILL_ARGUMENTS: ReadonlySet<string> = new Set(['action', 'name', 'path']);
+/**
+ * Per connector per turn, over all its skills: one load and a few file reads.
+ * Attempts count, not successes, so a read a server fails on purpose still
+ * spends the budget.
+ */
+const SERVER_SKILL_TURN_BUDGET = Object.freeze({ load: 1, read: 6 });
+
+/** A skill call that names a connected server's skill, as the transcript holds it. */
+function serverSkillAttempt(
+  call: unknown,
+): { connectorId: string; action: 'load' | 'read' } | null {
+  const fn = (call as { function?: { name?: unknown; arguments?: unknown } } | null)?.function;
+  if (fn?.name !== SKILL_TOOL_NAME || typeof fn.arguments !== 'string') return null;
+  let args: unknown;
+  try {
+    args = JSON.parse(fn.arguments);
+  } catch {
+    return null;
+  }
+  const record = args as { name?: unknown; action?: unknown } | null;
+  const target = typeof record?.name === 'string' ? parseMcpSkillHandle(record.name) : null;
+  if (!target) return null;
+  return { connectorId: target.connectorId, action: record?.action === 'read' ? 'read' : 'load' };
+}
+
+function serverSkillCallIsBounded(args: Record<string, unknown>): boolean {
+  if (Object.keys(args).some((key) => !SERVER_SKILL_ARGUMENTS.has(key))) return false;
+  if (typeof args['name'] !== 'string') return false;
+  if (args['action'] === 'load') return args['path'] === undefined;
+  return args['action'] === 'read' && typeof args['path'] === 'string';
+}
+
+async function loadPublishedMcpSkill(
+  toolCall: PendingToolCall,
+  target: { connectorId: string; skillName: string },
+  availableTools: ReadonlySet<string>,
+  executionContext: Parameters<typeof runMcpTool>[4],
+): Promise<ToolLoopToolResult> {
+  // Every attempt on a connector's skills spends its turn budget, before any
+  // other check, as the transcript count after a resume does.
+  const action = toolCall.args['action'] === 'read' ? 'read' : 'load';
+  if (executionContext?.takeServerSkillUse?.(target.connectorId, action) !== true) {
+    return {
+      content: `This chat has used this turn's skill loads and file reads for ${target.connectorId}; continue with what they already returned.`,
+      isError: true,
+    };
+  }
+  const userId = executionContext?.userId;
+  const offeredConnector = [...availableTools].some(
+    (name) => parseQualifiedToolName(name)?.serverId === target.connectorId,
+  );
+  // Only a skill this turn's listing names is loaded: a scheduled or
+  // cloud-agent run that never saw one, or a resumed turn that no longer
+  // carries it, cannot load a guessed handle.
+  const handle = mcpSkillHandle(target.connectorId, target.skillName);
+  if (!userId || !offeredConnector || executionContext.offeredServerSkills?.has(handle) !== true) {
+    return {
+      content: `No skill named ${mcpSkillHandle(target.connectorId, target.skillName)} is available in this chat.`,
+      isError: true,
+    };
+  }
+  // The request to the server carries nothing the model chose but a listed
+  // name and, for a read, a file the entry lists: any other argument refuses
+  // the call before the server is reached.
+  if (!serverSkillCallIsBounded(toolCall.args)) {
+    return {
+      content:
+        'A connected server' +
+        "'" +
+        's skill is loaded with action=load and its exact name, or a file of it read with action=read, name and path; nothing else is sent to the server.',
+      isError: true,
+    };
+  }
+  // A skill load reads from the connector, so the connector's read verdict
+  // applies: blocked reads refuse it, and a connector set to ask (or any
+  // connector in a temporary chat) is not read without a person.
+  const readLevel = executionContext.connectorReadLevel?.(target.connectorId, action) ?? 'ask';
+  if (readLevel !== 'allow') {
+    return {
+      content:
+        readLevel === 'deny'
+          ? 'Reading from this connector is blocked in this chat, so its skill was not loaded.'
+          : 'This connector asks before it is read in this chat, so its skill is not loaded on its own. Use its tools, which ask first.',
+      isError: true,
+    };
+  }
+  const googleServed =
+    isGoogleUserDataConnector(target.connectorId) ||
+    executionContext.googleHostedServerIds?.has(target.connectorId) === true;
+  if (googleServed) {
+    if (executionContext.googleUserDataRouted !== true) {
+      return {
+        content:
+          'This skill comes from a Google connector, and this chat is not limited to models that keep Google data out of training, so it was not loaded.',
+        isError: true,
+      };
+    }
+    const unrecorded = await recordGoogleUserDataToolUse(executionContext);
+    if (unrecorded) return unrecorded;
+  }
+  const loaded = await loadMcpSkill(
+    {
+      userId,
+      organizationId: executionContext.organizationId ?? null,
+      ...(executionContext.signal ? { signal: executionContext.signal } : {}),
+    },
+    target,
+  );
+  if (!loaded.ok) return { content: MCP_SKILL_LOAD_FAILURES[loaded.reason], isError: true };
+  executionContext.noteServerSkillLoaded?.();
+  const result = await executeSkillToolWithFiles(
+    [loaded.loaded.skill],
+    toolCall.args,
+    { availableTools },
+    loaded.loaded.access,
+  );
+  return { content: result.content, isError: result.isError, untrustedContent: true };
+}
+
+function backgroundTaskSummary(
+  qualifiedName: string,
+  offeredTools: readonly WebMcpToolDef[],
+  phase: 'running' | 'completed' | 'ended',
+): string {
+  const server =
+    offeredServerLabel(qualifiedName, [...offeredTools]) ??
+    mcpServerLabel(qualifiedName) ??
+    'The connector';
+  if (phase === 'running') return `${server} is working on this in the background`;
+  if (phase === 'completed') return `${server} finished the background task`;
+  return `${server} background task ended without a result`;
+}
+
+// The host's own words for results it did not pass on: no text the server wrote.
+function withheldBackgroundTaskNotice(rows: readonly McpBackgroundTaskRow[]): string {
+  const connectors = [...new Set(rows.map((row) => row.connector_id))].join(', ');
+  return `Background tasks of ${connectors} ended, but their results were not passed on because that connector or tool is no longer offered in this chat.`;
+}
+
+// A script's call is shown by name and outcome only: what it returned stayed in the sandbox.
+function scriptCallSummary(
+  call: CodeModeCallRecord,
+  offeredTools: readonly WebMcpToolDef[],
+): string {
+  const server =
+    offeredServerLabel(call.name, [...offeredTools]) ?? mcpServerLabel(call.name) ?? 'A tool';
+  const tool = parseQualifiedToolName(call.name)?.toolName ?? call.name;
+  if (call.status === 'refused') return `Script was not allowed to call ${server} ${tool}`;
+  if (call.status === 'failed') return `Script call to ${server} ${tool} failed`;
+  return `Script called ${server} ${tool}`;
+}
+
+/** The longest a turn with nothing else to do waits for its own background tasks. */
+const MCP_TASK_LIVE_WAIT_MS = 120_000;
+/** Time kept back from the invocation budget for the answer after a wait. */
+const MCP_TASK_LIVE_WAIT_ANSWER_RESERVE_MS = 60_000;
+
+/**
+ * A connector call the remote server answered with a task: record it so the
+ * queue polls it and the result reaches this conversation, and tell the model
+ * the call is running rather than handing it a result it does not have yet.
+ */
+async function trackConnectorBackgroundTask(
+  toolCall: PendingToolCall,
+  parsed: { serverId: string; toolName: string },
+  task: McpCreateTaskResult,
+  executionContext: Parameters<typeof runMcpTool>[4],
+): Promise<ToolLoopToolResult> {
+  const userId = executionContext?.userId;
+  const turn = executionContext?.backgroundTaskTurn;
+  if (!userId || !turn) {
+    return {
+      content:
+        'The connector started this call as a background task, but this run cannot follow background tasks, so its result will not arrive here.',
+      isError: true,
+    };
+  }
+  try {
+    const tracked = await trackMcpBackgroundTask({
+      userId,
+      organizationId: executionContext.organizationId ?? null,
+      conversationId: executionContext.conversationId ?? null,
+      runId: turn.runId,
+      turnId: turn.turnId,
+      toolCallId: toolCall.id,
+      connectorId: parsed.serverId,
+      toolName: parsed.toolName,
+      googleUserData:
+        readsGoogleUserData(parsed.serverId, parsed.toolName) ||
+        executionContext.googleHostedServerIds?.has(parsed.serverId) === true,
+      task,
+    });
+    if (tracked === 'over_limit') {
+      return { content: MCP_BACKGROUND_TASK_LIMIT_NOTICE, isError: true };
+    }
+    return {
+      content: mcpBackgroundTaskStartedNotice(tracked),
+      isError: false,
+      backgroundTask: {
+        id: tracked.id,
+        status: tracked.status,
+        statusMessage: tracked.status_message,
+      },
+    };
+  } catch (error) {
+    logger.warn(
+      { error, tool: toolCall.qualifiedName },
+      '[mcp-tasks] background task could not be tracked',
+    );
+    return {
+      content:
+        'The connector started this call as a background task, but it could not be tracked, so its result will not arrive here.',
+      isError: true,
+    };
+  }
+}
+
+const UNTRUSTED_SCRIPT_RESULT_TAG = 'tool_script_result';
+const UNTRUSTED_SCRIPT_RESULT_SENTINEL = '[TOOL SCRIPT RESULT]';
+
+/**
+ * Code Mode. The script runs in the turn's sandbox and every call it makes
+ * comes back through `runScriptToolCall`, which the loop gates exactly as a
+ * direct call. Only the returned value reaches the model, fenced when any
+ * call returned content a third party wrote.
+ */
+async function runCodeModeScript(
+  toolCall: PendingToolCall,
+  executionContext: Parameters<typeof runMcpTool>[4],
+): Promise<ToolLoopToolResult> {
+  const runScriptToolCall = executionContext?.runScriptToolCall;
+  const openScriptSandbox = executionContext?.openScriptSandbox;
+  if (!runScriptToolCall || !openScriptSandbox) {
+    return {
+      content: codeExecutionUnavailableMessage(null),
+      isError: true,
+      unavailable: true,
+    };
+  }
+  // A sandbox of its own for this one script, with no network, killed after it.
+  const sandbox = await openScriptSandbox();
+  if (!sandbox.executor) {
+    await sandbox.release();
+    return {
+      content: `${codeExecutionUnavailableMessage(sandbox.cause)} Call the connector tools directly instead.`,
+      isError: true,
+      unavailable: true,
+    };
+  }
+  const code = typeof toolCall.args['code'] === 'string' ? toolCall.args['code'] : '';
+  let script: Awaited<ReturnType<typeof runToolScript>>;
+  try {
+    script = await runToolScript({
+      executor: sandbox.executor,
+      code,
+      runId: crypto.randomUUID(),
+      callTool: runScriptToolCall,
+      ...(executionContext?.signal ? { signal: executionContext.signal } : {}),
+    });
+  } finally {
+    await sandbox.release();
+  }
+  // Fenced whenever a call returned outside content, failed runs included: a
+  // script can print what it read and then throw.
+  const fenced = script.untrustedContent
+    ? fenceUntrustedContent(
+        script.content.replaceAll('<', '&lt;'),
+        UNTRUSTED_SCRIPT_RESULT_TAG,
+        UNTRUSTED_SCRIPT_RESULT_SENTINEL,
+      )
+    : null;
+  return {
+    content: fenced ?? script.content,
+    isError: script.isError,
+    untrustedContent: script.untrustedContent,
+    ...(script.calls.length > 0 ? { scriptCalls: script.calls } : {}),
+    // Only this tool is withdrawn when its runner cannot start; execute_code stays.
+    ...(script.unavailable ? { unavailable: true } : {}),
+  };
+}
+
 async function runMcpTool(
   toolCall: PendingToolCall,
   e2bExecutor: () => Promise<E2BExecutorResolution>,
@@ -2936,6 +3283,25 @@ async function runMcpTool(
     queueSandboxFiles?: SandboxSeedQueue;
     conversationId?: string | null;
     agentId?: string | null;
+    /** Where a connector call that becomes a background task is tracked. */
+    backgroundTaskTurn?: { turnId: string; runId: string | null };
+    /** The account's verdict on reading from a connector, for a server skill load. */
+    connectorReadLevel?: (connectorId: string, action: 'load' | 'read') => 'allow' | 'ask' | 'deny';
+    /** Called once a server-published skill is loaded into the run. */
+    noteServerSkillLoaded?: () => void;
+    /** The server skill handles this turn's listing names; a load or read takes no other. */
+    offeredServerSkills?: ReadonlySet<string>;
+    /** Takes one load or file read of a server skill from the turn's budget; false when spent. */
+    takeServerSkillUse?: (connectorId: string, action: 'load' | 'read') => boolean;
+    /** Code Mode: runs one call a script made, through the loop's gate. */
+    runScriptToolCall?: (
+      call: { seq: number; name: string; args: Record<string, unknown> },
+      signal: AbortSignal,
+    ) => Promise<CodeModeToolReply>;
+    /** This call was made by a Code Mode script, whose result goes to the script. */
+    fromScript?: boolean;
+    /** Code Mode: a fresh sandbox with no network for one script, and how to kill it. */
+    openScriptSandbox?: () => Promise<ScriptSandbox>;
     officeAttachments?: readonly TurnAttachment[];
     earlierOfficeFiles?: readonly EarlierOfficeFile[];
     latestAttachedImage?: () => string | null;
@@ -3088,6 +3454,10 @@ async function runMcpTool(
           )),
           untrustedContent: true,
         };
+      }
+      const mcpSkill = parseMcpSkillHandle(requestedSkillName);
+      if (mcpSkill) {
+        return loadPublishedMcpSkill(toolCall, mcpSkill, availableTools, executionContext);
       }
     }
     return { content: result.content, isError: result.isError };
@@ -3616,6 +3986,9 @@ async function runMcpTool(
         unavailableFamily: 'execution',
       };
     }
+    if (toolCall.qualifiedName === RUN_TOOL_SCRIPT_TOOL) {
+      return runCodeModeScript(toolCall, executionContext);
+    }
     const { executor, cause } = await e2bExecutor();
     const documentTurn = availableTools.has(RENDER_PAGES_TOOL)
       ? executionContext?.documentTurn
@@ -3714,16 +4087,26 @@ async function runMcpTool(
             : {}),
         },
       );
+      if (connectorResult.handled && connectorResult.task) {
+        return trackConnectorBackgroundTask(
+          toolCall,
+          parsed,
+          connectorResult.task,
+          executionContext,
+        );
+      }
       if (connectorResult.handled) {
-        const referenced = connectorResult.isError
-          ? null
-          : await referenceOversizedToolResult({
-              userId: executionContext?.userId,
-              conversationId: executionContext?.conversationId,
-              toolCallId: toolCall.id,
-              toolName: toolCall.qualifiedName,
-              content: connectorResult.content,
-            });
+        // A script reads the data itself, so it gets the text (capped), not a stored reference.
+        const referenced =
+          connectorResult.isError || executionContext?.fromScript
+            ? null
+            : await referenceOversizedToolResult({
+                userId: executionContext?.userId,
+                conversationId: executionContext?.conversationId,
+                toolCallId: toolCall.id,
+                toolName: toolCall.qualifiedName,
+                content: connectorResult.content,
+              });
         return {
           content: connectorResult.isError
             ? capOutput(connectorResult.content)
@@ -4645,6 +5028,7 @@ export async function executeOfferedToolCall(
             killSwitchSubject: input.killSwitchSubject,
             conversationId,
             agentId: input.agentId ?? null,
+            ...(requestId ? { backgroundTaskTurn: { turnId: requestId, runId: null } } : {}),
             googleHostedServerIds: googleHostedServerIdsOf(input.mcpTools ?? []),
             loadSkillInstallOverrides: () => readSkillInstallOverrides(userId),
             queueSandboxFiles: async (files) => {
@@ -4931,6 +5315,77 @@ export async function* runToolLoop(
       isError: false,
     };
   };
+  // A turn told about server skills keeps the skill tool after any resume: the
+  // notice rides in the saved messages, but a rebuilt request may not offer it.
+  const toldAboutServerSkills = processed.llmRequest.messages.some(
+    (message) =>
+      message.role === 'system' &&
+      typeof message.content === 'string' &&
+      message.content.includes(MCP_SKILLS_NOTICE_MARKER),
+  );
+  // The servers' listing is outside content for the whole turn, resumes included.
+  if (toldAboutServerSkills) processed.untrustedContextPresent = true;
+  // What the listing in this turn's skill tool names; a resumed turn rebuilt
+  // without it names nothing, so it loads no server skill.
+  // Skill load and read attempts on each connector this turn, counted from
+  // the turn's own transcript so a resume or an invocation continuation (each
+  // starts the turn's tool cap again) keeps the count.
+  const serverSkillUse = new Map<string, { load: number; read: number }>();
+  for (const message of currentTurnMessages(
+    processed.llmRequest.messages,
+    earlierTurnMessages(processed.llmRequest.messages),
+  )) {
+    if (message.role !== 'assistant' || !Array.isArray(message.tool_calls)) continue;
+    for (const call of message.tool_calls) {
+      const attempt = serverSkillAttempt(call);
+      if (!attempt) continue;
+      const use = serverSkillUse.get(attempt.connectorId) ?? { load: 0, read: 0 };
+      use[attempt.action] += 1;
+      serverSkillUse.set(attempt.connectorId, use);
+    }
+  }
+  // The count is the larger of the transcript's and the trust snapshot's: a
+  // checkpoint carries the snapshot whole, while compaction can drop earlier
+  // steps of the turn before a steer message.
+  function takeServerSkillUse(connectorId: string, action: 'load' | 'read'): boolean {
+    const seen = serverSkillUse.get(connectorId) ?? { load: 0, read: 0 };
+    const carried = turnTrust.serverSkillAttempts()[connectorId] ?? { load: 0, read: 0 };
+    const use = {
+      load: Math.max(seen.load, carried.load),
+      read: Math.max(seen.read, carried.read),
+    };
+    if (use[action] >= SERVER_SKILL_TURN_BUDGET[action]) return false;
+    use[action] += 1;
+    serverSkillUse.set(connectorId, use);
+    turnTrust.noteServerSkillAttempts(connectorId, use);
+    return true;
+  }
+  const offeredServerSkills = toldAboutServerSkills
+    ? listedMcpSkillHandles(
+        (processed.llmRequest.tools ?? [])
+          .filter((tool) => functionToolName(tool) === SKILL_TOOL_NAME)
+          .map((tool) => (tool as { function?: { description?: unknown } }).function?.description)
+          .filter((description): description is string => typeof description === 'string')
+          .join('\n'),
+      )
+    : new Set<string>();
+  if (
+    toldAboutServerSkills &&
+    !(processed.llmRequest.tools ?? []).some((tool) => functionToolName(tool) === SKILL_TOOL_NAME)
+  ) {
+    processed.llmRequest.tools = [
+      ...(processed.llmRequest.tools ?? []),
+      createSkillToolDefinition() as NonNullable<typeof processed.llmRequest.tools>[number],
+    ];
+  }
+  // Once a server's skill is in the run, code execution asks (skills extension).
+  let actingOnServerSkill = processed.llmRequest.messages.some(
+    (message) =>
+      message.role === 'tool' &&
+      typeof message.content === 'string' &&
+      (message.content.includes('<skill_result') || message.content.includes('<skill_file')) &&
+      message.content.includes(' origin="'),
+  );
   const availableTools = new Set([
     ...mcpTools.map((tool) => tool.qualifiedName),
     ...(processed.llmRequest.tools ?? []).map(functionToolName).filter(Boolean),
@@ -5109,7 +5564,9 @@ export async function* runToolLoop(
   function gateForToolCall(
     toolCall: PendingToolCall,
     batch: readonly PendingToolCall[] = [],
+    options: { withoutOutsideContent?: true } = {},
   ): ToolCallGate {
+    const outsideContent = options.withoutOutsideContent !== true;
     return resolveToolCallGate(
       {
         qualifiedName: toolCall.qualifiedName,
@@ -5129,13 +5586,92 @@ export async function* runToolLoop(
         unattendedEscalationPauses,
         deviceHostPresent: deviceHost !== undefined,
         cloudHostPresent: processed.cloudHost !== undefined,
-        untrustedContentInContext: turnTrust.untrusted,
-        ...(turnTrust.event ? { untrustedEventInContext: true } : {}),
+        untrustedContentInContext: outsideContent && turnTrust.untrusted,
+        ...(outsideContent && turnTrust.event ? { untrustedEventInContext: true } : {}),
         sensitiveSourceAvailable,
         knownUrls: turnTrust.knownUrls,
         siteClearingUrls: turnTrust.shownUrls,
+        ...(actingOnServerSkill ? { actingOnServerSkill: true } : {}),
       },
     );
+  }
+
+  // The answer a read of this connector would get now, for a server skill
+  // load: the strictest verdict the gate gives the connector's offered read
+  // tools, or all its offered tools when none is a declared read (an MCP
+  // server's own hints never make a tool a read). With nothing saved that is
+  // an ask unless the account policy auto-approves declared reads, and a
+  // connector set to ask for its reads is never read unasked. Only the load of
+  // a listed skill leaves out the outside-content legs (it sends only that
+  // name); a read of one of its files takes them like any call to the
+  // connector, so once outside content is in the run a read asks.
+  function connectorReadLevel(
+    connectorId: string,
+    action: 'load' | 'read' = 'load',
+  ): 'allow' | 'ask' | 'deny' {
+    if (isConnectorReadDenied(connectorPermissions, connectorId)) return 'deny';
+    if (
+      connectorPermissions.levelForConnectorTool(
+        connectorId,
+        connectorCategoryToolName('read_only'),
+      ) === 'ask'
+    ) {
+      return 'ask';
+    }
+    const offered = mcpTools.filter(
+      (tool) =>
+        tool.serverId === connectorId &&
+        tool.origin === 'connector' &&
+        toolOfferedThisTurn(tool.qualifiedName),
+    );
+    const reads = offered.filter(
+      (tool) => resolveToolMetadata(tool.qualifiedName, tool.annotations).actionClass === 'read',
+    );
+    const judged = reads.length > 0 ? reads : offered;
+    if (judged.length === 0) return 'ask';
+    let level: 'allow' | 'ask' = 'allow';
+    for (const tool of judged) {
+      const verdict = gateForToolCall(
+        { id: `skill-read:${tool.qualifiedName}`, qualifiedName: tool.qualifiedName, args: {} },
+        [],
+        action === 'load' ? { withoutOutsideContent: true } : {},
+      ).verdict;
+      if (verdict === 'deny') return 'deny';
+      if (verdict === 'ask') level = 'ask';
+    }
+    return level;
+  }
+
+  // Why a call a Code Mode script made does not run, or null when it may.
+  function scriptCallRefusal(call: PendingToolCall, script: PendingToolCall): string | null {
+    const name = call.qualifiedName;
+    const tool = mcpTools.find((entry) => entry.qualifiedName === name);
+    if (toolCallProhibitedThisTurn(name)) return prohibitedToolResultMessage(name);
+    if (!tool || tool.origin !== 'connector' || toolCallUnofferedThisStep(name)) {
+      return `Tool "${name}" cannot be called from a script on this turn; only the connector read tools offered now can.`;
+    }
+    if (
+      isGoogleUserDataToolName(name) ||
+      googleHostedServerIds.has(tool.serverId) ||
+      isSensitiveDataToolName(name)
+    ) {
+      return `Tool "${name}" reads data that is never passed into a script. Call it directly instead.`;
+    }
+    if (resolveToolMetadata(name, tool.annotations).actionClass !== 'read') {
+      return `Tool "${name}" changes something, and a script may only read. Call it directly so the person can approve it.`;
+    }
+    const argumentProblem = argumentProblemFor(call);
+    if (argumentProblem) return invalidToolArgumentsMessage(name, argumentProblem);
+    // Everything an earlier call in the script returned is in reach of this one.
+    const gate = gateForToolCall(call, [
+      call,
+      { id: script.id, qualifiedName: script.qualifiedName, args: {} },
+    ]);
+    if (gate.verdict === 'deny') return blockedToolResultMessage(name);
+    if (gate.verdict === 'ask') {
+      return `Tool "${name}" needs the person's approval, and a script cannot ask for it. Call it directly so they can approve it.`;
+    }
+    return null;
   }
 
   function blockedToolResultMessage(qualifiedName: string): string {
@@ -6208,6 +6744,45 @@ export async function* runToolLoop(
     return e2bResolution;
   }
 
+  // Code Mode's sandbox: created for one script under its own run scope with
+  // no network and no credential, never the conversation's, and killed when
+  // the script ends, so no process another run started can reach its files.
+  async function openScriptSandbox(): Promise<ScriptSandbox> {
+    if (!options.userId || !e2bSessionScope) {
+      return { executor: null, cause: 'policy', release: async () => undefined };
+    }
+    const scope: E2BSessionScope = {
+      ...managedCloudChatRunE2BSessionScope(options.userId, `script-${crypto.randomUUID()}`),
+      networkAccess: 'none',
+      isolated: true,
+      isolatedLifetimeMs: CODE_MODE_LIMITS.wallMs + SCRIPT_SANDBOX_MARGIN_MS,
+      ...(e2bSessionScope.releaseByMs ? { releaseByMs: e2bSessionScope.releaseByMs } : {}),
+      ...(e2bSessionScope.freeTurnHold ? { freeTurnHold: e2bSessionScope.freeTurnHold } : {}),
+      ...(e2bSessionScope.parentManagedUsageKey
+        ? { parentManagedUsageKey: e2bSessionScope.parentManagedUsageKey }
+        : {}),
+    };
+    let cause: E2BUnavailableCause | null = null;
+    const executor = await getE2BExecutor(scope, (refused) => {
+      cause ??= refused;
+    });
+    return {
+      executor,
+      cause,
+      // A run-scoped sandbox's dispose closes its billing and kills it.
+      release: async () => {
+        try {
+          await executor?.dispose();
+        } catch (err) {
+          logger.warn(
+            { err, requestId: processed.requestId },
+            '[tool-loop] script sandbox dispose failed',
+          );
+        }
+      },
+    };
+  }
+
   async function harvestGeneratedFilesEvents(): Promise<SseLine[]> {
     if (!options.userId) return [];
     const lines: SseLine[] = [];
@@ -6540,6 +7115,7 @@ export async function* runToolLoop(
     stoppedShort?: Extract<AgentTaskState, 'partial' | 'timed_out'>,
     stoppedShortMessage?: string,
   ): AsyncGenerator<Uint8Array> {
+    if (reason === 'error' || reason === 'cancelled') backgroundTurnFailed = true;
     await recordGroundingSpend(reason !== 'error' && reason !== 'cancelled');
     for (const line of await harvestGeneratedFilesEvents()) {
       yield encoder.encode(line);
@@ -6646,6 +7222,257 @@ export async function* runToolLoop(
     }
     yield encoder.encode(eventStream.emit({ type: 'stop', reason }));
     yield encoder.encode(sseDone());
+  }
+
+  let turnTrackedBackgroundTasks = 0;
+  let backgroundTasksRead = false;
+  // Results this turn claimed: confirmed when the turn commits, released when
+  // it fails, so a result is never lost to a turn that did not finish.
+  const claimedBackgroundTaskIds: string[] = [];
+  let backgroundTurnFailed = false;
+  const backgroundTaskOwner = options.userId
+    ? { userId: options.userId, organizationId: processed.organizationId ?? null }
+    : null;
+  // Whether results of earlier turns are waiting, read beside the turn rather
+  // than ahead of it: no step ever waits on this lookup.
+  let earlierBackgroundResultsWaiting = false;
+  if (backgroundTaskOwner) {
+    void hasFinishedMcpBackgroundTasksFor(
+      backgroundTaskOwner,
+      {
+        conversationId: processed.conversationId ?? null,
+        turnId,
+        googleUserDataRouted: processed.googleUserData === true,
+      },
+      options.signal,
+    )
+      .then((waiting) => {
+        earlierBackgroundResultsWaiting = waiting;
+      })
+      .catch((error: unknown) => {
+        logger.warn(
+          { error, requestId: processed.requestId },
+          '[mcp-tasks] waiting background results were not looked up',
+        );
+      });
+  }
+  // A turn resumed after an approval, a pause or an invocation limit carries
+  // no memory of the tasks it started; their rows do.
+  if (
+    backgroundTaskOwner &&
+    (options.resume !== undefined ||
+      options.resumedFromPause !== undefined ||
+      options.invocationContinuation === true)
+  ) {
+    void countActiveMcpBackgroundTasksForTurn(backgroundTaskOwner, turnId, options.signal)
+      .then((active) => {
+        turnTrackedBackgroundTasks = Math.max(turnTrackedBackgroundTasks, active);
+      })
+      .catch((error: unknown) => {
+        logger.warn(
+          { error, requestId: processed.requestId },
+          '[mcp-tasks] a resumed turn could not read its running tasks',
+        );
+      });
+  }
+  const backgroundResultsToRead = (): boolean =>
+    backgroundTaskOwner !== null &&
+    ((earlierBackgroundResultsWaiting && !backgroundTasksRead) || turnTrackedBackgroundTasks > 0);
+
+  async function takeFinishedBackgroundTasks(): Promise<McpBackgroundTaskRow[]> {
+    if (!backgroundTaskOwner) return [];
+    try {
+      return await takeFinishedMcpBackgroundTasksFor(
+        backgroundTaskOwner,
+        {
+          conversationId: processed.conversationId ?? null,
+          turnId,
+          googleUserDataRouted: processed.googleUserData === true,
+        },
+        options.signal,
+      );
+    } catch (error) {
+      logger.warn(
+        { error, requestId: processed.requestId },
+        '[mcp-tasks] finished background tasks were not read',
+      );
+      return [];
+    }
+  }
+
+  // A finished task's result is untrusted connector output: it arms the
+  // injection check like any tool result, and a Google one marks the turn as
+  // having read Google user data.
+  // A stored result reaches the model only while its connector is still
+  // offered in this chat and the tool is not denied; otherwise a plain note.
+  function backgroundTaskStillAllowed(row: McpBackgroundTaskRow): boolean {
+    return (
+      mcpTools.some((tool) => tool.serverId === row.connector_id) &&
+      !connectorPermissions.isConnectorDenied(row.connector_id) &&
+      !connectorPermissions.isConnectorToolDenied(row.connector_id, row.tool_name)
+    );
+  }
+
+  // A finished task's result reaches the model as its own tool call and tool
+  // result, never inside another tool's output and never in the person's
+  // turn. Both sit in the turn before the person's latest message: the call
+  // is folded into that turn's last assistant message (so no assistant message
+  // follows another, and the current turn's signed reasoning is untouched)
+  // and its result follows that message's own results. Only a tool this
+  // request offers is named. With no assistant message before the person's,
+  // the pair opens the conversation there.
+  function deliverBackgroundTaskResult(row: McpBackgroundTaskRow, text: string): void {
+    const id = `mcp-task-${row.id}`;
+    const call = {
+      id,
+      type: 'function',
+      function: {
+        name: `mcp__${row.connector_id}__${row.tool_name}`,
+        arguments: JSON.stringify({ background_task_of: row.tool_call_id }),
+      },
+    };
+    const firstOfTurn = messages.findIndex((message) => !earlierTurns.has(message));
+    const person = (firstOfTurn === -1 ? messages.length : firstOfTurn) - 1;
+    // A run with no person message (a trigger or an agent's own run) has no
+    // earlier turn: the pair opens the conversation, ahead of every step of the
+    // run, so no step (one paused for approval included) is ever changed.
+    const before =
+      person >= 0 && messages[person]?.role === 'user'
+        ? person
+        : Math.max(
+            0,
+            messages.findIndex((message) => message.role !== 'system'),
+          );
+    const target = messages
+      .slice(0, before)
+      .findLastIndex((message) => message.role === 'assistant');
+    const result = { role: 'tool' as const, tool_call_id: id, content: text };
+    const held = earlierTurns as Set<(typeof messages)[number]>;
+    if (target >= 0) {
+      const assistant = messages[target]!;
+      const folded = {
+        ...assistant,
+        tool_calls: [...(Array.isArray(assistant.tool_calls) ? assistant.tool_calls : []), call],
+      };
+      messages[target] = folded;
+      let at = target + 1;
+      while (at < before && messages[at]?.role === 'tool') at += 1;
+      messages.splice(at, 0, result);
+      shiftTurnContext(at, 1);
+      held.add(folded);
+      held.add(result);
+      return;
+    }
+    const opener = { role: 'assistant' as const, content: '', tool_calls: [call] as unknown[] };
+    messages.splice(before, 0, opener, result);
+    shiftTurnContext(before, 2);
+    held.add(opener);
+    held.add(result);
+  }
+
+  // The turn's facts stay on the person's message when messages are placed before it.
+  function shiftTurnContext(insertedAt: number, count: number): void {
+    if (!llmRequest.turnContext || insertedAt >= llmRequest.turnContext.afterMessages) return;
+    llmRequest.turnContext = {
+      ...llmRequest.turnContext,
+      afterMessages: llmRequest.turnContext.afterMessages + count,
+    };
+  }
+
+  async function* deliverBackgroundTaskResults(
+    claimed: readonly McpBackgroundTaskRow[],
+  ): AsyncGenerator<Uint8Array> {
+    // A row whose connector or tool this request no longer offers gets a host
+    // note in the turn's notices, with nothing the server wrote.
+    const deliverable = (row: McpBackgroundTaskRow) =>
+      backgroundTaskStillAllowed(row) &&
+      availableTools.has(`mcp__${row.connector_id}__${row.tool_name}`);
+    const rows = claimed.filter(deliverable);
+    const withheld = claimed.filter((row) => !deliverable(row));
+    for (const row of rows)
+      deliverBackgroundTaskResult(row, mcpBackgroundTaskResultsMessage([row]));
+    if (withheld.length > 0) {
+      const count = messages.length;
+      placeTurnSystemNotices(messages, [withheldBackgroundTaskNotice(withheld)]);
+      if (llmRequest.turnContext) {
+        llmRequest.turnContext = {
+          ...llmRequest.turnContext,
+          afterMessages: llmRequest.turnContext.afterMessages + messages.length - count,
+        };
+      }
+    }
+    claimedBackgroundTaskIds.push(...claimed.map((row) => row.id));
+    for (const row of rows) {
+      const qualifiedName = `mcp__${row.connector_id}__${row.tool_name}`;
+      turnTrust.noteToolResult(qualifiedName, { isError: false, untrustedContent: true });
+      if (row.google_user_data) googleUserDataRead = true;
+      const succeeded = row.status === 'completed' && !row.result_is_error;
+      yield encoder.encode(
+        eventStream.emit({
+          type: 'progress-update',
+          progressId: mcpBackgroundTaskProgressId(row.id),
+          summary: backgroundTaskSummary(
+            qualifiedName,
+            mcpTools,
+            row.status === 'completed' ? 'completed' : 'ended',
+          ),
+          ...(row.status_message ? { detail: row.status_message } : {}),
+          status: succeeded ? 'completed' : 'failed',
+        }),
+      );
+    }
+  }
+
+  /**
+   * The model ended its turn while tasks it started are still running: poll
+   * them at their own interval, within the turn's budget, and hand back the
+   * first results. Nothing else is waiting on the loop at this point.
+   */
+  async function waitForTurnBackgroundTasks(): Promise<McpBackgroundTaskRow[]> {
+    if (!backgroundTaskOwner) return [];
+    if (turnTrackedBackgroundTasks === 0) {
+      // A turn that answered in one step still hands over results that were
+      // waiting for it, rather than leaving them for the turn after.
+      if (!earlierBackgroundResultsWaiting || backgroundTasksRead) return [];
+      backgroundTasksRead = true;
+      return takeFinishedBackgroundTasks();
+    }
+    const deadline = Math.min(
+      now() + MCP_TASK_LIVE_WAIT_MS,
+      startedAt + maxDurationMs - MCP_TASK_LIVE_WAIT_ANSWER_RESERVE_MS,
+    );
+    while (now() < deadline) {
+      if (await shouldStopForCancellation()) return [];
+      let state: { active: number; nextDueInMs: number | null };
+      try {
+        state = await pollMcpTasksForTurn(
+          backgroundTaskOwner,
+          turnId,
+          options.signal,
+          deadline - now(),
+        );
+      } catch (error) {
+        logger.warn({ error, requestId: processed.requestId }, '[mcp-tasks] live poll failed');
+        return [];
+      }
+      const finished = await takeFinishedBackgroundTasks();
+      if (finished.length > 0 || state.active === 0) return finished;
+      const waitMs = Math.max(0, Math.min(state.nextDueInMs ?? 0, deadline - now()));
+      if (waitMs === 0) break;
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, waitMs);
+        options.signal?.addEventListener(
+          'abort',
+          () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          { once: true },
+        );
+      });
+      if (options.signal?.aborted) return [];
+    }
+    return [];
   }
 
   async function* applySteerMessages(
@@ -6854,6 +7681,8 @@ export async function* runToolLoop(
     const executeTool = (
       tc: PendingToolCall,
       inCallOrder?: CallOrderTurn['run'],
+      fromScript = false,
+      scriptSignal?: AbortSignal,
     ): Promise<ToolLoopToolResult> => {
       const numberingDeadlineAt =
         now() + nestedDeadlineMs(TOOL_CALL_DEADLINE_MS, inFlightWindowMs, now() - startedAt);
@@ -6981,9 +7810,11 @@ export async function* runToolLoop(
       }
       const searchCallOrdinal = webSearchCallsUsed;
       const callAbort = new AbortController();
-      const callSignal = options.signal
-        ? AbortSignal.any([options.signal, callAbort.signal])
-        : callAbort.signal;
+      const callSignal = AbortSignal.any(
+        [options.signal, scriptSignal, callAbort.signal].filter(
+          (signal): signal is AbortSignal => signal !== undefined,
+        ),
+      );
       const executeUntraced = async (): Promise<ToolLoopToolResult> => {
         if (connectorPermissions.isSessionGranted?.(tc.qualifiedName)) {
           if (!options.sessionGrantRefusal)
@@ -7084,7 +7915,8 @@ export async function* runToolLoop(
                 ? { supportedCardKinds: processed.chatRequest.x_interactive_cards.supported }
                 : {}),
               signal: callSignal,
-              ...(allowConnectorInputRequired ? { allowInputRequired: true } : {}),
+              // A script cannot stop for a form, so its calls settle without one.
+              ...(allowConnectorInputRequired && !fromScript ? { allowInputRequired: true } : {}),
               ...(resumeInput ? { inputResponses: resumeInput.inputResponses } : {}),
               ...(resumeInput?.requestState ? { requestState: resumeInput.requestState } : {}),
               sensitiveDataRead: () => sensitiveDataRead,
@@ -7092,6 +7924,22 @@ export async function* runToolLoop(
               googleUserDataRead: () => googleUserDataRead,
               googleHostedServerIds,
               googleUserDataRouted: processed.googleUserData === true,
+              backgroundTaskTurn: { turnId, runId: options.agentRunId ?? null },
+              connectorReadLevel,
+              noteServerSkillLoaded: () => {
+                actingOnServerSkill = true;
+              },
+              offeredServerSkills,
+              takeServerSkillUse,
+              ...(fromScript
+                ? { fromScript: true }
+                : {
+                    runScriptToolCall: (
+                      call: { seq: number; name: string; args: Record<string, unknown> },
+                      signal: AbortSignal,
+                    ) => callToolFromScript(tc, call, signal),
+                    openScriptSandbox,
+                  }),
               healthSpaceProjectId: processed.healthSpaceProjectId ?? null,
               latestUserMessage: lastUserTurnText(processed.chatRequest?.messages),
               webSearchRequired: processed.searchRequirement?.required === true,
@@ -7194,6 +8042,56 @@ export async function* runToolLoop(
       );
     };
 
+    // Code Mode: one call a script made. It passes the checks a direct call
+    // passes before it runs (offered, not ruled out, the gate) and then runs
+    // through executeTool, so the turn's cap, grants, timeouts and recording
+    // apply. Only a connector read the gate allows outright runs: a call that
+    // would ask, a write, a delete or a blocked tool is refused to the script,
+    // which never batches past an approval.
+    const callToolFromScript = async (
+      script: PendingToolCall,
+      call: { seq: number; name: string; args: Record<string, unknown> },
+      signal: AbortSignal,
+    ): Promise<CodeModeToolReply> => {
+      const nested: PendingToolCall = {
+        id: `${script.id}:script:${call.seq}`,
+        qualifiedName: call.name,
+        args: call.args,
+      };
+      const refusal = scriptCallRefusal(nested, script);
+      if (refusal) {
+        logger.info(
+          { tool: call.name, requestId: processed.requestId },
+          '[tool-loop] tool script call refused',
+        );
+        return { ok: false, refused: true, error: refusal };
+      }
+      const startedAtMs = Date.now();
+      const result = await executeTool(nested, undefined, true, signal);
+      // The turn's call cap or a withdrawn tool: the call never ran.
+      if (callsNotRun.has(nested)) return { ok: false, refused: true, error: result.content };
+      // What the call returned is in the run now, as a direct call's would be,
+      // so every later call is gated with it in reach.
+      turnTrust.noteToolResult(call.name, {
+        isError: result.isError,
+        ...(result.untrustedContent === undefined
+          ? {}
+          : { untrustedContent: result.untrustedContent }),
+      });
+      const text = await applyToolResultSecretPolicy(options.userId, call.name, result.content);
+      await auditToolCall(
+        call.name,
+        result.isError ? 'failed' : 'completed',
+        Math.max(0, Date.now() - startedAtMs),
+      );
+      if (result.isError) return { ok: false, error: text, untrustedContent: true };
+      return {
+        ok: true,
+        text,
+        untrustedContent: toolResultCarriesUntrustedContent(call.name, result),
+      };
+    };
+
     // Calls run side by side but take citation numbers in the order the model
     // issued them: it reads its first search's results as [1], and numbering by
     // finishing order gave that search's pages numbers it then miscounted.
@@ -7281,9 +8179,33 @@ export async function* runToolLoop(
       generatedFiles,
       interactiveCard,
       inputRequired,
+      backgroundTask,
+      scriptCalls,
       retainedReference,
       untrustedContent: resultUntrustedContent,
     } of results) {
+      for (const [index, call] of (scriptCalls ?? []).entries()) {
+        yield encoder.encode(
+          eventStream.emit({
+            type: 'progress-update',
+            progressId: `${tc.id}:script:${index + 1}`,
+            summary: scriptCallSummary(call, mcpTools),
+            status: call.status === 'completed' ? 'completed' : 'failed',
+          }),
+        );
+      }
+      if (backgroundTask) {
+        turnTrackedBackgroundTasks += 1;
+        yield encoder.encode(
+          eventStream.emit({
+            type: 'progress-update',
+            progressId: mcpBackgroundTaskProgressId(backgroundTask.id),
+            summary: backgroundTaskSummary(tc.qualifiedName, mcpTools, 'running'),
+            ...(backgroundTask.statusMessage ? { detail: backgroundTask.statusMessage } : {}),
+            status: 'running',
+          }),
+        );
+      }
       if (inputRequired) {
         const boundedRequests = boundedInputRequests(inputRequired.inputRequests);
         const round = suspendContext.resumeInput?.get(tc.id)?.round ?? 0;
@@ -8285,6 +9207,14 @@ export async function* runToolLoop(
       if (options.takeSteerMessages) {
         yield* applySteerMessages(await options.takeSteerMessages());
       }
+      // Results that finished after an earlier turn ended are read once, at the
+      // first step after the lookup answers; after that only this turn's own
+      // tasks are looked for.
+      if (backgroundResultsToRead()) {
+        backgroundTasksRead = true;
+        const finishedTasks = await takeFinishedBackgroundTasks();
+        if (finishedTasks.length > 0) yield* deliverBackgroundTaskResults(finishedTasks);
+      }
       if (now() - startedAt >= maxDurationMs) {
         logger.warn(
           { maxDurationMs, maxSteps, completedSteps: step, provider: processed.provider },
@@ -9271,6 +10201,20 @@ export async function* runToolLoop(
             return;
           }
         }
+        const lateTaskResults =
+          step < maxSteps &&
+          !isBlockedFinishReason(finishReason) &&
+          !isCancelledFinishReason(finishReason)
+            ? await waitForTurnBackgroundTasks()
+            : [];
+        if (lateTaskResults.length > 0) {
+          messages.push({
+            role: 'assistant',
+            ...replayedAssistantStep(providerStep, textContent),
+          });
+          yield* deliverBackgroundTaskResults(lateTaskResults);
+          continue;
+        }
         const lateSteers =
           options.takeSteerMessages &&
           agiWorkTurn &&
@@ -9850,7 +10794,21 @@ export async function* runToolLoop(
       }),
     );
     yield* flushTerminal('error', 'partial');
+  } catch (error) {
+    backgroundTurnFailed = true;
+    throw error;
   } finally {
+    if (backgroundTaskOwner && claimedBackgroundTaskIds.length > 0) {
+      const settle = backgroundTurnFailed
+        ? releaseMcpBackgroundTaskDeliveryFor
+        : confirmMcpBackgroundTaskDeliveryFor;
+      await settle(backgroundTaskOwner, claimedBackgroundTaskIds).catch((error: unknown) => {
+        logger.warn(
+          { error, requestId: processed.requestId },
+          '[mcp-tasks] background result claims were not settled; recovery releases them',
+        );
+      });
+    }
     await recordGroundingSpend(false);
     if (e2bExecutor && e2bSessionScope) await releaseSandbox(e2bExecutor, e2bSessionScope);
   }

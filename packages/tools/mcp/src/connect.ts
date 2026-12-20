@@ -16,6 +16,7 @@ import {
 
 import { createPinnedFetch } from './pinned-fetch';
 import {
+  bridgeTaskResults,
   cancelTask,
   getTask,
   MCP_TASKS_EXTENSION_ID,
@@ -24,6 +25,13 @@ import {
   updateTask,
 } from './tasks';
 import { resolveMcpTransport, type McpEgressPolicy } from './transport';
+import {
+  getMcpSkill,
+  listMcpSkills,
+  serverSupportsSkills,
+  type McpSkill,
+  type McpSkillOperations,
+} from './skills';
 import type {
   McpCallToolResult,
   McpCatalogDiscoveryError,
@@ -407,6 +415,8 @@ export interface McpServerHandle {
   client: Client;
   protocolEra: 'modern' | 'legacy';
   tasks?: McpTaskOperations;
+  /** Present when the server declares the skills extension. */
+  skills?: McpSkillOperations;
   callTool(
     name: string,
     args: Record<string, unknown>,
@@ -439,6 +449,11 @@ export interface ConnectMcpServerParams {
   /** Registers SDK request handlers (elicitation, sampling, roots) before connect. */
   configureClient?: (client: Client) => void | Promise<void>;
   interactive?: boolean;
+  /**
+   * Bounds connect and discovery: an abort closes the client, which ends the
+   * pending request, and no handle is returned. It does not reach the handle.
+   */
+  signal?: AbortSignal;
 }
 
 export type McpConnectionRuntimeOptions = Omit<
@@ -512,6 +527,10 @@ export function resolveEgressPolicy(policy: McpEgressOptions | undefined): McpEg
   return { ...rest, fetch: allowPrivateNetwork === true ? localPinnedFetch : publicPinnedFetch };
 }
 
+function abortReason(signal: AbortSignal): unknown {
+  return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError');
+}
+
 export async function connectMcpServer(params: ConnectMcpServerParams): Promise<McpServerHandle> {
   const { serverName, config } = params;
   const safeServerName = toSafeServerName(serverName);
@@ -538,6 +557,21 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
     },
   );
 
+  const { signal } = params;
+  const stopOnAbort = () => {
+    void transport.close().catch(() => undefined);
+    void client.close().catch(() => undefined);
+  };
+  const abandon = (reason: unknown) => {
+    signal?.removeEventListener('abort', stopOnAbort);
+    return reason;
+  };
+  if (signal?.aborted) {
+    await transport.close().catch(() => undefined);
+    throw abortReason(signal);
+  }
+  signal?.addEventListener('abort', stopOnAbort, { once: true });
+
   if (params.interactive) {
     client.setRequestHandler('elicitation/create', () => ({ action: 'cancel' }));
   }
@@ -557,7 +591,8 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
     // Discovery probes run before the SDK attaches the transport to the client.
     await transport.close().catch(() => undefined);
     await client.close().catch(() => undefined);
-    throw fenceThrownMcpError(err, serverName, 'connect');
+    if (signal?.aborted) throw abandon(abortReason(signal));
+    throw abandon(fenceThrownMcpError(err, serverName, 'connect'));
   }
 
   const discover = client.getDiscoverResult();
@@ -583,7 +618,8 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
     listed = await client.listTools();
   } catch (err) {
     await client.close().catch(() => undefined);
-    throw fenceThrownMcpError(err, serverName, 'list_tools');
+    if (signal?.aborted) throw abandon(abortReason(signal));
+    throw abandon(fenceThrownMcpError(err, serverName, 'list_tools'));
   }
   const tools: McpCatalogTool[] = [];
   const rejectedTools: McpRejectedTool[] = [];
@@ -767,6 +803,31 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
     }
   }
 
+  // Skills are discovered only on a server that declares the extension; one
+  // that does not keeps the catalog it had (capability negotiation, fallback).
+  const skillsSupported = protocolEra === 'modern' && serverSupportsSkills(capabilities);
+  let skills: McpSkill[] | undefined;
+  if (skillsSupported) {
+    try {
+      const listed = await listMcpSkills(client);
+      skills = listed.skills;
+      if (listed.truncated || listed.rejected > 0) {
+        discoveryErrors.push({
+          capability: 'skills',
+          message: listed.truncated
+            ? 'Catalog truncated to the skill limit'
+            : `${listed.rejected} skill entries broke the skills specification and were left out`,
+        });
+      }
+    } catch (error) {
+      skills = [];
+      discoveryErrors.push({
+        capability: 'skills',
+        message: sanitizeCatalogText(thrownMessage(error)) ?? 'Skill discovery failed',
+      });
+    }
+  }
+
   const apps = tools.flatMap((tool) => (tool.app ? [tool.app] : []));
   const serverVersion = client.getServerVersion?.();
   const protocolVersion = client.getNegotiatedProtocolVersion?.();
@@ -786,8 +847,18 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
     resourceTemplates,
     prompts,
     apps,
+    ...(skills ? { skills } : {}),
     discoveryErrors,
   };
+
+  const skillOperations: McpSkillOperations | undefined = skillsSupported
+    ? {
+        get: (uri, options) =>
+          getMcpSkill(client, uri, options?.signal ? { signal: options.signal } : undefined),
+      }
+    : undefined;
+
+  const takeBridgedTask = tasksSupported ? bridgeTaskResults(client) : undefined;
 
   const taskOperations: McpTaskOperations | undefined = tasksSupported
     ? {
@@ -805,6 +876,14 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
       }
     : undefined;
 
+  // Optional listings record their failures and go on, so an abort during them
+  // ends here: the client is already closed and no handle leaves.
+  signal?.removeEventListener('abort', stopOnAbort);
+  if (signal?.aborted) {
+    await client.close().catch(() => undefined);
+    throw abortReason(signal);
+  }
+
   return {
     serverName,
     safeServerName,
@@ -812,6 +891,7 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
     client,
     protocolEra,
     ...(taskOperations ? { tasks: taskOperations } : {}),
+    ...(skillOperations ? { skills: skillOperations } : {}),
     async callTool(
       name: string,
       args: Record<string, unknown>,
@@ -845,6 +925,11 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
         };
       }
 
+      // Read first: the bridge's carrier is marked isError only to pass the
+      // SDK's output-schema check, and is never returned as a result.
+      const task = takeBridgedTask?.(res) ?? parseCreateTaskResult(res);
+      if (task) return { ...(app ? { app } : {}), task, content: [] };
+
       if (isInputRequiredResult(res)) {
         const inputRequired = {
           inputRequests: asRecord(res.inputRequests),
@@ -866,9 +951,6 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
           ],
         };
       }
-
-      const task = parseCreateTaskResult(res);
-      if (task) return { ...(app ? { app } : {}), task, content: [] };
 
       const isError = typeof res.isError === 'boolean' ? res.isError : undefined;
       return {

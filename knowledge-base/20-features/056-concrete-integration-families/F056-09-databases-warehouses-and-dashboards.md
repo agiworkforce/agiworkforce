@@ -70,7 +70,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - A managed cloud plan, Free included.
 - A vendor MCP server URL for the warehouse (for Snowflake: https://<account>.snowflakecomputing.com/api/v2/databases/<database>/schemas/<schema>/mcp-servers/<server>; for Databricks: https://<workspace-hostname>/api/2.0/mcp/sql) (account-url-connectors.ts:12-31).
 - Sign-in with an admin OAuth client or a personal access token (useConnectorsSettingsAdapter.tsx:347).
-- Release of the connector id or of connectors in general (user-connector-tools.ts:2491-2493).
+- Release of the connector id or of connectors in general (user-connector-tools.ts:2692-2694).
 
 **Screens and controls**
 
@@ -97,7 +97,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Per-tool permissions.
 - Account tool-approval default.
-- Workspace connector policy and approved MCP hosts (user-connector-tools.ts:2604-2610).
+- Workspace connector policy and approved MCP hosts (user-connector-tools.ts:2813-2819).
 
 ## 3. Current implementation
 
@@ -108,19 +108,19 @@ From reading the code. Not a test result.
 - Account-URL presets and URL validation for Snowflake and Databricks (account-url-connectors.ts:10-47; custom-connector-creation.ts:72-77).
 - POST /api/connectors answers a Snowflake or Databricks request with the custom-form preset instead of a directory toggle (apps/web/app/api/connectors/route.ts:638-660; the 409 branch is read by useConnectorsSettingsAdapter.tsx:795).
 - Directory entries for Neon and Supabase exist with tools discovered at runtime (first-party.json, neon and supabase entries); the vendor directory snapshot lists PlanetScale and others (vendor-directory.json).
-- The generic client fences tool output and applies approval gating (user-connector-tools.ts:243-290).
+- The generic client fences tool output and applies approval gating (user-connector-tools.ts:286-333).
 
 **Incomplete**
 
-- Read-only queries are not enforced by AGI. A database tool is undeclared, so it is treated as a write that asks every time (tool-metadata.ts:876-882). No code was found that checks a query is a SELECT.
+- Read-only queries are not enforced by AGI. A database tool is undeclared, so it is treated as a write that asks every time (tool-metadata.ts:1025-1031). No code was found that checks a query is a SELECT.
 - Warehouse analysis was never live-checked with a real Snowflake or Databricks account (brief S56.37 'Unfinished').
 - No dashboard-creation tool is declared anywhere in AGI. PostHog and Datadog are released with runtime-discovered tools, so whether a create-dashboard tool exists is unknown (mcp-endpoints.ts:59,84).
 - No test was found for account-url-connectors.ts.
 
 **Present but disconnected or switched off**
 
-- Custom connectors, including account-URL ones, are blocked while the release state is coming_soon: dialPermitted calls connectorReleased on the custom server id and custom ids are never in the selective list (user-connector-tools.ts:2491-2493; connector-release.test.ts asserts custom-<id> is not released).
-- Neon, Supabase, Snowflake, Databricks, BigQuery are not in SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:16-30).
+- Custom connectors, including account-URL ones, are blocked while the release state is coming_soon: dialPermitted calls connectorReleased on the custom server id and custom ids are never in the selective list (user-connector-tools.ts:2692-2694; connector-release.test.ts asserts custom-<id> is not released).
+- Neon, Supabase, Snowflake, Databricks, BigQuery are not in SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:22-40).
 - GET /api/connectors drops unreleased ids from available (route.ts:187), so the cards cannot connect [inferred].
 
 **Not available**
@@ -187,10 +187,10 @@ From reading the code. Not a test result.
 |---|---|---|
 | The person adds the warehouse by URL in Connectors; the browser or phone sends it to AGI. | device | apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:795 |
 | The server validates host suffix and path and stores the encrypted connection. | our servers | apps/web/lib/connectors/custom-connector-creation.ts:72-77; account-url-connectors.ts:44-46 |
-| In a chat turn the server dials the vendor MCP server and lists its tools, only if the connector is released and the host approved. | outside service | apps/web/lib/user-connector-tools.ts:2491-2493, :2599-2625 |
-| The model proposes a query; the run pauses for approval on the device. | device and our servers | tool-metadata.ts:876-882, :1083 |
-| The vendor runs the query on the person's warehouse and returns rows. | outside service | apps/web/lib/user-connector-tools.ts:211-225 |
-| The server fences the result and gives it to the model, which writes the answer. | our servers | user-connector-tools.ts:273-290 |
+| In a chat turn the server dials the vendor MCP server and lists its tools, only if the connector is released and the host approved. | outside service | apps/web/lib/user-connector-tools.ts:2692-2694, :2808-2834 |
+| The model proposes a query; the run pauses for approval on the device. | device and our servers | tool-metadata.ts:1025-1031, :1364 |
+| The vendor runs the query on the person's warehouse and returns rows. | outside service | apps/web/lib/user-connector-tools.ts:254-268 |
+| The server fences the result and gives it to the model, which writes the answer. | our servers | user-connector-tools.ts:316-333 |
 
 **Data**
 
@@ -220,9 +220,9 @@ From reading the code. Not a test result.
 |---|---|---|
 | Wrong URL | Validation error with the expected form. | apps/web/lib/connectors/account-url-connectors.ts:42-47 |
 | Deployment lacks token encryption key | 501 with a setup message. | apps/web/app/api/connectors/route.ts:640-655; oauth-setup.ts:60-70 |
-| Host not approved by workspace policy | Connector not dialled; log '[connector-policy] custom MCP host not approved'. | apps/web/lib/user-connector-tools.ts:2604-2610 |
-| Connector unreleased | No tools offered. | user-connector-tools.ts:2491-2493 |
-| Sign-in expired | Reconnect tool offered. | user-connector-tools.ts:2538-2540 |
+| Host not approved by workspace policy | Connector not dialled; log '[connector-policy] custom MCP host not approved'. | apps/web/lib/user-connector-tools.ts:2813-2819 |
+| Connector unreleased | No tools offered. | user-connector-tools.ts:2692-2694 |
+| Sign-in expired | Reconnect tool offered. | user-connector-tools.ts:2739-2741 |
 | Timeouts and retries for long queries | not handled in the code read for warehouse queries specifically. | searched user-connector-tools.ts and found no query-specific timeout |
 | Offline | not handled in the code read for this feature. | none |
 
@@ -272,8 +272,8 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **No read-only guard for database queries.** Affects: All apps using Cloud turns.. Evidence: tool-metadata.ts:876-882 treats the tool as a write; no SQL check found.. Work needed: Decide the rule (vendor role, tool annotation allow list, or SQL check) and implement it.
-- **Custom and warehouse connectors are blocked by the release gate.** Affects: Web, Desktop, Mobile, Chrome.. Evidence: user-connector-tools.ts:2491-2493; connector-release.test.ts. Work needed: Release state change or a selective rule for custom ids.
+- **No read-only guard for database queries.** Affects: All apps using Cloud turns.. Evidence: tool-metadata.ts:1025-1031 treats the tool as a write; no SQL check found.. Work needed: Decide the rule (vendor role, tool annotation allow list, or SQL check) and implement it.
+- **Custom and warehouse connectors are blocked by the release gate.** Affects: Web, Desktop, Mobile, Chrome.. Evidence: user-connector-tools.ts:2692-2694; connector-release.test.ts. Work needed: Release state change or a selective rule for custom ids.
 - **No live check of Snowflake or Databricks.** Affects: Quality.. Evidence: brief S56.37 'Unfinished'. Work needed: Owner live-check with real accounts.
 - **No tests for account-URL rules.** Affects: Quality.. Evidence: No test file references ACCOUNT_URL_CONNECTORS.. Work needed: Add tests for host suffix and path patterns.
 - **No dashboard-creation capability is declared; the brief's CLI 'done' is not backed.** Affects: All apps.. Evidence: apps/cli/src/agent/chat.rs:956-975 is compaction.. Work needed: Identify a vendor tool, declare it, and test.

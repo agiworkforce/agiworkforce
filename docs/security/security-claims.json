@@ -1895,7 +1895,7 @@
       "id": "approval-precedence-and-tool-table",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "rows",
-      "rows": 98,
+      "rows": 99,
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"
@@ -3510,7 +3510,7 @@
       "id": "persisting-tools-escalate-under-outside-content",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "The other is a call that persists model text while outside content, an attachment or a triggering event is in the run: `save_memory` and `create_schedule`, the only declared tools marked `persistsModelText` in `tool-metadata.ts`.",
+      "sentence": "The third is a call that persists model text while outside content, an attachment or a triggering event is in the run: `save_memory` and `create_schedule`, the only declared tools marked `persistsModelText` in `tool-metadata.ts`.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#toolCallPlantsStandingText",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#persistsModelText"
@@ -3520,6 +3520,356 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
           "name": "declares the two tools that store text the model wrote, and no read or send"
+        }
+      ]
+    },
+    {
+      "id": "server-skill-code-asks-once-under-every-level",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Another is code run (any tool whose `actionClass` is `execute`, device commands included, which therefore skip rank 6) while a skill that a connected MCP server published is in the run (`toolCallRunsCodeForServerSkill`): the skills extension requires a person's approval for each such run, so it asks under every level and a saved allow, its card offers only Allow once, and an unattended run pauses or refuses it.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#toolCallRunsCodeForServerSkill"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks rather than taking the paired device rank, for every command tool"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "refuses it on an unattended run that cannot pause"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "asks before running code while a server skill is in the run, even under Auto"
+        }
+      ]
+    },
+    {
+      "id": "server-skill-listing-and-content-count-as-outside-content",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "**Skills a connected MCP server publishes.** A turn offered a server's skill listing (fenced in the `skill` tool's description, never a system message) counts as carrying outside content from the start, and a loaded body or file counts as outside content for the rest of the turn (`untrustedContent: true` on the result, noted by `turnTrust.noteToolResult`).",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/mcp-skill-offer.ts#offerMcpSkillsToTurn",
+        "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts#noteToolResult"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "counts a turn told about server skills as carrying outside content, so a send asks"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "treats the loaded instructions as outside content, so a send they ask for asks first"
+        }
+      ]
+    },
+    {
+      "id": "server-skill-load-takes-the-connector-read-verdict",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "It takes the verdict the gate gives the connector's tools with those legs left out, so a blocked read refuses it, a custom connector needs a saved allow on its tools, and a per-tool ask holds it.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#connectorReadLevel"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "refuses when reading from the connector is blocked"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "does not read a custom connector for a skill when nothing is saved for its reads"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "takes a per-tool ask on one of the connector reads, as that read would"
+        }
+      ]
+    },
+    {
+      "id": "server-skill-file-read-takes-outside-content-legs",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A read of one of the skill's files is not exempt: it takes the outside-content legs like any call to that connector, so on a turn that has outside content in it (every turn offered a listing has) a read of a connector whose tools open an egress path asks, and the host refuses it.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#connectorReadLevel"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "puts a skill file read under the connector outside-content check, unlike the load"
+        }
+      ]
+    },
+    {
+      "id": "server-skill-attempts-survive-resume-and-compaction",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Attempts count rather than successes; the count is the larger of the turn's transcript and the turn's trust snapshot, which every checkpoint carries whole, so neither a resume, an invocation continuation (each restarts the turn's tool cap) nor context compaction dropping earlier steps before a steer message lowers it.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts#serverSkillAttempts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "spends one budget per connector across all its skills, counting failed attempts"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "reads at most six files of a server skill in one turn, counting from the transcript"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "keeps the attempt count a checkpoint carried even when the transcript lost the steps"
+        }
+      ]
+    },
+    {
+      "id": "only-the-skill-load-is-exempt",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Nothing else is exempt: every other tool of the same connector, on the same turn, gets the outside-content legs in full.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#connectorReadLevel"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.mcp-skills.test.ts",
+          "name": "exempts only the skill load from the outside-content legs: a read tool of the same connector still asks"
+        }
+      ]
+    },
+    {
+      "id": "code-mode-script-sandbox-is-isolated",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "**Code Mode (`run_tool_script`).** The model's JavaScript runs as a Node process with an emptied environment in a sandbox created for that one script (`openScriptSandbox` in `tool-loop.ts`: its own run scope, never the conversation's, with no network at all and no credential, `isolated` in `E2BSessionScope`) and killed when the script ends (and by the provider at the script's limit plus a minute if that kill fails; it never takes a slot from the person's own sandboxes and is refused when the plan's count is full), so it holds no credential, dials nothing, and no process an earlier run left behind can read or plant its reply files.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#openScriptSandbox",
+        "apps/web/lib/e2b/runtime.ts#isolatedLifetimeMs"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.code-mode.test.ts",
+          "name": "runs each script in a sandbox of its own with no network, and kills it after"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.code-mode.test.ts",
+          "name": "keeps a process an earlier script left behind away from a later script's replies"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/code-execution/code-mode.test.ts",
+          "name": "runs the script with none of the parent process environment"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/runtime.test.ts",
+          "name": "gives an isolated sandbox no egress at all, not even the proxy host"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/runtime.test.ts",
+          "name": "gives an isolated sandbox a short life that ends in a kill, not a pause"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/runtime.test.ts",
+          "name": "never frees a slot for an isolated sandbox: it is refused instead"
+        }
+      ]
+    },
+    {
+      "id": "code-mode-host-reads-are-bounded-and-stop",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "No reply is written after the run stops, and every file the host reads from it is a regular file read with a byte cap under the run's wall-clock stop.",
+      "implementation": ["apps/web/lib/code-execution/code-mode.ts#runToolScript"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/code-execution/code-mode.test.ts",
+          "name": "writes no reply once the run has stopped"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/code-execution/code-mode.test.ts",
+          "name": "reads a request with a byte cap even when the listing said it was small"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/code-execution/code-mode.test.ts",
+          "name": "refuses a request path that is not a regular file, such as a FIFO"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/code-execution/code-mode.test.ts",
+          "name": "stops at the wall time while a read hangs, because every read takes the stop signal"
+        }
+      ]
+    },
+    {
+      "id": "code-mode-runs-only-gate-allowed-declared-reads",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Only a declared connector read the gate allows outright runs: a call that would ask is refused to the script with a note to call the tool directly (a script never pauses for, or batches past, an approval), and so are writes, deletes, sends, blocked tools, undeclared tools, Google user data and health or bank records.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#scriptCallRefusal",
+        "apps/web/app/api/llm/v1/chat/completions/lib/code-mode-offer.ts#codeModeCallableTools"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.code-mode.test.ts",
+          "name": "refuses a send inside the script with a plain note, and never reaches the server"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.code-mode.test.ts",
+          "name": "refuses a read the person set to ask, rather than batching past the approval"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.code-mode.test.ts",
+          "name": "refuses a blocked tool, a tool the turn does not offer and Google user data"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.code-mode.test.ts",
+          "name": "refuses bank and health records inside a script, although the bank reads are declared reads"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/code-mode-offer.test.ts",
+          "name": "keeps declared connector reads and drops sends, undeclared, operator and Google tools"
+        }
+      ]
+    },
+    {
+      "id": "code-mode-caps-and-timeline",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "The host caps calls (20), parallel calls (4), wall time (90 s) and returned characters (20,000); intermediate results stay in the sandbox, and the activity timeline shows each call by name and outcome only.",
+      "implementation": ["apps/web/lib/code-execution/code-mode.ts#CODE_MODE_LIMITS"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/code-execution/code-mode.test.ts",
+          "name": "refuses calls past the per-script cap without running them"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/code-execution/code-mode.test.ts",
+          "name": "never runs more calls at once than the parallel cap"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/code-execution/code-mode.test.ts",
+          "name": "stops a script at its wall time with a clear error"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/code-execution/code-mode.test.ts",
+          "name": "refuses a returned value over the character cap instead of passing it on"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.code-mode.test.ts",
+          "name": "runs a script whose reads go through the loop and returns only what it returns"
+        }
+      ]
+    },
+    {
+      "id": "code-mode-asks-once-with-a-server-skill",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "The tool is `execute`, so a server skill in the run makes it ask with Allow once only (the server-skill leg above).",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#run_tool_script",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#toolCallRunsCodeForServerSkill"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.code-mode.test.ts",
+          "name": "asks before a script runs while a server skill is in the run, offering Allow once only"
+        }
+      ]
+    },
+    {
+      "id": "notion-fetch-keeps-the-egress-leg",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Notion `notion-fetch` is a declared read that keeps the egress leg and counts as a fetch by a model-built address (`fetchesUrl`), because it also opens items in the person's other connected sources by an id or URL and Notion does not document which addresses it refuses: it asks under `auto_approve_read_only`, and once outside content and a private source are in the run it asks under every level, `autonomous` included, even after a saved allow, so a Code Mode script cannot call it.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#DOCUMENTED_CONNECTOR_READ_REACHING_OTHER_SOURCES"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/connector-read-declarations.test.ts",
+          "name": "is a declared read with an egress path that fetches by address"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/connector-read-declarations.test.ts",
+          "name": "asks under the read-only level, which runs only reads without egress"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/connector-read-declarations.test.ts",
+          "name": "asks again with outside content and a private source in reach, even after a saved allow"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/connector-read-declarations.test.ts",
+          "name": "asks under autonomous too once outside content is in the run, and runs before that"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.code-mode.test.ts",
+          "name": "refuses notion-fetch inside a script under Auto, because it fetches by a model-built address"
+        }
+      ]
+    },
+    {
+      "id": "undocumented-vendor-tools-stay-undeclared",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Every other tool of those connectors stays undeclared.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#NOTION_TOOL_METADATA",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#JIRA_TOOL_METADATA",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#CONFLUENCE_TOOL_METADATA"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/connector-read-declarations.test.ts",
+          "name": "stay undeclared: they ask and no script may call them"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/connector-read-declarations.test.ts",
+          "name": "are declared reads that the read-only level runs and a script may call"
         }
       ]
     },

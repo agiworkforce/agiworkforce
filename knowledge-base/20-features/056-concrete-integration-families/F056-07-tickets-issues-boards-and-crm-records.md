@@ -38,7 +38,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 ## 1. Purpose and user value
 
-**What it does.** The assistant lists the tools a connected vendor server offers (create or read issues, tasks, boards, CRM objects, tickets), asks the model to call them during a chat turn, and shows an approval card before the call runs. The vendor, not AGI, decides which tools exist; AGI adds the approval rules, the plan limits and the release gate (apps/web/lib/connectors/catalog.ts:94-103 for the record shape; apps/web/lib/user-connector-tools.ts:2437).
+**What it does.** The assistant lists the tools a connected vendor server offers (create or read issues, tasks, boards, CRM objects, tickets), asks the model to call them during a chat turn, and shows an approval card before the call runs. The vendor, not AGI, decides which tools exist; AGI adds the approval rules, the plan limits and the release gate (apps/web/lib/connectors/catalog.ts:94-103 for the record shape; apps/web/lib/user-connector-tools.ts:2638).
 
 **Why it exists.** Claude and ChatGPT let people work with their trackers, CRMs and help desks from chat. The founder decision says connectors the leaders ship are built (doc: docs/decisions/2026-09-27-founder-decisions.md, D-2026-09-28-08).
 
@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web: the Connectors page (apps/web/app/connectors/page.tsx) and the Connectors section of the settings modal (packages/ui/ui/src/settings-modal/SettingsModal.tsx); an unreleased connector shows 'Coming soon' (packages/contracts/types/src/connector-release.ts:38).
+- Web: the Connectors page (apps/web/app/connectors/page.tsx) and the Connectors section of the settings modal (packages/ui/ui/src/settings-modal/SettingsModal.tsx); an unreleased connector shows 'Coming soon' (packages/contracts/types/src/connector-release.ts:49).
 - Desktop: the public Electron Desktop shows the hosted web app, so it uses the same screens (doc: AGENTS.md section 5; doc: docs/product/surface-feature-matrix.md:385). The retained Tauri code has its own connector files (apps/desktop/src/features/connectors/) that the public Desktop does not show (doc: AGENTS.md section 5).
 - Mobile: Settings, Connectors (apps/mobile/src/features/settings/cloud-connectors/index.tsx). An unreleased connector is not listed unless the person already holds a connection to it, and no row reads 'Coming soon' (index.tsx:601-607, 705-710). It needs a signed-in account and Cloud mode (index.tsx:524).
 - CLI: `agi connectors` lists connected connectors and `agi connectors disconnect <id>` removes one (apps/cli/src/lib.rs:7375-7410). Connecting is done in a browser through a link (apps/cli/src/cloud/connectors.rs:169-173 area, function connect_url).
@@ -71,14 +71,14 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - A signed-in AGI account on a managed cloud plan, Free included (billing-catalog.ts:351).
-- The connector id is released (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34).
+- The connector id is released (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:22-40).
 - The operator configured the vendor OAuth client for pre-registered vendors such as HubSpot, Asana, Intercom (doc: docs/runbooks/connector-oauth-apps.md, section 'Descriptor entries').
 - The person connected the vendor account.
 - A chat model that supports tools; a model whose registry capability tools is false gets no connector tools (apps/web/app/api/llm/v1/chat/completions/route.ts:788-791).
 
 **Screens and controls**
 
-- Connector card with Connect, status ('Connected', 'Needs reauthorization', 'Not responding'; mobile index.tsx:150-160).
+- Connector card with Connect, status ('Connected', 'Needs reauthorization', 'Not responding'; mobile index.tsx:155-165).
 - Tool Permissions panel: groups 'Read-only tools' and 'Write and delete tools'; per tool levels 'Always run without asking', 'Needs approval each time', 'Never run this tool'; a 'Reset all to default' action (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:46-100).
 - Approval card in chat with 'Allow once', 'Allow for this chat', 'Always allow', 'Deny' (packages/contracts/types/src/tool-approval-policy.ts:23-31).
 - Activity timeline row 'Needs approval' (packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:341).
@@ -91,13 +91,13 @@ Where the two disagree on whether the feature exists on an app, the case is list
 4. The turn shows a tool step; for a tool that needs approval the run pauses and shows an approval card.
 5. Choose Allow once, Allow for this chat, Always allow (only where permitted) or Deny.
 6. The server calls the vendor server, fences the result as untrusted data and the model answers using it.
-7. If the vendor sign-in expired the model sees a reconnect tool and the person is told to reconnect (user-connector-tools.ts:2536-2539 area).
+7. If the vendor sign-in expired the model sees a reconnect tool and the person is told to reconnect (user-connector-tools.ts:2737-2740 area).
 
 **What the person sees and gets**
 
 - Tool step with status and elapsed time in the timeline.
 - Approval card naming the connector and tool.
-- Plain error text from the vendor server, fenced as untrusted (user-connector-tools.ts:273-290).
+- Plain error text from the vendor server, fenced as untrusted (user-connector-tools.ts:316-333).
 - CLI prints a reconnect notice with a link (apps/cli/src/cloud/connectors.rs:25-38).
 
 **Settings**
@@ -105,7 +105,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Per-tool permission levels saved per account (table connector_tool_permissions, connector-tool-permissions.ts:68-90).
 - Account tool-approval default: ask_every_time, auto_approve_read_only or autonomous (packages/contracts/types/src/tool-approval-policy.ts:3-9).
 - Per-chat and per-account connector off switches (connector-tool-permissions.ts, readDisabledConnectorIds).
-- Workspace connector policy for organization members (apps/web/lib/services/connector-policy-service.ts, used at user-connector-tools.ts:2491-2500).
+- Workspace connector policy for organization members (apps/web/lib/services/connector-policy-service.ts, used at user-connector-tools.ts:2692-2701).
 
 ## 3. Current implementation
 
@@ -113,23 +113,23 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- A generic remote-MCP client builds a tool catalog per connected vendor and runs calls with the person's own token (apps/web/lib/user-connector-tools.ts:2437-2600).
+- A generic remote-MCP client builds a tool catalog per connected vendor and runs calls with the person's own token (apps/web/lib/user-connector-tools.ts:2638-2809).
 - Approval gating exists: tool metadata, per-tool allow/ask/deny, session grants and a lock-down mode (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts, connector-tool-permissions.ts).
 - Hosted MCP endpoints are pinned for Linear, Jira, Asana, Monday, ClickUp, Airtable, Todoist, HubSpot, Intercom (apps/web/lib/connectors/mcp-endpoints.ts:11,41,47,78,90,115,145,151).
-- Per-plan tool count limits are enforced when the catalog is built (user-connector-tools.ts:177-181; billing-catalog.ts:860, 878, 898, 801, 919, 940 (maxConnectorTools: Free, Basic, Premium, Max, Ultra, Team)).
-- Released and connectable in principle today: Jira, Linear, Monday, ClickUp, Airtable, Todoist (connector-release.ts:16-30).
+- Per-plan tool count limits are enforced when the catalog is built (user-connector-tools.ts:188-192; billing-catalog.ts:860, 878, 898, 801, 919, 940 (maxConnectorTools: Free, Basic, Premium, Max, Ultra, Team)).
+- Released and connectable in principle today: Jira, Linear, Monday, ClickUp, Airtable, Todoist (connector-release.ts:22-40).
 - Jira directory entry names getJiraIssue, createJiraIssue, searchJiraIssuesUsingJql; Asana names search_tasks, get_task, create_tasks, update_tasks; HubSpot names search_crm_objects, manage_crm_objects, query_crm_data (apps/web/lib/connectors/directory/sources/first-party.json entries jira, asana, hubspot). Linear, Monday and ClickUp list no tool names, so their tools are known only after connecting (first-party.json).
 
 **Incomplete**
 
-- Lookups do not run without approval for these connectors. Their tools are undeclared in AGI's metadata, and an undeclared tool resolves to an irreversible write with an egress path (tool-metadata.ts:876-882). The comment on policyAutoApprovesTool says an undeclared connector tool still asks, even under autonomous (tool-metadata.ts:1066-1083). Only a saved per-tool Always allow, or an allow for this chat, removes the prompt.
+- Lookups do not run without approval for these connectors. Their tools are undeclared in AGI's metadata, and an undeclared tool resolves to an irreversible write with an egress path (tool-metadata.ts:1025-1031). The comment on policyAutoApprovesTool says an undeclared connector tool still asks, even under autonomous (tool-metadata.ts:1340-1364). Only a saved per-tool Always allow, or an allow for this chat, removes the prompt.
 - The Read-only tools category in Tool Permissions looks up a tool's action class, and an undeclared tool counts as a write, so that category does not cover these vendor tools (connector-tool-permissions.ts, function lookupLevel, about line 190).
 - Jira has no update or transition tool in its listed tool names (first-party.json, jira entry), so 'update an issue status' on Jira depends on what the vendor server returns after connecting [inferred].
 - No test was found that drives an issue create, a CRM lookup or a ticket action end to end.
 
 **Present but disconnected or switched off**
 
-- CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2497, :2542, :2577). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:297, filtered at apps/web/lib/connectors/offered-connectors.ts:46).
+- CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2693, :2738, :2781). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:297, filtered at apps/web/lib/connectors/offered-connectors.ts:46).
 - The test packages/contracts/types/src/__tests__/connector-release.test.ts lists gmail, github, paypal, plaid, stripe, bank-accounts, slack, vercel as not released; the same logic holds for the CRM and help-desk ids [inferred].
 - The capability handshake removes canUseConnectors only when no connector at all is released (apps/web/lib/services/capability-handshake-service.ts:99-111); the tier layer keeps it for every plan that has the connectors capability, Free included (capability-handshake-service.ts:110) [inferred].
 - Pre-registered vendors need an operator client pair. The runbook says Asana, Intercom and others still need a vendor-side step (doc: docs/runbooks/connector-oauth-apps.md, section 'Vendors that advertise registration and refuse it').
@@ -166,12 +166,12 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Lookups should run without approval when the policy is auto_approve_read_only, but that only holds for declared read tools; vendor tools are undeclared, so the brief line 'lookups run without approval' is not met today [inferred from tool-metadata.ts:1083].
-- Release of CRM and help-desk connectors needs the global state or an id added to the selective list [inferred from connector-release.ts:52-58].
+- Lookups should run without approval when the policy is auto_approve_read_only, but that only holds for declared read tools; vendor tools are undeclared, so the brief line 'lookups run without approval' is not met today [inferred from tool-metadata.ts:1364].
+- Release of CRM and help-desk connectors needs the global state or an id added to the selective list [inferred from connector-release.ts:79-85].
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Treat a vendor tool whose server annotation says read-only as read for the Read-only tools category, but only after the platform confirms it by a named allow list, since annotations are untrusted (tool-metadata.ts:885-899).
+- [proposed] Treat a vendor tool whose server annotation says read-only as read for the Read-only tools category, but only after the platform confirms it by a named allow list, since annotations are untrusted (tool-metadata.ts:1034-1048).
 - [proposed] Declare metadata for the common Jira, Linear, HubSpot and Intercom read tools so lookups can run unasked under auto_approve_read_only.
 - [proposed] Add an end-to-end test per released connector for create, update and lookup.
 
@@ -208,15 +208,15 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| The person types a request in chat on web, mobile, Chrome, CLI or VS Code. Desktop shows the web app. | device | doc: AGENTS.md section 5; apps/mobile/src/features/settings/cloud-connectors/index.tsx:519 |
+| The person types a request in chat on web, mobile, Chrome, CLI or VS Code. Desktop shows the web app. | device | doc: AGENTS.md section 5; apps/mobile/src/features/settings/cloud-connectors/index.tsx:524 |
 | The client sends a Cloud chat turn to AGI's chat endpoint. | our servers | apps/web/app/api/llm/v1/chat/completions/route.ts:794 |
 | The server checks the plan, the release state and the operator kill switch. | our servers | apps/web/lib/connectors/connector-capability.ts:23-58 |
 | The server loads the saved per-tool permissions and the account approval policy. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:93-122 |
-| The server asks each connected, released vendor MCP server for its tools using the person's stored token, then trims to the plan's tool limit. | outside service | apps/web/lib/user-connector-tools.ts:2437-2600, :177-181 |
-| The model picks a tool. The server checks the gate; an undeclared tool needs approval, so the run pauses and the client shows an approval card. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:876-882, :1083-1100 |
+| The server asks each connected, released vendor MCP server for its tools using the person's stored token, then trims to the plan's tool limit. | outside service | apps/web/lib/user-connector-tools.ts:2638-2809, :188-192 |
+| The model picks a tool. The server checks the gate; an undeclared tool needs approval, so the run pauses and the client shows an approval card. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1025-1031, :1364-1385 |
 | The person decides on the device; the decision is sent to the approve endpoint. | device and our servers | apps/web/app/api/llm/v1/chat/completions/approve/route.ts; apps/cli/src/models/streaming.rs:1035-1047 |
-| The server calls the vendor MCP server; the vendor creates or reads the record. | outside service | apps/web/lib/user-connector-tools.ts:211-225 |
-| The result or error is fenced as untrusted data and returned to the model, which writes the answer. | our servers | apps/web/lib/user-connector-tools.ts:273-290 |
+| The server calls the vendor MCP server; the vendor creates or reads the record. | outside service | apps/web/lib/user-connector-tools.ts:254-268 |
+| The result or error is fenced as untrusted data and returned to the model, which writes the answer. | our servers | apps/web/lib/user-connector-tools.ts:316-333 |
 
 **Data**
 
@@ -232,11 +232,11 @@ From reading the code. Not a test result.
 
 | Rule | What the code does |
 |---|---|
-| Account | A signed-in AGI account. Mobile also needs Cloud mode (cloud-connectors/index.tsx:519). The CLI refuses connectors when the account tier lacks the capability (apps/cli/src/lib.rs:7377-7381). |
-| Permissions | Per-tool allow, ask or deny; critical tools ask every time; organization connector policy can block members (user-connector-tools.ts:2491-2500); lock-down mode denies tools (connector-tool-permissions.ts, readLockdown). |
+| Account | A signed-in AGI account. Mobile also needs Cloud mode (cloud-connectors/index.tsx:524). The CLI refuses connectors when the account tier lacks the capability (apps/cli/src/lib.rs:7377-7381). |
+| Permissions | Per-tool allow, ask or deny; critical tools ask every time; organization connector policy can block members (user-connector-tools.ts:2692-2701); lock-down mode denies tools (connector-tool-permissions.ts, readLockdown). |
 | Subscription | Connectors capability is for plans free, basic, premium, max, ultra, team, team_premium and enterprise (billing-catalog.ts:315-324, 351). Local-only and byok are not listed. |
-| Limits and metering | Tool count per plan: free 25, basic 50, premium 150, max 300, ultra 500, team 150 (billing-catalog.ts:860, 878, 898, 801, 919, 940); a fallback of 32 when the plan has no product limits (user-connector-tools.ts:135, :177-181). Connector-specific usage metering: none found in the code read; the turn is metered as a normal Cloud turn [inferred]. |
-| Feature flags | CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:14-30); operator kill switch for canUseConnectors (connector-capability.ts:27-37); request field connector_tools_enabled can switch connectors off for a turn (route.ts:795). |
+| Limits and metering | Tool count per plan: free 25, basic 50, premium 150, max 300, ultra 500, team 150 (billing-catalog.ts:860, 878, 898, 801, 919, 940); a fallback of 32 when the plan has no product limits (user-connector-tools.ts:144, :188-192). Connector-specific usage metering: none found in the code read; the turn is metered as a normal Cloud turn [inferred]. |
+| Feature flags | CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:14-40); operator kill switch for canUseConnectors (connector-capability.ts:27-37); request field connector_tools_enabled can switch connectors off for a turn (route.ts:795). |
 | Model compatibility | Needs a model whose capability tools is true; otherwise no connector tools are offered (route.ts:788-791). |
 | Provider restrictions | none found in the code for model providers. Vendor side: Asana, Intercom and others need operator-registered clients (doc: docs/runbooks/connector-oauth-apps.md). |
 | Local mode | Not available. Connector tools load only in the Cloud chat route, and the byok and local-only tiers lack the connectors capability (billing-catalog.ts:351). Local inference on device does not call vendor tracker or CRM servers; whether any Local-mode path reaches a connector on mobile or Desktop is unknown. |
@@ -245,14 +245,14 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Connector not released | On web the directory card is marked coming soon; mobile shows no card for it unless the person already holds a connection to it, which then shows as a connected row with no 'Coming soon' label; its tools are not offered. | apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; user-connector-tools.ts:2542 |
+| Connector not released | On web the directory card is marked coming soon; mobile shows no card for it unless the person already holds a connection to it, which then shows as a connected row with no 'Coming soon' label; its tools are not offered. | apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; user-connector-tools.ts:2738 |
 | Free plan | Tools of connected, released connectors; tool limit 25. | packages/contracts/types/src/billing-catalog.ts:860 (Free maxConnectorTools) |
-| Sign-in expired | A reconnect tool is offered; the CLI prints a notice with a link. | apps/web/lib/user-connector-tools.ts:2538-2540; apps/cli/src/cloud/connectors.rs:25-38 |
-| Vendor error | Error text fenced and truncated to 4,000 characters. | apps/web/lib/user-connector-tools.ts:243-290 |
-| Vendor asks for more input | The run pauses on an input form (attended runs only); Chrome and mobile render the form. | apps/web/lib/user-connector-tools.ts:187-205; apps/extension/src/features/side-panel/connectorInputForm.ts; apps/mobile/stores/chat/chatExecutionStore.ts:503-512 |
+| Sign-in expired | A reconnect tool is offered; the CLI prints a notice with a link. | apps/web/lib/user-connector-tools.ts:2739-2741; apps/cli/src/cloud/connectors.rs:25-38 |
+| Vendor error | Error text fenced and truncated to 4,000 characters. | apps/web/lib/user-connector-tools.ts:286-333 |
+| Vendor asks for more input | The run pauses on an input form (attended runs only); Chrome and mobile render the form. | apps/web/lib/user-connector-tools.ts:198-221; apps/extension/src/features/side-panel/connectorInputForm.ts; apps/mobile/stores/chat/chatExecutionStore.ts:503-512 |
 | Approval resume expired or already finished | Mobile treats statuses 404, 409 and 410 as terminal. | apps/mobile/stores/chat/chatExecutionStore.ts:490-495 |
 | Offline | not handled in the code read for connector calls specifically; the approval send shows 'Could not send your answer. Check your connection and try again.' on mobile. | apps/mobile/stores/chat/chatExecutionStore.ts:498 |
-| Accessibility | Mobile rows carry accessibilityLabel with name and status; VS Code tree items carry accessibilityInformation. | apps/mobile/src/features/settings/cloud-connectors/index.tsx:166-171; apps/extension-vscode/src/features/connectors/connectorsTree.ts:54 |
+| Accessibility | Mobile rows carry accessibilityLabel with name and status; VS Code tree items carry accessibilityInformation. | apps/mobile/src/features/settings/cloud-connectors/index.tsx:170-175; apps/extension-vscode/src/features/connectors/connectorsTree.ts:54 |
 
 ## 9. Verification
 
@@ -283,7 +283,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Connect Linear on a cloud plan (Free or paid).
   2. Set the account default to auto_approve_read_only.
   3. Ask for the status of an issue.
-  - Expected: Per the code, the lookup still asks, because the Linear tools are undeclared. Record the real behaviour; a run that does not ask contradicts tool-metadata.ts:1083.
+  - Expected: Per the code, the lookup still asks, because the Linear tools are undeclared. Record the real behaviour; a run that does not ask contradicts tool-metadata.ts:1364.
 - **Unreleased CRM**
   1. Open Connectors on web and mobile.
   2. Find HubSpot and Intercom.
@@ -299,7 +299,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Where to look when it fails**
 
-- Log line '[connector-policy] custom MCP host not approved; connector not dialled' (user-connector-tools.ts:2606 area).
+- Log line '[connector-policy] custom MCP host not approved; connector not dialled' (user-connector-tools.ts:2814).
 - Log '[user-connector] Google-hosted connector withheld from a turn that may train'.
 - GET /api/connectors/health returns per-connector health (apps/web/app/api/connectors/health/route.ts).
 - Errors ConnectorToolPermissionStaleError and ConnectorToolPermissionChangedError (connector-tool-permissions.ts:93-111).
@@ -314,8 +314,8 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Lookups ask for approval on vendor tools; the brief says lookups run without approval.** Affects: All apps; Jira, Linear, Monday, ClickUp, Airtable, Todoist today; HubSpot and Intercom after release.. Evidence: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:876-882, :1066-1083. Work needed: Declare read metadata for named vendor tools or add a vetted read-only classification.
-- **CRM and help-desk connectors are not released, so the 'done' status in the brief is not reachable by a user.** Affects: Web, Desktop, Mobile, Chrome, CLI, VS Code.. Evidence: packages/contracts/types/src/connector-release.ts:14-30. Work needed: Owner completes vendor client setup, then release the ids; live-check each.
+- **Lookups ask for approval on vendor tools; the brief says lookups run without approval.** Affects: All apps; Jira, Linear, Monday, ClickUp, Airtable, Todoist today; HubSpot and Intercom after release.. Evidence: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1025-1031, :1340-1364. Work needed: Declare read metadata for named vendor tools or add a vetted read-only classification.
+- **CRM and help-desk connectors are not released, so the 'done' status in the brief is not reachable by a user.** Affects: Web, Desktop, Mobile, Chrome, CLI, VS Code.. Evidence: packages/contracts/types/src/connector-release.ts:14-40. Work needed: Owner completes vendor client setup, then release the ids; live-check each.
 - **Salesforce, Zendesk and Freshdesk have no connectable endpoint.** Affects: All apps.. Evidence: apps/web/lib/connectors/catalog.ts:195,240-241; apps/web/lib/connectors/oauth-setup.ts:155-162. Work needed: Pin a vendor MCP endpoint or accept custom connectors for them.
 - **No end-to-end test for create, update or lookup on any released tracker.** Affects: Quality on all apps.. Evidence: No such test found in apps/web tests searched.. Work needed: Add contract tests with a fake MCP server.
 - **CLI and VS Code have no tracker, board or CRM tooling of their own.** Affects: CLI and VS Code users.. Evidence: apps/cli/src/cloud/connectors.rs (list and disconnect only); apps/extension-vscode/src/features/connectors/. Work needed: Decide if reaching them through the Cloud turn is enough; document it.
