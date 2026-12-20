@@ -4886,6 +4886,7 @@ export function getWebviewContent(
       }
       syncComposerAvailability();
       if (lastUsageMeterPayload) renderUsageMeter(lastUsageMeterPayload);
+      renderHeaderAccount();
       renderComposerSignIn();
     }
 
@@ -7939,6 +7940,11 @@ export function getWebviewContent(
         headerAccount.hidden = true;
         return;
       }
+      // A refused account is resolved from the notice, not by signing in again.
+      if (accountNotice !== null && !accountSignedIn) {
+        headerAccount.hidden = true;
+        return;
+      }
       headerAccount.hidden = false;
       headerAccount.dataset.state = activeAccountStatus;
       if (accountSignedIn) {
@@ -7981,25 +7987,26 @@ export function getWebviewContent(
         (activeRuntimeSource === 'unbounded' ||
           (activeRuntimeSource === 'user-api-key' && activeKeyStatus !== 'missing'));
       // The first view says how to sign in, not only the line under the composer.
-      var needsSignIn = activeAccountStatus === 'signed-out' && accountNotice === null &&
-        !independentSession;
+      var signInWanted = activeAccountStatus === 'signed-out' && !independentSession;
+      // The notice is the way on for a refused account, so it offers no Sign in of its own.
+      var showSignInPrompts = signInWanted && accountNotice === null;
       // While the signed-out empty state is on screen it already offers Sign in,
       // so the composer's link (kept for a chat in the "Not set up" state) waits.
       var emptyStateNode = document.getElementById('emptyState');
-      var signInPanelShown = needsSignIn &&
+      var signInPanelShown = showSignInPrompts &&
         Boolean(emptyStateNode && emptyStateNode.style.display !== 'none');
       if (composerStatusSignIn) {
         composerStatusSignIn.hidden = accountSignedIn || independentSession || signInPanelShown;
       }
       var signInPrompts = document.querySelectorAll('.signin-prompt');
       for (var promptIndex = 0; promptIndex < signInPrompts.length; promptIndex++) {
-        signInPrompts[promptIndex].hidden = !needsSignIn;
+        signInPrompts[promptIndex].hidden = !showSignInPrompts;
       }
       // Own key and local models need the CLI; while it is missing or the
       // workspace is blocked, the runtime notice's action comes first.
       var otherWays = document.querySelectorAll('.empty-state-way[data-action="own-key"], .empty-state-way[data-action="local-model"]');
       for (var wayIndex = 0; wayIndex < otherWays.length; wayIndex++) {
-        otherWays[wayIndex].hidden = !needsSignIn || runtimeBlock !== null || signInPending !== null;
+        otherWays[wayIndex].hidden = !showSignInPrompts || runtimeBlock !== null || signInPending !== null;
       }
       // While a sign-in waits, the panel says so instead of offering Sign in again.
       for (var pendingIndex = 0; pendingIndex < signInPrompts.length; pendingIndex++) {
@@ -8007,8 +8014,8 @@ export function getWebviewContent(
           signInPrompts[pendingIndex].hidden = true;
         }
       }
-      paintSignInPending(needsSignIn);
-      if (activeAccountStatus !== 'loading') setChecklistItem('account', !needsSignIn);
+      paintSignInPending(signInWanted);
+      if (activeAccountStatus !== 'loading') setChecklistItem('account', !signInWanted);
     }
 
     document.addEventListener('click', function (event) {

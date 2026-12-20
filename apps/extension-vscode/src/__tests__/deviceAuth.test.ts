@@ -610,6 +610,25 @@ describe('VS Code AGI Cloud credential storage', () => {
     expect(secrets.entries.size).toBe(0);
   });
 
+  it('reads an account refusal sent with a server status as a refusal, not a service fault', async () => {
+    const post = vi.fn<DeviceAuthPost>().mockResolvedValue({
+      status: 503,
+      body: JSON.stringify({
+        error: 'account_unavailable',
+        error_description: 'Your account is on hold.',
+        reason: 'suspended',
+      }),
+    });
+
+    await expect(
+      pollDeviceAuthorization('https://agiworkforce.com', 'device-code', post),
+    ).resolves.toEqual({
+      kind: 'account-unavailable',
+      message: 'Your account is on hold.',
+      reason: 'suspended',
+    });
+  });
+
   it('ends with a message, not an exception, when the approval answer is unreadable', async () => {
     vi.mocked(vscode.window.showErrorMessage).mockClear();
     vi.mocked(vscode.window.showInformationMessage).mockClear();
