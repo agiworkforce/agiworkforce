@@ -523,7 +523,7 @@ const SUPPORT_SWEEP_PATHS: ReadonlyMap<string, string> = new Map([
 
 const MCP_BACKGROUND_TASKS_STORE = 'mcp_background_tasks';
 const MCP_BACKGROUND_TASK_PRUNE_PATH =
-  'queue-drain prune of finished background tasks (lib/connectors/mcp-background-task-jobs.ts)';
+  'queue-drain prune of finished background tasks (lib/connectors/mcp-background-task-recovery.ts)';
 
 function maximumAgeDays(store: string): number | null {
   if (store === 'security_audit_logs') return SECURITY_AUDIT_LOG_RETENTION_DAYS;

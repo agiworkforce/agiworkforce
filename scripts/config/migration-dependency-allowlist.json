@@ -342,6 +342,11 @@
       "reason": "account erasure deletes the account's mcp_background_tasks rows, and fails closed with nothing deleted while the table is missing; migration 0486 is applied to production before the web build that carries it deploys; see docs/specs/mcp-runtime-upgrade/README.md, Limitations (wave 1), Release order"
     },
     {
+      "file": "apps/web/lib/server/organization-erasure.ts",
+      "migration": 486,
+      "reason": "workspace erasure deletes the workspace's mcp_background_tasks rows, and reports the erasure incomplete while the table is missing; migration 0486 is applied to production before the web build that carries it deploys; see docs/specs/mcp-runtime-upgrade/README.md, Limitations (wave 1), Release order"
+    },
+    {
       "file": "apps/web/lib/services/deletion-manifest.ts",
       "migration": 486,
       "reason": "the deletion manifest names mcp_background_tasks with its erasure and its retention prune; migration 0486 is applied to production before the web build that carries it deploys; see docs/specs/mcp-runtime-upgrade/README.md, Limitations (wave 1), Release order"
