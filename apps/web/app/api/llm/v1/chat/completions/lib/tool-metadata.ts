@@ -261,6 +261,16 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     autoInReadOnlyMode: true,
     workspaceOnly: true,
   },
+  // Code Mode: sandboxed JavaScript whose only tool calls are connector reads,
+  // each sent back through the gate. What it returns can carry connector text.
+  run_tool_script: {
+    actionClass: 'execute',
+    reversible: false,
+    acceptsUntrustedContent: true,
+    createsEgressPath: true,
+    declared: true,
+    autoInReadOnlyMode: true,
+  },
   run_command: {
     actionClass: 'execute',
     reversible: false,
