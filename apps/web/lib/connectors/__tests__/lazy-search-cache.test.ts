@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { McpCallToolResult } from '@agiworkforce/mcp';
 
 vi.mock('server-only', () => ({}));
@@ -25,9 +25,11 @@ const FOUND: McpCallToolResult = {
 };
 const ARGS = { query: 'Dana Demo' };
 
+type FollowUp = (args: Record<string, unknown>, signal?: AbortSignal) => Promise<McpCallToolResult>;
+
 function run(
   first: McpCallToolResult,
-  followUp: ReturnType<typeof vi.fn>,
+  followUp: Mock<FollowUp>,
   target: { connectorId: string; toolName: string } = {
     connectorId: 'google-contacts',
     toolName: 'search_contacts',
@@ -55,7 +57,7 @@ afterEach(() => {
 
 describe('lazy search cache warmup', () => {
   it('warms the cache with an empty query and returns the repeated search when the first is empty', async () => {
-    const followUp = vi.fn().mockResolvedValueOnce(COLD).mockResolvedValueOnce(FOUND);
+    const followUp = vi.fn<FollowUp>().mockResolvedValueOnce(COLD).mockResolvedValueOnce(FOUND);
     const { call, pending } = run(COLD, followUp);
 
     await vi.advanceTimersByTimeAsync(LAZY_SEARCH_CACHE_SETTLE_MS - 1);
@@ -71,7 +73,7 @@ describe('lazy search cache warmup', () => {
   });
 
   it('makes no extra call when the first search finds something', async () => {
-    const followUp = vi.fn();
+    const followUp = vi.fn<FollowUp>();
     const { call, pending } = run(FOUND, followUp);
 
     await expect(pending).resolves.toBe(FOUND);
@@ -81,7 +83,7 @@ describe('lazy search cache warmup', () => {
 
   it('returns the empty result as a real not-found when the repeat is empty too', async () => {
     const repeat: McpCallToolResult = { structuredContent: { results: [] }, content: [] };
-    const followUp = vi.fn().mockResolvedValueOnce(COLD).mockResolvedValueOnce(repeat);
+    const followUp = vi.fn<FollowUp>().mockResolvedValueOnce(COLD).mockResolvedValueOnce(repeat);
     const { pending } = run(COLD, followUp);
 
     await vi.advanceTimersByTimeAsync(LAZY_SEARCH_CACHE_SETTLE_MS);
@@ -98,7 +100,7 @@ describe('lazy search cache warmup', () => {
     { connectorId: 'intercom', toolName: 'search_contacts' },
     { connectorId: 'custom-abc1234567', toolName: 'search_contacts' },
   ])('leaves $connectorId $toolName untouched when it comes back empty', async (target) => {
-    const followUp = vi.fn();
+    const followUp = vi.fn<FollowUp>();
     const { call, pending } = run(COLD, followUp, target);
 
     await expect(pending).resolves.toBe(COLD);
@@ -112,7 +114,7 @@ describe('lazy search cache warmup', () => {
       { structuredContent: {}, inputRequired: { inputRequests: {} }, content: [] },
       { content: [{ type: 'text' as const, text: '{}' }] },
     ] satisfies McpCallToolResult[]) {
-      const followUp = vi.fn();
+      const followUp = vi.fn<FollowUp>();
       const { pending } = run(first, followUp);
       await expect(pending).resolves.toBe(first);
       expect(followUp).not.toHaveBeenCalled();
@@ -137,7 +139,7 @@ describe('lazy search cache warmup', () => {
       isError: true,
       content: [{ type: 'text', text: 'quota' }],
     };
-    const followUp = vi.fn().mockResolvedValueOnce(failed).mockResolvedValueOnce(failed);
+    const followUp = vi.fn<FollowUp>().mockResolvedValueOnce(failed).mockResolvedValueOnce(failed);
     const { pending } = run(COLD, followUp);
 
     await vi.advanceTimersByTimeAsync(LAZY_SEARCH_CACHE_SETTLE_MS);
@@ -147,7 +149,7 @@ describe('lazy search cache warmup', () => {
 
   it('skips the repeat and returns the empty result once the call is cancelled during the wait', async () => {
     const controller = new AbortController();
-    const followUp = vi.fn().mockResolvedValue(FOUND);
+    const followUp = vi.fn<FollowUp>().mockResolvedValue(FOUND);
     const { pending } = run(COLD, followUp, undefined, controller.signal);
 
     await vi.advanceTimersByTimeAsync(10);
