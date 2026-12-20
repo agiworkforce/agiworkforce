@@ -1297,6 +1297,31 @@ describe('WebSettingsModal entries that hold several sections', () => {
     await waitFor(() => expect(current()).toBe('Billing'));
   });
 
+  // SettingsModalProvider decides from this report whether a request is already
+  // on screen, so a dialog that stopped reporting would leave it guessing.
+  it('reports the entry on screen as it opens and as the user moves, and nothing once it closes', async () => {
+    const onSectionShown = vi.fn();
+    const view = render(
+      <WebSettingsModal
+        open
+        onClose={vi.fn()}
+        initialSection="billing"
+        onSectionShown={onSectionShown}
+      />,
+    );
+    await waitFor(() => expect(onSectionShown).toHaveBeenLastCalledWith('billing'));
+
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Settings navigation' })).getByRole('button', {
+        name: 'Usage',
+      }),
+    );
+    await waitFor(() => expect(onSectionShown).toHaveBeenLastCalledWith('usage'));
+
+    view.unmount();
+    expect(onSectionShown).toHaveBeenLastCalledWith(null);
+  });
+
   it('keeps Help as a link under the rail that opens its pane, and not as an entry', async () => {
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="general" />);
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
