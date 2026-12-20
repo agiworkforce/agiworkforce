@@ -3037,7 +3037,7 @@ async function loadPublishedMcpSkill(
   // A skill load reads from the connector, so the connector's read verdict
   // applies: blocked reads refuse it, and a connector set to ask (or any
   // connector in a temporary chat) is not read without a person.
-  const readLevel = executionContext.connectorReadLevel?.(target.connectorId) ?? 'ask';
+  const readLevel = executionContext.connectorReadLevel?.(target.connectorId, action) ?? 'ask';
   if (readLevel !== 'allow') {
     return {
       content:
@@ -3288,7 +3288,7 @@ async function runMcpTool(
     /** Where a connector call that becomes a background task is tracked. */
     backgroundTaskTurn?: { turnId: string; runId: string | null };
     /** The account's verdict on reading from a connector, for a server skill load. */
-    connectorReadLevel?: (connectorId: string) => 'allow' | 'ask' | 'deny';
+    connectorReadLevel?: (connectorId: string, action: 'load' | 'read') => 'allow' | 'ask' | 'deny';
     /** Called once a server-published skill is loaded into the run. */
     noteServerSkillLoaded?: () => void;
     /** The server skill handles this turn's listing names; a load or read takes no other. */
@@ -5283,11 +5283,20 @@ export async function* runToolLoop(
       serverSkillUse.set(attempt.connectorId, use);
     }
   }
+  // The count is the larger of the transcript's and the trust snapshot's: a
+  // checkpoint carries the snapshot whole, while compaction can drop earlier
+  // steps of the turn before a steer message.
   function takeServerSkillUse(connectorId: string, action: 'load' | 'read'): boolean {
-    const use = serverSkillUse.get(connectorId) ?? { load: 0, read: 0 };
+    const seen = serverSkillUse.get(connectorId) ?? { load: 0, read: 0 };
+    const carried = turnTrust.serverSkillAttempts()[connectorId] ?? { load: 0, read: 0 };
+    const use = {
+      load: Math.max(seen.load, carried.load),
+      read: Math.max(seen.read, carried.read),
+    };
     if (use[action] >= SERVER_SKILL_TURN_BUDGET[action]) return false;
     use[action] += 1;
     serverSkillUse.set(connectorId, use);
+    turnTrust.noteServerSkillAttempts(connectorId, use);
     return true;
   }
   const offeredServerSkills = toldAboutServerSkills
@@ -5528,10 +5537,14 @@ export async function* runToolLoop(
   // tools, or all its offered tools when none is a declared read (an MCP
   // server's own hints never make a tool a read). With nothing saved that is
   // an ask unless the account policy auto-approves declared reads, and a
-  // connector set to ask for its reads is never read unasked. The outside
-  // content legs are left out: they hold a call whose arguments could carry
-  // data away, and a load sends only a listed skill's name.
-  function connectorReadLevel(connectorId: string): 'allow' | 'ask' | 'deny' {
+  // connector set to ask for its reads is never read unasked. Only the load of
+  // a listed skill leaves out the outside-content legs (it sends only that
+  // name); a read of one of its files takes them like any call to the
+  // connector, so once outside content is in the run a read asks.
+  function connectorReadLevel(
+    connectorId: string,
+    action: 'load' | 'read' = 'load',
+  ): 'allow' | 'ask' | 'deny' {
     if (isConnectorReadDenied(connectorPermissions, connectorId)) return 'deny';
     if (
       connectorPermissions.levelForConnectorTool(
@@ -5557,7 +5570,7 @@ export async function* runToolLoop(
       const verdict = gateForToolCall(
         { id: `skill-read:${tool.qualifiedName}`, qualifiedName: tool.qualifiedName, args: {} },
         [],
-        { withoutOutsideContent: true },
+        action === 'load' ? { withoutOutsideContent: true } : {},
       ).verdict;
       if (verdict === 'deny') return 'deny';
       if (verdict === 'ask') level = 'ask';
