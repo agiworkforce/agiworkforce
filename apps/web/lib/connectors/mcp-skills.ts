@@ -121,6 +121,22 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
+const LISTED_HANDLE = /^- (mcp__[^_\s][^_\s]*__[a-z0-9]+(?:-[a-z0-9]+)*) \(from /;
+
+/**
+ * The handles a listing built by `mcpSkillsListing` names. Every line it
+ * writes has its control characters removed, so a server's text cannot start
+ * a line of its own and add a handle.
+ */
+export function listedMcpSkillHandles(listing: string): Set<string> {
+  const handles = new Set<string>();
+  for (const line of listing.split('\n')) {
+    const match = LISTED_HANDLE.exec(line);
+    if (match) handles.add(match[1]!);
+  }
+  return handles;
+}
+
 function skillDirectory(uri: string): string {
   return uri.slice(0, uri.lastIndexOf('/') + 1);
 }

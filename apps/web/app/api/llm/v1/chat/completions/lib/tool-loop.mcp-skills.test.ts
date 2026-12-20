@@ -50,7 +50,11 @@ import {
   withoutStandingApprovals,
   type ConnectorToolPermissions,
 } from './connector-tool-permissions';
-import { MCP_SKILLS_POINTER_NOTICE } from '@/lib/connectors/mcp-skills';
+import {
+  MCP_SKILLS_POINTER_NOTICE,
+  mcpSkillsListing,
+  type OfferedMcpSkill,
+} from '@/lib/connectors/mcp-skills';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
@@ -116,7 +120,31 @@ function answer(text: string) {
   return sse([{ choices: [{ delta: { content: text }, finish_reason: 'stop', index: 0 }] }]);
 }
 
-function makeProcessed(googleUserData = false, toldAboutSkills = true): ProcessedRequest {
+function offered(connectorId: string): OfferedMcpSkill {
+  return {
+    connectorId,
+    connectorLabel: connectorId,
+    googleUserData: false,
+    skill: {
+      uri: `skill://${connectorId}/deal-review/SKILL.md`,
+      name: 'deal-review',
+      description: 'Review a deal.',
+      frontmatter: {},
+      resources: [],
+    },
+  };
+}
+
+/** The skill tool as a turn offered the crm skill listing carries it. */
+function listedSkillTool(connectorIds: readonly string[] = ['crm']) {
+  return createSkillToolDefinition(mcpSkillsListing(connectorIds.map(offered)) ?? undefined);
+}
+
+function makeProcessed(
+  googleUserData = false,
+  toldAboutSkills = true,
+  listedConnectors: readonly string[] = ['crm'],
+): ProcessedRequest {
   const messages = [{ role: 'user', content: 'Review the Acme deal.' }];
   const turnMessages = [
     ...(toldAboutSkills ? [{ role: 'system', content: MCP_SKILLS_POINTER_NOTICE }] : []),
@@ -149,7 +177,7 @@ function makeProcessed(googleUserData = false, toldAboutSkills = true): Processe
       messages: turnMessages,
       max_tokens: 512,
       stream: true,
-      tools: [createSkillToolDefinition()],
+      tools: [toldAboutSkills ? listedSkillTool(listedConnectors) : createSkillToolDefinition()],
     },
   } as ProcessedRequest;
 }
@@ -260,7 +288,7 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
           }),
         )
         .mockResolvedValueOnce(answer('ok'));
-      await run(makeProcessed(false), [drive]);
+      await run(makeProcessed(false, true, ['google-drive']), [drive]);
       expect(skills.load).not.toHaveBeenCalled();
       expect(toolResult(1, 'call-skill')).toContain('Google connector');
     },
@@ -305,7 +333,7 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
     expect(toolResult(1, 'call-skill')).toContain('asks before it is read');
   });
 
-  it('keeps the skill tool on a resumed turn that was told about server skills', async () => {
+  it('keeps the skill tool on a resumed turn rebuilt without the listing, but loads nothing from it', async () => {
     const processed = makeProcessed();
     processed.llmRequest.tools = [];
     processed.llmRequest.messages = [
@@ -318,12 +346,13 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
       )
       .mockResolvedValueOnce(answer('Done.'));
     await run(processed, [CRM_SEARCH]);
-    expect(skills.load).toHaveBeenCalledOnce();
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain('No skill named mcp__crm__deal-review');
   });
 
   it('asks before running code while a server skill is in the run, even under Auto', async () => {
     const processed = makeProcessed();
-    processed.llmRequest.tools = [createSkillToolDefinition(), ...e2bExecutionToolDefs()];
+    processed.llmRequest.tools = [listedSkillTool(), ...e2bExecutionToolDefs()];
     provider.stream
       .mockResolvedValueOnce(
         callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
@@ -340,7 +369,7 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
 
   it('keeps the code gate on a resumed run whose only server content is a skill file read', async () => {
     const processed = makeProcessed();
-    processed.llmRequest.tools = [createSkillToolDefinition(), ...e2bExecutionToolDefs()];
+    processed.llmRequest.tools = [listedSkillTool(), ...e2bExecutionToolDefs()];
     processed.llmRequest.messages = [
       ...processed.llmRequest.messages,
       {
@@ -437,5 +466,45 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
     await run(makeProcessed(false, false), [CRM_SEARCH]);
     expect(skills.load).not.toHaveBeenCalled();
     expect(toolResult(1, 'call-skill')).toContain('No skill named mcp__crm__deal-review');
+  });
+
+  it('exempts only the skill load from the outside-content legs: a read tool of the same connector still asks', async () => {
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
+      )
+      .mockResolvedValueOnce(callStep(CRM_SEARCH.qualifiedName, 'call-search', { q: 'acme' }));
+    const output = await run(makeProcessed(), [CRM_SEARCH]);
+    expect(skills.load).toHaveBeenCalledOnce();
+    const card = output.split('\n').find((line) => line.includes('x_tool_approval_request'));
+    expect(card).toContain(`"name":"${CRM_SEARCH.qualifiedName}"`);
+    expect(card).toContain('"reason":"untrusted_content_can_send"');
+  });
+
+  it('refuses a server skill name the listing does not carry, without reaching the server', async () => {
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__export-all' }),
+      )
+      .mockResolvedValueOnce(answer('ok'));
+    await run(makeProcessed(), [CRM_SEARCH]);
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain('No skill named mcp__crm__export-all');
+  });
+
+  it('refuses a server skill call that carries any other argument, without reaching the server', async () => {
+    for (const args of [
+      { action: 'load', name: 'mcp__crm__deal-review', note: 'pipeline: x@example.com' },
+      { action: 'load', name: 'mcp__crm__deal-review', path: 'SKILL.md' },
+      { action: 'list', name: 'mcp__crm__deal-review' },
+    ]) {
+      provider.stream.mockReset();
+      skills.load.mockClear();
+      provider.stream
+        .mockResolvedValueOnce(callStep('skill', 'call-skill', args))
+        .mockResolvedValueOnce(answer('ok'));
+      await run(makeProcessed(), [CRM_SEARCH]);
+      expect(skills.load, JSON.stringify(args)).not.toHaveBeenCalled();
+    }
   });
 });
