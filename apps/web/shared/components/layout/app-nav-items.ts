@@ -13,6 +13,7 @@
 import {
   Activity,
   BookOpen,
+  Bot,
   CalendarClock,
   FolderOpen,
   Globe,
@@ -21,7 +22,6 @@ import {
   PanelsTopLeft,
   ShieldCheck,
 } from '@agiworkforce/icons';
-import { Bot } from 'lucide-react';
 import type { SidebarIconComponent, SidebarNavItem } from '@agiworkforce/ui';
 import type { WorkspaceFeature } from '@agiworkforce/types';
 

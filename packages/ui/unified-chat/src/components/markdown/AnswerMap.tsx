@@ -283,7 +283,7 @@ function MapFrame({
               data-map-pin=""
               data-active={highlighted || undefined}
               className={`absolute cursor-pointer transition-transform ${pinBase} ${
-                highlighted ? `z-10 scale-125 ${pinActive}` : pinIdle
+                highlighted ? `z-[var(--z-control)] scale-125 ${pinActive}` : pinIdle
               }`}
               style={{ left: pin.left - PIN_SIZE / 2, top: pin.top - PIN_SIZE / 2 }}
               onMouseEnter={() => onHover(pin.index)}

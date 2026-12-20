@@ -303,7 +303,7 @@ export function StyleMenu({ open, anchorRef, onClose, outsideIgnoreRef }: StyleM
                       type="button"
                       onClick={(e) => handleEdit(e, custom)}
                       className={cn(
-                        'shrink-0 rounded-compact p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100',
+                        'shrink-0 rounded-compact p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100',
                         isSelected && 'opacity-100',
                       )}
                       aria-label={`Edit ${custom.name}`}
