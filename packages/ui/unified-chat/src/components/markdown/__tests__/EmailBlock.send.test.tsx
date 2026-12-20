@@ -120,6 +120,29 @@ describe('email card send and connect', () => {
     expect(within(card).getByRole('status').textContent).toContain('Sent to jane@example.com on');
   });
 
+  it('names Cc and Bcc recipients in the question, since the email reaches them too', () => {
+    const send = vi.fn();
+    const card = renderCard(
+      { state: 'send', connectorName: 'Gmail', accountLabel: 'sam@example.com', send },
+      [
+        'To: jane@example.com',
+        'Cc: lee@example.com',
+        'Bcc: kim@example.com',
+        'Subject: Thursday review',
+        '',
+        'Hi Jane,',
+      ].join('\n'),
+    );
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Send' }));
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog.textContent).toContain(
+      'It goes to jane@example.com, lee@example.com, kim@example.com from sam@example.com',
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('does not send when the confirmation is declined', () => {
     const send = vi.fn().mockResolvedValue({ outcome: 'sent', sentAt: SENT_AT });
     const card = renderCard({

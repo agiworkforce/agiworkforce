@@ -202,7 +202,10 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
       focusPlaceholder(placeholder.field, placeholder.index, placeholder.text.length);
       return;
     }
-    const recipients = draft.to.trim();
+    const recipients = [draft.to, draft.cc, draft.bcc]
+      .map((field) => field.trim())
+      .filter(Boolean)
+      .join(', ');
     const snapshot = draft;
     const card = cardRef;
     const { send, accountLabel, connectorName } = capability;
