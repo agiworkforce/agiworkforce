@@ -433,24 +433,28 @@ async function pollClaimedTask(
   deps: McpTaskPollDeps,
 ): Promise<McpTaskPollOutcome> {
   const signalOption = deps.signal ? { signal: deps.signal } : undefined;
-
-  if (row.cancel_requested_at !== null) {
-    // Cooperative: the server need only acknowledge, so the host ends its own
-    // tracking whatever the server does with the work (spec, tasks/cancel).
-    await deps
+  // Cooperative: the server need only acknowledge, so the host records the end
+  // of its own tracking first and then tries the remote cancel, which no slow
+  // or hostile server can keep from completing (spec, tasks/cancel).
+  const cancelAtServer = () =>
+    deps
       .withTaskServer(row, (server) => server.cancel(row.task_id, signalOption))
       .catch(() => undefined);
-    return { kind: 'finished', row: await finish(db, row, { status: 'cancelled' }) };
+
+  // Before the cancel branch, so a requested cancel never outlives the TTL.
+  if (expiredByTtl(row, Date.now())) {
+    const expired = await finish(db, row, {
+      status: 'expired',
+      errorText: 'The task outlived its time to live before it finished.',
+    });
+    if (row.cancel_requested_at !== null) await cancelAtServer();
+    return { kind: 'finished', row: expired };
   }
 
-  if (expiredByTtl(row, Date.now())) {
-    return {
-      kind: 'finished',
-      row: await finish(db, row, {
-        status: 'expired',
-        errorText: 'The task outlived its time to live before it finished.',
-      }),
-    };
+  if (row.cancel_requested_at !== null) {
+    const cancelled = await finish(db, row, { status: 'cancelled' });
+    await cancelAtServer();
+    return { kind: 'finished', row: cancelled };
   }
 
   const opened = await deps.withTaskServer(row, (server) => server.get(row.task_id, signalOption));
