@@ -261,8 +261,12 @@ HOME=/tmp node runner.mjs`. `tools.call` writes a request file; the host polls, 
   builds on (`code-interpreter-v1` in `scripts/build-e2b-office-template.mjs`, whose published
   definition installs Node 20); that was not run. A template without `node` fails the run with the
   runner's error and withdraws only `run_tool_script` for the turn.
-- Only declared connector reads are callable. Custom connectors' tools are undeclared, so none of
-  them can be called from a script.
+- Only declared connector reads are callable: Outlook, OneDrive, SharePoint and Teams reads,
+  GitHub `get_pull_request_diff`, Notion `notion-search` and `notion-fetch`, Jira `getJiraIssue`
+  and `searchJiraIssuesUsingJql`, Confluence `getConfluenceContent` and `searchConfluence`, each
+  classified from the vendor's documented tool list. Canva's documentation does not classify its
+  tools, and custom connectors' tools are undeclared, so none of those can be called from a
+  script.
 - A connector call that becomes a background task inside a script is recorded and delivered at a
   later step, but gets no task row and does not hold the end of the turn.
 - A long script does not run as a background task; it is bounded at 90 seconds.
