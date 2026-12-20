@@ -1,10 +1,10 @@
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import type { ManagedUsageSummary } from '@agiworkforce/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   FREE_USAGE_REFUSAL_REASONS,
   freeUsageRefusalMessage,
 } from '@/lib/early-access/free-usage-program';
+import type { AccountUsageSummary } from '@/lib/services/managed-usage-summary-service';
 
 vi.mock('server-only', () => ({}));
 
@@ -20,7 +20,7 @@ const { getManagedUsageSummary } = await import('@/lib/services/managed-usage-su
 const ACCOUNT = 'user_usage_tool_0001';
 const db = {} as DatabaseAdapter;
 
-function summaryOf(overrides: Partial<ManagedUsageSummary>): ManagedUsageSummary {
+function summaryOf(overrides: Partial<AccountUsageSummary>): AccountUsageSummary {
   return {
     usage_percentage: 3,
     usage_reset_at: '2026-12-21T00:00:00.000Z',
@@ -32,7 +32,7 @@ function summaryOf(overrides: Partial<ManagedUsageSummary>): ManagedUsageSummary
     flagship_weekly_reset_at: null,
     has_usage_remaining: true,
     ...overrides,
-  } as ManagedUsageSummary;
+  } as AccountUsageSummary;
 }
 
 function run() {
