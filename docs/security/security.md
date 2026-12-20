@@ -100,8 +100,12 @@ out, so a blocked read refuses it, a custom connector needs a saved allow on its
 tools, and a per-tool ask holds it. The exemption is safe because the channel is
 bounded: the request carries nothing the model chose except a choice among entries
 the same server published, a handle the turn's listing names (matching
-`mcp__<connector>__<name>`) and, for a read, a file the entry lists; any other
-argument, an unlisted name, or a turn without the listing is refused before the
+`mcp__<connector>__<name>`) and, for a read, a file the entry lists. An entry lists
+at most 32 files (`MCP_SKILL_MAX_RESOURCES`), and each listed skill is loaded at most
+once and has at most six of its files read per turn (counted from the turn's own
+transcript, so a resume keeps the count), so loads and reads together carry a few
+choices among the server's own entries, not free text. Any other argument, an
+unlisted name, a spent budget, or a turn without the listing is refused before the
 server is reached. Nothing else is exempt: every other tool of the same connector,
 on the same turn, gets the outside-content legs in full.
 

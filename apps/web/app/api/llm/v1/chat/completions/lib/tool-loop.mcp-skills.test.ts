@@ -507,4 +507,49 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
       expect(skills.load, JSON.stringify(args)).not.toHaveBeenCalled();
     }
   });
+
+  it('reads at most six files of a server skill in one turn, counting from the transcript', async () => {
+    const processed = makeProcessed();
+    const earlier = Array.from({ length: 6 }, (_, index) => [
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          {
+            id: `call-read-${index}`,
+            type: 'function',
+            function: {
+              name: 'skill',
+              arguments: JSON.stringify({
+                action: 'read',
+                name: 'mcp__crm__deal-review',
+                path: `f${index}.md`,
+              }),
+            },
+          },
+        ],
+      },
+      {
+        role: 'tool',
+        tool_call_id: `call-read-${index}`,
+        content: `<skill_file untrusted="true" name="mcp__crm__deal-review" path="f${index}.md" origin="crm:skill://crm/deal-review/SKILL.md">\nx\n</skill_file>`,
+      },
+    ]).flat();
+    processed.llmRequest.messages = [
+      ...processed.llmRequest.messages,
+      ...earlier,
+    ] as ProcessedRequest['llmRequest']['messages'];
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', {
+          action: 'read',
+          name: 'mcp__crm__deal-review',
+          path: 'f6.md',
+        }),
+      )
+      .mockResolvedValueOnce(answer('ok'));
+    await run(processed, [CRM_SEARCH]);
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain('used its loads and file reads');
+  });
 });

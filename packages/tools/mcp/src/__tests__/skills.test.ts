@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  MCP_SKILL_MAX_RESOURCES,
   MCP_SKILLS_EXTENSION_ID,
   listMcpSkills,
   mcpSkillDigest,
@@ -28,6 +29,21 @@ async function entry(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+describe('listed files', () => {
+  it('leaves out an entry that lists more files than the host allows', async () => {
+    const base = await entry();
+    const file = (base.resources as Array<Record<string, unknown>>)[0]!;
+    const many = Array.from({ length: MCP_SKILL_MAX_RESOURCES + 1 }, (_, index) => ({
+      ...file,
+      uri: index === 0 ? file['uri'] : `skill://crm/deal-review/f${index}.md`,
+    }));
+    expect(parseMcpSkill(await entry({ resources: many }))).toBeNull();
+    expect(
+      parseMcpSkill(await entry({ resources: many.slice(0, MCP_SKILL_MAX_RESOURCES) })),
+    ).not.toBeNull();
+  });
+});
 
 describe('skills extension negotiation', () => {
   it('needs the extension and the resources capability together', () => {

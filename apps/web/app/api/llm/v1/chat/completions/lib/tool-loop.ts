@@ -2951,6 +2951,8 @@ export async function switchedOffToolResult(
  * nothing.
  */
 const SERVER_SKILL_ARGUMENTS: ReadonlySet<string> = new Set(['action', 'name', 'path']);
+/** Per listed server skill per turn: one load and a few file reads. */
+const SERVER_SKILL_TURN_BUDGET = Object.freeze({ load: 1, read: 6 });
 
 function serverSkillCallIsBounded(args: Record<string, unknown>): boolean {
   if (Object.keys(args).some((key) => !SERVER_SKILL_ARGUMENTS.has(key))) return false;
@@ -2988,6 +2990,17 @@ async function loadPublishedMcpSkill(
         'A connected server' +
         "'" +
         's skill is loaded with action=load and its exact name, or a file of it read with action=read, name and path; nothing else is sent to the server.',
+      isError: true,
+    };
+  }
+  // Each listed skill is loaded once and a few of its files read per turn,
+  // so the choices a run can make among a server's entries stay few.
+  if (
+    executionContext.takeServerSkillUse?.(handle, toolCall.args['action'] as 'load' | 'read') !==
+    true
+  ) {
+    return {
+      content: `This chat has used its loads and file reads of ${handle} for this turn; continue with what it already returned.`,
       isError: true,
     };
   }
@@ -3231,6 +3244,8 @@ async function runMcpTool(
     noteServerSkillLoaded?: () => void;
     /** The server skill handles this turn's listing names; a load or read takes no other. */
     offeredServerSkills?: ReadonlySet<string>;
+    /** Takes one load or file read of a server skill from the turn's budget; false when spent. */
+    takeServerSkillUse?: (handle: string, action: 'load' | 'read') => boolean;
     /** Code Mode: runs one call a script made, through the loop's gate. */
     runScriptToolCall?: (
       call: { seq: number; name: string; args: Record<string, unknown> },
@@ -5200,6 +5215,29 @@ export async function* runToolLoop(
   if (toldAboutServerSkills) processed.untrustedContextPresent = true;
   // What the listing in this turn's skill tool names; a resumed turn rebuilt
   // without it names nothing, so it loads no server skill.
+  // Loads and file reads of each server skill this turn, counted from the
+  // turn's own transcript so a resume keeps the count.
+  const serverSkillUse = new Map<string, { load: number; read: number }>();
+  for (const message of currentTurnMessages(
+    processed.llmRequest.messages,
+    earlierTurnMessages(processed.llmRequest.messages),
+  )) {
+    if (message.role !== 'tool' || typeof message.content !== 'string') continue;
+    const match = /^<skill_(result|file) untrusted="true" name="(mcp__[^"]+)"[^>]* origin="/.exec(
+      message.content,
+    );
+    if (!match) continue;
+    const use = serverSkillUse.get(match[2]!) ?? { load: 0, read: 0 };
+    use[match[1] === 'result' ? 'load' : 'read'] += 1;
+    serverSkillUse.set(match[2]!, use);
+  }
+  function takeServerSkillUse(handle: string, action: 'load' | 'read'): boolean {
+    const use = serverSkillUse.get(handle) ?? { load: 0, read: 0 };
+    if (use[action] >= SERVER_SKILL_TURN_BUDGET[action]) return false;
+    use[action] += 1;
+    serverSkillUse.set(handle, use);
+    return true;
+  }
   const offeredServerSkills = toldAboutServerSkills
     ? listedMcpSkillHandles(
         (processed.llmRequest.tools ?? [])
@@ -7642,6 +7680,7 @@ export async function* runToolLoop(
                 actingOnServerSkill = true;
               },
               offeredServerSkills,
+              takeServerSkillUse,
               ...(fromScript
                 ? { fromScript: true }
                 : {
