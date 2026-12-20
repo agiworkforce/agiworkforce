@@ -23,6 +23,7 @@ vi.mock('@/lib/rate-limit', () => ({ withRateLimit: rateLimitMock }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: userScopedDbMock }));
 vi.mock('@/lib/services/connector-policy-gate', () => ({
   connectableConnectorIdsForUser: vi.fn(),
+  evaluateConnectorAuthorizationStart: vi.fn(),
   evaluateConnectorPolicyForUser: vi.fn(),
   evaluatePluginPolicyForUser: pluginPolicyMock,
 }));

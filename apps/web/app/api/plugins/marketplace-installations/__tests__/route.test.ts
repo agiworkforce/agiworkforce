@@ -107,6 +107,7 @@ vi.mock('@/lib/services/plugin-marketplace-service', async () => ({
 }));
 vi.mock('@/lib/services/connector-policy-gate', () => ({
   connectableConnectorIdsForUser: vi.fn(),
+  evaluateConnectorAuthorizationStart: vi.fn(),
   evaluateConnectorPolicyForUser: vi.fn(),
   evaluatePluginPolicyForUser: pluginPolicyMock,
 }));
