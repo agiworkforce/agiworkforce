@@ -376,7 +376,11 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
         stop.abort();
         outcome = { ok: false, error: `${request.name} failed before it returned a result.` };
       }
-      if (outcome.ok && outcome.untrustedContent === true) untrustedContent = true;
+      // A connector's reply, failed ones included, is outside content; only the
+      // host's own refusal is not.
+      if (!outcome.refused && (outcome.untrustedContent === true || !outcome.ok)) {
+        untrustedContent = true;
+      }
       calls.push({
         name: request.name,
         status: outcome.refused ? 'refused' : outcome.ok ? 'completed' : 'failed',

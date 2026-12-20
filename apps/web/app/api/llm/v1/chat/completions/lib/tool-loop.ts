@@ -7794,7 +7794,7 @@ export async function* runToolLoop(
         result.isError ? 'failed' : 'completed',
         Math.max(0, Date.now() - startedAtMs),
       );
-      if (result.isError) return { ok: false, error: text };
+      if (result.isError) return { ok: false, error: text, untrustedContent: true };
       return {
         ok: true,
         text,
