@@ -121,7 +121,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- All of this is off by release state: outlook, onedrive, sharepoint, teams, slack, github and others are not in the selective release list (gmail is in it) (connector-release.ts:14-34; user-connector-tools.ts:2083, 2492, 2537).
+- All of this is off by release state: outlook, onedrive, sharepoint, teams, slack, github and others are not in the selective release list (gmail is in it) (connector-release.ts:14-34; user-connector-tools.ts:2088-2089, 2497, 2542).
 - Microsoft adapter also stays off until the owner's Entra app settings exist (.env.example:413-417).
 - Own-key and local-only plans, and a plan that cannot be read: connector tools withheld; Free is included (connector-capability.ts:23-31, 84).
 
@@ -228,7 +228,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Empty | No connected connector: no tools; unreleased connector: the executor returns 'Connectors are coming soon.' | user-connector-tools.ts:2765-2768; connector-release.ts:41 |
+| Empty | No connected connector: no tools; unreleased connector: the executor returns 'Connectors are coming soon.' | user-connector-tools.ts:2771-2773; connector-release.ts:41 |
 | Approval pending | Gateway returns approvalRequired; the card shows Allow once or Deny for app tool calls. | mcp/route.ts:57-59; McpAppCard.tsx:196-235 |
 | Denied | forbidden 'This connector tool is denied'. | mcp/route.ts:50 |
 | Error | Graph 401 gives authorization expired, 403 insufficient scope, other errors return the message as a tool error. | microsoft-graph.ts:807-816 |

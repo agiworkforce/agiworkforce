@@ -7594,7 +7594,7 @@
               "prerequisites": [
                 "Cloud mode, signed in, a streaming request, and a model with tool support (request-processor.ts:5460-5493).",
                 "An attached .xlsx under the size limit with a name that is a plain file name (managed-office-file-service.ts:237-247).",
-                "Not a free-offering request (packages/contracts/cloud-contracts/src/free-quota.ts:126)."
+                "Not a free-offering request (packages/contracts/cloud-contracts/src/free-quota.ts:194)."
               ],
               "screens_and_controls": [
                 "Attach button, the Output or Create file choice, and chat. No preview screen and no accept or reject buttons."
@@ -7827,7 +7827,7 @@
             "access_and_usage": {
               "account": "Authenticated file owner required (tool-loop.ts:2566-2568).",
               "permissions": "Tool approval policy not found for the Office tool in the lines read; unknown.",
-              "subscription": "No plan check on Office creation found in the sections read; free-offering requests are barred (free-quota.ts:126). Whether paid plans differ: unknown.",
+              "subscription": "No plan check on Office creation found in the sections read; free-offering requests are barred (free-quota.ts:194). Whether paid plans differ: unknown.",
               "limits_and_metering": "1000 edits, 20 sheets, 20,000 rows by 200 columns for new sheets, 2,000 characters per cell, 20 MB package (managed-office-file-service.ts:96-108, edits max 1000; generated-file-persist.ts:17). Metering of the tool itself: none found.",
               "flags": "Formula recalculation and render checks need sandbox execution (gate.ts:6-24).",
               "model_compatibility": "Needs tool support; otherwise HTTP 422 'The selected model cannot create Office files. Choose a tool-capable model.' (request-processor.ts:5477-5493). Needs a streaming request (422 office_creation_stream_required, lines 5461-5475).",
@@ -8048,7 +8048,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "Free-offering requests barred (free-quota.ts:126); paid rules unknown"
+                "evidence": "Free-offering requests barred (free-quota.ts:194); paid rules unknown"
               },
               {
                 "rel": "available_on",
@@ -8104,7 +8104,7 @@
               ],
               "prerequisites": [
                 "Cloud mode, signed in, streaming turn, tool-capable model (request-processor.ts:5460-5493).",
-                "Not a free-offering request (free-quota.ts:126).",
+                "Not a free-offering request (free-quota.ts:194).",
                 "For formulas in xlsx or render checks: sandbox execution available (managed-office-file-service.ts:1007-1014)."
               ],
               "screens_and_controls": [
@@ -8420,7 +8420,7 @@
             "access_and_usage": {
               "account": "Signed-in account; owner required (tool-loop.ts:2566).",
               "permissions": "Tool approval for the Office tool not found in the lines read; unknown.",
-              "subscription": "No plan gate on Office creation found in the sections read; free-offering requests carry office_creation false (free-quota.ts:126). Paid-plan rules: unknown.",
+              "subscription": "No plan gate on Office creation found in the sections read; free-offering requests carry office_creation false (free-quota.ts:194). Paid-plan rules: unknown.",
               "limits_and_metering": "Sheets 20; rows 20,000; columns 200; cell text 2,000 characters; slides 40; docx and pdf content 100,000 characters; file name 120; edits 1000; 20 MB per stored file (managed-office-file-service.ts:73-108, 126-207; generated-file-persist.ts:17). Metering for building files: none found.",
               "flags": "Sandbox for formulas and render: AGI_E2B_EXECUTION and E2B_API_KEY (gate.ts:6-8).",
               "model_compatibility": "Needs tools support (request-processor.ts:5477).",
@@ -8699,7 +8699,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "free-quota.ts:126 bars Office creation on the free offering; paid rules unknown"
+                "evidence": "free-quota.ts:194 bars Office creation on the free offering; paid rules unknown"
               },
               {
                 "rel": "depends_on",
@@ -19192,7 +19192,6 @@
               "Whether the mobile directory returns a Docusign row and how it shows.",
               "How a chat-attached file is passed to Docusign's createEnvelope tool.",
               "Retention of stored grants and the call log.",
-              "Exact plan names inside CLOUD_CHAT_TIERS were not copied here.",
               "Behaviour on timeout or offline during a Docusign tool call."
             ]
           }
@@ -31956,7 +31955,7 @@
                 "The client should tell the user when connector tools were dropped, since the server computes it for that purpose [inferred from the code comment at route.ts:926-929]."
               ],
               "proposed": [
-                "[proposed] Update the brief to say Drive, Gmail and Slack are not released.",
+                "[proposed] Update the brief to say Slack is not released; Google Drive and Gmail are in the selective release list (connector-release.ts:23, 26).",
                 "[proposed] Show a notice in each app when the dropped-tools header arrives.",
                 "[proposed] Verify VS Code and Chrome connector flows before listing them as built."
               ]
@@ -32218,9 +32217,9 @@
             },
             "gaps": [
               {
-                "gap": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done.",
+                "gap": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done.",
                 "affects": "All apps",
-                "evidence": "packages/contracts/types/src/connector-release.ts:14-30",
+                "evidence": "packages/contracts/types/src/connector-release.ts:14-34 (gmail :23, google-drive :26, no slack)",
                 "work_needed": "Release decision by the owner; update the brief."
               },
               {

@@ -327,5 +327,4 @@ What has actually been seen by a person is in the Status table above. This secti
 - Whether the mobile directory returns a Docusign row and how it shows.
 - How a chat-attached file is passed to Docusign's createEnvelope tool.
 - Retention of stored grants and the call log.
-- Exact plan names inside CLOUD_CHAT_TIERS were not copied here.
 - Behaviour on timeout or offline during a Docusign tool call.

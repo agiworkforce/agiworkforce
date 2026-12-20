@@ -446,7 +446,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F055-03](../../20-features/055-connector-setup-and-account-management/F055-03-connect-with-sign-in-or-api-key.md)
 - Detail: Affects: All apps. Work needed: Owner decision to release; per connector live checks.
-- Evidence: connector-release.ts:14-30; connector-policy-gate.ts:146-153
+- Evidence: connector-release.ts:14-30; connector-policy-gate.ts:148-155
 
 ## GAP-F055-03-02
 
@@ -491,7 +491,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F055-04](../../20-features/055-connector-setup-and-account-management/F055-04-organization-shared-connectors.md)
 - Detail: Affects: Admins on Web and Desktop. Work needed: Decide whether selective release should allow sharing.
-- Evidence: [connectorId]/route.ts:48; connector-capability.ts:28-30
+- Evidence: [connectorId]/route.ts:48; connector-capability.ts:33-35
 
 ## GAP-F055-04-02
 

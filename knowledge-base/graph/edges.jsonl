@@ -23308,7 +23308,7 @@
 {"from": "F029-11", "rel": "blocked_by", "to": "mode:local", "evidence": ["No Office creation code in Desktop, CLI, VS Code trees"], "basis": "code", "source": "feature page"}
 {"from": "F029-11", "rel": "tested_by", "to": "test:apps/web/lib/services/managed-office-preservation.test.ts", "evidence": ["Edit and refusal cases"], "basis": "code", "source": "feature page"}
 {"from": "F029-11", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.office-file.test.ts", "evidence": ["Persist and emit, fail closed without owner"], "basis": "code", "source": "feature page"}
-{"from": "F029-11", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["Free-offering requests barred (free-quota.ts:126); paid rules unknown"], "basis": "code", "source": "feature page"}
+{"from": "F029-11", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["Free-offering requests barred (free-quota.ts:194); paid rules unknown"], "basis": "code", "source": "feature page"}
 {"from": "F029-11", "rel": "available_on", "to": "surface:mobile", "evidence": ["AddToChatSheet.tsx:1182-1215 and chatExecutionStore.ts:3434-3441"], "basis": "code", "source": "feature page"}
 {"from": "F029-12", "rel": "part_of", "to": "AREA-029", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F029-12", "rel": "available_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "built", "ledger_status": "built", "verification": "not seen by a person"}
@@ -23386,7 +23386,7 @@
 {"from": "F029-12", "rel": "available_on", "to": "surface:desktop", "evidence": ["doc: AGENTS.md section 5 (Desktop shows hosted web); apps/desktop/src/features/artifacts/publishAdapter.ts"], "basis": "code", "source": "feature page"}
 {"from": "F029-12", "rel": "blocked_by", "to": "surface:cli", "evidence": ["No create_office_file code under apps/cli (search)"], "basis": "code", "source": "feature page"}
 {"from": "F029-12", "rel": "blocked_by", "to": "surface:vscode", "evidence": ["No create_office_file code under apps/extension-vscode (search)"], "basis": "code", "source": "feature page"}
-{"from": "F029-12", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["free-quota.ts:126 bars Office creation on the free offering; paid rules unknown"], "basis": "code", "source": "feature page"}
+{"from": "F029-12", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["free-quota.ts:194 bars Office creation on the free offering; paid rules unknown"], "basis": "code", "source": "feature page"}
 {"from": "F029-12", "rel": "depends_on", "to": "SYS-execution-boundaries", "evidence": ["Formula recalculation and render run in a sandbox (managed-office-file-service.ts:1007-1030)"], "basis": "code", "source": "feature page"}
 {"from": "F029-12", "rel": "tested_by", "to": "test:apps/web/lib/services/managed-office-file-service.test.ts", "evidence": ["Real file creation cases"], "basis": "code", "source": "feature page"}
 {"from": "F029-12", "rel": "tested_by", "to": "test:packages/ui/unified-chat/src/components/__tests__/ArtifactRenderer.csvExport.test.tsx", "evidence": ["CSV formula guard cases"], "basis": "code", "source": "feature page"}
@@ -40028,7 +40028,7 @@
 {"from": "F055-03", "rel": "stores_data_in", "to": "table:connector_oauth_grants", "evidence": ["oauth-store.ts:300-345"], "basis": "code", "source": "feature page"}
 {"from": "F055-03", "rel": "stores_data_in", "to": "table:user_custom_connectors", "evidence": ["credentials/route.ts:198-215"], "basis": "code", "source": "feature page"}
 {"from": "F055-03", "rel": "stores_data_in", "to": "table:connector_oauth_authorizations", "evidence": ["oauth-store.ts:57-70"], "basis": "code", "source": "feature page"}
-{"from": "F055-03", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["connector-policy-gate.ts:146-153"], "basis": "code", "source": "feature page"}
+{"from": "F055-03", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["connector-policy-gate.ts:148-155"], "basis": "code", "source": "feature page"}
 {"from": "F055-03", "rel": "governed_by_subscription", "to": "plan:enterprise", "evidence": ["billing-catalog.ts:332-351 (paid tiers list); basic, pro, max, max_15x, team, team_premium also allowed"], "basis": "code", "source": "feature page"}
 {"from": "F055-03", "rel": "implemented_by", "to": "file:apps/web/lib/connectors/finish-authorization.ts", "evidence": ["Callback logic"], "basis": "code", "source": "feature page"}
 {"from": "F055-03", "rel": "tested_by", "to": "test:apps/web/app/api/connectors/oauth/callback/route.test.ts", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
@@ -66626,9 +66626,9 @@
 {"from": "F096-04", "rel": "stores_data_in", "to": "file:apps/web/lib/server/generated-file-persist.ts", "evidence": ["persistGeneratedFileBytes line 217"], "basis": "code", "source": "feature page"}
 {"from": "F096-04", "rel": "available_on", "to": "surface:web", "evidence": ["ComposerPlusMenu.tsx:958"], "basis": "code", "source": "feature page"}
 {"from": "F096-04", "rel": "available_on", "to": "surface:mobile", "evidence": ["chatExecutionStore.ts:3436"], "basis": "code", "source": "feature page"}
-{"from": "F096-04", "rel": "depends_on", "to": "mode:cloud", "evidence": ["Runs on server; free-offering routes block it"], "basis": "code", "source": "feature page"}
+{"from": "F096-04", "rel": "depends_on", "to": "mode:cloud", "evidence": ["Runs on server; the provider-funded free-offering route blocks it (not the Free plan)"], "basis": "code", "source": "feature page"}
 {"from": "F096-04", "rel": "depends_on", "to": "SYS-voice-and-media", "evidence": ["live-voice-tool-runner.ts:151"], "basis": "code", "source": "feature page"}
-{"from": "F096-04", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["free-quota.ts:126; ChatComposerNew.tsx:1643 (rule source not found)"], "basis": "code", "source": "feature page"}
+{"from": "F096-04", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["No plan rule: free-quota.ts:194 switches it off on the provider-funded free chat only (ChatComposerNew.tsx:1900-1902); request-processor.ts:6981-7013 checks only streaming and model tool support"], "basis": "code", "source": "feature page"}
 {"from": "F096-04", "rel": "depends_on", "to": "SYS-model-catalog-and-routing", "evidence": ["Tool capability check request-processor.ts:5482"], "basis": "code", "source": "feature page"}
 {"from": "F096-04", "rel": "tested_by", "to": "test:apps/web/lib/services/managed-office-file-service.test.ts", "evidence": ["File exists"], "basis": "code", "source": "feature page"}
 {"from": "F096-04", "rel": "configured_by", "to": "file:packages/contracts/cloud-contracts/src/skills.ts", "evidence": ["Formats and tool name lines 18-26"], "basis": "code", "source": "feature page"}
@@ -67290,7 +67290,7 @@
 {"from": "F098-03", "rel": "depends_on", "to": "F098-02", "evidence": ["executor calls resolveConnectorAccessToken and the health gate"], "basis": "code", "source": "feature page"}
 {"from": "F098-03", "rel": "depends_on", "to": "F098-01", "evidence": ["grants and release gate"], "basis": "code", "source": "feature page"}
 {"from": "F098-03", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:351"], "basis": "code", "source": "feature page"}
-{"from": "F098-03", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["user-connector-tools.ts:2083"], "basis": "code", "source": "feature page"}
+{"from": "F098-03", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["user-connector-tools.ts:2088-2089"], "basis": "code", "source": "feature page"}
 {"from": "F098-03", "rel": "configured_by", "to": "file:apps/web/.env.example", "evidence": [".env.example:405-417"], "basis": "code", "source": "feature page"}
 {"from": "F098-03", "rel": "stores_data_in", "to": "table:connector_call_events", "evidence": ["health.ts:280-298"], "basis": "code", "source": "feature page"}
 {"from": "F098-03", "rel": "tested_by", "to": "test:apps/web/app/api/connectors/[connectorId]/mcp/route.critical-tools.test.ts", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
@@ -73417,7 +73417,7 @@
 {"from": "F108-01", "rel": "stores_data_in", "to": "table:bank_account_items", "evidence": ["bank-accounts.ts:361-375; migration 0350"], "basis": "code", "source": "feature page"}
 {"from": "F108-01", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["billing-catalog.ts:351 CLOUD_CHAT_TIERS (every cloud tier, Free included) for connectors"], "basis": "code", "source": "feature page"}
 {"from": "F108-01", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["connector-policy-gate.ts:173-186"], "basis": "code", "source": "feature page"}
-{"from": "F108-01", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["connector-release.ts:14-30; connector-policy-gate.ts:147-154"], "basis": "code", "source": "feature page"}
+{"from": "F108-01", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["connector-release.ts:14-30; connector-policy-gate.ts:148-155"], "basis": "code", "source": "feature page"}
 {"from": "F108-01", "rel": "configured_by", "to": "file:apps/web/lib/config/optional-features.ts", "evidence": ["optional-features.ts:124-130 (PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV)"], "basis": "code", "source": "feature page"}
 {"from": "F108-01", "rel": "available_on", "to": "surface:web", "evidence": ["app/chat/finance/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F108-01", "rel": "available_on", "to": "surface:desktop", "evidence": ["doc: AGENTS.md section 5; adjacent-chat.ts:22"], "basis": "code", "source": "feature page"}
@@ -80631,7 +80631,7 @@
 {"from": "F034-04", "rel": "blocked_by", "to": "GAP-F034-04-04", "evidence": ["chatExecutionStore.ts:3388"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F034-04", "rel": "blocked_by", "to": "GAP-F034-04-05", "evidence": ["sources.ts:42-44"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F034-05", "rel": "blocked_by", "to": "GAP-F034-05-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F034-05", "rel": "blocked_by", "to": "GAP-F034-05-01", "evidence": ["packages/contracts/types/src/connector-release.ts:14-30"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F034-05", "rel": "blocked_by", "to": "GAP-F034-05-01", "evidence": ["packages/contracts/types/src/connector-release.ts:14-34 (gmail :23, google-drive :26, no slack)"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F034-05", "rel": "blocked_by", "to": "GAP-F034-05-02", "evidence": ["Only route.ts:930 mentions it"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F034-05", "rel": "blocked_by", "to": "GAP-F034-05-03", "evidence": ["route.ts:795-805"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F034-05", "rel": "blocked_by", "to": "GAP-F034-05-04", "evidence": ["ChatStateManager.ts:2469 only; managedChatHandler.ts has no connector code"], "basis": "code", "source": "feature page (code reading)"}
@@ -81925,12 +81925,12 @@
 {"from": "F055-02", "rel": "blocked_by", "to": "GAP-F055-02-02", "evidence": ["connector-trust-copy.ts:29-33"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F055-02", "rel": "blocked_by", "to": "GAP-F055-02-03", "evidence": ["connectorPresentation.ts:62-70"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F055-02", "rel": "blocked_by", "to": "GAP-F055-02-04", "evidence": ["connector-trust-copy.ts:8-34"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F055-03", "rel": "blocked_by", "to": "GAP-F055-03-01", "evidence": ["connector-release.ts:14-30; connector-policy-gate.ts:146-153"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F055-03", "rel": "blocked_by", "to": "GAP-F055-03-01", "evidence": ["connector-release.ts:14-30; connector-policy-gate.ts:148-155"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F055-03", "rel": "blocked_by", "to": "GAP-F055-03-02", "evidence": ["cloud/connectors.rs:169-176"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F055-03", "rel": "blocked_by", "to": "GAP-F055-03-03", "evidence": ["route.ts:585-595"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F055-03", "rel": "blocked_by", "to": "GAP-F055-03-04", "evidence": ["open-connector-authorization.ts:44"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F055-03", "rel": "blocked_by", "to": "GAP-F055-03-05", "evidence": ["area brief S55.20 unfinished note; no test report found"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F055-04", "rel": "blocked_by", "to": "GAP-F055-04-01", "evidence": ["[connectorId]/route.ts:48; connector-capability.ts:28-30"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F055-04", "rel": "blocked_by", "to": "GAP-F055-04-01", "evidence": ["[connectorId]/route.ts:48; connector-capability.ts:33-35"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F055-04", "rel": "blocked_by", "to": "GAP-F055-04-02", "evidence": ["org-shared-connector-service.ts:128-137"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F055-04", "rel": "blocked_by", "to": "GAP-F055-04-03", "evidence": ["not found in useConnectorsSettingsAdapter.tsx"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F055-04", "rel": "blocked_by", "to": "GAP-F055-04-04", "evidence": ["area brief S55.11"], "basis": "code", "source": "feature page (code reading)"}
@@ -84077,7 +84077,7 @@
 {"from": "F096-03", "rel": "blocked_by", "to": "GAP-F096-03-04", "evidence": ["apps/web/package.json:112-118 shows no CRDT library"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F096-03", "rel": "blocked_by", "to": "GAP-F096-03-05", "evidence": ["grep found no comment client in those apps"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F096-03", "rel": "blocked_by", "to": "GAP-F096-03-06", "evidence": ["author enum only in schema and service"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F096-04", "rel": "blocked_by", "to": "GAP-F096-04-01", "evidence": ["free-quota.ts:126; no entitlement check in tool-loop.ts:2562-2606"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F096-04", "rel": "blocked_by", "to": "GAP-F096-04-01", "evidence": ["free-quota.ts:194; no plan check on the normal route (request-processor.ts:6981-7013)"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F096-04", "rel": "blocked_by", "to": "GAP-F096-04-02", "evidence": ["live-voice-tool-runner.ts:155"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F096-04", "rel": "blocked_by", "to": "GAP-F096-04-03", "evidence": ["tool-loop.ts:2592"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F096-04", "rel": "blocked_by", "to": "GAP-F096-04-04", "evidence": ["tool-loop.ts:2562"], "basis": "code", "source": "feature page (code reading)"}
@@ -84582,7 +84582,7 @@
 {"from": "F107-12", "rel": "blocked_by", "to": "GAP-F107-12-04", "evidence": ["no desktop code found"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F108-01", "rel": "blocked_by", "to": "GAP-F108-01-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F108-01", "rel": "blocked_by", "to": "GAP-F108-01-PARTLY", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F108-01", "rel": "blocked_by", "to": "GAP-F108-01-01", "evidence": ["connector-release.ts:14-30; connector-policy-gate.ts:147-154; user-connector-tools.ts:2478-2485"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F108-01", "rel": "blocked_by", "to": "GAP-F108-01-01", "evidence": ["connector-release.ts:14-30; connector-policy-gate.ts:148-155; user-connector-tools.ts:2478-2485"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F108-01", "rel": "blocked_by", "to": "GAP-F108-01-02", "evidence": ["overview/route.ts:20-36; items/route.ts:14-22"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F108-01", "rel": "blocked_by", "to": "GAP-F108-01-03", "evidence": ["app-nav-items.ts:90-170 has no finance item"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F108-01", "rel": "blocked_by", "to": "GAP-F108-01-04", "evidence": ["v1FeatureFlags.ts:30; plaid-config.ts:15; docs: audit/registers/mobile-store-feature-justification.md (C9 row)"], "basis": "code", "source": "feature page (code reading)"}

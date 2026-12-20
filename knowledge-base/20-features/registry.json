@@ -27111,9 +27111,9 @@
    ],
    "status_quotes": {
     "web": "CONNECTOR_RELEASE_STATE is 'coming_soon' (connector-release.ts:14), so connectors are off except the selective list.",
-    "desktop": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done. Affects: All apps.",
-    "mobile": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done. Affects: All apps.",
-    "cli": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done. Affects: All apps.",
+    "desktop": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done. Affects: All apps.",
+    "mobile": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done. Affects: All apps.",
+    "cli": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done. Affects: All apps.",
     "vscode": "VS Code and Chrome: no confirmed connector search UI",
     "chrome": "VS Code and Chrome: no confirmed connector search UI"
    },

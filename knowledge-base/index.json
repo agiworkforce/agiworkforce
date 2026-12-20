@@ -2698,7 +2698,7 @@
    "type": "feature",
    "title": "+ menu, output format, dictation and voice",
    "path": "20-features/013-composer-text-interaction/F013-12-menu-output-format-dictation-and-voice.md",
-   "words": 3135,
+   "words": 3154,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4748,7 +4748,7 @@
    "type": "feature",
    "title": "Send a document for e-signature",
    "path": "20-features/031-pdf-and-document-transformation-products/F031-12-send-a-document-for-e-signature.md",
-   "words": 3521,
+   "words": 3511,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5058,7 +5058,7 @@
    "type": "feature",
    "title": "Search connected company sources",
    "path": "20-features/034-search-experiences/F034-05-search-connected-company-sources.md",
-   "words": 2630,
+   "words": 2653,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12178,7 +12178,7 @@
    "type": "feature",
    "title": "Office and PDF file generation",
    "path": "20-features/096-artifact-and-generated-application-components/F096-04-office-and-pdf-file-generation.md",
-   "words": 2802,
+   "words": 2870,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14058,7 +14058,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 7919,
+   "words": 7945,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20028,7 +20028,7 @@
    "type": "gap-list",
    "title": "Gaps: Search experiences",
    "path": "80-gaps/by-area/034-search-experiences.md",
-   "words": 4891,
+   "words": 4905,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20618,7 +20618,7 @@
    "type": "gap-list",
    "title": "Gaps: Artifact and generated-application components",
    "path": "80-gaps/by-area/096-artifact-and-generated-application-components.md",
-   "words": 5360,
+   "words": 5379,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
