@@ -295,8 +295,8 @@ export default function IndiaDpdpNoticePage() {
                     {LEGAL_ENTITY}, {NOTICE_ADDRESS}, is the <strong>Data Fiduciary</strong> for the
                     processing described here: it decides why and how your personal data is
                     processed. You are the <strong>Data Principal</strong>. AGI has no establishment
-                    in India and no data centre in India; your data is hosted in the United States,
-                    which section 06 explains.
+                    in India and no data centre in India, and it does not offer to keep your data in
+                    India, which section 06 explains.
                   </Prose>
                 </Stack>
               </Section>
@@ -446,15 +446,20 @@ export default function IndiaDpdpNoticePage() {
                   </h2>
                   <Prose>
                     <strong>
-                      Your personal data is processed and stored in the United States.
+                      Our primary database and sign-in service are in the United States.
                     </strong>{' '}
-                    AGI does not offer data residency in India, so using this service means your
-                    personal data leaves India. The Act permits transfer outside India except to
-                    territories the Central Government restricts by notification; whether any
-                    notification affects the United States is a question of the live notification
-                    list on the date you read this, and we will not assert an answer to it here. If
-                    you need Indian data residency, we do not have it, and you should not sign up
-                    expecting it.
+                    The other providers that receive your data are listed on{' '}
+                    <PageLink href={CANONICAL_POLICY_ROUTES.subprocessors} className="agi-ds-link">
+                      /subprocessors
+                    </PageLink>{' '}
+                    with the region each one gives; several are listed as Global edge, and some are
+                    outside the United States. AGI does not offer data residency in India, so using
+                    this service means your personal data leaves India. The Act permits transfer
+                    outside India except to territories the Central Government restricts by
+                    notification; whether any notification affects a country your data goes to is a
+                    question of the live notification list on the date you read this, and we will
+                    not assert an answer to it here. If you need Indian data residency, we do not
+                    have it, and you should not sign up expecting it.
                   </Prose>
                 </Stack>
               </Section>
@@ -549,12 +554,12 @@ export default function IndiaDpdpNoticePage() {
                       /security
                     </PageLink>
                     . The internal procedure for a breach (who declares it, what goes in the Board
-                    notification, and what you would receive) is written down and rehearsed against
-                    a 72-hour clock. The product sends email to one account at a time, and no
-                    procedure for emailing a set of affected users has been built or exercised, so a
-                    user-facing breach notice would be delivered in-product and at a public URL
-                    rather than by email. We would rather tell you that now than discover it during
-                    an incident.
+                    notification, and what you would receive) is written down and runs against a
+                    72-hour clock. It has not yet been rehearsed. The product sends email to one
+                    account at a time, and no procedure for emailing a set of affected users has
+                    been built or exercised, so a user-facing breach notice would be delivered
+                    in-product and at a public URL rather than by email. We would rather tell you
+                    that now than discover it during an incident.
                   </Prose>
                 </Stack>
               </Section>
