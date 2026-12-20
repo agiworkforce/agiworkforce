@@ -41,6 +41,11 @@ import { matchDenylistedSha256 } from '@/lib/moderation/hash-denylist';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import { sealedChatAttachmentPathname } from '@/lib/server/media-storage';
 import { getObjectStore } from '@/lib/server/object-storage-runtime';
+import {
+  OBJECT_STORAGE_COPY_BASE_TIMEOUT_MS,
+  OBJECT_STORAGE_COPY_TIMEOUT_STEP_BYTES,
+  OBJECT_STORAGE_COPY_TIMEOUT_STEP_MS,
+} from '@/lib/server/object-storage-timeouts';
 import { defaultSealDeps, sealChatFile } from '../seal';
 import type { ChatFileIntakeRow } from '../store';
 import { createQueryDb } from './fake-query-db';
@@ -447,22 +452,41 @@ describe('sealChatFile', () => {
 });
 
 describe('the sealing copy', () => {
-  it('makes one store call per copy, each with its own deadline', async () => {
-    const { row, staged } = await sealingRow();
-    const harness = createIntakeHarness({
-      scanner: scannerAnswering(cleanReply(row, staged)),
-      rows: [row],
-    });
-    const copy = vi.spyOn(getObjectStore(), 'copyIfMatch');
+  it.each([
+    ['the default row', undefined, 1],
+    ['a row one byte over a deadline step', OBJECT_STORAGE_COPY_TIMEOUT_STEP_BYTES + 1, 2],
+  ])(
+    'makes one store call per copy, each with its own deadline, for %s',
+    async (_name, byteCount, steps) => {
+      const { row, staged } = await sealingRow(byteCount === undefined ? {} : { byteCount });
+      const harness = createIntakeHarness({
+        scanner: scannerAnswering(cleanReply(row, staged)),
+        rows: [row],
+      });
+      const copy = vi
+        .spyOn(getObjectStore(), 'copyIfMatch')
+        .mockRejectedValueOnce(new ObjectStorageTimeoutError(1_000))
+        .mockRejectedValueOnce(new ObjectStorageTimeoutError(1_000));
+      const deadlineCopy = vi.spyOn(harness.deps.objects, 'copyIfUnchanged');
 
-    await expect(seal(harness, row)).resolves.toMatchObject({ next: 'prepare' });
-    expect(copy).toHaveBeenCalledTimes(1);
-    expect(copy.mock.calls[0]![0]).toMatchObject({
-      sourceKey: row.stagingKey,
-      destinationKey: sealedChatAttachmentPathname(row.stagingKey),
-      etag: staged.etag,
-    });
-  });
+      await expect(seal(harness, row)).resolves.toMatchObject({ next: 'prepare' });
+      expect(copy).toHaveBeenCalledTimes(3);
+      for (const [input] of copy.mock.calls) {
+        expect(input).toMatchObject({
+          sourceKey: row.stagingKey,
+          destinationKey: sealedChatAttachmentPathname(row.stagingKey),
+          etag: staged.etag,
+        });
+      }
+      const deadlineMs =
+        OBJECT_STORAGE_COPY_BASE_TIMEOUT_MS + steps * OBJECT_STORAGE_COPY_TIMEOUT_STEP_MS;
+      expect(deadlineCopy.mock.calls.map(([input]) => input.timeoutMs)).toEqual([
+        deadlineMs,
+        deadlineMs,
+        deadlineMs,
+      ]);
+    },
+  );
 
   it.each([
     ['ObjectStorageTimeoutError', () => new ObjectStorageTimeoutError(1_000)],
