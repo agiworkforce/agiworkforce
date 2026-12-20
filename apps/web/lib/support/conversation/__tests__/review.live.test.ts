@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { supportLiveDatabaseUrl } from '../../__tests__/live-database';
+
 type AgentModule = typeof import('@/lib/support/agent');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 type TurnModule = typeof import('@/lib/support/agent/turn');
@@ -13,16 +15,7 @@ type TurnModule = typeof import('@/lib/support/agent/turn');
  * record their signals once each, the list shows the question the assistant
  * failed on, and a second reviewer cannot overwrite the first.
  */
-const connectionString = process.env['AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL'];
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (
-    !['localhost', '127.0.0.1', '[::1]'].includes(address.hostname) ||
-    !/_test$/.test(address.pathname)
-  ) {
-    throw new Error('The review fixture runs only against a local database ending in _test.');
-  }
-}
+const connectionString = supportLiveDatabaseUrl();
 
 let db: DatabaseAdapter;
 const turn = vi.hoisted(() => ({ result: null as unknown }));
@@ -77,7 +70,7 @@ function clientId(prefix = 'id'): string {
   return `${prefix}-${randomUUID().replace(/-/g, '').slice(0, 16)}`;
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
 describe.skipIf(!connectionString)(
   'support review queue (live PostgreSQL)',
   { timeout: 60_000 },

@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { supportLiveDatabaseUrl } from '../../__tests__/live-database';
+
 type IdentityModule = typeof import('@/lib/server/identity');
 
 /**
@@ -12,15 +14,8 @@ type IdentityModule = typeof import('@/lib/server/identity');
  * case, notes, history, feedback, tool runs and notifications go; another
  * customer's case and a staff member's work on it stay; the desk still reads.
  */
-const connectionString = process.env['AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL'];
+const connectionString = supportLiveDatabaseUrl();
 if (connectionString) {
-  const address = new URL(connectionString);
-  if (
-    !['localhost', '127.0.0.1', '[::1]'].includes(address.hostname) ||
-    !/_test$/.test(address.pathname)
-  ) {
-    throw new Error('The erasure fixture runs only against a local database ending in _test.');
-  }
   process.env['AGI_DATABASE_URL'] = connectionString;
   process.env['DATABASE_URL'] = connectionString;
   process.env['AGI_DATABASE_PROVIDER'] = 'postgres';
@@ -124,7 +119,7 @@ async function count(table: string, column: string, value: string): Promise<numb
   return Number(row!.n);
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
 describe.skipIf(!connectionString)(
   'support data in account erasure (live PostgreSQL)',
   { timeout: 120_000 },

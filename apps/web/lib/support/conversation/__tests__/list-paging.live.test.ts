@@ -6,22 +6,15 @@ import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-l
 
 import { decodeKeysetCursor, encodeKeysetCursor } from '@/lib/identity/pagination';
 
+import { supportLiveDatabaseUrl } from '../../__tests__/live-database';
+
 /**
  * Paging the two support lists against PostgreSQL when the rows around a page
  * boundary share one timestamp. One assistant turn writes all its review items
  * in one transaction, so they share a created_at to the microsecond; a cursor
  * that loses precision leaves the rest of that group off the next page.
  */
-const connectionString = process.env['AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL'];
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (
-    !['localhost', '127.0.0.1', '[::1]'].includes(address.hostname) ||
-    !/_test$/.test(address.pathname)
-  ) {
-    throw new Error('The list paging fixture runs only against a local database ending in _test.');
-  }
-}
+const connectionString = supportLiveDatabaseUrl();
 
 let db: DatabaseAdapter;
 
@@ -69,7 +62,7 @@ async function startConversation(owner: string): Promise<string> {
   return conversationId;
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
 describe.skipIf(!connectionString)(
   'support list paging (live PostgreSQL)',
   { timeout: 60_000 },

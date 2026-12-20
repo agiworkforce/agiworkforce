@@ -11,13 +11,13 @@ type SecurityAuditModule = typeof import('@/lib/security-audit');
  * The conversation action framework against a real database: a card is
  * proposed without a token, the owner alone can mint one, it is single-use,
  * and a card whose server facts changed is void at issue and at confirm. Each
- * case rolls back. Opt in with AGI_TEST_LIVE_SUPPORT_TOOLS=1 and a loopback
+ * case rolls back. Opt in with AGI_TEST_LIVE_SUPPORT=1 and a loopback
  * AGI_LIVE_DATABASE_URL.
  */
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const live =
-  process.env['AGI_TEST_LIVE_SUPPORT_TOOLS'] === '1' &&
+  process.env['AGI_TEST_LIVE_SUPPORT'] === '1' &&
   ['localhost', '127.0.0.1', '[::1]'].includes(
     (() => {
       try {
@@ -105,7 +105,7 @@ beforeEach(() => {
   world.executed = 0;
 });
 
-// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT_TOOLS=1 and AGI_LIVE_DATABASE_URL at a loopback Postgres holding the migration chain through 0484; every write runs in a transaction that is rolled back.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a loopback Postgres holding the migration chain through 0484; every write runs in a transaction that is rolled back.
 describe.skipIf(!live)('conversation actions (live database)', () => {
   it('proposes without a token, issues one to the owner, and runs it exactly once', async () => {
     await inRolledBackTransaction(async (tx) => {
