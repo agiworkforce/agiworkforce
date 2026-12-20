@@ -17,6 +17,7 @@ import { cn } from '@shared/lib/utils';
 import {
   ConnectorToolUnsavedLevelsResponseSchema,
   connectorCategoryToolName,
+  connectorToolAvailability,
   connectorToolUnsavedLevelsPath,
   unsavedConnectorToolLevel,
   type ConnectorToolCategory,
@@ -28,6 +29,11 @@ import { ConnectorCallLog } from './ConnectorCallLog';
 import { OfficialConnectorLogo } from './OfficialConnectorLogo';
 import { useToolPermissionsStore, type PermissionLevel } from '../stores/tool-permissions-store';
 import { useConnectorCapabilities } from '../hooks/use-connector-capabilities';
+import {
+  WithheldConnectorTools,
+  hasWithheldTools,
+  type ReconnectConnector,
+} from './WithheldConnectorTools';
 
 interface ConnectorInfo {
   id: string;
@@ -41,6 +47,8 @@ interface ToolPermissionsPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   inline?: boolean;
+  onReconnect?: ReconnectConnector;
+  grantRevision?: string;
 }
 
 const TITLE_SUFFIX = 'Tool Permissions';
@@ -327,17 +335,24 @@ export function ToolPermissionsPanel({
   open,
   onOpenChange,
   inline,
+  onReconnect,
+  grantRevision,
 }: ToolPermissionsPanelProps) {
   const resetConnectorPermissions = useToolPermissionsStore((s) => s.resetConnectorPermissions);
   const { confirm, dialog } = useConfirmAction();
   const { catalog, loading, error, retry } = useConnectorCapabilities(
     connector?.id ?? null,
     open && connector !== null,
+    grantRevision,
   );
   const permissionConnectorId = catalog?.connectorId ?? connector?.id ?? '';
   const saveError = useToolPermissionsStore((s) => s.saveError[permissionConnectorId] ?? null);
+  const runnableTools =
+    catalog?.tools.filter((tool) => connectorToolAvailability(tool) === 'available') ?? [];
   const tools: readonly string[] = connector
-    ? (catalog?.tools.map((tool) => tool.name) ?? getDeclaredConnectorActions(connector.id))
+    ? catalog
+      ? runnableTools.map((tool) => tool.name)
+      : getDeclaredConnectorActions(connector.id)
     : [];
   const unsavedLevels = useUnsavedLevels(
     permissionConnectorId,
@@ -350,22 +365,23 @@ export function ToolPermissionsPanel({
   if (!connector) return null;
 
   const criticalTools: ReadonlySet<string> = new Set(
-    catalog?.tools.filter((tool) => tool.riskTier === 'critical').map((tool) => tool.name) ?? [],
+    runnableTools.filter((tool) => tool.riskTier === 'critical').map((tool) => tool.name),
   );
   const categories: readonly ToolCategory[] = catalog
     ? [
         {
           id: 'read_only' as const,
           label: READ_ONLY_CATEGORY,
-          tools: catalog.tools.filter((tool) => tool.readOnly).map((tool) => tool.name),
+          tools: runnableTools.filter((tool) => tool.readOnly).map((tool) => tool.name),
         },
         {
           id: 'write' as const,
           label: WRITE_CATEGORY,
-          tools: catalog.tools.filter((tool) => !tool.readOnly).map((tool) => tool.name),
+          tools: runnableTools.filter((tool) => !tool.readOnly).map((tool) => tool.name),
         },
       ].filter((category) => category.tools.length > 0)
     : [];
+  const withheld = catalog !== null && hasWithheldTools(catalog.tools);
   const discovering = loading && tools.length === 0;
   const discoveryFailed = error !== null && tools.length === 0;
 
@@ -446,13 +462,21 @@ export function ToolPermissionsPanel({
                       />
                     ))}
               </div>
-            ) : (
+            ) : withheld ? null : (
               <div className="rounded-lg border border-border bg-muted/50 px-4 py-6">
                 <p className="text-xs text-muted-foreground">
                   {describeConnectorActions(connector.id)}
                 </p>
               </div>
             )}
+
+            {catalog && !discovering && !discoveryFailed ? (
+              <WithheldConnectorTools
+                connectorName={connector.name}
+                tools={catalog.tools}
+                onReconnect={onReconnect}
+              />
+            ) : null}
 
             <div className="border-t border-border pt-3">
               <ConnectorCallLog connectorId={permissionConnectorId} />

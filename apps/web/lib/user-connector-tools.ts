@@ -180,6 +180,8 @@ export interface UserConnectorCapabilityCatalog {
   connectorLabel: string;
   source: 'github-adapter' | 'operator' | 'oauth' | 'custom' | 'organization';
   catalog: McpToolCatalog;
+  /** The grant's scopes where chat withholds tools by them; absent elsewhere. */
+  grantedScopes?: readonly string[];
 }
 
 function resolveConnectorToolLimit(planTier: string | null | undefined): number | null {
@@ -2277,6 +2279,7 @@ export async function loadUserConnectorCapabilityCatalog(
               connectorLabel: target.displayName ?? connectorRef,
               source: 'oauth',
               catalog,
+              grantedScopes: access.grantedScopes,
             };
           }
         }

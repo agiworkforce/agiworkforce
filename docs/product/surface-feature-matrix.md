@@ -80,7 +80,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 | Feature | Declared maturity | web | desktop | mobile | cli | vscode | chrome | api |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Connectors | general_availability | Present | Present | Present | Absent | Present | Absent | Present |
+| Connectors | general_availability | Present | Present | Partial | Absent | Present | Absent | Present |
 | Google account limit before verification | not in the feature registry | Present | Unverified | Unverified | Absent | Absent | Absent | Present |
 | Skills | general_availability | Present | Present | Present | Present | Absent | Absent | Present |
 | Plugins | beta | Present | Present | Present | Present | Absent | Absent | Present |
@@ -431,7 +431,7 @@ this document.
 
 - **web**: present. `apps/web/app/connectors/page.tsx`, reached by `apps/web/app/connectors/layout.tsx` (route). Ledger: 79 mapped (43 done, 19 partial, 4 missing, 7 n/a, 6 unverified). Verified: pass on 2026-12-20 at 0728fa19e6.
 - **desktop**: present. `apps/desktop/src/features/connectors/ConnectorGallery.tsx`, reached by `apps/desktop/src/features/settings/tabs/Connectors/index.tsx` (import). Ledger: 79 mapped (43 done, 19 partial, 5 missing, 6 n/a, 6 unverified). Verified: no record.
-- **mobile**: present. `apps/mobile/app/(app)/connectors/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 79 mapped (37 done, 15 partial, 9 missing, 12 n/a, 6 unverified). Verified: pass on 2026-12-06 at 628f2cbcc9.
+- **mobile**: partial. `apps/mobile/app/(app)/connectors/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Missing: a connected connector's tool permissions honouring the tool availability the capabilities route returns. apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx lists every catalog tool with Allow, Ask and Deny, including tools the grant cannot run, which the web settings page keeps out of its controls and names in a group of its own. Ledger: 79 mapped (37 done, 15 partial, 9 missing, 12 n/a, 6 unverified). Verified: pass on 2026-12-06 at 628f2cbcc9.
 - **cli**: absent. Nothing under apps/cli/src lists or authorizes a connector; the CLI reaches third parties through MCP instead. Ledger: 79 mapped (39 done, 33 missing, 7 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/connectors/connectorsTree.ts`, reached by `apps/extension-vscode/src/features/connectors/index.ts` (import). Ledger: 79 mapped (21 done, 34 missing, 24 n/a). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src lists or authorizes a connector. Ledger: 79 mapped (21 done, 18 partial, 4 missing, 30 n/a, 6 unverified). Verified: no record.

@@ -53,6 +53,7 @@ import { ConnectorApiKeyForm } from '@/features/connectors/components/ConnectorA
 import { ConnectorCapabilitiesPanel } from '@/features/connectors/components/ConnectorCapabilitiesPanel';
 import { ConnectorHealthDashboard } from '@/features/connectors/components/ConnectorHealthDashboard';
 import { ToolPermissionsPanel } from '@/features/connectors/components/ToolPermissionsPanel';
+import type { ReconnectConnector } from '@/features/connectors/components/WithheldConnectorTools';
 import { McpResourceList } from '@/features/chat/components/mcp/McpResourceList';
 import { ConnectorConsentSummary } from '@/features/connectors/components/ConnectorConsentSummary';
 import {
@@ -408,9 +409,13 @@ export const CONNECTOR_TOOL_PERMISSIONS_TESTID = 'connector-tool-permissions';
 function ConnectorToolPermissionsSection({
   connectorId,
   detail,
+  onReconnect,
+  grantRevision,
 }: {
   connectorId: string;
   detail: DirectoryConnectorDetail;
+  onReconnect?: ReconnectConnector;
+  grantRevision?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   const contentId = useId();
@@ -443,6 +448,8 @@ function ConnectorToolPermissionsSection({
             open
             inline
             onOpenChange={(next) => setExpanded(next)}
+            onReconnect={onReconnect}
+            grantRevision={grantRevision}
           />
         ) : null}
       </div>
@@ -1268,6 +1275,11 @@ export function useConnectorsSettingsAdapter({
   const connectorsPanelNotice =
     [connectorsNotice, githubInstallationsNotice].filter(Boolean).join(' ') || null;
 
+  const grantedScopesFor = (connectorId: string): readonly string[] =>
+    connectedConnectors.find((connector) => connector.connectorId === connectorId)?.scopes ?? [];
+  const reconnectConnector = (connectorId: string) =>
+    directoryAdapter.install?.('connectors', connectorId);
+
   const releasedDirectoryAdapter = useDirectoryAdapter({
     ...directorySkillActions,
     curatedConnectors: mergedSettingsConnectors,
@@ -1295,6 +1307,9 @@ export function useConnectorsSettingsAdapter({
               connectorRef={connectorId}
               connected
               onUnavailable={loadConnectors}
+              connectorName={detail.name}
+              onReconnect={() => reconnectConnector(connectorId)}
+              grantRevision={grantedScopesFor(connectorId).join(' ')}
             />
             <McpResourceList connectorId={connectorId} />
             {connectorId === 'github' && githubInstallations.length > 0 ? (
@@ -1355,16 +1370,13 @@ export function useConnectorsSettingsAdapter({
                 </ul>
               </section>
             ) : null}
-            <ConnectorGrantedScopeList
-              scopes={
-                connectedConnectors.find((connector) => connector.connectorId === connectorId)
-                  ?.scopes ?? []
-              }
-            />
+            <ConnectorGrantedScopeList scopes={grantedScopesFor(connectorId)} />
             <ConnectorToolPermissionsSection
               key={connectorId}
               connectorId={connectorId}
               detail={detail}
+              onReconnect={() => reconnectConnector(connectorId)}
+              grantRevision={grantedScopesFor(connectorId).join(' ')}
             />
           </>
         ) : (

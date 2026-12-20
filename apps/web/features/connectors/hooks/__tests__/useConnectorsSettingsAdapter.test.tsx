@@ -26,6 +26,7 @@ vi.mock('@agiworkforce/types', async (original) => {
 const directoryOptions = vi.hoisted(() => ({
   current: null as null | Record<string, unknown>,
 }));
+const directoryInstall = vi.hoisted(() => vi.fn());
 
 vi.mock('@/features/directory', () => ({
   CONNECTOR_REAUTHORIZATION_COPY: 'Reconnect this connector.',
@@ -34,6 +35,7 @@ vi.mock('@/features/directory', () => ({
     directoryOptions.current = options;
     return {
       loadSection: vi.fn(),
+      install: directoryInstall,
       sections: ['connectors'],
       connectors: { entries: [], installable: true },
     };
@@ -58,8 +60,29 @@ vi.mock('@/features/connectors/components/ConnectorApiKeyForm', () => ({
   ConnectorApiKeyForm: () => <div data-testid="api-key-form" />,
 }));
 vi.mock('@/features/connectors/components/ConnectorCapabilitiesPanel', () => ({
-  ConnectorCapabilitiesPanel: ({ connectorRef }: { connectorRef: string }) => (
-    <div data-testid="capabilities" data-ref={connectorRef} />
+  ConnectorCapabilitiesPanel: ({
+    connectorRef,
+    connectorName,
+    onReconnect,
+    grantRevision,
+  }: {
+    connectorRef: string;
+    connectorName?: string;
+    onReconnect?: () => unknown;
+    grantRevision?: string;
+  }) => (
+    <div
+      data-testid="capabilities"
+      data-ref={connectorRef}
+      data-name={connectorName}
+      data-revision={grantRevision}
+    >
+      {onReconnect ? (
+        <button type="button" onClick={() => void onReconnect()}>
+          reconnect from capabilities
+        </button>
+      ) : null}
+    </div>
   ),
 }));
 vi.mock('@/features/connectors/components/ToolPermissionsPanel', () => ({
@@ -1274,5 +1297,44 @@ describe('disconnecting asks first', () => {
     await confirmation.run();
     expect(deletes()).toHaveLength(1);
     expect(String(deletes()[0]?.[0])).toBe('/api/connectors?connectorId=notion');
+  });
+});
+
+// WEB-CONNECTOR-PAGE-LISTS-WITHHELD-TOOLS-01
+describe('reconnecting from the tools a connection cannot run', () => {
+  const GRANTED = [
+    'https://www.googleapis.com/auth/gmail.readonly',
+    'https://www.googleapis.com/auth/gmail.compose',
+  ];
+
+  it('starts the same reconnect as the detail header and keys the catalog to the grant', async () => {
+    connectorRelease.released = true;
+    stubFetch([], {
+      connectors: [
+        {
+          connectorId: 'gmail',
+          connectedAt: '2026-12-19T00:00:00.000Z',
+          needsReauthorization: false,
+          scopes: GRANTED,
+        },
+      ],
+      available: [],
+    });
+    renderAdapter();
+    await waitFor(() =>
+      expect(
+        (directoryOptions.current?.['connectedConnectors'] as { connectorId: string }[]).map(
+          (connector) => connector.connectorId,
+        ),
+      ).toContain('gmail'),
+    );
+
+    render(<>{footerFor({ connected: true, name: 'Gmail', tools: [] }, 'gmail')}</>);
+    const capabilities = screen.getByTestId('capabilities');
+    expect(capabilities.getAttribute('data-name')).toBe('Gmail');
+    expect(capabilities.getAttribute('data-revision')).toBe(GRANTED.join(' '));
+
+    fireEvent.click(screen.getByRole('button', { name: 'reconnect from capabilities' }));
+    expect(directoryInstall).toHaveBeenCalledWith('connectors', 'gmail');
   });
 });

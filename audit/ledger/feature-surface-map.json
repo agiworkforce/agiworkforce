@@ -2385,7 +2385,8 @@
           "reach": {
             "via": "route",
             "entry": "apps/mobile/app/(app)/connectors/index.tsx",
-            "mount": "apps/mobile/app/(app)/_layout.tsx"
+            "mount": "apps/mobile/app/(app)/_layout.tsx",
+            "missing": "a connected connector's tool permissions honouring the tool availability the capabilities route returns. apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx lists every catalog tool with Allow, Ask and Deny, including tools the grant cannot run, which the web settings page keeps out of its controls and names in a group of its own."
           }
         },
         "cli": {
