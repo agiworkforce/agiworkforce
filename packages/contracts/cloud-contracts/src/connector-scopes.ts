@@ -19,10 +19,19 @@ function graph(...names: readonly string[]): string[] {
   return names.flatMap((name) => [name, `${MS_GRAPH_SCOPE_PREFIX}${name}`]);
 }
 
-const GOOGLE_IDENTITY_SCOPES: readonly string[] = [
-  ...OIDC_SCOPES,
-  ...google('userinfo.email', 'userinfo.profile'),
-];
+/**
+ * What naming the connected account needs: an ID token whose email claim says which Google
+ * account it is. The email scope is spelled the way Google's token response returns it.
+ */
+const GOOGLE_ACCOUNT_LABEL_SCOPES: readonly string[] = ['openid', ...google('userinfo.email')];
+
+/**
+ * Sign-in and the account's email in both spellings Google accepts. No Google ceiling admits the
+ * name and picture except the one connector whose tool reads the person's own profile, because
+ * nothing else reads them.
+ */
+const GOOGLE_ACCOUNT_LABEL_CEILING: readonly string[] = [...GOOGLE_ACCOUNT_LABEL_SCOPES, 'email'];
+const GOOGLE_OWN_PROFILE_CEILING: readonly string[] = ['profile', ...google('userinfo.profile')];
 
 const SMART_ON_FHIR_PATIENT_SCOPES: readonly string[] = [
   'openid',
@@ -38,27 +47,34 @@ const SMART_ON_FHIR_PATIENT_SCOPES: readonly string[] = [
 ];
 
 export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorScopeCeiling>> = {
-  gmail: [...GOOGLE_IDENTITY_SCOPES, ...google('gmail.readonly', 'gmail.compose')],
+  gmail: [...GOOGLE_ACCOUNT_LABEL_CEILING, ...google('gmail.readonly', 'gmail.compose')],
   'google-calendar': [
-    ...GOOGLE_IDENTITY_SCOPES,
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
     ...google('calendar.readonly', 'calendar.calendarlist.readonly', 'calendar.events'),
   ],
   'google-drive': [
-    ...GOOGLE_IDENTITY_SCOPES,
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
     ...google('drive.file', 'drive.readonly', 'drive.metadata.readonly'),
   ],
   'google-contacts': [
-    ...GOOGLE_IDENTITY_SCOPES,
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
+    ...GOOGLE_OWN_PROFILE_CEILING,
     ...google('contacts.readonly', 'directory.readonly'),
   ],
   'google-sheets': [
-    ...GOOGLE_IDENTITY_SCOPES,
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
     ...google('spreadsheets.readonly', 'spreadsheets', 'drive.file'),
   ],
-  'google-analytics': [...GOOGLE_IDENTITY_SCOPES, ...google('analytics.readonly')],
-  youtube: [...GOOGLE_IDENTITY_SCOPES, ...google('youtube.readonly', 'yt-analytics.readonly')],
-  bigquery: [...GOOGLE_IDENTITY_SCOPES, ...google('bigquery.readonly', 'devstorage.read_only')],
-  gcp: [...GOOGLE_IDENTITY_SCOPES, ...google('cloud-platform.read-only')],
+  'google-analytics': [...GOOGLE_ACCOUNT_LABEL_CEILING, ...google('analytics.readonly')],
+  youtube: [
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
+    ...google('youtube.readonly', 'yt-analytics.readonly'),
+  ],
+  bigquery: [
+    ...GOOGLE_ACCOUNT_LABEL_CEILING,
+    ...google('bigquery.readonly', 'devstorage.read_only'),
+  ],
+  gcp: [...GOOGLE_ACCOUNT_LABEL_CEILING, ...google('cloud-platform.read-only')],
 
   outlook: [
     ...OIDC_SCOPES,
@@ -242,12 +258,25 @@ export const FORBIDDEN_CONNECTOR_OAUTH_SCOPES: readonly string[] = [
 ];
 
 /**
+ * Google grants the OpenID `email` and `profile` scopes under these names and returns them so
+ * in a token response, whichever spelling the request used. Read as the same permission, a
+ * request for `email` is not a widening of a grant recorded as `userinfo.email`.
+ */
+const GOOGLE_OPENID_SCOPE_NAMES: Readonly<Record<string, string>> = {
+  'userinfo.email': 'email',
+  'userinfo.profile': 'profile',
+};
+
+/**
  * Strips the Google and Microsoft Graph URL prefixes so the same scope
  * described once (`gmail.readonly`, `User.Read`) matches both the bare and
  * fully-qualified forms `graph()` emits for every Graph scope.
  */
 export function canonicalConnectorScope(scope: string): string {
-  if (scope.startsWith(GOOGLE_SCOPE_PREFIX)) return scope.slice(GOOGLE_SCOPE_PREFIX.length);
+  if (scope.startsWith(GOOGLE_SCOPE_PREFIX)) {
+    const name = scope.slice(GOOGLE_SCOPE_PREFIX.length);
+    return GOOGLE_OPENID_SCOPE_NAMES[name] ?? name;
+  }
   if (scope.startsWith(MS_GRAPH_SCOPE_PREFIX)) return scope.slice(MS_GRAPH_SCOPE_PREFIX.length);
   return scope;
 }
@@ -255,6 +284,20 @@ export function canonicalConnectorScope(scope: string): string {
 export function getConnectorScopeCeiling(connectorId: string): ConnectorScopeCeiling | null {
   return CONNECTOR_OAUTH_SCOPE_CEILINGS[connectorId] ?? null;
 }
+
+/**
+ * Whether a connector signs in through a Google OAuth client: its ceiling admits a Google API
+ * scope, which only Google's authorization server grants. Every such connector draws on the
+ * one Google Cloud project the runbook sets up for them, so they share its user limits.
+ */
+export function connectorSignsInWithGoogle(connectorId: string): boolean {
+  const ceiling = getConnectorScopeCeiling(connectorId);
+  return Array.isArray(ceiling) && ceiling.some((scope) => scope.startsWith(GOOGLE_SCOPE_PREFIX));
+}
+
+export const GOOGLE_SIGN_IN_CONNECTOR_IDS: readonly string[] = Object.freeze(
+  Object.keys(CONNECTOR_OAUTH_SCOPE_CEILINGS).filter(connectorSignsInWithGoogle),
+);
 
 /**
  * Which granted scopes let a connector tool run, for the released connectors whose grant can
@@ -744,13 +787,28 @@ export function describeConnectorScope(scope: string): ScopeDescription | null {
   return SCOPE_DESCRIPTIONS[canonicalConnectorScope(scope)] ?? null;
 }
 
+/**
+ * A provider often accepts one permission under two spellings (`email` and
+ * `userinfo.email`, `Mail.Read` and its Graph URL). They read the same to a
+ * person, so a list carries each one once, under the spelling met first.
+ */
+function describeScopesOnce(
+  scopes: readonly string[],
+): { scope: string; sentence: string; access: 'read' | 'write' }[] {
+  const listed = new Set<string>();
+  return scopes.flatMap((scope) => {
+    const description = describeConnectorScope(scope) ?? undescribedScope(scope);
+    const key = `${description.access}:${description.sentence}`;
+    if (listed.has(key)) return [];
+    listed.add(key);
+    return [{ scope, ...description }];
+  });
+}
+
 export function describeGrantedConnectorScopes(
   scopes: readonly string[],
 ): { scope: string; sentence: string; access: 'read' | 'write' }[] {
-  return scopes.map((scope) => ({
-    scope,
-    ...(describeConnectorScope(scope) ?? undescribedScope(scope)),
-  }));
+  return describeScopesOnce(scopes);
 }
 
 /**
@@ -769,18 +827,7 @@ export function getConnectorScopeDescriptions(connectorId: string): ConnectorSco
   const ceiling = getConnectorScopeCeiling(connectorId);
   if (ceiling === null) return { status: 'none' };
   if (ceiling === SCOPE_REVIEW_PENDING) return { status: 'pending' };
-  // A provider often accepts one permission under two spellings (`email` and
-  // `userinfo.email`, `Mail.Read` and its Graph URL). They read the same to a
-  // person, so the list and the counts built from it carry each one once.
-  const listed = new Set<string>();
-  const entries = ceiling.flatMap((scope) => {
-    const description = describeConnectorScope(scope) ?? undescribedScope(scope);
-    const key = `${description.access}:${description.sentence}`;
-    if (listed.has(key)) return [];
-    listed.add(key);
-    return [{ scope, ...description }];
-  });
-  return { status: 'known', entries };
+  return { status: 'known', entries: describeScopesOnce(ceiling) };
 }
 
 export interface ConnectorScopeSummary {
@@ -807,4 +854,35 @@ export function summarizeConnectorScopes(connectorId: string): ConnectorScopeSum
       ? `Read-only: ${plural(readCount, 'permission')}, none of which can change anything in your account.`
       : `${plural(readCount, 'read permission')} and ${plural(writeCount, 'permission')} that can change things in your account. Nothing outside this list is granted.`;
   return { readCount, writeCount, sentence };
+}
+
+/**
+ * Scopes every authorization for these connectors carries, whatever the operator's descriptor
+ * lists, so the token response includes an ID token whose email claim names the connected
+ * account. A person with two Google accounts can then tell which mailbox, Drive or calendar a
+ * connector reads. They grant no access to the person's data. A connector whose tool reads the
+ * person's own profile lists that scope in its descriptor; this rule never adds it.
+ */
+const CONNECTOR_ACCOUNT_IDENTITY_SCOPES: Readonly<Record<string, readonly string[]>> = {
+  gmail: GOOGLE_ACCOUNT_LABEL_SCOPES,
+  'google-calendar': GOOGLE_ACCOUNT_LABEL_SCOPES,
+  'google-drive': GOOGLE_ACCOUNT_LABEL_SCOPES,
+  'google-contacts': GOOGLE_ACCOUNT_LABEL_SCOPES,
+  'google-sheets': GOOGLE_ACCOUNT_LABEL_SCOPES,
+  'google-analytics': GOOGLE_ACCOUNT_LABEL_SCOPES,
+  youtube: GOOGLE_ACCOUNT_LABEL_SCOPES,
+  bigquery: GOOGLE_ACCOUNT_LABEL_SCOPES,
+  gcp: GOOGLE_ACCOUNT_LABEL_SCOPES,
+};
+
+/**
+ * The identity scopes a connector's authorization request always carries, limited to its
+ * ceiling so this rule can never ask for more than the ceiling admits.
+ */
+export function getConnectorAccountIdentityScopes(connectorId: string): readonly string[] {
+  const identity = CONNECTOR_ACCOUNT_IDENTITY_SCOPES[connectorId];
+  const ceiling = getConnectorScopeCeiling(connectorId);
+  if (!identity || !Array.isArray(ceiling)) return [];
+  const permitted = new Set(ceiling);
+  return identity.filter((scope) => permitted.has(scope));
 }

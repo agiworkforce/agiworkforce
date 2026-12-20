@@ -1,50 +1,28 @@
 import React from 'react';
-import { act, render, screen } from '@testing-library/react-native';
-import {
-  LIVE_COUNTER_AFTER_MS,
-  WAITING_ACTIVITY_LABEL,
-} from '@agiworkforce/unified-chat/thinking-duration';
+import { render, screen } from '@testing-library/react-native';
+import { WAITING_ACTIVITY_LABEL } from '@agiworkforce/unified-chat/thinking-duration';
 import { StreamingIndicator } from '@/src/features/chat/components/StreamingIndicator';
-
-const START_MS = Date.parse('2026-12-04T10:46:39.000Z');
-
-beforeEach(() => {
-  jest.useFakeTimers();
-  jest.setSystemTime(START_MS);
-});
-
-afterEach(() => {
-  jest.useRealTimers();
-});
+import { REPLY_SKELETON_LABEL } from '@/src/features/chat/components/MessageSkeleton';
 
 describe('StreamingIndicator', () => {
-  it('says only the waiting word while the wait is quick, then adds the time waited', () => {
-    render(<StreamingIndicator waiting waitingSinceMs={START_MS} />);
-    expect(screen.getByText(WAITING_ACTIVITY_LABEL)).toBeTruthy();
-    expect(screen.queryByText(/Preparing/)).toBeNull();
-
-    act(() => {
-      jest.advanceTimersByTime(LIVE_COUNTER_AFTER_MS + 1_000);
-    });
-    expect(screen.getByText(`${WAITING_ACTIVITY_LABEL} 6s`)).toBeTruthy();
-  });
-
-  it('says the waiting word without a counter when the wait has no known start', () => {
+  it('shows a skeleton of the reply, never Thinking or Preparing, while nothing is happening yet', () => {
     render(<StreamingIndicator waiting />);
-    act(() => {
-      jest.advanceTimersByTime(LIVE_COUNTER_AFTER_MS * 2);
-    });
-    expect(screen.getByText(WAITING_ACTIVITY_LABEL)).toBeTruthy();
+    expect(screen.getByTestId('reply-skeleton')).toBeTruthy();
+    expect(screen.getByLabelText(REPLY_SKELETON_LABEL)).toBeTruthy();
+    expect(screen.queryByText(WAITING_ACTIVITY_LABEL)).toBeNull();
+    expect(screen.queryByText(/Preparing/)).toBeNull();
   });
 
-  it('prefers the turn’s own label, and shows the mark alone when not waiting', () => {
-    const view = render(
-      <StreamingIndicator label="Reconnecting…" waiting waitingSinceMs={START_MS} />,
-    );
-    expect(screen.getByText('Reconnecting…')).toBeTruthy();
+  it('says what the turn is doing when it has a status of its own', () => {
+    render(<StreamingIndicator label="Searching the web" waiting />);
+    expect(screen.getByText('Searching the web')).toBeTruthy();
+    expect(screen.queryByTestId('reply-skeleton')).toBeNull();
+  });
 
-    view.rerender(<StreamingIndicator />);
+  it('shows the mark alone, with no skeleton, while reasoning or a tool speaks for the turn', () => {
+    render(<StreamingIndicator />);
     expect(screen.getByLabelText('Generating response')).toBeTruthy();
+    expect(screen.queryByTestId('reply-skeleton')).toBeNull();
     expect(screen.queryByText(WAITING_ACTIVITY_LABEL)).toBeNull();
   });
 });

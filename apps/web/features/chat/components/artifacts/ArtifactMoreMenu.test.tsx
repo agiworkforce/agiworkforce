@@ -110,4 +110,25 @@ describe('ArtifactMoreMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Download as HTML' }));
     expect(list[1]?.onSelect).not.toHaveBeenCalled();
   });
+
+  it('never cuts the name of something the person chose, so two long names stay apart', () => {
+    const label = 'Save to project: Marketing Q1 launch plan';
+    render(
+      <ArtifactMoreMenu
+        items={[
+          { id: 'plain', label: 'Refresh preview', onSelect: vi.fn() },
+          { id: 'project', label, wrap: true, onSelect: vi.fn() },
+        ]}
+      />,
+    );
+    openMenu();
+
+    const named = screen.getByRole('menuitem', { name: label }).querySelector('span:last-child')!;
+    expect(named.className).not.toContain('truncate');
+    expect(named).toHaveAttribute('title', label);
+    expect(
+      screen.getByRole('menuitem', { name: 'Refresh preview' }).querySelector('span:last-child')!
+        .className,
+    ).toContain('truncate');
+  });
 });

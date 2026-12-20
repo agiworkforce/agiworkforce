@@ -44,6 +44,7 @@ jest.mock('@/services/offlineQueue', () => ({
     getQueueSize: () => mockEntries.length,
     subscribe: () => () => {},
     onEntryFailed: () => () => {},
+    isHeld: () => false,
   },
 }));
 jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({

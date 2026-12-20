@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight, ExternalLink } from 'lucide-react';
-import type { CloudWorkMode } from '@agiworkforce/types';
+import { safeLinkTarget, type CloudWorkMode } from '@agiworkforce/types';
 import {
   isBackgroundTaskActivityEntry,
   isGenerationProgressEntry,
@@ -30,6 +30,7 @@ import {
   isAgiWorkPlanEntry,
 } from '../lib/agi-work-progress';
 import { ConnectorConnectCard } from './ConnectorConnectCard';
+import { safeExternalHref } from './markdown/citationMarkers';
 import { connectorNameFromSummary, parseQualifiedConnectorTool } from './connector-step-sentence';
 import { stepLabelForPhase } from '../lib/step-label-tense';
 import {
@@ -713,16 +714,6 @@ function asResult(value: unknown): string | undefined {
   }
 }
 
-function safeHref(value: string): string | undefined {
-  if (value.startsWith('/')) return value;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 const TRACE_QUERY_SEPARATOR = ' · ';
 
 /**
@@ -753,8 +744,8 @@ function webFetchUrl(entry: AgentActivityToolEntry): string | undefined {
   const input = asRecord(entry.input);
   for (const candidate of [input?.['url'], entry.query]) {
     if (typeof candidate !== 'string') continue;
-    const href = safeHref(candidate.trim());
-    if (href && !href.startsWith('/')) return href;
+    const href = safeExternalHref(candidate);
+    if (href) return href;
   }
   return undefined;
 }
@@ -855,7 +846,7 @@ function StaticRow({
   }
 
   if (entry.kind === 'artifact') {
-    const href = safeHref(entry.uri);
+    const href = safeLinkTarget(entry.uri);
     const label = (
       <>
         <span className="truncate">{entry.name}</span>

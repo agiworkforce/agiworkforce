@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -23,6 +23,23 @@ of the UI gap campaign. Each `DEF-` or `REF-` id below is a campaign row still
 waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
+
+## [Trust] Two facts the 2026-12-19 /trust review could not settle (2026-12-19)
+
+- Severity 1 record. The /trust Incident handling row said no postmortem was published "because
+  no severity 1 has been declared". The repository keeps no incident record that could prove it
+  either way, so the row now says only that no postmortem has been published
+  (`apps/web/app/trust/page.tsx`, `docs/compliance/trust-claims.json` row 3).
+  Action: say whether any incident was declared severity 1 under the ladder on /status
+  (`apps/web/app/status/page.tsx`), and if one was, whether a postmortem from
+  `docs/runbooks/incident-postmortem-template.md` should be published.
+  Verify: the answer is recorded here and the row is reworded to it, with a new review date.
+- Storage and cache regions. /subprocessors lists Cloudflare R2 and Upstash as "Global edge", so
+  the /trust data residency row and the India notice (sections 00 and 06) no longer say all data is
+  in the United States. Action: read the R2 bucket locations or jurisdictions and the Upstash
+  database region from their consoles and report them. Verify: the regions are recorded here, and
+  /subprocessors, the /trust row and the India notice state them as a dated policy version.
+- Impact: NON-BLOCKING (the published rows are true without either answer).
 
 ## [Free quota] Renew the terms review before 2026-12-31 (2026-12-05)
 
@@ -92,10 +109,123 @@ Its undecided calls were answered on 2026-11-28 in
   `AGI_ARTIFACT_AI_ENABLED=1` (0380 and 0391 are applied in production). Counsel approves the consent line saying the
   app may save output where its publisher can read it.
 
+## [Connectors] Set the token key in production: it turns seventeen connectors on (2026-12-20)
+
+**Read this first** Setting this key turns on all seventeen released connectors at once, for
+every plan including Free. Four of them (Gmail, Google Calendar, Google Contacts, Google Drive)
+have been seen working end to end. Thirteen have never been connected end to end. So wait until
+#714 is deployed, do the proving session on the local app first (you sign in at each vendor
+once; the steps are in `docs/work/connectors-readiness/README.md`), and set the key after it. Or
+set the key first and accept that the thirteen go live unproven. Once the key is set, the stop
+is the connectors kill switch in the admin console, which closes all seventeen for everyone;
+never remove the key. The first connect of each connector in production is also the first time
+production's own registration with that vendor and its callback are seen, so make it yourself or
+have engineering make it with the review account before anyone is told the connector works.
+
+**Why founder assistance is required**
+The production environment and its secrets are yours, and setting this key is a release: it is
+the one thing that stops every released connector from being connected in production today.
+**Exact action** After the connectors branch (agiworkforce/agiworkforce#714) is deployed, not
+before: generate 64 random hex characters, set them as `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` in
+the Vercel Production environment, and redeploy. Keep the key: grants sealed with a lost key
+cannot be read again and every person would have to reconnect (the key ring in
+`docs/security/security.md` is how it is rotated without that).
+**Why after the deploy** The limit on new Google accounts (D-2026-12-20-01) ships in that
+branch. The four Google connectors are already on the release list on main, so setting the key
+before the deploy would open Google sign-ins with nothing counting them against Google's cap of
+100 users.
+**What it turns on, on every plan including Free (D-2026-12-07-04)**
+
+- Gmail, Google Calendar, Google Contacts and Google Drive: each completed consent and tool calls
+  on a local server; Gmail's sends were seen through Google's Gmail server on 2026-12-20. Their
+  client pairs, the provider list and the public origin are already set in production (names
+  read 2026-12-20; whether the provider list names all four with the runbook's scopes was not
+  read, because reading the value means pulling the secrets beside it).
+- Airtable, Canva, ClickUp, Cloudflare, Confluence, Datadog, Jira, Linear, monday, Notion,
+  PostHog, Sentry and Todoist: built and tested, the connect start and each vendor's sign-in or
+  authorization page seen, never connected end to end (D-2026-12-20-02,
+  `CONNECTOR-SELF-REGISTERING-UNPROVEN-01`). A connect that fails stores nothing and shows an
+  error.
+
+**Holding the thirteen back: what it takes** There is no setting for it. Taking one connector or
+all thirteen off release is a code change (their ids come off the release list in
+`packages/contracts/types/src/connector-release.ts`, with the tests and texts that follow the
+list), then review, merge and deploy. Asked for before #714 has its final head, it goes in #714
+at no extra deploy; after that it is a separate change and deploy. Without a deploy only all
+seventeen can be stopped together: by leaving the key unset, or, once it is set, by the
+connectors kill switch in the admin console (Kill switches panel, `capability.can_use_connectors`,
+platform admin with step-up; not operated by engineering), which also stops Gmail, Calendar,
+Contacts and Drive for everyone. Do not remove the key to stop connectors: stored grants could
+no longer be read.
+**Recommended order, so nothing unseen goes live** (1) #714 is deployed. (2) Before the key is
+set, the proving session on the local app: you sign in at each of the thirteen vendors once in
+the in-app browser when asked; engineering completes each connect, runs one read-only tool call,
+disconnects and records it. All thirteen vendors accepted the local server as the callback on
+2026-12-20, so this needs nothing from production. (3) A connector that fails comes off the list
+in that change. (4) You set the key. If you set the key before the session instead, the thirteen
+are live to every plan from that moment at the level above; then sit down for the session the
+same day.
+**Where** Vercel, the `agiworkforce` project, Production environment variables.
+**Needed input** Nothing but the key you generate; no cost.
+**How to verify completion** Settings, Connectors in production offers Connect for the seventeen
+instead of saying each needs setup, and one Google connector completes consent there.
+**What remains after founder action** The first production connect of each of the thirteen,
+which shows production's own registration with the vendor and the callback on the production
+host (a local proof cannot); the proof run itself if the key was set first; Google verification
+(the entry "[Connectors] Google verification for Gmail").
+**Impact** FEATURE-BLOCKING (no connector can be connected in production until it is set)
+**Status** WAITING ON THE DEPLOY OF #714, THEN FOUNDER ACTION REQUIRED
+
+## [Connectors] Google console: the connector client is not marked for an AI-powered agent (N2, 2026-12-20)
+
+**Why founder assistance is required**
+Only the owner of the Google Cloud project can change or create an OAuth client in Google's
+console, and a client secret is yours to place.
+**What is true today** The client the Google connectors use ("AGI Workforce web" in the project
+"AGI Workforce Connectors") does not have "Use this client for an AI-powered agent" ticked.
+Google's MCP setup page says a client that calls its Workspace MCP servers must have it and that
+without it requests fail with an invalid token, 401 or 403 error
+(`docs/compliance/connector-oauth-verification.md`, N2, pages read 2026-12-20). Google's servers
+accept the unmarked client today; Google does not say why or for how long.
+**What breaks if Google starts enforcing it** Every tool of Gmail, Google Calendar, Google Drive
+and Google Contacts that calls Google's servers returns an error: searches and reads, drafts,
+and, since 2026-12-20, the email card's Send and the two other Gmail send and draft tools
+(`send_composed_email`, `send_draft`, `create_draft_with_attachments`), which before that day
+called the Gmail API directly. Nothing is sent, read or changed when that happens; people see
+that the connector could not complete the request. It would happen on Google's side with no
+change of ours. Reading attachments and the Gmail triggers still call the Gmail API directly
+and would not be affected.
+**Where** Google Cloud console, project "AGI Workforce Connectors", Google Auth Platform,
+Clients, "AGI Workforce web", the checkbox "Use this client for an AI-powered agent".
+**Exact action, in this order** Do not tick the live client yet. Two things are unknown: whether
+a token from a marked client still works for the two calls that go to the Gmail API directly,
+and whether ticking changes the consent page or invalidates the grants people already hold.
+
+1. Create a second OAuth client in the same project (type Web application, the checkbox ticked,
+   redirect `http://localhost:3000/api/connectors/oauth/callback`), and hand its id and secret
+   to the local test server in the way engineering names at the time (never in chat).
+2. Engineering connects the seeded test account through it, runs one call to Google's Gmail
+   server, one attachment read and, where the local server can, one trigger registration, and
+   records what each returned.
+3. If all three work: tick the checkbox on the live client (or, if the console refuses, point
+   production's Gmail client pair at a marked client), then engineering runs all four Google
+   connectors once through consent and a tool call. If the direct calls fail with a marked
+   client, the live client stays unmarked until those two calls no longer go to the Gmail API,
+   and this entry says so.
+
+**Needed input** A few minutes in the console; no cost.
+**How to verify completion** The client production uses shows the checkbox ticked, and all four
+Google connectors have completed consent and a tool call through it afterwards.
+**What remains after founder action** The demo recording and the submission in the entry
+"[Connectors] Google verification for Gmail", which must use the marked client.
+**Impact** NON-BLOCKING today; FEATURE-BLOCKING for the four Google connectors on the day Google
+enforces the setting; required before the verification submission
+**Status** FOUNDER ACTION REQUIRED (step 1); engineering is ready for step 2
+
 ## [Connectors] Release switch (decision 16)
 
 - You decided on 2026-10-22 to keep every connector Coming soon for now. To release one: register its
-  OAuth app (the three connector entries below), write the Gmail data rule (`founder-decisions.md`
+  OAuth app (the connector entries below), write the Gmail data rule (`founder-decisions.md`
   item 42), then approve flipping `CONNECTOR_RELEASE_STATE`.
 - 2026-12-19: you asked for the Google connectors to work first, through Google's own MCP servers,
   then Slack and Microsoft. That answers item 42's transport question; Google now lists those
@@ -111,11 +241,19 @@ Its undecided calls were answered on 2026-11-28 in
 - Action now, for Google to verify the app's data access: the demo video is recorded and, at your
   request, uploaded to your `agiworkforce` YouTube channel as Unlisted on 2026-12-19 (notes in
   `docs/work/connectors-readiness/google-verification-demo-video.md`). You also asked for the bugs
-  found while recording to be fixed and allowed a new recording. Once that recording is uploaded:
-  watch it, then approve pasting its link into Data Access and submitting. Google then asks for a yearly security assessment of the restricted Gmail
-  and Drive scopes by an assessor it authorises; Google charges nothing, the assessor's price is
-  agreed with the assessor. Until verified, Google warns every user before consent and caps the
-  project at 100 users for its lifetime (2 used).
+  found while recording to be fixed and allowed a new recording: the third recording was uploaded
+  Unlisted on 2026-12-20 and is the one to submit. Action: watch it, then approve pasting its link
+  into Data Access and submitting. Google then asks for a yearly security assessment of the
+  restricted Gmail and Drive scopes by an assessor it authorises; Google charges nothing, the
+  assessor's price is agreed with the assessor. Until verified, Google warns every user before
+  consent and caps the project at 100 users for its lifetime (2 used on 2026-12-19); the product
+  stops starting new Google sign-ins at 80 accounts until then (D-2026-12-20-01). After Google
+  verifies the app, ask for `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` in production to lift that.
+- Gmail and Outlook (2026-12-07): Google's verification video and reviewer need Gmail reachable,
+  and the OAuth callback refuses an unreleased connector (`finish-authorization.ts:65`). Choose
+  between releasing `gmail` and `outlook` to paid plans, or engineering a gate that admits named
+  review accounts only (N9 in `docs/compliance/connector-oauth-verification.md`). Answered
+  2026-12-19 for Gmail: it is released (the entry above); Outlook stays held back.
 - Rows waiting on it: DEF-0723, DEF-0743, DEF-0767, DEF-1240, DEF-1920, DEF-2027, DEF-2054, DEF-2074,
   DEF-2083, DEF-2137, DEF-2141, DEF-2166, DEF-3236, DEF-3240, DEF-3262, DEF-3342.
 
@@ -686,12 +824,14 @@ Settings offers twelve languages. The `v3` dictionary that names the sidebar, em
 **Impact** NON-BLOCKING for English; BLOCKING for offering the other languages honestly
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
-## [Connectors] Register the vendor apps the released connectors wait on (rewritten 2026-12-19)
+## [Connectors] Register the vendor apps the held-back connectors wait on (rewritten 2026-12-19)
 
 **Why founder assistance is required**
-The Google connectors work. Slack, GitHub, Outlook, OneDrive, SharePoint, Teams, Microsoft 365,
-Asana, HubSpot, Dropbox and Docusign are released in code and read Needs setup until their vendor
-app exists. A vendor app is registered under the company identity, some steps accept the vendor's
+The Google connectors work. Slack, GitHub, GitHub MCP, Outlook, OneDrive, SharePoint, Teams,
+Microsoft 365, Asana, HubSpot, Dropbox, Docusign and Stripe are built and covered by tests, but none
+has been connected end to end, so they are held back from `SELECTIVELY_RELEASED_CONNECTOR_IDS`
+(`CONNECTOR-REGISTERED-APP-UNPROVEN-01`). Each needs its vendor app before it can be proven. A
+vendor app is registered under the company identity, some steps accept the vendor's
 terms, and a client secret is a credential only the account owner issues and types.
 **Exact action** Four registrations cover the connectors people ask for first; the rest can follow.
 Every app uses the callback `https://agiworkforce.com/api/connectors/oauth/callback`, plus
@@ -725,7 +865,8 @@ click-by-click steps, scopes and the descriptor for each are under the vendor's 
 5. Intercom: write to Intercom Customer Support asking them to allowlist the production callback.
    It already connects from a local build with no console step.
 6. Nothing to register: Stripe, Notion, Linear, Jira and Confluence, Cloudflare and the other
-   self-service servers register the app themselves when a person connects.
+   self-service servers register the app themselves when a person connects. Stripe is the one of
+   these that is held back: it needs only a connection with a Stripe account, run once and recorded.
 
 **Where** Each vendor's console above, then `apps/web/.env.local` for a local trial and the Vercel
 Production environment for the public site.
@@ -735,7 +876,10 @@ ask for. The non-secret descriptors in `CONNECTOR_OAUTH_PROVIDERS_JSON` are engi
 **How to verify completion** `GET /api/connectors` names the connector under `available` instead of
 `setup`, and its page in Settings, Plugins offers Connect.
 **What remains after founder action** The descriptor entry, a live connect and one chat turn per
-connector with your vendor account signed in, and the evidence record (engineering).
+connector with your vendor account signed in, and the evidence record (engineering). A connector is
+added to `SELECTIVELY_RELEASED_CONNECTOR_IDS` only after that run is recorded with
+`pnpm evidence:record`; a deployment that already holds a vendor's credentials offers the connector
+the moment its id is on the list.
 **Not connectable with an app of ours** Box and Salesforce issue the client per customer
 organisation; Figma and Square accept only clients they have catalogued (the partner entry below).
 **Impact** FEATURE-BLOCKING (each connector reads Needs setup until its app exists)
@@ -744,6 +888,48 @@ organisation; Figma and Square accept only clients they have catalogued (the par
 Decided 2026-09-15 (D-2026-09-15-20): launch does not wait for every registration; Google
 Workspace, Microsoft 365, Slack, GitHub and Linear come first, and every unregistered connector
 shows Needs setup or Coming soon.
+
+## [Connectors] Google verification for Gmail (agent client, consent screen, security assessment)
+
+**Why founder assistance is required**
+Google verifies the company, its domain and the app's use of restricted Gmail
+scopes, and only the owner of the Google Cloud project can submit. The
+assessment is a paid contract with a Google-approved assessor.
+**Exact action** In order, from `docs/runbooks/connector-oauth-apps.md` section 1:
+
+1. Start now: verify `agiworkforce.com` in Search Console; create the project; enable `gmail.googleapis.com` and `gmailmcp.googleapis.com`; submit branding (2 to 3 business days); mark the OAuth client for an AI-powered agent in the order the entry "[Connectors] Google console: the connector client is not marked for an AI-powered agent" gives (the client in use is unmarked, and the console offers the checkbox on it), keep its pair in `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` / `_SECRET`, add the scopes marked Submit in that file's table, and add engineering's test accounts as test users while the app stays in Testing.
+2. Decide D1 to D5, D8 and D10 in `docs/compliance/connector-oauth-verification.md` ("Decisions only the founder can make").
+3. After engineering closes the items that file marks "before submission": record the demo with its script, move the app to In production and submit with its justifications and data-use answers.
+4. When Google asks, contract an approved assessor and pass the yearly security assessment.
+5. Before 2027-04-01, choose the Standard or Scaled usage tier (the Scaled Tier needs a Cloud Billing account).
+
+**Where** Google Search Console, Google Cloud console (Google Auth Platform), YouTube (unlisted video), Vercel Production.
+**Needed input** DNS access; a company Google account to own the project; the logo; a support address the console accepts; about an hour for the video; the assessor fee (not published for Gmail).
+**How to verify completion** Google Auth Platform shows the app verified with no unverified-app warning; the assessment letter is on file; `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` is set in Production, so the limit on new Google accounts no longer applies (`gmail` is already listed as available before verification).
+**What remains after founder action** The engineering items in the compliance file's "Not ready" list, of which `CONNECTOR-GMAIL-DIRECT-REST-01` binds from 2027-02-01 whether or not Gmail is submitted. The four Google connectors are already released, so no release switch remains.
+**Impact** FEATURE-BLOCKING (Gmail, and Calendar, Drive and Contacts if submitted together); EXTERNAL-APPROVAL (Google review: about 6 weeks for restricted scopes)
+**Status** BLOCKED, FOUNDER ACTION REQUIRED; steps 1 and 2 can start now, the submission text is ready but must not be sent before its "before submission" items close
+
+## [Connectors] Microsoft publisher verification for Outlook
+
+**Why founder assistance is required**
+Publisher verification needs a verified Microsoft AI Cloud Partner Program
+account under the company identity, and only an account holder can enroll,
+register the app in the company's Entra tenant and link the two.
+**Exact action** In order, from `docs/runbooks/connector-oauth-apps.md` section 2:
+
+1. Start now: choose who holds a work account on `agiworkforce.com` with multi-factor sign-in (decision D9); enroll in the Microsoft AI Cloud Partner Program and complete business verification (usually 3 to 5 business days).
+2. Give that person an Entra application-administrator role and a Partner Center administrator role in the tenant linked to the partner account.
+3. Register the Outlook app with the values in `docs/compliance/connector-oauth-verification.md` ("App registration"), add its secret to `CONNECTOR_OAUTH_OUTLOOK_CLIENT_ID` / `_SECRET`, and add exactly the delegated permissions listed there.
+4. After the privacy statement has its Microsoft section (N6 in that file): set branding and the publisher domain, then enter the Partner One ID under Publisher verification. Repeat for the `microsoft-365` registration.
+5. Decide D6 (Publisher Attestation, optional) and D7 (Microsoft email terms reading).
+
+**Where** Partner Center, Microsoft Entra admin center, Vercel Production.
+**Needed input** Company legal name and address; a work account on the company domain; the logo.
+**How to verify completion** The Entra consent screen shows the blue verified badge; a personal Outlook.com account and a work tenant whose administrator consented both connect; `GET /api/connectors` lists `outlook` as available.
+**What remains after founder action** `CONNECTOR-OUTLOOK-DATA-TRAINING-MEMORY-01`, `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01` and, by 2027-04-01, `CONNECTOR-GRAPH-PREAUTH-URLS-01`; each customer tenant's administrator grants consent with the text in the compliance file.
+**Impact** FEATURE-BLOCKING (Outlook, OneDrive, SharePoint, Teams, Microsoft 365); EXTERNAL-APPROVAL (partner program verification)
+**Status** BLOCKED, FOUNDER ACTION REQUIRED; step 1 can start now
 
 ## [Connectors] Partner-program allowlisting at four MCP vendors
 
@@ -764,9 +950,9 @@ this entry on 2026-12-19: each now accepts an app of our own (the entry above).
 
 **Why founder assistance is required**
 Each of these is a developer-console registration under the company identity,
-and the client secret is a credential only the account owner can issue. The two
-entries above own a different set of vendors; none of these twenty-seven is
-listed there.
+and the client secret is a credential only the account owner can issue. The
+connector entries above own a different set of vendors; none of these
+twenty-seven is listed there.
 **Exact action** Register one production OAuth app per vendor with redirect URI `https://agiworkforce.com/api/connectors/oauth/callback` and read scopes only, then hand over the client id and secret for each. The env names follow one rule: the connector id upper-cased with hyphens as underscores, prefixed `CONNECTOR_OAUTH_` and suffixed `_CLIENT_ID` or `_CLIENT_SECRET`, for example `CONNECTOR_OAUTH_GOOGLE_SHEETS_CLIENT_ID` and `CONNECTOR_OAUTH_GOOGLE_SHEETS_CLIENT_SECRET`. The twenty-seven connector ids are google-sheets, zoom, salesforce, calendly, google-analytics, mailchimp, shopify, linkedin, twitter, discord, basecamp, evernote, pagerduty, gitlab, bitbucket, gcp, azure, bigquery, pipedrive, adobe, quickbooks, xero, instagram, facebook, youtube, epic-fhir and cerner. Several share one console (Google covers google-sheets, google-analytics, bigquery, gcp and youtube; Meta covers instagram and facebook), so the app count is lower than the connector count.
 **Where** Each vendor's developer or admin console, then the Vercel Production environment.
 **Needed input** One registration per vendor console, plus the decision of which vendors are worth registering at all.

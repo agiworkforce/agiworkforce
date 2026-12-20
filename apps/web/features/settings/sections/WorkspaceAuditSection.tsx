@@ -112,8 +112,6 @@ function OutcomeChip({ outcome }: { outcome: AuditEventView['outcome'] }) {
     <span
       style={{
         fontSize: 12,
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
         color: tone.fg,
         border: `1px solid ${tone.bd}`,
         borderRadius: 'var(--radius-sm)',
@@ -121,7 +119,7 @@ function OutcomeChip({ outcome }: { outcome: AuditEventView['outcome'] }) {
         whiteSpace: 'nowrap',
       }}
     >
-      {outcome}
+      {`${outcome.charAt(0).toUpperCase()}${outcome.slice(1)}`}
     </span>
   );
 }
@@ -313,8 +311,6 @@ export function WorkspaceAuditSection() {
                         ...cellStyle,
                         textAlign: 'left',
                         fontSize: 12,
-                        letterSpacing: '0.08em',
-                        textTransform: 'uppercase',
                         color: 'var(--text-3)',
                         fontWeight: 600,
                         whiteSpace: 'nowrap',

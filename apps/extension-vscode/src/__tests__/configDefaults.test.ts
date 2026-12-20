@@ -4,6 +4,10 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import {
+  DEVELOPER_AGENT_MODE_LABELS,
+  type DeveloperAgentMode,
+} from '@agiworkforce/local-runtime-contract';
+import {
   Config,
   __CONFIG_DEFAULTS,
   OPT_OUT_SETTING_KEYS,
@@ -16,6 +20,7 @@ interface PkgConfigContrib {
   description?: string;
   enum?: string[];
   enumDescriptions?: string[];
+  enumItemLabels?: string[];
   deprecationMessage?: string;
   readOnly?: boolean;
   scope?: string;
@@ -174,7 +179,13 @@ describe('Config DEFAULTS ↔ package.json parity', () => {
       'utf8',
     );
 
-    expect(description).toContain('Auto also applies ordinary workspace edits without prompting');
+    // E44: the posture is named "Edit and run"; "Auto" is the model picker's word.
+    expect(description).toContain(
+      'Edit and run also applies ordinary workspace edits and runs commands classified as safe without prompting',
+    );
+    expect(setting?.enumItemLabels).toEqual(
+      (setting?.enum ?? []).map((mode) => DEVELOPER_AGENT_MODE_LABELS[mode as DeveloperAgentMode]),
+    );
     expect(autoDescription).toContain('run commands classified as safe without prompting');
     expect(pkgSettings['agiWorkforce.agent.requireShellApproval']?.description).toContain(
       'including commands classified as safe',

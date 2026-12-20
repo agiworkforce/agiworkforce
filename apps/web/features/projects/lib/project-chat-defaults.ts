@@ -5,6 +5,11 @@ export type ProjectComposerToggles = Partial<
   Pick<ComposerToggleState, 'codeExecutionEnabled' | 'researchEnabled' | 'selectedSkillName'>
 >;
 
+/** The project page composer keeps its own mode and tools, apart from the home composer's. */
+export function projectComposerScope(projectId: string): string {
+  return `project-new-chat:${projectId}`;
+}
+
 export function composerTogglesFromProjectDefaults(
   defaults: ProjectChatDefaults | null | undefined,
 ): ProjectComposerToggles | null {

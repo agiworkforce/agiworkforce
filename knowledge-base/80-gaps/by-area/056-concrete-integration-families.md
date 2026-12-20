@@ -286,7 +286,7 @@ revision: "f51d16e747"
 
 ## GAP-F056-01-01
 
-**Gmail and Outlook are not released, so email cannot be used on any app today.**
+**Outlook is not released, so Outlook mail cannot be used on any app today; Gmail is in the selective release list.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-01](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
@@ -318,7 +318,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-01](../../20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md)
 - Detail: Affects: CLI, VS Code. Work needed: Re-audit the brief or add a CLI/VS Code surface test.
-- Evidence: apps/cli/src/claude_parity.rs:2772-2774; apps/cli/src/app_server/developer_host.rs:4557
+- Evidence: apps/cli/src/claude_parity.rs:2788, availability(); apps/cli/src/app_server/developer_host.rs:4557
 
 ## GAP-F056-01-05
 
@@ -369,21 +369,21 @@ revision: "f51d16e747"
 
 ## GAP-F056-02-01
 
-**Calendar is not released.**
+**Outlook calendar is not released (google-calendar is in the selective release list).**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
-- Detail: Affects: All apps. Work needed: Owner release decision after verification.
-- Evidence: connector-release.ts:14-30
+- Detail: Affects: All apps. Work needed: Owner release decision for outlook after verification.
+- Evidence: connector-release.ts:16-34
 
 ## GAP-F056-02-02
 
-**Calendar read tools ask for approval because no metadata is declared.**
+**Calendar read tools are declared reads, yet the one recorded list_events read asked for approval; the root cause is not found (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
-- Detail: Affects: All apps. Work needed: Declare reads and writes for each Google Calendar tool and add tests.
-- Evidence: tool-metadata.ts:863-883
+- Detail: Affects: All apps. Work needed: Find why a declared read asks (tool-call-gate.ts, tool-loop.ts) and fix it under WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01.
+- Evidence: tool-metadata.ts:882-891, 1364-1384; audit/registers/known-flaws.md (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01)
 
 ## GAP-F056-02-03
 
@@ -410,16 +410,16 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
 - Detail: Affects: CLI, VS Code. Work needed: Re-audit.
-- Evidence: claude_parity.rs:2772-2774
+- Evidence: claude_parity.rs:2788, availability()
 
 ## GAP-F056-02-06
 
-**No recorded live run of any calendar journey.**
+**One calendar run is recorded, a list_events read on a local web build (S55.08); no create, edit, cancel or invitation run is recorded, and none in production or on the other apps.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-02](../../20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md)
 - Detail: Affects: All. Work needed: Record a run on a review build.
-- Evidence: none found
+- Evidence: audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64
 
 ## GAP-F056-02-NOTBUILT
 
@@ -443,12 +443,12 @@ revision: "f51d16e747"
 
 ## GAP-F056-03-01
 
-**Not released.**
+**Released in the code and seen working only once, on a local web build with an unverified Google OAuth app (consent, callback and one search_contacts read, S55.08); not seen in production or on the other apps, and whether production has its sign-in client configured was not read.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-03](../../20-features/056-concrete-integration-families/F056-03-contacts-lookup.md)
-- Detail: Affects: All apps. Work needed: Owner release decision.
-- Evidence: connector-release.ts:14-30
+- Detail: Affects: All apps. Work needed: Confirm the client is configured in production and record a run on a review build.
+- Evidence: connector-release.ts:16-34; audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64
 
 ## GAP-F056-03-02
 
@@ -470,12 +470,12 @@ revision: "f51d16e747"
 
 ## GAP-F056-03-04
 
-**No evidence of descriptor and client in production, and no live run.**
+**No evidence of descriptor and client in production, and no run in production; the one recorded run was on a local web build (S55.08).**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-03](../../20-features/056-concrete-integration-families/F056-03-contacts-lookup.md)
 - Detail: Affects: All. Work needed: Setup and recorded run.
-- Evidence: none found
+- Evidence: none found for production; audit/ledger/verification-records.jsonl (S55.08, local web build only)
 
 ## GAP-F056-03-05
 
@@ -623,7 +623,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-05](../../20-features/056-concrete-integration-families/F056-05-documents-spreadsheets-presentations-and-design-fi.md)
 - Detail: Affects: CLI, VS Code. Work needed: Verify.
-- Evidence: claude_parity.rs:2772
+- Evidence: claude_parity.rs:2786-2795, availability()
 
 ## GAP-F056-05-NOTBUILT
 
@@ -687,7 +687,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F056-06](../../20-features/056-concrete-integration-families/F056-06-team-chat-and-knowledge-bases.md)
 - Detail: Affects: CLI, VS Code. Work needed: Re-audit.
-- Evidence: claude_parity.rs:2772-2774
+- Evidence: claude_parity.rs:2788, availability()
 
 ## GAP-F056-06-NOTBUILT
 

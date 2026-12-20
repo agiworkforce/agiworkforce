@@ -327,4 +327,4 @@ What has actually been seen by a person is in the Status table above. This secti
 - Whether the HTTP method for saving preferences is PUT or POST.
 - Which VS Code UI creates schedules, if any.
 - Whether Desktop (Tauri retained build) has a separate setup wizard; the public Desktop shows the web app (doc: AGENTS.md section 5).
-- Chrome welcome page contents (apps/extension/src/features/onboarding/welcome-page.ts) were not opened.
+- Chrome first-run pop-up contents (apps/extension/src/first_run.ts) were not opened.

@@ -57,7 +57,6 @@ export function DirectoryToolbar({
   onToggle,
   autoFocusSearch = false,
   onSearchAutoFocused,
-  hideSearch = false,
 }: {
   section: DirectorySectionKey;
   query: string;
@@ -80,8 +79,6 @@ export function DirectoryToolbar({
   onToggle?: (id: string, checked: boolean) => void;
   autoFocusSearch?: boolean;
   onSearchAutoFocused?: () => void;
-  /** The host draws the search field itself and passes its text as `query`. */
-  hideSearch?: boolean;
 }) {
   const searchRef = useRef<HTMLInputElement | null>(null);
   const autoFocusRef = useRef({ enabled: autoFocusSearch, done: onSearchAutoFocused });
@@ -103,31 +100,29 @@ export function DirectoryToolbar({
   const activeFilterCount = countActiveFilters(menuSelection);
   return (
     <div className="flex flex-col gap-3">
-      {hideSearch ? null : (
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <SearchInput
-              ref={searchRef}
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-              placeholder={DIRECTORY_SEARCH_PLACEHOLDERS[section]}
-              aria-label={DIRECTORY_SEARCH_PLACEHOLDERS[section]}
-            />
-          </div>
-          {query.trim() !== '' ? (
-            <button
-              type="button"
-              onClick={() => onQueryChange('')}
-              className={cn(
-                'inline-flex min-h-9 shrink-0 items-center rounded-md border border-border px-3 text-sm text-foreground hover:bg-muted',
-                DIRECTORY_FOCUS_RING,
-              )}
-            >
-              {CLEAR_SEARCH_LABEL}
-            </button>
-          ) : null}
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <SearchInput
+            ref={searchRef}
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder={DIRECTORY_SEARCH_PLACEHOLDERS[section]}
+            aria-label={DIRECTORY_SEARCH_PLACEHOLDERS[section]}
+          />
         </div>
-      )}
+        {query.trim() !== '' ? (
+          <button
+            type="button"
+            onClick={() => onQueryChange('')}
+            className={cn(
+              'inline-flex min-h-9 shrink-0 items-center rounded-md border border-border px-3 text-sm text-foreground hover:bg-muted',
+              DIRECTORY_FOCUS_RING,
+            )}
+          >
+            {CLEAR_SEARCH_LABEL}
+          </button>
+        ) : null}
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         {sourcesHeading ? (
@@ -182,7 +177,7 @@ export function DirectoryToolbar({
                 >
                   {FILTER_MENU_LABEL}
                   {activeFilterCount > 0 ? (
-                    <span className="font-mono text-sm">{activeFilterCount}</span>
+                    <span className="text-sm tabular-nums">{activeFilterCount}</span>
                   ) : null}
                   <ChevronDown aria-hidden className="size-3.5" />
                 </button>

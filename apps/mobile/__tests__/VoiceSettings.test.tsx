@@ -101,19 +101,29 @@ describe('Voice settings', () => {
     expect(mockPush).toHaveBeenCalledWith('/(app)/models');
   });
 
-  it('offers the live conversation mode the voice companion reads, on the same preference', () => {
+  it('offers the Voice Companion mode it reads, on the same preference', () => {
     const { getByLabelText } = render(<VoiceSettingsScreen />);
 
-    expect(getByLabelText('Set voice mode to Hands free').props.accessibilityState.selected).toBe(
-      true,
-    );
+    expect(
+      getByLabelText('Set Voice Companion to Hands free').props.accessibilityState.selected,
+    ).toBe(true);
 
-    fireEvent.press(getByLabelText('Set voice mode to Push to talk'));
+    fireEvent.press(getByLabelText('Set Voice Companion to Push to talk'));
 
     expect(useSettingsStore.getState().voicePushToTalk).toBe(true);
-    expect(getByLabelText('Set voice mode to Push to talk').props.accessibilityState.selected).toBe(
-      true,
-    );
+    expect(
+      getByLabelText('Set Voice Companion to Push to talk').props.accessibilityState.selected,
+    ).toBe(true);
+  });
+
+  it('says which voice modes Speed and Pitch reach', () => {
+    const { getByText } = render(<VoiceSettingsScreen />);
+
+    expect(
+      getByText(
+        'Speed applies to every spoken reply; a live voice call uses it from the next call. Pitch applies to read aloud and on-device voice; live voice keeps its natural pitch.',
+      ),
+    ).toBeTruthy();
   });
 
   it('explains that voice never keeps the microphone active in the background', () => {
@@ -145,6 +155,7 @@ describe('Voice settings', () => {
       const { queryByRole } = render(<VoiceSettingsScreen />);
 
       expect(queryByRole('button', { name: 'Open Voice Companion' })).toBeNull();
+      expect(queryByRole('button', { name: 'Set Voice Companion to Push to talk' })).toBeNull();
     });
 
     it.each([

@@ -1272,6 +1272,7 @@
         "device_registrations",
         "desktop_devices",
         "mobile_devices",
+        "mobile_push_session_lifetimes",
         "mobile_intent_tokens",
         "device_refresh_tokens",
         "device_authorization_codes"
@@ -1489,6 +1490,11 @@
       "table": "mobile_intent_tokens",
       "exempt": [],
       "why": "a hashed Ask from Siri credential its owner's app requests for one install; it is never edited, only revoked or replaced by the next rotation, so there is no creator distinct from the owner and nothing to version"
+    },
+    {
+      "table": "mobile_push_session_lifetimes",
+      "exempt": [],
+      "why": "the push registration lifetime of one sign-in session on one phone; the server opens it on a registration and ends it on that session's sign-out, it is never edited by a client, so there is no creator distinct from the owner and nothing to version"
     },
     {
       "table": "billing_disputes",

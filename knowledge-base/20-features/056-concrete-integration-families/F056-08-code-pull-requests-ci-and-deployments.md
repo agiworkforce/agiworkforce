@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Developers want review help, build status and deploy control inside the assistant, as Claude and ChatGPT offer (doc: docs/decisions/2026-09-27-founder-decisions.md, D-2026-09-28-08).
 
-**Who uses it.** Developers on a paid managed plan for hosted connectors; any CLI or VS Code user who has the GitHub CLI installed and signed in for the local path.
+**Who uses it.** Developers on a managed cloud plan, Free included, for hosted connectors; any CLI or VS Code user who has the GitHub CLI installed and signed in for the local path.
 
 **Problems it solves**
 
@@ -61,14 +61,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop (hosted web): Connectors page and settings; GitHub connects through a GitHub App install flow, not a directory toggle (apps/web/app/api/connectors/route.ts:599-620).
-- Mobile: Settings, Connectors; unreleased rows read 'Coming soon' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:162).
+- Mobile: Settings, Connectors; an unreleased connector is not listed unless the person already holds a connection to it, and no row reads 'Coming soon' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710).
 - CLI: `agi review --pr <number, URL or branch> [--post]` (apps/cli/src/lib.rs:781-795); slash commands /review, /pr-comments, /autofix-pr (apps/cli/src/claude_parity.rs:137,303).
 - VS Code: commands 'Code: Review a Pull Request' (extension.ts:292) and 'Code: Create Pull Request' (apps/extension-vscode/package.json:262-263, :572-573).
 - Chrome: shows approval cards and results of a Cloud turn only (apps/extension/src/features/side-panel/bubbles.ts:1129-1143).
 
 **Before you start**
 
-- Hosted path: paid managed plan, the connector released, the GitHub App configured by the operator and installed by the person.
+- Hosted path: a managed cloud plan (Free included), the connector released, the GitHub App configured by the operator and installed by the person.
 - CLI and VS Code local path: the GitHub CLI (gh) installed and signed in; the CLI says so when it is missing (apps/cli/src/review.rs:153-157).
 - For deployments: a Vercel account connected through OAuth; Vercel's client needs vendor approval (doc: docs/runbooks/connector-oauth-apps.md, vendor list).
 
@@ -219,7 +219,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Hosted path: signed-in AGI account. CLI local review: gh sign-in on GitHub; AGI account only if the Cloud model route is used [inferred]. |
 | Permissions | GitHub App installation scope; approval for each external-send call; critical tools cannot be set to always allow (connector-tool-permissions.ts:43-52). |
-| Subscription | Hosted connectors need a paid managed plan (billing-catalog.ts:351). The local gh path needs no plan [inferred]. |
+| Subscription | Hosted connectors need a managed cloud plan, Free included (billing-catalog.ts:351). The local gh path needs no plan [inferred]. |
 | Limits and metering | Plan connector-tool limit applies to hosted tools (user-connector-tools.ts:177-181). CLI review metering: unknown. |
 | Feature flags | connector-release.ts state and ids; operator GitHub App configuration (isGitHubInstallationLinkingAvailable in apps/web/app/api/connectors/route.ts:178-186). |
 | Model compatibility | Hosted: model must support tools. CLI review: any model the CLI can run. |
@@ -234,7 +234,7 @@ From reading the code. Not a test result.
 | gh command fails | CLI error includes the gh subcommand and sanitized stderr. | apps/cli/src/review.rs:164-170 |
 | Diff too large | The review prompt marks the omitted part and says the review is partial. | apps/cli/src/review.rs:125-135 |
 | Review comments on very large threads | Paging capped at 20 pages and 40,000 characters. | apps/cli/src/pr_feedback.rs:5-7 |
-| Unreleased connector | 'Coming soon'; no tools. | apps/mobile/src/features/settings/cloud-connectors/index.tsx:162 |
+| Unreleased connector | 'Coming soon' on web; mobile does not list it unless already connected; no tools. | apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710; apps/web/lib/user-connector-tools.ts:2542 |
 | GitHub install not available on this deployment | POST /api/connectors answers 501 with the setup message. | apps/web/app/api/connectors/route.ts:600-613 |
 | Write outcome unknown after a failure | The server reconciles whether the GitHub write landed and logs it. | apps/web/lib/user-connector-tools.ts:432-448 |
 | Accessibility, VS Code | Modal confirm and input boxes are native VS Code controls. | apps/extension-vscode/src/features/surfaces/pullRequest.ts:31-40 |

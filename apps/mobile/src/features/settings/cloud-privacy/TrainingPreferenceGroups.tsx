@@ -314,7 +314,6 @@ export function TrainingPreferenceGroups() {
         color: colors.textMuted,
         fontSize: typeScale.caption,
         fontWeight: '700',
-        textTransform: 'uppercase',
         marginBottom: 8,
         paddingHorizontal: 2,
       }}

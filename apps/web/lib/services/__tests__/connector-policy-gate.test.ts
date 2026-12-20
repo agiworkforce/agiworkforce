@@ -26,6 +26,25 @@ const {
   readPrimaryEmailState: vi.fn(),
   resolveEntitledPlanTier: vi.fn(async (): Promise<string> => 'premium'),
 }));
+const googleGate = vi.hoisted(() => ({ state: 'open' as 'open' | 'at_capacity' | 'unreadable' }));
+vi.mock('@/lib/connectors/google-account-gate', async (importOriginal) => {
+  const original = await importOriginal<GoogleAccountGateModule>();
+  const ask = async () => googleGate.state;
+  return {
+    ...original,
+    googleAccountGateRefusalFor: async (params: { connectorId: string | null }) =>
+      params.connectorId && original.isGoogleSignInConnector(params.connectorId)
+        ? original.googleAccountGateRefusal(await ask())
+        : null,
+    withheldGoogleConnectors: async (params: { connectorIds: readonly string[] }) => {
+      const refusal = original.googleAccountGateRefusal(await ask());
+      const offered = params.connectorIds.filter(
+        (id) => !refusal || !original.isGoogleSignInConnector(id),
+      );
+      return { offered, withheld: new Map() };
+    },
+  };
+});
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
@@ -55,11 +74,14 @@ vi.mock('@/lib/services/entitlement-resolution', () => ({
 import { billingPlanCapabilityUpgradeMessage } from '@agiworkforce/types';
 
 import {
+  connectableConnectorIdsForUser,
+  evaluateConnectorAuthorizationStart,
   evaluateConnectorPolicyForUser,
   evaluatePluginPolicyForUser,
 } from '../connector-policy-gate';
 
 type EmailConfirmationModule = typeof import('@/lib/auth/email-confirmation');
+type GoogleAccountGateModule = typeof import('@/lib/connectors/google-account-gate');
 type ConnectorCapabilityModule = typeof import('@/lib/connectors/connector-capability');
 
 type TypesModule = typeof import('@agiworkforce/types');
@@ -82,6 +104,7 @@ function policy(overrides: Partial<Record<string, unknown>> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  googleGate.state = 'open';
   resolveActiveOrganizationId.mockResolvedValue(ORG);
   readConnectorPolicy.mockResolvedValue(policy());
   readPrimaryEmailState.mockResolvedValue({ confirmed: true, email: 'person@example.com' });
@@ -179,8 +202,8 @@ describe('evaluateConnectorPolicyForUser', () => {
     });
   });
 
-  it('refuses a Free account with the upgrade path before any connector decision', async () => {
-    resolveEntitledPlanTier.mockResolvedValueOnce('free');
+  it('refuses an own-key account with the upgrade path before any connector decision', async () => {
+    resolveEntitledPlanTier.mockResolvedValueOnce('byok');
 
     const decision = await evaluateConnectorPolicyForUser({
       db,
@@ -194,11 +217,10 @@ describe('evaluateConnectorPolicyForUser', () => {
       code: 'plan_upgrade_required',
       reason: billingPlanCapabilityUpgradeMessage('connectors'),
     });
-    expect(decision.reason).toMatch(/^Your plan does not include Connectors\. Upgrade to Basic/);
     expect(connectorsAllowed).not.toHaveBeenCalled();
   });
 
-  it.each(['basic', 'team', 'enterprise'])(
+  it.each(['free', 'basic', 'team', 'enterprise'])(
     'lets a %s account reach the connector decision',
     async (plan) => {
       resolveEntitledPlanTier.mockResolvedValueOnce(plan);
@@ -394,5 +416,108 @@ describe('evaluateConnectorPolicyForUser while connectors are coming soon', () =
     });
 
     expect(decision.allowed).toBe(true);
+  });
+});
+
+// WEB-CHAT-PRODUCT-FACTS-CONNECTOR-POLICY-01
+describe('connectableConnectorIdsForUser', () => {
+  beforeEach(() => {
+    readPrimaryEmailState.mockResolvedValue({ confirmed: true });
+    resolveEntitledPlanTier.mockResolvedValue('premium');
+    connectorsAllowed.mockResolvedValue(true);
+    readConnectorPolicy.mockResolvedValue(null);
+  });
+
+  it('keeps only the connectors the workspace policy allows, reading it once', async () => {
+    readConnectorPolicy.mockResolvedValue(policy({ blockedConnectors: ['linear'] }));
+
+    const allowed = await connectableConnectorIdsForUser({
+      db,
+      userId: USER,
+      organizationId: ORG,
+      connectorIds: ['linear', 'notion'],
+    });
+
+    expect([...allowed]).toEqual(['notion']);
+    expect(readConnectorPolicy).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers none for an unconfirmed email, a closed kill switch or an unreadable policy', async () => {
+    readPrimaryEmailState.mockResolvedValueOnce({ confirmed: false });
+    const ask = { db, userId: USER, organizationId: ORG, connectorIds: ['notion'] };
+    expect((await connectableConnectorIdsForUser(ask)).size).toBe(0);
+
+    connectorsAllowed.mockResolvedValueOnce(false);
+    expect((await connectableConnectorIdsForUser(ask)).size).toBe(0);
+
+    readConnectorPolicy.mockRejectedValueOnce(new Error('database down'));
+    expect((await connectableConnectorIdsForUser(ask)).size).toBe(0);
+
+    expect([...(await connectableConnectorIdsForUser(ask))]).toEqual(['notion']);
+  });
+});
+
+describe("Google's limit on users of the unverified app", () => {
+  beforeEach(() => {
+    readConnectorPolicy.mockResolvedValue(null);
+    resolveEntitledPlanTier.mockResolvedValue('premium');
+  });
+
+  it('refuses a new Google authorization at the limit with its own code', async () => {
+    googleGate.state = 'at_capacity';
+    const decision = await evaluateConnectorAuthorizationStart({
+      db,
+      userId: USER,
+      connectorId: 'gmail',
+    });
+    expect(decision).toMatchObject({ allowed: false, code: 'google_account_cap' });
+    expect(decision.temporary).toBeUndefined();
+  });
+
+  it('marks an unreadable count as a temporary refusal', async () => {
+    googleGate.state = 'unreadable';
+    const decision = await evaluateConnectorAuthorizationStart({
+      db,
+      userId: USER,
+      connectorId: 'google-drive',
+    });
+    expect(decision).toMatchObject({
+      allowed: false,
+      code: 'connectors_unavailable',
+      temporary: true,
+    });
+  });
+
+  it('leaves other connectors, and the callback and tool-time question, untouched', async () => {
+    googleGate.state = 'at_capacity';
+    expect(
+      (await evaluateConnectorAuthorizationStart({ db, userId: USER, connectorId: 'notion' }))
+        .allowed,
+    ).toBe(true);
+    expect(
+      (await evaluateConnectorPolicyForUser({ db, userId: USER, connectorId: 'gmail' })).allowed,
+    ).toBe(true);
+  });
+
+  it('keeps a workspace refusal ahead of the limit', async () => {
+    googleGate.state = 'at_capacity';
+    readConnectorPolicy.mockResolvedValue(policy({ blockedConnectors: ['gmail'] }));
+    const decision = await evaluateConnectorAuthorizationStart({
+      db,
+      userId: USER,
+      connectorId: 'gmail',
+    });
+    expect(decision.code).toBe('connector_blocked');
+  });
+
+  it('leaves the Google connectors out of what a chat turn says connects now', async () => {
+    googleGate.state = 'at_capacity';
+    const connectable = await connectableConnectorIdsForUser({
+      db,
+      userId: USER,
+      organizationId: null,
+      connectorIds: ['gmail', 'google-calendar', 'notion'],
+    });
+    expect([...connectable]).toEqual(['notion']);
   });
 });

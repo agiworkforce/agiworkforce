@@ -1093,7 +1093,9 @@ describe('CloudCodePage', () => {
     const microphone = await screen.findByRole('button', { name: CODE_COPY.startDictation });
     expect(microphone).toBeVisible();
     expect(microphone).toBeDisabled();
-    expect(microphone).toHaveAccessibleDescription('Dictation is off in Voice settings');
+    expect(microphone).toHaveAccessibleDescription(
+      'Dictation is off. Turn it on in Settings, Capabilities, Voice.',
+    );
   });
 
   it('shows the microphone beside the draft and only adds Send when the draft has content', async () => {
@@ -3490,7 +3492,8 @@ describe('CloudCodePage', () => {
       resolvePolicy({ defaultPolicy: 'auto_approve_read_only' });
     });
 
-    await waitFor(() => expect(trigger).toHaveTextContent('Ask for changes'));
+    await waitFor(() => expect(trigger).toHaveTextContent('Approval mode: Ask for changes'));
+    expect(trigger).toHaveAccessibleName('Approval mode: Ask for changes');
     expect(trigger).toHaveAttribute('aria-busy', 'false');
   });
 
@@ -4767,10 +4770,10 @@ describe('the environment the composer starts a session in', () => {
     }));
     render(<CloudCodePage api={createApi()} />);
 
-    const permissions = await screen.findByText('Permissions: Auto');
+    const permissions = await screen.findByText('Permissions: Edit and run');
     expect(permissions).toHaveAttribute(
       'title',
-      'Edits files without asking. Asks before commands and git hook or MCP changes.',
+      'Edits files and runs safe commands without asking. Asks before other commands and git hook or MCP changes.',
     );
     expect(screen.queryByRole('button', { name: /^Approval mode/ })).not.toBeInTheDocument();
     expect(screen.queryByText(TOOL_APPROVAL_POLICY_OPTIONS[0]!.hint)).not.toBeInTheDocument();

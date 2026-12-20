@@ -21,7 +21,7 @@ transcript of both sides appears as you go.
 
 ## Dictation
 
-Turn it on in Settings, Voice: "Turn speech into composer text with the
+Turn it on in Settings, Capabilities, Voice: "Turn speech into composer text with the
 microphone button. Review the transcript before sending." The same page sets the
 language dictation transcribes into. Turning dictation off disables its microphone
 button and language control, and discards any recording still in progress.

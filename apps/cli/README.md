@@ -199,6 +199,8 @@ a runbook hint.
 
 ```bash
 agi --json-events exec "explain main.rs" | jq -c .
+agi exec --json-events "explain main.rs" | jq -c .   # the same stream
+agi --json-events "explain main.rs" | jq -c .        # a one-shot prompt too
 ```
 
 ### 3. Multi-model fallback chain

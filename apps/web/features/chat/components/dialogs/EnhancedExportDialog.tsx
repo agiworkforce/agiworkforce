@@ -188,7 +188,7 @@ function EnhancedExportDialogImpl({
                   key={format.id}
                   onClick={() => setSelectedFormat(format.id)}
                   className={cn(
-                    'flex items-start gap-3 rounded-lg border-2 p-4 text-start transition-all hover:bg-accent',
+                    'flex items-start gap-3 rounded-lg border-2 p-4 text-start transition-colors hover:bg-accent',
                     selectedFormat === format.id
                       ? 'border-primary bg-primary/5'
                       : 'border-transparent',

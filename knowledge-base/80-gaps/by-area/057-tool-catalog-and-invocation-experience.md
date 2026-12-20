@@ -566,7 +566,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F057-09](../../20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md)
 - Detail: Affects: All six apps and the API. Work needed: Release the connector ids or correct the brief and tests.
-- Evidence: connector-release.ts:14-30; user-connector-tools.ts:2537
+- Evidence: connector-release.ts:16-34; user-connector-tools.ts:2542
 
 ## GAP-F057-09-02
 
@@ -579,12 +579,12 @@ revision: "f51d16e747"
 
 ## GAP-F057-09-03
 
-**Google Calendar and Slack tools have no risk metadata.**
+**Slack tools have no risk metadata, so even reads ask; Google Calendar declares it for every tool but delete_event, yet the one recorded Calendar read still asked (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01).**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F057-09](../../20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md)
-- Detail: Affects: All apps after release. Work needed: Declare per-tool metadata.
-- Evidence: tool-metadata.ts:859-868,876-882
+- Detail: Affects: All apps (Google Calendar today, Slack once it is released). Work needed: Declare per-tool metadata for Slack; find why a declared Calendar read asks.
+- Evidence: tool-metadata.ts:882-891,1010-1031; audit/registers/known-flaws.md (WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01)
 
 ## GAP-F057-09-04
 

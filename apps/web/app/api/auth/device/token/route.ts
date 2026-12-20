@@ -158,6 +158,7 @@ async function handleDeviceCodePoll(request: NextRequest): Promise<NextResponse>
       {
         error: 'account_unavailable',
         error_description: access.message,
+        reason: access.reason,
         ...(access.recoveryPath
           ? { recovery_url: new URL(access.recoveryPath, new URL(request.url).origin).toString() }
           : {}),

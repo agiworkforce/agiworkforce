@@ -17,6 +17,9 @@ export interface ModelLock {
 
 const COMING_SOON_REASON = 'Coming soon, not yet available';
 
+/** The label a plan-locked model row carries in every model chooser. */
+export const planLockRowLabel = (planLabel: string): string => `${planLabel} and above`;
+
 export function environmentAvailability(_environment: ModelEnvironment): EnvironmentAvailability {
   return { configured: false };
 }

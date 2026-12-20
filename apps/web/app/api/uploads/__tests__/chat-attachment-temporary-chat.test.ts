@@ -89,6 +89,7 @@ function insertedTemporaryFlag(): boolean | undefined {
 beforeEach(() => {
   vi.clearAllMocks();
   SCOPED_DB.query.mockResolvedValue([]);
+  SCOPED_DB.transaction.mockImplementation(async (run: (tx: unknown) => unknown) => run(SCOPED_DB));
   mockGetUserScopedDb.mockResolvedValue({
     db: SCOPED_DB,
     userId: 'user-abc',

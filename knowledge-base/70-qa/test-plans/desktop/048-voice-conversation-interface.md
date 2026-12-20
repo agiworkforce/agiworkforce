@@ -123,7 +123,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can pause the whole voice conversation (mic and assistant) and resume it later without ending it.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Voice/VoiceModeSurface.tsx:445 (quoted code not found in the file now); apps/web/features/chat/hooks/use-voice-session.ts:942; apps/web/features/chat/pages/WebChatPage.tsx:7665
-- **Where to find it:** Start voice mode > "Open this chat panel" button > "Pause call" item (labels found in the code)
+- **Where to find it:** Start voice mode > "Open this chat panel" button > "Pause call" item (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account with voice access and a microphone
 - **Steps:**
   1. Start voice mode from a chat.

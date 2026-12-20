@@ -31,6 +31,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { inspectConnectorToolDefs } from '@/lib/security/mcp-tool-inspection';
 import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
 import { meterConnectorCall, readConnectorGate } from '@/lib/connectors/health';
+import { callWithLazySearchCacheWarmup } from '@/lib/connectors/lazy-search-cache';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
   resolveActiveOrganizationId,
@@ -48,6 +49,7 @@ import { MCP_EGRESS_POLICY } from '@/lib/mcp-egress-policy';
 import { resolveRepositoryToken, type GitHubRepositoryAct } from '@/lib/github-write-access';
 import {
   GitHubWriteOutcomeUnknownError,
+  describeGitHubTokenFailure,
   getPrDiff,
   isGitHubAppConfigured,
   isGitHubInstallationLinkingAvailable,
@@ -211,6 +213,8 @@ export interface UserConnectorCapabilityCatalog {
   connectorLabel: string;
   source: 'github-adapter' | 'operator' | 'oauth' | 'custom' | 'organization';
   catalog: McpToolCatalog;
+  /** The grant's scopes where chat withholds tools by them; absent elsewhere. */
+  grantedScopes?: readonly string[];
 }
 
 function resolveConnectorToolLimit(planTier: string | null | undefined): number | null {
@@ -257,7 +261,31 @@ export interface ConnectorExecOptions {
 export const CONFIRMED_CONTENT_REDACTED_MESSAGE =
   'This was not sent because your workspace removes sensitive data, such as an API key, from what leaves it, and what you confirmed would have changed. Remove it and try again.';
 
+/**
+ * `connectorId` is the canonical catalog id (not a directory or custom server id); it selects
+ * the per-connector call behaviour in lazy-search-cache.ts, which reuses this same handle.
+ */
 function callConnectorTool(
+  connectorId: string,
+  handle: McpServerHandle,
+  toolName: string,
+  args: Record<string, unknown>,
+  options?: ConnectorExecOptions,
+): Promise<McpCallToolResult> {
+  return callWithLazySearchCacheWarmup({
+    connectorId,
+    toolName,
+    args,
+    signal: options?.signal,
+    call: (callArgs) => dialConnectorTool(handle, toolName, callArgs, options),
+    followUp: (callArgs, signal) =>
+      signal
+        ? handle.callTool(toolName, callArgs, { signal })
+        : handle.callTool(toolName, callArgs),
+  });
+}
+
+function dialConnectorTool(
   handle: McpServerHandle,
   toolName: string,
   args: Record<string, unknown>,
@@ -591,7 +619,12 @@ async function executeGithubTool(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     logger.warn({ userId, toolName, error: msg }, '[user-connector] github tool execution failed');
-    return { handled: true, content: `GitHub tool error: ${msg}`, isError: true };
+    const tokenFailure = describeGitHubTokenFailure(err, repo, act === 'read' ? 'read' : 'write');
+    const shown =
+      tokenFailure?.kind === 'refused'
+        ? tokenFailure.refusal.message
+        : (tokenFailure?.message ?? msg);
+    return { handled: true, content: `GitHub tool error: ${shown}`, isError: true };
   }
 }
 
@@ -667,7 +700,7 @@ function connectorOwnerDb(userId: string) {
   return createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
 }
 
-async function getUserActiveConnectorIds(userId: string): Promise<Set<string>> {
+export async function getUserActiveConnectorIds(userId: string): Promise<Set<string>> {
   const rows = await connectorOwnerDb(userId).query<{ connector_id: string }>(
     `select connector_id from user_connectors where user_id = $1 and is_active = true`,
     [userId],
@@ -903,7 +936,7 @@ async function executeRemoteConnectorTool(
       ...(options?.allowInputRequired ? { interactive: true } : {}),
       ...(await getMcpStatelessRuntime(entry.url, `operator:${entry.connectorId}`)),
     });
-    const result = await callConnectorTool(handle, toolName, args, options);
+    const result = await callConnectorTool(entry.connectorId, handle, toolName, args, options);
     return mcpResultToConnectorExec({
       userId,
       connectorId: entry.connectorId,
@@ -1235,7 +1268,13 @@ async function executeCustomConnectorTool(
       ...(options?.allowInputRequired ? { interactive: true } : {}),
       ...(await getMcpStatelessRuntime(row.url, `user:${userId}:custom:${row.id}`)),
     });
-    const result = await callConnectorTool(handle, toolName, args, options);
+    const result = await callConnectorTool(
+      customServerId(row.short_id),
+      handle,
+      toolName,
+      args,
+      options,
+    );
     return mcpResultToConnectorExec({
       userId,
       connectorId: customServerId(row.short_id),
@@ -1296,7 +1335,7 @@ async function executeCustomConnectorTool(
       }
       return {
         handled: true,
-        content: `${row.name} rejected the saved credential (HTTP ${challenge.status}). Ask the user to update this connector's token in Settings > Connectors, then try again.`,
+        content: `${row.name} rejected the saved credential (HTTP ${challenge.status}). Ask the user to update this connector's token in their connector settings, then try again.`,
         isError: true,
       };
     }
@@ -1427,7 +1466,6 @@ function connectRequiredResult(params: {
   connectable?: boolean;
   toolName: string;
   reason: ConnectorAuthorizationReason;
-  additionalScopes?: string[];
 }): ConnectorExecResult {
   const payload = buildConnectorAuthorizationRequiredPayload({
     connectorId: params.connectorId,
@@ -1435,7 +1473,6 @@ function connectRequiredResult(params: {
     reason: params.reason,
     ...(params.connectorLabel ? { connectorLabel: params.connectorLabel } : {}),
     ...(params.connectable === undefined ? {} : { connectable: params.connectable }),
-    ...(params.additionalScopes ? { additionalScopes: params.additionalScopes } : {}),
   });
   return {
     handled: true,
@@ -1552,14 +1589,15 @@ async function buildOAuthConnectorCatalog(
   }
 }
 
-async function callOAuthConnectorTool(
+async function callOAuthConnectorTool<T>(
   _userId: string,
   target: ConnectorMcpTarget,
   access: ReadyConnectorAccess,
   toolName: string,
   args: Record<string, unknown>,
-  options?: ConnectorExecOptions,
-): Promise<ConnectorExecResult> {
+  options: ConnectorExecOptions | undefined,
+  finish: (result: McpCallToolResult) => Promise<T>,
+): Promise<T> {
   let handle: McpServerHandle | undefined;
   try {
     await assertResolvedPublicHostname(target.mcpUrl);
@@ -1573,14 +1611,9 @@ async function callOAuthConnectorTool(
         mcpAuthorizationContext.userOauthConnector(_userId, target.connectorId, access.accountKey),
       )),
     });
-    const result = await callConnectorTool(handle, toolName, args, options);
-    return mcpResultToConnectorExec({
-      userId: _userId,
-      connectorId: target.serverId,
-      toolName,
-      args,
-      result,
-    });
+    return await finish(
+      await callConnectorTool(target.connectorId, handle, toolName, args, options),
+    );
   } finally {
     await closeMcpHandle(handle);
   }
@@ -1602,7 +1635,6 @@ function connectRequiredForTarget(
   target: ConnectorMcpTarget,
   toolName: string,
   reason: ConnectorAuthorizationReason,
-  additionalScopes?: string[],
 ): ConnectorExecResult {
   return connectRequiredResult({
     connectorId: target.connectorId,
@@ -1610,7 +1642,6 @@ function connectRequiredForTarget(
     ...(target.discovered ? { connectable: true } : {}),
     toolName,
     reason,
-    ...(additionalScopes ? { additionalScopes } : {}),
   });
 }
 
@@ -1623,6 +1654,17 @@ function connectorUnreachableForTarget(target: ConnectorMcpTarget): ConnectorExe
 }
 
 /**
+ * How one call to an OAuth connector's MCP server ended, before it is rendered for a caller.
+ * `refused` carries a finished, model-safe error (an egress block, a permission this app
+ * never asks for, or the server's own failure text already fenced).
+ */
+type OAuthToolOutcome<T> =
+  | { kind: 'done'; value: T }
+  | { kind: 'authorization'; reason: ConnectorAuthorizationReason }
+  | { kind: 'unreachable' }
+  | { kind: 'refused'; result: ConnectorExecResult };
+
+/**
  * A tool the grant cannot run, or the reconnect tool offered in place of such tools, is
  * answered here without dialing the provider: with a reconnect card when reconnecting would
  * add the scope, and otherwise with a plain statement that this app does not request it.
@@ -1631,7 +1673,7 @@ function toolOutsideGrantedScopes(
   target: ConnectorMcpTarget,
   toolName: string,
   grantedScopes: readonly string[],
-): ConnectorExecResult | null {
+): OAuthToolOutcome<never> | null {
   const connectorId = target.connectorId;
   const label = target.displayName ?? connectorId;
   let scopesToRequest: string[] | null;
@@ -1643,13 +1685,112 @@ function toolOutsideGrantedScopes(
     scopesToRequest = scopesToRequestForConnectorTool(connectorId, toolName, grantedScopes);
   }
   if (scopesToRequest && scopesToRequest.length > 0) {
-    return connectRequiredForTarget(target, toolName, 'insufficient_scope', scopesToRequest);
+    return { kind: 'authorization', reason: 'insufficient_scope' };
   }
   return {
-    handled: true,
-    content: `${label} is connected without the permission ${toolName === CONNECTOR_RECONNECT_TOOL_NAME ? 'those actions need' : `${toolName} needs`}, and this app does not ask ${label} for it, so it cannot be done here. Tell the user so; reconnecting will not change it.`,
-    isError: true,
+    kind: 'refused',
+    result: {
+      handled: true,
+      content: `${label} is connected without the permission ${toolName === CONNECTOR_RECONNECT_TOOL_NAME ? 'those actions need' : `${toolName} needs`}, and this app does not ask ${label} for it, so it cannot be done here. Tell the user so; reconnecting will not change it.`,
+      isError: true,
+    },
   };
+}
+
+/**
+ * The one dial path for an OAuth connector's own MCP server: grant and scope checks, the
+ * egress block, and one refresh and retry after a 401 (the server refused the call, so it did
+ * not run). `finish` reads the server's result inside the call.
+ */
+async function runOAuthConnectorTool<T>(
+  userId: string,
+  target: ConnectorMcpTarget,
+  toolName: string,
+  args: Record<string, unknown>,
+  options: ConnectorExecOptions | undefined,
+  finish: (result: McpCallToolResult) => Promise<T>,
+): Promise<OAuthToolOutcome<T>> {
+  const connectorId = target.connectorId;
+
+  const access = await resolveTargetAccess(userId, target);
+  if (access.status === 'unreachable') return { kind: 'unreachable' };
+  if (access.status !== 'ready') {
+    return {
+      kind: 'authorization',
+      reason: access.status === 'not-connected' ? 'not_connected' : 'authorization_expired',
+    };
+  }
+
+  const withheld = toolOutsideGrantedScopes(target, toolName, access.grantedScopes);
+  if (withheld) return withheld;
+
+  try {
+    return {
+      kind: 'done',
+      value: await callOAuthConnectorTool(userId, target, access, toolName, args, options, finish),
+    };
+  } catch (err) {
+    if (err instanceof EgressPolicyError) {
+      logger.warn(
+        { connectorId },
+        '[user-connector] OAuth connector endpoint blocked by SSRF policy at execution',
+      );
+      return {
+        kind: 'refused',
+        result: {
+          handled: true,
+          content: 'Connector endpoint blocked by security policy.',
+          isError: true,
+        },
+      };
+    }
+
+    const challenge = detectConnectorAuthChallenge(err);
+    if (!challenge) {
+      const msg = err instanceof Error ? err.message : String(err);
+      logger.warn(
+        { connectorId, toolName, error: msg },
+        '[user-connector] OAuth connector tool execution failed',
+      );
+      return { kind: 'refused', result: connectorToolErrorResult(err) };
+    }
+
+    await evictConnectorOAuthCaches(userId, connectorId);
+
+    if (challenge.status === 403) return { kind: 'authorization', reason: 'insufficient_scope' };
+
+    const refreshed = await resolveTargetAccess(userId, target, true);
+    if (refreshed.status === 'unreachable') return { kind: 'unreachable' };
+    if (refreshed.status !== 'ready') {
+      return { kind: 'authorization', reason: 'authorization_expired' };
+    }
+
+    try {
+      return {
+        kind: 'done',
+        value: await callOAuthConnectorTool(
+          userId,
+          target,
+          refreshed,
+          toolName,
+          args,
+          options,
+          finish,
+        ),
+      };
+    } catch (retryErr) {
+      if (detectConnectorAuthChallenge(retryErr)) {
+        await evictConnectorOAuthCaches(userId, connectorId);
+        return { kind: 'authorization', reason: 'authorization_unavailable' };
+      }
+      const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
+      logger.warn(
+        { connectorId, toolName, error: msg },
+        '[user-connector] OAuth connector tool retry failed',
+      );
+      return { kind: 'refused', result: connectorToolErrorResult(retryErr) };
+    }
+  }
 }
 
 async function executeOAuthConnectorTool(
@@ -1661,77 +1802,58 @@ async function executeOAuthConnectorTool(
 ): Promise<ConnectorExecResult> {
   const target = await resolveAnyConnectorMcpTarget(connectorRef);
   if (!target) return NOT_HANDLED;
-  const connectorId = target.connectorId;
-
-  const access = await resolveTargetAccess(userId, target);
-  if (access.status === 'unreachable') return connectorUnreachableForTarget(target);
-  if (access.status !== 'ready') {
-    return connectRequiredForTarget(
-      target,
-      toolName,
-      access.status === 'not-connected' ? 'not_connected' : 'authorization_expired',
-    );
+  const outcome = await runOAuthConnectorTool(userId, target, toolName, args, options, (result) =>
+    mcpResultToConnectorExec({ userId, connectorId: target.serverId, toolName, args, result }),
+  );
+  switch (outcome.kind) {
+    case 'done':
+      return outcome.value;
+    case 'refused':
+      return outcome.result;
+    case 'unreachable':
+      return connectorUnreachableForTarget(target);
+    case 'authorization':
+      return connectRequiredForTarget(target, toolName, outcome.reason);
   }
+}
 
-  const withheld = toolOutsideGrantedScopes(target, toolName, access.grantedScopes);
-  if (withheld) return withheld;
+/**
+ * A server tool called on a host adapter's behalf (the Gmail actions in gmail-actions.ts),
+ * which renders the outcome with its own tool name and result shape. The raw result is the
+ * MCP client's: text blocks arrive fenced and escaped, `structuredContent` as the server sent it.
+ */
+export type ConnectorServerToolOutcome =
+  | { kind: 'result'; result: McpCallToolResult }
+  | { kind: 'authorization'; reason: ConnectorAuthorizationReason }
+  | { kind: 'unreachable' }
+  | { kind: 'refused'; content: string };
 
-  try {
-    return await callOAuthConnectorTool(userId, target, access, toolName, args, options);
-  } catch (err) {
-    if (err instanceof EgressPolicyError) {
-      logger.warn(
-        { connectorId },
-        '[user-connector] OAuth connector endpoint blocked by SSRF policy at execution',
-      );
-      return {
-        handled: true,
-        content: 'Connector endpoint blocked by security policy.',
-        isError: true,
-      };
-    }
+export type ConnectorServerToolCall = (
+  toolName: string,
+  args: Record<string, unknown>,
+) => Promise<ConnectorServerToolOutcome>;
 
-    const challenge = detectConnectorAuthChallenge(err);
-    if (!challenge) {
-      const msg = err instanceof Error ? err.message : String(err);
-      logger.warn(
-        { connectorId, toolName, error: msg },
-        '[user-connector] OAuth connector tool execution failed',
-      );
-      return connectorToolErrorResult(err);
-    }
-
-    await evictConnectorOAuthCaches(userId, connectorId);
-
-    if (challenge.status === 403) {
-      return connectRequiredForTarget(
-        target,
-        toolName,
-        'insufficient_scope',
-        challenge.requiredScope?.split(/\s+/).filter(Boolean) ?? [],
-      );
-    }
-
-    const refreshed = await resolveTargetAccess(userId, target, true);
-    if (refreshed.status === 'unreachable') return connectorUnreachableForTarget(target);
-    if (refreshed.status !== 'ready') {
-      return connectRequiredForTarget(target, toolName, 'authorization_expired');
-    }
-
-    try {
-      return await callOAuthConnectorTool(userId, target, refreshed, toolName, args, options);
-    } catch (retryErr) {
-      if (detectConnectorAuthChallenge(retryErr)) {
-        await evictConnectorOAuthCaches(userId, connectorId);
-        return connectRequiredForTarget(target, toolName, 'authorization_unavailable');
-      }
-      const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
-      logger.warn(
-        { connectorId, toolName, error: msg },
-        '[user-connector] OAuth connector tool retry failed',
-      );
-      return connectorToolErrorResult(retryErr);
-    }
+export async function callConnectorServerTool(
+  userId: string,
+  connectorId: string,
+  toolName: string,
+  args: Record<string, unknown>,
+): Promise<ConnectorServerToolOutcome> {
+  const target = resolveConnectorMcpTarget(connectorId);
+  if (!target) {
+    return { kind: 'refused', content: 'This connector has no MCP server configured.' };
+  }
+  const outcome = await runOAuthConnectorTool(userId, target, toolName, args, undefined, (result) =>
+    Promise.resolve(result),
+  );
+  switch (outcome.kind) {
+    case 'done':
+      return { kind: 'result', result: outcome.value };
+    case 'refused':
+      return { kind: 'refused', content: outcome.result.content };
+    case 'unreachable':
+    case 'authorization':
+      return outcome;
   }
 }
 
@@ -1963,7 +2085,13 @@ async function executeOrgSharedConnectorTool(
         `organization:${row.organization_id}:shared:${row.id}`,
       )),
     });
-    const result = await callConnectorTool(handle, toolName, args, options);
+    const result = await callConnectorTool(
+      orgSharedServerId(row.org_short_id),
+      handle,
+      toolName,
+      args,
+      options,
+    );
     return mcpResultToConnectorExec({
       userId,
       connectorId: orgSharedServerId(row.org_short_id),
@@ -2288,6 +2416,7 @@ export async function loadUserConnectorCapabilityCatalog(
               connectorLabel: target.displayName ?? connectorRef,
               source: 'oauth',
               catalog,
+              grantedScopes: access.grantedScopes,
             };
           }
         }
@@ -2960,7 +3089,9 @@ export function makeUserConnectorExecutor(
     if (isGmailActionTool(serverId, toolName)) {
       return guarded(async (safeArgs) => ({
         handled: true,
-        ...(await executeGmailAction(userId, toolName, safeArgs, organizationId)),
+        ...(await executeGmailAction(userId, toolName, safeArgs, organizationId, (name, input) =>
+          callConnectorServerTool(userId, serverId, name, input),
+        )),
       }));
     }
 

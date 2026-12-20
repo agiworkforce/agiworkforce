@@ -425,6 +425,8 @@ const RECALCULABLE_FUNCTIONS: ReadonlySet<string> = new Set([
   'ROUND',
   'ROUNDUP',
   'ROUNDDOWN',
+  'INT',
+  'MOD',
   'SUMIF',
   'SUMIFS',
   'COUNTIF',

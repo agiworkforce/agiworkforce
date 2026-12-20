@@ -167,12 +167,13 @@ Founder business decisions:
     plan includes no ad spend (`audit/plan/first-customer-validation.md`). Options: (A) organic only,
     no cost; (B) a capped launch budget, a new recurring cost that should wait until the Free stop
     and throughput risks (LR-01, LR-02) are settled.
-27. **The Fast pill's costlier tier.** On paid plans the Fast pill asks Anthropic for its faster,
-    costlier tier and bills it to usage credits (`docs/architecture/model-selection.md`, gap 12),
-    while D-2026-11-28-14 says Fast never implies a provider's premium tier. Options: (A) keep it as
-    an explicit, labelled choice billed to credits, as Claude does, and amend the decision; (B) rename
-    it so "Fast" stays free of a premium tier, which also frees the word for the planned Auto and
-    Fast picker; (C) remove it.
+27. **The Fast mode pill's costlier tier.** On paid plans the pill, now labelled Fast mode, asks
+    Anthropic for its faster, costlier tier and bills it to usage credits
+    (`docs/architecture/model-selection.md`, gap 12), while D-2026-11-28-14 says Fast never implies
+    a provider's premium tier. The picker's own Fast row (D-2026-12-02-25) is the economy routing
+    choice and costs nothing extra. Options: (A) keep the pill as an explicit, labelled choice
+    billed to credits, as Claude does, and amend the decision; (B) give the pill a name with no
+    "Fast" in it; (C) remove it.
 28. **Repricing at or before launch.** Is any price change planned? D-2026-12-02-21 makes a price
     change take effect only at renewal with notice by email and in the product, so yes makes the
     subscriber notice work (CM-08 and CM-12 in `docs/compliance/compliance-matrix.md`) launch-blocking;
@@ -274,11 +275,28 @@ Legal and compliance review:
     absorbing the excess, which is today's behaviour; (B) settle the excess
     against the person's balance and show it as its own visible line.
 
+## From the support ecosystem branch of 2026-12-13
+
+Legal and compliance review:
+
+40. **A published archive entry for each runtime refund-policy change.** The
+    unused-purchase refund window, the refunds per account and the automatic
+    refund ceiling are governed settings (D-2026-12-13-05), and `/refund-policy`
+    states them as currently set, dated by the later of its text revision and the
+    last change to one of them (`readRefundPolicyChangedAt` in
+    `apps/web/lib/services/billing-refund-service.ts`). The settings audit record
+    (actor, time, old and new value) is the version history of those changes;
+    the repository archive of policy text
+    (`docs/compliance/policy-versions.json`, `content/legal/policy-archive/`)
+    captures only text revisions, so a reader of the archive cannot see a runtime
+    change. Options: (A) the audit record suffices (today's behaviour); (B) each
+    change of one of these settings also adds a published archive entry.
+
 ## From the MCP runtime upgrade of 2026-12-19
 
 Founder business decisions:
 
-40. **A model turn started by a finished background task.** When a connector
+41. **A model turn started by a finished background task.** When a connector
     tool call that ran as an MCP background task finishes after its chat turn
     ended, the host retrieves and stores the result and hands it to the
     conversation's next turn (`docs/specs/mcp-runtime-upgrade/README.md`,

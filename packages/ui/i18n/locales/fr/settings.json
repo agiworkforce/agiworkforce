@@ -90,6 +90,7 @@
     "notifications": "Notifications",
     "reflect": "Reflect",
     "time-focus": "Temps et concentration",
+    "wellbeing": "Bien-être",
     "help": "Aide",
     "skills": "Compétences",
     "connectors": "Connecteurs",
@@ -104,7 +105,12 @@
     "storage": "Stockage",
     "groupSettings": "Paramètres",
     "groupCustomize": "Personnaliser",
-    "groupDesktop": "Application de bureau"
+    "groupDesktop": "Application de bureau",
+    "groupAccount": "Compte et facturation",
+    "groupAddons": "Espace de travail et extensions"
+  },
+  "stacked": {
+    "show": "Afficher {{name}}"
   },
   "counts": {
     "customCommands_one": "{{count}} commande personnalisée",

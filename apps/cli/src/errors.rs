@@ -1,5 +1,5 @@
 use agiworkforce_llm::StreamFailureDetail;
-use agiworkforce_protocol::developer_session::{TurnFailure, TurnFailureCode};
+use agiworkforce_protocol::developer_session::{TurnFailure, TurnFailureAction, TurnFailureCode};
 use agiworkforce_protocol::error::AgiworkforceErr;
 use regex::Regex;
 use std::fmt;
@@ -232,6 +232,11 @@ pub enum CliError {
         resets_at: Option<String>,
         alternative_model: Option<String>,
     },
+    /// The AGI account itself is locked, mid-recovery, suspended or deleted.
+    /// Every route and model answers the same, so nothing is retried, rotated
+    /// to another model or answered with a fresh sign-in: the account is
+    /// restored on the web, at the page the refusal names.
+    AccountUnavailable(crate::account_refusal::AccountRefusal),
     /// The provider answered and the turn still has nothing to deliver: no
     /// text and no tool calls, a response its safety layer stopped, or an
     /// answer cut at the model's output limit before any of it arrived.
@@ -314,6 +319,19 @@ pub const USAGE_EXIT_CODE: i32 = 2;
 /// message is written out rather than at each caller.
 fn remote_text(text: &str) -> std::borrow::Cow<'_, str> {
     crate::terminal_text::sanitize_terminal_text(text)
+}
+
+/// What a turn says when it has no AGI credential for this server and no
+/// provider key. A sign-in held for another server is named as such: telling
+/// the person they have no session would send them to sign in again needlessly.
+fn account_signed_out_text(model: &str, mismatch: Option<(String, String)>) -> String {
+    match mismatch {
+        Some((signed_in, using)) => format!(
+            "{} No provider key for '{model}' is set either.",
+            crate::auth::other_deployment_message(&signed_in, &using)
+        ),
+        None => format!("No AGI session, and no provider key for '{model}'."),
+    }
 }
 
 impl fmt::Display for CliError {
@@ -404,9 +422,10 @@ impl fmt::Display for CliError {
             } => {
                 write!(f, "[{}] Stream error: {}", provider, remote_text(message))
             }
-            CliError::AccountSignedOut { model } => {
-                write!(f, "No AGI session, and no provider key for '{}'.", model)
-            }
+            CliError::AccountSignedOut { model } => f.write_str(&account_signed_out_text(
+                model,
+                crate::tier_cache::grant_deployment_mismatch(),
+            )),
             CliError::PlanExcludesModel { model, tier, .. } => {
                 write!(
                     f,
@@ -444,6 +463,7 @@ impl fmt::Display for CliError {
                 )
             }
             CliError::UsageLimit { message, .. } => f.write_str(&remote_text(message)),
+            CliError::AccountUnavailable(refusal) => f.write_str(&refusal.render()),
         }
     }
 }
@@ -551,6 +571,7 @@ impl CliError {
             CliError::ModelUnavailable { .. } => "model_unavailable",
             CliError::Paywall { .. } => "paywall",
             CliError::UsageLimit { .. } => "usage_limit",
+            CliError::AccountUnavailable(_) => "account_unavailable",
         }
     }
 
@@ -703,6 +724,7 @@ impl CliError {
                 paywall_first_step(usage_screen_names_reset()),
                 plans_and_availability()
             ),
+            CliError::AccountUnavailable(_) => ACCOUNT_UNAVAILABLE_HINT.to_string(),
             quota if quota.is_spent_provider_quota() => {
                 "The provider says this account's quota or billing is used up, so sending \
                  it again fails the same way. Add credit or raise the limit with the \
@@ -939,6 +961,11 @@ impl CliError {
         }
     }
 
+    /// The account is refused, with the words and the page to resolve it.
+    pub fn account_unavailable(refusal: crate::account_refusal::AccountRefusal) -> Self {
+        CliError::AccountUnavailable(refusal)
+    }
+
     /// Returns true if this error is a paywall response (exits with EX_CONFIG = 78).
     pub fn is_paywall(&self) -> bool {
         matches!(self, CliError::Paywall { .. })
@@ -951,7 +978,9 @@ impl CliError {
             CliError::Api { status, .. } if (500..600).contains(status) => ExitClass::Unavailable,
             CliError::Api { .. } => ExitClass::Failure,
             CliError::Auth { .. } | CliError::AuthMissing { .. } => ExitClass::NoPermission,
-            CliError::AccountSignedOut { .. } => ExitClass::NoPermission,
+            CliError::AccountSignedOut { .. } | CliError::AccountUnavailable(_) => {
+                ExitClass::NoPermission
+            }
             CliError::Config { .. } => ExitClass::Configuration,
             // A turn that came back empty is worth sending again; one the
             // safety layer stopped, or one already cut at the model's limit,
@@ -1021,6 +1050,11 @@ impl CliError {
             CliError::Paywall { .. } | CliError::UsageLimit { .. } => {
                 (TurnFailureCode::UsageLimitReached, None)
             }
+            // The gateway refused this one account, so the failure is neither a
+            // broken credential (AccountSignedOut would send the reader to a
+            // sign-in that cannot work) nor a plan question. The protocol has no
+            // member for it; the message and `recovery_href` carry the page.
+            CliError::AccountUnavailable(_) => (TurnFailureCode::InvalidRequest, None),
             CliError::Api {
                 provider, status, ..
             } => (
@@ -1100,6 +1134,17 @@ impl CliError {
             ),
             _ => failure,
         };
+        let failure = match self {
+            // Nothing for a client to offer but the page: not a retry, not a
+            // sign-in and not the settings the plain InvalidRequest opens.
+            CliError::AccountUnavailable(refusal) => {
+                let mut failure =
+                    failure.with_limit_recovery(None, None, Some(refusal.recovery_url()));
+                failure.action = TurnFailureAction::None;
+                failure
+            }
+            _ => failure,
+        };
         match (provider, self) {
             (Some(provider), _) => failure.with_provider(provider.clone()),
             (None, CliError::ModelUnavailable { .. }) => failure.with_provider(
@@ -1109,6 +1154,11 @@ impl CliError {
         }
     }
 }
+
+/// The sentence under a refused account. It names no sign-in and no retry:
+/// both reach the same refusal.
+const ACCOUNT_UNAVAILABLE_HINT: &str =
+    "Retrying, switching models or signing in again does not change this; the account is restored on the web.";
 
 /// Local mode needs no account and no plan, so every refusal that turns on the
 /// account offers it.
@@ -1341,6 +1391,72 @@ mod tests {
         );
     }
 
+    fn suspended_account() -> CliError {
+        let refusal = crate::account_refusal::AccountRefusal::from_api_value(&serde_json::json!({
+            "error": {
+                "code": "ACCOUNT_UNAVAILABLE",
+                "message": "Your account has been suspended.",
+                "details": { "reason": "suspended", "recoveryPath": "/appeal" },
+            }
+        }))
+        .expect("an account refusal");
+        CliError::account_unavailable(refusal)
+    }
+
+    /// The terminal reads the heading, the server's own sentence and the page
+    /// that resolves it, and is never sent to a sign-in that cannot work.
+    #[test]
+    fn a_suspended_account_is_told_what_happened_and_where_to_appeal() {
+        let shown = terminal_text(&anyhow::Error::new(suspended_account()));
+        let lines: Vec<&str> = shown.lines().collect();
+        assert_eq!(lines[0], "This account is suspended");
+        assert_eq!(lines[1], "Your account has been suspended.");
+        assert!(lines[2].starts_with("Appeal this suspension: "), "{shown}");
+        assert!(lines[2].ends_with("/appeal"), "{shown}");
+        assert_eq!(lines[3], ACCOUNT_UNAVAILABLE_HINT);
+        assert!(!shown.contains("agi login"), "{shown}");
+        assert!(!shown.contains("HTTP"), "{shown}");
+    }
+
+    #[test]
+    fn a_refused_account_is_not_retried_not_rotated_and_not_offered_a_sign_in() {
+        let error = suspended_account();
+        assert!(!error.is_retryable());
+        assert!(!error.is_paywall());
+        assert!(!error.is_spent_provider_quota());
+        assert_eq!(error.kind(), "account_unavailable");
+        assert_eq!(error.exit_class(), ExitClass::NoPermission);
+        let failure = error.turn_failure();
+        assert_ne!(failure.code, TurnFailureCode::AccountSignedOut);
+        assert_eq!(failure.code, TurnFailureCode::InvalidRequest);
+        assert_eq!(failure.action, TurnFailureAction::None);
+        assert!(!failure.retryable);
+        assert!(failure.message.contains("Your account has been suspended."));
+        let page = failure.recovery_href.as_deref().expect("the page to go to");
+        assert!(page.ends_with("/appeal") && page.contains("://"));
+        assert!(failure.message.contains(page));
+        for on in [
+            crate::routing::fallback::FallbackOn::RateLimit,
+            crate::routing::fallback::FallbackOn::Transient,
+            crate::routing::fallback::FallbackOn::Any,
+        ] {
+            let chain = crate::routing::fallback::FallbackChain {
+                primaries: vec!["a".into(), "b".into()],
+                on,
+            };
+            assert!(!chain.should_rotate(&error), "{on:?}");
+        }
+    }
+
+    #[test]
+    fn the_json_result_of_a_refused_account_carries_the_page() {
+        let result = result_error_json(&anyhow::Error::new(suspended_account()));
+        assert_eq!(result["kind"], "account_unavailable");
+        let text = result["error"].as_str().expect("the error text");
+        assert!(text.contains("Appeal this suspension: "), "{text}");
+        assert!(!result["hint"].as_str().unwrap().contains("agi login"));
+    }
+
     #[test]
     fn a_provider_or_server_message_carries_no_terminal_escape() {
         let hostile = "\u{1b}]52;c;cm0gLXJmIC8=\u{7}\u{1b}[2Jpwned";
@@ -1461,6 +1577,26 @@ mod tests {
         assert_eq!(
             err.to_string(),
             "[google] Rate limited, please wait before retrying"
+        );
+    }
+
+    #[test]
+    fn a_sign_in_held_for_another_server_is_named_instead_of_no_session() {
+        let text = account_signed_out_text(
+            "fixture-model",
+            Some((
+                "http://localhost:3000".to_string(),
+                "https://agiworkforce.com".to_string(),
+            )),
+        );
+        assert!(text.starts_with(
+            "Signed in to http://localhost:3000; this run uses https://agiworkforce.com."
+        ));
+        assert!(text.ends_with("No provider key for 'fixture-model' is set either."));
+        assert!(!text.contains("No AGI session"));
+        assert_eq!(
+            account_signed_out_text("fixture-model", None),
+            "No AGI session, and no provider key for 'fixture-model'."
         );
     }
 

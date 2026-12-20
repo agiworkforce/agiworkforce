@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** ChatGPT and Claude are moving toward consumer actions; the brief lists these as wave 3 items that are not built (doc: audit/partial/056-concrete-integration-families.md).
 
-**Who uses it.** No one today. Intended for consumers on paid managed plans.
+**Who uses it.** No one today. Intended for consumers on managed cloud plans, Free included.
 
 **Problems it solves**
 
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web, Desktop (hosted web) and Mobile: the connector directory may list vendors such as Booking.com, Expedia, Spotify, Instacart, Taskrabbit and Twilio from a vendor snapshot (apps/web/lib/connectors/directory/sources/vendor-directory.json); they read 'Coming soon' while unreleased (mobile index.tsx:162-164).
+- Web, Desktop (hosted web) and Mobile: the connector directory may list vendors such as Booking.com, Expedia, Spotify, Instacart, Taskrabbit and Twilio from a vendor snapshot (apps/web/lib/connectors/directory/sources/vendor-directory.json); on web they read 'Coming soon' while unreleased (connector-release-lock.ts:23-28); mobile does not list an unreleased vendor unless it is already connected (index.tsx:705-710).
 - Web Connectors settings catalog lists Telegram, WhatsApp and Twilio as api-key entries (apps/web/features/connectors/data/connectors.ts:637-662).
 - CLI, VS Code, Chrome: nothing.
 
@@ -94,7 +94,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Directory listing and 'Coming soon' labelling for these vendors exist as part of the general connector directory (apps/web/lib/connectors/directory/; mobile index.tsx:162).
+- Directory listing and 'Coming soon' labelling for these vendors exist as part of the general connector directory (apps/web/lib/connectors/directory/; apps/web/features/connectors/lib/connector-release-lock.ts:23-28); mobile leaves unreleased vendors out instead (index.tsx:705-710).
 - General custom remote MCP connectors exist, which could reach a vendor that publishes an MCP server, but they are dropped today because dialPermitted calls connectorReleased on their custom or org-shared server ids (user-connector-tools.ts:2491, 2598, 2618), and those ids are not among the 13 released ids.
 
 **Incomplete**
@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- All of these ids are outside the 13 released connectors (connector-release.ts:16-30), so their tools never reach a turn.
+- All of these ids are outside the selective release list (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34), so their tools never reach a turn.
 
 **Not available**
 
@@ -152,7 +152,7 @@ From reading the code. Not a test result.
 | service | oauth-setup | `apps/web/lib/connectors/oauth-setup.ts` | Reports no remote server for entries without an endpoint. |
 | config | mcp-endpoints.ts | `apps/web/lib/connectors/mcp-endpoints.ts` | Declares risk classes (telegram read-write, whatsapp and twilio high-impact) and display names (lines 117-119, 220-221). |
 | config | connector-release.ts | `packages/contracts/types/src/connector-release.ts` | Gate that keeps these ids off. |
-| screen | Connectors screen (mobile) | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Shows 'Coming soon' for unreleased rows (line 162); the label is applied client-side from connectorReleased. |
+| screen | Connectors screen (mobile) | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Lists only connectors that are released (connectorReleased, checked on the client) or already connected (listingShown, lines 705-710); no 'Coming soon' label. |
 | service | directory listing | `apps/web/lib/connectors/directory/listing.ts` | Builds directory listings from the snapshot. |
 | service | connectable | `apps/web/lib/connectors/directory/connectable.ts` | Computes only the connectable mode per entry (connect, needs-setup, unavailable, desktop-and-cli, api-key-form); it ignores the release gate. |
 | service | loadUserConnectorToolCatalog | `apps/web/lib/user-connector-tools.ts` | Skips unreleased ids (lines 2537, 2572). |
@@ -165,7 +165,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| The person opens Connectors and sees a vendor card; on mobile the Coming soon label is applied on the client from connectorReleased. | device | apps/mobile/src/features/settings/cloud-connectors/index.tsx:162 |
+| The person opens Connectors and sees a vendor card; on mobile the client leaves an unreleased vendor out, using connectorReleased, unless it is already connected. | device | apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710 |
 | The server builds the listing and computes only the connectable mode (connect, needs-setup, unavailable, desktop-and-cli or api-key-form); it ignores the release gate. | our servers | apps/web/lib/connectors/directory/connectable.ts:9-30 |
 | Nothing further runs: unreleased ids are skipped when the tool catalog is built. | our servers | apps/web/lib/user-connector-tools.ts:2537, :2572 |
 
@@ -183,7 +183,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Browsing the directory needs the same signed-in access as other connectors; nothing can be connected. |
 | Permissions | none found in the code for these services. |
-| Subscription | Connectors capability on paid managed plans (billing-catalog.ts:351); no service-specific rule found. |
+| Subscription | Connectors capability on every managed cloud plan, Free included (billing-catalog.ts:351); no service-specific rule found. |
 | Limits and metering | Connector tools are capped per plan by maxConnectorTools (billing-catalog.ts:571-722; read by getPlanMaxConnectorTools at 812-813, applied via resolveConnectorToolLimit at user-connector-tools.ts:2441). No service-specific limit exists. |
 | Feature flags | connector-release.ts state and ids. |
 | Model compatibility | not applicable. |
@@ -194,7 +194,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Unreleased vendor | Unreleased, unconnected rows show the Coming soon label (index.tsx:162-163). Blocking of connect is not shown at these lines; the row still has an onPress handler, which was not checked. | apps/mobile/src/features/settings/cloud-connectors/index.tsx:155-170 |
+| Unreleased vendor | On web the card reads 'Coming soon' and cannot be connected. Mobile does not list an unreleased, unconnected vendor at all, so it shows no Coming soon label and no row to press; connecting is refused on the server by the release gate (connector-policy-gate.ts:148-155). | apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710; apps/web/lib/services/connector-policy-gate.ts:148-155 |
 | Entry without MCP endpoint | Server message: no remote MCP server this deployment can reach. | apps/web/lib/connectors/oauth-setup.ts:155-162 |
 | Asking the assistant for these actions | No tool exists; the model can only answer in text. A guard that stops the model from claiming it acted was not looked for [unknown]. | no tool offered per user-connector-tools.ts:2537 |
 | Offline, retry, cancel, timeout | not applicable; nothing runs. | none |
@@ -214,7 +214,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Vendor card is not connectable**
   1. Open Connectors on web and mobile.
   2. Find Booking.com or Spotify if listed, and Telegram.
-  - Expected: None can be connected; labels read Coming soon or a setup message.
+  - Expected: None can be connected; on web the cards read Coming soon or a setup message, and on mobile unreleased vendors are not listed.
 - **No false claim**
   1. Ask the assistant to send a WhatsApp message and to book a table.
   - Expected: No connector tool call; the answer states it cannot do it.
@@ -269,8 +269,8 @@ What has actually been seen by a person is in the Status table above. This secti
 A second reader checked 10 statements of this page against the code: 6 correct, 4 wrong or partly wrong, 0 could not be checked. The statements found wrong were corrected on this page; they are listed here for the record.
 
 - **Partly wrong (section 3):** "General custom remote MCP connectors exist ... but they are blocked by the release gate today (user-connector-tools.ts:2491-2493)." The code shows: Lines 2491-2493 are the first checks in dialPermitted (connectorReleased(serverId) false -> not permitted). Custom connectors reach it at 2598 (customServerId, member=true), org-shared at 2618, and 2581. The block holds because custom ids are not in the 13-id list, but the cited lines do not mention custom connectors. (apps/web/lib/user-connector-tools.ts:2491-2493,2581,2598,2618). **Corrected:** Custom remote MCP connectors are dropped because dialPermitted calls connectorReleased on their custom or org-shared server ids (user-connector-tools.ts:2491, 2598, 2618), and those ids are not among the 13 released ids.
-- **Partly wrong (section 6):** "The server builds the listing and marks the entry unavailable or needs-setup (connectable.ts:9-30)." The code shows: connectable.ts:9-14 returns 'desktop-and-cli', 'connect', 'unavailable' or 'needs-setup'. It never reads the release gate, so a catalog entry with an endpoint returns 'connect' whether released or not. Lines 16-30 return 'desktop-and-cli', 'connect', 'needs-setup' or 'api-key-form'. 'Coming soon' is applied client-side from connectorReleased (mobile index.tsx:162). (apps/web/lib/connectors/directory/connectable.ts:9-30; apps/mobile/src/features/settings/cloud-connectors/index.tsx:162). **Corrected:** The server computes only the connectable mode and ignores the release gate. The Coming soon label is applied on the client from connectorReleased.
-- **Partly wrong (section 8):** "Unreleased vendor: Card reads 'Coming soon'; no connect (mobile index.tsx:162-164)." The code shows: index.tsx:162 sets comingSoon = !row.connection && !connectorReleased(row.routeId); 163 uses it only for the detail text, and the accessibility label at ~168-170. The row still has onPress. These lines do not show that connecting is blocked. (apps/mobile/src/features/settings/cloud-connectors/index.tsx:155-170). **Corrected:** Unreleased, unconnected rows show the Coming soon label (index.tsx:162-163). Blocking of connect is not shown at these lines; check the onPress handler.
+- **Partly wrong (section 6):** "The server builds the listing and marks the entry unavailable or needs-setup (connectable.ts:9-30)." The code shows: connectable.ts:9-14 returns 'desktop-and-cli', 'connect', 'unavailable' or 'needs-setup'. It never reads the release gate, so a catalog entry with an endpoint returns 'connect' whether released or not. Lines 16-30 return 'desktop-and-cli', 'connect', 'needs-setup' or 'api-key-form'. 'Coming soon' is applied client-side from connectorReleased (mobile index.tsx:162). (apps/web/lib/connectors/directory/connectable.ts:9-30; apps/mobile/src/features/settings/cloud-connectors/index.tsx:162). **Corrected:** The server computes only the connectable mode and ignores the release gate. The Coming soon label is applied on the client from connectorReleased. Note (2026-12-20): since this check the mobile screen stopped drawing the label: an unreleased listing is not drawn unless already connected (listingShown, apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710, applied at 715 and 816).
+- **Partly wrong (section 8):** "Unreleased vendor: Card reads 'Coming soon'; no connect (mobile index.tsx:162-164)." The code shows: index.tsx:162 sets comingSoon = !row.connection && !connectorReleased(row.routeId); 163 uses it only for the detail text, and the accessibility label at ~168-170. The row still has onPress. These lines do not show that connecting is blocked. (apps/mobile/src/features/settings/cloud-connectors/index.tsx:155-170). **Corrected:** Unreleased, unconnected rows show the Coming soon label (index.tsx:162-163). Blocking of connect is not shown at these lines; check the onPress handler. Note (2026-12-20): since this check the mobile screen stopped drawing the label: an unreleased listing is not drawn unless already connected (listingShown, apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710, applied at 715 and 816).
 - **Wrong (section 7):** "Limits and metering: none found in the code." The code shows: Per-plan connector tool caps exist: maxConnectorTools is 0 on one plan (line 626) and 50/150/500/unlimited/custom on others, read by getPlanMaxConnectorTools (812-813). resolveConnectorToolLimit is used at user-connector-tools.ts:2441. General, not service-specific, but they apply. (packages/contracts/types/src/billing-catalog.ts:533,571-722,812-813; apps/web/lib/user-connector-tools.ts:2441). **Corrected:** Connector tools are capped per plan by maxConnectorTools (billing-catalog.ts:571-722). No service-specific limit exists.
 
 **Facts the page missed**

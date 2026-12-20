@@ -219,7 +219,7 @@ export function GuestChat({ dailyLimit, signInHref, signUpHref }: GuestChatProps
   ) : checkedAgainst === null ? (
     <GuestAgeStep focusOnMount={ageRefused} onChecked={confirmAge} />
   ) : (
-    <div className="flex flex-row items-end gap-2 rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] p-1.5 transition-all duration-quick focus-within:shadow-e2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
+    <div className="flex flex-row items-end gap-2 rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] p-1.5 transition-shadow duration-quick focus-within:shadow-e2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
       <textarea
         ref={inputRef}
         rows={1}

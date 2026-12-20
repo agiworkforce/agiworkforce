@@ -241,16 +241,16 @@ describe('Connector detail, connect flow for an unconnected listing', () => {
 
   it('says a connector that is not released cannot be connected, with no Connect', async () => {
     mockFetchListing.mockResolvedValue(
-      linearListing({ id: 'gmail', name: 'Gmail', publisher: 'Google' }),
+      linearListing({ id: 'figma', name: 'Figma', publisher: 'Figma' }),
     );
-    mockFetchCapabilities.mockResolvedValue({ connectorId: 'gmail', tools: [] });
+    mockFetchCapabilities.mockResolvedValue({ connectorId: 'figma', tools: [] });
 
-    const screen = render(<ConnectorDetailScreen connectorId="gmail" />);
+    const screen = render(<ConnectorDetailScreen connectorId="figma" />);
 
     await waitFor(() => expect(screen.getByText('Not available')).toBeTruthy());
-    expect(screen.getByText('Gmail isn’t available to connect.')).toBeTruthy();
+    expect(screen.getByText('Figma isn’t available to connect.')).toBeTruthy();
     expect(screen.queryByText(/coming soon/i)).toBeNull();
-    expect(screen.queryByLabelText('Connect Gmail')).toBeNull();
+    expect(screen.queryByLabelText('Connect Figma')).toBeNull();
     expect(mockConnect).not.toHaveBeenCalled();
   });
 

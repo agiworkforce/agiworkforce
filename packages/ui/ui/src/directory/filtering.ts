@@ -8,7 +8,15 @@ import type {
 export function matchesDirectorySearch(entry: DirectoryEntry, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
-  const haystack = [entry.name, entry.publisher ?? '', entry.description].join(' ').toLowerCase();
+  const haystack = [
+    entry.name,
+    entry.id,
+    entry.publisher ?? '',
+    entry.description,
+    entry.searchText ?? '',
+  ]
+    .join(' ')
+    .toLowerCase();
   return haystack.includes(needle);
 }
 

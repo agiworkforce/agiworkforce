@@ -38,12 +38,16 @@ jest.mock('@/lib/mmkv', () => ({
 
 jest.mock('@/lib/safeOpenURL', () => ({
   openInAppBrowser: jest.fn().mockResolvedValue(true),
+  openUntrustedUrlInAppBrowser: jest.fn().mockResolvedValue(true),
   isAllowedExternalUrl: () => true,
 }));
 
-import { composeShortFirstRunDisclosure } from '@agiworkforce/compliance';
+jest.mock('@/services/connectors', () => ({
+  fetchConnectorCredentialStatus: jest.fn(() => new Promise(() => undefined)),
+  saveConnectorApiKey: jest.fn(),
+}));
+
 import { ActionMenuSheet } from '@/src/features/conversation-actions';
-import { FirstRunDisclosureModal } from '@/src/features/onboarding/components/FirstRunDisclosureModal';
 import {
   LibraryFeaturePromoSheet,
   useLibraryPromoStore,
@@ -55,6 +59,9 @@ import {
   MENU_CARD_MAX_WIDTH,
 } from '../sheetPresentation';
 import { sheetRadius } from '@/src/ui/theme/tokens';
+import { TraitLevelSheet } from '@/src/features/settings/personalization/TraitLevelSheet';
+import { AddMemorySheet } from '@/src/features/settings/components/AddMemorySheet';
+import { ConnectorApiKeySheet } from '@/src/features/settings/cloud-connectors/ConnectorApiKeySheet';
 
 const IPAD_PRO_13_LANDSCAPE = { width: 1376, height: 1032 };
 const IPHONE_15_PRO = { width: 393, height: 852 };
@@ -91,12 +98,6 @@ const menu = {
   ],
 };
 
-const copy = composeShortFirstRunDisclosure({
-  surface: 'mobile',
-  offersManagedCloud: false,
-  thirdPartyAiProviders: [],
-});
-
 describe('chat action menu', () => {
   it('stays a bottom sheet on an iPhone', () => {
     onDevice(IPHONE_15_PRO);
@@ -128,44 +129,108 @@ describe('chat action menu', () => {
   });
 });
 
-describe('first-run disclosure', () => {
-  function renderDisclosure() {
-    return render(
-      <FirstRunDisclosureModal visible copy={copy} onAccept={jest.fn()} onDecline={jest.fn()} />,
-    );
-  }
+describe('settings level picker', () => {
+  const trait = { key: 'warmth', label: 'Warmth' } as const;
 
-  it('stays a bottom sheet with a grabber on an iPhone', () => {
+  it('stays the bottom sheet it always was on an iPhone', () => {
     onDevice(IPHONE_15_PRO);
-    const view = renderDisclosure();
+    const view = render(
+      <TraitLevelSheet trait={trait} level="default" onSelect={jest.fn()} onClose={jest.fn()} />,
+    );
 
-    expect(view.UNSAFE_getByType(Modal).props.animationType).toBe('slide');
-    expect(styleOf(view.getByTestId('disclosure-sheet'))).toMatchObject({
-      maxWidth: READING_COLUMN_MAX_WIDTH,
-      borderTopLeftRadius: 24,
-    });
-    expect(
-      view
-        .UNSAFE_getAllByType(require('react-native').View)
-        .some((node) => styleOf(node)?.width === 36 && styleOf(node)?.height === 4),
-    ).toBe(true);
+    expect(styleOf(view.getByTestId('trait-level-backdrop')).justifyContent).toBe('flex-end');
+    expect(styleOf(view.getByTestId('trait-level-panel')).maxWidth).toBe(READING_COLUMN_MAX_WIDTH);
+    const surface = styleOf(view.getByTestId('trait-level-surface'));
+    expect(surface).toMatchObject({ borderTopLeftRadius: 20, borderTopRightRadius: 20 });
+    expect(surface.borderRadius).toBeUndefined();
+    expect(view.UNSAFE_getByType(Modal).props.supportedOrientations).toBeUndefined();
   });
 
-  it('is a centred form sheet without a grabber on an iPad', () => {
+  it('is a menu-width card centred over the whole window on an iPad', () => {
     onDevice(IPAD_PRO_13_LANDSCAPE);
-    const view = renderDisclosure();
+    const view = render(
+      <TraitLevelSheet trait={trait} level="default" onSelect={jest.fn()} onClose={jest.fn()} />,
+    );
 
-    expect(view.UNSAFE_getByType(Modal).props.animationType).toBe('fade');
-    expect(styleOf(view.getByTestId('disclosure-sheet'))).toMatchObject({
-      width: FORM_SHEET_MAX_WIDTH,
-      maxHeight: Math.round(IPAD_PRO_13_LANDSCAPE.height * FORM_SHEET_MAX_HEIGHT_FRACTION),
-      borderRadius: sheetRadius,
+    expect(styleOf(view.getByTestId('trait-level-backdrop'))).toMatchObject({
+      alignItems: 'center',
+      justifyContent: 'center',
     });
-    expect(
-      view
-        .UNSAFE_getAllByType(require('react-native').View)
-        .some((node) => styleOf(node)?.width === 36 && styleOf(node)?.height === 4),
-    ).toBe(false);
+    expect(styleOf(view.getByTestId('trait-level-panel'))).toMatchObject({
+      width: MENU_CARD_MAX_WIDTH,
+    });
+    expect(styleOf(view.getByTestId('trait-level-surface'))).toMatchObject({
+      borderRadius: 20,
+      maxHeight: Math.round(IPAD_PRO_13_LANDSCAPE.height * FORM_SHEET_MAX_HEIGHT_FRACTION),
+    });
+    expect(view.UNSAFE_getByType(Modal).props.supportedOrientations).toEqual([
+      'portrait',
+      'landscape',
+    ]);
+  });
+});
+
+describe('settings text-entry sheets', () => {
+  const memory = (
+    <AddMemorySheet
+      open
+      editingMemory={null}
+      onClose={jest.fn()}
+      onSave={jest.fn().mockResolvedValue(null)}
+      onUpdate={jest.fn().mockResolvedValue(null)}
+    />
+  );
+  const connector = (
+    <ConnectorApiKeySheet
+      credentialsPath="/api/connectors/fixture/credentials"
+      connectorName="Fixture"
+      onClose={jest.fn()}
+      onConnected={jest.fn()}
+    />
+  );
+
+  it('keep their bottom sheets, grabber included, on an iPhone', () => {
+    onDevice(IPHONE_15_PRO);
+    const memoryView = render(memory);
+    expect(styleOf(memoryView.getByTestId('add-memory-backdrop')).justifyContent).toBe('flex-end');
+    expect(styleOf(memoryView.getByTestId('add-memory-surface'))).toMatchObject({
+      maxWidth: READING_COLUMN_MAX_WIDTH,
+      borderTopLeftRadius: 18,
+      paddingTop: 10,
+    });
+    expect(memoryView.getByTestId('add-memory-grabber')).toBeTruthy();
+    memoryView.unmount();
+
+    const connectorView = render(connector);
+    expect(styleOf(connectorView.getByTestId('connector-key-surface'))).toMatchObject({
+      maxWidth: READING_COLUMN_MAX_WIDTH,
+      borderTopLeftRadius: 20,
+      paddingBottom: 20 + 34,
+    });
+    expect(connectorView.UNSAFE_getByType(Modal).props.animationType).toBe('slide');
+  });
+
+  it('are form-sheet cards with no grabber over the whole window on an iPad', () => {
+    onDevice(IPAD_PRO_13_LANDSCAPE);
+    const memoryView = render(memory);
+    expect(styleOf(memoryView.getByTestId('add-memory-backdrop'))).toMatchObject({
+      alignItems: 'center',
+      justifyContent: 'center',
+    });
+    expect(styleOf(memoryView.getByTestId('add-memory-surface'))).toMatchObject({
+      width: FORM_SHEET_MAX_WIDTH,
+      borderRadius: 18,
+    });
+    expect(memoryView.queryByTestId('add-memory-grabber')).toBeNull();
+    memoryView.unmount();
+
+    const connectorView = render(connector);
+    expect(styleOf(connectorView.getByTestId('connector-key-surface'))).toMatchObject({
+      width: FORM_SHEET_MAX_WIDTH,
+      borderRadius: 20,
+      paddingBottom: 20,
+    });
+    expect(connectorView.UNSAFE_getByType(Modal).props.animationType).toBe('fade');
   });
 });
 

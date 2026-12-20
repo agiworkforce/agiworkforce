@@ -80,6 +80,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
       </View>
       <Text
         accessibilityRole="header"
+        maxFontSizeMultiplier={2}
         numberOfLines={1}
         style={
           {
@@ -475,18 +476,22 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             }
           >
             <Text
-              numberOfLines={1}
+              maxFontSizeMultiplier={2}
+              numberOfLines={2}
               style={
                 {
                   "color": "#fff",
                   "fontSize": 20,
                   "fontWeight": "700",
+                  "textAlign": "center",
                 }
               }
             >
               Local profile
             </Text>
             <Text
+              ellipsizeMode="middle"
+              maxFontSizeMultiplier={1.9}
               numberOfLines={1}
               style={
                 {
@@ -509,6 +514,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
       >
         <Text
           accessibilityRole="header"
+          maxFontSizeMultiplier={1.9}
           style={
             {
               "color": "#777",
@@ -566,6 +572,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -616,8 +623,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             />
           </View>
           <View
-            accessibilityHint="Opens Accent Color"
-            accessibilityLabel="Accent Color. Neutral"
+            accessibilityHint="Opens Accent color"
+            accessibilityLabel="Accent color. Neutral"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -651,6 +658,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -678,7 +686,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-accent-color"
             >
-              Accent Color
+              Accent color
             </Text>
             <Text
               maxFontSizeMultiplier={2}
@@ -736,6 +744,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -807,6 +816,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -878,6 +888,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -949,6 +960,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -962,7 +974,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               color="#aaa"
               size={19}
               strokeWidth={1.8}
-              testID="icon-Zap"
+              testID="icon-LayoutGrid"
             />
             <Text
               numberOfLines={1}
@@ -1020,6 +1032,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1091,6 +1104,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1127,8 +1141,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             />
           </View>
           <View
-            accessibilityHint="Opens Safety & Security"
-            accessibilityLabel="Safety & Security"
+            accessibilityHint="Opens Safety & security"
+            accessibilityLabel="Safety & security"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -1162,6 +1176,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1175,7 +1190,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               color="#aaa"
               size={19}
               strokeWidth={1.8}
-              testID="icon-Shield"
+              testID="icon-ShieldCheck"
             />
             <Text
               numberOfLines={1}
@@ -1189,7 +1204,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-safety-security"
             >
-              Safety & Security
+              Safety & security
             </Text>
             <View
               color="#777"
@@ -1233,6 +1248,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 0,
                 "flexDirection": "row",
@@ -1279,6 +1295,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
       >
         <Text
           accessibilityRole="header"
+          maxFontSizeMultiplier={1.9}
           style={
             {
               "color": "#777",
@@ -1336,6 +1353,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1407,6 +1425,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1478,6 +1497,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1549,6 +1569,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1585,8 +1606,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             />
           </View>
           <View
-            accessibilityHint="Opens Data Controls"
-            accessibilityLabel="Data Controls"
+            accessibilityHint="Opens Data controls"
+            accessibilityLabel="Data controls"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -1620,6 +1641,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1647,7 +1669,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-data-controls"
             >
-              Data Controls
+              Data controls
             </Text>
             <View
               color="#777"
@@ -1691,6 +1713,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 0,
                 "flexDirection": "row",
@@ -1737,6 +1760,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
       >
         <Text
           accessibilityRole="header"
+          maxFontSizeMultiplier={1.9}
           style={
             {
               "color": "#777",
@@ -1794,6 +1818,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1865,6 +1890,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1902,7 +1928,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
           </View>
           <View
             accessibilityHint="Asks before sharing a diagnostics summary"
-            accessibilityLabel="Export Diagnostics"
+            accessibilityLabel="Export diagnostics"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -1936,6 +1962,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1963,7 +1990,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-diagnostics"
             >
-              Export Diagnostics
+              Export diagnostics
             </Text>
             <View
               color="#777"
@@ -2007,6 +2034,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 0,
                 "flexDirection": "row",

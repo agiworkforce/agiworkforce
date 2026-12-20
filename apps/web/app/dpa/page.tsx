@@ -66,7 +66,7 @@ const ANNEX_I: readonly LedgerRow[] = [
   {
     label: 'Special categories',
     value:
-      'None are requested and none are required to use the service. The Customer must not submit special-category personal data under GDPR Art. 9, criminal-conviction data under Art. 10, payment card numbers, or records subject to HIPAA or comparable regimes. AGI is not configured for those regimes and makes no representation that it is. This exclusion governs what a Customer submits under this DPA. The HealthEx connector is a separate, personal feature: an individual may choose to connect it to read their own health records. Like every connector it is coming soon and cannot be connected yet. When it opens, it is offered only in the United States and is not available inside an organisation workspace, so it is outside this DPA, and AGI is not a HIPAA covered entity or business associate for it.',
+      'None are requested and none are required to use the service. The Customer must not submit special-category personal data under GDPR Art. 9, criminal-conviction data under Art. 10, payment card numbers, or records subject to HIPAA or comparable regimes. AGI is not configured for those regimes and makes no representation that it is. This exclusion governs what a Customer submits under this DPA. The HealthEx connector is a separate, personal feature: an individual may choose to connect it, where it is offered, to read their own health records. It is offered only in the United States and is not available inside an organisation workspace, so it is outside this DPA, and AGI is not a HIPAA covered entity or business associate for it.',
   },
   {
     label: 'Frequency',
@@ -346,7 +346,7 @@ const DPDP_DUTIES: readonly LedgerRow[] = [
   {
     label: 'Transfer outside India (s. 16)',
     value:
-      'Personal data is processed and stored in the United States, and AGI offers no Indian data residency. The Act permits transfer except to territories the Central Government restricts by notification; whether any notification affects the United States is a question of the live list on the date you read this, and this DPA does not answer it for you.',
+      'AGI’s primary database and sign-in service are in the United States. The other vendors in Annex III give their own regions, several of them Global edge, and AGI offers no Indian data residency. The Act permits transfer except to territories the Central Government restricts by notification; whether any notification affects a country personal data goes to is a question of the live list on the date you read this, and this DPA does not answer it for you.',
   },
   {
     label: 'Significant Data Fiduciary (s. 10)',
@@ -656,9 +656,11 @@ export default function DpaPage() {
                     06 &middot; International transfers
                   </h2>
                   <Prose>
-                    AGI hosts data in the United States. It does not currently offer European or
-                    United Kingdom data residency, so personal data of EU, UK and Swiss data
-                    subjects is transferred to and processed in the United States.
+                    AGI&rsquo;s primary database and sign-in service are in the United States. The
+                    other vendors in Annex III give their own regions, several of them Global edge.
+                    AGI does not currently offer European or United Kingdom data residency, so
+                    personal data of EU, UK and Swiss data subjects is transferred to and processed
+                    in the United States, and by the vendors in Annex III in the regions they give.
                   </Prose>
                   <Ledger caption="Transfer mechanism by region" rows={TRANSFER_LEDGER} />
                   <Prose size="sm">

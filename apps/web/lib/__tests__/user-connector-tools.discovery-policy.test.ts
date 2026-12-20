@@ -194,7 +194,7 @@ describe('stored connector grant discovery policy', () => {
 describe('stored connector grant account eligibility', () => {
   const refusals = [
     ['unconfirmed email', () => mocks.email.mockResolvedValue({ confirmed: false })],
-    ['free plan', () => mocks.plan.mockResolvedValue('free')],
+    ['a plan that is not a cloud plan', () => mocks.plan.mockResolvedValue('byok')],
     ['unreadable plan', () => mocks.plan.mockRejectedValue(new Error('plan unavailable'))],
     [
       'closed kill switch',
@@ -226,6 +226,45 @@ describe('stored connector grant account eligibility', () => {
       expect(mocks.operation).not.toHaveBeenCalled();
     });
   });
+
+  // D-2026-12-07-04: connectors work on every plan, Free included; usage is the meter.
+  it.each(OPERATIONS)('permits %s on the Free plan', async (label, run) => {
+    mocks.plan.mockResolvedValue('free');
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('organization_connector_policies'))
+        return [{ ...POLICY, blocked_connectors: [] }];
+      if (sql.includes('organization_members')) return [{ organization_id: ORGANIZATION }];
+      if (sql.includes('connector_oauth_grants')) return [GRANT];
+      return [];
+    });
+
+    const result = await run();
+
+    expect(mocks.refresh).toHaveBeenCalledExactlyOnceWith(USER, 'linear');
+    expect(result).toEqual(
+      label === 'capability catalog'
+        ? expect.objectContaining({ connectorId: 'linear' })
+        : 'opened',
+    );
+  });
+
+  it.each(OPERATIONS)(
+    'permits %s on the Free plan, as on a paid one (D-2026-12-07-04)',
+    async (_label, run) => {
+      mocks.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('organization_connector_policies'))
+          return [{ ...POLICY, blocked_connectors: [] }];
+        if (sql.includes('organization_members')) return [{ organization_id: ORGANIZATION }];
+        if (sql.includes('connector_oauth_grants')) return [GRANT];
+        return [];
+      });
+      mocks.plan.mockResolvedValue('free');
+
+      await run();
+
+      expect(mocks.refresh).toHaveBeenCalledExactlyOnceWith(USER, 'linear');
+    },
+  );
 
   it.each(OPERATIONS)(
     'permits %s after an allowed policy with the stored grant',

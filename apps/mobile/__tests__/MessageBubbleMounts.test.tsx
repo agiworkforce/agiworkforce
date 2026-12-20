@@ -211,6 +211,7 @@ import {
   type AgentActivityState,
 } from '@agiworkforce/client-runtime';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
+import { PRODUCT_NAMES, billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
   SHARED_ATTACHMENTS_NOT_COPIED,
@@ -1279,15 +1280,39 @@ describe('what MessageBubble passes for a turn in progress and its media', () =>
     expect(mockResearchRunCard.mock.calls.at(-1)?.[0]).toMatchObject({ messageId: 'answer-7' });
   });
 
-  it('says the shared waiting word, never Preparing, while a turn has produced nothing', () => {
+  it('waits with a skeleton, never a word, while a turn with no reasoning has produced nothing', () => {
     render(<MessageBubble message={answer({ content: '', isStreaming: true })} />);
 
     const props = mockStreamingIndicator.mock.calls.at(-1)?.[0];
-    expect(props).toMatchObject({
-      waiting: true,
-      waitingSinceMs: Date.parse('2026-11-14T10:00:00.000Z'),
-    });
+    expect(props).toMatchObject({ waiting: true });
     expect(props?.label).toBeUndefined();
+  });
+
+  it('stops waiting once the turn reasons, so the live thinking speaks instead of a skeleton', () => {
+    render(
+      <MessageBubble
+        message={answer({
+          content: '',
+          isStreaming: true,
+          metadata: { thinkingContent: 'Weighing the options' },
+        })}
+      />,
+    );
+    expect(mockStreamingIndicator.mock.calls.at(-1)?.[0]).toMatchObject({ waiting: false });
+    expect(mockThinkingChip.mock.calls.at(-1)?.[0].thinkingText).toBe('Weighing the options');
+  });
+
+  it('stops waiting once the turn runs a tool, so its action speaks instead of a skeleton', () => {
+    render(
+      <MessageBubble
+        message={answer({
+          content: '',
+          isStreaming: true,
+          toolCalls: [{ id: 'tool-1', name: 'web_search', status: 'running', arguments: '{}' }],
+        } as never)}
+      />,
+    );
+    expect(mockStreamingIndicator.mock.calls.at(-1)?.[0]).toMatchObject({ waiting: false });
   });
 
   it('lets the waiting line speak for a run that only has its start placeholder, as the web does', () => {
@@ -1308,10 +1333,7 @@ describe('what MessageBubble passes for a turn in progress and its media', () =>
     );
 
     expect(mockActivity).not.toHaveBeenCalled();
-    expect(mockStreamingIndicator.mock.calls.at(-1)?.[0]).toMatchObject({
-      waiting: true,
-      waitingSinceMs: 1_000,
-    });
+    expect(mockStreamingIndicator.mock.calls.at(-1)?.[0]).toMatchObject({ waiting: true });
   });
 
   it('shows no activity row once the answer’s own progress is all the run has, as the web does', () => {
@@ -1626,6 +1648,23 @@ describe('the notices web shows under a finished answer', () => {
     expect(screen.getByTestId('model-escalation-receipt')).toHaveTextContent(expected!);
   });
 
+  it('says a turn ran as chat because the plan leaves out Work, with no purchase control', () => {
+    const metadata = { workWithheld: 'plan_required' };
+    const view = render(<MessageBubble message={answer({ isStreaming: true, metadata })} />);
+    expect(screen.queryByTestId('work-withheld-notice')).toBeNull();
+
+    view.rerender(<MessageBubble message={answer({ metadata })} />);
+    expect(screen.getByTestId('work-withheld-notice')).toHaveTextContent(
+      `This reply ran as chat. ${PRODUCT_NAMES.work} is included in ${billingPlanCapabilityPlanLabels('agi_work')}.`,
+    );
+    expect(screen.queryByText(/upgrade/i)).toBeNull();
+  });
+
+  it('shows no Work notice for an unknown withheld reason', () => {
+    render(<MessageBubble message={answer({ metadata: { workWithheld: 'quota' } })} />);
+    expect(screen.queryByTestId('work-withheld-notice')).toBeNull();
+  });
+
   it('says nothing about a move when the turn stayed on its model', () => {
     render(
       <MessageBubble
@@ -1661,6 +1700,23 @@ describe('the notices web shows under a finished answer', () => {
       screen.getByRole('button', { name: 'Send this turn again with a web search required' }),
     );
     expect(onRetryMessage).toHaveBeenCalledWith('answer-7');
+  });
+
+  it('says nothing about web search on a Work plan that waits to be started', () => {
+    render(
+      <MessageBubble
+        message={answer({
+          metadata: {
+            webSearchRequested: true,
+            webSearchAskedInText: true,
+            agiWorkPlan: [{ id: 'step-1', description: 'Search tulip farms', status: 'pending' }],
+            agiWorkPlanReview: { goal: { goal: 'Find tulip farms' }, awaitingApproval: true },
+          },
+        })}
+        onRetryMessage={jest.fn()}
+      />,
+    );
+    expect(screen.queryByText('Answered without a web search.')).toBeNull();
   });
 
   it('says a web search found nothing, and offers Retry', () => {

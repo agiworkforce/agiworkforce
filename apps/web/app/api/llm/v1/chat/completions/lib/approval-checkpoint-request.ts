@@ -40,6 +40,7 @@ export const CHECKPOINT_LARGE_FILE_TURN_KEY = 'x_large_file_turn';
 const CHECKPOINT_UNTRUSTED_CONTEXT_KEY = 'x_untrusted_context_present';
 const CHECKPOINT_TURN_TRUST_KEY = 'x_turn_trust';
 const CHECKPOINT_USER_MESSAGE_KEY = 'user_message';
+const CHECKPOINT_TURN_CONTEXT_KEY = 'x_turn_context';
 const CHECKPOINT_PRIVATE_KEYS: readonly string[] = [
   CONTEXT_POLICY_SNAPSHOT_KEY,
   CHECKPOINT_TURN_ATTACHMENTS_KEY,
@@ -50,7 +51,12 @@ const CHECKPOINT_PRIVATE_KEYS: readonly string[] = [
   CHECKPOINT_UNTRUSTED_CONTEXT_KEY,
   CHECKPOINT_TURN_TRUST_KEY,
   CHECKPOINT_USER_MESSAGE_KEY,
+  CHECKPOINT_TURN_CONTEXT_KEY,
 ];
+
+const CheckpointTurnContextSchema = z
+  .object({ text: z.string().min(1), afterMessages: z.number().int().nonnegative() })
+  .strict();
 
 const CheckpointLargeFileTurnSchema = z.object({
   assetIds: z.array(z.string().uuid()).min(1),
@@ -90,6 +96,7 @@ export function buildApprovalCheckpointRequest(
   contextPolicySnapshot?: ContextPolicySnapshot,
   largeFileTurn?: LargeFileTurn,
   turnTrust?: boolean | TurnTrustSnapshot,
+  turnContext?: ProcessedRequest['llmRequest']['turnContext'],
 ): Record<string, unknown> {
   const {
     messages: _messages,
@@ -105,6 +112,7 @@ export function buildApprovalCheckpointRequest(
     ? CheckpointLargeFileTurnSchema.safeParse(largeFileTurn)
     : null;
   const trustSnapshot = typeof turnTrust === 'object' ? parseTurnTrustSnapshot(turnTrust) : null;
+  const savedTurnContext = turnContext ? CheckpointTurnContextSchema.safeParse(turnContext) : null;
   const untrustedContextPresent =
     turnTrust === true || (typeof turnTrust === 'object' && turnTrust.untrusted);
   return {
@@ -121,7 +129,21 @@ export function buildApprovalCheckpointRequest(
       : {}),
     ...(untrustedContextPresent ? { [CHECKPOINT_UNTRUSTED_CONTEXT_KEY]: true } : {}),
     ...(trustSnapshot ? { [CHECKPOINT_TURN_TRUST_KEY]: trustSnapshot } : {}),
+    ...(savedTurnContext?.success ? { [CHECKPOINT_TURN_CONTEXT_KEY]: savedTurnContext.data } : {}),
   };
+}
+
+/**
+ * A resumed leg keeps the turn context the turn began with: the same text on the same message.
+ * Request processing builds a fresh one for the resume request, with the current time and an
+ * anchor after every restored message, which would move the context off the turn's first user
+ * message and change its text. That is an edit of earlier history, and a provider that checks
+ * replayed reasoning against its prefix (Anthropic's preserved thinking) rejects every later
+ * thinking block. A checkpoint saved before the key resumes as it did before.
+ */
+function restoreTurnContext(processed: ProcessedRequest, request: Record<string, unknown>): void {
+  const saved = CheckpointTurnContextSchema.safeParse(request[CHECKPOINT_TURN_CONTEXT_KEY]);
+  if (saved.success) processed.llmRequest.turnContext = saved.data;
 }
 
 /**
@@ -226,6 +248,7 @@ export function restoreCheckpointedTurn(
   restoreTurnTrust(processed, checkpoint.request);
   restoreLargeFileTools(processed);
   restoreCheckpointMessages(processed, checkpoint);
+  restoreTurnContext(processed, checkpoint.request);
   restoreGatedPageFetch(processed);
 }
 

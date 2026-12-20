@@ -1,5 +1,10 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  CLIENT_CAPABILITIES_REQUEST_HEADER,
+  PLAN_UPGRADE_CAPABILITY,
+} from '@agiworkforce/cloud-contracts';
+import { imageGenerationPlanLine } from '@/lib/prompts/plan-locked-request';
 import { NextRequest, NextResponse } from 'next/server';
 import { createMemoryKeyValueStore, type MemoryKeyValueStore } from '@agiworkforce/key-value';
 import { FreeOfferingRequestSchema } from '@agiworkforce/cloud-contracts';
@@ -38,6 +43,7 @@ import {
 } from '@/test/free-quota-fixtures';
 import { StatementScanPostgres } from '@/lib/services/__tests__/statement-scan-postgres';
 import { composeStudyInstruction } from '@/features/study/lib/study-session';
+import { freeFeatureAdmission } from '@/lib/early-access/free-usage-program';
 type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 type ModelRegistryModule = typeof import('@agiworkforce/model-registry');
 type ScanModule0 = typeof import('next/server');
@@ -637,6 +643,25 @@ describe('a free image or video on the Free plan', () => {
     expect((await send(chatModel, 'free-plan-chat')).status).toBe(200);
     expect(mocks.stream).toHaveBeenCalledOnce();
   });
+
+  it('names why the Free program refused, beside the Free limit code, before any provider request', async () => {
+    const resetAt = '2026-12-14T00:00:00.000Z';
+    vi.mocked(freeFeatureAdmission).mockResolvedValueOnce({
+      admitted: false,
+      reason: 'public_budget_exhausted',
+      resetAt,
+    });
+
+    const response = await send(chatModel, 'free-program-refused');
+
+    expect(response.status).toBe(429);
+    expect((await response.json()).error).toMatchObject({
+      code: 'free_trial_token_budget_reached',
+      free_reason: 'public_budget_exhausted',
+      resets_at: resetAt,
+    });
+    expect(mocks.stream).not.toHaveBeenCalled();
+  });
 });
 
 describe('a provider answer that only words a spent allowance or an unpaid bill', () => {
@@ -1011,6 +1036,41 @@ describe('a chat inside a project on a free model', () => {
       ),
     );
   });
+
+  it.each([
+    ['web', { [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY }, true],
+    ['an unknown or store client', {}, false],
+  ])(
+    'answers a Free picture request on this route with the plan line for %s',
+    async (_label, headers, offersUpgrade) => {
+      mocks.plan.mockResolvedValue('free');
+      inProject(LAUNCH_PLAN);
+      const response = await serveFreeQuotaTurn(
+        new NextRequest('https://agiworkforce.com/api/models/free-quota/completions', {
+          method: 'POST',
+          headers: { 'Idempotency-Key': `picture-${String(offersUpgrade)}`, ...headers },
+        }),
+        scoped,
+        FreeOfferingRequestSchema.parse({
+          model: chatModel,
+          conversation_id: '52d14f7e-0b3d-40c7-952d-987e841033c5',
+          assistant_message_id: '62d14f7e-0b3d-40c7-952d-987e841033c5',
+          messages: [
+            {
+              role: 'user',
+              content: 'Generate an image of a red bicycle leaning against a white wall.',
+            },
+          ],
+        }),
+      );
+      await response.text();
+
+      expect(response.status).toBe(200);
+      const system = systemMessages().join('\n');
+      expect(system).toContain(imageGenerationPlanLine(offersUpgrade));
+      if (!offersUpgrade) expect(system).not.toContain('[Upgrade]');
+    },
+  );
 
   it('sends the project instructions, knowledge, other chats and memory, and names the files it used', async () => {
     inProject(LAUNCH_PLAN, {

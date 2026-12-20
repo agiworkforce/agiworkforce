@@ -26,6 +26,7 @@ vi.mock('@agiworkforce/types', async (original) => {
 const directoryOptions = vi.hoisted(() => ({
   current: null as null | Record<string, unknown>,
 }));
+const directoryInstall = vi.hoisted(() => vi.fn());
 
 vi.mock('@/features/directory', () => ({
   CONNECTOR_REAUTHORIZATION_COPY: 'Reconnect this connector.',
@@ -34,6 +35,7 @@ vi.mock('@/features/directory', () => ({
     directoryOptions.current = options;
     return {
       loadSection: vi.fn(),
+      install: directoryInstall,
       sections: ['connectors'],
       connectors: { entries: [], installable: true },
     };
@@ -58,8 +60,29 @@ vi.mock('@/features/connectors/components/ConnectorApiKeyForm', () => ({
   ConnectorApiKeyForm: () => <div data-testid="api-key-form" />,
 }));
 vi.mock('@/features/connectors/components/ConnectorCapabilitiesPanel', () => ({
-  ConnectorCapabilitiesPanel: ({ connectorRef }: { connectorRef: string }) => (
-    <div data-testid="capabilities" data-ref={connectorRef} />
+  ConnectorCapabilitiesPanel: ({
+    connectorRef,
+    connectorName,
+    onReconnect,
+    grantRevision,
+  }: {
+    connectorRef: string;
+    connectorName?: string;
+    onReconnect?: () => unknown;
+    grantRevision?: string;
+  }) => (
+    <div
+      data-testid="capabilities"
+      data-ref={connectorRef}
+      data-name={connectorName}
+      data-revision={grantRevision}
+    >
+      {onReconnect ? (
+        <button type="button" onClick={() => void onReconnect()}>
+          reconnect from capabilities
+        </button>
+      ) : null}
+    </div>
   ),
 }));
 vi.mock('@/features/connectors/components/ToolPermissionsPanel', () => ({
@@ -951,6 +974,74 @@ describe('connecting through a provider sign-in', () => {
   });
 });
 
+describe('the consent dialog lists what the authorize request carries', () => {
+  function stubConnect(listBody: Record<string, unknown>) {
+    const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/connectors' && init?.method === 'POST') {
+        return {
+          ok: false,
+          status: 409,
+          clone() {
+            return this;
+          },
+          json: async () => ({
+            error: 'This connector connects through OAuth authorization.',
+            connectorId: 'linear',
+            oauthStartPath: '/api/connectors/oauth/start?connectorId=linear',
+          }),
+        };
+      }
+      const body = url.includes('/api/connectors/custom')
+        ? { connectors: [] }
+        : url.includes('/api/github/installations')
+          ? { installations: [] }
+          : listBody;
+      return { ok: true, status: 200, json: async () => body };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+  }
+
+  it('passes the requested permissions the connectors read reports', async () => {
+    askConnectorConsent.mockResolvedValue(false);
+    const requested = [{ scope: 'read', sentence: 'Reads your Linear issues.', access: 'read' }];
+    stubConnect({ connectors: [], available: [], requestedPermissions: { linear: requested } });
+    renderAdapter();
+    await waitFor(() => expect(directoryOptions.current).not.toBeNull());
+    await waitFor(() =>
+      expect(
+        vi.mocked(fetch).mock.calls.some(([input]) => String(input) === '/api/connectors'),
+      ).toBe(true),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const connect = directoryOptions.current?.['onConnectConnector'] as (
+      id: string,
+    ) => Promise<void>;
+    await connect('linear');
+
+    expect(askConnectorConsent).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'linear', requestedPermissions: requested }),
+    );
+  });
+
+  it('passes none when the read does not report them', async () => {
+    askConnectorConsent.mockResolvedValue(false);
+    stubConnect({ connectors: [], available: [] });
+    renderAdapter();
+    await waitFor(() => expect(directoryOptions.current).not.toBeNull());
+
+    const connect = directoryOptions.current?.['onConnectConnector'] as (
+      id: string,
+    ) => Promise<void>;
+    await connect('linear');
+
+    expect(askConnectorConsent).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'linear', requestedPermissions: null }),
+    );
+  });
+});
+
 describe('coming back from a provider sign-in started in Settings', () => {
   it('returns to the same page with Settings open on that connector', async () => {
     askConnectorConsent.mockResolvedValue(true);
@@ -1206,5 +1297,44 @@ describe('disconnecting asks first', () => {
     await confirmation.run();
     expect(deletes()).toHaveLength(1);
     expect(String(deletes()[0]?.[0])).toBe('/api/connectors?connectorId=notion');
+  });
+});
+
+// WEB-CONNECTOR-PAGE-LISTS-WITHHELD-TOOLS-01
+describe('reconnecting from the tools a connection cannot run', () => {
+  const GRANTED = [
+    'https://www.googleapis.com/auth/gmail.readonly',
+    'https://www.googleapis.com/auth/gmail.compose',
+  ];
+
+  it('starts the same reconnect as the detail header and keys the catalog to the grant', async () => {
+    connectorRelease.released = true;
+    stubFetch([], {
+      connectors: [
+        {
+          connectorId: 'gmail',
+          connectedAt: '2026-12-19T00:00:00.000Z',
+          needsReauthorization: false,
+          scopes: GRANTED,
+        },
+      ],
+      available: [],
+    });
+    renderAdapter();
+    await waitFor(() =>
+      expect(
+        (directoryOptions.current?.['connectedConnectors'] as { connectorId: string }[]).map(
+          (connector) => connector.connectorId,
+        ),
+      ).toContain('gmail'),
+    );
+
+    render(<>{footerFor({ connected: true, name: 'Gmail', tools: [] }, 'gmail')}</>);
+    const capabilities = screen.getByTestId('capabilities');
+    expect(capabilities.getAttribute('data-name')).toBe('Gmail');
+    expect(capabilities.getAttribute('data-revision')).toBe(GRANTED.join(' '));
+
+    fireEvent.click(screen.getByRole('button', { name: 'reconnect from capabilities' }));
+    expect(directoryInstall).toHaveBeenCalledWith('connectors', 'gmail');
   });
 });

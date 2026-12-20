@@ -10,6 +10,8 @@ import {
 import type { Project } from '@agiworkforce/unified-chat';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { fetchRefreshingSession } from '@/lib/identity/session-fetch';
+import { forgetComposerScope } from '@/features/chat/components/Composer/composer-scope-handover';
+import { projectComposerScope } from '@/features/projects/lib/project-chat-defaults';
 
 const client = createManagedCloudProjectsClient({
   fetchImpl: (input, init) => fetchRefreshingSession(input, init),
@@ -68,7 +70,8 @@ export const webManagedCloudProjects = {
   ): Promise<Project> {
     return toWebProject(await client.updateProject(projectId, input));
   },
-  deleteProject(projectId: string): Promise<void> {
-    return client.deleteProject(projectId);
+  async deleteProject(projectId: string): Promise<void> {
+    await client.deleteProject(projectId);
+    forgetComposerScope(projectComposerScope(projectId));
   },
 };

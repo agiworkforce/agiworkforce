@@ -1,5 +1,5 @@
-# Autonomy is your choice
+# You choose what runs without asking
 
-- **Ask, Auto, Plan, or Bypass:** choose how much authority a developer session receives. Higher-risk combinations require explicit consent.
-- **AI can make mistakes:** review generated code and every command before accepting or running it.
-- **Verify the boundary:** the header names Local, BYOK, or Managed Cloud. Account & Usage identifies the signed-in plan owner without confusing that account with BYOK provider billing.
+- **Ask first, Edit automatically, Edit and run, Plan, or Bypass permissions:** the mode menu sets how much AGI may do on its own. Riskier modes ask you to confirm first.
+- **AI can make mistakes:** read generated code and every command before you accept or run it.
+- **Where a chat runs:** the header says Local, your own key, or Cloud. Account & usage shows your plan, which is separate from any provider that bills your own key.

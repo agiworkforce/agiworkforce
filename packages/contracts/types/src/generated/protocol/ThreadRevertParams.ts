@@ -10,4 +10,17 @@ export type ThreadRevertParams = {
   turnId: string;
   preview?: boolean;
   restore?: ThreadRevertRestore;
+  /**
+   * The files the person chose, besides those this conversation's own
+   * tools wrote (always restored): from `changedDuringFiles`,
+   * `changedSinceFiles` and `outsideFiles` of a preview. Absent restores
+   * the `changedDuringFiles` too and leaves the rest.
+   */
+  alsoRestore?: Array<string>;
+  /**
+   * The checkpoint `thread/checkpoints` listed, zero-based, in place of
+   * `turnId`: the host finds the turn that began at the same point of the
+   * conversation. `turnId` is ignored when this is set.
+   */
+  checkpointIndex?: number;
 };

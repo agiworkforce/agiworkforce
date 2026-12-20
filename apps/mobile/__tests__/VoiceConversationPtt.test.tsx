@@ -18,6 +18,12 @@ let mockAudioUri: string | undefined;
 let mockSelectedModel = 'test-model';
 let mockWindowWidth: number | null = null;
 
+const mockStagedIntentFileUri = jest.fn((uri?: string) => uri);
+jest.mock('@/src/features/share-preview/sharedAttachments', () => ({
+  ...jest.requireActual('@/src/features/share-preview/sharedAttachments'),
+  stagedIntentFileUri: (uri?: string) => mockStagedIntentFileUri(uri),
+}));
+
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
   const actual = jest.requireActual('react-native/Libraries/Utilities/useWindowDimensions');
   return {
@@ -454,8 +460,8 @@ describe('Voice conversation PTT + hands-free', () => {
 
     const screen = renderScreen(jest.fn());
 
-    expect(screen.queryByText('ON-DEVICE')).toBeNull();
-    expect(screen.getByTestId('voice-processing-badge').props.children).toBe('NO MODEL INSTALLED');
+    expect(screen.queryByText('On this device')).toBeNull();
+    expect(screen.getByTestId('voice-processing-badge').props.children).toBe('No model installed');
   });
 
   it('names the on-device model once it is installed', () => {
@@ -467,7 +473,7 @@ describe('Voice conversation PTT + hands-free', () => {
 
     const screen = renderScreen(jest.fn());
 
-    expect(screen.getByTestId('voice-processing-badge').props.children).toBe('ON-DEVICE');
+    expect(screen.getByTestId('voice-processing-badge').props.children).toBe('On this device');
   });
 
   it('uses a Local model when a stale Cloud model is selected before Voice opens', async () => {
@@ -526,6 +532,20 @@ describe('Voice conversation PTT + hands-free', () => {
 
     expect(mockEndConversationModel).toHaveBeenCalledTimes(1);
     expect(state.sendMessage).toHaveBeenCalledWith('voice-conv-1', 'own model please', ownModel);
+  });
+
+  it('never transcribes or sends a recording no App Intent staged', async () => {
+    mockAudioUri = 'file:///handed-over.m4a';
+    mockStagedIntentFileUri.mockReturnValueOnce(undefined);
+    const state = chatState();
+    render(<VoiceScreen />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(mockStagedIntentFileUri).toHaveBeenCalledWith('file:///handed-over.m4a');
+    expect(VoiceInput.transcribeAudioFile).not.toHaveBeenCalled();
+    expect(state.sendMessage).not.toHaveBeenCalled();
   });
 
   it('sends a handed-over recording on the new-chat model', async () => {

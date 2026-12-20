@@ -12,7 +12,11 @@ import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Bug, Lightbulb, MessageCircle } from 'lucide-react-native';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { Bug, ImagePlus, Lightbulb, MessageCircle, X } from 'lucide-react-native';
+import { Switch } from '@/components/ui/Switch';
+import { discardPickerCopy } from '@/src/features/media/pickerCache';
 import { Text } from '@/components/ui/Text';
 import { api } from '@/services/api';
 import { useTheme } from '@/src/ui/theme';
@@ -25,27 +29,60 @@ import { useNoMailAppAlert } from '@/src/features/support/useNoMailAppAlert';
 import { feedbackClientContext } from './clientContext';
 import { FEEDBACK_SCREEN_TITLE } from './presentation';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { SAFE_IMAGE_PICKER_OPTIONS } from '@/src/features/media/image-normalization';
 
 type FeedbackType = 'bug' | 'feature' | 'general';
 
-const FEEDBACK_TYPES: Array<{ type: FeedbackType; label: string; icon: typeof Bug }> = [
-  { type: 'bug', label: 'Bug Report', icon: Bug },
-  { type: 'feature', label: 'Feature Request', icon: Lightbulb },
-  { type: 'general', label: 'General Feedback', icon: MessageCircle },
+interface FeedbackScreenshot {
+  uri: string;
+  dataUrl: string;
+}
+
+// The server keeps screenshots up to 4 MiB of PNG, JPEG or WebP.
+const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
+const SCREENSHOT_TYPES: ReadonlySet<string> = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+export function screenshotFromAsset(
+  asset: Pick<ImagePicker.ImagePickerAsset, 'uri' | 'base64' | 'mimeType'>,
+): FeedbackScreenshot | 'too-large' | 'unsupported' {
+  const mimeType = asset.mimeType ?? 'image/jpeg';
+  if (!asset.base64 || !SCREENSHOT_TYPES.has(mimeType)) return 'unsupported';
+  if (Math.floor((asset.base64.length * 3) / 4) > MAX_SCREENSHOT_BYTES) return 'too-large';
+  return { uri: asset.uri, dataUrl: `data:${mimeType};base64,${asset.base64}` };
+}
+
+const FEEDBACK_TYPES: Array<{
+  type: FeedbackType;
+  label: string;
+  mailSubject: string;
+  icon: typeof Bug;
+}> = [
+  { type: 'bug', label: 'Bug', mailSubject: 'Bug Report', icon: Bug },
+  { type: 'feature', label: 'Feature request', mailSubject: 'Feature Request', icon: Lightbulb },
+  {
+    type: 'general',
+    label: 'General feedback',
+    mailSubject: 'General Feedback',
+    icon: MessageCircle,
+  },
 ];
 
 const SETTINGS_RETURN_PATH = '/(app)/settings' as const;
 const ABOUT_RETURN_PATH = '/(app)/about' as const;
 
 export function feedbackMailtoUrl(type: FeedbackType, message: string): string {
-  const label = FEEDBACK_TYPES.find((entry) => entry.type === type)?.label ?? 'Feedback';
-  const subject = encodeURIComponent(label);
+  const subject = encodeURIComponent(
+    FEEDBACK_TYPES.find((entry) => entry.type === type)?.mailSubject ?? 'Feedback',
+  );
   const body = encodeURIComponent(message);
   return `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 }
 
-function resolveReturnTo(value: unknown): typeof SETTINGS_RETURN_PATH | typeof ABOUT_RETURN_PATH {
+const CHAT_RETURN_PATH = /^\/\(app\)\/chat\/[A-Za-z0-9-]+$/;
+
+function resolveReturnTo(value: unknown): string {
   if (value === ABOUT_RETURN_PATH) return ABOUT_RETURN_PATH;
+  if (typeof value === 'string' && CHAT_RETURN_PATH.test(value)) return value;
   return SETTINGS_RETURN_PATH;
 }
 
@@ -81,24 +118,59 @@ export default function FeedbackScreen() {
   const [type, setType] = useState<FeedbackType>('general');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [screenshot, setScreenshot] = useState<FeedbackScreenshot | null>(null);
+  const [includeConversation, setIncludeConversation] = useState(false);
   const appMode = useChatAppModeStore((s) => s.appMode);
   const alertNoMailApp = useNoMailAppAlert();
   const sendsByEmail = appMode !== 'cloud';
+  const conversationId =
+    !appeal && !sendsByEmail && typeof params.conversationId === 'string'
+      ? params.conversationId
+      : null;
   useFocusEffect(
     useCallback(
       () => () => {
         setType('general');
         setMessage('');
+        setScreenshot((current) => {
+          void discardPickerCopy(current?.uri);
+          return null;
+        });
+        setIncludeConversation(false);
       },
       [],
     ),
   );
   const canSubmit = !sending && Boolean(message.trim());
 
+  const pickScreenshot = useCallback(async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      ...SAFE_IMAGE_PICKER_OPTIONS,
+      mediaTypes: ['images'],
+      base64: true,
+      quality: 0.7,
+    });
+    const asset = result.canceled ? undefined : result.assets[0];
+    if (!asset) return;
+    const picked = screenshotFromAsset(asset);
+    if (picked === 'too-large') {
+      Alert.alert('Picture too large', 'Choose a picture under 4 MB.');
+      return;
+    }
+    if (picked === 'unsupported') {
+      Alert.alert('Picture not supported', 'Choose a PNG, JPEG or WebP picture.');
+      return;
+    }
+    setScreenshot((current) => {
+      if (current) void discardPickerCopy(current.uri);
+      return picked;
+    });
+  }, []);
+
   const handleSubmit = useCallback(async () => {
     const trimmed = message.trim();
     if (!trimmed) {
-      Alert.alert('Empty Feedback', 'Please describe your feedback before submitting.');
+      Alert.alert('Empty feedback', 'Please describe your feedback before submitting.');
       return;
     }
 
@@ -118,21 +190,43 @@ export default function FeedbackScreen() {
         message: trimmed,
         client: feedbackClientContext(appMode),
         ...(appeal ? { context: appeal } : {}),
+        ...(screenshot ? { screenshot: { data_url: screenshot.dataUrl } } : {}),
+        ...(conversationId && includeConversation
+          ? { conversation: { id: conversationId, include: true } }
+          : {}),
       });
       setType('general');
       setMessage('');
-      Alert.alert('Thank You!', 'Your feedback has been submitted.', [
+      void discardPickerCopy(screenshot?.uri);
+      setScreenshot(null);
+      setIncludeConversation(false);
+      Alert.alert('Thank you', 'Your feedback has been submitted.', [
         {
           text: 'OK',
-          onPress: () => (appeal && router.canGoBack() ? router.back() : router.replace(returnTo)),
+          onPress: () =>
+            (appeal || CHAT_RETURN_PATH.test(returnTo)) && router.canGoBack()
+              ? router.back()
+              : router.replace(returnTo as Parameters<typeof router.replace>[0]),
         },
       ]);
     } catch {
-      Alert.alert('Submission Failed', 'Could not submit feedback. Please try again later.');
+      Alert.alert('Feedback not sent', 'Check your connection and try again.');
     } finally {
       setSending(false);
     }
-  }, [alertNoMailApp, appeal, appMode, type, message, router, returnTo, sendsByEmail]);
+  }, [
+    alertNoMailApp,
+    appeal,
+    appMode,
+    conversationId,
+    includeConversation,
+    message,
+    returnTo,
+    router,
+    screenshot,
+    sendsByEmail,
+    type,
+  ]);
 
   const handleBack = useGoBack(returnTo);
 
@@ -267,12 +361,69 @@ export default function FeedbackScreen() {
             </Text>
           </View>
 
+          {sendsByEmail || appeal ? null : (
+            <View style={{ gap: 10 }}>
+              {screenshot ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Image
+                    source={{ uri: screenshot.uri }}
+                    style={{ width: 64, height: 64, borderRadius: 10 }}
+                    contentFit="cover"
+                    cachePolicy="memory"
+                    accessible
+                    accessibilityLabel="Attached picture"
+                  />
+                  <Pressable
+                    onPress={() => {
+                      void discardPickerCopy(screenshot.uri);
+                      setScreenshot(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Remove picture"
+                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                  >
+                    <X size={16} color={colors.textSecondary} />
+                    <Text style={{ color: colors.textPrimary, fontSize: typeScale.footnote }}>
+                      Remove picture
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => void pickScreenshot()}
+                  disabled={sending}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add a screenshot or photo"
+                  style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                >
+                  <ImagePlus size={18} color={colors.textSecondary} />
+                  <Text style={{ color: colors.textPrimary, fontSize: typeScale.subhead }}>
+                    Add a screenshot or photo
+                  </Text>
+                </Pressable>
+              )}
+              {conversationId ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Text style={{ flex: 1, color: colors.textPrimary, fontSize: typeScale.subhead }}>
+                    Let our team open this conversation
+                  </Text>
+                  <Switch
+                    value={includeConversation}
+                    onValueChange={setIncludeConversation}
+                    disabled={sending}
+                    accessibilityLabel="Let our team open this conversation"
+                  />
+                </View>
+              ) : null}
+            </View>
+          )}
+
           <Pressable
             onPress={handleSubmit}
             disabled={!canSubmit}
             accessibilityRole="button"
             accessibilityLabel={
-              sending ? 'Sending feedback' : sendsByEmail ? 'Email feedback' : 'Submit feedback'
+              sending ? 'Sending feedback' : sendsByEmail ? 'Email feedback' : 'Send feedback'
             }
             accessibilityHint={sendsByEmail ? 'Opens your email app' : undefined}
             accessibilityState={{ disabled: !canSubmit }}
@@ -303,7 +454,7 @@ export default function FeedbackScreen() {
                     fontWeight: '600',
                   }}
                 >
-                  {sending ? 'Sending...' : sendsByEmail ? 'Email Feedback' : 'Submit Feedback'}
+                  {sending ? 'Sending...' : sendsByEmail ? 'Email feedback' : 'Send feedback'}
                 </Text>
               </View>
             )}

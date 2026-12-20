@@ -24,6 +24,7 @@ type ScanModule4 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loo
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule6 = typeof import('@/lib/services/provider-adapter-service');
 type NextServerModule = typeof import('next/server');
+type UserConnectorToolsModule = typeof import('@/lib/user-connector-tools');
 
 const COMPAT_PROVIDER_CASES = [
   { provider: 'zhipu', content: 'Zhipu says hi.' },
@@ -412,7 +413,8 @@ vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   transitionCloudAgentRun: workflowRouteMocks.transition,
 }));
 
-vi.mock('@/lib/user-connector-tools', () => ({
+vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
+  ...(await importOriginal<UserConnectorToolsModule>()),
   MAX_CONNECTOR_TOOLS_PER_USER: 32,
   loadUserConnectorToolCatalog: workflowRouteMocks.loadConnectorTools,
   makeUserConnectorExecutor: vi.fn(),

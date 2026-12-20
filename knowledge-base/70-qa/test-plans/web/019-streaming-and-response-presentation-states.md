@@ -165,7 +165,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A finished turn is clearly shown as completed (indicator stops; completion is announced/labelled).
 - **Code:** done. Evidence moved: apps/web/features/chat/components/messages/ChatMessageList.tsx:1052 (quoted code not found in the file now); packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:353; apps/web/features/chat/components/messages/ChatMessageList.tsx:1750
 - **Earlier check in the running app:** PASS: Ordinary Qwen and temporary Qwen requests completed. Free Auto text/file requests failed upstream overload; completion is route-specific. | E039 [BLOCKED; default route overload]: Ordinary new chat has no Project chip or repeated training banner. OpenRouter Free Auto failed visibly with overloaded-upstream explanation and Retry. No assistant text generated. | E040 [PASS; live generated answer]: Follow-up on (model name).8-max-0902 returned exact LIVE_QA_20260926_OK; served route labeled via free pool. Renamed own conversation Browser QA, Chat and rendering. The earlier Retry click on failed activity did not visibly restart a request; fresh send succeeded. Sources panel opens empty, no research performed. | E104 [PASS; synthetic temporary response completed]: Temporary request returned exact TEMP_QA_8402_OK. Conversation URL 20c45353-c2e3-4606-a039-692504921dcf and temporary status visible. This establishes inference in temporary mode, not retention enforcement.
-- **Where to find it:** Chat thread: a finished turn shows no loading line and its state is named for screen readers (labels found in the code)
+- **Where to find it:** Chat thread: a finished turn shows no loading line and its state is named for screen readers (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. Send a short question and wait for the answer to finish.
   2. Check that the Generating response line and the Preparing line are gone.
@@ -175,7 +175,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A run that finished with some steps failed is shown as partially completed, distinct from success and failure.
 - **Code:** done. Evidence moved: packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx:335 (quoted code not found in the file now); apps/web/features/chat/components/messages/ChatMessageList.tsx:1164; apps/web/features/chat/components/messages/MessageBubble.tsx:2664
-- **Where to find it:** Chat thread or activity timeline: a run with some failed steps shows Finished with errors (labels found in the code)
+- **Where to find it:** Chat thread or activity timeline: a run with some failed steps shows Finished with errors (some labels not found in the code; trust the screen)
 - **Needs:** a multi-step turn where one step fails
 - **Steps:**
   1. Send a request that uses several steps, such as a search plus a tool call.
@@ -187,7 +187,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** After the user presses stop, the surface shows the stop is in progress until it takes effect.
 - **Code:** done. Evidence present: apps/web/features/chat/lib/cancel-cloud-run.ts:7; apps/web/features/chat/components/messages/StreamPhaseNotice.tsx:14; apps/web/lib/hooks/useChatStream.ts:5417; apps/web/lib/hooks/useChatStream.ts:5418; apps/web/lib/hooks/useChatStream.test.tsx:1788
-- **Where to find it:** Composer: while an answer is running, press Stop generation; the chat shows Stopping the Cloud task (labels found in the code)
+- **Where to find it:** Composer: while an answer is running, press Stop generation; the chat shows Stopping the Cloud task (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Send a question that gives a long answer.
   2. Press the stop button in the composer (its tooltip says Stop generation).
@@ -198,7 +198,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A stopped turn ends in a clear cancelled/stopped state that keeps what arrived.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/messages/ChatMessageList.tsx:1957; apps/web/features/chat/components/messages/ChatMessageList.tsx:1207 (quoted code not found in the file now); apps/web/lib/hooks/useChatStream.ts:5422; apps/web/lib/hooks/useChatStream.test.tsx:2167; apps/web/lib/workflows/cloud-agent-workflow.liveness.test.ts:297
-- **Where to find it:** Chat thread: after Stop, the answer keeps the text that arrived and shows Response stopped. with Try again (labels found in the code)
+- **Where to find it:** Chat thread: after Stop, the answer keeps the text that arrived and shows Response stopped. with Try again (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Send a long question and press Stop generation partway.
   2. Check that the text that arrived is still shown above.
@@ -303,7 +303,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A turn that fails after producing useful output keeps that output and marks the failure.
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/ChatMessageList.tsx:117; apps/web/features/chat/components/messages/ChatMessageList.tsx:1817
-- **Where to find it:** Chat > send a message > the answer stops part way through > look for the "Retry" button under the failed turn (labels found in the code)
+- **Where to find it:** Chat > send a message > the answer stops part way through > look for the "Retry" button under the failed turn (some labels not found in the code; trust the screen)
 - **Needs:** a way to make the provider fail mid-answer (no reliable on-demand trigger found in the code); a Free account can reach the fallback route
 - **Steps:**
   1. Sign in and open a new chat from the first screen.

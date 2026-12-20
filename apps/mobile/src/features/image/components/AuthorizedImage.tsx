@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, type ImageStyle, type StyleProp } from 'react-native';
 import { Image } from 'expo-image';
-import { ImageOff } from 'lucide-react-native';
+import { Image as ImageIcon, ImageOff } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
@@ -85,15 +85,27 @@ function AuthorizedImageOwner({
           </Text>
         </View>
       ) : imageSource ? (
-        <Image
-          source={imageSource}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={200}
-          onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
-          {...(recyclingKey ? { recyclingKey } : {})}
-        />
+        <>
+          {loaded ? null : (
+            <View
+              testID="authorized-image-placeholder"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <ImageIcon size={20} color={colors.textMuted} />
+            </View>
+          )}
+          <Image
+            source={imageSource}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            cachePolicy="memory"
+            transition={200}
+            onLoad={() => setLoaded(true)}
+            onError={() => setFailed(true)}
+            {...(recyclingKey ? { recyclingKey } : {})}
+          />
+        </>
       ) : null}
     </View>
   );

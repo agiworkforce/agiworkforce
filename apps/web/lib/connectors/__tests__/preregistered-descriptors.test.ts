@@ -5,11 +5,11 @@ import { connectorReleased } from '@agiworkforce/types';
 import type { OAuthServerInfo } from '@modelcontextprotocol/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+type McpClientModule = typeof import('@modelcontextprotocol/client');
+
 const discovery = vi.hoisted(() => ({
   byMcpUrl: new Map<string, unknown>(),
 }));
-
-type McpClientModule = typeof import('@modelcontextprotocol/client');
 
 type LoggerModule = typeof import('@/lib/logger');
 
@@ -249,15 +249,14 @@ describe('the descriptors printed in connectors-setup.md', () => {
   describe.each(DESCRIPTORS.map((descriptor) => [descriptor.connectorId, descriptor] as const))(
     '%s',
     (connectorId, descriptor) => {
-      it('is released, so its variables alone make it offered', () => {
-        expect(connectorReleased(connectorId)).toBe(true);
+      it('is offered by its variables only once it is released', () => {
         expect(offeredConnectorIds()).not.toContain(connectorId);
         expect(describeConnectorSetup(connectorId)?.kind).toBe('oauth-client-pair');
 
         configure(descriptor);
 
         expect(describeConnectorSetup(connectorId)).toBeNull();
-        expect(offeredConnectorIds()).toContain(connectorId);
+        expect(offeredConnectorIds().includes(connectorId)).toBe(connectorReleased(connectorId));
       });
 
       it('loads with every scope it asks for inside the ceiling', () => {

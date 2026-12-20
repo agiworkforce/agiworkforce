@@ -152,25 +152,38 @@ export function ignoreQueryMap(candidates) {
   return sourceOf;
 }
 
+/**
+ * The queried paths git ignores. Exit 1 means none are. Any other failure is one
+ * path git refuses to answer for, such as a worktree's linked `.env.local` asked
+ * as a directory ("beyond a symbolic link"); the query is halved until that path
+ * costs only itself, so one refusal never unmasks every ignored reference.
+ */
+export function ignoredAmong(queries, cwd = REPO_ROOT) {
+  if (queries.length === 0) return [];
+  try {
+    return execFileSync('git', ['check-ignore', '--stdin'], {
+      maxBuffer: GIT_MAX_BUFFER,
+      cwd,
+      encoding: 'utf8',
+      input: queries.join('\n'),
+      stdio: ['pipe', 'pipe', 'ignore'],
+    })
+      .split('\n')
+      .filter(Boolean);
+  } catch (error) {
+    if (error.status === 1 || queries.length === 1) return [];
+    const middle = Math.ceil(queries.length / 2);
+    return [
+      ...ignoredAmong(queries.slice(0, middle), cwd),
+      ...ignoredAmong(queries.slice(middle), cwd),
+    ];
+  }
+}
+
 function ignoredPaths(candidates) {
   if (candidates.length === 0) return new Set();
   const sourceOf = ignoreQueryMap(candidates);
-  try {
-    const output = execFileSync('git', ['check-ignore', '--stdin'], {
-      maxBuffer: GIT_MAX_BUFFER,
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      input: [...sourceOf.keys()].join('\n'),
-    });
-    return new Set(
-      output
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => sourceOf.get(line) ?? line),
-    );
-  } catch {
-    return new Set();
-  }
+  return new Set(ignoredAmong([...sourceOf.keys()]).map((line) => sourceOf.get(line) ?? line));
 }
 
 export function blockContext(comments) {

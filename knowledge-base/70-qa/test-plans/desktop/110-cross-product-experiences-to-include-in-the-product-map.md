@@ -104,11 +104,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** After a task completes, the user saves it as a reusable Skill that then appears in their Skills and can be invoked later.
 - **Code:** done. Evidence present: apps/web/lib/server/tools/plugin-draft-tool.ts:48; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5382; apps/web/features/chat/components/PluginDraftCard.tsx:30; apps/web/lib/services/user-skill-authoring.ts:11
-- **Where to find it:** Chat > finish a task > under the reply click Save as skill, or on a plugin draft card click Save as a skill > Settings > Skills (labels found in the code)
+- **Where to find it:** Chat > finish a task > under the reply click Save as skill, or on a plugin draft card click Save as a skill > Settings > Plugins > Skills (labels found in the code)
 - **Steps:**
   1. Finish a task in chat (for example a repeated process with clear steps).
   2. Under the final reply, click Save as skill (or on a draft card, click Save as a skill).
-  3. Open Settings and choose Skills.
+  3. Open Settings and choose Plugins, then the Skills filter.
   4. Find the new skill in the list and invoke it in a new chat to check that it runs.
 
 ## S110.18 Web conversation → mobile continuation.

@@ -21,6 +21,7 @@ import {
   boundedRefusalText,
   type AccountRefusalKind,
 } from '../../utils/accountRefusal';
+import { accountStandingFromBody } from '../account-notice/accountStanding';
 
 export type ChatErrorCategory =
   | 'network'
@@ -82,7 +83,33 @@ export interface ChatErrorPresentation {
   /** True only when resending the identical turn could plausibly succeed. */
   retryable: boolean;
   action?: ChatErrorAction;
-  alternative?: { model: string; label: string };
+  /** `onDevice` marks a model the local runtime serves, which needs no sign-in or key. */
+  alternative?: { model: string; label: string; onDevice?: boolean };
+}
+
+/**
+ * A sign-in failure on a machine that already serves chat models locally can be
+ * answered without signing in: the first run's Auto turn otherwise dead-ends on
+ * "Sign in" while LM Studio or Ollama sits ready. The runtime's own alternative,
+ * when it names one, wins.
+ */
+export function withOnDeviceAlternative(
+  presentation: ChatErrorPresentation,
+  localModelIds: readonly string[],
+): ChatErrorPresentation {
+  const model = localModelIds[0];
+  if (presentation.category !== 'sign-in' || presentation.alternative !== undefined) {
+    return presentation;
+  }
+  if (model === undefined) return presentation;
+  return {
+    ...presentation,
+    alternative: {
+      model,
+      label: t('chatError.continueWith', { model: modelDisplayLabel(model) }),
+      onDevice: true,
+    },
+  };
 }
 
 type Classification = Omit<ChatErrorPresentation, 'detail'>;
@@ -164,6 +191,11 @@ function accountRefusalIn(body: string): Classification | undefined {
     const kind = accountRefusalKind(error.code);
     const headline = boundedRefusalText(error.message);
     if (kind === undefined || headline === undefined) return undefined;
+    // An account the server refuses is never fixed by signing in again, so it is
+    // not the sign-in category, which is the one that offers a sign-in.
+    if (accountStandingFromBody(parsed) !== undefined) {
+      return { category: 'permission', headline, retryable: false };
+    }
     return { category: REFUSAL_CATEGORY[kind], headline, retryable: kind === 'unavailable' };
   } catch {
     return undefined;
@@ -423,7 +455,8 @@ function failureHeadline(failure: TurnFailureShape, provider: string): string {
     case 'refused_by_safety':
       return t('chatError.safety');
     case 'network':
-      return t('chatError.network');
+      // Name what could not be reached: AGI Cloud on the managed route, the provider on your key.
+      return t('chatError.couldNotReach', { provider });
     case 'tool_denied':
       return t('chatError.toolDenied');
     case 'interrupted':

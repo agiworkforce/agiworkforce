@@ -1,9 +1,15 @@
 import {
   MANAGED_MEDIA_IMAGE_REF_MAX_BYTES,
+  ManagedMediaImageAspectRatioSchema,
   type ManagedMediaImageAspectRatio,
   type ManagedMediaImageOperation,
 } from '@agiworkforce/cloud-contracts';
-import { getModelMetadataById, getModels, isModelLive } from '@agiworkforce/types';
+import {
+  getImageAspectOptionsForModel as getCatalogImageAspectOptions,
+  getModelMetadataById,
+  getModels,
+  isModelLive,
+} from '@agiworkforce/types';
 import {
   type MediaImageInput,
   MediaImageTooLargeError,
@@ -65,41 +71,14 @@ export function selectEditCapableImageModel<T extends { id: string; source?: str
   );
 }
 
-const IMAGE_ASPECT_OPTIONS: ReadonlyArray<ImageAspectOption> = [
-  { id: 'auto', label: 'Auto' },
-  { id: '1:1', label: 'Square 1:1' },
-  { id: '2:3', label: 'Portrait 2:3' },
-  { id: '3:4', label: 'Portrait 3:4' },
-  { id: '4:5', label: 'Portrait 4:5' },
-  { id: '9:16', label: 'Story 9:16' },
-  { id: '9:21', label: 'Tall 9:21' },
-  { id: '3:2', label: 'Landscape 3:2' },
-  { id: '4:3', label: 'Landscape 4:3' },
-  { id: '5:4', label: 'Landscape 5:4' },
-  { id: '16:9', label: 'Widescreen 16:9' },
-  { id: '21:9', label: 'Ultrawide 21:9' },
-];
+const AUTO_ASPECT_OPTION: ImageAspectOption = { id: 'auto', label: 'Auto' };
 
-const IMAGE_PICKER_RATIOS_BY_API: Record<
-  ImageModelOption['imageApi'],
-  ReadonlySet<ImageAspectRatio>
-> = {
-  gemini: new Set([
-    'auto',
-    '1:1',
-    '2:3',
-    '3:2',
-    '3:4',
-    '4:3',
-    '4:5',
-    '5:4',
-    '9:16',
-    '16:9',
-    '21:9',
-  ]),
-  imagen: new Set(['auto', '1:1', '3:4', '4:3', '9:16', '16:9']),
-  openai: new Set(['auto', '1:1', '2:3', '3:2']),
-};
+function catalogAspectOptions(modelId: string): ImageAspectOption[] {
+  return getCatalogImageAspectOptions(modelId).flatMap((option) => {
+    const id = ManagedMediaImageAspectRatioSchema.safeParse(option.id);
+    return id.success ? [{ id: id.data, label: option.label }] : [];
+  });
+}
 
 function resolveImageModel(modelId?: string): ImageModelOption | undefined {
   if (!modelId) return undefined;
@@ -129,18 +108,22 @@ export function getImageModelLabel(modelId?: string | null): string | null {
   return resolveImageModel(id)?.label ?? getModelMetadataById(id)?.name ?? null;
 }
 
+/**
+ * The shapes come from the model catalog's image shapes per image API, so the
+ * picker offers what the catalog says each model takes and keeps no table of
+ * its own.
+ */
 export function getImageAspectOptionsForModel(modelId?: string): ImageAspectOption[] {
   if (!modelId) {
     // Automatic may land on any image model, so it offers the shapes they all take.
-    const apis = [...new Set(IMAGE_MODELS.map((model) => model.imageApi))];
-    return IMAGE_ASPECT_OPTIONS.filter((option) =>
-      apis.every((api) => IMAGE_PICKER_RATIOS_BY_API[api].has(option.id)),
+    const [first = [], ...rest] = IMAGE_MODELS.map((model) => catalogAspectOptions(model.id));
+    const shared = first.filter((option) =>
+      rest.every((options) => options.some((candidate) => candidate.id === option.id)),
     );
+    return [AUTO_ASPECT_OPTION, ...shared];
   }
-  const imageApi = resolveImageModel(modelId)?.imageApi;
-  if (!imageApi) return IMAGE_ASPECT_OPTIONS.filter((option) => option.id === 'auto');
-  const supported = IMAGE_PICKER_RATIOS_BY_API[imageApi];
-  return IMAGE_ASPECT_OPTIONS.filter((option) => supported.has(option.id));
+  if (!resolveImageModel(modelId)) return [AUTO_ASPECT_OPTION];
+  return [AUTO_ASPECT_OPTION, ...catalogAspectOptions(modelId)];
 }
 
 export function isImageAspectRatioSupported(

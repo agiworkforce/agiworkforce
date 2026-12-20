@@ -342,7 +342,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Printing or exporting an answer/conversation keeps the rendered formatting (headings, lists, tables, code, math).
 - **Code:** done. Evidence moved: packages/ui/unified-chat/src/components/markdown/markdownDocument.ts:295 (quoted code not found in the file now); apps/web/features/chat/services/export-pdf.ts:379; apps/web/features/chat/services/export-pdf.ts:295; apps/web/features/chat/services/export-docx.ts:84
-- **Where to find it:** Open a conversation > the Conversation options button at the top of the chat (icon button, no visible text) > Print, or Export… > Export Chat History dialog > Export PDF (labels found in the code)
+- **Where to find it:** Open a conversation > the Conversation options button at the top of the chat (icon button, no visible text) > Print, or Export… > Export Chat History dialog > Export PDF (some labels not found in the code; trust the screen)
 - **Needs:** a conversation with a formatted answer (heading, list, table, code, math)
 - **Steps:**
   1. Open a conversation with an answer that has a heading, a list, a table, a code block and a math formula.

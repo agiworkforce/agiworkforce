@@ -36,6 +36,7 @@ import {
 } from '@agiworkforce/types';
 import { CLOUD_CODE_HARNESS_COMMAND_DEADLINE_MS } from '@/lib/deadline-policy';
 import { logger } from '@/lib/logger';
+import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
 import {
   resolveEntitlementBundle,
   usageAllowanceSubject,
@@ -52,7 +53,7 @@ import {
   type StagedStorageRecord,
 } from './types';
 import { e2bExecutionEnabled } from './gate';
-import { guardGoneSandbox, SandboxEndedError } from './sandbox-gone-guard';
+import { guardGoneSandbox, SANDBOX_ENDED_MESSAGE, SandboxEndedError } from './sandbox-gone-guard';
 import { e2bChatTemplate } from './chat-template';
 import { tracedCodeAction } from '@/lib/observability/code-action-span';
 import { activeSpan } from '@/lib/observability/span';
@@ -330,12 +331,63 @@ const isSandboxEnded = (err: unknown): boolean => err instanceof SandboxEndedErr
 const isTemplateError = (err: unknown): boolean =>
   err instanceof Error && err.name === 'TemplateError';
 
-const fail = (err: unknown): ExecutionResult => ({
-  ok: false,
-  output: '',
-  error: err instanceof Error ? err.message : String(err),
-  ...(isSandboxEnded(err) ? { unavailable: true } : {}),
-});
+const SANDBOX_STEP_FAILURES = {
+  general: 'The sandbox could not complete this step.',
+  notFound: 'That file or folder does not exist in the workspace.',
+  timedOut: 'The sandbox did not answer in time, so this step may not have finished.',
+  noSpace:
+    'The workspace is out of disk space. Remove files that are no longer needed, then try again.',
+  unreachable: 'The sandbox is not reachable right now. Try again in a moment.',
+} as const;
+
+const UNREACHABLE_ERROR_NAMES = new Set([
+  'SandboxUnreachableError',
+  'ServiceBusyError',
+  'RateLimitError',
+]);
+
+// SDK error text carries sandbox ids, internal addresses, ports and paths, so
+// it is logged here and never returned: the result holds only a fixed sentence
+// chosen by the error's class name.
+function sandboxStepFailure(err: unknown): string {
+  if (err instanceof SandboxEndedError) return SANDBOX_ENDED_MESSAGE;
+  const name = err instanceof Error ? err.name : '';
+  if (name === 'FileNotFoundError') return SANDBOX_STEP_FAILURES.notFound;
+  if (name === 'NotEnoughSpaceError') return SANDBOX_STEP_FAILURES.noSpace;
+  if (UNREACHABLE_ERROR_NAMES.has(name)) return SANDBOX_STEP_FAILURES.unreachable;
+  if (name === 'TimeoutError') return SANDBOX_STEP_FAILURES.timedOut;
+  return SANDBOX_STEP_FAILURES.general;
+}
+
+const URL_USERINFO = /(\bhttps?:\/\/)[^\s/@]+@/gi;
+const LOGGED_STEP_REASON_LENGTH = 500;
+
+const fail = (
+  err: unknown,
+  context: { operation: string } & Record<string, string | undefined>,
+): ExecutionResult => {
+  const message = err instanceof Error ? err.message : String(err);
+  logger.warn(
+    {
+      ...context,
+      errorName: err instanceof Error ? err.name : typeof err,
+      ...(typeof (err as { statusCode?: unknown })?.statusCode === 'number'
+        ? { statusCode: (err as { statusCode: number }).statusCode }
+        : {}),
+      reason: redactAuditedSecrets(message.replace(URL_USERINFO, '$1')).slice(
+        0,
+        LOGGED_STEP_REASON_LENGTH,
+      ),
+    },
+    '[e2b] a sandbox step failed',
+  );
+  return {
+    ok: false,
+    output: '',
+    error: sandboxStepFailure(err),
+    ...(isSandboxEnded(err) ? { unavailable: true } : {}),
+  };
+};
 
 function scopeAttribution(scope: E2BSessionScope): {
   conversationId?: string;
@@ -1227,6 +1279,8 @@ export const getE2BExecutor = tracedCodeAction(
       return stored;
     }
 
+    const failStep = (operation: string, err: unknown): ExecutionResult =>
+      fail(err, { operation, sandboxId, ...scopeLog(scope) });
     const figureExecutionId = randomUUID();
     const figureProvenanceContexts = new Map<string, Promise<void>>();
     const executor: E2BExecutor = {
@@ -1316,7 +1370,7 @@ export const getE2BExecutor = tracedCodeAction(
           };
         } catch (err) {
           if (signal?.aborted) return { ok: false, output: '', error: CODE_RUN_STOPPED_MESSAGE };
-          return fail(err);
+          return failStep('runCode', err);
         } finally {
           for (const release of interruptions) release();
         }
@@ -1329,7 +1383,7 @@ export const getE2BExecutor = tracedCodeAction(
           );
           return { ok: true, output: `Wrote ${path}` };
         } catch (err) {
-          return fail(err);
+          return failStep('writeFile', err);
         }
       },
       async writeFileStream({ path, content, signal }): Promise<ExecutionResult> {
@@ -1337,7 +1391,8 @@ export const getE2BExecutor = tracedCodeAction(
           await sandbox.files.write(path, content, { signal });
           return { ok: true, output: `Wrote ${path}` };
         } catch (err) {
-          return isTemplateError(err) ? { ...fail(err), unavailable: true } : fail(err);
+          const failure = failStep('writeFileStream', err);
+          return isTemplateError(err) ? { ...failure, unavailable: true } : failure;
         }
       },
       async removeFile(path, options): Promise<ExecutionResult> {
@@ -1346,7 +1401,7 @@ export const getE2BExecutor = tracedCodeAction(
           else await sandbox.files.remove(path, { requestTimeoutMs: options.requestTimeoutMs });
           return { ok: true, output: `Removed ${path}` };
         } catch (err) {
-          return fail(err);
+          return failStep('removeFile', err);
         }
       },
       storageStaging: {
@@ -1364,7 +1419,7 @@ export const getE2BExecutor = tracedCodeAction(
           await sandbox.files.makeDir(path);
           return { ok: true, output: `Created ${path}` };
         } catch (err) {
-          return fail(err);
+          return failStep('createFolder', err);
         }
       },
       async runCommand({ command, cwd, timeoutMs, signal }): Promise<CommandExecutionResult> {

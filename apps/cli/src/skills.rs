@@ -1249,27 +1249,108 @@ fn escape_xml_attribute(value: &str) -> String {
 /// Format a lightweight skill catalog for the system prompt. Skill bodies are
 /// deliberately withheld until the model calls the read-only `skill` tool.
 /// This keeps the base prompt small and makes skill activation observable.
+/// About 2k tokens. Every session's system prompt carries the index, and an
+/// account can sync dozens of skills a coding session never uses; the `skill`
+/// tool's `list` and `load` still reach every one of them.
+const SKILL_INDEX_BUDGET_CHARS: usize = 8_000;
+/// One line per skill: the description's first sentence, cut to this length.
+const SKILL_HINT_MAX_CHARS: usize = 140;
+
+/// Where each kind of skill was loaded from, so the index can put the
+/// project's and the user's own skills ahead of plugins and the account's
+/// synced catalog.
+struct SkillIndexRoots {
+    own: Vec<PathBuf>,
+    account: Vec<PathBuf>,
+}
+
+impl SkillIndexRoots {
+    fn current() -> Self {
+        let mut own = Vec::new();
+        let mut account = Vec::new();
+        if let Ok(cwd) = std::env::current_dir() {
+            own.push(cwd.join(".agiworkforce").join("skills"));
+        }
+        if let Ok(config_dir) = crate::config::CliConfig::config_dir() {
+            own.push(config_dir.join("skills"));
+            own.push(crate::skill_learner::learned_skills_dir(&config_dir));
+            account.push(crate::cloud::skills::account_skills_dir(&config_dir));
+        }
+        Self { own, account }
+    }
+
+    /// 0 for the project's and the user's own skills, 1 for plugins, 2 for
+    /// the account's synced catalog.
+    fn rank(&self, skill: &Skill) -> u8 {
+        if self.account.iter().any(|root| skill.path.starts_with(root)) {
+            2
+        } else if self.own.iter().any(|root| skill.path.starts_with(root)) {
+            0
+        } else {
+            1
+        }
+    }
+}
+
+/// The description's first sentence on one line, at most
+/// [`SKILL_HINT_MAX_CHARS`] characters.
+fn skill_hint(description: &str) -> String {
+    let flat = description.split_whitespace().collect::<Vec<_>>().join(" ");
+    let sentence = flat
+        .find(". ")
+        .map_or(flat.as_str(), |end| &flat[..=end])
+        .trim_end();
+    if sentence.chars().count() <= SKILL_HINT_MAX_CHARS {
+        return sentence.to_string();
+    }
+    let cut: String = sentence.chars().take(SKILL_HINT_MAX_CHARS - 1).collect();
+    format!("{}…", cut.trim_end())
+}
+
 pub fn format_skill_catalog_for_prompt(skills: &[Skill]) -> String {
+    format_skill_index(
+        skills,
+        &SkillIndexRoots::current(),
+        SKILL_INDEX_BUDGET_CHARS,
+    )
+}
+
+fn format_skill_index(skills: &[Skill], roots: &SkillIndexRoots, budget: usize) -> String {
     if skills.is_empty() {
         return String::new();
     }
 
+    // First entry per name wins, as the loader resolves names.
     let mut unique: BTreeMap<String, &Skill> = BTreeMap::new();
     for skill in skills {
         unique
             .entry(skill.name.to_ascii_lowercase())
             .or_insert(skill);
     }
+    let mut ordered: Vec<&Skill> = unique.into_values().collect();
+    ordered.sort_by_key(|skill| (roots.rank(skill), skill.name.to_ascii_lowercase()));
 
     let mut out = String::from(
         "\n\n<available_skills>\nSkill bodies are lazy-loaded. Call the skill tool with action=load and an exact skill name before using one.\n",
     );
-    for skill in unique.values() {
-        let description = skill.description.replace(['\n', '\r'], " ");
-        out.push_str(&format!(
+    let mut used = 0usize;
+    let mut left_out = 0usize;
+    for skill in &ordered {
+        let line = format!(
             "- {}: {}\n",
             escape_xml_attribute(&skill.name),
-            escape_xml_attribute(&description)
+            escape_xml_attribute(&skill_hint(&skill.description))
+        );
+        if left_out > 0 || used + line.len() > budget {
+            left_out += 1;
+            continue;
+        }
+        used += line.len();
+        out.push_str(&line);
+    }
+    if left_out > 0 {
+        out.push_str(&format!(
+            "{left_out} more skills are installed and not listed here. Call the skill tool with action=list to see every skill and its full description.\n"
         ));
     }
     out.push_str("</available_skills>");
@@ -2066,6 +2147,119 @@ mod tests {
         assert!(formatted.contains("Create and verify Word documents"));
         assert!(!formatted.contains("SECRET BODY"));
         assert!(formatted.contains("skill tool"));
+    }
+
+    fn skill_at(name: &str, description: &str, path: &str) -> Skill {
+        let mut s = skill(name, description);
+        s.path = PathBuf::from(path);
+        s
+    }
+
+    fn index_roots() -> SkillIndexRoots {
+        SkillIndexRoots {
+            own: vec![
+                PathBuf::from("/work/repo/.agiworkforce/skills"),
+                PathBuf::from("/home/u/.agiworkforce/skills"),
+            ],
+            account: vec![PathBuf::from("/home/u/.agiworkforce/account-skills")],
+        }
+    }
+
+    #[test]
+    fn the_skill_index_lists_own_skills_then_plugins_then_the_account_catalog() {
+        let skills = vec![
+            skill_at(
+                "ads",
+                "Paid ads.",
+                "/home/u/.agiworkforce/account-skills/ads/SKILL.md",
+            ),
+            skill_at(
+                "zz-plugin",
+                "From a plugin.",
+                "/home/u/plugins/p/skills/zz/SKILL.md",
+            ),
+            skill_at(
+                "repo-release",
+                "Cut a release.",
+                "/work/repo/.agiworkforce/skills/r/SKILL.md",
+            ),
+            skill_at(
+                "my-style",
+                "My style.",
+                "/home/u/.agiworkforce/skills/my-style/SKILL.md",
+            ),
+        ];
+        let index = format_skill_index(&skills, &index_roots(), SKILL_INDEX_BUDGET_CHARS);
+        let at = |name: &str| index.find(&format!("- {name}:")).expect(name);
+        assert!(at("my-style") < at("zz-plugin"));
+        assert!(at("repo-release") < at("zz-plugin"));
+        assert!(at("zz-plugin") < at("ads"));
+    }
+
+    #[test]
+    fn the_skill_index_keeps_one_short_line_per_skill_within_its_budget() {
+        let long = format!(
+            "{}. Second sentence that must not appear.",
+            "word ".repeat(80)
+        );
+        let skills: Vec<Skill> = (0..200)
+            .map(|n| {
+                skill_at(
+                    &format!("catalog-{n:03}"),
+                    &long,
+                    &format!("/home/u/.agiworkforce/account-skills/c{n}/SKILL.md"),
+                )
+            })
+            .chain(std::iter::once(skill_at(
+                "repo-release",
+                "Cut a release.",
+                "/work/repo/.agiworkforce/skills/r/SKILL.md",
+            )))
+            .collect();
+        let index = format_skill_index(&skills, &index_roots(), SKILL_INDEX_BUDGET_CHARS);
+        let listed: Vec<&str> = index
+            .lines()
+            .filter(|line| line.starts_with("- "))
+            .collect();
+        let listed_chars: usize = listed.iter().map(|line| line.len() + 1).sum();
+        assert!(listed_chars <= SKILL_INDEX_BUDGET_CHARS, "{listed_chars}");
+        assert!(listed[0].starts_with("- repo-release:"));
+        assert!(listed
+            .iter()
+            .all(|line| line.chars().count() <= SKILL_HINT_MAX_CHARS + 40));
+        assert!(!index.contains("Second sentence"));
+        let omitted = 201 - listed.len();
+        assert!(omitted > 0);
+        assert!(index.contains(&format!("{omitted} more skills are installed")));
+        assert!(index.contains("action=list"));
+    }
+
+    #[test]
+    fn a_skill_left_out_of_the_index_still_loads_and_lists_by_name() {
+        let filler = "x".repeat(400);
+        let mut skills: Vec<Skill> = (0..100)
+            .map(|n| {
+                skill_at(
+                    &format!("aaa-{n:03}"),
+                    &filler,
+                    "/work/repo/.agiworkforce/skills/a/SKILL.md",
+                )
+            })
+            .collect();
+        let mut hidden = skill_at(
+            "zz-hidden",
+            "Only reachable through the tool.",
+            "/home/u/.agiworkforce/account-skills/z/SKILL.md",
+        );
+        hidden.body = "HIDDEN BODY".to_string();
+        skills.push(hidden);
+        let index = format_skill_index(&skills, &index_roots(), SKILL_INDEX_BUDGET_CHARS);
+        assert!(!index.contains("zz-hidden"));
+        let listed = invoke_skill_tool(&skills, "list", None, &[], None).expect("list");
+        assert!(listed.contains("zz-hidden"));
+        let loaded =
+            invoke_skill_tool(&skills, "load", Some("zz-hidden"), &[], None).expect("load");
+        assert!(loaded.contains("HIDDEN BODY"));
     }
 
     #[test]

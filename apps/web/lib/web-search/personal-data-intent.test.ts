@@ -22,6 +22,11 @@ describe('suggestedConnectorsFor', () => {
   it('offers nothing for a question about the web', () => {
     expect(suggestedConnectorsFor('weather in Chicago this week')).toEqual([]);
   });
+  it('offers the calendar when the question names its maker', () => {
+    expect(suggestedConnectorsFor('What is on my Google Calendar tomorrow?')).toEqual([
+      'google-calendar',
+    ]);
+  });
 });
 
 describe('isPersonalDataQuestion', () => {
@@ -36,6 +41,9 @@ describe('isPersonalDataQuestion', () => {
     'any new messages from Priya?',
     'what are my tasks for today',
     'have I got any replies from the recruiter',
+    'What is on my Google Calendar tomorrow?',
+    'anything new in my Outlook inbox',
+    'summarize my Google Docs from this week',
   ])('treats %j as the user’s own data', (text) => {
     expect(isPersonalDataQuestion(text)).toBe(true);
   });
@@ -48,6 +56,9 @@ describe('isPersonalDataQuestion', () => {
     'nvidia stock price',
     'weather in Chicago this week',
     'write an email to my landlord about the leak',
+    'is my Google account secure',
+    'how do I sync my Google Calendar with Outlook',
+    'best Google Calendar alternatives',
     '',
   ])('leaves %j to the normal search rules', (text) => {
     expect(isPersonalDataQuestion(text)).toBe(false);

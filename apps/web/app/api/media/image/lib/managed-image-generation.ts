@@ -77,7 +77,7 @@ import {
 import { editMaskProblem } from './edit-mask';
 import {
   estimateImageCostMicrousd,
-  IMAGE_ASPECT_RATIOS_BY_API,
+  imageAspectRatiosForModel,
   isProviderAvailable,
   maxImagesPerRequest,
   resolveImageCatalogModel,
@@ -549,7 +549,7 @@ export async function generateManagedImage(
           type: 'invalid_request_error',
           code: 'unsupported_aspect_ratio',
           param: 'aspect_ratio',
-          supported_aspect_ratios: [...IMAGE_ASPECT_RATIOS_BY_API[catalogModel.imageApi]],
+          supported_aspect_ratios: [...imageAspectRatiosForModel(catalogModel)],
         },
       },
       {

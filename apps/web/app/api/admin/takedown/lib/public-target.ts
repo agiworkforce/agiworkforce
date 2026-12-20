@@ -20,6 +20,11 @@ export function normalizeToken(raw: string): string | null {
   return TOKEN_REGEX.test(candidate) ? candidate : null;
 }
 
+/**
+ * A share link is found only while it is live. An expired row a legal hold keeps
+ * after its owner revoked it must answer as a missing one, or a notice about
+ * the link would tell its sender that the owner is under a hold.
+ */
 export async function findPublicTarget(
   db: DatabaseAdapter,
   token: string,
@@ -28,6 +33,7 @@ export async function findPublicTarget(
     `select owner_id, title, created_at
        from public.shared_sessions
       where token = $1
+        and expires_at > now()
       limit 1`,
     [token],
   );

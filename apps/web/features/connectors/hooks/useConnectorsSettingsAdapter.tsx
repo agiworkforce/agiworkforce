@@ -53,6 +53,7 @@ import { ConnectorApiKeyForm } from '@/features/connectors/components/ConnectorA
 import { ConnectorCapabilitiesPanel } from '@/features/connectors/components/ConnectorCapabilitiesPanel';
 import { ConnectorHealthDashboard } from '@/features/connectors/components/ConnectorHealthDashboard';
 import { ToolPermissionsPanel } from '@/features/connectors/components/ToolPermissionsPanel';
+import type { ReconnectConnector } from '@/features/connectors/components/WithheldConnectorTools';
 import { McpResourceList } from '@/features/chat/components/mcp/McpResourceList';
 import { ConnectorConsentSummary } from '@/features/connectors/components/ConnectorConsentSummary';
 import {
@@ -62,7 +63,7 @@ import {
 import {
   announceVendorNotice,
   brokerOutcomeMessage,
-  currentConnectorReturnPath,
+  settingsConnectorReturnPath,
   withConnectorReturnPath,
 } from '@/features/connectors/hooks/use-connectors';
 import {
@@ -78,7 +79,10 @@ import {
   CONNECTOR_REAUTHORIZATION_COPY,
   useDirectoryAdapter,
 } from '@/features/directory';
-import { buildSettingsBrowseHash } from '@/features/directory/routing';
+import {
+  readRequestedPermissions,
+  type RequestedConnectorPermissions,
+} from '../lib/requested-permissions';
 import { announceBankConnected } from '@features/finance/lib/announce-bank-connected';
 import {
   openConnectorAuthorization,
@@ -400,24 +404,18 @@ function toolPermissionsTargetFor(
   };
 }
 
-/**
- * Where a sign-in started from Settings comes back to: the same page with
- * Settings open on the connector it connected (or on Connectors, for a
- * connector the directory addresses by another id), so the person lands where
- * they started and sees its new state.
- */
-export function settingsConnectorReturnPath(entryId: string | null): string {
-  return `${currentConnectorReturnPath()}${buildSettingsBrowseHash('connectors', entryId)}`;
-}
-
 export const CONNECTOR_TOOL_PERMISSIONS_TESTID = 'connector-tool-permissions';
 
 function ConnectorToolPermissionsSection({
   connectorId,
   detail,
+  onReconnect,
+  grantRevision,
 }: {
   connectorId: string;
   detail: DirectoryConnectorDetail;
+  onReconnect?: ReconnectConnector;
+  grantRevision?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   const contentId = useId();
@@ -450,6 +448,8 @@ function ConnectorToolPermissionsSection({
             open
             inline
             onOpenChange={(next) => setExpanded(next)}
+            onReconnect={onReconnect}
+            grantRevision={grantRevision}
           />
         ) : null}
       </div>
@@ -552,6 +552,8 @@ export function useConnectorsSettingsAdapter({
   // operator-mapped remote MCP connectors. Drives canConnect instead of a
   // build-time hardcoded false.
   const [availableIds, setAvailableIds] = useState<string[]>([]);
+  const [requestedPermissions, setRequestedPermissions] =
+    useState<RequestedConnectorPermissions | null>(null);
   const [customConnectors, setCustomConnectors] = useState<ParsedCustomConnectorRow[]>([]);
   const [oauthRedirectUri, setOauthRedirectUri] = useState<string | null>(null);
 
@@ -630,6 +632,7 @@ export function useConnectorsSettingsAdapter({
         if (signal?.aborted) return;
         setConnectedConnectors(connectorsFallback.rows);
         setAvailableIds(connectorsFallback.available);
+        setRequestedPermissions(readRequestedPermissions(connectorsJson));
         setExpiredConnectorIds(
           connectorsFallback.rows
             .filter((connector) => connector.needsReauthorization)
@@ -813,7 +816,11 @@ export function useConnectorsSettingsAdapter({
         settingsConnectorReturnPath(null),
       );
       if (!target) throw new Error(`Could not connect ${name}.`);
-      const consent = await requestConnectorConsent({ id: connectorId, name });
+      const consent = await requestConnectorConsent({
+        id: connectorId,
+        name,
+        requestedPermissions: requestedPermissions?.[connectorId] ?? null,
+      });
       if (!consent) return;
       const res = await fetch(`${target}${target.includes('?') ? '&' : '?'}mode=json`, {
         headers: await authedHeaders(),
@@ -831,7 +838,7 @@ export function useConnectorsSettingsAdapter({
           `Could not connect ${name}.`,
       );
     },
-    [authedHeaders, loadConnectors],
+    [authedHeaders, loadConnectors, requestedPermissions],
   );
 
   const connectConnector = useCallback(
@@ -897,7 +904,11 @@ export function useConnectorsSettingsAdapter({
               settingsConnectorReturnPath(id),
             );
             if (target) {
-              const consent = await requestConnectorConsent({ id, name });
+              const consent = await requestConnectorConsent({
+                id,
+                name,
+                requestedPermissions: requestedPermissions?.[id] ?? null,
+              });
               if (!consent) return;
               const probeUrl = `${target}${target.includes('?') ? '&' : '?'}mode=json`;
               const probeRes = await fetch(probeUrl, {
@@ -924,7 +935,11 @@ export function useConnectorsSettingsAdapter({
             }
           }
           if (body?.installStartPath) {
-            const consent = await requestConnectorConsent({ id, name });
+            const consent = await requestConnectorConsent({
+              id,
+              name,
+              requestedPermissions: requestedPermissions?.[id] ?? null,
+            });
             if (!consent) return;
             openConnectorAuthorization(consent, body.installStartPath, () => void loadConnectors());
             return;
@@ -947,6 +962,7 @@ export function useConnectorsSettingsAdapter({
       router,
       startCustomConnectorSignIn,
       loadConnectors,
+      requestedPermissions,
     ],
   );
 
@@ -1259,6 +1275,11 @@ export function useConnectorsSettingsAdapter({
   const connectorsPanelNotice =
     [connectorsNotice, githubInstallationsNotice].filter(Boolean).join(' ') || null;
 
+  const grantedScopesFor = (connectorId: string): readonly string[] =>
+    connectedConnectors.find((connector) => connector.connectorId === connectorId)?.scopes ?? [];
+  const reconnectConnector = (connectorId: string) =>
+    directoryAdapter.install?.('connectors', connectorId);
+
   const releasedDirectoryAdapter = useDirectoryAdapter({
     ...directorySkillActions,
     curatedConnectors: mergedSettingsConnectors,
@@ -1286,6 +1307,9 @@ export function useConnectorsSettingsAdapter({
               connectorRef={connectorId}
               connected
               onUnavailable={loadConnectors}
+              connectorName={detail.name}
+              onReconnect={() => reconnectConnector(connectorId)}
+              grantRevision={grantedScopesFor(connectorId).join(' ')}
             />
             <McpResourceList connectorId={connectorId} />
             {connectorId === 'github' && githubInstallations.length > 0 ? (
@@ -1346,22 +1370,22 @@ export function useConnectorsSettingsAdapter({
                 </ul>
               </section>
             ) : null}
-            <ConnectorGrantedScopeList
-              scopes={
-                connectedConnectors.find((connector) => connector.connectorId === connectorId)
-                  ?.scopes ?? []
-              }
-            />
+            <ConnectorGrantedScopeList scopes={grantedScopesFor(connectorId)} />
             <ConnectorToolPermissionsSection
               key={connectorId}
               connectorId={connectorId}
               detail={detail}
+              onReconnect={() => reconnectConnector(connectorId)}
+              grantRevision={grantedScopesFor(connectorId).join(' ')}
             />
           </>
         ) : (
           <>
             <ConnectorConsentSummary />
-            <ConnectorScopeList connectorId={connectorId} />
+            <ConnectorScopeList
+              connectorId={connectorId}
+              requested={requestedPermissions?.[connectorId] ?? null}
+            />
           </>
         )}
         <ConnectorHealthDashboard />
@@ -1370,6 +1394,7 @@ export function useConnectorsSettingsAdapter({
     onRetryConnectors: loadConnectors,
     onConnectConnector: connectConnector,
     onDisconnectConnector: disconnectConnector,
+    requestedPermissions,
   });
   reloadDirectoryConnectors.current = () => releasedDirectoryAdapter.loadSection?.('connectors');
   const directoryAdapter = useMemo(() => {

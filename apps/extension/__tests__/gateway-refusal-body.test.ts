@@ -43,6 +43,59 @@ describe('a gateway refusal before the stream opens', () => {
     expect(error?.message).toBe(REFUSAL_SENTENCE);
   });
 
+  it.each([503, 409])(
+    'marks a turn the gateway kept running elsewhere (status %i) so nothing resends it',
+    async (status) => {
+      const sentence =
+        'This reply is still being worked on but could not be shown here. Reload the chat in a moment to see it.';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          refusal(
+            status,
+            JSON.stringify({
+              error: {
+                message: sentence,
+                type: 'server_error',
+                code: 'agent_turn_unreachable',
+                run_id: 'run-durable-1',
+              },
+            }),
+          ),
+        ),
+      );
+      const chunks = await collect(streamFreeChat([{ role: 'user', content: 'hi' }], 'a-token'));
+      const error = chunks.find((c) => c.type === 'error');
+      expect(error).toMatchObject({
+        code: 'server_error',
+        message: sentence,
+        turnStillRunning: true,
+      });
+    },
+  );
+
+  it('leaves an ordinary refusal free to be retried', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        refusal(
+          409,
+          JSON.stringify({
+            error: {
+              message: 'This conversation already has a response in progress.',
+              type: 'invalid_request_error',
+              code: 'conversation_run_in_progress',
+            },
+          }),
+        ),
+      ),
+    );
+    const chunks = await collect(streamFreeChat([{ role: 'user', content: 'hi' }], 'a-token'));
+    const error = chunks.find((c) => c.type === 'error');
+    expect(error?.code).toBe('server_error');
+    expect(error).not.toHaveProperty('turnStillRunning');
+  });
+
   it('falls back to the status when the body is not the gateway shape', async () => {
     vi.stubGlobal(
       'fetch',

@@ -69,7 +69,7 @@ const EVIDENCE: { label: string; value: string }[] = [
   {
     label: 'Incident handling',
     value:
-      'docs/runbooks/incident-response.md and docs/runbooks/incident-postmortem-template.md. The severity ladder on this page comes from the first; no postmortem has been published, because no severity 1 has been declared.',
+      'docs/runbooks/incident-response.md and docs/runbooks/incident-postmortem-template.md. The first covers detection, escalation and customer notice; the severity ladder itself is stated on /status. No postmortem has been published.',
   },
   {
     label: 'Personal data breach',
@@ -79,7 +79,7 @@ const EVIDENCE: { label: string; value: string }[] = [
   {
     label: 'Security mechanisms',
     value:
-      'docs/security/security.md. The mechanism behind each control named on /security, including the encryption key ring a restore depends on.',
+      'docs/security/security.md. The mechanisms behind agent authority, connector OAuth scopes, encryption key rotation, signing-key custody and data retention, including the encryption key ring a restore depends on.',
   },
   {
     label: 'Audit reports',
@@ -136,12 +136,12 @@ const COMPLIANCE: { label: string; value: string }[] = [
   {
     label: 'DPDP (India): consent under s.6',
     value:
-      'Implemented. A per-purpose consent ledger in the database, append-only by database grant and by trigger, so a withdrawal can never overwrite the grant it withdraws. Boxes render unticked, an unticked box is recorded as a decision, and the largest anonymous intake refuses to store an address without an explicit consent row written first. Withdrawal is one click at /privacy/requests. As of 2026-08-14.',
+      'Implemented. A per-purpose consent ledger in the database, append-only by database grant and by trigger, so a withdrawal can never overwrite the grant it withdraws. Boxes render unticked, an unticked box is recorded as a decision, and the largest anonymous intake refuses to store an address without an explicit consent row written first. Consent held against an account is withdrawn in one click at /privacy/requests; consent given without an account, as at that intake, is withdrawn by a request on the form there. As of 2026-12-19.',
   },
   {
     label: 'DPDP (India): data principal rights (ss.11–14)',
     value:
-      'Partially implemented. Export and account deletion are self-serve; consent withdrawal is self-serve at /privacy/requests; access, correction, erasure without an account, and nomination are recorded as durable requests with a reference and worked manually. Nomination has no field in the product. The gaps are stated on /privacy/india rather than implied away. As of 2026-08-14.',
+      'Partially implemented. Export and account deletion are self-serve. Consent held against an account is withdrawn self-serve at /privacy/requests; consent given without an account is withdrawn by a request on the form there. Access, correction, erasure without an account, and nomination are recorded as durable requests with a reference and worked manually. Nomination has no field in the product. The gaps are stated on /privacy/india rather than implied away. As of 2026-12-19.',
   },
   {
     label: 'DPDP (India): grievance redressal under s.13',
@@ -165,7 +165,7 @@ const COMPLIANCE: { label: string; value: string }[] = [
   {
     label: 'DPDP (India): data residency',
     value:
-      'Not offered. All hosting is in the United States. There is no Indian region and no plan published for one, so using the service means personal data leaves India. As of 2026-08-14.',
+      'Not offered. The primary database and the sign-in service are in the United States; /subprocessors gives the region of each other provider, several of them Global edge. AGI offers no Indian region and has published no plan for one, so using the service means personal data leaves India. As of 2026-12-19.',
   },
 ];
 
@@ -201,7 +201,7 @@ const POSTURE: { label: string; value: string }[] = [
   },
   {
     label: 'Database row-level isolation',
-    value: `Partial: ${ROUTE_ISOLATION.rlsScoped} of ${ROUTE_ISOLATION.databaseBacked} database-backed hosted API route files. Counted against the ${ROUTE_ISOLATION.databaseBacked} route files that reach the database; the other ${ROUTE_ISOLATION.noDatabase} hosted routes touch no database at all and are excluded from both sides rather than used to flatter the ratio. A route that reaches for the owner connection at all is counted against us, even where it also reads under policy. Where bound, queries run under a role that cannot bypass policy with the caller identity set per transaction, and both reads and writes are constrained. The remaining ${ROUTE_ISOLATION.ownerConnection} connect as the database owner, which bypasses row-level security by design, and enforce ownership in application code only. The rules those routes must satisfy instead are on /security. Each figure is measured from the route files when this page is built.`,
+    value: `Partial: ${ROUTE_ISOLATION.rlsScoped} of ${ROUTE_ISOLATION.databaseBacked} database-backed hosted API route files. Counted against the ${ROUTE_ISOLATION.databaseBacked} route files whose own source names one of the four connection helpers the count looks for; the other ${ROUTE_ISOLATION.noDatabase} hosted routes name none of them and are excluded from both sides, although some of them reach the database through a shared helper or a helper the count does not look for, which this count misses and is an open defect. A route file that names the owner connection is counted against us, even where it also reads under policy; one that reaches it only through a shared helper is not, by the same defect. Where bound, queries run under a role that cannot bypass policy with the caller identity set per transaction, and both reads and writes are constrained. The remaining ${ROUTE_ISOLATION.ownerConnection} connect as the database owner, which bypasses row-level security by design, and enforce ownership in application code only. The rules those routes must satisfy instead are on /security. Each figure is measured from the route files when this page is built.`,
   },
   {
     label: 'Authentication and CSRF',
@@ -211,7 +211,7 @@ const POSTURE: { label: string; value: string }[] = [
   {
     label: 'Rate limiting',
     value:
-      'Implemented. Per-endpoint limits backed by Redis, required at production runtime. Security-sensitive endpoints reject requests when the limiter is unreachable; a small number of business-critical paths are deliberately fail-open and marked so in code. As of 2026-08-05.',
+      'Implemented. Per-endpoint limits backed by Redis, required at production runtime. Endpoints marked fail-closed reject requests when the limiter is unreachable, under the default outage policy; an operator setting can make them fail open as well. About half of all limits are marked fail-open, including the default limit and the chat message limit. As of 2026-12-19.',
   },
   {
     label: 'Egress and SSRF controls',
@@ -231,7 +231,7 @@ const POSTURE: { label: string; value: string }[] = [
   {
     label: 'Release signing',
     value:
-      'Implemented on macOS for the desktop app. Its release workflow fails without Apple signing and notarization credentials, builds a signed and notarized disk image for each Mac architecture, and verifies the signature and notarization of each before anything is uploaded. There is no Windows build of the desktop app, so nothing is signed for Windows. As of 2026-09-21.',
+      'Implemented on macOS for the desktop app. Its release workflow fails without Apple signing and notarization credentials, builds a disk image holding the signed app for each Mac architecture, notarizes and staples each image, and verifies the app signatures and the notarization of each image before anything is uploaded. /download offers no Windows installer of the desktop app. A manual workflow is written to build one from the retained Tauri code and to check its Authenticode signature before any upload. As of 2026-12-19.',
   },
   {
     label: 'Cloud maturity',
@@ -261,11 +261,11 @@ const VERIFY = [
   },
   {
     title: 'Check the macOS build signature',
-    body: 'Download the disk image and run codesign --verify --deep --strict, spctl --assess --type execute, and stapler validate. A notarized, stapled Developer ID signature either verifies or it does not.',
+    body: 'Download the disk image and run stapler validate on it, then open it and run codesign --verify --deep --strict and spctl --assess --type execute on the app inside. The image is notarized and stapled but not itself code-signed; the app carries the Developer ID signature, which either verifies or it does not.',
   },
   {
     title: 'Check the Windows installer signature',
-    body: 'There is nothing to check yet: the desktop app is built for macOS only, and no Windows installer exists. When one ships, run Get-AuthenticodeSignature on it before you run it.',
+    body: 'There is nothing to check yet: /download offers no Windows installer of the desktop app. When one ships, run Get-AuthenticodeSignature on it before you run it.',
   },
   {
     title: 'Check Local mode with a packet capture',
@@ -385,6 +385,11 @@ export default function TrustPage() {
                   <Ledger
                     caption="Change record"
                     rows={[
+                      {
+                        label: '2026-12-19',
+                        value:
+                          'Thirty-one rows were checked against their evidence, among them the twenty-eight whose review had fallen due. Twenty-two still hold and are unchanged, eight are corrected, and one holds again because /status was corrected. The other eight rows keep their earlier review dates. Incident handling said the severity ladder is on this page and that no severity 1 has been declared; the ladder is on /status, and the row now says only that no postmortem has been published. Security mechanisms said docs/security/security.md covers every control on /security; it covers five subjects, which the row now names. DPDP consent said withdrawal is one click for everyone, and DPDP data principal rights called it self-serve; that is true for consent held against an account, while consent given without one is withdrawn by a request. DPDP data residency said all hosting is in the United States; the primary database and sign-in service are, and /subprocessors lists other providers as Global edge or in other countries. Database row-level isolation said the excluded routes touch no database; the count reads only the four connection helpers a route file names, so a route that reaches the database through a shared helper or another helper is missed, and the row now says so. Rate limiting said a small number of paths fail open; about half of all limits do, and an operator setting can open the rest. Release signing said the disk image is signed and that there is no Windows build; the app inside each image is signed and the image is notarized, and a manual workflow is written to build a Windows installer, though /download offers none. Personal data breach is unchanged and holds again: /status no longer promises an email to affected account holders, so the notice it describes is the one the privacy policy states. The two checks you can run on the macOS and Windows builds are corrected with release signing.',
+                      },
                       {
                         label: '2026-11-21',
                         value: `One row corrected, with no review of the rest of the page. DPDP verifiable parental consent described the earlier age rule: accounts from 13, with a parent or guardian's permission for anyone younger than an adult, a web age that was never sent to the server, and a phone minor-safe mode the child could clear. AGI is now for adults only. On the web a new account is asked its age as soon as it is created, and an existing account with no decision at its next sign-in; neither can use AGI while the age given is under ${ACCOUNT_MINIMUM_AGE}. The server keeps only the decision, and the row says the remaining gap is that the age is self-declared and not verified.`,

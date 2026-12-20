@@ -1,14 +1,26 @@
 import 'server-only';
 
+import { MAX_GENERATED_FILE_BYTES } from '@/lib/server/generated-file-persist';
+
+import {
+  evaluateFormula,
+  type CellOperand,
+  type FormulaValue,
+  type FormulaWorkbook,
+} from './managed-workbook-formulas';
+
 export interface ColumnFormat {
   column: string;
   format: string;
 }
 
-export type WrittenCell =
+type ValueCell =
   | { kind: 'empty' }
   | { kind: 'text'; text: string }
-  | { kind: 'number'; value: number; format: string | null }
+  | { kind: 'number'; value: number; format: string | null };
+
+export type WrittenCell =
+  | ValueCell
   | {
       kind: 'formula';
       formula: string;
@@ -21,6 +33,11 @@ export type WrittenCell =
 /** The one error the evaluator can prove: a division by zero, as Excel and LibreOffice show it. */
 export const DIVISION_BY_ZERO = '#DIV/0!';
 export type FormulaErrorCode = typeof DIVISION_BY_ZERO;
+
+/** A cell of a whole workbook, whose formulas may give text or a logical as well as a number. */
+export type WorkbookCell =
+  | ValueCell
+  | { kind: 'formula'; formula: string; value: FormulaValue | null; format: string | null };
 
 const CANONICAL_DECIMAL = /^-?(0|[1-9]\d*)(\.\d+)?$/;
 const PERCENT = /^(-?(?:0|[1-9]\d*)(?:\.(\d+))?)%$/;
@@ -145,6 +162,8 @@ const GRID_ROWS = 1_048_576;
 const GRID_COLUMNS = 16_384;
 /** Cell reads one workbook may spend on cached values; past it formulas calculate on open. */
 export const MAX_WORKBOOK_CELL_VISITS = 1_000_000;
+/** Cell positions all formulas of one workbook may visit together in `writtenWorkbook`. */
+export const MAX_FORMULA_CELL_VISITS = MAX_WORKBOOK_CELL_VISITS;
 /** Formula cells one evaluation may chain through before the rest calculate on open. */
 const MAX_FORMULA_CHAIN = 24;
 /** Parentheses and function calls one formula may nest. */
@@ -166,7 +185,7 @@ interface CellRange {
 }
 
 const REFERENCE =
-  /(^|[^A-Za-z0-9_!$."])\$?([A-Za-z]{1,3})\$?(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?(?![A-Za-z0-9_(])/g;
+  /(^|[^A-Za-z0-9_!$."'])\$?([A-Za-z]{1,3})\$?(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?(?![A-Za-z0-9_(!])/g;
 
 function withoutStrings(formula: string): string {
   return formula.replace(/"[^"]*"/g, (literal) => ' '.repeat(literal.length));
@@ -433,19 +452,9 @@ function forEachWritten<T>(
   return true;
 }
 
-/**
- * Types every cell of a sheet: a header row stays text, written values keep the
- * format they were typed in or the column's stated format, and a formula carries
- * the value it gives when it only adds, averages or does arithmetic on cells of
- * this sheet, plus the shared format of the cells it reads. The work is bounded by
- * the workbook's budget, the formula chain and the nesting limits; a formula past
- * any of them, or one that names a cell outside the grid, carries no value and the
- * spreadsheet program calculates it on open.
- */
-export function writtenCells(
+function typedCells(
   rows: (string | number)[][],
   columnFormats: readonly ColumnFormat[] = [],
-  budget: EvaluationBudget = workbookEvaluationBudget(),
 ): WrittenCell[][] {
   const stated = new Map(
     columnFormats
@@ -453,7 +462,7 @@ export function writtenCells(
       .map((entry) => [columnIndex(entry.column.trim()), entry.format.trim()]),
   );
   const header = isHeaderRow(rows);
-  const cells: WrittenCell[][] = rows.map((row, rowIndex) =>
+  return rows.map((row, rowIndex) =>
     row.map((raw, column): WrittenCell => {
       const columnFormat = rowIndex === 0 && header ? null : (stated.get(column) ?? null);
       if (typeof raw === 'number') {
@@ -470,6 +479,24 @@ export function writtenCells(
       return { kind: 'number', value: parsed.value, format: columnFormat ?? parsed.format };
     }),
   );
+}
+
+/**
+ * Types every cell of a sheet: a header row stays text, written values keep the
+ * format they were typed in or the column's stated format, and a formula carries
+ * the value it gives when it only adds, averages or does arithmetic on cells of
+ * this sheet, plus the shared format of the cells it reads. The work is bounded by
+ * the workbook's budget, the formula chain and the nesting limits; a formula past
+ * any of them, or one that names a cell outside the grid, carries no value and the
+ * spreadsheet program calculates it on open. A formula proven to be an error is
+ * marked, which `formulaErrorCells` reads.
+ */
+export function writtenCells(
+  rows: (string | number)[][],
+  columnFormats: readonly ColumnFormat[] = [],
+  budget: EvaluationBudget = workbookEvaluationBudget(),
+): WrittenCell[][] {
+  const cells = typedCells(rows, columnFormats);
 
   const state = new Map<string, 'pending' | 'done'>();
   const settle = (row: number, column: number, chain: number): CellRead => {
@@ -508,7 +535,7 @@ export function writtenCells(
 }
 
 function inheritedFormat(
-  cells: WrittenCell[][],
+  cells: readonly (readonly (WrittenCell | WorkbookCell)[])[],
   formula: string,
   budget: EvaluationBudget,
 ): string | null {
@@ -525,6 +552,94 @@ function inheritedFormat(
     if (!read || formats.size > 1) return null;
   }
   return formats.size === 1 ? [...formats][0]! : null;
+}
+
+export interface WrittenSheetSource {
+  name: string;
+  rows: (string | number)[][];
+  columnFormats?: readonly ColumnFormat[];
+}
+
+function parenthesisDepth(formula: string): number {
+  let depth = 0;
+  let deepest = 0;
+  for (const character of withoutStrings(formula)) {
+    if (character === '(') deepest = Math.max(deepest, (depth += 1));
+    else if (character === ')') depth -= 1;
+  }
+  return deepest;
+}
+
+/**
+ * Types every cell of every sheet as `writtenCells` does, and gives a formula
+ * the value Excel would show for it (`managed-workbook-formulas.ts`), reading
+ * cells of any sheet, plus the shared format of the cells it reads. A formula
+ * that value cannot be given for keeps `value: null`. The workbook budget, the
+ * formula chain, the nesting limit and the grid bound `writtenCells` keeps hold
+ * here too, and cached text is bounded by the size a generated file may have.
+ */
+export function writtenWorkbook(sheets: readonly WrittenSheetSource[]): WorkbookCell[][][] {
+  const cells: WorkbookCell[][][] = sheets.map((sheet) =>
+    typedCells(sheet.rows, sheet.columnFormats),
+  );
+  const names = sheets.map((sheet) => sheet.name.trim().toLowerCase());
+  const budget = workbookEvaluationBudget();
+  const state = new Map<string, 'pending' | 'done'>();
+  let chain = 0;
+  let cachedText = 0;
+  const settle = (sheet: number, row: number, column: number): CellOperand | null => {
+    const cell = cells[sheet]?.[row]?.[column];
+    if (!cell || cell.kind === 'empty') return undefined;
+    if (cell.kind === 'number') return cell.value;
+    if (cell.kind === 'text') return cell.text;
+    const key = `${sheet}:${row}:${column}`;
+    if (state.get(key) === 'pending') return null;
+    if (state.get(key) !== 'done') {
+      if (chain > MAX_FORMULA_CHAIN) return null;
+      state.set(key, 'pending');
+      chain += 1;
+      let value: FormulaValue | null;
+      try {
+        value =
+          parenthesisDepth(cell.formula) > MAX_EXPRESSION_NESTING
+            ? null
+            : evaluateFormula(cell.formula, sheet, workbook);
+      } finally {
+        chain -= 1;
+      }
+      // Many cells copying one long text cannot build an unbounded sheet; formulas past
+      // the bound go the way of any formula left uncalculated.
+      if (typeof value === 'string') {
+        if (cachedText + value.length > MAX_GENERATED_FILE_BYTES) value = null;
+        else cachedText += value.length;
+      }
+      // An empty text result cannot be stored as a cached value the package check accepts.
+      cell.value = value === '' ? null : value;
+      if (!cell.format && typeof cell.value !== 'string' && typeof cell.value !== 'boolean') {
+        cell.format = inheritedFormat(cells[sheet]!, cell.formula, budget);
+      }
+      state.set(key, 'done');
+    }
+    return cell.value;
+  };
+  const workbook: FormulaWorkbook = {
+    sheetIndex: (name) => names.indexOf(name.trim().toLowerCase()),
+    cells: (sheet, area) => {
+      if (area.endRow >= GRID_ROWS || area.endColumn >= GRID_COLUMNS) return null;
+      const values: CellOperand[] = [];
+      const read = forEachWritten(cells[sheet] ?? [], area, budget, (_, row, column) => {
+        const value = settle(sheet, row, column);
+        if (value === null) return false;
+        if (value !== undefined) values.push(value);
+        return true;
+      });
+      return read ? values : null;
+    },
+  };
+  cells.forEach((rows, sheet) =>
+    rows.forEach((row, rowIndex) => row.forEach((_, column) => settle(sheet, rowIndex, column))),
+  );
+  return cells;
 }
 
 /**

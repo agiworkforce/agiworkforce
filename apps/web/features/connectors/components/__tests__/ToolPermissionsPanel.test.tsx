@@ -289,4 +289,214 @@ describe('ToolPermissionsPanel', () => {
       expect(query.getAll('tool')).toEqual(['get_draft', 'list_filters', 'send_message']);
     });
   });
+
+  // WEB-CONNECTOR-PAGE-LISTS-WITHHELD-TOOLS-01
+  describe('tools the connection cannot run', () => {
+    const GMAIL = { id: 'gmail', name: 'Gmail', iconText: 'GM', iconBg: 'from-a to-b' };
+    const NOT_REQUESTED =
+      'AGI does not ask Gmail for the permission these tools need, so they are not available.';
+    const NEEDS_RECONNECT = 'This tool needs a permission that reconnecting Gmail adds.';
+
+    function withheldCatalog(tools: { name: string; readOnly?: boolean; availability?: string }[]) {
+      capabilities.result = {
+        ...capabilities.result,
+        catalog: { connectorId: 'gmail', tools },
+      };
+    }
+
+    const MIXED = [
+      { name: 'get_message', readOnly: true, availability: 'available' },
+      { name: 'send_message', readOnly: false },
+      { name: 'create_draft', readOnly: false, availability: 'needs-reconnect' },
+      { name: 'label_message', readOnly: false, availability: 'not-requested' },
+      { name: 'trash_message', readOnly: false, availability: 'not-requested' },
+    ];
+
+    it('offers a control only for the tools it can run and counts only those', async () => {
+      withheldCatalog(MIXED);
+      render(<ToolPermissionsPanel connector={GMAIL} open onOpenChange={() => {}} />);
+
+      expect(screen.getByText('Read-only tools (1)')).toBeInTheDocument();
+      expect(screen.getByText('Write and delete tools (1)')).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Permission for send_message' })).toBeVisible();
+      for (const name of ['create_draft', 'label_message', 'trash_message']) {
+        expect(screen.queryByRole('group', { name: `Permission for ${name}` })).toBeNull();
+      }
+      const withheld = screen.getByRole('region', { name: 'Not available with this connection' });
+      expect(within(withheld).getByText(NOT_REQUESTED)).toBeVisible();
+      expect(within(withheld).getByText(NEEDS_RECONNECT)).toBeVisible();
+      expect(within(withheld).getByText('label_message')).toBeVisible();
+      expect(within(withheld).queryAllByRole('button', { name: /Allow|Ask|Deny/ })).toHaveLength(0);
+      await waitFor(() => {
+        const call = fetchMock.mock.calls.find((entry) =>
+          String(entry[0]).startsWith('/api/connectors/permissions/unsaved-levels?'),
+        );
+        const query = new URLSearchParams(String(call?.[0]).split('?')[1]);
+        expect(query.getAll('tool')).toEqual(['get_message', 'send_message']);
+      });
+    });
+
+    it('bulk writes only the runnable tools of a category', async () => {
+      withheldCatalog(MIXED);
+      const user = userEvent.setup();
+      render(<ToolPermissionsPanel connector={GMAIL} open onOpenChange={() => {}} />);
+
+      await user.click(screen.getByRole('button', { name: 'Deny all write and delete tools' }));
+      await waitFor(() =>
+        expect(
+          fetchMock.mock.calls.some((call) => (call[1] as RequestInit)?.method === 'PUT'),
+        ).toBe(true),
+      );
+      const written = fetchMock.mock.calls
+        .filter((call) => (call[1] as RequestInit)?.method === 'PUT')
+        .map((call) => (call[1] as RequestInit).body as string)
+        .join(' ');
+      expect(written).toContain('send_message');
+      for (const name of ['create_draft', 'label_message', 'trash_message']) {
+        expect(written).not.toContain(name);
+      }
+    });
+
+    it('leaves a saved level for a withheld tool in place without showing it', () => {
+      withheldCatalog(MIXED);
+      useToolPermissionsStore.setState({
+        permissions: { gmail: { label_message: 'allow' } },
+        saving: {},
+        saveError: {},
+      });
+      render(<ToolPermissionsPanel connector={GMAIL} open onOpenChange={() => {}} />);
+
+      expect(screen.queryByRole('group', { name: 'Permission for label_message' })).toBeNull();
+      expect(useToolPermissionsStore.getState().getToolPermission('gmail', 'label_message')).toBe(
+        'allow',
+      );
+      expect(
+        fetchMock.mock.calls.some((call) => (call[1] as RequestInit)?.method === 'DELETE'),
+      ).toBe(false);
+    });
+
+    it('starts the reconnect from the unlockable group', async () => {
+      withheldCatalog(MIXED);
+      const onReconnect = vi.fn().mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      render(
+        <ToolPermissionsPanel
+          connector={GMAIL}
+          open
+          onOpenChange={() => {}}
+          onReconnect={onReconnect}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Reconnect Gmail' }));
+      expect(onReconnect).toHaveBeenCalledTimes(1);
+    });
+
+    it('says why when the reconnect could not start', async () => {
+      withheldCatalog(MIXED);
+      const user = userEvent.setup();
+      render(
+        <ToolPermissionsPanel
+          connector={GMAIL}
+          open
+          onOpenChange={() => {}}
+          onReconnect={() => Promise.resolve('Connectors are coming soon.')}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Reconnect Gmail' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Connectors are coming soon.');
+    });
+
+    it('shows only the not-requested sentence, with no action, when nothing can be unlocked', () => {
+      withheldCatalog([
+        { name: 'get_message', readOnly: true },
+        { name: 'label_message', availability: 'not-requested' },
+        { name: 'trash_message', availability: 'not-requested' },
+      ]);
+      render(
+        <ToolPermissionsPanel
+          connector={GMAIL}
+          open
+          onOpenChange={() => {}}
+          onReconnect={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByText(NOT_REQUESTED)).toBeVisible();
+      expect(screen.queryByText(/reconnecting Gmail adds/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Reconnect Gmail' })).toBeNull();
+    });
+
+    it('shows only the reconnect sentence when every withheld tool can be unlocked', () => {
+      withheldCatalog([
+        { name: 'get_message', readOnly: true },
+        { name: 'create_draft', availability: 'needs-reconnect' },
+        { name: 'update_draft', availability: 'needs-reconnect' },
+      ]);
+      render(
+        <ToolPermissionsPanel
+          connector={GMAIL}
+          open
+          onOpenChange={() => {}}
+          onReconnect={vi.fn()}
+        />,
+      );
+
+      expect(
+        screen.getByText('These tools need a permission that reconnecting Gmail adds.'),
+      ).toBeVisible();
+      expect(screen.queryByText(/does not ask Gmail/)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Reconnect Gmail' })).toBeVisible();
+    });
+
+    it('shows the withheld group in place of the empty notice when no tool can run', () => {
+      withheldCatalog([{ name: 'label_message', availability: 'not-requested' }]);
+      render(<ToolPermissionsPanel connector={GMAIL} open onOpenChange={() => {}} />);
+
+      expect(
+        screen.getByText(
+          'AGI does not ask Gmail for the permission this tool needs, so it is not available.',
+        ),
+      ).toBeVisible();
+      expect(screen.queryByRole('group', { name: /Permission for/ })).toBeNull();
+    });
+
+    it('adds no group when every tool can run', () => {
+      withheldCatalog([{ name: 'get_message', readOnly: true }]);
+      render(<ToolPermissionsPanel connector={GMAIL} open onOpenChange={() => {}} />);
+
+      expect(
+        screen.queryByRole('region', { name: 'Not available with this connection' }),
+      ).toBeNull();
+    });
+
+    it('adds no group while tools are loading or when discovery failed', () => {
+      capabilities.result = { catalog: null, loading: true, error: null, retry: vi.fn() };
+      const { rerender } = render(
+        <ToolPermissionsPanel
+          connector={{ ...GMAIL, id: 'dir-abcdef123456' }}
+          open
+          onOpenChange={() => {}}
+        />,
+      );
+      expect(screen.getByText('Discovering connector tools')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('region', { name: 'Not available with this connection' }),
+      ).toBeNull();
+
+      capabilities.result = { catalog: null, loading: false, error: 'boom', retry: vi.fn() };
+      rerender(
+        <ToolPermissionsPanel
+          connector={{ ...GMAIL, id: 'dir-abcdef123456' }}
+          open
+          onOpenChange={() => {}}
+        />,
+      );
+      expect(screen.getByText('Tool discovery could not be loaded.')).toBeVisible();
+      expect(
+        screen.queryByRole('region', { name: 'Not available with this connection' }),
+      ).toBeNull();
+    });
+  });
 });

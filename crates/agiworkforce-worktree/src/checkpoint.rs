@@ -74,6 +74,48 @@ struct Metadata {
     conversation: Option<ConversationMark>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     skipped: Vec<String>,
+    /// On an after-snapshot: what the turn's own tools did, so files another
+    /// conversation or a person changed in the same window are told apart.
+    /// Absent on checkpoints recorded before attribution existed, which
+    /// count every change in the window as the turn's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    attribution: Option<Attribution>,
+    /// The work tree the snapshot was taken of, so a thread checkpointing
+    /// another worktree of the same repository is not counted as running
+    /// beside this one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    work_tree: Option<String>,
+}
+
+/// When each turn of the other threads checkpointing the same work tree ran.
+#[derive(Debug, Clone, Default)]
+pub struct OtherThreads(Vec<OtherTurn>);
+
+/// One turn of another thread over the same work tree: when it ran, and the
+/// files its own tools wrote.
+#[derive(Debug, Clone, Default)]
+struct OtherTurn {
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    written: Vec<String>,
+}
+
+/// How long a turn another thread started and never finished still counts as
+/// running. Its window may have been closed mid-turn; without a bound it
+/// would overlap every later turn and strip their command writes for good.
+const UNFINISHED_TURN_HORIZON: chrono::Duration = chrono::Duration::hours(6);
+
+/// What a turn's own tools did to the files, recorded with its
+/// after-snapshot.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Attribution {
+    /// Files the turn's own file tools wrote, relative to the work tree.
+    #[serde(default)]
+    pub written: Vec<String>,
+    /// The turn ran a shell command, whose writes look like anyone else's.
+    #[serde(default)]
+    pub ran_commands: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,8 +136,11 @@ pub struct TurnCheckpoint {
     /// Absent while the turn runs, or when the host stopped before recording it.
     pub after: Option<Snapshot>,
     pub conversation: Option<ConversationMark>,
+    /// What the turn's own tools did, when it was recorded.
+    pub attribution: Option<Attribution>,
     /// The commit the ref pointed at before this turn's first snapshot.
     previous: Option<String>,
+    work_tree: Option<String>,
 }
 
 impl TurnCheckpoint {
@@ -129,10 +174,23 @@ pub struct SectionOutcome {
     pub conflicted: Vec<(String, String)>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RewindOutcome {
-    /// Every file whose current content the rewind replaces or deletes.
+    /// Files this conversation's own tools wrote, unchanged since: the
+    /// rewind restores them.
     pub files: Vec<String>,
+    /// Files that changed while one of the turns ran a shell command, which
+    /// may have been the command or a person. Restored unless the caller
+    /// names the files to restore itself.
+    pub changed_during: Vec<String>,
+    /// Files this conversation changed that changed again afterwards. Left
+    /// alone unless the caller names them.
+    pub changed_since: Vec<String>,
+    /// Files another conversation or a person changed, outside this
+    /// conversation's own work. Left alone unless the caller names them.
+    pub outside: Vec<String>,
+    /// What the rewind put back (with `preview`, what it would put back).
+    pub restored: Vec<String>,
     /// Untracked files too large to snapshot, which the rewind leaves as they
     /// are.
     pub skipped: Vec<String>,
@@ -418,7 +476,17 @@ impl<'a> Checkpoints<'a> {
         conversation: Option<ConversationMark>,
     ) -> Result<Snapshot> {
         let snapshotted = self.snapshot().await?;
-        self.commit(turn_id, phase, conversation, snapshotted).await
+        self.commit(turn_id, phase, conversation, None, snapshotted)
+            .await
+    }
+
+    /// Snapshot the workspace at the end of a turn, with what the turn's own
+    /// tools did, so its changes and a rewind leave other conversations' and
+    /// people's files alone.
+    pub async fn record_after(&self, turn_id: &str, attribution: Attribution) -> Result<Snapshot> {
+        let snapshotted = self.snapshot().await?;
+        self.commit(turn_id, Phase::After, None, Some(attribution), snapshotted)
+            .await
     }
 
     /// [`Self::record`], giving up when staging the files takes longer than
@@ -435,7 +503,7 @@ impl<'a> Checkpoints<'a> {
         let Ok(snapshotted) = tokio::time::timeout(limit, self.snapshot()).await else {
             return Ok(None);
         };
-        self.commit(turn_id, phase, conversation, snapshotted?)
+        self.commit(turn_id, phase, conversation, None, snapshotted?)
             .await
             .map(Some)
     }
@@ -445,6 +513,7 @@ impl<'a> Checkpoints<'a> {
         turn_id: &str,
         phase: Phase,
         conversation: Option<ConversationMark>,
+        attribution: Option<Attribution>,
         snapshotted: Snapshotted,
     ) -> Result<Snapshot> {
         let Snapshotted { tree, skipped } = snapshotted;
@@ -466,6 +535,8 @@ impl<'a> Checkpoints<'a> {
             at,
             conversation,
             skipped: skipped.clone(),
+            attribution,
+            work_tree: Some(self.work_tree_name()),
         };
         let message = format!(
             "AGI checkpoint: turn {turn_index} {}\n\n{METADATA_MARKER}{}\n",
@@ -510,7 +581,80 @@ impl<'a> Checkpoints<'a> {
 
     /// Every turn this thread has checkpointed, oldest first.
     pub async fn list(&self) -> Result<Vec<TurnCheckpoint>> {
-        let reference = self.ref_name();
+        self.list_ref(&self.ref_name()).await
+    }
+
+    fn work_tree_name(&self) -> String {
+        format!(
+            "{}/{}",
+            self.workdir.display(),
+            self.scope.trim_end_matches('/')
+        )
+    }
+
+    /// When each turn of every other thread with checkpoints in this
+    /// repository ran over the same work tree: start, and end when it
+    /// finished. A thread recorded before work trees were named counts.
+    async fn other_threads_windows(&self) -> Result<Vec<OtherTurn>> {
+        let own = self.ref_name();
+        let format = "--format=%(refname)";
+        let raw = Git::at(self.git_runner(), &self.workdir)
+            .ok(["for-each-ref", format, CHECKPOINT_REF_PREFIX])
+            .await?;
+        let mine = self.work_tree_name();
+        let mut windows = Vec::new();
+        for reference in String::from_utf8_lossy(&raw).lines().map(str::trim) {
+            if reference.is_empty() || reference == own {
+                continue;
+            }
+            let turns = self.list_ref(reference).await?;
+            for (position, turn) in turns.iter().enumerate() {
+                if turn.work_tree.as_deref().is_some_and(|tree| tree != mine) {
+                    continue;
+                }
+                // An unfinished turn ended when its thread began the next one;
+                // the last one counts as running only for a bounded time.
+                let end = match (&turn.after, turns.get(position + 1)) {
+                    (Some(after), _) => after.at,
+                    (None, Some(next)) => next.before.at,
+                    (None, None) if Utc::now() - turn.before.at < UNFINISHED_TURN_HORIZON => {
+                        Utc::now()
+                    }
+                    (None, None) => turn.before.at,
+                };
+                windows.push(OtherTurn {
+                    start: turn.before.at,
+                    end,
+                    written: turn
+                        .attribution
+                        .as_ref()
+                        .map(|attribution| attribution.written.clone())
+                        .unwrap_or_default(),
+                });
+            }
+        }
+        Ok(windows)
+    }
+
+    /// The other threads' turns that ran over this work tree while `turn` did.
+    fn overlapping<'o>(
+        turn: &TurnCheckpoint,
+        others: &'o [OtherTurn],
+    ) -> impl Iterator<Item = &'o OtherTurn> {
+        let start = turn.before.at;
+        let end = turn.after.as_ref().map_or_else(Utc::now, |after| after.at);
+        others
+            .iter()
+            .filter(move |other| other.start < end && other.end > start)
+    }
+
+    /// Whether another thread's turn ran over this work tree while `turn` did.
+    fn overlapped(turn: &TurnCheckpoint, others: &[OtherTurn]) -> bool {
+        Self::overlapping(turn, others).next().is_some()
+    }
+
+    async fn list_ref(&self, reference: &str) -> Result<Vec<TurnCheckpoint>> {
+        let reference = reference.to_string();
         if resolve_ref(self.git_runner(), &self.workdir, &reference)
             .await?
             .is_none()
@@ -559,7 +703,9 @@ impl<'a> Checkpoints<'a> {
                     before: snapshot,
                     after: None,
                     conversation: metadata.conversation,
+                    attribution: None,
                     previous: parents.split_whitespace().next().map(str::to_string),
+                    work_tree: metadata.work_tree,
                 }),
                 Phase::After => {
                     if let Some(turn) = turns
@@ -568,6 +714,7 @@ impl<'a> Checkpoints<'a> {
                         .find(|turn| turn.turn_id == metadata.turn_id)
                     {
                         turn.after = Some(snapshot);
+                        turn.attribution = metadata.attribution;
                     }
                 }
             }
@@ -592,8 +739,9 @@ impl<'a> Checkpoints<'a> {
         })
     }
 
-    /// What one turn changed, per file.
-    pub async fn changes(&self, turn: &TurnCheckpoint) -> Result<Vec<TreeChange>> {
+    /// Everything that changed in the work tree while one turn ran, whoever
+    /// changed it.
+    async fn window_changes(&self, turn: &TurnCheckpoint) -> Result<Vec<TreeChange>> {
         let after = Self::finished(turn)?;
         diff_trees_within(
             self.git_runner(),
@@ -603,6 +751,58 @@ impl<'a> Checkpoints<'a> {
             &self.scope,
         )
         .await
+    }
+
+    /// Whether `path`, changed while `turn` ran, was the turn's own work: a
+    /// file its tools wrote, or any change of a turn that ran a command with
+    /// no other conversation running beside it, whose writes cannot be told
+    /// apart. A checkpoint recorded before attribution counts every change.
+    fn attributes(turn: &TurnCheckpoint, overlapped: bool, path: &str) -> bool {
+        match &turn.attribution {
+            None => true,
+            Some(attribution) => {
+                attribution.written.iter().any(|written| written == path)
+                    || (attribution.ran_commands && !overlapped)
+            }
+        }
+    }
+
+    /// What one turn changed itself, per file: [`Self::window_changes`] less
+    /// what another conversation or a person changed at the same time
+    /// ([`Self::outside_changes`]).
+    pub async fn changes(&self, turn: &TurnCheckpoint) -> Result<Vec<TreeChange>> {
+        Ok(self.split_changes(turn, None).await?.0)
+    }
+
+    /// What changed while one turn ran that was not the turn's own work.
+    pub async fn outside_changes(&self, turn: &TurnCheckpoint) -> Result<Vec<TreeChange>> {
+        Ok(self.split_changes(turn, None).await?.1)
+    }
+
+    /// When the other threads' turns ran, read once for
+    /// [`Self::split_changes`] over many turns.
+    pub async fn other_threads(&self) -> Result<OtherThreads> {
+        Ok(OtherThreads(self.other_threads_windows().await?))
+    }
+
+    /// A turn's own changes and the outside ones, in that order. `others`
+    /// saves reading the other threads' history again for each turn.
+    pub async fn split_changes(
+        &self,
+        turn: &TurnCheckpoint,
+        others: Option<&OtherThreads>,
+    ) -> Result<(Vec<TreeChange>, Vec<TreeChange>)> {
+        let changes = self.window_changes(turn).await?;
+        if turn.attribution.is_none() {
+            return Ok((changes, Vec::new()));
+        }
+        let overlapped = match others {
+            Some(others) => Self::overlapped(turn, &others.0),
+            None => Self::overlapped(turn, &self.other_threads_windows().await?),
+        };
+        Ok(changes
+            .into_iter()
+            .partition(|change| Self::attributes(turn, overlapped, &change.path)))
     }
 
     /// One turn's patch for every file it changed.
@@ -622,6 +822,30 @@ impl<'a> Checkpoints<'a> {
             );
         }
         Ok(patches)
+    }
+
+    /// The bytes of `path`, one of the files `turn` changed itself, as they
+    /// stood before the turn: `None` when the turn created it. A path the turn
+    /// did not change is refused, so this reads nothing else from the history.
+    pub async fn before_contents(
+        &self,
+        turn: &TurnCheckpoint,
+        path: &str,
+    ) -> Result<Option<Vec<u8>>> {
+        let change = self
+            .changes(turn)
+            .await?
+            .into_iter()
+            .find(|change| change.path == path)
+            .ok_or_else(|| anyhow!("turn {} did not change {path}", turn.index))?;
+        if change.status == ChangeStatus::Added {
+            return Ok(None);
+        }
+        let spec = format!("{}:{path}", turn.before.tree);
+        Git::at(self.git_runner(), &self.workdir)
+            .ok(["cat-file", "blob", spec.as_str()])
+            .await
+            .map(Some)
     }
 
     async fn section_patches(
@@ -723,13 +947,37 @@ impl<'a> Checkpoints<'a> {
     /// the current workspace is kept under a recovery ref first, so the rewind
     /// itself can be undone.
     pub async fn rewind(&self, turn_id: &str, preview: bool) -> Result<RewindOutcome> {
-        let turn = self.turn(turn_id).await?;
+        self.rewind_choosing(turn_id, preview, None).await
+    }
+
+    /// [`Self::rewind`], restoring only what this conversation's own turns
+    /// wrote unless told otherwise. Each file that differs from the
+    /// before-snapshot now falls in one group of the outcome:
+    /// [`RewindOutcome::files`], written by this conversation's own tools and
+    /// unchanged since, always restored; [`RewindOutcome::changed_during`],
+    /// changed while a turn of it ran a command, restored when `chosen` is
+    /// `None` or names it; [`RewindOutcome::changed_since`] and
+    /// [`RewindOutcome::outside`], restored only when `chosen` names them.
+    /// So a file another conversation wrote, or a person changed after the
+    /// turn, is never reverted unseen.
+    pub async fn rewind_choosing(
+        &self,
+        turn_id: &str,
+        preview: bool,
+        chosen: Option<&[String]>,
+    ) -> Result<RewindOutcome> {
+        let turns = self.list().await?;
+        let position = turns
+            .iter()
+            .position(|turn| turn.turn_id == turn_id)
+            .ok_or_else(|| anyhow!("no checkpoint for turn {turn_id} in this thread"))?;
+        let turn = turns[position].clone();
         let current = self.snapshot().await?;
         let mut skipped = turn.skipped();
         skipped.extend(current.skipped.iter().cloned());
         skipped.sort();
         skipped.dedup();
-        let changes: Vec<TreeChange> = diff_trees_within(
+        let candidates: Vec<TreeChange> = diff_trees_within(
             self.git_runner(),
             &self.workdir,
             &current.tree,
@@ -740,10 +988,104 @@ impl<'a> Checkpoints<'a> {
         .into_iter()
         .filter(|change| !skipped.contains(&change.path))
         .collect();
-        let files: Vec<String> = changes.iter().map(|change| change.path.clone()).collect();
+
+        let others = self.other_threads_windows().await?;
+        let mut windows: Vec<(&TurnCheckpoint, std::collections::HashSet<String>, bool)> =
+            Vec::new();
+        // Files another conversation's own tools wrote while one of these turns
+        // ran: never restored unseen, even when this conversation wrote them too.
+        let mut written_elsewhere: std::collections::HashSet<String> =
+            std::collections::HashSet::new();
+        for later in &turns[position..] {
+            if later.after.is_none() {
+                continue;
+            }
+            let paths = self
+                .window_changes(later)
+                .await?
+                .into_iter()
+                .map(|change| change.path)
+                .collect();
+            windows.push((later, paths, Self::overlapped(later, &others)));
+            for other in Self::overlapping(later, &others) {
+                written_elsewhere.extend(other.written.iter().cloned());
+            }
+        }
+        let mut since_by_tree: std::collections::HashMap<
+            String,
+            std::collections::HashSet<String>,
+        > = std::collections::HashMap::new();
+        let (mut files, mut changed_during, mut changed_since, mut outside) =
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for change in &candidates {
+            let path = &change.path;
+            let Some((owner, _, overlapped)) = windows
+                .iter()
+                .rev()
+                .find(|(_, paths, _)| paths.contains(path))
+            else {
+                outside.push(path.clone());
+                continue;
+            };
+            let after_tree = &owner.after.as_ref().expect("finished turns only").tree;
+            if !since_by_tree.contains_key(after_tree) {
+                let differs = diff_trees_within(
+                    self.git_runner(),
+                    &self.workdir,
+                    after_tree,
+                    &current.tree,
+                    &self.scope,
+                )
+                .await?
+                .into_iter()
+                .map(|change| change.path)
+                .collect();
+                since_by_tree.insert(after_tree.clone(), differs);
+            }
+            let written = owner
+                .attribution
+                .as_ref()
+                .is_none_or(|attribution| attribution.written.iter().any(|w| w == path));
+            if since_by_tree[after_tree].contains(path) {
+                changed_since.push(path.clone());
+            } else if written_elsewhere.contains(path) {
+                outside.push(path.clone());
+            } else if written {
+                files.push(path.clone());
+            } else if owner
+                .attribution
+                .as_ref()
+                .is_some_and(|attribution| attribution.ran_commands)
+                && !overlapped
+            {
+                changed_during.push(path.clone());
+            } else {
+                outside.push(path.clone());
+            }
+        }
+        let picked = |path: &String| chosen.is_none_or(|chosen| chosen.contains(path));
+        let restored: Vec<String> = files
+            .iter()
+            .chain(changed_during.iter().filter(|path| picked(path)))
+            .chain(
+                changed_since
+                    .iter()
+                    .chain(outside.iter())
+                    .filter(|path| chosen.is_some_and(|chosen| chosen.contains(path))),
+            )
+            .cloned()
+            .collect();
+        let (write, remove): (Vec<TreeChange>, Vec<TreeChange>) = candidates
+            .into_iter()
+            .filter(|change| restored.contains(&change.path))
+            .partition(|change| change.status != ChangeStatus::Deleted);
         if preview {
             return Ok(RewindOutcome {
                 files,
+                changed_during,
+                changed_since,
+                outside,
+                restored,
                 skipped,
                 recovery_ref: None,
             });
@@ -775,9 +1117,6 @@ impl<'a> Checkpoints<'a> {
         )
         .await?;
 
-        let (write, remove): (Vec<_>, Vec<_>) = changes
-            .into_iter()
-            .partition(|change| change.status != ChangeStatus::Deleted);
         write_paths_from_tree(
             self.git_runner(),
             &self.workdir,
@@ -823,6 +1162,10 @@ impl<'a> Checkpoints<'a> {
         }
         Ok(RewindOutcome {
             files,
+            changed_during,
+            changed_since,
+            outside,
+            restored,
             skipped,
             recovery_ref: Some(recovery_ref),
         })
@@ -876,6 +1219,269 @@ mod tests {
         assert_eq!(paths, vec!["README.md", "generated.txt"]);
         assert_eq!(git(repo.path(), &["branch", "--list"]), "* main");
         assert_eq!(git(repo.path(), &["diff", "--cached", "--name-only"]), "");
+    }
+
+    fn wrote(paths: &[&str], ran_commands: bool) -> Attribution {
+        Attribution {
+            written: paths.iter().map(ToString::to_string).collect(),
+            ran_commands,
+        }
+    }
+
+    fn paths(changes: &[TreeChange]) -> Vec<&str> {
+        changes.iter().map(|change| change.path.as_str()).collect()
+    }
+
+    /// G2: two conversations working in one folder at the same time. Each
+    /// turn's changes and its rewind cover its own files only.
+    #[tokio::test]
+    async fn overlapping_turns_of_two_threads_keep_to_their_own_files() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        let a = open(repo.path(), "thread-a").await;
+        let b = open(repo.path(), "thread-b").await;
+        a.record("turn-a", Phase::Before, mark(0)).await.unwrap();
+        b.record("turn-b", Phase::Before, mark(0)).await.unwrap();
+        std::fs::write(repo.path().join("alpha.txt"), "ALPHA\n").unwrap();
+        std::fs::write(repo.path().join("beta.txt"), "BETA\n").unwrap();
+        a.record_after("turn-a", wrote(&["alpha.txt"], false))
+            .await
+            .unwrap();
+        b.record_after("turn-b", wrote(&["beta.txt"], true))
+            .await
+            .unwrap();
+
+        let turn_a = a.turn("turn-a").await.unwrap();
+        assert_eq!(paths(&a.changes(&turn_a).await.unwrap()), vec!["alpha.txt"]);
+        assert_eq!(
+            paths(&a.outside_changes(&turn_a).await.unwrap()),
+            vec!["beta.txt"]
+        );
+        let turn_b = b.turn("turn-b").await.unwrap();
+        assert_eq!(
+            paths(&b.changes(&turn_b).await.unwrap()),
+            vec!["beta.txt"],
+            "a command turn that overlapped another conversation claims only its tools' writes"
+        );
+
+        let preview = a.rewind("turn-a", true).await.unwrap();
+        assert_eq!(preview.files, vec!["alpha.txt"]);
+        assert_eq!(preview.outside, vec!["beta.txt"]);
+        assert_eq!(preview.restored, vec!["alpha.txt"]);
+        let before = std::fs::read(repo.path().join("beta.txt")).unwrap();
+        a.rewind("turn-a", false).await.unwrap();
+        assert!(!repo.path().join("alpha.txt").exists());
+        assert_eq!(
+            std::fs::read(repo.path().join("beta.txt")).unwrap(),
+            before,
+            "the other conversation's file is byte-identical"
+        );
+    }
+
+    #[tokio::test]
+    async fn another_threads_abandoned_turn_does_not_overlap_later_turns() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        let a = open(repo.path(), "thread-live").await;
+        let b = open(repo.path(), "thread-closed").await;
+        // B's window closed mid-turn: a before-snapshot and no after, then B
+        // began another turn and finished it, both before A's turn.
+        b.record("turn-b1", Phase::Before, mark(0)).await.unwrap();
+        b.record("turn-b2", Phase::Before, mark(2)).await.unwrap();
+        b.record_after("turn-b2", wrote(&[], false)).await.unwrap();
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        a.record("turn-a", Phase::Before, mark(0)).await.unwrap();
+        std::fs::write(repo.path().join("made.txt"), "by a command\n").unwrap();
+        a.record_after("turn-a", wrote(&[], true)).await.unwrap();
+
+        let turn = a.turn("turn-a").await.unwrap();
+        assert_eq!(
+            paths(&a.changes(&turn).await.unwrap()),
+            vec!["made.txt"],
+            "the command turn still owns what its command wrote"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_file_another_conversation_created_is_asked_about_even_after_this_one_edited_it() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        let a = open(repo.path(), "thread-editor").await;
+        let b = open(repo.path(), "thread-creator").await;
+        a.record("turn-a", Phase::Before, mark(0)).await.unwrap();
+        b.record("turn-b", Phase::Before, mark(0)).await.unwrap();
+        std::fs::write(repo.path().join("shared.txt"), "from b\n").unwrap();
+        b.record_after("turn-b", wrote(&["shared.txt"], false))
+            .await
+            .unwrap();
+        std::fs::write(repo.path().join("shared.txt"), "from b\nand a\n").unwrap();
+        a.record_after("turn-a", wrote(&["shared.txt"], false))
+            .await
+            .unwrap();
+
+        let preview = a.rewind("turn-a", true).await.unwrap();
+        assert_eq!(preview.outside, vec!["shared.txt"]);
+        assert!(preview.restored.is_empty(), "never deleted unseen");
+        a.rewind("turn-a", false).await.unwrap();
+        assert!(repo.path().join("shared.txt").exists());
+    }
+
+    #[tokio::test]
+    async fn a_persons_edit_during_a_turn_without_commands_is_kept() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        let checkpoints = open(repo.path(), "thread-user").await;
+        checkpoints
+            .record("turn-1", Phase::Before, mark(0))
+            .await
+            .unwrap();
+        std::fs::write(repo.path().join("fix.txt"), "agent\n").unwrap();
+        std::fs::write(repo.path().join("README.md"), "the person's own note\n").unwrap();
+        checkpoints
+            .record_after("turn-1", wrote(&["fix.txt"], false))
+            .await
+            .unwrap();
+
+        let rewound = checkpoints.rewind("turn-1", false).await.unwrap();
+        assert_eq!(rewound.restored, vec!["fix.txt"]);
+        assert_eq!(rewound.outside, vec!["README.md"]);
+        assert!(!repo.path().join("fix.txt").exists());
+        assert_eq!(
+            std::fs::read_to_string(repo.path().join("README.md")).unwrap(),
+            "the person's own note\n"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_single_command_turn_still_restores_what_its_commands_wrote() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        let checkpoints = open(repo.path(), "thread-cmd").await;
+        checkpoints
+            .record("turn-1", Phase::Before, mark(0))
+            .await
+            .unwrap();
+        std::fs::write(repo.path().join("generated.txt"), "made by a command\n").unwrap();
+        checkpoints
+            .record_after("turn-1", wrote(&[], true))
+            .await
+            .unwrap();
+        let turn = checkpoints.turn("turn-1").await.unwrap();
+        assert_eq!(
+            paths(&checkpoints.changes(&turn).await.unwrap()),
+            vec!["generated.txt"]
+        );
+
+        let preview = checkpoints.rewind("turn-1", true).await.unwrap();
+        assert_eq!(preview.changed_during, vec!["generated.txt"]);
+        assert_eq!(
+            preview.restored,
+            vec!["generated.txt"],
+            "restored by default"
+        );
+        let unticked = checkpoints
+            .rewind_choosing("turn-1", true, Some(&[]))
+            .await
+            .unwrap();
+        assert!(unticked.restored.is_empty(), "unticked, it is left alone");
+        checkpoints.rewind("turn-1", false).await.unwrap();
+        assert!(!repo.path().join("generated.txt").exists());
+    }
+
+    #[tokio::test]
+    async fn a_file_changed_after_the_turn_is_named_and_kept_unless_chosen() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        let checkpoints = open(repo.path(), "thread-later").await;
+        checkpoints
+            .record("turn-1", Phase::Before, mark(0))
+            .await
+            .unwrap();
+        std::fs::write(repo.path().join("README.md"), "agent\n").unwrap();
+        checkpoints
+            .record_after("turn-1", wrote(&["README.md"], false))
+            .await
+            .unwrap();
+        std::fs::write(
+            repo.path().join("README.md"),
+            "agent\nand the person after\n",
+        )
+        .unwrap();
+
+        let preview = checkpoints.rewind("turn-1", true).await.unwrap();
+        assert_eq!(preview.changed_since, vec!["README.md"]);
+        assert!(preview.restored.is_empty());
+        checkpoints.rewind("turn-1", false).await.unwrap();
+        assert_eq!(
+            std::fs::read_to_string(repo.path().join("README.md")).unwrap(),
+            "agent\nand the person after\n",
+            "never reverted unseen"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_file_both_conversations_wrote_is_left_to_the_person() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        let a = open(repo.path(), "thread-x").await;
+        let b = open(repo.path(), "thread-y").await;
+        a.record("turn-a", Phase::Before, mark(0)).await.unwrap();
+        std::fs::write(repo.path().join("shared.txt"), "from a\n").unwrap();
+        a.record_after("turn-a", wrote(&["shared.txt"], false))
+            .await
+            .unwrap();
+        b.record("turn-b", Phase::Before, mark(0)).await.unwrap();
+        std::fs::write(repo.path().join("shared.txt"), "from a\nfrom b\n").unwrap();
+        b.record_after("turn-b", wrote(&["shared.txt"], false))
+            .await
+            .unwrap();
+
+        let preview = a.rewind("turn-a", true).await.unwrap();
+        assert_eq!(preview.changed_since, vec!["shared.txt"]);
+        assert!(preview.restored.is_empty());
+        let chosen = a
+            .rewind_choosing("turn-a", false, Some(&["shared.txt".to_string()]))
+            .await
+            .unwrap();
+        assert_eq!(chosen.restored, vec!["shared.txt"]);
+        assert!(
+            !repo.path().join("shared.txt").exists(),
+            "restored once the person chose it"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_turns_file_reads_back_as_it_stood_before_the_turn_and_nothing_else_does() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        let checkpoints = open(repo.path(), "thread-before").await;
+        checkpoints
+            .record("turn-1", Phase::Before, mark(0))
+            .await
+            .unwrap();
+        std::fs::write(repo.path().join("README.md"), "changed\n").unwrap();
+        std::fs::write(repo.path().join("new.txt"), "new\n").unwrap();
+        checkpoints
+            .record_after("turn-1", wrote(&["README.md", "new.txt"], false))
+            .await
+            .unwrap();
+        let turn = checkpoints.turn("turn-1").await.unwrap();
+
+        assert_eq!(
+            checkpoints
+                .before_contents(&turn, "README.md")
+                .await
+                .unwrap(),
+            Some(b"hello\n".to_vec())
+        );
+        assert_eq!(
+            checkpoints.before_contents(&turn, "new.txt").await.unwrap(),
+            None
+        );
+        assert!(checkpoints
+            .before_contents(&turn, "untouched.txt")
+            .await
+            .is_err());
     }
 
     #[tokio::test]

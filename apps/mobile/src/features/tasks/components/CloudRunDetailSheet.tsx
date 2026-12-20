@@ -112,8 +112,6 @@ function SectionTitle({ label }: { label: string }) {
         color: colors.textMuted,
         fontSize: typeScale.caption,
         fontWeight: '700',
-        textTransform: 'uppercase',
-        letterSpacing: 0.6,
       }}
     >
       {label}

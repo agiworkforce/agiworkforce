@@ -43,6 +43,7 @@ const mockIsGitHubAppConfigured = vi.fn();
 const mockIsGitHubInstallationLinkingAvailable = vi.fn();
 vi.mock('@/lib/github-app', () => ({
   GitHubWriteOutcomeUnknownError: class GitHubWriteOutcomeUnknownError extends Error {},
+  describeGitHubTokenFailure: () => null,
   issueCommentPostedSince: vi.fn(() => false),
   pullRequestReviewPostedSince: vi.fn(() => false),
   getInstallationAccessToken: (...a: unknown[]) => mockGetInstallationAccessToken(...a),
@@ -547,6 +548,7 @@ describe('makeUserConnectorExecutor', () => {
         'create_draft_with_attachments',
         args,
         organizationId,
+        expect.any(Function),
       );
     },
   );
@@ -1106,16 +1108,14 @@ describe('connector runtime with a selectively released catalog', () => {
       allowSelective: true,
     });
 
-    // GitHub is released too, and the account has an installation, so its declared tools join
-    // the one released operator-mapped server; the unreleased ones never reach discovery.
-    expect([...new Set(catalog.tools.map((tool) => tool.serverId))].sort()).toEqual([
-      'cloudflare',
-      'github',
-    ]);
+    expect(catalog.tools.map((tool) => tool.serverId)).toEqual(['cloudflare']);
     expect(mockBuildMcpToolCatalog).toHaveBeenCalledTimes(1);
     expect(Object.keys(mockBuildMcpToolCatalog.mock.calls[0]?.[0] as object)).toEqual([
       'cloudflare',
     ]);
+    expect(
+      mockNeonQuery.mock.calls.some(([sql]) => String(sql).includes('github_installations')),
+    ).toBe(false);
   });
 
   it.each([

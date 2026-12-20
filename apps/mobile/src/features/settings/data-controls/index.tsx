@@ -398,7 +398,7 @@ export default function DataControlsScreen() {
 
   return (
     <SettingsScreenShell
-      title="Data Controls"
+      title="Data controls"
       help={{ docId: 'privacy-controls', label: 'How privacy controls work' }}
     >
       <SettingsInfo

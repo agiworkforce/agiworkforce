@@ -6,11 +6,11 @@ import { MCP_BACKGROUND_TASK_STATUSES } from '@agiworkforce/cloud-contracts';
 import { JOB_KINDS } from '@/lib/jobs/job-queues';
 
 const migration = fs.readFileSync(
-  path.resolve(import.meta.dirname, '0475_mcp_background_tasks.sql'),
+  path.resolve(import.meta.dirname, '0486_mcp_background_tasks.sql'),
   'utf8',
 );
 const reversal = fs.readFileSync(
-  path.resolve(import.meta.dirname, 'down/0475_mcp_background_tasks.down.sql'),
+  path.resolve(import.meta.dirname, 'down/0486_mcp_background_tasks.down.sql'),
   'utf8',
 );
 
@@ -69,6 +69,6 @@ describe('MCP background tasks migration', () => {
     for (const policy of ['read', 'insert', 'update']) {
       expect(reversal).toContain(`drop policy if exists mcp_background_tasks_${policy}`);
     }
-    expect(reversal).toContain("where filename = '0475_mcp_background_tasks.sql'");
+    expect(reversal).toContain("where filename = '0486_mcp_background_tasks.sql'");
   });
 });

@@ -388,6 +388,7 @@ export const TEST_EXTERNAL_READS = {
     'docs/standards/domain-events.md',
     'scripts/lib/neon-migrations.mjs',
     'scripts/release/verify-cli-protocol-handshake.mjs',
+    'skills-lock.json',
     'tools/skill-vetting',
   ],
 };

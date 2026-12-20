@@ -32,50 +32,40 @@ const FIXTURE_AVAILABLE_MODELS = vi.hoisted(
     ] as Record<string, unknown>[],
 );
 
-vi.mock('@shared/stores/model-store', () => {
-  const modelState = () => ({
-    selectedModelId: 'hypothetical-e2b-model',
-    setSelectedModelId: vi.fn(),
-  });
-  return {
-    useModelStore: Object.assign(
-      (
-        selector: (s: {
-          selectedModelId: string;
-          setSelectedModelId: () => void;
-          getSelectedModel: () => {
-            id: string;
-            name: string;
-            provider: string;
-            providerKey: string;
-            description: string;
-            requiresEnvironment?: 'e2b' | 'local-runtime';
-          };
-        }) => unknown,
-      ) => {
-        const state = {
-          selectedModelId: 'hypothetical-e2b-model',
-          setSelectedModelId: vi.fn(),
-          getSelectedModel: () => ({
-            id: 'hypothetical-e2b-model',
-            name: 'E2B Sandbox Model',
-            provider: 'Anthropic',
-            providerKey: 'anthropic',
-            description: 'Requires E2B sandbox',
-            requiresEnvironment: 'e2b' as const,
-          }),
-        };
-        return selector(state);
-      },
-      { getState: modelState, subscribe: () => () => undefined },
-    ),
-    AVAILABLE_MODELS: FIXTURE_AVAILABLE_MODELS,
-    findSelectableModel: (id: string) =>
-      FIXTURE_AVAILABLE_MODELS.find((model) => model['id'] === id) ?? null,
-    isSelectableModelId: (id: string) =>
-      FIXTURE_AVAILABLE_MODELS.some((model) => model['id'] === id),
-  };
-});
+vi.mock('@shared/stores/model-store', () => ({
+  useModelStore: (
+    selector: (s: {
+      selectedModelId: string;
+      setSelectedModelId: () => void;
+      getSelectedModel: () => {
+        id: string;
+        name: string;
+        provider: string;
+        providerKey: string;
+        description: string;
+        requiresEnvironment?: 'e2b' | 'local-runtime';
+      };
+    }) => unknown,
+  ) => {
+    const state = {
+      selectedModelId: 'hypothetical-e2b-model',
+      setSelectedModelId: vi.fn(),
+      getSelectedModel: () => ({
+        id: 'hypothetical-e2b-model',
+        name: 'E2B Sandbox Model',
+        provider: 'Anthropic',
+        providerKey: 'anthropic',
+        description: 'Requires E2B sandbox',
+        requiresEnvironment: 'e2b' as const,
+      }),
+    };
+    return selector(state);
+  },
+  AVAILABLE_MODELS: FIXTURE_AVAILABLE_MODELS,
+  findSelectableModel: (id: string) =>
+    FIXTURE_AVAILABLE_MODELS.find((model) => model['id'] === id) ?? null,
+  isSelectableModelId: (id: string) => FIXTURE_AVAILABLE_MODELS.some((model) => model['id'] === id),
+}));
 
 const CATALOGUE_ENTRIES = vi.hoisted(() => [
   {

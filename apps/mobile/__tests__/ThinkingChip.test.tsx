@@ -279,8 +279,8 @@ describe('ThinkingChip', () => {
     const steps = buildThinkingSteps('Plan it.', searchActivity());
     expect(steps.map((step) => [step.kind, step.title])).toEqual([
       ['thought', 'Reasoning'],
-      ['search', 'Searching the web'],
-      ['search', 'Searching the web'],
+      ['search', 'Searched the web'],
+      ['search', 'Searched the web'],
     ]);
     const first = steps[1];
     expect(first?.kind === 'search' && first.sources.map((source) => source.url)).toEqual([
@@ -288,6 +288,37 @@ describe('ThinkingChip', () => {
       'https://ataconference.org/',
     ]);
     expect(first?.kind === 'search' && first.body).toBe('event schedule');
+  });
+
+  it('names a search by how it ended and gives a failed one a readable reason', () => {
+    const activity = searchActivity();
+    const [, , , unavailable] = activity.entries;
+    activity.entries = [
+      {
+        ...activity.entries[0]!,
+        id: 'running',
+        status: 'running',
+      } as (typeof activity.entries)[number],
+      {
+        ...activity.entries[0]!,
+        id: 'stopped',
+        status: 'cancelled',
+      } as (typeof activity.entries)[number],
+      {
+        ...unavailable!,
+        id: 'failed',
+        unavailable: false,
+        error: 'Search backend unavailable\n    at fetchResults (/srv/search/index.js:10:5)',
+      } as (typeof activity.entries)[number],
+    ];
+    const steps = buildThinkingSteps('', activity);
+    expect(steps.map((step) => step.title)).toEqual([
+      'Searching the web',
+      'Search stopped',
+      'Search failed',
+    ]);
+    const failed = steps[2];
+    expect(failed?.kind === 'search' && failed.body).toBe('Search backend unavailable');
   });
 
   it('renders the search step in the sheet and opens a source chip', () => {
@@ -301,7 +332,7 @@ describe('ThinkingChip', () => {
     );
     fireEvent.press(getByLabelText('Show reasoning'));
 
-    expect(getAllByText('Searching the web')).toHaveLength(2);
+    expect(getAllByText('Searched the web')).toHaveLength(2);
     expect(getByText('luma.com')).toBeTruthy();
     fireEvent.press(getByText('ataconference.org'));
     expect(openUntrustedUrlInAppBrowser).toHaveBeenCalledWith('https://ataconference.org/');

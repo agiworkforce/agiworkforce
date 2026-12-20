@@ -269,9 +269,11 @@ export function createShortcutsSection(
   const renderList = (): void => {
     list.replaceChildren();
     if (saved.length === 0) {
+      list.removeAttribute('role');
       list.appendChild(el('p', { class: 'opt-allowlist-empty' }, t('optShortcutsEmpty')));
       return;
     }
+    list.setAttribute('role', 'list');
     const prompts = promptShortcuts();
     for (const shortcut of saved) {
       const promptShortcut = prompts.find((candidate) => candidate.id === shortcut.id);

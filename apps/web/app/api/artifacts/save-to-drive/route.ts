@@ -20,6 +20,7 @@ import {
   resolveConnectorAccessToken,
 } from '@/lib/connectors/oauth-access';
 import { GOOGLE_DRIVE_CONNECTOR_ID } from '@/lib/connectors/google-drive-files';
+import { assertMemberConnectorAllowed } from '@/lib/connectors/member-connector-policy';
 import {
   GoogleDocsExportError,
   canCreateDriveFiles,
@@ -42,7 +43,7 @@ async function handleSave(request: NextRequest): Promise<Response> {
   if (rateLimitResponse) return rateLimitResponse;
   assertConnectorsReleased();
 
-  const { userId } = await getUserScopedDb(request);
+  const { db, userId, organizationId, surface } = await getUserScopedDb(request);
 
   let rawBody: unknown;
   try {
@@ -55,6 +56,14 @@ async function handleSave(request: NextRequest): Promise<Response> {
   if (artifactCloudSaveByteLength(parsed.data) > ARTIFACT_CLOUD_SAVE_MAX_BYTES) {
     throw createError.validation('This file is too large to save to Google Drive from here');
   }
+  await assertMemberConnectorAllowed({
+    db,
+    userId,
+    organizationId,
+    request,
+    surface,
+    connectorId: GOOGLE_DRIVE_CONNECTOR_ID,
+  });
   const access = await resolveConnectorAccessToken(userId, GOOGLE_DRIVE_CONNECTOR_ID);
   if (access.status === 'unreachable') {
     throw createError.serviceUnavailable(connectorUnreachableMessage('Google Drive')).asUserSafe();

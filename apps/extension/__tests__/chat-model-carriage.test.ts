@@ -39,8 +39,9 @@ describe('side panel carries the visible model selection on every CHAT_MESSAGE',
     expect(helper).toContain(
       'function managedOutboundRoutingPayload(quickMode = managedQuickModeActive())',
     );
+    // Quick applies only on Auto and only where the account is admitted to Quick routing.
     expect(sidePanelSource).toMatch(
-      /function managedQuickModeActive\(\): boolean \{\s*return _ctx\.quickMode && isAutoModeModelId\(_ctx\.selectedModel\);/,
+      /function managedQuickModeActive\(\): boolean \{\s*return \(\s*_ctx\.quickMode &&\s*isAutoModeModelId\(_ctx\.selectedModel\) &&\s*canUseManagedQuickRouting\(managedModelAccess\)\s*\);/,
     );
     expect(helper).toContain('if (quickMode) return {};');
     expect(helper).toContain('...managedOutboundEffortPayload(true)');

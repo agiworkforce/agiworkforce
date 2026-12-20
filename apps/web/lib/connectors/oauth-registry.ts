@@ -9,7 +9,10 @@ import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { CUSTOM_SERVER_PREFIX, ORG_SHARED_SERVER_PREFIX } from '@/lib/connectors/custom-server-ids';
 import { isSelfServiceConnector } from '@/lib/connectors/mcp-endpoints';
-import { filterConnectorScopes } from '@/lib/connectors/oauth-scope-allowlist';
+import {
+  filterConnectorScopes,
+  withAccountIdentityScopes,
+} from '@/lib/connectors/oauth-scope-allowlist';
 
 /**
  * Both broker addresses are cross-surface contract values (mobile and the
@@ -155,7 +158,7 @@ function loadConnectorOAuthRegistry(): Map<string, ConnectorOAuthProvider> {
         }
         const { scopes, dropped } = filterConnectorScopes(
           descriptor.connectorId,
-          descriptor.scopes,
+          withAccountIdentityScopes(descriptor.connectorId, descriptor.scopes),
         );
         if (dropped.length > 0) {
           logger.warn(

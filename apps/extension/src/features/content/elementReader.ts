@@ -1,3 +1,6 @@
+/** The most characters of a control's label that a signature keeps. */
+export const ELEMENT_LABEL_MAX_CHARS = 60;
+
 export interface DomAutocompleteRule {
   selector: string;
   questionSelector: string;

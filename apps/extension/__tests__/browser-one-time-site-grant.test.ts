@@ -106,3 +106,56 @@ describe('one-time site grants', () => {
     expect(assertSiteAccess).toHaveBeenCalledOnce();
   });
 });
+
+describe('a site the running task approved for itself (a frame card)', () => {
+  it('admits acting and its downloads for that task, never uploads', async () => {
+    const assertSiteAccess = vi
+      .spyOn(sitePolicy, 'assertSiteAccess')
+      .mockRejectedValue(new Error('not approved'));
+    vi.spyOn(sitePolicy, 'readAdminSitePolicy').mockResolvedValue(null);
+    const run = { runApproved: (origin: string) => origin === ACME };
+    await expect(
+      authorizeBrowserToolCapability(`${ACME}/form`, 'automation', run),
+    ).resolves.toMatchObject({ origin: ACME });
+    await expect(
+      authorizeBrowserToolCapability(`${ACME}/form`, 'download', run),
+    ).resolves.toMatchObject({ origin: ACME });
+    expect(assertSiteAccess).not.toHaveBeenCalled();
+    await expect(authorizeBrowserToolCapability(`${ACME}/form`, 'upload', run)).rejects.toThrow(
+      'not approved',
+    );
+  });
+
+  it('adds nothing when absent, throwing or not a plain yes, and never makes a shared grant', async () => {
+    vi.spyOn(sitePolicy, 'assertSiteAccess').mockRejectedValue(new Error('not approved'));
+    vi.spyOn(sitePolicy, 'readAdminSitePolicy').mockResolvedValue(null);
+    for (const run of [
+      {},
+      {
+        runApproved: () => {
+          throw new Error('unknown run');
+        },
+      },
+      { runApproved: () => 'yes' as unknown as boolean },
+      { runApproved: (origin: string) => origin === 'https://other.example' },
+    ])
+      await expect(
+        authorizeBrowserToolCapability(`${ACME}/form`, 'automation', run),
+      ).rejects.toThrow('not approved');
+    await authorizeBrowserToolCapability(`${ACME}/form`, 'automation', {
+      runApproved: () => true,
+    }).catch(() => undefined);
+    expect(hasOneTimeSiteGrant(ACME)).toBe(false);
+  });
+
+  it('keeps the organization’s block in force over the task’s own approval', async () => {
+    vi.spyOn(sitePolicy, 'readAdminSitePolicy').mockResolvedValue({
+      version: 1,
+      blocklist: [{ pattern: ACME }],
+      allowlist: [],
+    });
+    await expect(
+      authorizeBrowserToolCapability(`${ACME}/form`, 'automation', { runApproved: () => true }),
+    ).rejects.toThrow(/organization/);
+  });
+});
