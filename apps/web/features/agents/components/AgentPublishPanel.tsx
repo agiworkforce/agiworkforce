@@ -13,6 +13,7 @@ import {
 
 import { toUserMessage } from '@/lib/user-error-message';
 import type { AgentsApi } from '../services/agents-client';
+import { currentRosterAccount } from '../stores/agent-roster-store';
 
 const SECTION = 'flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5';
 
@@ -85,9 +86,14 @@ export function AgentPublishPanel({
   useEffect(load, [load]);
 
   const publish = async () => {
+    const account = currentRosterAccount();
     setPublishing(true);
     try {
       const next = await api.publish(agent.id, note.trim() || undefined);
+      if (currentRosterAccount() !== account) {
+        setPublishing(false);
+        return;
+      }
       onAgentChange(next);
       setNote('');
       toast.success(`Published version ${next.publishedVersion ?? ''}.`);
@@ -113,8 +119,11 @@ export function AgentPublishPanel({
       confirmLabel: 'Restore version',
       destructive: true,
       onConfirm: async () => {
+        const account = currentRosterAccount();
         try {
-          onRestored(await api.restore(agent.id, version.version));
+          const restored = await api.restore(agent.id, version.version);
+          if (currentRosterAccount() !== account) return;
+          onRestored(restored);
           toast.success(`Restored version ${version.version} into your draft.`);
         } catch (reason) {
           toast.error(toUserMessage(reason, 'That version could not be restored.'));
@@ -123,12 +132,14 @@ export function AgentPublishPanel({
     });
 
   const saveShare = async () => {
+    const account = currentRosterAccount();
     setSavingShare(true);
     try {
       const next = await api.updateShare(agent.id, {
         visibility,
         userIds: visibility === 'people' ? [...people] : [],
       });
+      if (currentRosterAccount() !== account) return;
       setShare(next);
       onVisibilityChange(agent.id, next.visibility);
       toast.success('Sharing saved.');

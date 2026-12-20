@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createDocumentTurnState,
   createRenderPageBudget,
+  documentCreatedThisTurn,
   markDocumentRendered,
   noteSavedDocuments,
   recordDocumentBaseline,
@@ -172,6 +173,106 @@ describe('render_pages', () => {
     expect(result.error).not.toContain('notes.txt');
   });
 
+  // WEB-ENDED-SANDBOX-OUTSIDE-ROUTER-01: a page image or listing the sandbox
+  // could not return read as a page too large to show, or as no saved files.
+  const ENDED_FAILURE = {
+    ok: false,
+    output: '',
+    error: 'The code sandbox for this chat ended and cannot run more steps.',
+    unavailable: true,
+  };
+  const UNREACHABLE_FAILURE = {
+    ok: false,
+    output: '',
+    error: 'The sandbox is not reachable right now. Try again in a moment.',
+  };
+
+  it('says a page image the sandbox could not return was not read, not that it was too large', async () => {
+    const { executor } = fakeExecutor(pageReport(1, 2, 2));
+    const outcomes = Object.assign(executor, {
+      readFileOutcome: vi.fn(async (path: string) =>
+        path.endsWith('page-2.png')
+          ? { status: 'failed' as const, failure: UNREACHABLE_FAILURE }
+          : { status: 'found' as const, value: PNG },
+      ),
+    });
+    const result = await renderWorkspacePages(
+      outcomes,
+      { path: 'a.docx' },
+      createRenderPageBudget(),
+    );
+    expect(result.pageImages?.map((image) => image.page)).toEqual([1]);
+    expect(result.output).toContain('Page 2 could not be read back from the sandbox.');
+    expect(result.output).not.toContain('too large');
+    expect(executor.readFileBytes).not.toHaveBeenCalled();
+  });
+
+  it('answers as ended when the sandbox ends while the page images are read', async () => {
+    const { executor } = fakeExecutor(pageReport(1, 2, 2));
+    const outcomes = Object.assign(executor, {
+      readFileOutcome: vi.fn(async () => ({
+        status: 'failed' as const,
+        failure: ENDED_FAILURE,
+      })),
+    });
+    const result = await renderWorkspacePages(
+      outcomes,
+      { path: 'a.docx' },
+      createRenderPageBudget(),
+    );
+    expect(result).toEqual(ENDED_FAILURE);
+  });
+
+  it('answers a render command that never ran on an ended sandbox as ended', async () => {
+    const { executor } = fakeExecutor(pageReport(1, 1, 1));
+    vi.mocked(executor.runCommand!).mockResolvedValueOnce({
+      ...ENDED_FAILURE,
+      stdout: '',
+      stderr: '',
+      exitCode: 1,
+    });
+    const result = await renderWorkspacePages(
+      executor,
+      { path: 'a.docx' },
+      createRenderPageBudget(),
+    );
+    expect(result).toEqual(ENDED_FAILURE);
+  });
+
+  it('does not claim nothing is saved when the listing of saved files failed', async () => {
+    const { executor } = fakeExecutor({ error: 'missing' });
+    const outcomes = Object.assign(executor, {
+      listFiles: vi.fn(async () => null),
+      listFilesOutcome: vi.fn(async () => ({
+        status: 'failed' as const,
+        failure: UNREACHABLE_FAILURE,
+      })),
+    });
+    const result = await renderWorkspacePages(
+      outcomes,
+      { path: 'gone.docx' },
+      createRenderPageBudget(),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe('No such file in the workspace: gone.docx.');
+  });
+
+  it('answers as ended when the sandbox ends while the saved files are listed', async () => {
+    const { executor } = fakeExecutor({ error: 'missing' });
+    const outcomes = Object.assign(executor, {
+      listFilesOutcome: vi.fn(async () => ({
+        status: 'failed' as const,
+        failure: ENDED_FAILURE,
+      })),
+    });
+    const result = await renderWorkspacePages(
+      outcomes,
+      { path: 'gone.docx' },
+      createRenderPageBudget(),
+    );
+    expect(result).toEqual(ENDED_FAILURE);
+  });
+
   it('builds one image message and strips the images from earlier rounds', () => {
     const message = renderedPagesMessage([
       { page: 1, mimeType: 'image/png', base64: 'AAA' },
@@ -243,5 +344,41 @@ describe('document turn state', () => {
     await noteSavedDocuments(listing([['Report.docx', 1, 't1']]), state);
     markDocumentRendered(state, '/home/user/Report.docx');
     expect(unrenderedDocumentsReminder(state)).toBeNull();
+  });
+
+  /**
+   * A file counted as made this turn has its pages passed to the model as its
+   * own work, not as untrusted content. A baseline listing that failed was read
+   * as an empty workspace, so a document already in the workspace, which may
+   * carry anyone's text, counted as the model's own.
+   */
+  it('does not count a document already in the workspace as made this turn when the baseline listing failed', async () => {
+    const state = createDocumentTurnState();
+    const failedListing = { listFiles: vi.fn(async () => null) } as unknown as E2BExecutor;
+
+    await recordDocumentBaseline(failedListing, state);
+    await noteSavedDocuments(listing([['Planted.docx', 10, 't0']]), state);
+
+    expect(state.baseline).toBeNull();
+    expect(documentCreatedThisTurn(state, 'Planted.docx')).toBe(false);
+  });
+
+  it('takes the baseline on the next code step once the listing answers', async () => {
+    const state = createDocumentTurnState();
+    await recordDocumentBaseline(
+      { listFiles: vi.fn(async () => null) } as unknown as E2BExecutor,
+      state,
+    );
+    await recordDocumentBaseline(listing([['old.docx', 10, 't0']]), state);
+    await noteSavedDocuments(
+      listing([
+        ['old.docx', 10, 't0'],
+        ['New.docx', 20, 't1'],
+      ]),
+      state,
+    );
+
+    expect(documentCreatedThisTurn(state, 'old.docx')).toBe(false);
+    expect(documentCreatedThisTurn(state, 'New.docx')).toBe(true);
   });
 });

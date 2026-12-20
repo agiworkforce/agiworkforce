@@ -1,3 +1,5 @@
+import type { E2BExecutor, SandboxFileEntry, SandboxReadOutcome } from './types';
+
 export const SANDBOX_ENDED_MESSAGE =
   'The code sandbox for this chat ended and cannot run more steps. Tell the user the file could not be created this time and that sending the request again starts a fresh sandbox. Do not retry this tool.';
 
@@ -32,6 +34,54 @@ export function executorSandboxHasEnded(executor: object): boolean {
   return sandboxEndProbes.get(executor)?.() ?? false;
 }
 
+/**
+ * A read that tells a missing path from a sandbox that ended or could not be
+ * reached. An executor without the outcome methods reports only a value or
+ * null, so a null can only be read as missing there; the sandbox runtime
+ * implements both. Null when the executor cannot read files at all.
+ *
+ * This module owns it because both the tool router and page-render read
+ * through it, and the router imports page-render: page-render cannot import the
+ * router without running the router's tool list before its own constants exist.
+ */
+export async function workspaceFileOutcome(
+  executor: E2BExecutor,
+  path: string,
+): Promise<SandboxReadOutcome<Uint8Array> | null> {
+  if (executor.readFileOutcome) return executor.readFileOutcome(path);
+  if (!executor.readFileBytes) return null;
+  const bytes = await executor.readFileBytes(path);
+  return bytes ? { status: 'found', value: bytes } : { status: 'missing' };
+}
+
+/**
+ * {@link workspaceFileOutcome} for a folder listing. A bare listing's null is a
+ * missing folder and a failed call alike, so a caller that must tell them apart
+ * checks `listFilesOutcome` itself.
+ */
+export async function workspaceFolderOutcome(
+  executor: E2BExecutor,
+  path: string,
+): Promise<SandboxReadOutcome<SandboxFileEntry[]> | null> {
+  if (executor.listFilesOutcome) return executor.listFilesOutcome(path);
+  if (!executor.listFiles) return null;
+  const entries = await executor.listFiles(path);
+  return entries ? { status: 'found', value: entries } : { status: 'missing' };
+}
+
+/**
+ * The code interpreter's TimeoutError 'The sandbox was killed while the request
+ * was in progress' confirms nothing: it follows `Sandbox.isRunning()`, which
+ * answers false for any 502 from the health endpoint, including the proxy's
+ * 'port is not open' for a sandbox that is still running. The SDK's own probe
+ * reads that answer as unreachable, so this guard keeps the sandbox; a file or
+ * command call to a sandbox that really stopped then gets SandboxNotRunningError.
+ *
+ * The control plane's SandboxNotFoundError ('Sandbox <id> not found') is not
+ * matched either: no call on a guarded sandbox raises it. The only control-plane
+ * call made on one is `kill()`, which answers false on a 404 instead of
+ * throwing; every other control-plane call is a static `Sandbox.*` call on an id.
+ */
 export function isSandboxGone(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
   if (err.name === 'FileNotFoundError') return false;

@@ -42,6 +42,7 @@ import { getE2BExecutor, killE2BSession } from '@/lib/e2b/runtime';
 import { InvalidExtraEgressHostsError, normalizeExtraEgressHosts } from '@/lib/e2b/egress-hosts';
 import { assertExtraEgressHostsResolveSafely } from '@/lib/e2b/egress-host-resolution';
 import { confineWorkspacePath } from '@/lib/e2b/execution-tools';
+import { workspaceFileOutcome, workspaceFolderOutcome } from '@/lib/e2b/sandbox-gone-guard';
 import { tracedCodeAction } from '@/lib/observability/code-action-span';
 import type { CommandExecutionResult, E2BExecutor, E2BGitExecutor } from '@/lib/e2b/types';
 import {
@@ -2472,15 +2473,27 @@ export async function listCloudCodeNotebookFiles(
     claim.session.extraHosts,
   );
   const { executor, ended } = await attachCloudCodeSessionSandbox(scope);
-  if (!executor?.listFiles) {
+  if (!executor || (!executor.listFilesOutcome && !executor.listFiles)) {
     return refuseDetachedSession(db, owner, sessionId, ended, claim.leaseToken);
   }
 
   try {
-    const entries = await executor.listFiles(claim.session.workspacePath);
+    const listed = await workspaceFolderOutcome(executor, claim.session.workspacePath);
+    // A sandbox that ended mid-call ends the session while its lease is held;
+    // one that could only not be reached keeps it, with the runtime's fixed
+    // sentence (the runtime logged the cause with the sandbox and scope ids).
+    if (listed?.status === 'failed' && listed.failure.unavailable) {
+      return await endCloudCodeSessionWithEndedEnvironment(db, owner, sessionId, claim.leaseToken);
+    }
     const released = await releaseCloudCodeSessionAfterRun(db, owner, sessionId, claim.leaseToken);
     if (!released) throw new CloudCodeNotFoundError();
-    if (!entries) throw new CloudCodeUnavailableError('Sandbox files are unavailable. Try again.');
+    if (listed?.status === 'failed' && listed.failure.error) {
+      throw new CloudCodeUnavailableError(listed.failure.error, true);
+    }
+    if (listed?.status !== 'found') {
+      throw new CloudCodeUnavailableError('Sandbox files are unavailable. Try again.');
+    }
+    const entries = listed.value;
     const workspacePrefix = `${claim.session.workspacePath.replace(/\/+$/, '')}/`;
     const files = entries
       .filter((entry) => !entry.isDir)
@@ -2494,6 +2507,7 @@ export async function listCloudCodeNotebookFiles(
       }));
     return { session: released, files };
   } catch (error) {
+    if (error instanceof CloudCodeUnavailableError) throw error;
     await failSessionAfterError(db, owner, sessionId, error, 'fileListFailed', claim.leaseToken);
     throw error;
   } finally {
@@ -2536,18 +2550,30 @@ export async function readCloudCodeNotebookFile(
     claim.session.extraHosts,
   );
   const { executor, ended } = await attachCloudCodeSessionSandbox(scope);
-  if (!executor?.readFileBytes) {
+  if (!executor || (!executor.readFileOutcome && !executor.readFileBytes)) {
     return refuseDetachedSession(db, owner, sessionId, ended, claim.leaseToken);
   }
 
   try {
-    const bytes = await executor.readFileBytes(absolutePath);
+    const read = await workspaceFileOutcome(executor, absolutePath);
+    // Only a missing path is a 404. A sandbox that ended mid-call ends the
+    // session while its lease is held; one that could only not be reached
+    // keeps it, with the runtime's fixed sentence.
+    if (read?.status === 'failed' && read.failure.unavailable) {
+      return await endCloudCodeSessionWithEndedEnvironment(db, owner, sessionId, claim.leaseToken);
+    }
     const released = await releaseCloudCodeSessionAfterRun(db, owner, sessionId, claim.leaseToken);
     if (!released) throw new CloudCodeNotFoundError();
-    if (!bytes) throw new CloudCodeNotFoundError();
-    return { session: released, bytes };
+    if (read?.status === 'failed') {
+      throw read.failure.error
+        ? new CloudCodeUnavailableError(read.failure.error, true)
+        : new CloudCodeUnavailableError('The file could not be read. Try again.');
+    }
+    if (read?.status !== 'found') throw new CloudCodeNotFoundError();
+    return { session: released, bytes: read.value };
   } catch (error) {
     if (error instanceof CloudCodeNotFoundError) throw error;
+    if (error instanceof CloudCodeUnavailableError) throw error;
     await failSessionAfterError(db, owner, sessionId, error, 'fileReadFailed', claim.leaseToken);
     throw error;
   } finally {
