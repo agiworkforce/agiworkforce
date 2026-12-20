@@ -192,10 +192,13 @@ describe('SupportWidgetMount', () => {
 
   it('shows nothing of the previous account once the account changes, and asks again who is signed in', async () => {
     let conversations: unknown[] = [SUMMARY];
+    let signedIn = false;
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/api/support/account/context')) {
-        return Promise.resolve(jsonResponse({ error: 'unauthorized' }, 401));
+        return Promise.resolve(
+          signedIn ? jsonResponse({}) : jsonResponse({ error: 'unauthorized' }, 401),
+        );
       }
       if (url.startsWith('/api/support/conversations') && !url.includes('/conversations/')) {
         return Promise.resolve(jsonResponse({ conversations, nextCursor: null }));
@@ -207,14 +210,20 @@ describe('SupportWidgetMount', () => {
       fetchMock.mock.calls.filter(([input]) =>
         String(input).includes('/api/support/account/context'),
       ).length;
+    // Only a signed-in visitor is offered the conversations this browser started signed out.
+    const claimableReads = () =>
+      fetchMock.mock.calls.filter(([input]) => String(input).includes('/conversations/claimable'))
+        .length;
     const user = userEvent.setup();
     render(<SupportWidgetMount launcher />);
     await user.click(screen.getByRole('button', { name: /open product support/i }));
     await user.click(await screen.findByRole('button', { name: /refund for a duplicate charge/i }));
     expect(await screen.findByRole('button', { name: /back to support home/i })).toBeVisible();
     expect(signedInReads()).toBe(1);
+    expect(claimableReads()).toBe(0);
 
     conversations = [{ ...SUMMARY, id: 'conv-2', title: 'A question about an invoice' }];
+    signedIn = true;
     act(() => {
       forgetSupportMessengerAccount();
     });
@@ -225,10 +234,62 @@ describe('SupportWidgetMount', () => {
       await screen.findByRole('button', { name: /a question about an invoice/i }),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /back to support home/i })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /refund for a duplicate charge/i }),
-    ).not.toBeInTheDocument();
     expect(signedInReads()).toBe(2);
+    await waitFor(() => {
+      expect(claimableReads()).toBe(1);
+    });
+  });
+
+  it("stops sending an email link's token once the account changes", async () => {
+    const calls: { url: string; headers: Record<string, string> }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        calls.push({ url, headers: (init?.headers ?? {}) as Record<string, string> });
+        if (url.includes('/api/support/account/context')) {
+          return Promise.resolve(jsonResponse({ error: 'unauthorized' }, 401));
+        }
+        if (url.startsWith('/api/support/conversations/conv-1')) {
+          return Promise.resolve(
+            jsonResponse({
+              conversation: { ...SUMMARY, handler: 'ai', case: null },
+              messages: [],
+              nextAfter: 6,
+              hasMore: false,
+              pollIntervalMs: 60_000,
+            }),
+          );
+        }
+        return Promise.resolve(jsonResponse({}, 404));
+      }),
+    );
+    const readsOfTheConversation = () =>
+      calls.filter((call) => call.url.startsWith('/api/support/conversations/conv-1'));
+    window.history.pushState({}, '', '/support?conversation=conv-1#access=link-token-123');
+
+    render(<SupportWidgetMount launcher />);
+    await screen.findByText(/opened from an email link/i);
+    expect(readsOfTheConversation()[0]?.headers['x-support-access']).toBe('link-token-123');
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    calls.length = 0;
+    act(() => {
+      openSupportMessenger({ conversationId: 'conv-1' });
+    });
+
+    await waitFor(() => {
+      expect(readsOfTheConversation().length).toBeGreaterThan(0);
+    });
+    for (const read of readsOfTheConversation()) {
+      expect(read.headers['x-support-access']).toBeUndefined();
+    }
+    await screen.findByRole('textbox', { name: 'Message support' });
+    expect(screen.queryByText(/opened from an email link/i)).not.toBeInTheDocument();
+    window.history.pushState({}, '', '/');
   });
 
   it('opens an email link from the fragment, sends its token only as a header, clears the address and allows only reading and replying', async () => {
