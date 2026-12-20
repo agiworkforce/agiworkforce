@@ -447,7 +447,13 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
       }),
     );
     expect(spies.gmail).toHaveBeenCalledTimes(1);
-    expect(spies.gmail).toHaveBeenCalledWith('user-1', 'send_composed_email', DRAFT, null);
+    expect(spies.gmail).toHaveBeenCalledWith(
+      'user-1',
+      'send_composed_email',
+      DRAFT,
+      null,
+      expect.any(Function),
+    );
     expect(auditTypes()).toEqual(['tool_approval_decided', 'tool_executed']);
     expect(spies.audit.mock.calls[0]?.[0]).toMatchObject({
       detail: { status: 'approved', source: 'mail_card', conversationId: CONVERSATION_ID },
@@ -483,6 +489,7 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
       'send_composed_email',
       { ...DRAFT, draft_id: 'draft-1' },
       null,
+      expect.any(Function),
     );
   });
 

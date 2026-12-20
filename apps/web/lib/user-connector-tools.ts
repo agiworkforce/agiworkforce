@@ -1544,14 +1544,15 @@ async function buildOAuthConnectorCatalog(
   }
 }
 
-async function callOAuthConnectorTool(
+async function callOAuthConnectorTool<T>(
   _userId: string,
   target: ConnectorMcpTarget,
   access: ReadyConnectorAccess,
   toolName: string,
   args: Record<string, unknown>,
-  options?: ConnectorExecOptions,
-): Promise<ConnectorExecResult> {
+  options: ConnectorExecOptions | undefined,
+  finish: (result: McpCallToolResult) => Promise<T>,
+): Promise<T> {
   let handle: McpServerHandle | undefined;
   try {
     await assertResolvedPublicHostname(target.mcpUrl);
@@ -1565,14 +1566,9 @@ async function callOAuthConnectorTool(
         mcpAuthorizationContext.userOauthConnector(_userId, target.connectorId, access.accountKey),
       )),
     });
-    const result = await callConnectorTool(target.connectorId, handle, toolName, args, options);
-    return mcpResultToConnectorExec({
-      userId: _userId,
-      connectorId: target.serverId,
-      toolName,
-      args,
-      result,
-    });
+    return await finish(
+      await callConnectorTool(target.connectorId, handle, toolName, args, options),
+    );
   } finally {
     await closeMcpHandle(handle);
   }
@@ -1613,6 +1609,17 @@ function connectorUnreachableForTarget(target: ConnectorMcpTarget): ConnectorExe
 }
 
 /**
+ * How one call to an OAuth connector's MCP server ended, before it is rendered for a caller.
+ * `refused` carries a finished, model-safe error (an egress block, a permission this app
+ * never asks for, or the server's own failure text already fenced).
+ */
+type OAuthToolOutcome<T> =
+  | { kind: 'done'; value: T }
+  | { kind: 'authorization'; reason: ConnectorAuthorizationReason }
+  | { kind: 'unreachable' }
+  | { kind: 'refused'; result: ConnectorExecResult };
+
+/**
  * A tool the grant cannot run, or the reconnect tool offered in place of such tools, is
  * answered here without dialing the provider: with a reconnect card when reconnecting would
  * add the scope, and otherwise with a plain statement that this app does not request it.
@@ -1621,7 +1628,7 @@ function toolOutsideGrantedScopes(
   target: ConnectorMcpTarget,
   toolName: string,
   grantedScopes: readonly string[],
-): ConnectorExecResult | null {
+): OAuthToolOutcome<never> | null {
   const connectorId = target.connectorId;
   const label = target.displayName ?? connectorId;
   let scopesToRequest: string[] | null;
@@ -1633,13 +1640,112 @@ function toolOutsideGrantedScopes(
     scopesToRequest = scopesToRequestForConnectorTool(connectorId, toolName, grantedScopes);
   }
   if (scopesToRequest && scopesToRequest.length > 0) {
-    return connectRequiredForTarget(target, toolName, 'insufficient_scope');
+    return { kind: 'authorization', reason: 'insufficient_scope' };
   }
   return {
-    handled: true,
-    content: `${label} is connected without the permission ${toolName === CONNECTOR_RECONNECT_TOOL_NAME ? 'those actions need' : `${toolName} needs`}, and this app does not ask ${label} for it, so it cannot be done here. Tell the user so; reconnecting will not change it.`,
-    isError: true,
+    kind: 'refused',
+    result: {
+      handled: true,
+      content: `${label} is connected without the permission ${toolName === CONNECTOR_RECONNECT_TOOL_NAME ? 'those actions need' : `${toolName} needs`}, and this app does not ask ${label} for it, so it cannot be done here. Tell the user so; reconnecting will not change it.`,
+      isError: true,
+    },
   };
+}
+
+/**
+ * The one dial path for an OAuth connector's own MCP server: grant and scope checks, the
+ * egress block, and one refresh and retry after a 401 (the server refused the call, so it did
+ * not run). `finish` reads the server's result inside the call.
+ */
+async function runOAuthConnectorTool<T>(
+  userId: string,
+  target: ConnectorMcpTarget,
+  toolName: string,
+  args: Record<string, unknown>,
+  options: ConnectorExecOptions | undefined,
+  finish: (result: McpCallToolResult) => Promise<T>,
+): Promise<OAuthToolOutcome<T>> {
+  const connectorId = target.connectorId;
+
+  const access = await resolveTargetAccess(userId, target);
+  if (access.status === 'unreachable') return { kind: 'unreachable' };
+  if (access.status !== 'ready') {
+    return {
+      kind: 'authorization',
+      reason: access.status === 'not-connected' ? 'not_connected' : 'authorization_expired',
+    };
+  }
+
+  const withheld = toolOutsideGrantedScopes(target, toolName, access.grantedScopes);
+  if (withheld) return withheld;
+
+  try {
+    return {
+      kind: 'done',
+      value: await callOAuthConnectorTool(userId, target, access, toolName, args, options, finish),
+    };
+  } catch (err) {
+    if (err instanceof EgressPolicyError) {
+      logger.warn(
+        { connectorId },
+        '[user-connector] OAuth connector endpoint blocked by SSRF policy at execution',
+      );
+      return {
+        kind: 'refused',
+        result: {
+          handled: true,
+          content: 'Connector endpoint blocked by security policy.',
+          isError: true,
+        },
+      };
+    }
+
+    const challenge = detectConnectorAuthChallenge(err);
+    if (!challenge) {
+      const msg = err instanceof Error ? err.message : String(err);
+      logger.warn(
+        { connectorId, toolName, error: msg },
+        '[user-connector] OAuth connector tool execution failed',
+      );
+      return { kind: 'refused', result: connectorToolErrorResult(err) };
+    }
+
+    await evictConnectorOAuthCaches(userId, connectorId);
+
+    if (challenge.status === 403) return { kind: 'authorization', reason: 'insufficient_scope' };
+
+    const refreshed = await resolveTargetAccess(userId, target, true);
+    if (refreshed.status === 'unreachable') return { kind: 'unreachable' };
+    if (refreshed.status !== 'ready') {
+      return { kind: 'authorization', reason: 'authorization_expired' };
+    }
+
+    try {
+      return {
+        kind: 'done',
+        value: await callOAuthConnectorTool(
+          userId,
+          target,
+          refreshed,
+          toolName,
+          args,
+          options,
+          finish,
+        ),
+      };
+    } catch (retryErr) {
+      if (detectConnectorAuthChallenge(retryErr)) {
+        await evictConnectorOAuthCaches(userId, connectorId);
+        return { kind: 'authorization', reason: 'authorization_unavailable' };
+      }
+      const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
+      logger.warn(
+        { connectorId, toolName, error: msg },
+        '[user-connector] OAuth connector tool retry failed',
+      );
+      return { kind: 'refused', result: connectorToolErrorResult(retryErr) };
+    }
+  }
 }
 
 async function executeOAuthConnectorTool(
@@ -1651,72 +1757,58 @@ async function executeOAuthConnectorTool(
 ): Promise<ConnectorExecResult> {
   const target = await resolveAnyConnectorMcpTarget(connectorRef);
   if (!target) return NOT_HANDLED;
-  const connectorId = target.connectorId;
-
-  const access = await resolveTargetAccess(userId, target);
-  if (access.status === 'unreachable') return connectorUnreachableForTarget(target);
-  if (access.status !== 'ready') {
-    return connectRequiredForTarget(
-      target,
-      toolName,
-      access.status === 'not-connected' ? 'not_connected' : 'authorization_expired',
-    );
+  const outcome = await runOAuthConnectorTool(userId, target, toolName, args, options, (result) =>
+    mcpResultToConnectorExec({ userId, connectorId: target.serverId, toolName, args, result }),
+  );
+  switch (outcome.kind) {
+    case 'done':
+      return outcome.value;
+    case 'refused':
+      return outcome.result;
+    case 'unreachable':
+      return connectorUnreachableForTarget(target);
+    case 'authorization':
+      return connectRequiredForTarget(target, toolName, outcome.reason);
   }
+}
 
-  const withheld = toolOutsideGrantedScopes(target, toolName, access.grantedScopes);
-  if (withheld) return withheld;
+/**
+ * A server tool called on a host adapter's behalf (the Gmail actions in gmail-actions.ts),
+ * which renders the outcome with its own tool name and result shape. The raw result is the
+ * MCP client's: text blocks arrive fenced and escaped, `structuredContent` as the server sent it.
+ */
+export type ConnectorServerToolOutcome =
+  | { kind: 'result'; result: McpCallToolResult }
+  | { kind: 'authorization'; reason: ConnectorAuthorizationReason }
+  | { kind: 'unreachable' }
+  | { kind: 'refused'; content: string };
 
-  try {
-    return await callOAuthConnectorTool(userId, target, access, toolName, args, options);
-  } catch (err) {
-    if (err instanceof EgressPolicyError) {
-      logger.warn(
-        { connectorId },
-        '[user-connector] OAuth connector endpoint blocked by SSRF policy at execution',
-      );
-      return {
-        handled: true,
-        content: 'Connector endpoint blocked by security policy.',
-        isError: true,
-      };
-    }
+export type ConnectorServerToolCall = (
+  toolName: string,
+  args: Record<string, unknown>,
+) => Promise<ConnectorServerToolOutcome>;
 
-    const challenge = detectConnectorAuthChallenge(err);
-    if (!challenge) {
-      const msg = err instanceof Error ? err.message : String(err);
-      logger.warn(
-        { connectorId, toolName, error: msg },
-        '[user-connector] OAuth connector tool execution failed',
-      );
-      return connectorToolErrorResult(err);
-    }
-
-    await evictConnectorOAuthCaches(userId, connectorId);
-
-    if (challenge.status === 403) {
-      return connectRequiredForTarget(target, toolName, 'insufficient_scope');
-    }
-
-    const refreshed = await resolveTargetAccess(userId, target, true);
-    if (refreshed.status === 'unreachable') return connectorUnreachableForTarget(target);
-    if (refreshed.status !== 'ready') {
-      return connectRequiredForTarget(target, toolName, 'authorization_expired');
-    }
-
-    try {
-      return await callOAuthConnectorTool(userId, target, refreshed, toolName, args, options);
-    } catch (retryErr) {
-      if (detectConnectorAuthChallenge(retryErr)) {
-        await evictConnectorOAuthCaches(userId, connectorId);
-        return connectRequiredForTarget(target, toolName, 'authorization_unavailable');
-      }
-      const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
-      logger.warn(
-        { connectorId, toolName, error: msg },
-        '[user-connector] OAuth connector tool retry failed',
-      );
-      return connectorToolErrorResult(retryErr);
-    }
+export async function callConnectorServerTool(
+  userId: string,
+  connectorId: string,
+  toolName: string,
+  args: Record<string, unknown>,
+): Promise<ConnectorServerToolOutcome> {
+  const target = resolveConnectorMcpTarget(connectorId);
+  if (!target) {
+    return { kind: 'refused', content: 'This connector has no MCP server configured.' };
+  }
+  const outcome = await runOAuthConnectorTool(userId, target, toolName, args, undefined, (result) =>
+    Promise.resolve(result),
+  );
+  switch (outcome.kind) {
+    case 'done':
+      return { kind: 'result', result: outcome.value };
+    case 'refused':
+      return { kind: 'refused', content: outcome.result.content };
+    case 'unreachable':
+    case 'authorization':
+      return outcome;
   }
 }
 
@@ -2932,7 +3024,9 @@ export function makeUserConnectorExecutor(
     if (isGmailActionTool(serverId, toolName)) {
       return guarded(async (safeArgs) => ({
         handled: true,
-        ...(await executeGmailAction(userId, toolName, safeArgs, organizationId)),
+        ...(await executeGmailAction(userId, toolName, safeArgs, organizationId, (name, input) =>
+          callConnectorServerTool(userId, serverId, name, input),
+        )),
       }));
     }
 

@@ -547,6 +547,7 @@ describe('makeUserConnectorExecutor', () => {
         'create_draft_with_attachments',
         args,
         organizationId,
+        expect.any(Function),
       );
     },
   );
