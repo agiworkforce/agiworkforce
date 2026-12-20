@@ -253,6 +253,12 @@ import {
 } from '@/lib/e2b/execution-tools';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import {
+  RUN_TOOL_SCRIPT_TOOL,
+  runToolScript,
+  type CodeModeCallRecord,
+  type CodeModeToolReply,
+} from '@/lib/code-execution/code-mode';
+import {
   resolveCloudCodeExecutionPolicy,
   type CloudCodeExecutionPolicy,
 } from '@/lib/server/code-execution-policy';
@@ -312,7 +318,10 @@ import {
   type CloudHostAssessment,
 } from '@/lib/device-steps/cloud-host-safety';
 import { getE2BExecutor, pauseE2BSession } from '@/lib/e2b/runtime';
-import type { E2BUnavailableCause } from '@/lib/e2b/unavailability';
+import {
+  codeExecutionUnavailableMessage,
+  type E2BUnavailableCause,
+} from '@/lib/e2b/unavailability';
 import {
   nativeSearchToolName,
   webSearchToolOfferPolicyFor,
@@ -1011,6 +1020,8 @@ export interface ToolLoopToolResult {
   inputRequired?: McpInputRequiredState;
   /** Set when the connector ran the call as a background task (MCP Tasks). */
   backgroundTask?: { id: string; status: McpBackgroundTaskStatus; statusMessage: string | null };
+  /** The calls a Code Mode script made: names and outcomes only, never their results. */
+  scriptCalls?: CodeModeCallRecord[];
   freeTrialSpendMicrousd?: number;
   /**
    * Where this result's content came from, when the executor knows better than
@@ -3040,6 +3051,19 @@ function backgroundTaskSummary(
   return `${server} background task ended without a result`;
 }
 
+// A script's call is shown by name and outcome only: what it returned stayed in the sandbox.
+function scriptCallSummary(
+  call: CodeModeCallRecord,
+  offeredTools: readonly WebMcpToolDef[],
+): string {
+  const server =
+    offeredServerLabel(call.name, [...offeredTools]) ?? mcpServerLabel(call.name) ?? 'A tool';
+  const tool = parseQualifiedToolName(call.name)?.toolName ?? call.name;
+  if (call.status === 'refused') return `Script was not allowed to call ${server} ${tool}`;
+  if (call.status === 'failed') return `Script call to ${server} ${tool} failed`;
+  return `Script called ${server} ${tool}`;
+}
+
 /** The longest a turn with nothing else to do waits for its own background tasks. */
 const MCP_TASK_LIVE_WAIT_MS = 120_000;
 /** Time kept back from the invocation budget for the answer after a wait. */
@@ -3105,6 +3129,55 @@ async function trackConnectorBackgroundTask(
   }
 }
 
+const UNTRUSTED_SCRIPT_RESULT_TAG = 'tool_script_result';
+const UNTRUSTED_SCRIPT_RESULT_SENTINEL = '[TOOL SCRIPT RESULT]';
+
+/**
+ * Code Mode. The script runs in the turn's sandbox and every call it makes
+ * comes back through `runScriptToolCall`, which the loop gates exactly as a
+ * direct call. Only the returned value reaches the model, fenced when any
+ * call returned content a third party wrote.
+ */
+async function runCodeModeScript(
+  toolCall: PendingToolCall,
+  executor: E2BExecutor | null,
+  cause: E2BUnavailableCause | null,
+  executionContext: Parameters<typeof runMcpTool>[4],
+): Promise<ToolLoopToolResult> {
+  const runScriptToolCall = executionContext?.runScriptToolCall;
+  if (!executor || !runScriptToolCall) {
+    return {
+      content: codeExecutionUnavailableMessage(cause),
+      isError: true,
+      unavailable: true,
+      unavailableFamily: 'execution',
+    };
+  }
+  const code = typeof toolCall.args['code'] === 'string' ? toolCall.args['code'] : '';
+  const script = await runToolScript({
+    executor,
+    code,
+    runId: crypto.randomUUID(),
+    callTool: runScriptToolCall,
+    ...(executionContext?.signal ? { signal: executionContext.signal } : {}),
+  });
+  const fenced =
+    !script.isError && script.untrustedContent
+      ? fenceUntrustedContent(
+          script.content.replaceAll('<', '&lt;'),
+          UNTRUSTED_SCRIPT_RESULT_TAG,
+          UNTRUSTED_SCRIPT_RESULT_SENTINEL,
+        )
+      : null;
+  return {
+    content: fenced ?? script.content,
+    isError: script.isError,
+    untrustedContent: script.untrustedContent,
+    ...(script.calls.length > 0 ? { scriptCalls: script.calls } : {}),
+    ...(script.unavailable ? { unavailable: true, unavailableFamily: 'execution' as const } : {}),
+  };
+}
+
 async function runMcpTool(
   toolCall: PendingToolCall,
   e2bExecutor: () => Promise<E2BExecutorResolution>,
@@ -3156,6 +3229,14 @@ async function runMcpTool(
     noteServerSkillLoaded?: () => void;
     /** The server skill handles this turn's listing names; a load or read takes no other. */
     offeredServerSkills?: ReadonlySet<string>;
+    /** Code Mode: runs one call a script made, through the loop's gate. */
+    runScriptToolCall?: (call: {
+      seq: number;
+      name: string;
+      args: Record<string, unknown>;
+    }) => Promise<CodeModeToolReply>;
+    /** This call was made by a Code Mode script, whose result goes to the script. */
+    fromScript?: boolean;
     officeAttachments?: readonly TurnAttachment[];
     earlierOfficeFiles?: readonly EarlierOfficeFile[];
     latestAttachedImage?: () => string | null;
@@ -3861,6 +3942,9 @@ async function runMcpTool(
       };
     }
     const { executor, cause } = await e2bExecutor();
+    if (toolCall.qualifiedName === RUN_TOOL_SCRIPT_TOOL) {
+      return runCodeModeScript(toolCall, executor, cause, executionContext);
+    }
     const documentTurn = availableTools.has(RENDER_PAGES_TOOL)
       ? executionContext?.documentTurn
       : undefined;
@@ -3967,15 +4051,17 @@ async function runMcpTool(
         );
       }
       if (connectorResult.handled) {
-        const referenced = connectorResult.isError
-          ? null
-          : await referenceOversizedToolResult({
-              userId: executionContext?.userId,
-              conversationId: executionContext?.conversationId,
-              toolCallId: toolCall.id,
-              toolName: toolCall.qualifiedName,
-              content: connectorResult.content,
-            });
+        // A script reads the data itself, so it gets the text (capped), not a stored reference.
+        const referenced =
+          connectorResult.isError || executionContext?.fromScript
+            ? null
+            : await referenceOversizedToolResult({
+                userId: executionContext?.userId,
+                conversationId: executionContext?.conversationId,
+                toolCallId: toolCall.id,
+                toolName: toolCall.qualifiedName,
+                content: connectorResult.content,
+              });
         return {
           content: connectorResult.isError
             ? capOutput(connectorResult.content)
@@ -5386,6 +5472,38 @@ export async function* runToolLoop(
       if (verdict === 'ask') level = 'ask';
     }
     return level;
+  }
+
+  // Why a call a Code Mode script made does not run, or null when it may.
+  function scriptCallRefusal(call: PendingToolCall, script: PendingToolCall): string | null {
+    const name = call.qualifiedName;
+    const tool = mcpTools.find((entry) => entry.qualifiedName === name);
+    if (toolCallProhibitedThisTurn(name)) return prohibitedToolResultMessage(name);
+    if (!tool || tool.origin !== 'connector' || toolCallUnofferedThisStep(name)) {
+      return `Tool "${name}" cannot be called from a script on this turn; only the connector read tools offered now can.`;
+    }
+    if (
+      isGoogleUserDataToolName(name) ||
+      googleHostedServerIds.has(tool.serverId) ||
+      isSensitiveDataToolName(name)
+    ) {
+      return `Tool "${name}" reads data that is never passed into a script. Call it directly instead.`;
+    }
+    if (resolveToolMetadata(name, tool.annotations).actionClass !== 'read') {
+      return `Tool "${name}" changes something, and a script may only read. Call it directly so the person can approve it.`;
+    }
+    const argumentProblem = argumentProblemFor(call);
+    if (argumentProblem) return invalidToolArgumentsMessage(name, argumentProblem);
+    // Everything an earlier call in the script returned is in reach of this one.
+    const gate = gateForToolCall(call, [
+      call,
+      { id: script.id, qualifiedName: script.qualifiedName, args: {} },
+    ]);
+    if (gate.verdict === 'deny') return blockedToolResultMessage(name);
+    if (gate.verdict === 'ask') {
+      return `Tool "${name}" needs the person's approval, and a script cannot ask for it. Call it directly so they can approve it.`;
+    }
+    return null;
   }
 
   function blockedToolResultMessage(qualifiedName: string): string {
@@ -7269,6 +7387,7 @@ export async function* runToolLoop(
     const executeTool = (
       tc: PendingToolCall,
       inCallOrder?: CallOrderTurn['run'],
+      fromScript = false,
     ): Promise<ToolLoopToolResult> => {
       const numberingDeadlineAt =
         now() + nestedDeadlineMs(TOOL_CALL_DEADLINE_MS, inFlightWindowMs, now() - startedAt);
@@ -7504,7 +7623,8 @@ export async function* runToolLoop(
                 ? { supportedCardKinds: processed.chatRequest.x_interactive_cards.supported }
                 : {}),
               signal: callSignal,
-              ...(allowConnectorInputRequired ? { allowInputRequired: true } : {}),
+              // A script cannot stop for a form, so its calls settle without one.
+              ...(allowConnectorInputRequired && !fromScript ? { allowInputRequired: true } : {}),
               ...(resumeInput ? { inputResponses: resumeInput.inputResponses } : {}),
               ...(resumeInput?.requestState ? { requestState: resumeInput.requestState } : {}),
               sensitiveDataRead: () => sensitiveDataRead,
@@ -7518,6 +7638,15 @@ export async function* runToolLoop(
                 actingOnServerSkill = true;
               },
               offeredServerSkills,
+              ...(fromScript
+                ? { fromScript: true }
+                : {
+                    runScriptToolCall: (call: {
+                      seq: number;
+                      name: string;
+                      args: Record<string, unknown>;
+                    }) => callToolFromScript(tc, call),
+                  }),
               healthSpaceProjectId: processed.healthSpaceProjectId ?? null,
               latestUserMessage: lastUserTurnText(processed.chatRequest?.messages),
               webSearchRequired: processed.searchRequirement?.required === true,
@@ -7620,6 +7749,45 @@ export async function* runToolLoop(
       );
     };
 
+    // Code Mode: one call a script made. It passes the checks a direct call
+    // passes before it runs (offered, not ruled out, the gate) and then runs
+    // through executeTool, so the turn's cap, grants, timeouts and recording
+    // apply. Only a connector read the gate allows outright runs: a call that
+    // would ask, a write, a delete or a blocked tool is refused to the script,
+    // which never batches past an approval.
+    const callToolFromScript = async (
+      script: PendingToolCall,
+      call: { seq: number; name: string; args: Record<string, unknown> },
+    ): Promise<CodeModeToolReply> => {
+      const nested: PendingToolCall = {
+        id: `${script.id}:script:${call.seq}`,
+        qualifiedName: call.name,
+        args: call.args,
+      };
+      const refusal = scriptCallRefusal(nested, script);
+      if (refusal) {
+        logger.info(
+          { tool: call.name, requestId: processed.requestId },
+          '[tool-loop] tool script call refused',
+        );
+        return { ok: false, refused: true, error: refusal };
+      }
+      const startedAtMs = Date.now();
+      const result = await executeTool(nested, undefined, true);
+      const text = await applyToolResultSecretPolicy(options.userId, call.name, result.content);
+      await auditToolCall(
+        call.name,
+        result.isError ? 'failed' : 'completed',
+        Math.max(0, Date.now() - startedAtMs),
+      );
+      if (result.isError) return { ok: false, error: text };
+      return {
+        ok: true,
+        text,
+        untrustedContent: toolResultCarriesUntrustedContent(call.name, result),
+      };
+    };
+
     // Calls run side by side but take citation numbers in the order the model
     // issued them: it reads its first search's results as [1], and numbering by
     // finishing order gave that search's pages numbers it then miscounted.
@@ -7708,9 +7876,20 @@ export async function* runToolLoop(
       interactiveCard,
       inputRequired,
       backgroundTask,
+      scriptCalls,
       retainedReference,
       untrustedContent: resultUntrustedContent,
     } of results) {
+      for (const [index, call] of (scriptCalls ?? []).entries()) {
+        yield encoder.encode(
+          eventStream.emit({
+            type: 'progress-update',
+            progressId: `${tc.id}:script:${index + 1}`,
+            summary: scriptCallSummary(call, mcpTools),
+            status: call.status === 'completed' ? 'completed' : 'failed',
+          }),
+        );
+      }
       if (backgroundTask) {
         turnTrackedBackgroundTasks += 1;
         yield encoder.encode(

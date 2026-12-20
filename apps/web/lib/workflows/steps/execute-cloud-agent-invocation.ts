@@ -429,6 +429,17 @@ const ToolResultSchema = z
       })
       .strict()
       .optional(),
+    scriptCalls: z
+      .array(
+        z
+          .object({
+            name: z.string(),
+            status: z.enum(['completed', 'failed', 'refused']),
+            elapsedMs: z.number().nonnegative(),
+          })
+          .strict(),
+      )
+      .optional(),
     freeTrialSpendMicrousd: z.number().nonnegative().optional(),
     untrustedContent: z.boolean().optional(),
     deviceScreenshot: z
