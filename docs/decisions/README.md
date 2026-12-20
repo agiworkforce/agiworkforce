@@ -47,6 +47,7 @@ its date; a later record or the code can supersede it):
 - `2026-12-09-workspace-memory-per-member.md` (D-2026-12-09-02 to 04: a workspace with no policy restricts nothing, a member's memory switch is per workspace and starts off, a member who is not in the workspace reads it closed on every handle, and their stored switches go when the membership ends; supersedes migration 0164's "off until an admin enables it")
 - `2026-12-09-extension-all-sites-at-install.md` (D-2026-12-09-10 to 13: the Chrome extension holds every http and https site as a required permission from install, nothing is read before the first-run Continue, what still asks and what the agent never does, and the update test that gates the release)
 - `2026-12-20-google-connectors-before-verification.md` (D-2026-12-20-01: Gmail, Google Calendar, Google Drive and Google Contacts stay offered before Google verifies the app, behind a gate that stops new Google accounts at a configured limit below Google's cap of 100)
+- `2026-12-20-self-registering-connectors-release.md` (D-2026-12-20-02: the thirteen connectors that register themselves with the vendor stay released while each is connected once end to end, with what has and has not been seen for each; setting the production token key is what turns them on)
 - `2026-12-08-staff-console-roles.md` (staff roles and access for the founder console and employee dashboards; design in `docs/specs/ceo-dashboard/staff-roles.md`)
 - `wire-or-cut.md`
 

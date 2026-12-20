@@ -21,7 +21,7 @@ Resume from this file.
 | A plugin page shows each connector with its own status                | Seen working locally (Calendar Assistant: Gmail and Google Calendar, each Connect)                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | A plugin row reads Needs setup where the deployment cannot connect it | Source changed, unit tests pass; not seen in the app, because every released connector is configured locally                                                                                                                                                                                                                                                                                                                                                                                                 |
 | A skill from an installed plugin runs in chat                         | Seen working locally (Engineering Pack, `/code-review`, a managed Claude model)                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Connect starts for all 17 released connectors                         | Seen working locally: each returns the vendor's authorization URL with PKCE S256                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Connect starts for all 17 released connectors                         | Seen working locally: each returns the vendor's authorization URL with PKCE S256, and for the thirteen self-registering connectors each vendor answers that URL with its sign-in or authorization page and no OAuth error (2026-12-20)                                                                                                                                                                                                                                                                       |
 | Gmail consent, callback, tool list, a read, a draft                   | Seen working locally with the founder's Google account: consent, callback, a read, a draft, one sent email the founder confirmed arrived                                                                                                                                                                                                                                                                                                                                                                     |
 | Drive, Calendar, Contacts connect                                     | Seen working locally: consent, callback and one read each                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Each Google connector names the account it is connected to            | Seen working locally on 2026-12-20: all four pages show the Google address after a fresh consent that carries the sign-in identity scopes                                                                                                                                                                                                                                                                                                                                                                    |
@@ -39,6 +39,7 @@ Resume from this file.
 | A Google Workspace plugin pack with real skills                       | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Microsoft (Outlook, OneDrive, SharePoint, Teams)                      | Not started; needs an Entra app registration by the founder                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Slack                                                                 | Not started; needs a Slack app by the founder and an HTTPS redirect                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| The thirteen self-registering connectors                              | Released on main since 2026-10-31 and never connected end to end (`CONNECTOR-SELF-REGISTERING-UNPROVEN-01`, D-2026-12-20-02): Airtable, Canva, ClickUp, Cloudflare, Confluence, Datadog, Jira, Linear, monday, Notion, PostHog, Sentry and Todoist. Seen: the connect start and the vendor's sign-in or authorization page. Not seen: sign-in and approval, callback, stored token, tool list, a tool call. Each needs the founder signed in at the vendor for one recorded run                              |
 | The thirteen registered-app connectors                                | Built and covered by tests, never connected end to end, so held out of the selective release list (`CONNECTOR-REGISTERED-APP-UNPROVEN-01`): Slack, GitHub, GitHub MCP, Microsoft 365, Outlook, OneDrive, SharePoint, Teams, Asana, HubSpot, Dropbox, Docusign and Stripe. Each joins the list after one recorded run (authorization, callback, stored token, one tool call)                                                                                                                                  |
 
 ## What a user can connect once this branch is deployed
@@ -68,6 +69,11 @@ deploy; the release list is the authority, not this table.
   locked on the global release state and say so in the product.
 - **Not connectable:** the thirteen registered-app connectors (Slack, GitHub, Microsoft and the
   rest), custom connectors and directory listings.
+- **How far each has been seen:** Gmail, Google Calendar, Google Contacts and Google Drive completed
+  consent and tool calls locally (the Evidence section). The thirteen self-registering connectors
+  reach the vendor's sign-in or authorization page and no further, so "can be connected" for them
+  means the path is built and the vendor accepts the request, not that a connect has been
+  completed (D-2026-12-20-02). Setting the token key turns all seventeen on together.
 
 ## Evidence
 
@@ -83,6 +89,14 @@ dev account, the in-app browser.
   (mcp.notion.com), posthog (oauth.posthog.com), sentry (mcp.sentry.dev), todoist (todoist.com).
   Limits: no consent was completed for any of them, so the callback, token storage, tool list and
   tool calls are not covered. Datadog and monday sent an empty `scope`.
+- **Authorization pages, the thirteen self-registering connectors (2026-12-20).** The start was
+  run again for each, then one unauthenticated request was made to each authorization URL without
+  following redirects. Cloudflare, Linear, PostHog and Sentry answered 200 with their
+  authorization page (Linear and Sentry name the product on it). Airtable, Canva, ClickUp,
+  Confluence, Datadog, Jira, monday, Notion and Todoist redirected to their own sign-in. None
+  returned an OAuth error, so each accepted the registered client and the localhost redirect.
+  Limits: nobody signed in or approved, so the callback, code exchange, token, tool list and tool
+  calls are still not covered for any of them; Datadog, monday and Notion are sent no scope.
 - **Gmail.** Following that URL reached Google's "Sign in to continue to AGI Workforce" page for
   `gmail.readonly` and `gmail.compose` with the `http://localhost:3000/api/connectors/oauth/callback`
   redirect and no redirect-mismatch error.
@@ -196,6 +210,10 @@ dev account, the in-app browser.
    `microsoft-365` to the `/admin` server), Slack (choose Slack's MCP server or the first-party
    adapter, then register the app), GitHub and the rest. Each joins the release list after one
    recorded run.
+   The thirteen self-registering connectors are released but unproven: for each, the founder
+   signs in at the vendor in the in-app browser, then engineering completes the connect, runs one
+   read-only tool call, disconnects and records the run; one that fails comes off the release
+   list in that change (D-2026-12-20-02).
 7. Open web defects in `audit/registers/known-flaws.md`:
    `WEB-CONNECTOR-CONNECT-409-CONSOLE-ERROR-01`, `CONNECTOR-CAPABILITIES-TRANSIENT-403-01`. Mobile
    still shows Allow, Ask and Deny for tools a connection cannot run (recorded in
