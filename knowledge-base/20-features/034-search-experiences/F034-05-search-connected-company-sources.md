@@ -137,7 +137,7 @@ From reading the code. Not a test result.
 
 1. With a cloud account (Free or paid) and Notion connected, asking for a page by name makes the assistant call a Notion search tool.
 2. With a Free account, the tools of connected, released connectors are offered, up to 25 a turn.
-3. With Drive connected but not released, no Drive tool is offered and the app shows coming-soon state.
+3. With Slack not released (it is not in the selective release list, connector-release.ts:16-34), the web connectors directory marks Slack as coming soon and offers no Connect action (apps/web/features/connectors/lib/connector-release-lock.ts:23-28, 41-51; packages/ui/ui/src/directory/ConnectorDetailView.tsx:184, 187-190, 263-268; packages/ui/ui/src/directory/DirectoryPanel.tsx:398), a direct connect request is refused with 'Connectors are coming soon.' (apps/web/lib/services/connector-policy-gate.ts:148-155), and no Slack tool is offered.
 4. Switching a connector off for one chat prevents its tools in that chat only.
 5. A tool set to deny is absent from the tool list sent to the model.
 6. In the CLI a tool set to ask shows 'Allow connector action ...?' before running.
@@ -235,8 +235,8 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Free or paid test account; connect Notion; ask for a page by name.
   - Expected: A Notion tool call appears and the answer uses it.
 - **Unreleased connector**
-  1. Same with Drive.
-  - Expected: No tool; coming-soon state.
+  1. On web, open Slack in the connectors directory, then ask the assistant to search Slack.
+  - Expected: Slack's card is greyed out and its page shows 'Coming soon' where Connect would be, with no Connect action; no Slack tool is called.
 - **Per-chat off**
   1. Turn the connector off for one chat; ask the same question; open another chat.
   - Expected: No call in the first chat; call in the second.

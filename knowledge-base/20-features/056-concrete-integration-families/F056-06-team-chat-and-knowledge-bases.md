@@ -212,7 +212,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Slack not released | 'Connectors are coming soon.' / 'Coming soon' label. | user-connector-tools.ts:2766-2768 |
+| Slack not released | 'Connectors are coming soon.' / 'Coming soon' label. | user-connector-tools.ts:2771-2773 |
 | Blocked by workspace admin | Message 'Your workspace administrator has blocked the connector.' | apps/cli/src/claude_parity.rs:4277; apps/web/lib/services/connector-policy-gate.ts:147 |
 | Expired authorization | Reconnect card or CLI notice. | connect-required.ts; apps/cli/src/cloud/connectors.rs:29-41 |
 | Approval refused | Declined step; nothing posted. | connector-step-sentence.ts:100-107 |

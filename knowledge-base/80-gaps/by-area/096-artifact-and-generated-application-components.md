@@ -511,12 +511,12 @@ revision: "f51d16e747"
 
 ## GAP-F096-04-01
 
-**No plan or quota rule specific to file creation: every plan, Free included, makes these files (D-2026-12-07-04), and only the provider-funded free-offering request schema switches it off**
+**No plan refuses file creation: every cloud plan, Free included, gets the Office file tool (D-2026-12-07-04). The one plan difference is that the server does not turn on the code sandbox by itself for an office turn on a free-of-charge plan (among cloud plans, Free), the sandbox in which the document**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F096-04](../../20-features/096-artifact-and-generated-application-components/F096-04-office-and-pdf-file-generation.md)
 - Detail: Affects: Free and paid users on web and phone. Work needed: Confirm that file-creation turns are counted by the usage windows, the meter under D-2026-12-07-04
-- Evidence: free-quota.ts:194; no plan check on the normal route (request-processor.ts:6981-7013)
+- Evidence: request-processor.skill-offer.test.ts:842-859; no plan refusal on the normal route (request-processor.ts:6981-7013); automatic office sandbox withheld on free-of-charge plans (request-processor.ts:1217-1227; chat-template.ts:8-15); free-quota.ts:194; turn-tool-prohibition.ts:90
 
 ## GAP-F096-04-02
 

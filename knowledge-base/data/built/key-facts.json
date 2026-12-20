@@ -8376,11 +8376,12 @@
  },
  {
   "page": "REF-glossary",
-  "fact": "Plan tier ids differ from labels: pro is Premium, max_15x is Ultra, team_premium is Team Premium. Legacy hobby maps to basic and pro_plus maps to max.",
+  "fact": "Plan tier ids differ from labels: pro is Premium, max_15x is Ultra, team_premium is Team Premium. The retired ids hobby and pro_plus are no longer read as a plan: migration 0442 rewrote them in every stored row (to basic and max), and any key outside the catalog reads as unrecognized.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:166-232",
-   "packages/contracts/types/src/billing-catalog.ts:1029-1033",
+   "packages/contracts/types/src/billing-catalog.ts:1558-1574",
+   "apps/web/db/neon/0442_canonical_plan_keys.sql:78-86",
    "packages/ui/i18n/locales/en/pricing.json:5"
   ]
  },

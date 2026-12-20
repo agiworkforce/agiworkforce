@@ -194,7 +194,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Not released | Refused with 'Connectors are coming soon.' | user-connector-tools.ts:2766-2768 |
+| Not released | Refused with 'Connectors are coming soon.' | user-connector-tools.ts:2771-2773 |
 | No match | Depends on Google's tool answer and the model; not handled in the code. | not found |
 | Expired authorization | Reconnect tool offered in place of real tools. | user-connector-tools.ts:2551-2556 |
 | Tool returns untrusted text | Declared as accepting untrusted content, which feeds the injection escalation rule. | tool-metadata.ts:754-760; tool-call-gate.ts:112-130 |

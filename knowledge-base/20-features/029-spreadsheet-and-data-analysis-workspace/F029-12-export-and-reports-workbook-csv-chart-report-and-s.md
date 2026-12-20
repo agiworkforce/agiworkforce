@@ -224,7 +224,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account; owner required (tool-loop.ts:2566). |
 | Permissions | Tool approval for the Office tool not found in the lines read; unknown. |
-| Subscription | No plan gate on Office creation found in the sections read; free-offering requests carry office_creation false (free-quota.ts:194). Paid-plan rules: unknown. |
+| Subscription | No plan refuses an Office export: every cloud plan, Free included, gets the Office file tool (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). The one plan difference is that the server turns on the code sandbox by itself for an office turn, where the document skill builds, renders and checks the file (apps/web/lib/e2b/chat-template.ts:8-15), only on a plan that is not free of charge, which among cloud plans means it does not do so for a Free turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1217-1227). Provider-funded free-offering requests (a free-quota model, not the Free plan) carry office_creation false (free-quota.ts:194). |
 | Limits and metering | Sheets 20; rows 20,000; columns 200; cell text 2,000 characters; slides 40; docx and pdf content 100,000 characters; file name 120; edits 1000; 20 MB per stored file (managed-office-file-service.ts:73-108, 126-207; generated-file-persist.ts:17). Metering for building files: none found. |
 | Feature flags | Sandbox for formulas and render: AGI_E2B_EXECUTION and E2B_API_KEY (gate.ts:6-8). |
 | Model compatibility | Needs tools support (request-processor.ts:5477). |
@@ -334,7 +334,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether any paid plan or workspace policy gates Office creation.
+- Whether a workspace policy gates Office creation.
 - Whether the receipt is shown to the person.
 - Whether Chrome sends office_creation explicitly or only relies on wording.
 - Retention of generated files.
