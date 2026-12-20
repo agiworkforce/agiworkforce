@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
   assessRecord,
+  buildInClone,
   contextFingerprint,
   dependencyClosure,
   fingerprint,
@@ -172,4 +174,46 @@ test('a record must name a real item, commit, method, outcome and runtime enviro
   assert.deepEqual(recordProblems({ ...good, method: 'runtime' }, context), [
     'a runtime record needs the environment it ran in',
   ]);
+});
+
+test('a build counts only when a fresh clone holds it: in history or under an evidence tag', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verification-builds-'));
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  const commit = (message) => {
+    git('commit', '--quiet', '--allow-empty', '-m', message);
+    return git('rev-parse', 'HEAD');
+  };
+  try {
+    git('init', '--quiet', '-b', 'main');
+    git('config', 'user.email', 'tester@example.test');
+    git('config', 'user.name', 'tester');
+    const base = commit('base');
+    git('checkout', '--quiet', '-b', 'side');
+    const replaced = commit('replaced before the push');
+    const tagged = commit('a release build kept by a tag');
+    git('checkout', '--quiet', 'main');
+    const tip = commit('tip');
+    git('tag', `evidence/${tagged.slice(0, 8)}`, tagged);
+    git('tag', 'evidence/not-a-sha', replaced);
+    git('tag', 'release-1', replaced);
+    git('branch', '--quiet', '-D', 'side');
+
+    const holds = buildInClone(root);
+    assert.equal(holds(tip), true, 'the checked-out commit');
+    assert.equal(holds(base.slice(0, 7)), true, 'an ancestor, by a short hash');
+    assert.equal(holds(tagged), true, 'held by evidence/<its first characters>');
+    assert.equal(
+      holds(replaced),
+      false,
+      'in the object store but held by no history or evidence tag',
+    );
+    assert.equal(holds('0'.repeat(40)), false, 'not an object at all');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

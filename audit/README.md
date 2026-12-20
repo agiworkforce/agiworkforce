@@ -140,7 +140,14 @@ files as local-only; a few `known-flaws.md` evidence cells cite
    `pnpm evidence:record`, which appends to `ledger/verification-records.jsonl`
    with the date, build, configuration, method, outcome, evidence and a
    fingerprint of the files the result rests on; `pnpm evidence:affected` later
-   says whether that record still holds.
+   says whether that record still holds. The build a record names must be one a
+   fresh clone has, which `pnpm check:verification-records` checks: a commit in
+   the branch's history, so never amend or rebase a commit a record names, or a
+   commit held by a tag named `evidence/<its first characters>` and pushed to
+   origin. Origin keeps `refs/tags/evidence/271690cb` for the record of
+   `test:apps/mobile/__tests__/LaunchSplashRelease.test.tsx` on 2026-11-30, a
+   mobile release build whose commit is on no branch that stays; deleting that tag
+   fails the check on main.
 3. Run `pnpm audit:worklist`, and `pnpm generate:surface-feature-matrix` when the cell is one a
    feature row answers for (`ledger/feature-surface-map.json` names the rows and their code
    evidence; the surface feature matrix is generated from it, the ledger and the verification
