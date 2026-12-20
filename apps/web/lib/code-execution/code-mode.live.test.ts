@@ -122,7 +122,9 @@ describe.skipIf(!LIVE)('Code Mode in a real isolated sandbox', () => {
         code: "return 'x'.repeat(400000);",
       });
       expect(oversized.isError).toBe(true);
-      expect(oversized.content).toMatch(/over the \d+-character limit/);
+      // The host's bounded read refuses result.json past its byte cap; the
+      // character cap applied after a full read has a different message.
+      expect(oversized.content).toContain('returned more than 256000 bytes');
 
       const stop = new AbortController();
       setTimeout(() => stop.abort(), 3_000);
@@ -134,18 +136,16 @@ describe.skipIf(!LIVE)('Code Mode in a real isolated sandbox', () => {
         code: 'await new Promise((resolve) => setTimeout(resolve, 60000)); return 1;',
       });
       expect(stopped.isError).toBe(true);
-      expect(stopped.content).toContain('stopped');
+      expect(stopped.content).toContain('stopped before it finished');
 
       const sandboxId = sessions.get(runId)?.sandboxId;
       expect(sandboxId).toBeTruthy();
+      const { Sandbox, SandboxNotFoundError } = await import('@e2b/code-interpreter');
+      expect((await Sandbox.getInfo(sandboxId!)).state).toBe('running');
       await executor!.dispose();
       executor = null;
-      const { Sandbox } = await import('@e2b/code-interpreter');
-      const alive = await Sandbox.getInfo(sandboxId!).then(
-        (info) => info.state === 'running',
-        () => false,
-      );
-      expect(alive).toBe(false);
+      // A sandbox is only ever running or paused; a killed one is not found.
+      await expect(Sandbox.getInfo(sandboxId!)).rejects.toBeInstanceOf(SandboxNotFoundError);
     },
   );
 });
