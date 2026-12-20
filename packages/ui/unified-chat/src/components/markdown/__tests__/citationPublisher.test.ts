@@ -157,3 +157,19 @@ describe('citationShortName', () => {
     );
   });
 });
+
+describe('a citation whose address is not a web page', () => {
+  it('names no publisher for a scripted, data or mail address, even one with a host', () => {
+    expect(citationPublisherDomain({ url: 'javascript:alert(1)' })).toBeNull();
+    expect(citationPublisherDomain({ url: 'javascript://example.com/%0aalert(1)' })).toBeNull();
+    expect(citationPublisherDomain({ url: 'data:text/html,x' })).toBeNull();
+    expect(citationPublisherDomain({ url: 'mailto:a@b.c' })).toBeNull();
+  });
+
+  it('labels the source by its title before its raw address', () => {
+    expect(
+      citationShortName({ url: 'javascript://example.com/%0aalert(1)', title: 'Release notes' }),
+    ).toBe('Release notes');
+    expect(citationShortName({ url: 'not a url' })).toBe('not a url');
+  });
+});

@@ -25,6 +25,9 @@ import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { getOptionalAuthUser } from '@/lib/api-auth';
 import {
+  CONTENT_REPORT_CATEGORIES,
+  CONTENT_REPORT_EXCERPT_MAX_CHARS,
+  CONTENT_REPORT_NOTE_MAX_CHARS,
   CONTENT_REPORT_SUBJECT_KINDS,
   MAX_CONTENT_REPORT_SUBJECT_ID_LENGTH,
 } from '@agiworkforce/cloud-contracts';
@@ -35,9 +38,9 @@ const ContentReportSchema = z.object({
   reportId: z.string().trim().min(1).max(128),
   messageId: z.string().trim().min(1).max(200),
   conversationId: z.string().trim().min(1).max(200),
-  category: z.enum(['harmful', 'inaccurate', 'offensive', 'misinformation', 'privacy', 'other']),
-  contentExcerpt: z.string().max(500).default(''),
-  userNote: z.string().max(2000).default(''),
+  category: z.enum(CONTENT_REPORT_CATEGORIES),
+  contentExcerpt: z.string().max(CONTENT_REPORT_EXCERPT_MAX_CHARS).default(''),
+  userNote: z.string().max(CONTENT_REPORT_NOTE_MAX_CHARS).default(''),
   asset: z
     .object({
       kind: z.enum(['image', 'video']),

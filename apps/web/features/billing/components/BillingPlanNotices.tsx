@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '@agiworkforce/ui';
 import { getBillingPlanPricing, grandfatheredYearlyBillingNotice } from '@agiworkforce/types';
-import type { PlanChangeState } from '../lib/billing-account-types';
+import type { OpenDispute, PlanChangeState } from '../lib/billing-account-types';
 import {
   formatBillingDate,
   formatBillingDateFromSeconds,
@@ -31,6 +31,10 @@ export interface BillingPlanNoticesProps {
   catalogPriceLabel: string | null;
   paymentMethodLabel: string | null;
   openInvoice: OpenInvoiceLink | null;
+  /** An open card dispute; it replaces the failed-payment and ending notices. */
+  dispute?: OpenDispute | null;
+  /** The dispute lookup failed, so a past-due plan may really be a dispute hold. */
+  disputeUnknown?: boolean;
   actionPending: boolean;
   actionError: string | null;
   portalPending: boolean;
@@ -80,6 +84,8 @@ export function BillingPlanNotices({
   catalogPriceLabel,
   paymentMethodLabel,
   openInvoice,
+  dispute = null,
+  disputeUnknown = false,
   actionPending,
   actionError,
   portalPending,
@@ -112,24 +118,40 @@ export function BillingPlanNotices({
     </Button>
   );
 
+  if (dispute && !isEnterprise) {
+    const disputedAmount = formatBillingMoney(dispute.amountCents, dispute.currency);
+    const openedOn = formatBillingDate(dispute.openedAt);
+    return (
+      <div className="flex flex-col gap-3">
+        <Notice tone="destructive">
+          <p className="font-medium">
+            A {disputedAmount} payment is disputed with your bank
+            {openedOn ? `, opened on ${openedOn}` : ''}.
+          </p>
+          <p>
+            While a dispute is open, your account is on Free limits and your {planLabel} credits are
+            on hold. Your chats, projects and files stay. If the dispute is decided in your favour,
+            your plan and credits are restored. The plan cannot be resumed from this page until
+            then.
+          </p>
+          <p>
+            <a href="/support" className="font-medium underline underline-offset-2">
+              Contact support about this dispute
+            </a>
+          </p>
+        </Notice>
+      </div>
+    );
+  }
+
   if ((status === 'past_due' || status === 'unpaid') && !isEnterprise) {
     notices.push(
       <Notice
         key="past-due"
         tone="destructive"
         actions={
-          stripeBilled ? (
+          stripeBilled && !disputeUnknown ? (
             <>
-              {openInvoice ? (
-                <a
-                  href={openInvoice.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center rounded-md border border-[var(--settings-destructive-text)] px-3 font-medium pointer-coarse:h-11"
-                >
-                  Pay {formatBillingMoney(openInvoice.amountCents, openInvoice.currency)} now
-                </a>
-              ) : null}
               <Button
                 size="sm"
                 variant="outline"
@@ -140,6 +162,16 @@ export function BillingPlanNotices({
               >
                 Update payment method
               </Button>
+              {openInvoice ? (
+                <a
+                  href={openInvoice.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center rounded-md border border-[var(--settings-destructive-text)] px-3 font-medium pointer-coarse:h-11"
+                >
+                  Pay {formatBillingMoney(openInvoice.amountCents, openInvoice.currency)} now
+                </a>
+              ) : null}
             </>
           ) : null
         }
@@ -148,6 +180,19 @@ export function BillingPlanNotices({
           Your last {planLabel} payment didn&rsquo;t go through, so the plan is{' '}
           {status === 'unpaid' ? 'unpaid' : 'past due'}.
         </p>
+        {disputeUnknown ? (
+          <p>
+            We could not check whether a card dispute is open on this account, so payment actions
+            are hidden. Reload this page to check again, or contact support.
+          </p>
+        ) : stripeBilled ? (
+          <p>
+            Updating your payment method does not retry the payment by itself.
+            {openInvoice
+              ? ` After you update it, use Pay ${formatBillingMoney(openInvoice.amountCents, openInvoice.currency)} now to pay the open invoice, or wait for the next automatic retry.`
+              : ' After you update it, the next automatic retry uses the new method.'}
+          </p>
+        ) : null}
         <p>
           Self-serve plans have no grace period: paid features stop at the first failed renewal and
           come back as soon as the payment succeeds. Your chats and files stay. See{' '}

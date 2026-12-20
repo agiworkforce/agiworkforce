@@ -36,7 +36,7 @@ import type { ResearchFileSource } from '@/app/api/llm/v1/chat/completions/lib/r
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import type { FreeTrialReservation } from '@/lib/services/free-trial-service';
 import type { ManagedUsageRequestReservation } from '@/lib/services/managed-usage-request-service';
-import { USAGE_WORKLOADS } from '@/lib/billing/usage-attribution';
+import { UsageAttributionSchema } from '@/lib/billing/usage-attribution';
 import { TOOL_APPROVAL_POLICIES, type ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
 import { MAX_RUN_TASK_TOOL_GRANTS } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import type {
@@ -243,14 +243,7 @@ const ManagedBillingSchema = z
     model: z.string().min(1).optional(),
     routeId: z.string().min(1).nullable().optional(),
     fundedByUsageCredits: z.boolean().optional(),
-    attribution: z
-      .object({
-        workload: z.enum(USAGE_WORKLOADS).nullable().optional(),
-        projectId: z.string().min(1).nullable().optional(),
-        sessionId: z.string().min(1).nullable().optional(),
-      })
-      .strict()
-      .optional(),
+    attribution: UsageAttributionSchema.optional(),
     artifactSubjectKey: z
       .string()
       .regex(/^(published|owned):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)

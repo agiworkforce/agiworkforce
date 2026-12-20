@@ -11,7 +11,10 @@
 //   --dry-run          print the plan and change nothing
 //   --live             required for a live-mode key, refused with a test key
 //   --archive-retired  also archive retired AGI prices no live subscription uses
-//   --rename-products  also set each product's name to its plan's name
+//   --keep-product-names  do not rename products; by default each product's name is
+//                      set to its plan's catalog label, because checkout, invoices and
+//                      the customer portal show the Stripe product name
+//   --rename-products  accepted for old runbooks; renaming is now the default
 //
 // It reuses existing products and any existing price whose amount, currency,
 // cadence and tax behaviour already match, creates a price only where none
@@ -31,14 +34,23 @@ const API = 'https://api.stripe.com/v1';
 
 function parseArgs(argv) {
   const flags = new Set(argv.slice(2));
-  const known = new Set(['--dry-run', '--live', '--archive-retired', '--rename-products']);
+  const known = new Set([
+    '--dry-run',
+    '--live',
+    '--archive-retired',
+    '--rename-products',
+    '--keep-product-names',
+  ]);
   const unknown = [...flags].filter((flag) => !known.has(flag));
   if (unknown.length > 0) throw new Error(`Unknown flag: ${unknown.join(', ')}`);
+  if (flags.has('--rename-products') && flags.has('--keep-product-names')) {
+    throw new Error('--rename-products and --keep-product-names contradict each other; pass one');
+  }
   return {
     dryRun: flags.has('--dry-run'),
     live: flags.has('--live'),
     archiveRetired: flags.has('--archive-retired'),
-    renameProducts: flags.has('--rename-products'),
+    keepProductNames: flags.has('--keep-product-names'),
   };
 }
 
@@ -204,13 +216,15 @@ async function main() {
     catalog: listCatalogPriceTerms(),
     planLabels,
     inventory,
-    options: { archiveRetired: args.archiveRetired, renameProducts: args.renameProducts },
+    options: { archiveRetired: args.archiveRetired, keepProductNames: args.keepProductNames },
   });
 
   console.log(
     `Stripe ${mode} mode: ${inventory.products.length} products, ${inventory.prices.length} prices, ` +
       `${inventory.subscriptions.length} subscriptions read.`,
   );
+  if (!args.keepProductNames)
+    console.log('note: product renames to catalog labels are included in this plan.');
   for (const note of plan.notes) console.log(`note: ${note}`);
   if (plan.problems.length > 0) {
     for (const problem of plan.problems) console.error(`problem: ${problem}`);

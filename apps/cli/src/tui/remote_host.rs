@@ -312,7 +312,7 @@ impl TuiRemoteHost {
             summary: request.summary.clone(),
             detail: request.shown_detail().join("\n"),
             risk_level: Some(risk.level),
-            reversible: Some(risk.reversible),
+            reversible: risk.reversible,
             proposed_content: None,
             always_allow_saved: false,
             requires_explicit_decision: request.requires_explicit_decision,

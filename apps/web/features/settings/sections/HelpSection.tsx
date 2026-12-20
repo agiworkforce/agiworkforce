@@ -11,7 +11,7 @@ import {
   Signal,
 } from 'lucide-react';
 import { primaryModifierLabel } from '@agiworkforce/ui';
-import { SupportTicketsPanel } from '@/features/support/components/SupportTicketsPanel';
+import { SupportConversationsPanel } from '@/features/support/components/SupportConversationsPanel';
 import { SettingsPageLink } from '../components/SettingsSectionLink';
 
 interface HelpLink {
@@ -76,7 +76,7 @@ export function HelpSection() {
         </p>
       </div>
 
-      <SupportTicketsPanel />
+      <SupportConversationsPanel />
 
       <ul className="flex flex-col gap-2">
         {HELP_LINKS.map(({ href, label, description, icon: Icon }) => (

@@ -85,10 +85,6 @@ jest.mock('@/src/features/model-picker/store', () => {
 jest.mock('@/src/features/model-picker/installStore', () => ({
   readyLocalModelIdOr: (modelId: string) => modelId,
 }));
-jest.mock('@/stores/chatStore', () => {
-  const state = { setWorkMode: () => undefined };
-  return { useChatStore: (selector: (s: typeof state) => unknown) => selector(state) };
-});
 jest.mock('@/src/features/waitlist/store', () => {
   const state = { cloudUnlocked: true };
   return { useWaitlistStore: (selector: (s: typeof state) => unknown) => selector(state) };

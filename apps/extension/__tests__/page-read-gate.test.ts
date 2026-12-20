@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { isRestrictedPageUrl } from '../src/features/side-panel/surface-policy';
 
 const source = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '../src/side_panel.ts'),
@@ -19,9 +20,11 @@ const program = ts.createSourceFile('side_panel.ts', source, ts.ScriptTarget.Lat
 const functions = program.statements.filter(
   (node): node is ts.FunctionDeclaration =>
     ts.isFunctionDeclaration(node) &&
-    ['pageReadRefusal', 'capturePageContext'].includes(node.name?.text ?? ''),
+    ['siteReadPolicyRefusal', 'pageReadRefusal', 'capturePageContext'].includes(
+      node.name?.text ?? '',
+    ),
 );
-if (functions.length !== 2) throw new Error('The page read gate was not found');
+if (functions.length !== 3) throw new Error('The page read gate was not found');
 
 interface Options {
   url?: string;
@@ -29,7 +32,11 @@ interface Options {
   sensitiveApproved?: boolean;
   blocked?: boolean;
   policyAllows?: boolean;
+  policyReason?: string;
   account?: boolean;
+  /** Where the worker says the page was loaded from. */
+  address?: 'local' | 'public' | 'unverifiable';
+  ownApproval?: boolean;
   awaitApproval?: boolean;
 }
 
@@ -58,12 +65,18 @@ function harness(options: Options = {}) {
     ACCOUNT_ORIGIN_REFUSAL: 'account',
     t: (key: string) => key,
     describePageContextFailure: (message: string) => message,
+    isRestrictedPageUrl,
     normalizeApprovedSiteOrigin: (origin: string) => origin,
     isExtensionAccountOrigin: () => options.account === true,
     isUserBlockedSite: async () => options.blocked === true,
     loadSitePolicyInput: async () => ({ admin: null, userAllowlist: [] as string[] }),
-    evaluateSitePolicy: () => ({ allowed: options.policyAllows !== false }),
+    evaluateSitePolicy: () =>
+      options.policyAllows === false
+        ? { allowed: false, reason: options.policyReason ?? 'admin-blocked' }
+        : { allowed: true },
     sitePolicyDenialMessage: () => 'policy',
+    taskSiteAddress: vi.fn(async () => options.address ?? 'public'),
+    originApprovedOnItsOwn: async () => options.ownApproval === true,
     isLoopbackOrigin: () => false,
     originApprovedForBrowserControl: async () => true,
     sitesApprovalRecorded: async () => options.allSitesApproved === true,
@@ -76,12 +89,7 @@ function harness(options: Options = {}) {
     renderMessages: () => undefined,
     readTabText: read,
   };
-  const body = functions
-    .filter(
-      (node) => node.name?.text === 'pageReadRefusal' || node.name?.text === 'capturePageContext',
-    )
-    .map((node) => node.getText(program))
-    .join('\n');
+  const body = functions.map((node) => node.getText(program)).join('\n');
   const compiled = ts.transpileModule(`${body}\nreturn capturePageContext;`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   });
@@ -121,7 +129,19 @@ describe('the panel reads a page only through the gate', () => {
   it.each([
     ['an account page', { account: true }, 'account'],
     ['a site the user blocked', { blocked: true }, 'spSiteBlockedByYou'],
-    ['a site the policy denies', { policyAllows: false }, 'policy'],
+    // A read refusal names reading, not browser automation.
+    ['a site the policy denies', { policyAllows: false }, 'spSiteReadBlockedByOrganization'],
+    [
+      'a site outside the allowlist',
+      { policyAllows: false, policyReason: 'outside-admin-allowlist' },
+      'spSiteReadBlockedByOrganization',
+    ],
+    // A policy that could not be read is not a statement about the site: it keeps its own sentence.
+    [
+      'a page while the policy cannot be read',
+      { policyAllows: false, policyReason: 'admin-unavailable' },
+      'policy',
+    ],
   ])(
     'refuses %s before any approval is asked or any script runs',
     async (_name, options, reason) => {
@@ -133,6 +153,38 @@ describe('the panel reads a page only through the gate', () => {
       expect(h.awaitSitesApproval).not.toHaveBeenCalled();
     },
   );
+
+  it('keeps a public name served from a private address behind its own card', async () => {
+    const noTurn = harness({ allSitesApproved: true, address: 'local' });
+    const refused = await noTurn.run();
+    // No turn, no card: the refusal names where to approve the site instead of promising to ask.
+    expect(refused).toMatchObject({ ok: false, reason: 'spSiteAccessLocalPageNext' });
+    expect(noTurn.read).not.toHaveBeenCalled();
+
+    const inTurn = harness({ allSitesApproved: true, address: 'local' });
+    expect((await inTurn.run(undefined, 30_000, { streamId: 's1' })).ok).toBe(true);
+    expect(inTurn.requestBrowserSiteAccess).toHaveBeenCalledOnce();
+
+    const approved = harness({ allSitesApproved: true, address: 'local', ownApproval: true });
+    expect((await approved.run()).ok).toBe(true);
+    expect(approved.requestBrowserSiteAccess).not.toHaveBeenCalled();
+  });
+
+  it('asks about a page whose address could not be learned, as about a private one', async () => {
+    const noTurn = harness({ allSitesApproved: true, address: 'unverifiable' });
+    expect(await noTurn.run()).toMatchObject({ ok: false, reason: 'spSiteAccessLocalPageNext' });
+    expect(noTurn.read).not.toHaveBeenCalled();
+
+    const inTurn = harness({ allSitesApproved: true, address: 'unverifiable' });
+    expect((await inTurn.run(undefined, 30_000, { streamId: 's1' })).ok).toBe(true);
+    expect(inTurn.requestBrowserSiteAccess).toHaveBeenCalledOnce();
+  });
+
+  it('reads a page known to be served from a public address under the one approval', async () => {
+    const h = harness({ allSitesApproved: true, address: 'public' });
+    expect((await h.run()).ok).toBe(true);
+    expect(h.requestBrowserSiteAccess).not.toHaveBeenCalled();
+  });
 
   it('keeps a sensitive site behind its own card: refused with no turn, asked inside one', async () => {
     const noTurn = harness({ url: 'https://bank.example.com/', allSitesApproved: true });

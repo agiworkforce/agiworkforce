@@ -174,7 +174,7 @@ From reading the code. Not a test result.
 | table | support_ticket_replies | `apps/web/db/neon/0024_support_tickets.sql` | Thread replies. |
 | table | support_ticket_escalations | `apps/web/lib/support/tickets/store.ts` | Escalation rows (SQL at line 216). |
 | config | Rate limits support-tickets-read/write | `apps/web/lib/rate-limit.ts` | 120 per hour and 20 per hour. |
-| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` | Web list, form, thread. |
+| component | SupportConversationsPanel | `apps/web/features/support/components/SupportConversationsPanel.tsx` | Settings, Help: past conversations and Message support, which opens the messenger. |
 | service | Web ticket client | `apps/web/features/support/lib/ticket-client.ts` | fetch wrappers with anti-forgery headers. |
 | component | HelpSection | `apps/web/features/settings/sections/HelpSection.tsx` | Mounts the panel. |
 | screen | Support page | `apps/web/app/support/page.tsx` | Public support channels and 'Raise a ticket' button. |

@@ -138,11 +138,16 @@ export function getPageActions(url: string): PageAction[] {
   return GENERIC_ACTIONS;
 }
 
-export function truncatePageText(raw: string, maxChars = MAX_PAGE_TEXT_CHARACTERS): string {
-  const collapsed = raw
+/** The whitespace form every page text takes before it is bounded, so offsets into it stay stable. */
+export function collapsePageText(raw: string): string {
+  return raw
     .replace(/[\t\u00A0 ]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+export function truncatePageText(raw: string, maxChars = MAX_PAGE_TEXT_CHARACTERS): string {
+  const collapsed = collapsePageText(raw);
   return collapsed.length <= maxChars ? collapsed : collapsed.slice(0, maxChars);
 }
 

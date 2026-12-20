@@ -6,7 +6,6 @@ import {
   continueInBrowser,
   type BrowserHandoffOutcome,
 } from '@/features/desktop-host/lib/browser-handoff';
-import { loadStripe } from '@stripe/stripe-js/pure';
 import {
   getBillingPlanPricing,
   isPerSeatBillingPlan,
@@ -18,6 +17,10 @@ import {
   apiErrorCode as extractErrorCode,
   apiErrorMessage as extractErrorMessage,
 } from '@shared/utils/api-error';
+import {
+  ADULT_ELIGIBILITY_ERROR_CODES,
+  ADULT_ELIGIBILITY_REVIEW_PATH,
+} from '@agiworkforce/cloud-contracts';
 import { rememberPendingCheckout } from '../lib/pending-checkout';
 import { WAITLIST_ACCESS_REQUIRED_CODE } from '@/lib/validations/upgrade-waitlist';
 
@@ -28,6 +31,21 @@ export class UpgradeAccessRequiredError extends Error {
   }
 }
 
+/**
+ * Checkout refused because the account has no current 18 and over decision. Nothing was
+ * charged; the caller sends the buyer to confirm their age and then back.
+ */
+export class AgeConfirmationRequiredError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AgeConfirmationRequiredError';
+  }
+}
+
+export function ageConfirmationHref(returnTo: string): string {
+  return `${ADULT_ELIGIBILITY_REVIEW_PATH}?redirectTo=${encodeURIComponent(returnTo)}`;
+}
+
 const HOSTED_BILLING_DETAIL = {
   checkout:
     'Checkout opened in your browser. Pay there, then come back: this window reads your plan again when you return.',
@@ -35,6 +53,8 @@ const HOSTED_BILLING_DETAIL = {
     'The billing portal opened in your browser. Make your changes there, then come back: this window reads your plan again when you return.',
   topUp:
     'Top-up checkout opened in your browser. Pay there, then come back: this window reads your balance again when you return.',
+  invoice:
+    'This payment needs your confirmation, so Stripe’s payment page opened in your browser. Your plan changes only after the payment goes through; this window reads your plan again when you return.',
 } as const;
 
 async function rereadPlan(): Promise<void> {
@@ -238,10 +258,13 @@ async function upgradeToPlan(data: {
     const error: unknown = await response.json().catch(() => ({}));
     const message = extractErrorMessage(
       error,
-      `Failed to create ${getBillingPlanPricing(data.plan).label} subscription`,
+      `${getBillingPlanPricing(data.plan).label} checkout could not be started. Nothing was charged. Please try again in a moment.`,
     );
     if (extractErrorCode(error) === WAITLIST_ACCESS_REQUIRED_CODE) {
       throw new UpgradeAccessRequiredError(message);
+    }
+    if (extractErrorCode(error) === ADULT_ELIGIBILITY_ERROR_CODES.confirmationRequired) {
+      throw new AgeConfirmationRequiredError(message);
     }
     throw new Error(message);
   }
@@ -500,13 +523,30 @@ export async function previewUpgrade(data: {
   };
 }
 
+/**
+ * `webhook_pending`: Stripe took the payment and the webhook applies the plan. `payment_handed_off`:
+ * the payment still needs the person on Stripe's page; nothing changed yet.
+ */
+export type MidCycleUpgradeOutcome =
+  | { activation: 'webhook_pending' }
+  | { activation: 'payment_handed_off'; handoff: BrowserHandoffOutcome };
+
+function httpsUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  try {
+    return new URL(value).protocol === 'https:' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function upgradePlanMidCycle(data: {
   plan: SelfServePaidPlanTier;
   billingInterval?: 'monthly' | 'yearly';
   seats?: number;
   previewToken: string;
   promotionCode?: string;
-}): Promise<{ activation: 'webhook_pending' }> {
+}): Promise<MidCycleUpgradeOutcome> {
   const authToken = await getAuthToken();
   if (!authToken) throw new Error('User not authenticated. Please log in to upgrade.');
 
@@ -532,40 +572,21 @@ export async function upgradePlanMidCycle(data: {
   const result = (await response.json().catch(() => ({}))) as {
     activation?: unknown;
     paymentActionRequired?: unknown;
-    clientSecret?: unknown;
+    paymentUrl?: unknown;
     error?: unknown;
   };
 
+  // A charge the bank wants confirmed (3-D Secure) or a declined card leaves the upgrade pending in
+  // Stripe, with the current plan unchanged. Stripe's hosted invoice page settles it:
+  // Stripe.js cannot run in this document, whose Cross-Origin-Embedder-Policy blocks its frames.
   if (response.status === 402 && result.paymentActionRequired === true) {
-    if (typeof result.clientSecret !== 'string' || !result.clientSecret) {
-      throw new Error('Payment authentication is required. Open billing and try again.');
+    const paymentUrl = httpsUrl(result.paymentUrl);
+    if (!paymentUrl) {
+      throw new Error(
+        'Your bank needs to confirm this payment, but the payment page is unavailable. Your current plan is unchanged; open Billing to try again.',
+      );
     }
-    const publishableKey = process.env['NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY'];
-    if (!publishableKey?.startsWith('pk_')) {
-      throw new Error('Payment authentication is unavailable. Please contact support.');
-    }
-    const stripe = await loadStripe(publishableKey);
-    if (!stripe) throw new Error('Payment authentication could not be loaded. Please try again.');
-
-    // `redirect: 'if_required'` still hands off to the issuer's page when the
-    // card demands a full redirect rather than an inline challenge, and Stripe
-    // refuses to confirm at all without somewhere to come back to. Returning to
-    // /pricing puts the user where they started, on a page that re-reads the
-    // plan when it regains focus.
-    const { error, paymentIntent } = await stripe.confirmPayment({
-      clientSecret: result.clientSecret,
-      confirmParams: { return_url: `${window.location.origin}/pricing` },
-      redirect: 'if_required',
-    });
-    if (error) throw new Error(error.message || 'Payment authentication failed.');
-    const paymentStatus =
-      paymentIntent && typeof paymentIntent === 'object' && 'status' in paymentIntent
-        ? paymentIntent.status
-        : null;
-    if (typeof paymentStatus !== 'string' || !['processing', 'succeeded'].includes(paymentStatus)) {
-      throw new Error('Payment was not completed. Your current plan is unchanged.');
-    }
-    return { activation: 'webhook_pending' };
+    return { activation: 'payment_handed_off', handoff: goToHostedBilling(paymentUrl, 'invoice') };
   }
 
   if (!response.ok) {
@@ -583,4 +604,66 @@ export async function upgradePlanMidCycle(data: {
     );
   }
   return { activation: 'webhook_pending' };
+}
+
+export interface SeatReductionQuote {
+  seats: { standard: number; premium: number };
+  currentSeats: { standard: number; premium: number };
+  currency: string;
+  interval: 'monthly' | 'yearly';
+  creditCents: number;
+  recurringCents: number;
+  renewsAt: string | null;
+  prorationDate: number;
+  seatsInUse: number;
+  pendingInvitations: number;
+  minimumSeats: number;
+}
+
+export async function previewSeatReduction(data: {
+  organizationId: string;
+  seats: number;
+}): Promise<SeatReductionQuote> {
+  const authToken = await getAuthToken();
+  if (!authToken) throw new Error('User not authenticated. Please log in to change seats.');
+  const query = new URLSearchParams({
+    organizationId: data.organizationId,
+    seats: String(data.seats),
+  });
+  const response = await fetch(`/api/settings/team/seats?${query.toString()}`, {
+    headers: { Authorization: `Bearer ${authToken}` },
+  });
+  const result = (await response.json().catch(() => ({}))) as {
+    preview?: SeatReductionQuote;
+    error?: unknown;
+  };
+  if (!response.ok || !result.preview) {
+    throw new Error(extractErrorMessage(result, 'Could not calculate the seat change.'));
+  }
+  return result.preview;
+}
+
+export async function reduceTeamSeats(data: {
+  organizationId: string;
+  seats: number;
+  prorationDate: number;
+}): Promise<void> {
+  const authToken = await getAuthToken();
+  if (!authToken) throw new Error('User not authenticated. Please log in to change seats.');
+  const response = await fetch('/api/settings/team/seats', {
+    method: 'POST',
+    headers: await addCsrfHeaders({
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${authToken}`,
+      'Idempotency-Key': `agi.seats.web.${crypto.randomUUID()}`,
+    }),
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const error: unknown = await response.json().catch(() => ({}));
+    throw new Error(
+      extractErrorMessage(error, 'Seats could not be changed. Your plan is unchanged.'),
+    );
+  }
+  await rereadPlan();
 }

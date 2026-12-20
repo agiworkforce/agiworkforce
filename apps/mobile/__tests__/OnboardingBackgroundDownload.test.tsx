@@ -45,8 +45,13 @@ jest.mock('lucide-react-native', () => {
   const { Text } = require('react-native');
   const icon = ({ testID }: { testID?: string }) => <Text testID={testID}>icon</Text>;
   return {
+    ChevronDown: icon,
+    ChevronUp: icon,
     Clock: icon,
+    Cloud: icon,
     Cpu: icon,
+    ShieldCheck: icon,
+    Smartphone: icon,
     Lightbulb: icon,
     Plane: icon,
     Settings: icon,
@@ -187,12 +192,8 @@ import OnboardingScreen from '../app/(public)/onboarding';
 import { useModelInstallStore } from '../src/features/model-picker/installStore';
 import { useModelStore } from '../src/features/model-picker/store';
 
-async function skipAboutYou(getByTestId: (id: string) => unknown) {
-  await waitFor(() => expect(getByTestId('onboarding-about-you-screen')).toBeTruthy());
-  await act(async () => {
-    fireEvent.press(getByTestId('about-you-skip-btn') as never);
-    await Promise.resolve();
-  });
+async function reachDeviceTier(getByTestId: (id: string) => unknown) {
+  await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
 }
 
 describe('Onboarding GGUF download outlives the screen', () => {
@@ -215,7 +216,7 @@ describe('Onboarding GGUF download outlives the screen', () => {
       fireEvent.press(utils.getByTestId('hero-start-chatting-btn'));
       await Promise.resolve();
     });
-    await skipAboutYou(utils.getByTestId);
+    await reachDeviceTier(utils.getByTestId);
     await waitFor(() => utils.getByTestId('onboarding-device-tier-screen'));
     await act(async () => {
       fireEvent.press(utils.getByTestId('device-tier-download-btn'));

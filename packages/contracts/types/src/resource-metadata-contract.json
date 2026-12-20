@@ -327,6 +327,13 @@
     "support_handoff_sessions": {
       "ownerAccount": "owner_user_id"
     },
+    "support_review_items": {
+      "updatedAt": "reviewed_at"
+    },
+    "support_tool_runs": {
+      "createdAt": "started_at",
+      "updatedAt": "finished_at"
+    },
     "team_members": {
       "createdAt": "joined_at"
     },
@@ -425,86 +432,8 @@
   "shareTokenColumn": "token",
   "undeclaredDispositions": [
     {
-      "child": "cloud_agent_approval_checkpoints",
-      "parent": "cloud_agent_runs",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "cloud_agent_events",
-      "parent": "cloud_agent_runs",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "cloud_agent_execution_operations",
-      "parent": "cloud_agent_runs",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "cloud_code_agent_turns",
-      "parent": "cloud_code_sessions",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "cloud_code_terminal_entries",
-      "parent": "cloud_code_sessions",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
       "child": "credit_transactions",
       "parent": "token_credits",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "image_generation_jobs",
-      "parent": "managed_usage_requests",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "media_assets",
-      "parent": "organizations",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "media_assets",
-      "parent": "web_conversations",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "organization_group_managers",
-      "parent": "organization_members",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "organization_member_roles",
-      "parent": "organization_members",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "organization_project_access",
-      "parent": "organization_members",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "organization_project_access",
-      "parent": "organization_shared_projects",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "project_knowledge_files",
-      "parent": "project_knowledge_files",
       "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
       "answer": "block_deletion"
     },
@@ -529,12 +458,6 @@
     {
       "child": "token_credits",
       "parent": "subscriptions",
-      "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
-      "answer": "block_deletion"
-    },
-    {
-      "child": "video_generation_jobs",
-      "parent": "managed_usage_requests",
       "why": "predates the convention; the implicit no action blocks the parent delete, which is safe but undeclared.",
       "answer": "block_deletion"
     },
@@ -841,6 +764,27 @@
         "none": "what an answer spends is the managed usage request keyed on this run, not a column here"
       },
       "completedAt": "completed_at"
+    },
+    "support_tool_runs": {
+      "operationId": "id",
+      "startedAt": "started_at",
+      "progress": {
+        "none": "a tool run is one check or one action, so nothing sits between started and settled for a reader to watch"
+      },
+      "stage": "status",
+      "cancellation": {
+        "none": "nothing stops a run once it has started; the conversation waits for its finding"
+      },
+      "retry": {
+        "none": "a run is not retried; a repeat with the same idempotency key replays the first run's row instead of running again"
+      },
+      "result": "findings",
+      "error": "error_code",
+      "requestId": "idempotency_key",
+      "cost": {
+        "none": "it spends nothing a bill is built from"
+      },
+      "completedAt": "finished_at"
     },
     "video_generation_jobs": {
       "operationId": "id",

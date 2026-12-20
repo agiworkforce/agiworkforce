@@ -14,6 +14,12 @@ export function conversationSharesPath(conversationId: string): string {
   return `${CONVERSATION_SHARES_PATH}?${new URLSearchParams({ conversation_id: conversationId })}`;
 }
 
+/**
+ * The refusal code a share or publish request answers with when the workspace
+ * has turned public sharing off. A workspace-only link is still allowed then.
+ */
+export const EXTERNAL_SHARING_DISABLED_CODE = 'external_sharing_disabled' as const;
+
 export const CONVERSATION_SHARE_VISIBILITIES = ['public', 'organization'] as const;
 
 export const ConversationShareVisibilitySchema = z.enum(CONVERSATION_SHARE_VISIBILITIES);

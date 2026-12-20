@@ -5,7 +5,11 @@ import { Brain, Globe, X, ExternalLink, Search, PanelRight, Telescope } from 'lu
 import type { ManagedMemoryCitations, ResearchReport } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 import { Button, EmptyState, translateUiPlural } from '@agiworkforce/ui';
-import { citationPublisherDomain, FaviconImage } from '@agiworkforce/unified-chat';
+import {
+  citationPublisherDomain,
+  FaviconImage,
+  safeExternalHref,
+} from '@agiworkforce/unified-chat';
 import { useResearchPanelStore, type ResearchSource } from '../../stores/research-panel-store';
 import { formatSourceDate } from '../../utils/research-sources';
 import {
@@ -87,6 +91,7 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
   // in an answer while the favicon beside it already named the real publisher.
   const publisherDomain = citationPublisherDomain(source);
   const displayHost = publisherDomain ?? source.url;
+  const href = safeExternalHref(source.url);
 
   const displayTitle =
     source.title && source.title !== source.url
@@ -109,21 +114,12 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
   // for the PUBLISHER's domain. A grounded result's URL host is the routing
   // vendor, so deriving from it drew the same icon for every source in an
   // answer and claimed Google had published all of them.
-  const faviconSrc =
-    source.favicon ?? (publisherDomain ? sourceFaviconPathFor(publisherDomain) : undefined);
+  const faviconSrc = href
+    ? (source.favicon ?? (publisherDomain ? sourceFaviconPathFor(publisherDomain) : undefined))
+    : undefined;
 
-  return (
-    <a
-      href={source.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        'group flex items-start gap-3 rounded-lg p-3 no-underline',
-        'bg-muted/20 hover:bg-muted/40',
-        'border border-border/20 hover:border-border/50',
-        'transition-all duration-quick',
-      )}
-    >
+  const content = (
+    <>
       {badge !== undefined && (
         <span className="mt-0.5 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-compact bg-primary/10 px-1 text-caption font-semibold text-primary">
           {badge}
@@ -150,7 +146,33 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
         )}
       </div>
 
-      <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-70 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+      {href && (
+        <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-70 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+      )}
+    </>
+  );
+
+  if (!href) {
+    return (
+      <div className="flex items-start gap-3 rounded-lg border border-border/20 bg-muted/20 p-3">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        'group flex items-start gap-3 rounded-lg p-3 no-underline',
+        'bg-muted/20 hover:bg-muted/40',
+        'border border-border/20 hover:border-border/50',
+        'transition-all duration-quick',
+      )}
+    >
+      {content}
     </a>
   );
 }
@@ -624,6 +646,7 @@ export function ResearchToggleButton({ onToggle }: { onToggle?: () => void }) {
 }
 
 function sourceDisplay(source: ResearchSource): { host: string; favicon?: string } {
+  if (!safeExternalHref(source.url)) return { host: source.url };
   const domain = citationPublisherDomain(source);
   if (!domain) return { host: source.url, favicon: source.favicon };
   return {

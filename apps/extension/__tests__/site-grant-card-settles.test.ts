@@ -53,7 +53,8 @@ describe('the inactivity watchdog while browser tools wait on the user', () => {
 
 describe('chat tool handoffs', () => {
   it('hold the watchdog for exactly the time the tools run', () => {
-    const body = bodyOf('handleChatToolHandoff');
+    // handleChatToolHandoff only guards against running one step twice; the steps run here.
+    const body = bodyOf('runChatToolHandoff');
     const added = body.indexOf('localToolHandoffs.add(streamId);');
     const loop = body.indexOf('for (const [index, call] of message.calls.entries())');
     const released = body.indexOf('localToolHandoffs.delete(streamId);');
@@ -160,10 +161,21 @@ describe('a turn that is waiting for the user', () => {
     expect(access).toContain('localToolHandoffs.delete(streamId);');
   });
 
-  it('treats stopping a turn the worker never saw as done, not as a failure with an internal sentence', () => {
-    expect(cancellation).toContain('const neverSent = pendingManagedAdmissions.has(streamId);');
-    expect(cancellation).toContain('neverSent &&');
-    expect(cancellation).toContain('response?.error === NO_ACTIVE_STREAM');
+  it('treats stopping a turn the worker holds no stream for as done, not as a failure with an internal sentence', () => {
+    expect(cancellation).toContain(
+      'response?.success !== true && response?.error === NO_ACTIVE_STREAM && !cloudRun',
+    );
     expect(source).toContain("const NO_ACTIVE_STREAM = 'No active stream for id';");
+  });
+
+  it('keeps the reason of a turn that failed on its own, so Retry resends it instead of retrying Stop', () => {
+    const settled = cancellation.slice(
+      cancellation.indexOf('response?.error === NO_ACTIVE_STREAM'),
+    );
+    expect(settled).toContain('assistant.errorText !== STREAM_CANCELLATION_CONFIRMING_TEXT');
+    expect(settled.indexOf('delete assistant.streamCancellation;')).toBeLessThan(
+      settled.indexOf("settleChatToolActivity(assistant, 'cancelled');"),
+    );
+    expect(source).not.toContain('No AGI Cloud activity was received for 90 seconds.');
   });
 });

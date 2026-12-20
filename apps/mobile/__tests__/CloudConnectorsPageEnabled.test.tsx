@@ -106,6 +106,7 @@ jest.mock('@/services/connectors', () => ({
 
 import { toolApprovalPolicyOption } from '@agiworkforce/types';
 import CloudConnectorsScreen from '../app/(app)/settings/cloud-connectors';
+import { EXPIRED_SIGN_IN_NOTICE } from '../src/features/settings/cloud-connectors';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 
 function listing(id: string, name: string, publisher: string, overrides = {}) {
@@ -509,7 +510,8 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     expect(await view.findByText(unavailable.title)).toBeTruthy();
     expect(view.getByText(unavailable.detail)).toBeTruthy();
     expect(view.getByText(expired.title)).toBeTruthy();
-    expect(view.getByText(expired.detail)).toBeTruthy();
+    expect(view.getByText(EXPIRED_SIGN_IN_NOTICE)).toBeTruthy();
+    expect(view.queryByText(expired.detail)).toBeNull();
     expect(view.getByLabelText('Reconnect Linear')).toBeTruthy();
     expect(view.queryByText(/is not responding/)).toBeNull();
     expect(mockFetchDirectory).toHaveBeenCalledTimes(1);
