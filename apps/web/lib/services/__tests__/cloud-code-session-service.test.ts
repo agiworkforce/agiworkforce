@@ -3169,3 +3169,122 @@ describe('a repository session whose sandbox is gone', () => {
     },
   );
 });
+
+describe('a notebook read or list on a sandbox that ended or could not be reached', () => {
+  // WEB-ENDED-SANDBOX-OUTSIDE-ROUTER-01: the read answered 404 and the list a
+  // bare "try again" whatever happened, so an ended sandbox read as a missing
+  // file and the session kept running on a sandbox that was gone.
+  const ENDED = CLOUD_CODE_SESSION_FAILURES.environmentEnded;
+  const SANDBOX_ENDED = 'The code sandbox for this chat ended and cannot run more steps.';
+  const UNREACHABLE = 'The sandbox is not reachable right now. Try again in a moment.';
+
+  async function sessionWith(executor: Record<string, unknown>) {
+    vi.mocked(getE2BExecutor).mockResolvedValue({
+      runCommand: vi.fn(async () => ({ ok: true, stdout: '', stderr: '', exitCode: 0 })),
+      pause: vi.fn(async () => {}),
+      dispose: vi.fn(async () => {}),
+      ...executor,
+    } as unknown as Awaited<ReturnType<typeof getE2BExecutor>>);
+    const db = createFakeDb();
+    const { session } = await createCloudCodeSession(db, OWNER, createInput(0), PLAN_TIER);
+    return { db, sessionId: session.id };
+  }
+
+  function row(db: FakeDb, sessionId: string): StoredRow {
+    const found = db.rows.find((candidate) => candidate.id === sessionId);
+    if (!found) throw new Error(`No fake session row for ${sessionId}`);
+    return found;
+  }
+
+  const ended = async () => ({
+    status: 'failed' as const,
+    failure: { ok: false, output: '', error: SANDBOX_ENDED, unavailable: true },
+  });
+  const unreachable = async () => ({
+    status: 'failed' as const,
+    failure: { ok: false, output: '', error: UNREACHABLE },
+  });
+
+  it('ends the session when the file read finds the sandbox ended', async () => {
+    const { db, sessionId } = await sessionWith({
+      readFileBytes: vi.fn(async () => null),
+      readFileOutcome: vi.fn(ended),
+    });
+
+    await expect(
+      readCloudCodeNotebookFile(db, OWNER, sessionId, 'data.csv', PLAN_TIER),
+    ).rejects.toThrow(ENDED);
+
+    expect(row(db, sessionId).state).toBe('failed');
+    expect(row(db, sessionId).last_error).toBe(ENDED);
+  });
+
+  it('answers a read that could not reach the sandbox with its sentence and keeps the session', async () => {
+    const { db, sessionId } = await sessionWith({
+      readFileBytes: vi.fn(async () => null),
+      readFileOutcome: vi.fn(unreachable),
+    });
+
+    const refused = readCloudCodeNotebookFile(db, OWNER, sessionId, 'data.csv', PLAN_TIER);
+    await expect(refused).rejects.toBeInstanceOf(CloudCodeUnavailableError);
+    await expect(refused).rejects.toMatchObject({ message: UNREACHABLE, userSafe: true });
+
+    expect(row(db, sessionId).state).toBe('ready');
+    expect(row(db, sessionId).last_error).toBeNull();
+    expect(row(db, sessionId).run_lease_token).toBeNull();
+  });
+
+  it('keeps a missing file a 404 and the session ready', async () => {
+    const { db, sessionId } = await sessionWith({
+      readFileOutcome: vi.fn(async () => ({ status: 'missing' as const })),
+    });
+
+    await expect(
+      readCloudCodeNotebookFile(db, OWNER, sessionId, 'data.csv', PLAN_TIER),
+    ).rejects.toMatchObject({ name: 'CloudCodeNotFoundError' });
+
+    expect(row(db, sessionId).state).toBe('ready');
+    expect(row(db, sessionId).run_lease_token).toBeNull();
+  });
+
+  it('returns the bytes a read found', async () => {
+    const bytes = new TextEncoder().encode('a,b');
+    const { db, sessionId } = await sessionWith({
+      readFileOutcome: vi.fn(async () => ({ status: 'found' as const, value: bytes })),
+    });
+
+    const result = await readCloudCodeNotebookFile(db, OWNER, sessionId, 'data.csv', PLAN_TIER);
+
+    expect(result.bytes).toBe(bytes);
+    expect(result.session.state).toBe('ready');
+  });
+
+  it('ends the session when the file list finds the sandbox ended', async () => {
+    const { db, sessionId } = await sessionWith({
+      listFiles: vi.fn(async () => null),
+      listFilesOutcome: vi.fn(ended),
+    });
+
+    await expect(listCloudCodeNotebookFiles(db, OWNER, sessionId, PLAN_TIER)).rejects.toThrow(
+      ENDED,
+    );
+
+    expect(row(db, sessionId).state).toBe('failed');
+    expect(row(db, sessionId).last_error).toBe(ENDED);
+  });
+
+  it('answers a list that could not reach the sandbox with its sentence and keeps the session', async () => {
+    const { db, sessionId } = await sessionWith({
+      listFiles: vi.fn(async () => null),
+      listFilesOutcome: vi.fn(unreachable),
+    });
+
+    const refused = listCloudCodeNotebookFiles(db, OWNER, sessionId, PLAN_TIER);
+    await expect(refused).rejects.toBeInstanceOf(CloudCodeUnavailableError);
+    await expect(refused).rejects.toMatchObject({ message: UNREACHABLE, userSafe: true });
+
+    expect(row(db, sessionId).state).toBe('ready');
+    expect(row(db, sessionId).last_error).toBeNull();
+    expect(row(db, sessionId).run_lease_token).toBeNull();
+  });
+});
