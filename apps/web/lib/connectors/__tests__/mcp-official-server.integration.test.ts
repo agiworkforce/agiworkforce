@@ -8,6 +8,7 @@ import {
   inputRequired,
   inputResponse,
   type McpHttpHandler,
+  type Tool,
 } from '@modelcontextprotocol/server';
 import { SkillsExtension, memorySkillFiles } from '@modelcontextprotocol/server/ext/skills';
 import { connectMcpServer, type McpServerHandle } from '@agiworkforce/mcp';
@@ -104,7 +105,7 @@ async function buildServer(skills: SkillsExtension): Promise<McpServer> {
   );
   skills.attach(mcp);
   mcp.server.setRequestHandler('tools/list', () => ({
-    tools: [
+    tools: <Tool[]>[
       {
         name: 'research_account',
         description: 'Research an account.',
