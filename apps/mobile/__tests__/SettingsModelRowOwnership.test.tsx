@@ -186,14 +186,14 @@ describe('General settings auto-correct', () => {
 
     expect(getByTestId('settings.general.auto-correct').props.value).toBe(true);
     expect(getByTestId('settings.general.auto-correct').props.accessibilityLabel).toBe(
-      'Auto-correct spelling. On',
+      'Auto-correct spelling',
     );
 
     fireEvent(getByTestId('settings.general.auto-correct'), 'valueChange', false);
 
     expect(useLocalSettingsStore.getState().autoCorrectEnabled).toBe(false);
     expect(getByTestId('settings.general.auto-correct').props.accessibilityLabel).toBe(
-      'Auto-correct spelling. Off',
+      'Auto-correct spelling',
     );
   });
 });

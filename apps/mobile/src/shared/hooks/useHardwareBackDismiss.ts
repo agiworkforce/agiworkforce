@@ -10,6 +10,8 @@ import {
 } from 'react';
 import { BackHandler, Platform } from 'react-native';
 import type BottomSheet from '@gorhom/bottom-sheet';
+import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
+import { useEscapeKey } from '@/src/features/keyboard-commands';
 
 export type BottomSheetPresenceHandlers = {
   onAnimate: (fromIndex: number, toIndex: number) => void;
@@ -18,32 +20,55 @@ export type BottomSheetPresenceHandlers = {
 };
 
 /**
- * True from the moment an inline bottom sheet starts to open until it has fully
- * closed. onChange alone is not enough: it fires only when an animation ends on
- * a new index, so it misses the opening slide and a close that interrupts it.
+ * `presented` is true from the moment an inline bottom sheet starts to open
+ * until it has fully closed. onChange alone is not enough: it fires only when
+ * an animation ends on a new index, so it misses the opening slide and a close
+ * that interrupts it.
+ *
+ * `closing` is true from the moment a close starts until the sheet opens again
+ * or has closed. The sheet's backdrop keeps taking touches for the whole close
+ * slide, so a sheet that gates its container's pointer events on `presented`
+ * alone swallowed the first tap after it was dismissed; gate them on
+ * `presented && !closing`.
  */
-export function useBottomSheetPresence(): readonly [boolean, BottomSheetPresenceHandlers] {
+export function useBottomSheetPresence(): readonly [boolean, BottomSheetPresenceHandlers, boolean] {
   const [presented, setPresented] = useState(false);
+  const [closing, setClosing] = useState(false);
   const handlers = useMemo<BottomSheetPresenceHandlers>(
     () => ({
       onAnimate: (_fromIndex, toIndex) => {
-        if (toIndex >= 0) setPresented(true);
+        if (toIndex >= 0) {
+          setPresented(true);
+          setClosing(false);
+        } else {
+          setClosing(true);
+        }
       },
-      onChange: (index) => setPresented(index >= 0),
-      onClose: () => setPresented(false),
+      onChange: (index) => {
+        setPresented(index >= 0);
+        if (index < 0) setClosing(false);
+      },
+      onClose: () => {
+        setPresented(false);
+        setClosing(false);
+      },
     }),
     [],
   );
-  return [presented, handlers] as const;
+  return [presented, handlers, closing] as const;
 }
 
 /**
- * An inline sheet answers the hardware back button while it is open, ahead of
- * the screen under it. BackHandler calls the newest listener first, so the
- * listener is registered once per opening and not again on every render, or a
- * sheet underneath would jump ahead of the one on top.
+ * An inline sheet answers the hardware back button, and Escape on a hardware
+ * keyboard, while it is open, ahead of the screen under it. BackHandler calls
+ * the newest listener first, so the listener is registered once per opening and
+ * not again on every render, or a sheet underneath would jump ahead of the one
+ * on top. An open sheet also holds the first-run prompt queue, so no offer or
+ * notice appears over it.
  */
 export function useHardwareBackDismiss(open: boolean, dismiss: () => void): void {
+  usePromptHold(open, 'sheet');
+  useEscapeKey(open, dismiss, 'close');
   const dismissRef = useRef(dismiss);
   useEffect(() => {
     dismissRef.current = dismiss;

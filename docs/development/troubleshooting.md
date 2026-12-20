@@ -58,6 +58,18 @@ guard chain does not: `check-no-conflict-markers.py`, `check-security-gates.mjs`
 hook guards and then failed `check:web-ui-invariants`. Run those steps before pushing a UI
 change.
 
+**A commit made during a push goes up without the hook having checked it.** Over HTTPS, git
+hands the push to its remote helper by branch name, and the helper reads the branch again after
+the pre-push hook returns. The hook validates the commit the branch pointed at when the push
+began; a commit added to that branch while the hook ran is sent with it, and the summary line
+still names the older commit. On 2026-12-19 a push of PR #700 reported `..173a35a493` while
+GitHub recorded `..82d7972391`, a commit made ten minutes into the hook. Commit nothing on a
+branch whose push is still running; if it happened, the next push's hook covers it.
+
+**The CI guardrail tests fail on `sysconfig.get_preferred_scheme`.** `scripts/run-semgrep.test.mjs`
+runs `python3` from `PATH` and needs Python 3.10 or later; macOS's `/usr/bin/python3` is older.
+Put a newer interpreter first on `PATH` for the push.
+
 **Tests time out that pass alone.** Long suites time out under concurrent browser
 or build work and report as assertion failures. Check `uptime` and rerun in
 isolation before chasing an intermittent red.

@@ -6,6 +6,7 @@ import { isFreeFundingClass, type FreeFundingClass } from '@/lib/billing/funding
 import { deploymentEnvironment } from '@/lib/config/runtime-environment';
 import { logger } from '@/lib/logger';
 import { notifyIncident } from '@/lib/server/incident/dispatch';
+import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 
 import { FREE_USAGE_FEATURES, type FreeUsageFeature } from './free-usage-constants';
 
@@ -52,6 +53,8 @@ export const FREE_USAGE_REFUSAL_REASONS = [
   'controls_unavailable',
 ] as const;
 export type FreeUsageRefusalReason = (typeof FREE_USAGE_REFUSAL_REASONS)[number];
+
+const FREE_USAGE_REFUSAL_CODE = 'free_trial_token_budget_reached';
 
 export interface FreeUsageWindows {
   fiveHourBudgetMicrousd: number;
@@ -130,6 +133,48 @@ export async function admitFreeUsage(
     [input.userId, input.provider, input.feature, input.routeClass, OUTSIDE_COHORT_DEFAULT_MODE],
   );
   return parseAdmissionRow(row);
+}
+
+export interface FreeUsageStop {
+  reason: FreeUsageRefusalReason;
+  /** When the stop lifts by itself, as a turn refused for it would name; null when it does not. */
+  resetAt: string | null;
+}
+
+/**
+ * The Free program stop the account's next metered turn would meet, read without admitting it
+ * (0485, free_usage_admission_preview: no counter lock, no enrolment, no write). Null when the
+ * turn would be admitted, or when the preview cannot be read: this only informs what the client
+ * shows, and the turn itself is still decided, fail-closed, by free_usage_admit.
+ */
+export async function previewFreeUsageStop(
+  db: DatabaseAdapter,
+  input: { userId: string; provider: string; feature: FreeUsageFeature },
+): Promise<FreeUsageStop | null> {
+  try {
+    const [row] = await db.query<{
+      decision: string;
+      reason: string | null;
+      reset_at: string | Date | null;
+    }>('select * from public.free_usage_admission_preview($1, $2, $3, $4)', [
+      input.userId,
+      input.provider,
+      input.feature,
+      OUTSIDE_COHORT_DEFAULT_MODE,
+    ]);
+    if (!row || row.decision !== 'refuse') return null;
+    const reason = asReason(row.reason);
+    const at =
+      row.reset_at instanceof Date
+        ? row.reset_at.toISOString()
+        : typeof row.reset_at === 'string'
+          ? row.reset_at
+          : null;
+    return { reason, resetAt: freeUsageRefusalResetAt(reason, at) };
+  } catch (error) {
+    logger.warn({ error, userId: input.userId }, 'Free admission preview could not be read');
+    return null;
+  }
 }
 
 export function parseAdmissionRow(row: AdmissionRow | undefined): FreeUsageAdmission {
@@ -295,6 +340,27 @@ export function freeUsageRefusalResetAt(
     reason === 'network_limit'
     ? at
     : null;
+}
+
+/**
+ * The one refusal every Free program entry point sends (chat, provider pools,
+ * live voice). It keeps the Free limit code clients already know and adds the
+ * reason, so a client can tell shared Free capacity being used up from its own
+ * allowance and word that itself.
+ */
+export function freeUsageRefusalError(
+  reason: FreeUsageRefusalReason,
+  at: string | null,
+  feature: FreeUsageFeature = 'chat',
+): ManagedUsageRequestError {
+  const error = new ManagedUsageRequestError(
+    freeUsageRefusalMessage(reason, at, feature),
+    429,
+    FREE_USAGE_REFUSAL_CODE,
+  );
+  error.freeReason = reason;
+  error.limitContext = { resetsAt: freeUsageRefusalResetAt(reason, at), alternativeModel: null };
+  return error;
 }
 
 export interface FreeAlertRow {

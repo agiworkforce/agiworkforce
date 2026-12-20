@@ -40,11 +40,21 @@ export default async function BillingPage({
     return redirect('/settings/billing');
   }
 
-  const checkoutState =
-    purchase.state === 'paid'
-      ? 'paid'
-      : purchase.state === 'confirmed'
-        ? 'confirmed'
-        : 'processing';
-  return <UpgradeWelcome checkoutState={checkoutState} expectedPlan={purchase.planTier} />;
+  // An expired, revoked or unpaid checkout bought nothing, so it has no welcome to show.
+  if (
+    purchase.state !== 'paid' &&
+    purchase.state !== 'confirmed' &&
+    purchase.state !== 'processing'
+  ) {
+    return redirect('/settings/billing');
+  }
+
+  const checkoutState = purchase.state;
+  return (
+    <UpgradeWelcome
+      checkoutState={checkoutState}
+      expectedPlan={purchase.planTier}
+      sessionId={params.session_id}
+    />
+  );
 }

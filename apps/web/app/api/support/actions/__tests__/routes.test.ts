@@ -139,17 +139,17 @@ describe('POST /api/support/actions/propose', () => {
   it('renders an excluded action as a structured refusal with a real control', async () => {
     mocks.propose.mockRejectedValue(
       new SupportActionRefusal('SUPPORT_ACTION_EXCLUDED', 400, 'Not something I will do.', {
-        control: { label: 'Billing', href: '/settings/billing' },
+        control: { label: 'Account settings', href: '/settings/account' },
       }),
     );
 
     const response = await PROPOSE(
-      post('/api/support/actions/propose', { actionId: 'cancel_subscription' }),
+      post('/api/support/actions/propose', { actionId: 'delete_account' }),
     );
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({
       code: 'SUPPORT_ACTION_EXCLUDED',
-      control: { href: '/settings/billing' },
+      control: { href: '/settings/account' },
     });
   });
 });

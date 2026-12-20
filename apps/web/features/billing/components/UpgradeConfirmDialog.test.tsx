@@ -7,6 +7,8 @@ const paymentMocks = vi.hoisted(() => ({
   previewUpgrade: vi.fn(),
   startPlanCheckout: vi.fn(),
   upgradePlanMidCycle: vi.fn(),
+  previewSeatReduction: vi.fn(),
+  reduceTeamSeats: vi.fn(),
 }));
 
 vi.mock('@agiworkforce/ui', async (importOriginal) => {
@@ -53,6 +55,8 @@ vi.mock('../services/stripe-payments', () => {
     previewUpgrade: paymentMocks.previewUpgrade,
     startPlanCheckout: paymentMocks.startPlanCheckout,
     upgradePlanMidCycle: paymentMocks.upgradePlanMidCycle,
+    previewSeatReduction: paymentMocks.previewSeatReduction,
+    reduceTeamSeats: paymentMocks.reduceTeamSeats,
   };
 });
 
@@ -159,5 +163,94 @@ describe('UpgradeConfirmDialog', () => {
     expect(description).toHaveTextContent(/23,997\/month including tax/);
     expect(description).not.toHaveTextContent('$');
     expect(description).not.toHaveTextContent('plus tax');
+  });
+
+  it('titles a seat increase as a seat change and never prices Premium seats at the Standard rate', async () => {
+    paymentMocks.previewUpgrade.mockResolvedValueOnce({
+      amountDueNowCents: 4_998,
+      currency: 'usd',
+      previewToken: 'token',
+      charge: null,
+      recurring: { amountCents: 32_500, currency: 'usd', taxBehavior: 'exclusive' },
+      grandfatheredNotice: null,
+    });
+
+    render(
+      <UpgradeConfirmDialog
+        request={{ plan: 'team', billingInterval: 'monthly', seats: 6, seatChange: true }}
+        onCancel={vi.fn()}
+        onConfirmed={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Change seats')).toBeInTheDocument();
+    expect(screen.queryByText(/Upgrade to/)).toBeNull();
+    await waitFor(() => expect(screen.getAllByText(/325/).length).toBeGreaterThan(0));
+    expect(screen.queryByText(/\$150/)).toBeNull();
+  });
+
+  it('previews a seat reduction as a credit, then lowers the seats with the quoted proration date', async () => {
+    paymentMocks.previewSeatReduction.mockResolvedValueOnce({
+      seats: { standard: 4, premium: 0 },
+      currentSeats: { standard: 6, premium: 0 },
+      currency: 'usd',
+      interval: 'monthly',
+      creditCents: 1_500,
+      recurringCents: 10_000,
+      renewsAt: '2026-12-30T00:00:00.000Z',
+      prorationDate: 1_700_000_000,
+      seatsInUse: 4,
+      pendingInvitations: 1,
+      minimumSeats: 4,
+    });
+    paymentMocks.reduceTeamSeats.mockResolvedValueOnce(undefined);
+    const onConfirmed = vi.fn();
+
+    render(
+      <UpgradeConfirmDialog
+        request={{
+          plan: 'team',
+          billingInterval: 'monthly',
+          seats: 4,
+          seatReduction: { organizationId: 'org-1' },
+        }}
+        onCancel={vi.fn()}
+        onConfirmed={onConfirmed}
+      />,
+    );
+
+    expect(screen.getByText('Change seats')).toBeInTheDocument();
+    expect(paymentMocks.previewUpgrade).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm . 4 seats/ }));
+
+    await waitFor(() => expect(onConfirmed).toHaveBeenCalledTimes(1));
+    expect(paymentMocks.reduceTeamSeats).toHaveBeenCalledWith({
+      organizationId: 'org-1',
+      seats: 4,
+      prorationDate: 1_700_000_000,
+    });
+    expect(screen.getByText('Credit toward next invoice')).toBeInTheDocument();
+  });
+
+  it('says why a reduction below the seats in use was refused', async () => {
+    paymentMocks.previewSeatReduction.mockRejectedValueOnce(
+      new Error('4 seats are in use, counting members and pending invitations.'),
+    );
+
+    render(
+      <UpgradeConfirmDialog
+        request={{
+          plan: 'team',
+          billingInterval: 'monthly',
+          seats: 3,
+          seatReduction: { organizationId: 'org-1' },
+        }}
+        onCancel={vi.fn()}
+        onConfirmed={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText(/seats are in use/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
   });
 });

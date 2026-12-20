@@ -63,7 +63,7 @@ function limitValue(limit: BillingPlanLimit, format: (value: number) => string):
   return format(limit);
 }
 
-function formatCount(value: number): string {
+export function formatCount(value: number): string {
   return new Intl.NumberFormat(undefined).format(value);
 }
 
@@ -75,36 +75,36 @@ function formatStorage(bytes: number): string {
   }).format(bytes / BYTES_PER_GIGABYTE);
 }
 
+type ComparedLimitKey = keyof Pick<
+  BillingPlanProductLimits,
+  | 'projects'
+  | 'knowledgeStorageBytes'
+  | 'customMcpServers'
+  | 'maxConcurrentTurns'
+  | 'maxConnectorTools'
+  | 'maxScheduledTasks'
+>;
+
+export const COMPARED_LIMIT_LABELS: Readonly<Record<ComparedLimitKey, string>> = {
+  projects: 'Projects',
+  knowledgeStorageBytes: 'File storage',
+  customMcpServers: 'Custom MCP servers',
+  maxConcurrentTurns: 'Chats at once',
+  maxConnectorTools: 'Connector tools',
+  maxScheduledTasks: 'Scheduled tasks',
+};
+
 const COMPARED_LIMITS: ReadonlyArray<{
-  key: keyof Pick<
-    BillingPlanProductLimits,
-    | 'projects'
-    | 'knowledgeStorageBytes'
-    | 'customMcpServers'
-    | 'maxConcurrentTurns'
-    | 'maxConnectorTools'
-    | 'maxScheduledTasks'
-  >;
-  label: string;
+  key: ComparedLimitKey;
   format: (value: number) => string;
   needsConnectors?: true;
 }> = [
-  { key: 'projects', label: 'Projects', format: formatCount },
-  { key: 'knowledgeStorageBytes', label: 'File storage', format: formatStorage },
-  {
-    key: 'customMcpServers',
-    label: 'Custom MCP servers',
-    format: formatCount,
-    needsConnectors: true,
-  },
-  { key: 'maxConcurrentTurns', label: 'Chats at once', format: formatCount },
-  {
-    key: 'maxConnectorTools',
-    label: 'Connector tools',
-    format: formatCount,
-    needsConnectors: true,
-  },
-  { key: 'maxScheduledTasks', label: 'Scheduled tasks', format: formatCount },
+  { key: 'projects', format: formatCount },
+  { key: 'knowledgeStorageBytes', format: formatStorage },
+  { key: 'customMcpServers', format: formatCount, needsConnectors: true },
+  { key: 'maxConcurrentTurns', format: formatCount },
+  { key: 'maxConnectorTools', format: formatCount, needsConnectors: true },
+  { key: 'maxScheduledTasks', format: formatCount },
 ];
 
 const COMPARED_CAPABILITIES: readonly BillingPlanCapability[] = [
@@ -164,11 +164,13 @@ export function summarizePlanChange(
   const toLimits = getBillingPlanProductLimits(to);
   const limits: PlanValueChange[] =
     fromLimits && toLimits
-      ? COMPARED_LIMITS.flatMap(({ key, label, format, needsConnectors }) => {
+      ? COMPARED_LIMITS.flatMap(({ key, format, needsConnectors }) => {
           if (needsConnectors && !connectorsReleased(release.connectors)) return [];
           const before = limitValue(fromLimits[key], format);
           const after = limitValue(toLimits[key], format);
-          return before === after ? [] : [{ label, from: before, to: after }];
+          return before === after
+            ? []
+            : [{ label: COMPARED_LIMIT_LABELS[key], from: before, to: after }];
         })
       : [];
 

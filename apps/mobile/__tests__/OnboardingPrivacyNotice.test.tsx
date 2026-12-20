@@ -7,18 +7,15 @@ jest.mock('@/lib/safeOpenURL', () => ({
   isAllowedExternalUrl: () => true,
 }));
 
+import { FirstRunDisclosure } from '@/src/features/onboarding/components/FirstRunDisclosure';
 import {
-  FirstRunDisclosureModal,
-  PRIVACY_POLICY_URL,
-  INDIA_DPDP_NOTICE_URL,
-  TERMS_OF_USE_URL,
-} from '@/src/features/onboarding/components/FirstRunDisclosureModal';
-import {
+  CHINESE_HQ_PROVIDER_IDS,
   SHORT_DISCLOSURE_DETAILS_LABEL,
   SHORT_DISCLOSURE_SUMMARY,
+  chineseHqProviderDisplayName,
   composeShortFirstRunDisclosure,
 } from '@agiworkforce/compliance';
-import { API_URL } from '@/lib/constants';
+import { webContentPageUrl } from '@/src/platform/webContentPage';
 
 const copy = composeShortFirstRunDisclosure({
   surface: 'mobile',
@@ -26,82 +23,78 @@ const copy = composeShortFirstRunDisclosure({
   thirdPartyAiProviders: [],
 });
 
-function renderModal() {
-  return render(
-    <FirstRunDisclosureModal visible copy={copy} onAccept={jest.fn()} onDecline={jest.fn()} />,
-  );
+function renderDisclosure() {
+  return render(<FirstRunDisclosure copy={copy} />);
 }
 
-describe('onboarding first-run disclosure shows a privacy notice', () => {
+describe('the first-use notice on the welcome screen', () => {
   beforeEach(() => {
     mockOpenInAppBrowser.mockClear();
   });
 
-  it('renders the privacy notice card before the user can accept', () => {
-    const { getByTestId } = renderModal();
-    expect(getByTestId('disclosure-privacy-card')).toBeTruthy();
-    expect(getByTestId('disclosure-accept-btn')).toBeTruthy();
-  });
-
-  it('leads with the one-sentence AI disclosure and keeps the legal text behind its label', () => {
-    const { getByText, queryByText } = renderModal();
+  it('says once that this is an AI that can make mistakes and keeps the statute behind its label', () => {
+    const { getByText, getAllByText, queryByText } = renderDisclosure();
     expect(getByText(SHORT_DISCLOSURE_SUMMARY)).toBeTruthy();
-    expect(queryByText(/Responses can be inaccurate/)).toBeNull();
+    expect(getAllByText(/make mistakes/)).toHaveLength(1);
+    expect(queryByText(copy.article50_1)).toBeNull();
     fireEvent.press(getByText(SHORT_DISCLOSURE_DETAILS_LABEL));
     expect(getByText(copy.article50_1)).toBeTruthy();
   });
 
-  it('names what the cloud path uploads, not just email and name', () => {
-    const { getByTestId } = renderModal();
-    const card = within(getByTestId('disclosure-privacy-card'));
+  it('keeps one label on the legal-detail control and reports whether it is open', () => {
+    const { getByTestId, queryByText } = renderDisclosure();
+    expect(getByTestId('disclosure-details-toggle').props.accessibilityState).toEqual(
+      expect.objectContaining({ expanded: false }),
+    );
+    fireEvent.press(getByTestId('disclosure-details-toggle'));
+    expect(getByTestId('disclosure-details-toggle').props.accessibilityState).toEqual(
+      expect.objectContaining({ expanded: true }),
+    );
+    expect(getByTestId('disclosure-details-toggle')).toHaveTextContent(
+      SHORT_DISCLOSURE_DETAILS_LABEL,
+    );
+    expect(queryByText('Hide legal detail')).toBeNull();
+  });
+
+  it('names what each mode keeps and what the Cloud path uploads', () => {
+    const { getByTestId } = renderDisclosure();
+    const notices = within(getByTestId('hero-notices'));
     for (const phrase of [
+      /stay on this device, encrypted/,
       /messages you send/,
       /photos or files you attach/,
       /device identifier/,
       /model provider/,
-      /stay on this device/,
+      /track you across other apps/,
     ]) {
-      expect(card.getByText(phrase)).toBeTruthy();
+      expect(notices.getByText(phrase)).toBeTruthy();
     }
   });
 
-  it('opens the privacy policy in the in-app browser', () => {
-    const { getByTestId } = renderModal();
-    fireEvent.press(getByTestId('disclosure-privacy-policy-link'));
-    expect(mockOpenInAppBrowser).toHaveBeenCalledWith(`${PRIVACY_POLICY_URL}?from=mobile`);
+  it('offers no China-headquartered provider on first run', () => {
+    const { queryByText, queryByRole } = renderDisclosure();
+    for (const id of CHINESE_HQ_PROVIDER_IDS) {
+      expect(queryByText(chineseHqProviderDisplayName(id))).toBeNull();
+    }
+    expect(queryByRole('switch')).toBeNull();
   });
 
-  it('offers the Terms beside the privacy policy, at the address sign-in uses', () => {
-    const { getByTestId } = renderModal();
-    const card = within(getByTestId('disclosure-privacy-card'));
-    expect(card.getByRole('link', { name: 'Read the AGI terms of use' })).toBeTruthy();
-    expect(card.getByText('Terms of Use')).toBeTruthy();
-    fireEvent.press(getByTestId('disclosure-terms-link'));
-    expect(TERMS_OF_USE_URL).toBe(new URL('/terms', API_URL).toString());
-    expect(mockOpenInAppBrowser).toHaveBeenCalledWith(`${TERMS_OF_USE_URL}?from=mobile`);
-  });
-
-  it('shows one short line that the assistant can make mistakes, outside the privacy card', () => {
-    const { getByTestId } = renderModal();
-    expect(getByTestId('disclosure-check-answers-note')).toHaveTextContent(
-      'AI can make mistakes. Check important answers.',
-    );
-    expect(
-      within(getByTestId('disclosure-privacy-card')).queryByText(/Check important/),
-    ).toBeNull();
-  });
-
-  it('keeps the sheet to a centred reading column that never exceeds an iPhone window', () => {
-    const { getByTestId } = renderModal();
-    const style = StyleSheet.flatten(getByTestId('disclosure-sheet').props.style);
-    expect(style.maxWidth).toBe(720);
-    expect(style.width).toBe('100%');
-    expect(style.alignSelf).toBe('center');
-  });
-
-  it('opens the India DPDP notice in the in-app browser', () => {
-    const { getByTestId } = renderModal();
+  it('opens the Terms, the Privacy Policy and the India DPDP notice on the configured site', () => {
+    const { getByTestId } = renderDisclosure();
+    fireEvent.press(getByTestId('hero-terms-link'));
+    fireEvent.press(getByTestId('hero-privacy-link'));
     fireEvent.press(getByTestId('disclosure-dpdp-notice-link'));
-    expect(mockOpenInAppBrowser).toHaveBeenCalledWith(`${INDIA_DPDP_NOTICE_URL}?from=mobile`);
+    expect(mockOpenInAppBrowser.mock.calls.map(([url]) => url)).toEqual([
+      webContentPageUrl('/terms'),
+      webContentPageUrl('/privacy'),
+      webContentPageUrl('/privacy/india'),
+    ]);
+  });
+
+  it('underlines every link', () => {
+    const { getByText } = renderDisclosure();
+    for (const label of ['Terms of Use', 'Privacy Policy', 'India DPDP notice']) {
+      expect(StyleSheet.flatten(getByText(label).props.style).textDecorationLine).toBe('underline');
+    }
   });
 });

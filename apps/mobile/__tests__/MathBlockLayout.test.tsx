@@ -28,6 +28,7 @@ import { Dimensions, StyleSheet } from 'react-native';
 import { renderMathMarkup } from '@agiworkforce/unified-chat/math-markup';
 import { chatTypography, getColors } from '../src/ui/theme/tokens';
 import { MathBlock } from '../src/features/chat/components/MathBlock';
+import { READING_COLUMN_MAX_WIDTH } from '../src/shared/layout/contentColumn';
 import { speakMathMarkup } from '../src/features/chat/utils/mathSpeech';
 
 function lastProps() {
@@ -83,6 +84,24 @@ describe('wide equations scroll instead of clipping', () => {
     reportSize({ height: 40, width: 300 });
 
     expect(screen.queryByTestId('math-scroll')).toBeNull();
+  });
+
+  it('caps a long inline formula at the reading column, not the window, on a wide iPad pane', () => {
+    const startingWindow = Dimensions.get('window');
+    const startingScreen = Dimensions.get('screen');
+    const ipad = { ...startingWindow, width: 1376, height: 1032 };
+    act(() => Dimensions.set({ window: ipad, screen: ipad }));
+    try {
+      render(<MathBlock latex="a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8" display={false} />);
+      reportSize({ height: 30, width: 2000, baseline: 24 });
+
+      const frame = screen.getByLabelText(/^Inline math:/);
+      expect(StyleSheet.flatten(frame.props.style).width as number).toBeLessThan(
+        READING_COLUMN_MAX_WIDTH,
+      );
+    } finally {
+      act(() => Dimensions.set({ window: startingWindow, screen: startingScreen }));
+    }
   });
 
   it('caps a long inline formula at the line width and lets it scroll inside', () => {

@@ -1,4 +1,3 @@
-
 const STOPWORDS = new Set([
   'a',
   'about',

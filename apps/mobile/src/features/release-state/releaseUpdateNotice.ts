@@ -4,6 +4,7 @@ import { storage, whenMmkvReady } from '@/lib/mmkv';
 import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
 import { webContentPageUrl } from '@/src/platform/webContentPage';
 import { showToast } from '@/src/shared/components/Toast';
+import { presentWhenIdle } from '@/src/features/onboarding/promptCoordinator';
 
 const LAST_SEEN_VERSION_KEY = 'agi-last-seen-app-version';
 
@@ -21,13 +22,17 @@ export function useReleaseUpdateNotice(): void {
     const current = Constants.expoConfig?.version;
     if (!current) return;
     whenMmkvReady(() => {
-      const lastSeen = storage.getString(LAST_SEEN_VERSION_KEY);
-      storage.set(LAST_SEEN_VERSION_KEY, current);
-      const message = noticeForVersion(lastSeen, current);
-      if (!message) return;
-      showToast(message, {
-        label: "What's new",
-        onPress: () => void openUntrustedUrlInAppBrowser(releaseNotesUrl()),
+      const message = noticeForVersion(storage.getString(LAST_SEEN_VERSION_KEY), current);
+      if (!message) {
+        storage.set(LAST_SEEN_VERSION_KEY, current);
+        return;
+      }
+      presentWhenIdle('release-update', () => {
+        storage.set(LAST_SEEN_VERSION_KEY, current);
+        showToast(message, {
+          label: "What's new",
+          onPress: () => void openUntrustedUrlInAppBrowser(releaseNotesUrl()),
+        });
       });
     });
   }, []);
