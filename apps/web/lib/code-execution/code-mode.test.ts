@@ -45,7 +45,14 @@ function localExecutor(): CodeModeExecutor {
     async listFiles(path) {
       try {
         const names = await readdir(local(path));
-        return names.map((name) => ({ path: `${path}/${name}`, name, isDir: false, byteSize: 0 }));
+        return Promise.all(
+          names.map(async (name) => ({
+            path: `${path}/${name}`,
+            name,
+            isDir: false,
+            byteSize: (await stat(local(`${path}/${name}`))).size,
+          })),
+        );
       } catch {
         return null;
       }
@@ -258,5 +265,71 @@ describe('runToolScript against a real Node runner', () => {
       code: "return (await tools.call('t__mail', {})).text;",
     });
     expect(result.untrustedContent).toBe(true);
+  });
+
+  it('stops at its wall time even while a call never returns, and tells that call to stop', async () => {
+    let callSignal: AbortSignal | undefined;
+    const started = Date.now();
+    const result = await runToolScript({
+      executor: localExecutor(),
+      runId: 'run-10',
+      limits: { wallMs: 600 },
+      callTool: (_call, signal) => {
+        callSignal = signal;
+        return new Promise(() => undefined);
+      },
+      code: "await tools.call('t__slow', {}); return 1;",
+    });
+    expect(result.content).toContain('time limit');
+    expect(callSignal?.aborted).toBe(true);
+    expect(Date.now() - started).toBeLessThan(10_000);
+  });
+
+  it('raises a failure of the host itself instead of handing it to the script', async () => {
+    const failure = new Error('run budget refused');
+    await expect(
+      runToolScript({
+        executor: localExecutor(),
+        runId: 'run-11',
+        callTool: async () => {
+          throw failure;
+        },
+        code: "await tools.call('t__a', {}); return 1;",
+      }),
+    ).rejects.toBe(failure);
+  });
+
+  it('refuses a request file over the argument limit without reading it', async () => {
+    const executor = localExecutor();
+    const reads: string[] = [];
+    const readFileBytes = executor.readFileBytes!.bind(executor);
+    executor.readFileBytes = async (path) => {
+      reads.push(path);
+      return readFileBytes(path);
+    };
+    const result = await runToolScript({
+      executor,
+      runId: 'run-12',
+      limits: { maxArgsChars: 100 },
+      callTool: echoTool([]),
+      code: "const r = await tools.call('t__big', { q: 'x'.repeat(5000) }); return r.error;",
+    });
+    expect(result.content).toContain('argument limit');
+    expect(reads.some((path) => path.endsWith('/out/1.json'))).toBe(false);
+  });
+
+  it('stops a script that floods the host with requests past its call limit', async () => {
+    const result = await runToolScript({
+      executor: localExecutor(),
+      runId: 'run-13',
+      limits: { maxCalls: 2 },
+      callTool: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return { ok: true, text: 'x' };
+      },
+      code: "await Promise.all(Array.from({ length: 12 }, (_, i) => tools.call('t__n', { i }))); return 1;",
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain('more call requests than its limit');
   });
 });
