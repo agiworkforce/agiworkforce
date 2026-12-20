@@ -56,5 +56,21 @@ the gate itself by `apps/web/lib/connectors/google-account-gate.ts`, not by this
     account, and Google connections you already have keep working." The start and connect routes
     refuse a direct call with the code `google_account_cap`. When the count cannot be read the gate
     fails closed and says to try again in a few minutes.
+  - **What the tests cover.** Three conditions hold the gate together. That the count is of
+    distinct Google accounts is tested in `apps/web/lib/connectors/__tests__/google-account-gate.test.ts`
+    (`countGoogleAccounts`: one account across Gmail, Calendar and Drive counts once whatever its
+    case, an unlabelled grant counts as an account of its own, a connector that does not sign in
+    with Google is ignored, a person part way through a consent holds a slot). That a count which
+    cannot be read refuses the new connection is tested in the same file (`googleAccountGateState`
+    fails closed; the refusal is the retryable one), with the one exception this record states: a
+    person who already holds a live Google grant is let through without the count. That every
+    surface gets the same refusal is tested where the refusal is made, on the server, in the two
+    routes every surface connects through: `GET /api/connectors/oauth/start` answers 403 with the
+    code `google_account_cap` and the wording, and redirects a browser start with
+    `reason=google_account_cap`; `POST /api/connectors` answers 403 with the same code. On the
+    client only the web is tested and seen (it reads the reason and shows the connector as not
+    available yet). The mobile app, the Chrome extension, the VS Code extension and the CLI hold no
+    code that reads the code; the shared contract has a client that does not know a code show the
+    `message` beside it, and that path is neither tested nor seen on those surfaces.
   - **Ends when Google verifies the app.** Setting `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` turns the
     gate off (runbook section 1, "Google account limit before verification").
