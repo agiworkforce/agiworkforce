@@ -704,21 +704,21 @@ mod windows_compat_tests {
         let monitors = Monitor::all().expect("Monitor::all() failed");
         let primary = monitors
             .iter()
-            .find(|m| m.is_primary())
+            .find(|m| m.is_primary().expect("is_primary() failed"))
             .or_else(|| monitors.first())
             .expect("No monitors found");
+        let width = primary.width().expect("width() failed");
+        let height = primary.height().expect("height() failed");
 
-        assert!(primary.width() > 0, "Primary monitor width must be > 0");
-        assert!(primary.height() > 0, "Primary monitor height must be > 0");
+        assert!(width > 0, "Primary monitor width must be > 0");
+        assert!(height > 0, "Primary monitor height must be > 0");
         assert!(
-            primary.width() >= 640,
-            "Primary monitor width should be at least 640, got {}",
-            primary.width()
+            width >= 640,
+            "Primary monitor width should be at least 640, got {width}"
         );
         assert!(
-            primary.height() >= 480,
-            "Primary monitor height should be at least 480, got {}",
-            primary.height()
+            height >= 480,
+            "Primary monitor height should be at least 480, got {height}"
         );
     }
 
@@ -728,7 +728,7 @@ mod windows_compat_tests {
         let monitors = Monitor::all().expect("Monitor::all() failed");
         let primary = monitors
             .iter()
-            .find(|m| m.is_primary())
+            .find(|m| m.is_primary().expect("is_primary() failed"))
             .or_else(|| monitors.first())
             .expect("No monitors found");
 
@@ -751,10 +751,10 @@ mod windows_compat_tests {
     fn test_xcap_monitor_scale_factor_positive() {
         let monitors = Monitor::all().expect("Monitor::all() failed");
         for monitor in &monitors {
+            let scale_factor = monitor.scale_factor().expect("scale_factor() failed");
             assert!(
-                monitor.scale_factor() > 0.0,
-                "Monitor scale factor must be positive, got {}",
-                monitor.scale_factor()
+                scale_factor > 0.0,
+                "Monitor scale factor must be positive, got {scale_factor}"
             );
         }
     }

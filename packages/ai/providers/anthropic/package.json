@@ -19,7 +19,7 @@
     "@agiworkforce/provider-protocol": "workspace:*",
     "@agiworkforce/provider-runtime": "workspace:*",
     "@agiworkforce/types": "workspace:*",
-    "@anthropic-ai/sdk": "^0.135.0"
+    "@anthropic-ai/sdk": "^0.137.0"
   },
   "devDependencies": {
     "@opentelemetry/api": "1.9.1",

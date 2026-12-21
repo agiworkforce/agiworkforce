@@ -175,7 +175,7 @@ plus a per-request explain view.
 - **Desktop**: the public macOS application is an Electron 44 shell over the
   shared React client. The repository also retains the Rust/Tauri 2 shell
   for internal value; it is not a second public Desktop product.
-- **Native and local runtime**: Rust (editions 2021 and 2024, toolchain 1.99.1),
+- **Native and local runtime**: Rust (editions 2021 and 2024, toolchain 1.100.1),
   enigo/rdev/xcap, portable-pty, git2, cpal, keyring (OS credential store),
   reqwest, and tokio support the retained native shell and released CLI.
 - **Services**: Express 5 (signaling server), Clerk (web auth), Stripe
@@ -200,7 +200,7 @@ verification (`pnpm db:rls-probe -- --target local|ci|branch`).
 | --------------------------------- | ------- |
 | Node.js                           | 24      |
 | pnpm                              | 10.34.7 |
-| Rust                              | 1.99.1  |
+| Rust                              | 1.100.1 |
 | Xcode (macOS, for mobile/desktop) | Latest  |
 | Android SDK (for mobile)          | Latest  |
 
@@ -217,7 +217,7 @@ pnpm install
 pnpm --filter @agiworkforce/desktop dev:electron
 
 # Retained internal Tauri host
-rustup install 1.99.1 && rustup default 1.99.1
+rustup install 1.100.1 && rustup default 1.100.1
 brew install llvm tesseract   # macOS, only if working on retained OCR code
 pnpm dev:desktop
 

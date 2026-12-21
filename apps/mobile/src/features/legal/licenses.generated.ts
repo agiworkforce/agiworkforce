@@ -9,7 +9,7 @@
  */
 import type { OssLicenseAttribution } from './types';
 
-export const OSS_LICENSES_GENERATED_AT = '2026-12-20T19:40:13.108Z';
+export const OSS_LICENSES_GENERATED_AT = '2026-12-21T20:54:17.892Z';
 
 export const OSS_LICENSE_BODIES: Record<string, string> = {
   '02d36686d93b':
@@ -60,6 +60,8 @@ export const OSS_LICENSE_BODIES: Record<string, string> = {
     "The MIT Expat Licence.\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
   '39004e261d3e':
     'Original dagre-d3 copyright: Copyright (c) 2013 Chris Pettitt\nOriginal dagre copyright: Copyright (c) 2012-2014 Chris Pettitt\nOriginal graphlib copyright: Copyright (c) 2012-2014 Chris Pettitt\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.',
+  '41194c566cd3':
+    'The MIT License (MIT)\n\nsnerks <https://github.com/snerks>, Krzysztof Cebula <https://github.com\nHavret>, Vitaliy Polyanskiy <https://github.com/alreadyExisted>, James Lismore\n<https://github.com/jlismore>, Stack Builders <https://github.com\nstackbuilders>, Esteban Ibarra <https://github.com/ibarrae>, Dominic Lee\n<https://github.com/dominictwlee>, Dave Vedder <https://github.com\nveddermatic>, Alec Flett <https://github.com/alecf> and potentially other\nDefinitelyTyped contributors.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\n================================================================================\nThird-party software\n================================================================================\n\n`victory-vendor` bundles transpiled copies of the following libraries in\n`lib-vendor/` (used by the CommonJS build). Their licenses are reproduced\nbelow. The original license file for each library is also available at\n`lib-vendor/<library>/LICENSE`.\n\n--------------------------------------------------------------------------------\nd3-array (ISC), d3-color (ISC), d3-format (ISC), d3-interpolate (ISC),\nd3-path (ISC), d3-scale (ISC), d3-shape (ISC), d3-time (ISC),\nd3-time-format (ISC), d3-timer (ISC), internmap (ISC)\n--------------------------------------------------------------------------------\n\nPermission to use, copy, modify, and/or distribute this software for any purpose\nwith or without fee is hereby granted, provided that the above copyright notice\nand this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH\nREGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND\nFITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,\nINDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS\nOF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER\nTORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF\nTHIS SOFTWARE.\n\n--------------------------------------------------------------------------------\nd3-ease (BSD-3-Clause)\n--------------------------------------------------------------------------------\n\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification,\nare permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this\n  list of conditions and the following disclaimer.\n\n* Redistributions in binary form must reproduce the above copyright notice,\n  this list of conditions and the following disclaimer in the documentation\n  and/or other materials provided with the distribution.\n\n* Neither the name of the author nor the names of contributors may be used to\n  endorse or promote products derived from this software without specific prior\n  written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND\nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR\nANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON\nANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n\n--------------------------------------------------------------------------------\nd3-voronoi (BSD-3-Clause)\n--------------------------------------------------------------------------------\n\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification,\nare permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this\n  list of conditions and the following disclaimer.\n\n* Redistributions in binary form must reproduce the above copyright notice,\n  this list of conditions and the following disclaimer in the documentation\n  and/or other materials provided with the distribution.\n\n* Neither the name of the author nor the names of contributors may be used to\n  endorse or promote products derived from this software without specific prior\n  written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND\nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR\nANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON\nANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n\nhttps://github.com/gorhill/Javascript-Voronoi\n\nLicensed under The MIT License\nhttp://en.wikipedia.org/wiki/MIT_License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the "Software"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.',
   '449e08d78570':
     '(The MIT License)\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\'Software\'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \'AS IS\', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n\n---\n\nThis is a derivative work based on:\n<https://github.com/nodejs/node>.\nWhich is licensed:\n\n"""\nCopyright Node.js contributors. All rights reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to\ndeal in the Software without restriction, including without limitation the\nrights to use, copy, modify, merge, publish, distribute, sublicense, and/or\nsell copies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS\nIN THE SOFTWARE.\n"""\n\nThis license applies to parts of Node.js originating from the\nhttps://github.com/joyent/node repository:\n\n"""\nCopyright Joyent, Inc. and other Node contributors. All rights reserved.\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to\ndeal in the Software without restriction, including without limitation the\nrights to use, copy, modify, merge, publish, distribute, sublicense, and/or\nsell copies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS\nIN THE SOFTWARE.\n"""',
   '4829cc8e654b':
@@ -207,11 +209,27 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@babel/code-frame',
+    version: '7.29.17',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://babel.dev/docs/en/next/babel-code-frame',
+  },
+  {
+    name: '@babel/code-frame',
     version: '7.29.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
     bodyId: '7c9b48b52dec',
     url: 'https://babel.dev/docs/en/next/babel-code-frame',
+  },
+  {
+    name: '@babel/compat-data',
+    version: '7.29.17',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://github.com/babel/babel',
   },
   {
     name: '@babel/compat-data',
@@ -223,11 +241,19 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@babel/core',
-    version: '7.29.7',
+    version: '7.29.19',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
     bodyId: '7c9b48b52dec',
     url: 'https://babel.dev/docs/en/next/babel-core',
+  },
+  {
+    name: '@babel/generator',
+    version: '7.29.19',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://babel.dev/docs/en/next/babel-generator',
   },
   {
     name: '@babel/generator',
@@ -244,6 +270,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
     bodyId: '7c9b48b52dec',
     url: 'https://babel.dev/docs/en/next/babel-helper-annotate-as-pure',
+  },
+  {
+    name: '@babel/helper-compilation-targets',
+    version: '7.29.17',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://github.com/babel/babel',
   },
   {
     name: '@babel/helper-compilation-targets',
@@ -279,6 +313,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@babel/helper-globals',
+    version: '7.29.17',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://github.com/babel/babel',
+  },
+  {
+    name: '@babel/helper-globals',
     version: '7.29.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
@@ -295,11 +337,27 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@babel/helper-module-imports',
+    version: '7.29.17',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://babel.dev/docs/en/next/babel-helper-module-imports',
+  },
+  {
+    name: '@babel/helper-module-imports',
     version: '7.29.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
     bodyId: '7c9b48b52dec',
     url: 'https://babel.dev/docs/en/next/babel-helper-module-imports',
+  },
+  {
+    name: '@babel/helper-module-transforms',
+    version: '7.29.17',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://babel.dev/docs/en/next/babel-helper-module-transforms',
   },
   {
     name: '@babel/helper-module-transforms',
@@ -351,6 +409,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@babel/helper-string-parser',
+    version: '7.29.17',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://babel.dev/docs/en/next/babel-helper-string-parser',
+  },
+  {
+    name: '@babel/helper-string-parser',
     version: '7.29.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
@@ -359,7 +425,23 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@babel/helper-validator-identifier',
+    version: '7.29.17',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://github.com/babel/babel',
+  },
+  {
+    name: '@babel/helper-validator-identifier',
     version: '7.29.7',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://github.com/babel/babel',
+  },
+  {
+    name: '@babel/helper-validator-option',
+    version: '7.29.17',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
     bodyId: '7c9b48b52dec',
@@ -383,12 +465,20 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@babel/helpers',
-    version: '7.29.10',
+    version: '7.29.19',
     license: 'MIT',
     copyright:
       'Copyright (c) 2014-present Sebastian McKenzie and other contributors Copyright (c) 2014-present, Facebook, Inc. (ONLY ./src/helpers/regenerator* files)',
     bodyId: '7c9b48b52dec',
     url: 'https://babel.dev/docs/en/next/babel-helpers',
+  },
+  {
+    name: '@babel/parser',
+    version: '7.29.19',
+    license: 'MIT',
+    copyright: 'Copyright (C) 2012-2014 by various contributors (see AUTHORS)',
+    bodyId: 'fe2a9817987f',
+    url: 'https://babel.dev/docs/en/next/babel-parser',
   },
   {
     name: '@babel/parser',
@@ -712,6 +802,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@babel/template',
+    version: '7.29.17',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://babel.dev/docs/en/next/babel-template',
+  },
+  {
+    name: '@babel/template',
     version: '7.29.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
@@ -725,6 +823,22 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
     bodyId: '7c9b48b52dec',
     url: 'https://babel.dev/docs/en/next/babel-traverse',
+  },
+  {
+    name: '@babel/traverse',
+    version: '7.29.18',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://babel.dev/docs/en/next/babel-traverse',
+  },
+  {
+    name: '@babel/types',
+    version: '7.29.18',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://babel.dev/docs/en/next/babel-types',
   },
   {
     name: '@babel/types',
@@ -1317,24 +1431,16 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://paulmillr.com/noble/',
   },
   {
-    name: '@radix-ui/number',
-    version: '1.1.3',
+    name: '@noble/hashes',
+    version: '1.8.2',
     license: 'MIT',
-    copyright: 'Copyright (c) 2022 WorkOS',
-    bodyId: '7c9b48b52dec',
-    url: 'https://radix-ui.com/primitives',
-  },
-  {
-    name: '@radix-ui/primitive',
-    version: '1.2.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2022 WorkOS',
-    bodyId: '7c9b48b52dec',
-    url: 'https://radix-ui.com/primitives',
+    copyright: 'Copyright (c) 2022 Paul Miller (https://paulmillr.com)',
+    bodyId: '9f5cbba2b725',
+    url: 'https://paulmillr.com/noble/',
   },
   {
     name: '@radix-ui/react-accordion',
-    version: '1.3.1',
+    version: '1.3.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1342,7 +1448,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-alert-dialog',
-    version: '1.2.1',
+    version: '1.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1350,7 +1456,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-arrow',
-    version: '1.1.17',
+    version: '1.1.20',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1358,7 +1464,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-aspect-ratio',
-    version: '1.2.0',
+    version: '1.2.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1366,7 +1472,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-avatar',
-    version: '1.3.1',
+    version: '1.3.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1374,7 +1480,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-checkbox',
-    version: '1.4.1',
+    version: '1.4.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1382,7 +1488,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-collapsible',
-    version: '1.2.1',
+    version: '1.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1390,7 +1496,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-collection',
-    version: '1.2.0',
+    version: '1.2.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1405,8 +1511,16 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://radix-ui.com/primitives',
   },
   {
+    name: '@radix-ui/react-compose-refs',
+    version: '1.1.7',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2022 WorkOS',
+    bodyId: '7c9b48b52dec',
+    url: 'https://radix-ui.com/primitives',
+  },
+  {
     name: '@radix-ui/react-context',
-    version: '1.3.0',
+    version: '1.3.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1414,7 +1528,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-context-menu',
-    version: '2.4.1',
+    version: '2.4.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1422,7 +1536,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-dialog',
-    version: '1.3.1',
+    version: '1.3.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1430,7 +1544,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-direction',
-    version: '1.2.0',
+    version: '1.2.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1438,7 +1552,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-dismissable-layer',
-    version: '1.2.1',
+    version: '1.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1446,7 +1560,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-dropdown-menu',
-    version: '2.2.1',
+    version: '2.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1454,7 +1568,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-focus-guards',
-    version: '1.2.0',
+    version: '1.2.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1462,7 +1576,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-focus-scope',
-    version: '1.3.1',
+    version: '1.3.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1470,7 +1584,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-hover-card',
-    version: '1.2.1',
+    version: '1.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1485,8 +1599,16 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://radix-ui.com/primitives',
   },
   {
+    name: '@radix-ui/react-id',
+    version: '1.1.6',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2022 WorkOS',
+    bodyId: '7c9b48b52dec',
+    url: 'https://radix-ui.com/primitives',
+  },
+  {
     name: '@radix-ui/react-label',
-    version: '2.1.17',
+    version: '2.1.20',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1494,7 +1616,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-menu',
-    version: '2.2.1',
+    version: '2.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1502,7 +1624,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-menubar',
-    version: '1.2.1',
+    version: '1.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1510,7 +1632,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-navigation-menu',
-    version: '1.4.1',
+    version: '1.4.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1518,7 +1640,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-popover',
-    version: '1.3.1',
+    version: '1.3.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1526,7 +1648,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-popper',
-    version: '1.4.0',
+    version: '1.4.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1534,7 +1656,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-portal',
-    version: '1.2.0',
+    version: '1.2.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1542,7 +1664,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-presence',
-    version: '1.1.11',
+    version: '1.1.13',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1557,8 +1679,16 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://radix-ui.com/primitives',
   },
   {
+    name: '@radix-ui/react-primitive',
+    version: '2.2.3',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2022 WorkOS',
+    bodyId: '7c9b48b52dec',
+    url: 'https://radix-ui.com/primitives',
+  },
+  {
     name: '@radix-ui/react-radio-group',
-    version: '1.5.1',
+    version: '1.5.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1566,7 +1696,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-roving-focus',
-    version: '1.2.1',
+    version: '1.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1574,7 +1704,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-select',
-    version: '2.4.1',
+    version: '2.4.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1582,7 +1712,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-separator',
-    version: '1.2.0',
+    version: '1.2.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1590,7 +1720,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-slider',
-    version: '1.6.1',
+    version: '1.6.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1605,8 +1735,16 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://radix-ui.com/primitives',
   },
   {
+    name: '@radix-ui/react-slot',
+    version: '1.5.3',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2022 WorkOS',
+    bodyId: '7c9b48b52dec',
+    url: 'https://radix-ui.com/primitives',
+  },
+  {
     name: '@radix-ui/react-switch',
-    version: '1.4.1',
+    version: '1.4.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1614,7 +1752,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-tabs',
-    version: '1.2.1',
+    version: '1.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1622,7 +1760,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-toggle',
-    version: '1.2.1',
+    version: '1.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1630,7 +1768,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-toggle-group',
-    version: '1.2.1',
+    version: '1.2.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1638,7 +1776,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-tooltip',
-    version: '1.4.1',
+    version: '1.4.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1646,7 +1784,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-use-callback-ref',
-    version: '1.1.5',
+    version: '1.1.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1654,7 +1792,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-use-controllable-state',
-    version: '1.3.0',
+    version: '1.3.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1662,7 +1800,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-use-effect-event',
-    version: '0.0.5',
+    version: '0.0.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1670,7 +1808,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-use-is-hydrated',
-    version: '0.1.3',
+    version: '0.1.5',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1685,16 +1823,16 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://radix-ui.com/primitives',
   },
   {
-    name: '@radix-ui/react-use-previous',
-    version: '1.1.4',
+    name: '@radix-ui/react-use-layout-effect',
+    version: '1.1.6',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
     url: 'https://radix-ui.com/primitives',
   },
   {
-    name: '@radix-ui/react-use-rect',
-    version: '1.1.4',
+    name: '@radix-ui/react-use-previous',
+    version: '1.1.6',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1702,7 +1840,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-use-size',
-    version: '1.1.5',
+    version: '1.1.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1710,15 +1848,15 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@radix-ui/react-visually-hidden',
-    version: '1.2.13',
+    version: '1.2.16',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
     url: 'https://radix-ui.com/primitives',
   },
   {
-    name: '@radix-ui/rect',
-    version: '1.1.3',
+    name: '@radix-ui/utils',
+    version: '0.0.5',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 WorkOS',
     bodyId: '7c9b48b52dec',
@@ -1846,7 +1984,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-navigation/core',
-    version: '7.24.0',
+    version: '7.25.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2017 React Navigation Contributors',
     bodyId: '7c9b48b52dec',
@@ -1854,7 +1992,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-navigation/native',
-    version: '7.5.1',
+    version: '7.5.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2017 React Navigation Contributors',
     bodyId: '7c9b48b52dec',
@@ -1862,7 +2000,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-navigation/routers',
-    version: '7.6.5',
+    version: '7.6.6',
     license: 'MIT',
     copyright: 'Copyright (c) 2017 React Navigation Contributors',
     bodyId: '7c9b48b52dec',
@@ -1902,7 +2040,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@shikijs/core',
-    version: '4.5.0',
+    version: '4.6.1',
     license: 'MIT',
     copyright:
       'Copyright (c) 2021 Pine Wu Copyright (c) 2023 Anthony Fu <https://github.com/antfu>',
@@ -1911,7 +2049,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@shikijs/engine-javascript',
-    version: '4.5.0',
+    version: '4.6.1',
     license: 'MIT',
     copyright:
       'Copyright (c) 2021 Pine Wu Copyright (c) 2023 Anthony Fu <https://github.com/antfu>',
@@ -1920,7 +2058,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@shikijs/engine-oniguruma',
-    version: '4.5.0',
+    version: '4.6.1',
     license: 'MIT',
     copyright:
       'Copyright (c) 2021 Pine Wu Copyright (c) 2023 Anthony Fu <https://github.com/antfu>',
@@ -1929,7 +2067,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@shikijs/langs',
-    version: '4.5.0',
+    version: '4.6.1',
     license: 'MIT',
     copyright:
       'Copyright (c) 2021 Pine Wu Copyright (c) 2023 Anthony Fu <https://github.com/antfu>',
@@ -1938,7 +2076,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@shikijs/primitive',
-    version: '4.5.0',
+    version: '4.6.1',
     license: 'MIT',
     copyright:
       'Copyright (c) 2021 Pine Wu Copyright (c) 2023 Anthony Fu <https://github.com/antfu>',
@@ -1947,7 +2085,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@shikijs/themes',
-    version: '4.5.0',
+    version: '4.6.1',
     license: 'MIT',
     copyright:
       'Copyright (c) 2021 Pine Wu Copyright (c) 2023 Anthony Fu <https://github.com/antfu>',
@@ -1956,7 +2094,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@shikijs/types',
-    version: '4.5.0',
+    version: '4.6.1',
     license: 'MIT',
     copyright:
       'Copyright (c) 2021 Pine Wu Copyright (c) 2023 Anthony Fu <https://github.com/antfu>',
@@ -1965,7 +2103,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@shikijs/vscode-textmate',
-    version: '10.0.2',
+    version: '10.1.0',
     license: 'MIT',
     copyright: 'Copyright (c) Microsoft Corporation',
     bodyId: 'dcdd5bec314a',
@@ -2053,7 +2191,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@tiptap/core',
-    version: '3.32.0',
+    version: '3.35.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2025, Tiptap GmbH',
     bodyId: '7c9b48b52dec',
@@ -2061,7 +2199,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@tiptap/extension-document',
-    version: '3.32.0',
+    version: '3.35.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2025, Tiptap GmbH',
     bodyId: '7c9b48b52dec',
@@ -2069,7 +2207,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@tiptap/extension-mention',
-    version: '3.32.0',
+    version: '3.35.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2025, Tiptap GmbH',
     bodyId: '7c9b48b52dec',
@@ -2077,7 +2215,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@tiptap/extension-paragraph',
-    version: '3.32.0',
+    version: '3.35.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2025, Tiptap GmbH',
     bodyId: '7c9b48b52dec',
@@ -2085,7 +2223,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@tiptap/extension-text',
-    version: '3.32.0',
+    version: '3.35.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2025, Tiptap GmbH',
     bodyId: '7c9b48b52dec',
@@ -2093,7 +2231,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@tiptap/extensions',
-    version: '3.32.0',
+    version: '3.35.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2025, Tiptap GmbH',
     bodyId: '7c9b48b52dec',
@@ -2101,7 +2239,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@tiptap/pm',
-    version: '3.32.0',
+    version: '3.35.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2025, Tiptap GmbH',
     bodyId: '7c9b48b52dec',
@@ -2109,7 +2247,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@tiptap/react',
-    version: '3.32.0',
+    version: '3.35.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2025, Tiptap GmbH',
     bodyId: '7c9b48b52dec',
@@ -2117,7 +2255,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@tiptap/suggestion',
-    version: '3.32.0',
+    version: '3.35.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2025, Tiptap GmbH',
     bodyId: '7c9b48b52dec',
@@ -2477,7 +2615,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@types/node',
-    version: '24.19.2',
+    version: '24.19.5',
     license: 'MIT',
     copyright: 'Copyright (c) Microsoft Corporation.',
     bodyId: '12f0de4706cb',
@@ -2622,6 +2760,15 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   {
     name: '@xmldom/xmldom',
     version: '0.8.15',
+    license: 'MIT',
+    copyright:
+      'Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https://github.com/xmldom/xmldom/graphs/contributors Copyright 2012 - 2017 @jindw <jindw@xidea.org> and other contributors, as listed in: https://github.com/jindw/xmldom/graphs/contributors',
+    bodyId: 'fe2a9817987f',
+    url: 'https://github.com/xmldom/xmldom',
+  },
+  {
+    name: '@xmldom/xmldom',
+    version: '0.9.12',
     license: 'MIT',
     copyright:
       'Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https://github.com/xmldom/xmldom/graphs/contributors Copyright 2012 - 2017 @jindw <jindw@xidea.org> and other contributors, as listed in: https://github.com/jindw/xmldom/graphs/contributors',
@@ -2798,14 +2945,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 1991 - 1995, Stichting Mathematisch Centrum Amsterdam,',
     bodyId: '51cc16d4cd2a',
     url: 'https://github.com/nodeca/argparse',
-  },
-  {
-    name: 'aria-hidden',
-    version: '1.2.6',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2017 Anton Korzunov',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/theKashey/aria-hidden',
   },
   {
     name: 'array-timsort',
@@ -3996,7 +4135,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'docx',
-    version: '9.12.0',
+    version: '9.16.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2016 Dolan',
     bodyId: 'dcdd5bec314a',
@@ -4028,7 +4167,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'dompurify',
-    version: '3.5.0',
+    version: '3.5.1',
     license: '(MPL-2.0 OR Apache-2.0)',
     copyright: null,
     bodyId: 'fa2f6434a35e',
@@ -4798,7 +4937,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'fflate',
-    version: '0.8.3',
+    version: '0.8.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2026 Arjun Barrett',
     bodyId: '7c9b48b52dec',
@@ -4950,14 +5089,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/sindresorhus/has-flag',
   },
   {
-    name: 'hash.js',
-    version: '1.1.7',
-    license: 'MIT',
-    copyright: null,
-    bodyId: null,
-    url: 'https://github.com/indutny/hash.js',
-  },
-  {
     name: 'hasown',
     version: '2.0.4',
     license: 'MIT',
@@ -5031,7 +5162,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'hast-util-to-html',
-    version: '9.0.5',
+    version: '9.0.7',
     license: 'MIT',
     copyright: 'Copyright (c) Titus Wormer <tituswormer@gmail.com>',
     bodyId: '22bbdccb3ee2',
@@ -5193,7 +5324,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'i18next',
-    version: '26.5.2',
+    version: '26.7.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2011-present i18next',
     bodyId: 'dcdd5bec314a',
@@ -5234,7 +5365,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'immer',
-    version: '11.1.21',
+    version: '11.2.14',
     license: 'MIT',
     copyright: 'Copyright (c) 2017 Michel Weststrate',
     bodyId: '7c9b48b52dec',
@@ -6441,14 +6572,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/sindresorhus/mimic-fn',
   },
   {
-    name: 'minimalistic-assert',
-    version: '1.0.1',
-    license: 'ISC',
-    copyright: 'Copyright 2015 Calvin Metcalf',
-    bodyId: '4829cc8e654b',
-    url: 'https://github.com/calvinmetcalf/minimalistic-assert',
-  },
-  {
     name: 'minimatch',
     version: '11.0.10',
     license: 'BlueOak-1.0.0',
@@ -6858,11 +6981,11 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'plist',
-    version: '3.1.1',
+    version: '5.2.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2010-2017 Nathan Rajlich <nathan@tootallnate.net>',
     bodyId: 'd772bb344de0',
-    url: 'https://github.com/TooTallNate/node-plist',
+    url: 'https://github.com/TooTallNate/plist.js',
   },
   {
     name: 'pngjs',
@@ -6898,7 +7021,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'postcss',
-    version: '8.5.31',
+    version: '8.5.35',
     license: 'MIT',
     copyright: 'Copyright 2013 Andrey Sitnik <andrey@sitnik.es>',
     bodyId: 'dcdd5bec314a',
@@ -7147,7 +7270,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-i18next',
-    version: '17.1.0',
+    version: '17.1.13',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present i18next',
     bodyId: 'dcdd5bec314a',
@@ -7373,7 +7496,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'recharts',
-    version: '3.10.1',
+    version: '3.11.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present recharts',
     bodyId: 'dcdd5bec314a',
@@ -7799,7 +7922,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'shiki',
-    version: '4.5.0',
+    version: '4.6.1',
     license: 'MIT',
     copyright:
       'Copyright (c) 2021 Pine Wu Copyright (c) 2023 Anthony Fu <https://github.com/antfu>',
@@ -7816,7 +7939,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'simple-icons',
-    version: '16.35.0',
+    version: '16.41.0',
     license: 'CC0-1.0',
     copyright: null,
     bodyId: '02d36686d93b',
@@ -7936,10 +8059,10 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'standard-navigation',
-    version: '0.0.8',
+    version: '0.0.9',
     license: 'MIT',
-    copyright: null,
-    bodyId: null,
+    copyright: 'Copyright (c) 2026 React Navigation Contributors',
+    bodyId: '7c9b48b52dec',
     url: 'https://github.com/react-navigation/standard-navigation',
   },
   {
@@ -8106,7 +8229,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'tailwind-merge',
-    version: '3.7.0',
+    version: '3.7.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2021 Dany Castillo',
     bodyId: '7c9b48b52dec',
@@ -8498,10 +8621,11 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'victory-vendor',
-    version: '37.3.6',
-    license: 'MIT AND ISC',
-    copyright: null,
-    bodyId: null,
+    version: '38.2.0',
+    license: 'MIT AND ISC AND BSD-3-Clause',
+    copyright:
+      'Copyright (c) 2015-2026 Nearform. Copyright (c) 2016-2020 Alexey Svetliakov <https://github.com/asvetliakov>, Copyright 2010-2022 Mike Bostock Copyright 2010-2021 Mike Bostock Copyright 2015-2021 Mike Bostock Copyright 2021 Mike Bostock Copyright 2001 Robert Penner Copyright 2010-2016 Mike Bostock Copyright (C) 2010-2013 Raymond Hill',
+    bodyId: '41194c566cd3',
     url: 'https://commerce.nearform.com/open-source/victory',
   },
   {
@@ -8612,7 +8736,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'ws',
-    version: '8.23.0',
+    version: '8.23.2',
     license: 'MIT',
     copyright:
       'Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com> Copyright (c) 2013 Arnout Kazemier and contributors Copyright (c) 2016 Luigi Pinca and contributors',
@@ -8626,22 +8750,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright 2012-2020 The Apache Software Foundation',
     bodyId: 'e5febdd4b9a9',
     url: 'https://github.com/apache/cordova-node-xcode',
-  },
-  {
-    name: 'xml',
-    version: '1.0.1',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2011-2016 Dylan Greene <dylang@gmail.com>',
-    bodyId: '22bbdccb3ee2',
-    url: 'http://github.com/dylang/node-xml',
-  },
-  {
-    name: 'xml-js',
-    version: '1.6.11',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2016-2017 Yousuf Almarzooqi',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/nashwaan/xml-js',
   },
   {
     name: 'xml2js',
@@ -8743,7 +8851,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'zustand',
-    version: '5.0.15',
+    version: '5.0.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2019 Paul Henschel',
     bodyId: '7c9b48b52dec',
@@ -8751,7 +8859,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'zustand',
-    version: '5.0.3',
+    version: '5.1.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2019 Paul Henschel',
     bodyId: '7c9b48b52dec',

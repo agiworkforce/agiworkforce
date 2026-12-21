@@ -118,7 +118,7 @@ pub fn capture_display(display_id: Option<u32>) -> Result<CapturedImage> {
         None => monitors
             .iter()
             .enumerate()
-            .find(|(_, m)| m.is_primary())
+            .find(|(_, m)| m.is_primary().unwrap_or(false))
             .or_else(|| monitors.iter().enumerate().next())
             .ok_or_else(|| anyhow!("No displays detected for capture"))?,
     };
@@ -130,7 +130,7 @@ pub fn capture_display(display_id: Option<u32>) -> Result<CapturedImage> {
     let pixels = RgbaImage::from_raw(image.width(), image.height(), image.into_raw())
         .ok_or_else(|| anyhow!("Failed to convert captured image"))?;
 
-    let display = ScreenInfo::from_monitor(monitor, screen_index);
+    let display = ScreenInfo::from_monitor(monitor, screen_index)?;
 
     Ok(CapturedImage {
         pixels,
@@ -146,12 +146,11 @@ pub fn capture_region(x: i32, y: i32, width: u32, height: u32) -> Result<Capture
     let (screen_index, target_monitor) = monitors
         .iter()
         .enumerate()
-        .find(|m| {
-            let m = m.1;
-            let mx = m.x();
-            let my = m.y();
-            let mw = m.width() as i32;
-            let mh = m.height() as i32;
+        .find(|(_, m)| {
+            let (Ok(mx), Ok(my), Ok(mw), Ok(mh)) = (m.x(), m.y(), m.width(), m.height()) else {
+                return false;
+            };
+            let (mw, mh) = (mw as i32, mh as i32);
             x >= mx && x < mx + mw && y >= my && y < my + mh
         })
         .or_else(|| monitors.iter().enumerate().next())
@@ -167,10 +166,10 @@ pub fn capture_region(x: i32, y: i32, width: u32, height: u32) -> Result<Capture
     )
     .ok_or_else(|| anyhow!("Failed to convert captured region"))?;
 
-    let rel_x = (x - target_monitor.x()).max(0) as u32;
-    let rel_y = (y - target_monitor.y()).max(0) as u32;
-    let available_width = target_monitor.width().saturating_sub(rel_x);
-    let available_height = target_monitor.height().saturating_sub(rel_y);
+    let rel_x = (x - target_monitor.x()?).max(0) as u32;
+    let rel_y = (y - target_monitor.y()?).max(0) as u32;
+    let available_width = target_monitor.width()?.saturating_sub(rel_x);
+    let available_height = target_monitor.height()?.saturating_sub(rel_y);
 
     let crop_width = width.min(available_width);
     let crop_height = height.min(available_height);
@@ -182,7 +181,7 @@ pub fn capture_region(x: i32, y: i32, width: u32, height: u32) -> Result<Capture
     let pixels =
         image::imageops::crop_imm(&full_image, rel_x, rel_y, crop_width, crop_height).to_image();
 
-    let display = ScreenInfo::from_monitor(target_monitor, screen_index);
+    let display = ScreenInfo::from_monitor(target_monitor, screen_index)?;
 
     Ok(CapturedRegion {
         pixels,
@@ -323,22 +322,29 @@ pub fn enumerate_windows() -> Result<Vec<WindowInfo>> {
 pub fn enumerate_windows() -> Result<Vec<WindowInfo>> {
     let windows = Window::all().context("Failed to enumerate windows")?;
 
-    Ok(windows
-        .into_iter()
-        .filter(|window| !window.is_minimized())
-        .filter(|window| window.width() > 0 && window.height() > 0)
-        .map(|window| WindowInfo {
-            hwnd: window.id() as isize,
-            title: window.title().to_string(),
-            process_name: window.app_name().to_string(),
+    // A window whose properties the platform cannot report is left out, as a minimized or
+    // zero-sized one is.
+    let describe = |window: &Window| -> xcap::XCapResult<Option<WindowInfo>> {
+        let (width, height) = (window.width()?, window.height()?);
+        if window.is_minimized()? || width == 0 || height == 0 {
+            return Ok(None);
+        }
+        Ok(Some(WindowInfo {
+            hwnd: window.id()? as isize,
+            title: window.title()?,
+            process_name: window.app_name()?,
             rect: WindowRect {
-                x: window.x(),
-                y: window.y(),
-                width: window.width() as i32,
-                height: window.height() as i32,
+                x: window.x()?,
+                y: window.y()?,
+                width: width as i32,
+                height: height as i32,
             },
             is_visible: true,
-        })
+        }))
+    };
+    Ok(windows
+        .iter()
+        .filter_map(|window| describe(window).ok().flatten())
         .collect())
 }
 
@@ -467,7 +473,7 @@ pub fn capture_window(hwnd: isize) -> Result<CapturedImage> {
     let windows = Window::all().context("Failed to enumerate windows")?;
     let target = windows
         .into_iter()
-        .find(|window| window.id() as isize == hwnd)
+        .find(|window| window.id().is_ok_and(|id| id as isize == hwnd))
         .ok_or_else(|| anyhow!("Window not found"))?;
 
     let image = target
@@ -476,13 +482,16 @@ pub fn capture_window(hwnd: isize) -> Result<CapturedImage> {
     let pixels = RgbaImage::from_raw(image.width(), image.height(), image.into_raw())
         .ok_or_else(|| anyhow!("Failed to convert captured image"))?;
 
-    let monitor = target.current_monitor();
+    let monitor = target
+        .current_monitor()
+        .context("Failed to resolve the window's display")?;
+    let monitor_id = monitor.id().ok();
     let monitors = Monitor::all().context("Failed to enumerate displays")?;
     let screen_index = monitors
         .iter()
-        .position(|m| m.id() == monitor.id())
+        .position(|m| monitor_id.is_some() && m.id().ok() == monitor_id)
         .unwrap_or(0);
-    let display = ScreenInfo::from_monitor(&monitor, screen_index);
+    let display = ScreenInfo::from_monitor(&monitor, screen_index)?;
 
     Ok(CapturedImage {
         pixels,

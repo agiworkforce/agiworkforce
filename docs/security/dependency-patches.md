@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 
 GitHub withdrew the http-cache-semantics advisory on 2026-10-28 and the braces
 advisory on 2026-10-23. Their audit ignores and policy exceptions are removed.
@@ -80,7 +80,7 @@ with another message, because `8.1.0` reads the one-colon form as a pseudo-eleme
 
 | Advisory                                                                 | Package                      | Repair and compatibility                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------------------------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [GHSA-ch52-4w7c-c8xp](https://github.com/advisories/GHSA-ch52-4w7c-c8xp) | `http-cache-semantics@4.2.0` | Storage restrictions, shared-cookie restrictions, `Vary: *`, `no-cache`, and shared `proxy-revalidate` cannot be overridden by client stale allowances or stale extensions. Successful origin validation remains supported. Newly supplied eligible 304 headers update the stored policy. Prohibited cached entries expire immediately; callers must obtain a full response when an old forbidden body cannot be reused. Public zero-freshness responses may still use permitted stale caching. |
+| [GHSA-ch52-4w7c-c8xp](https://github.com/advisories/GHSA-ch52-4w7c-c8xp) | `http-cache-semantics@4.3.0` | Storage restrictions, shared-cookie restrictions, `Vary: *`, `no-cache`, and shared `proxy-revalidate` cannot be overridden by client stale allowances or stale extensions. Successful origin validation remains supported. Newly supplied eligible 304 headers update the stored policy. Prohibited cached entries expire immediately; callers must obtain a full response when an old forbidden body cannot be reused. Public zero-freshness responses may still use permitted stale caching. |
 | [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) | `braces@3.0.3`               | Parser nesting, recursive AST walkers, array flattening, and parent-chain traversal have a fixed 128-level limit. Extremely deep patterns and supplied ASTs throw a controlled `SyntaxError`. Ordinary globs, ranges, escapes, quotes, and documented options retain their tested behavior.                                                                                                                                                                                                     |
 
 Neither advisory has an active exception in the canonical registry,
@@ -99,6 +99,13 @@ Remove a retained patch only after its maintained dependency preserves the same
 required behavior and compatibility controls. Keep other high-severity
 advisories blocking. CLI filesystem fixtures use an unexpired test policy, while
 an explicit expired-policy control still verifies the real UTC-date check.
+
+`http-cache-semantics` moved from `4.2.0` to `4.3.0` on 2026-12-21 for
+[GHSA-f27v-pv5m-c5g6](https://github.com/advisories/GHSA-f27v-pv5m-c5g6): a
+`Vary` list that holds `*`, such as `Accept, *`, matched like any other header
+name. That release fixes the request match and nothing else the patch covers, so
+the patch was carried over unchanged except that its own storage check reads the
+wildcard inside a list too.
 
 ## Glob matcher repeated extglobs
 
@@ -268,6 +275,27 @@ Remove each interoperability patch when its maintained parent consumes the
 patched matching APIs directly, preserving the corresponding installed-package
 regressions. Application exploitability and execution on a Windows filesystem
 remain separate validation questions.
+
+## plist 5 for packages written against plist 3
+
+[GHSA-rwwr-mcmf-whxp](https://github.com/advisories/GHSA-rwwr-mcmf-whxp) covers
+`plist < 5.0.1`: a binary property list of a few hundred bytes whose objects name
+each other repeatedly is read once per reference, which exhausts memory. The root
+override holds `plist` at `5.2.1`. `5.1.x` wrote dates with fractional seconds
+that Apple's tools reject, and `5.2.2` had not reached its seventh day.
+
+No consumer declares `plist@^5`. `app-builder-lib`, `@electron/osx-sign`,
+`@electron/universal` and `simple-plist` (through Expo's `xcode`) declare `3.x`.
+They call `parse` and `build` on strings, which both majors export. The package
+is now an ES module, which Node loads through `require` from 22.12; this
+repository runs Node 24, on EAS as well. Jest does not, so the mobile Jest
+configuration transforms it. It needs `@xmldom/xmldom@^0.9.10`, so the root
+override for `0.8.15`, which `@expo/plist` uses, does not apply to it.
+
+`scripts/plist-compatibility.test.cjs` runs in the blocking script-test chain. It
+runs each consumer through the copy it loads, has `plutil` check the files they
+write on a Mac, and reads the advisory's chained binary list. Drop the override
+when those packages declare `plist@^5`.
 
 ## Tar 8 and the node-gyp header download
 
