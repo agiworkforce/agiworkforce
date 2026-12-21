@@ -163,8 +163,8 @@ export default function Article50Screen() {
           >
             The following providers are headquartered in China. Routing your conversations through
             them is OFF by default. You can enable each one individually from the consent screen at
-            first run or later in Settings, Privacy. Their current state on this device is shown
-            below.
+            first run or later in Settings, Data controls, Privacy. Their current state on this
+            device is shown below.
           </Text>
           <View className="gap-2">
             {CHINESE_HQ_PROVIDER_IDS.map((id) => (
@@ -193,12 +193,12 @@ export default function Article50Screen() {
             testID="article-50-manage-providers"
             onPress={openProviderSettings}
             accessibilityRole="button"
-            accessibilityLabel="Open Settings, Privacy to change these providers"
+            accessibilityLabel="Open Settings, Data controls, Privacy to change these providers"
             className="rounded-2xl mt-3 py-4 items-center active:opacity-80"
             style={{ backgroundColor: colors.accentSurface }}
           >
             <Text style={{ color: colors.teal, fontSize: typeScale.subhead, fontWeight: '600' }}>
-              Change these in Settings, Privacy
+              Change these in Settings, Data controls, Privacy
             </Text>
           </PressableBox>
         </Section>

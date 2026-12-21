@@ -266,6 +266,7 @@ export function SettingsRow({
   label,
   icon: Icon,
   value,
+  loading,
   onPress,
   isLast,
   destructive,
@@ -273,6 +274,7 @@ export function SettingsRow({
   label: string;
   icon: LucideIcon;
   value?: string;
+  loading?: boolean;
   onPress?: () => void;
   isLast?: boolean;
   destructive?: boolean;
@@ -302,7 +304,9 @@ export function SettingsRow({
           >
             {label}
           </Text>
-          {value ? (
+          {loading ? (
+            <LoadingIndicator testID={`settings-row-loading-${label}`} />
+          ) : value ? (
             <Text
               numberOfLines={2}
               style={{ color: colors.textMuted, fontSize: typeScale.footnote, marginTop: 2 }}
@@ -316,7 +320,9 @@ export function SettingsRow({
           <Text numberOfLines={2} style={{ flex: 1, color: labelColor, fontSize: typeScale.body }}>
             {label}
           </Text>
-          {value ? (
+          {loading ? (
+            <LoadingIndicator testID={`settings-row-loading-${label}`} />
+          ) : value ? (
             <Text
               numberOfLines={2}
               style={{
@@ -341,7 +347,8 @@ export function SettingsRow({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={value ? `${label}. ${value}` : label}
+      accessibilityLabel={value && !loading ? `${label}. ${value}` : label}
+      accessibilityState={loading ? { busy: true } : undefined}
       style={({ pressed }) => ({
         backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
       })}

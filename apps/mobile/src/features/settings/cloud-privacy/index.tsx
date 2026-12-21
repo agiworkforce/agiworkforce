@@ -25,6 +25,7 @@ import { PrivacyArticleCards } from './PrivacyArticleCards';
 import { PrivacyCenterSection } from './PrivacyCenterSection';
 import { PrivacyCloudControls } from './PrivacyCloudControls';
 import { openOrAlert } from './privacyCenterLinks';
+import { PRIVACY_POLICY_LABEL, TERMS_OF_SERVICE_LABEL } from '../screenTitles';
 
 const PRIVACY_ITEMS = [
   {
@@ -144,13 +145,21 @@ export default function CloudPrivacyScreen() {
 
       <PrivacyCenterSection title="Helpful resources">
         <SettingsGroup>
-          <SettingsRow label="Privacy Policy" icon={FileText} onPress={openPage('/privacy')} />
+          <SettingsRow
+            label={PRIVACY_POLICY_LABEL}
+            icon={FileText}
+            onPress={openPage('/privacy')}
+          />
           <SettingsRow
             label="Data rights requests"
             icon={Shield}
             onPress={openPage('/privacy/requests')}
           />
-          <SettingsRow label="Terms of Service" icon={ExternalLink} onPress={openPage('/terms')} />
+          <SettingsRow
+            label={TERMS_OF_SERVICE_LABEL}
+            icon={ExternalLink}
+            onPress={openPage('/terms')}
+          />
           <SettingsRow label="Help Center" icon={CircleHelp} onPress={openPage('/help')} isLast />
         </SettingsGroup>
       </PrivacyCenterSection>
