@@ -29,6 +29,7 @@ import { ConnectorCallLog } from './ConnectorCallLog';
 import { OfficialConnectorLogo } from './OfficialConnectorLogo';
 import { useToolPermissionsStore, type PermissionLevel } from '../stores/tool-permissions-store';
 import { useConnectorCapabilities } from '../hooks/use-connector-capabilities';
+import { CONNECTOR_NEEDS_UPDATE_COPY } from '@/lib/connectors/mcp-endpoint-failure';
 import {
   WithheldConnectorTools,
   hasWithheldTools,
@@ -340,7 +341,7 @@ export function ToolPermissionsPanel({
 }: ToolPermissionsPanelProps) {
   const resetConnectorPermissions = useToolPermissionsStore((s) => s.resetConnectorPermissions);
   const { confirm, dialog } = useConfirmAction();
-  const { catalog, loading, error, retry } = useConnectorCapabilities(
+  const { catalog, loading, error, needsUpdate, retry } = useConnectorCapabilities(
     connector?.id ?? null,
     open && connector !== null,
     grantRevision,
@@ -406,6 +407,10 @@ export function ToolPermissionsPanel({
                 <Spinner size="sm" aria-label={DISCOVERING_COPY} />
                 {DISCOVERING_COPY}
               </div>
+            ) : discoveryFailed && needsUpdate ? (
+              <div className="rounded-lg border border-border bg-muted/50 px-4 py-5 text-center">
+                <p className="text-sm text-muted-foreground">{CONNECTOR_NEEDS_UPDATE_COPY}</p>
+              </div>
             ) : discoveryFailed ? (
               <div className="rounded-lg border border-border bg-muted/50 px-4 py-5 text-center">
                 <p className="text-sm text-muted-foreground">{DISCOVERY_FAILED_COPY}</p>
@@ -419,7 +424,11 @@ export function ToolPermissionsPanel({
               </div>
             ) : tools.length > 0 ? (
               <div className={cn('space-y-1.5 pe-0.5', !inline && 'max-h-80 overflow-y-auto')}>
-                {error ? (
+                {error && needsUpdate ? (
+                  <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                    {CONNECTOR_NEEDS_UPDATE_COPY}
+                  </div>
+                ) : error ? (
                   <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
                     <span>{DISCOVERY_DEGRADED_COPY}</span>
                     <button

@@ -15,8 +15,8 @@ describe('selective connector release', () => {
     expect(CONNECTOR_RELEASE_STATE).toBe('coming_soon');
     expect(connectorsReleased()).toBe(false);
     expect(hasReleasedConnectors()).toBe(true);
-    expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toHaveLength(17);
-    expect(new Set(SELECTIVELY_RELEASED_CONNECTOR_IDS).size).toBe(17);
+    expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toHaveLength(13);
+    expect(new Set(SELECTIVELY_RELEASED_CONNECTOR_IDS).size).toBe(13);
     expect(Object.isFrozen(SELECTIVELY_RELEASED_CONNECTOR_IDS)).toBe(true);
   });
 
@@ -36,9 +36,14 @@ describe('selective connector release', () => {
   });
 
   // Built and tested but never connected end to end, so a deployment that holds their
-  // credentials must not offer them yet.
+  // credentials must not offer them yet. ClickUp, Confluence, Jira and PostHog came off
+  // the release list on 2026-12-20: skipped, or failed a read in the proving session.
   it.each([
     'asana',
+    'clickup',
+    'confluence',
+    'jira',
+    'posthog',
     'docusign',
     'dropbox',
     'github',

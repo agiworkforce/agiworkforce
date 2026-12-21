@@ -207,23 +207,23 @@ describe('Connector detail, connect flow for an unconnected listing', () => {
 
   it('asks without the provider consent note when the connector takes an API key', async () => {
     mockFetchListing.mockResolvedValue(
-      linearListing({ id: 'jira', name: 'Jira', authMode: 'api-key', toolNames: [] }),
+      linearListing({ id: 'datadog', name: 'Datadog', authMode: 'api-key', toolNames: [] }),
     );
     mockAskConsent.mockResolvedValue(false);
 
-    const screen = render(<ConnectorDetailScreen connectorId="jira" />);
-    await waitFor(() => expect(screen.getByLabelText('Connect Jira')).toBeTruthy());
+    const screen = render(<ConnectorDetailScreen connectorId="datadog" />);
+    await waitFor(() => expect(screen.getByLabelText('Connect Datadog')).toBeTruthy());
     expect(
       screen.getByText(
-        `${CONNECTOR_ACCESS_SENTENCES['read-write']} Jira lists its tools once it is connected.`,
+        `${CONNECTOR_ACCESS_SENTENCES['read-write']} Datadog lists its tools once it is connected.`,
       ),
     ).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText('Connect Jira'));
+    fireEvent.press(screen.getByLabelText('Connect Datadog'));
     await waitFor(() =>
       expect(mockAskConsent).toHaveBeenCalledWith({
-        id: 'jira',
-        name: 'Jira',
+        id: 'datadog',
+        name: 'Datadog',
         providerSignIn: false,
       }),
     );

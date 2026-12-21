@@ -146,9 +146,13 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
   vercel: SCOPE_REVIEW_PENDING,
 
   linear: ['read', 'write', 'issues:create', 'comments:create'],
+  // Atlassian's tools all start with getAccessibleAtlassianResources for the site's cloud id,
+  // which refused a grant of read:me plus the product scopes on 2026-12-20; read:account is the
+  // other platform scope its server advertises (CONNECTOR-ATLASSIAN-RESOURCES-SCOPE-01).
   jira: [
     OFFLINE_ACCESS_SCOPE,
     'read:me',
+    'read:account',
     'read:jira:agent-interface',
     'write:jira:agent-interface',
     'search:jira:agent-interface',
@@ -156,6 +160,7 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
   confluence: [
     OFFLINE_ACCESS_SCOPE,
     'read:me',
+    'read:account',
     'read:confluence:agent-interface',
     'write:confluence:agent-interface',
     'search:confluence:agent-interface',
@@ -587,6 +592,10 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
   'app:mentionable': { sentence: 'Lets this app be @mentioned in comments.', access: WRITE },
 
   'read:me': { sentence: 'Reads your account profile.', access: READ },
+  'read:account': {
+    sentence: 'Reads your account details and the sites it can reach.',
+    access: READ,
+  },
   'read:jira:agent-interface': { sentence: 'Reads issues, projects, and boards.', access: READ },
   'write:jira:agent-interface': { sentence: 'Creates and edits issues.', access: WRITE },
   'search:jira:agent-interface': { sentence: 'Searches issues with JQL.', access: READ },
@@ -811,12 +820,48 @@ export function describeGrantedConnectorScopes(
   return describeScopesOnce(scopes);
 }
 
+const READ_ONLY_SCOPE_WORDS = new Set(['read', 'readonly', 'list', 'get', 'view', 'search']);
+const CHANGING_SCOPE_WORDS = new Set([
+  'write',
+  'create',
+  'edit',
+  'update',
+  'delete',
+  'manage',
+  'admin',
+  'send',
+  'publish',
+  'modify',
+  'full',
+  'execute',
+]);
+
 /**
- * An undescribed scope names itself and is counted as write. A reader cannot
- * weigh "this permission has not been described yet"; the raw scope is at least
- * something they can look up at the provider.
+ * Whether a scope's own name marks it read-only, as vendors spell it (`data.records:read`,
+ * `user:read`, `metrics_read`, `read:all`). Any word that changes things wins over a read word.
+ */
+function scopeNameIsReadOnly(scope: string): boolean {
+  const words = scope
+    .toLowerCase()
+    .split(/[^a-z]+/u)
+    .filter(Boolean);
+  if (words.some((word) => CHANGING_SCOPE_WORDS.has(word))) return false;
+  return words.some((word) => READ_ONLY_SCOPE_WORDS.has(word));
+}
+
+/**
+ * An undescribed scope names itself. It counts as read only when its own name says so and
+ * names nothing that changes things; otherwise it counts as write. A reader cannot weigh
+ * "this permission has not been described yet"; the raw scope is at least something they can
+ * look up at the provider.
  */
 function undescribedScope(scope: string): ScopeDescription {
+  if (scopeNameIsReadOnly(scope)) {
+    return {
+      sentence: `Grants the permission the provider calls "${scope}", which its name marks as read-only.`,
+      access: READ,
+    };
+  }
   return {
     sentence: `Grants the permission the provider calls "${scope}". It has no plain-language description here yet, so treat it as able to change things.`,
     access: WRITE,

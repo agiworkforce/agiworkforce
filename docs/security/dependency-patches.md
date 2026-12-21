@@ -34,17 +34,23 @@ its seventh day.
 regular-expression denial of service in range parsing; affects `< 5.7.3`,
 `>= 6.0.0, < 6.3.2` and `>= 7.0.0, < 7.8.6`). The root overrides `semver@<5.7.3`,
 `semver@>=6.0.0 <6.3.2` and `semver@>=7.0.0 <7.8.6` select `5.7.3`, `6.3.2` and
-`7.8.6`. Each stays inside its own major, and for every version range in the
-lockfile the old and new releases give the same answers, so it needs no patch. The
-third also moves the consumers that pin `7.7.4` exactly (`@workflow/core`,
-`@workflow/next`) or declare `~7.7.3` (`app-builder-lib`), and for them the `7.8`
-line rejects some malformed wildcard ranges that `7.7.4` accepted, such as `=0.x.3`.
-All three releases were installed after their seventh day.
+`7.8.6`. Each stays inside its own major, and with default options the old and new
+releases give the same answers for every version range in the lockfile, so it needs
+no patch. The third also moves the consumers that pin `7.7.4` exactly
+(`@workflow/core`, `@workflow/next`) or declare `~7.7.3` (`app-builder-lib`), and for
+them the `7.8` line rejects some malformed wildcard ranges that `7.7.4` accepted,
+such as `=0.x.3`. With `includePrerelease` it also reads a caret range on a zero
+major differently, and a tilde range on a partial version: `^0.2.3` was
+`>=0.2.3-0 <0.3.0-0` and is `>=0.2.3 <0.3.0-0`, and `~1.2` was `>=1.2.0 <1.3.0-0` and
+is `>=1.2.0-0 <1.3.0-0`. Of those three only `@workflow/core` sets that option, on
+the one range `>=4.6.0 <5.0.0-0 || >=5.0.0-beta.15`, which both releases read the
+same. All three
+releases were installed after their seventh day.
 
-`css-what` is held at `8.1.0` for three lockfile alerts that affect the releases
-from `2.0.0` or `3.0.0` up to it:
-[GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942)
-and [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff) (deeply
+`css-what` is held at `8.1.0` for three lockfile alerts that affect the releases from
+`2.0.0` or `3.0.0` up to it:
+[GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942) and
+[GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff) (deeply
 nested selectors exhaust the call stack in the parser and in the serializer) and
 [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4) (raw CSS
 structural delimiters are accepted and emitted again). The root override
@@ -53,17 +59,24 @@ structural delimiters are accepted and emitted again). The root override
 dependents cannot move: `css-select@7` does use the fixed line, but it removes
 `_compileToken`, which `cheerio-select@2.1.0` calls, and `cheerio@1.2.0` and
 `cheerio-select@2.1.0` are the newest of their packages. `8.1.0` ships ES modules
-only and both dependents load it with `require()`, which the Node engine this
-repository requires supports. The names they import (`parse`, `SelectorType`,
-`AttributeAction`, `isTraversal`) are unchanged. `parse()` now
-refuses an unescaped `{`, `}`, `@` or `(` at the start of a name. The consumers are
-`@vscode/vsce`, `webdriverio` and the `react-native-svg/css` entry, which the mobile
-app does not load, so Jest and Metro never read the ES module build. After the
-install, `cheerio` under `@vscode/vsce` and under `webdriverio` returns the same
-nodes for 24 selectors as it did on `6.2.2`, through its CommonJS and its ES module
-entry. Two malformed selectors differ: `@media` is now refused where it matched
-nothing, and `p:before` is refused with another message. `8.1.0` was installed after
-its seventh day.
+only. The CommonJS builds of both dependents load it with `require()`, which the Node
+engine this repository requires supports, and their ES module builds import it. The
+names they import (`parse`, `SelectorType`, `AttributeAction`, `isTraversal`) are
+unchanged. `parse()` now refuses an unescaped `{`, `}`, `@` or `(` at the start of a
+name, and accepts an attribute name with an unescaped colon, such as `[xlink:href]`,
+which `6.2.2` refused. The consumers are `@vscode/vsce`, `webdriverio` and the
+`react-native-svg/css` entry, which the mobile app does not import, so Metro does not
+bundle it and only the test named below loads it under Jest. Jest's module loader
+does not run ES module syntax, so the mobile Jest configuration transforms
+`css-what`; without that, `react-native-svg/css` fails on `8.1.0` with `Unexpected
+token 'export'`. `apps/mobile/__tests__/SvgStylesheetInlining.test.ts` loads that
+entry and matches a stylesheet through it, with the same result as on `6.2.2`. The
+Metro bundle path was not run. After the install, `cheerio` under `@vscode/vsce` and
+under `webdriverio` returns the same nodes for 24 selectors as it did on `6.2.2`,
+through its CommonJS and its ES module entry. Two selectors that cheerio cannot match
+differ: `@media` is now refused where it matched nothing, and `p:before` is refused
+with another message, because `8.1.0` reads the one-colon form as a pseudo-element.
+`8.1.0` was installed after its seventh day.
 
 | Advisory                                                                 | Package                      | Repair and compatibility                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------------------------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -184,6 +184,28 @@ describe('ToolPermissionsPanel', () => {
     expect(retry).toHaveBeenCalled();
   });
 
+  // CONNECTOR-RETIRED-ENDPOINT-SAID-TEMPORARY-01
+  it('says the connector needs an update from us instead of offering a retry', () => {
+    capabilities.result = {
+      catalog: null,
+      loading: false,
+      error: 'needs update',
+      needsUpdate: true,
+      retry: vi.fn(),
+    } as typeof capabilities.result;
+    render(
+      <ToolPermissionsPanel
+        connector={{ ...CONNECTOR, id: 'dir-abcdef123456' }}
+        open
+        onOpenChange={() => {}}
+      />,
+    );
+
+    expect(screen.getByText(/needs an update from us/)).toBeVisible();
+    expect(screen.queryByText('Tool discovery could not be loaded.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
   describe('a tool with no saved level', () => {
     const GMAIL = { id: 'gmail', name: 'Gmail', iconText: 'GM', iconBg: 'from-a to-b' };
 

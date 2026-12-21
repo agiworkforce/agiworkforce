@@ -1,5 +1,5 @@
 import { expectSdkBearerCredential } from '../connectors/__tests__/mcp-auth-contract';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
   ...(await importOriginal<TypesModule>()),
   connectorsReleased: () => true,
@@ -141,12 +141,15 @@ vi.mock('@/lib/connectors/mcp-directory-targets', async (importOriginal) => ({
 }));
 
 import {
+  evictConnectorOAuthCaches,
   loadUserConnectorCapabilityCatalog,
   loadUserConnectorToolDefs,
   makeUserConnectorExecutor,
   withUserConnectorMcpHandle,
 } from '../user-connector-tools';
 import { parseConnectorAuthorizationRequired } from '@/lib/connectors/connect-required';
+import { ConnectorNeedsUpdateError } from '@/lib/connectors/mcp-endpoint-failure';
+import { ConnectorUnreachableError } from '@/lib/connectors/oauth-access';
 
 type TypesModule = typeof import('@agiworkforce/types');
 
@@ -350,6 +353,42 @@ describe('directory records in the connector tool catalog', () => {
     expect(
       await withUserConnectorMcpHandle('user-1', OAUTH_ID, async () => 'unreachable'),
     ).toBeNull();
+  });
+});
+
+// CONNECTOR-RETIRED-ENDPOINT-SAID-TEMPORARY-01
+describe('a directory server that refused discovery for good', () => {
+  beforeEach(async () => {
+    await evictConnectorOAuthCaches('user-1', OAUTH_ID);
+  });
+
+  afterEach(async () => {
+    await evictConnectorOAuthCaches('user-1', OAUTH_ID);
+  });
+
+  it('is not reported as needing an update from us, since we do not supply its address', async () => {
+    mockResolveAccessToken.mockResolvedValue({
+      status: 'ready',
+      accessToken: 'live-token',
+      tokenType: 'Bearer',
+      grantedScopes: [],
+    });
+    const failed = catalogFor(OAUTH_SERVER_ID, 'book_room');
+    const server = failed.servers[OAUTH_SERVER_ID]!;
+    server.tools = [];
+    server.discoveryErrors = [{ capability: 'tools', message: 'refused' }] as never;
+    failed.tools = [];
+    mockBuildMcpToolCatalog.mockImplementation(async (_servers, _policy, options) => {
+      options?.onConnectionError?.(
+        OAUTH_SERVER_ID,
+        Object.assign(new Error('fenced'), { name: 'ProtocolError', code: -32000 }),
+      );
+      return { catalog: failed, handles: [] };
+    });
+
+    const attempt = loadUserConnectorCapabilityCatalog('user-1', OAUTH_ID);
+    await expect(attempt).rejects.toBeInstanceOf(ConnectorUnreachableError);
+    await expect(attempt).rejects.not.toBeInstanceOf(ConnectorNeedsUpdateError);
   });
 });
 

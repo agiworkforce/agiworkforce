@@ -49,15 +49,15 @@ Read on 2026-12-20 from `SELECTIVELY_RELEASED_CONNECTOR_IDS` and from `describeC
 key, then with the token key and a public origin. Run it again on the final tree before the
 deploy; the release list is the authority, not this table.
 
-| Connectors                                                                                                             | What production must hold                                                                                                                                                                                        | Limits                                                                                                                                                      |
-| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Airtable, Canva, ClickUp, Cloudflare, Confluence, Datadog, Jira, Linear, monday, Notion, PostHog, Sentry, Todoist (13) | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` and a public origin (`CONNECTOR_OAUTH_REDIRECT_BASE_URL` or `NEXT_PUBLIC_APP_URL`). No vendor app: each registers itself with the vendor's server when a person connects | None of ours                                                                                                                                                |
-| Gmail, Google Calendar, Google Contacts, Google Drive (4)                                                              | The same two, plus `CONNECTOR_OAUTH_PROVIDERS_JSON` naming the four and each one's `CONNECTOR_OAUTH_<ID>_CLIENT_ID` and `_CLIENT_SECRET`                                                                         | Google's unverified-app page before consent; new Google accounts stop at `CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT` (80 by default) until Google verifies the app |
+| Connectors                                                                        | What production must hold                                                                                                                                                                                        | Limits                                                                                                                                                      |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Airtable, Canva, Cloudflare, Datadog, Linear, monday, Notion, Sentry, Todoist (9) | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` and a public origin (`CONNECTOR_OAUTH_REDIRECT_BASE_URL` or `NEXT_PUBLIC_APP_URL`). No vendor app: each registers itself with the vendor's server when a person connects | None of ours                                                                                                                                                |
+| Gmail, Google Calendar, Google Contacts, Google Drive (4)                         | The same two, plus `CONNECTOR_OAUTH_PROVIDERS_JSON` naming the four and each one's `CONNECTOR_OAUTH_<ID>_CLIENT_ID` and `_CLIENT_SECRET`                                                                         | Google's unverified-app page before consent; new Google accounts stop at `CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT` (80 by default) until Google verifies the app |
 
 - **Production on 2026-12-20, variable names only (`vercel env ls production`):** the four Google
   client pairs, `CONNECTOR_OAUTH_PROVIDERS_JSON`, `CONNECTOR_OAUTH_REDIRECT_BASE_URL` and
   `NEXT_PUBLIC_APP_URL` are set. `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` is not, so after a deploy
-  as things stand none of the seventeen can be connected: each reads as needing setup, and nothing
+  as things stand none of the thirteen can be connected: each reads as needing setup, and nothing
   else breaks. Adding that key is the owner's action (runbook, token storage). Whether the
   production descriptor names all four Google connectors with the scopes in the runbook's table was
   not read, because reading a value means pulling the secrets beside it.
@@ -73,7 +73,7 @@ deploy; the release list is the authority, not this table.
   consent and tool calls locally (the Evidence section). The thirteen self-registering connectors
   reach the vendor's sign-in or authorization page and no further, so "can be connected" for them
   means the path is built and the vendor accepts the request, not that a connect has been
-  completed (D-2026-12-20-02). Setting the token key turns all seventeen on together.
+  completed (D-2026-12-20-02). Setting the token key turns all thirteen on together.
 
 ## Evidence
 
@@ -167,6 +167,14 @@ dev account, the in-app browser.
   name skills that do not exist. They stay "Coming later"; a real Google pack replaces the second.
 
 ## Proving session, the thirteen self-registering connectors
+
+**Run on 2026-12-20, stopped by the founder before the end.** Passed connect, one read-only call
+and disconnect, recorded under S55.08 and S55.23: airtable, canva, cloudflare, linear, monday,
+and datadog once its MCP endpoint moved to `/v1/mcp`. Off the release list: clickup (skipped),
+confluence and jira (`CONNECTOR-ATLASSIAN-RESOURCES-SCOPE-01`), posthog
+(`CONNECTOR-POSTHOG-EXEC-WITHHELD-01`). Still to prove: notion, sentry and todoist
+(`CONNECTOR-SELF-REGISTERING-UNPROVEN-01`). The steps below stand for those three and for any
+connector put back on the list.
 
 Ready to run the day agiworkforce/agiworkforce#714 is deployed, before the production token key
 is set (D-2026-12-20-02; the founder action "Set the token key in production"). It needs the
