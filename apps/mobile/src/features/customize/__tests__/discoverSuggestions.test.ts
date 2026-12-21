@@ -54,7 +54,7 @@ function sources(overrides: Partial<DiscoverSources> = {}): DiscoverSources {
   };
 }
 
-const RELEASED = ['notion', 'linear', 'jira', 'airtable', 'canva', 'clickup', 'monday'];
+const RELEASED = ['notion', 'linear', 'monday', 'airtable', 'canva', 'todoist', 'sentry'];
 
 describe('discover groups', () => {
   it('lists featured and personal connectors under Everyday tools', () => {
@@ -63,12 +63,12 @@ describe('discover groups', () => {
         listings: [
           listing('notion', { featured: true }),
           listing('linear', { personalSources: ['calendar'] }),
-          listing('jira'),
+          listing('monday'),
         ],
       }),
     );
     expect(groups.everyday.map((row) => row.routeId)).toEqual(['notion', 'linear']);
-    expect(groups.business.map((row) => row.routeId)).toEqual(['jira']);
+    expect(groups.business.map((row) => row.routeId)).toEqual(['monday']);
   });
 
   it('keeps a connector that is not released out of both groups', () => {
@@ -120,7 +120,7 @@ describe('discover groups', () => {
     expect(groups.everyday.map((row) => row.key)).toEqual([
       'connector:notion',
       'connector:linear',
-      'connector:jira',
+      'connector:monday',
       'skill:b',
       'skill:c',
     ]);
