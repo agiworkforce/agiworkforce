@@ -13,7 +13,7 @@ import {
   workflowLanes,
 } from './lanes.mjs';
 
-const pins = { nodeMajor: '24', pnpm: '10.34.7', rust: '1.99.1' };
+const pins = { nodeMajor: '24', pnpm: '10.34.7', rust: '1.100.1' };
 const run = {
   event: 'pull_request',
   sha: 'a'.repeat(40),
@@ -431,10 +431,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions-rust-lang/setup-rust-toolchain@abc
-        with: { toolchain: '1.99.1', components: 'clippy, llvm-tools' }
+        with: { toolchain: '1.100.1', components: 'clippy, llvm-tools' }
 `)[0];
     const rendered = renderStep(run, rust, rust.steps[0], initialState(), { pins });
-    assert.match(rendered.script, /rustup component add llvm-tools --toolchain 1\.99\.1/);
+    assert.match(rendered.script, /rustup component add llvm-tools --toolchain 1\.100\.1/);
     // setup-rust-toolchain v2.0.1 defaults: no RUSTFLAGS, CARGO_BUILD_WARNINGS=deny.
     assert.doesNotMatch(rendered.script, /RUSTFLAGS/);
     assert.match(

@@ -76469,7 +76469,7 @@
 {"from": "ENG-development-setup", "rel": "implemented_by", "to": "file:.claude/hooks/heavy-job-gate.py", "evidence": [".claude/hooks/heavy-job-gate.py:9", ".claude/hooks/heavy-job-gate.py:96"], "basis": "code", "source": "ENG-development-setup"}
 {"from": "file:.claude/hooks/heavy-job-gate.py", "rel": "configured_by", "to": "file:.claude/settings.json", "evidence": [".claude/settings.json hooks.PreToolUse Bash matcher"], "basis": "code", "source": "ENG-development-setup"}
 {"from": "ENG-development-setup", "rel": "configured_by", "to": "file:package.json", "evidence": ["package.json:12", "package.json:14", "package.json:401-420"], "basis": "code", "source": "ENG-development-setup"}
-{"from": "ENG-development-setup", "rel": "configured_by", "to": "file:rust-toolchain.toml", "evidence": ["rust-toolchain.toml channel 1.99.1"], "basis": "code", "source": "ENG-development-setup"}
+{"from": "ENG-development-setup", "rel": "configured_by", "to": "file:rust-toolchain.toml", "evidence": ["rust-toolchain.toml channel 1.100.1"], "basis": "code", "source": "ENG-development-setup"}
 {"from": "ENG-development-setup", "rel": "configured_by", "to": "file:pnpm-workspace.yaml", "evidence": ["pnpm-workspace.yaml:8"], "basis": "code", "source": "ENG-development-setup"}
 {"from": "ENG-development-setup", "rel": "configured_by", "to": "file:.nvmrc", "evidence": [".nvmrc contains 24"], "basis": "code", "source": "ENG-development-setup"}
 {"from": "ENG-development-setup", "rel": "documented_in", "to": "file:docs/development/README.md", "evidence": ["docs/development/README.md"], "basis": "code", "source": "ENG-development-setup"}
