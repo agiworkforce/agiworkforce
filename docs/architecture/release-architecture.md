@@ -326,6 +326,9 @@ version pinned there (58.4.0 on 2026-12-05). The migration steps are owned by
 3. Upload the candidate without promoting it:
    `vercel deploy --prebuilt --prod --skip-domain --archive=tgz`. R-03 puts this
    before any migration, so no migration is applied for code that does not build.
+   Add `--env AGI_RELEASE_SHA=<the commit>`: the hand deploys of 2026-12-21 (CLI 69,
+   from a git worktree) sent no git metadata, so without it `/api/version` reports
+   commit "unknown" and `scripts/verify-deployment.mjs <url> <commit>` fails.
 4. Apply pending migrations: `pnpm db:migrate -- apply --target production
 --confirm-production`, then `pnpm db:migrate -- verify`. Code that reads a
    migration's schema must not serve before this step (migration 0453, and 0463
