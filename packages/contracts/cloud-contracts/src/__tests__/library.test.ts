@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DOCUMENT_CLASSES, documentClassById } from '@agiworkforce/types';
 import {
+  isLibraryManagedItem,
   libraryResourceTypeFor,
   LibraryItemSchema,
   LibraryListQuerySchema,
   LibraryListResponseSchema,
   LIBRARY_DEFAULT_PAGE_SIZE,
+  LIBRARY_ITEM_SOURCES,
   LIBRARY_KINDS,
   LIBRARY_MAX_PAGE_SIZE,
   LIBRARY_RESOURCE_TYPES,
@@ -172,5 +174,50 @@ describe('Library resource types', () => {
     const parsed = LibraryListQuerySchema.parse({ resource_type: 'pdf,spreadsheet' });
     expect(parsed.resource_type).toEqual(['pdf', 'spreadsheet']);
     expect(LibraryListQuerySchema.safeParse({ resource_type: 'folder' }).success).toBe(false);
+  });
+});
+
+describe('Library item sources', () => {
+  const projectSource = {
+    ...item,
+    id: '77777777-7777-4777-8777-777777777777',
+    file_name: 'notes.txt',
+    mime_type: 'text/plain',
+    uri: '/api/projects/66666666-6666-4666-8666-666666666666/knowledge-files/77777777-7777-4777-8777-777777777777',
+    origin: 'uploaded',
+    source: 'project',
+    project: { id: '66666666-6666-4666-8666-666666666666', name: 'Garden' },
+  };
+
+  it('carries the project a project source belongs to', () => {
+    const parsed = LibraryItemSchema.parse(projectSource);
+    expect(parsed.source).toBe('project');
+    expect(parsed.project).toEqual(projectSource.project);
+    expect(isLibraryManagedItem(parsed)).toBe(false);
+  });
+
+  it('reads a row from a server that predates sources as a Library file', () => {
+    const parsed = LibraryItemSchema.parse(item);
+    expect(parsed.source).toBeUndefined();
+    expect(isLibraryManagedItem(parsed)).toBe(true);
+    expect(isLibraryManagedItem(LibraryItemSchema.parse({ ...item, source: 'library' }))).toBe(
+      true,
+    );
+  });
+
+  it('keeps a row whose source or project a newer server spells differently', () => {
+    const parsed = LibraryItemSchema.parse({ ...item, source: 'drive', project: { id: 7 } });
+    expect(parsed.source).toBeUndefined();
+    expect(parsed.project).toBeUndefined();
+  });
+
+  it('parses the sources a client asks for and rejects one the contract does not define', () => {
+    expect(LIBRARY_ITEM_SOURCES).toEqual(['library', 'project']);
+    expect(LibraryListQuerySchema.parse({}).source).toBeUndefined();
+    expect(LibraryListQuerySchema.parse({ source: 'library, project' }).source).toEqual([
+      'library',
+      'project',
+    ]);
+    expect(LibraryListQuerySchema.safeParse({ source: 'library,drive' }).success).toBe(false);
   });
 });

@@ -1,10 +1,13 @@
 import {
+  isLibraryManagedItem,
   LIBRARY_DEFAULT_PAGE_SIZE,
   LIBRARY_DEFAULT_SORT,
   LibraryListResponseSchema,
   LibraryMediaDeleteResponseSchema,
   MediaJobListResponseSchema,
   type LibraryItem,
+  type LibraryItemProject,
+  type LibraryItemSource,
   type LibraryKind,
   type LibraryOrigin,
   type LibrarySort,
@@ -30,6 +33,16 @@ export interface LibraryAsset {
   eraseAfter: string | null;
   model: string | null;
   conversationId: string | null;
+  /** False for a project source, which its project removes; absent for a Library
+   *  file, including every row of a page cached before project sources were listed. */
+  managedInLibrary?: boolean;
+  /** The project a project source belongs to. */
+  project?: LibraryItemProject;
+}
+
+/** Whether the Library deletes, restores and attaches this file by its id. */
+export function isLibraryManagedAsset(asset: Pick<LibraryAsset, 'managedInLibrary'>): boolean {
+  return asset.managedInLibrary !== false;
 }
 
 export interface LibraryPage {
@@ -48,6 +61,9 @@ export interface LibraryScope {
   origin?: LibraryOrigin;
   kind?: LibraryKind;
   deleted?: boolean;
+  /** Which stores to list. Absent asks for Library files only, which is what a
+   *  picker that attaches by id can use. */
+  sources?: readonly LibraryItemSource[];
 }
 
 export const LIBRARY_PAGE_SIZE = LIBRARY_DEFAULT_PAGE_SIZE;
@@ -60,6 +76,8 @@ export function libraryAssetKind(item: LibraryItem): LibraryAssetKind {
 }
 
 function librarySourceLabel(item: LibraryItem): string {
+  const projectName = item.project?.name.trim();
+  if (!isLibraryManagedItem(item) && projectName) return projectName;
   if (item.model) {
     const pickerName = getShortDisplayName(item.model);
     if (pickerName !== UNKNOWN_MODEL_LABEL) return pickerName;
@@ -84,6 +102,8 @@ export function mapLibraryItem(item: LibraryItem): LibraryAsset {
     eraseAfter: item.erase_after ?? null,
     model: item.model ?? null,
     conversationId: item.conversation_id ?? null,
+    ...(isLibraryManagedItem(item) ? {} : { managedInLibrary: false }),
+    ...(item.project ? { project: item.project } : {}),
   };
 }
 
@@ -101,6 +121,7 @@ export function libraryListPath(
   if (input.kind)
     params.set('kind', typeof input.kind === 'string' ? input.kind : input.kind.join(','));
   if (input.deleted) params.set('deleted', 'true');
+  if (input.sources?.length) params.set('source', input.sources.join(','));
   params.set('limit', String(input.limit ?? LIBRARY_PAGE_SIZE));
   params.set('offset', String(input.offset ?? 0));
   params.set('sort', input.sort ?? LIBRARY_DEFAULT_SORT);

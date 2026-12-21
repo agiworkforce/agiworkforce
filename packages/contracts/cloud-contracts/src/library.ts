@@ -9,6 +9,28 @@ export const LIBRARY_KINDS = ['image', 'video', 'file'] as const;
 export type LibraryKind = (typeof LIBRARY_KINDS)[number];
 
 /**
+ * Where a Library row is kept, and so where it is managed. `library` rows are
+ * the person's stored files (uploads, chat attachments, generated and saved
+ * files), deleted and restored through the Library itself. `project` rows are
+ * the sources of a project the person owns: the Library lists them so every
+ * document is in one place, but they are removed in their project.
+ *
+ * A client asks for the sources it can act on with `source=library,project`.
+ * Without it the list holds `library` rows only, which is all that a client
+ * built before project rows existed knows how to delete, restore or attach by
+ * id.
+ */
+export const LIBRARY_ITEM_SOURCES = ['library', 'project'] as const;
+export type LibraryItemSource = (typeof LIBRARY_ITEM_SOURCES)[number];
+export const LIBRARY_DEFAULT_ITEM_SOURCES: readonly LibraryItemSource[] = ['library'];
+
+export const LibraryItemProjectSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+});
+export type LibraryItemProject = z.infer<typeof LibraryItemProjectSchema>;
+
+/**
  * What a Library row is, as a reader thinks of it. `kind` says how the bytes
  * are stored; a spreadsheet and a slide deck are both stored as `file` and are
  * not the same thing to anybody browsing.
@@ -78,8 +100,21 @@ export const LibraryItemSchema = z.object({
   updated_at: z.string().optional(),
   conversation_id: z.string().nullable().optional(),
   erase_after: z.string().optional(),
+  /** Absent on rows from a server that predates it; those are `library` rows. */
+  source: z.enum(LIBRARY_ITEM_SOURCES).optional().catch(undefined),
+  /** The project a `project` row belongs to. */
+  project: LibraryItemProjectSchema.optional().catch(undefined),
 });
 export type LibraryItem = z.infer<typeof LibraryItemSchema>;
+
+/**
+ * Whether the Library itself deletes, restores and attaches this row by id. A
+ * project source is removed in its project, so a client offers no Delete for
+ * it and attaches it by its bytes.
+ */
+export function isLibraryManagedItem(item: Pick<LibraryItem, 'source'>): boolean {
+  return (item.source ?? 'library') === 'library';
+}
 
 export const LIBRARY_DEFAULT_PAGE_SIZE = 24;
 export const LIBRARY_MAX_PAGE_SIZE = 100;
@@ -93,6 +128,11 @@ const LibraryKindListSchema = z
   .transform((value) => value.split(',').map((entry) => entry.trim()))
   .pipe(z.array(z.enum(LIBRARY_KINDS)).min(1));
 
+const LibraryItemSourceListSchema = z
+  .string()
+  .transform((value) => value.split(',').map((entry) => entry.trim()))
+  .pipe(z.array(z.enum(LIBRARY_ITEM_SOURCES)).min(1));
+
 const LibraryResourceTypeListSchema = z
   .string()
   .transform((value) => value.split(',').map((entry) => entry.trim()))
@@ -101,6 +141,7 @@ const LibraryResourceTypeListSchema = z
 export const LibraryListQuerySchema = z.object({
   kind: LibraryKindListSchema.optional(),
   resource_type: LibraryResourceTypeListSchema.optional(),
+  source: LibraryItemSourceListSchema.optional(),
   sort: z.enum(LIBRARY_SORTS).default(LIBRARY_DEFAULT_SORT),
   surface: z.enum(GENERATED_FILE_SURFACES).optional(),
   origin: z.enum(LIBRARY_ORIGINS).optional(),

@@ -28,6 +28,18 @@ export interface FileStorageMeter {
   limitBytes: number | null;
 }
 
+/**
+ * Which live media rows count toward file storage: every file except one in a
+ * temporary chat, unless that file came in as a large upload. `limitParam` is
+ * the placeholder bound to `MAX_CHAT_ATTACHMENT_BYTES`.
+ */
+export function countedMediaAssetSql(alias: string, limitParam: string): string {
+  return `(not ${alias}.temporary_chat
+             or (${alias}.byte_size > ${limitParam}
+               and (${alias}.metadata ->> 'source' = 'chat-attachment'
+                 or ${alias}.storage_pathname like 'chat-attachments/%')))`;
+}
+
 export async function sumFileStorageBytes(scope: FileStorageScope): Promise<number> {
   const [row] = await scope.db.query<{ total: string | number | null }>(
     `select
@@ -35,10 +47,7 @@ export async function sumFileStorageBytes(scope: FileStorageScope): Promise<numb
           from public.media_assets m
          where m.user_id = $1
            and m.organization_id is not distinct from $2::uuid
-           and (not m.temporary_chat
-             or (m.byte_size > $3
-               and (m.metadata ->> 'source' = 'chat-attachment'
-                 or m.storage_pathname like 'chat-attachments/%')))
+           and ${countedMediaAssetSql('m', '$3')}
            and m.deleted_at is null)
      + (select coalesce(sum(k.byte_count), 0)
           from public.project_knowledge_files k

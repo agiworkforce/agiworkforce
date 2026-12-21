@@ -116,6 +116,11 @@ function asChatDefaults(value: unknown): ProjectChatDefaults {
 
 export const DEFAULT_PROJECT_COLOR = '#3b82f6';
 
+/** The route that serves a project source's bytes; `/text` under it serves its preview. */
+export function projectKnowledgeFilePath(projectId: string, fileId: string): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/knowledge-files/${encodeURIComponent(fileId)}`;
+}
+
 export function mapKnowledgeFileRow(row: Record<string, unknown>): ProjectKnowledgeFile {
   return {
     id: String(row['id'] ?? ''),
