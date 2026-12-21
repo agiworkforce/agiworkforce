@@ -76,7 +76,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/projects/components/ProjectSourcesButton.tsx",
-    "text": "The files this project\u2019s chats can read."
+    "text": "The files this project’s chats can read."
    },
    {
     "file": "apps/mobile/src/features/projects/components/ProjectSourcesTab.tsx",

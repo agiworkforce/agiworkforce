@@ -2,7 +2,7 @@
 
 Status: Historical snapshot
 Owner: Product (founder)
-Last updated: 2026-11-13
+Last updated: 2026-12-04
 
 Placement, style, position and text size of every screen in the founder's iPhone reference set, measured from the pixels, with our own app measured the same way so the two can be compared number by number. This is dated inventory, not authority: it records what the four apps looked like on one phone on one day, and it authorizes nothing by itself (AGENTS.md section 10).
 
@@ -23,6 +23,7 @@ Placement, style, position and text size of every screen in the founder's iPhone
 | `screens.jsonl`         | Four competitors | IMG_1133 to IMG_1365                    | the same index as data: one record per picture and per screen, with links both ways and the layout section that measures it |
 | `feature-comparison.md` | All five         | drawn from the files above and the code | every feature and option the four apps show, one row each, with whether our app has it and the next step                    |
 | `features.jsonl`        | All five         | drawn from the files above and the code | the same comparison as data: one record per feature, with labels, options, pictures and code lines                          |
+| `update-2026-12-04.md`  | All four, ours   | IMG_1366 to IMG_1773                    | the December additions: what is new, ChatGPT's shorter Settings against ours, and where the gaps went                       |
 
 Start with `comparison.md` for layout and `feature-comparison.md` for features. Open an app's own file when a number needs its screenshot, its exact pixel rectangle or the screen around it. To find a picture or a screen, start with `screen-map.md`; it names every picture and says which screen opens which, so no image has to be opened to locate one.
 

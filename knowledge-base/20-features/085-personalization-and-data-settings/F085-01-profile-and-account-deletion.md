@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Use cases**
 
 - A person changes their full name and uploads a photo in Settings > General on the web.
-- A mobile user opens Settings > Account > Email, edits the display name, then later schedules deletion and signs out.
+- A mobile user opens Settings > Account > Account details, edits the display name, then later schedules deletion and signs out.
 - A person who owns a plan scheduled to end deletes their account and is told the plan ends at erasure with no refund.
 - A sole owner of a workspace tries to delete and is told to hand the workspace over first.
 
@@ -268,7 +268,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Request deletion
   - Expected: 409 sole_organization_owner with the workspace name; nothing scheduled.
 - **Mobile delete**
-  1. Open Settings > Account > Email on the phone
+  1. Open Settings > Account > Account details on the phone
   2. Choose Delete Account and confirm
   - Expected: Alert 'Account deletion scheduled' and the app signs out.
 

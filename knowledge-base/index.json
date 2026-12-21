@@ -6068,7 +6068,7 @@
    "type": "feature",
    "title": "Break reminders and Time and focus settings",
    "path": "20-features/042-proactive-assistance-briefings-and-reflection/F042-10-break-reminders-and-time-and-focus-settings.md",
-   "words": 2887,
+   "words": 2899,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10778,7 +10778,7 @@
    "type": "feature",
    "title": "Profile and account deletion",
    "path": "20-features/085-personalization-and-data-settings/F085-01-profile-and-account-deletion.md",
-   "words": 3523,
+   "words": 3525,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10838,7 +10838,7 @@
    "type": "feature",
    "title": "Archived and deleted chats",
    "path": "20-features/085-personalization-and-data-settings/F085-07-archived-and-deleted-chats.md",
-   "words": 3946,
+   "words": 3967,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13848,7 +13848,7 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4360,
+   "words": 4584,
    "has_metadata": true,
    "last_reviewed": "2026-12-13",
    "revision": "a331aff2e6"
@@ -17428,7 +17428,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 2. Public website and acquisition screens",
    "path": "70-qa/test-plans/mobile/002-public-website-and-acquisition-screens.md",
-   "words": 455,
+   "words": 461,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17438,7 +17438,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 3. Authentication and onboarding screens",
    "path": "70-qa/test-plans/mobile/003-authentication-and-onboarding-screens.md",
-   "words": 3206,
+   "words": 3211,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17448,7 +17448,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 4. Signed-in application destinations",
    "path": "70-qa/test-plans/mobile/004-signed-in-application-destinations.md",
-   "words": 3729,
+   "words": 3723,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17458,7 +17458,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 5. Application shell and navigation components",
    "path": "70-qa/test-plans/mobile/005-application-shell-and-navigation-components.md",
-   "words": 3637,
+   "words": 3662,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17468,7 +17468,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 6. Visual foundations and spacing conventions",
    "path": "70-qa/test-plans/mobile/006-visual-foundations-and-spacing-conventions.md",
-   "words": 3683,
+   "words": 3700,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17488,7 +17488,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 8. Basic interactive elements",
    "path": "70-qa/test-plans/mobile/008-basic-interactive-elements.md",
-   "words": 5492,
+   "words": 5508,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17498,7 +17498,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 9. Compound interface components",
    "path": "70-qa/test-plans/mobile/009-compound-interface-components.md",
-   "words": 3441,
+   "words": 3465,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17508,7 +17508,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 10. Modal and dialog inventory",
    "path": "70-qa/test-plans/mobile/010-modal-and-dialog-inventory.md",
-   "words": 4444,
+   "words": 4485,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17518,7 +17518,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 11. Accessibility and localization components",
    "path": "70-qa/test-plans/mobile/011-accessibility-and-localization-components.md",
-   "words": 2441,
+   "words": 2420,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17528,7 +17528,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 12. New-chat experience",
    "path": "70-qa/test-plans/mobile/012-new-chat-experience.md",
-   "words": 2711,
+   "words": 2715,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17588,7 +17588,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 18. Conversation-level controls",
    "path": "70-qa/test-plans/mobile/018-conversation-level-controls.md",
-   "words": 1932,
+   "words": 1940,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17748,7 +17748,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 34. Search experiences",
    "path": "70-qa/test-plans/mobile/034-search-experiences.md",
-   "words": 2013,
+   "words": 2019,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17788,7 +17788,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 39. Memory product",
    "path": "70-qa/test-plans/mobile/039-memory-product.md",
-   "words": 3164,
+   "words": 3148,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17798,7 +17798,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 40. Instructions, preferences, and personal style",
    "path": "70-qa/test-plans/mobile/040-instructions-preferences-and-personal-style.md",
-   "words": 2127,
+   "words": 2155,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17808,7 +17808,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 41. Temporary and private experiences",
    "path": "70-qa/test-plans/mobile/041-temporary-and-private-experiences.md",
-   "words": 1835,
+   "words": 1879,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17818,7 +17818,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 42. Proactive assistance, briefings, and reflection",
    "path": "70-qa/test-plans/mobile/042-proactive-assistance-briefings-and-reflection.md",
-   "words": 1467,
+   "words": 1489,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17898,7 +17898,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 53. Skill creation and management",
    "path": "70-qa/test-plans/mobile/053-skill-creation-and-management.md",
-   "words": 1347,
+   "words": 1343,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17918,7 +17918,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 55. Connector setup and account management",
    "path": "70-qa/test-plans/mobile/055-connector-setup-and-account-management.md",
-   "words": 2231,
+   "words": 2229,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17928,7 +17928,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 56. Concrete integration families",
    "path": "70-qa/test-plans/mobile/056-concrete-integration-families.md",
-   "words": 5777,
+   "words": 5774,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17948,7 +17948,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 58. MCP and interactive extension products",
    "path": "70-qa/test-plans/mobile/058-mcp-and-interactive-extension-products.md",
-   "words": 876,
+   "words": 875,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17958,7 +17958,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 59. Approvals and human-in-the-loop UI",
    "path": "70-qa/test-plans/mobile/059-approvals-and-human-in-the-loop-ui.md",
-   "words": 3218,
+   "words": 3235,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18018,7 +18018,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 65. Computer-use experience",
    "path": "70-qa/test-plans/mobile/065-computer-use-experience.md",
-   "words": 487,
+   "words": 489,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18038,7 +18038,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 67. Coding capabilities and developer workflows",
    "path": "70-qa/test-plans/mobile/067-coding-capabilities-and-developer-workflows.md",
-   "words": 4594,
+   "words": 4590,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18058,7 +18058,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 71. Mobile application",
    "path": "70-qa/test-plans/mobile/071-mobile-application.md",
-   "words": 3530,
+   "words": 3506,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18068,7 +18068,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 76. Model-capability registry",
    "path": "70-qa/test-plans/mobile/076-model-capability-registry.md",
-   "words": 2426,
+   "words": 2432,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18078,7 +18078,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 78. UI gating and adaptation components",
    "path": "70-qa/test-plans/mobile/078-ui-gating-and-adaptation-components.md",
-   "words": 3056,
+   "words": 3051,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18088,7 +18088,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 79. Routing and model-neutral orchestration",
    "path": "70-qa/test-plans/mobile/079-routing-and-model-neutral-orchestration.md",
-   "words": 2300,
+   "words": 2303,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18098,7 +18098,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 81. Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "70-qa/test-plans/mobile/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 1546,
+   "words": 1584,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18108,7 +18108,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 82. Usage dashboard and limit UI",
    "path": "70-qa/test-plans/mobile/082-usage-dashboard-and-limit-ui.md",
-   "words": 2910,
+   "words": 2878,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18118,7 +18118,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 83. Billing and subscription screens",
    "path": "70-qa/test-plans/mobile/083-billing-and-subscription-screens.md",
-   "words": 1475,
+   "words": 1474,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18128,7 +18128,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 84. General and appearance settings",
    "path": "70-qa/test-plans/mobile/084-general-and-appearance-settings.md",
-   "words": 1061,
+   "words": 1045,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18138,7 +18138,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 85. Personalization and data settings",
    "path": "70-qa/test-plans/mobile/085-personalization-and-data-settings.md",
-   "words": 2114,
+   "words": 2107,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18148,7 +18148,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 86. Security and connected-access settings",
    "path": "70-qa/test-plans/mobile/086-security-and-connected-access-settings.md",
-   "words": 1944,
+   "words": 1964,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18158,7 +18158,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 87. Enterprise administration screens",
    "path": "70-qa/test-plans/mobile/087-enterprise-administration-screens.md",
-   "words": 1030,
+   "words": 1033,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18168,7 +18168,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 88. Support, trust, and policy product",
    "path": "70-qa/test-plans/mobile/088-support-trust-and-policy-product.md",
-   "words": 1442,
+   "words": 1470,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18188,7 +18188,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 108. Specialist workspaces",
    "path": "70-qa/test-plans/mobile/108-specialist-workspaces.md",
-   "words": 1345,
+   "words": 1343,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18198,7 +18198,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 109. Optional native and ambient extensions",
    "path": "70-qa/test-plans/mobile/109-optional-native-and-ambient-extensions.md",
-   "words": 1777,
+   "words": 1769,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18208,7 +18208,7 @@
    "type": "test-plan",
    "title": "Mobile \u00b7 110. Cross-product experiences to include in the product map",
    "path": "70-qa/test-plans/mobile/110-cross-product-experiences-to-include-in-the-product-map.md",
-   "words": 1422,
+   "words": 1424,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

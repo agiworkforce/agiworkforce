@@ -11,6 +11,7 @@ const CLOUD_DESTINATIONS = {
   'cloud-agents': '/(app)/agents',
   'cloud-plugins': '/(app)/plugins',
   'cloud-sites': '/(app)/sites',
+  'cloud-settings-account': '/(app)/settings/account',
   'cloud-account': '/(app)/settings/cloud-account',
   'cloud-account-security': '/(app)/settings/account-security',
   'cloud-billing': '/(app)/settings/cloud-billing',

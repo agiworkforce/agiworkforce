@@ -302,7 +302,7 @@
    }
   ],
   "needs": "a long chat near the context limit",
-  "note": "The chip appears near 70% of the context window. The Settings > Code > Show context window usage switch exists (apps/mobile/src/features/settings/code/index.tsx). The Plans screen also states the window size per plan, but the path to that screen was not traced.",
+  "note": "The chip appears near 70% of the context window. The Settings > AGI Code > Show context window usage switch exists (apps/mobile/src/features/settings/code/index.tsx). The Plans screen also states the window size per plan, but the path to that screen was not traced.",
   "reachable": "yes",
   "steps": [
    "Open a long chat that uses most of the model's context window.",
@@ -363,12 +363,12 @@
   "note": "The retention text is CLOUD_CHAT_RETENTION in apps/mobile/src/features/settings/cloud-privacy/ChatPrivacyScreen.tsx. How a zero-retention request is routed is not visible in the app. The path from Settings to Privacy was confirmed only by the screen title.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and tap Privacy.",
+   "Open Settings, tap Data controls, then tap Privacy.",
    "Tap Chat privacy.",
    "Read the footnote about cloud chat retention.",
    "Compare with Expected."
   ],
-  "where": "Settings > Privacy > Chat privacy"
+  "where": "Settings > Data controls > Privacy > Chat privacy"
  },
  "S76.37": {
   "labels": [

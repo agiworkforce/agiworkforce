@@ -24,6 +24,8 @@ export interface ConversationMenuAction {
   label: string;
   destructive?: boolean;
   selected?: boolean;
+  /** Quiet text at the trailing edge, such as a version. */
+  detail?: string;
   run: () => void;
 }
 
@@ -135,7 +137,7 @@ export function useConversationActions(): ConversationActions {
             cloudStore.removeCloudConversation(conversationId);
             options.onArchived?.();
             let undoConsumed = false;
-            showToast('Chat archived. Find it in Settings, Archived chats.', {
+            showToast('Chat archived. Find it in Settings, Data controls, Archived chats.', {
               label: 'Undo',
               onPress: () => {
                 if (undoConsumed || !isAccountScopedUiStateOwned(ownership)) return;

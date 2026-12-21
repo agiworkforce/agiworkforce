@@ -17,10 +17,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a web-search tool during a turn and the searches and their sources are shown to the user.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/capabilities/index.tsx:218; apps/mobile/stores/chat/chatExecutionStore.ts:1741 (quoted code not found in the file now); apps/mobile/src/features/chat/components/ToolCallTimeline.tsx:341
-- **Where to find it:** Settings > Assistant > Capabilities > Web search (then a Cloud chat) (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Web search (then a Cloud chat) (labels found in the code)
 - **Needs:** a signed-in account in Cloud mode; the Web search row appears only when the mobile release enables it
 - **Steps:**
-  1. Open the side menu, tap Settings, then tap Assistant > Capabilities.
+  1. Open the side menu, tap Settings, then tap Customize > Capabilities.
   2. Under AGI Cloud, check the Web search row is on (its value reads Cloud).
   3. Go back to a Cloud chat and ask about a recent event or today's news.
   4. Look for a Search the web row in the reply and tap it to expand.
@@ -33,7 +33,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** Cloud chat: paste a web page address and ask what it says (labels found in the code)
 - **Needs:** a Cloud account; a public web page address
 - **Steps:**
-  1. Open a Cloud chat (Settings > Assistant > Capabilities shows Cloud mode).
+  1. Open a Cloud chat (Settings > Customize > Capabilities shows Cloud mode).
   2. Paste a full web page address and ask what the page says.
   3. Look for a tool row in the reply; a row named Web Fetch (generated from the tool name web_fetch) should appear.
   4. If the fetch fails, the row reads Failed to fetch: followed by the address; compare with Expected.
@@ -73,10 +73,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a tool that creates a spreadsheet file (xlsx) the user can open or download.
 - **Code:** done. Evidence moved: apps/mobile/stores/chat/chatExecutionStore.ts:1755 (quoted code not found in the file now); apps/mobile/src/features/chat/components/ToolCallTimeline.tsx:341; apps/web/lib/services/managed-office-file-service.ts:151
-- **Where to find it:** Settings > Assistant > Capabilities > Code execution and file creation, then a Cloud chat that asks for a spreadsheet (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Code execution and file creation, then a Cloud chat that asks for a spreadsheet (labels found in the code)
 - **Needs:** a Cloud account; the Code execution and file creation row must not show Off
 - **Steps:**
-  1. Open Settings > Assistant > Capabilities and check Code execution and file creation is not Off.
+  1. Open Settings > Customize > Capabilities and check Code execution and file creation is not Off.
   2. In a Cloud chat, ask for a spreadsheet (for example a three-month budget in Excel format).
   3. When the file card appears in the reply, tap it to open the file.
   4. Tap the download control (Download artifact) and confirm an .xlsx file can be opened or shared, as Expected says.
@@ -85,10 +85,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a tool that creates a document file (docx) the user can open or download.
 - **Code:** done. Evidence moved: apps/mobile/stores/chat/chatExecutionStore.ts:1755 (quoted code not found in the file now); apps/mobile/src/features/chat/components/ToolCallTimeline.tsx:341; apps/web/lib/services/managed-office-file-service.ts:129
-- **Where to find it:** Settings > Assistant > Capabilities > Code execution and file creation, then a Cloud chat that asks for a Word document (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Code execution and file creation, then a Cloud chat that asks for a Word document (labels found in the code)
 - **Needs:** a Cloud account; the Code execution and file creation row must not show Off
 - **Steps:**
-  1. Open Settings > Assistant > Capabilities and check Code execution and file creation is not Off.
+  1. Open Settings > Customize > Capabilities and check Code execution and file creation is not Off.
   2. In a Cloud chat, ask for a Word document (docx) on a topic.
   3. When the file card appears, tap it to open the document.
   4. Tap the download control (Download artifact) and confirm a .docx file opens or can be shared.
@@ -97,10 +97,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a tool that creates a presentation file (pptx) the user can open or download.
 - **Code:** done. Evidence moved: apps/mobile/stores/chat/chatExecutionStore.ts:1755 (quoted code not found in the file now); apps/mobile/src/features/chat/components/ToolCallTimeline.tsx:341; apps/web/lib/services/managed-office-file-service.ts:142
-- **Where to find it:** Settings > Assistant > Capabilities > Code execution and file creation, then a Cloud chat that asks for a slide deck (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Code execution and file creation, then a Cloud chat that asks for a slide deck (labels found in the code)
 - **Needs:** a Cloud account; the Code execution and file creation row must not show Off
 - **Steps:**
-  1. Open Settings > Assistant > Capabilities and check Code execution and file creation is not Off.
+  1. Open Settings > Customize > Capabilities and check Code execution and file creation is not Off.
   2. In a Cloud chat, ask for a short presentation (pptx) on a topic.
   3. When the file card appears, tap it to open the deck.
   4. Tap the download control (Download artifact) and confirm a .pptx file opens or can be shared.
@@ -109,10 +109,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a tool that runs code it wrote and returns the output in the transcript.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/capabilities/index.tsx:181; apps/mobile/stores/chat/chatExecutionStore.ts:1754 (quoted code not found in the file now); apps/mobile/src/features/chat/components/ToolCallTimeline.tsx:341
-- **Where to find it:** Settings > Assistant > Capabilities > Code execution and file creation, then a Cloud chat with a Run code row (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Code execution and file creation, then a Cloud chat with a Run code row (labels found in the code)
 - **Needs:** a Cloud account; the Code execution and file creation row must not show Off
 - **Steps:**
-  1. Open Settings > Assistant > Capabilities and check Code execution and file creation is not Off.
+  1. Open Settings > Customize > Capabilities and check Code execution and file creation is not Off.
   2. In a Cloud chat, ask for a short Python program that prints a result (for example the first ten square numbers).
   3. Look for a Run code row in the reply and tap it to expand.
   4. Check the Code heading shows the code and the Output heading shows the printed result.
@@ -130,10 +130,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call an image-generation tool during a turn and the generated image appears in the transcript.
 - **Code:** done. Evidence moved: apps/mobile/src/features/chat/utils/clarifyCard.ts:10 (quoted code not found in the file now); apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx:1127
-- **Where to find it:** Settings > Assistant > Capabilities > Image generation, then a Cloud chat (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Image generation, then a Cloud chat (labels found in the code)
 - **Needs:** a Cloud account; the Image generation row must be on (eligible chats only)
 - **Steps:**
-  1. Open Settings > Assistant > Capabilities and check the Image generation row is on (its value reads Cloud).
+  1. Open Settings > Customize > Capabilities and check the Image generation row is on (its value reads Cloud).
   2. Go back to a Cloud chat and ask for a picture (for example a lighthouse at dusk).
   3. Look in the reply for the generated image card.
   4. Compare with Expected: the image should appear in the transcript.
@@ -149,13 +149,13 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a memory tool to save, recall or delete a remembered fact during a turn.
 - **Code:** done. Evidence present: apps/web/lib/server/tools/memory-tools.ts:257; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1123; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:2524
-- **Where to find it:** Settings > Assistant > Memory, then a Cloud chat (labels found in the code)
+- **Where to find it:** Settings > Customize > Memory, then a Cloud chat (labels found in the code)
 - **Needs:** a Cloud account (memory is used in Cloud chats)
 - **Steps:**
-  1. Open Settings > Assistant > Memory and note what is listed.
+  1. Open Settings > Customize > Memory and note what is listed.
   2. In a Cloud chat, type: Remember that my favourite colour is green.
   3. Look for a memory tool row in the reply and tap it to expand if it has details.
-  4. Go back to Settings > Assistant > Memory and check the new fact is listed; then ask the chat to forget it and check it is removed.
+  4. Go back to Settings > Customize > Memory and check the new fact is listed; then ask the chat to forget it and check it is removed.
 
 ## S57.22 Calendar tool.
 
@@ -163,10 +163,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** partial. Evidence present: apps/web/lib/connectors/oauth-registry.ts:22
 - **Known to be unfinished:** owner: create the Google Calendar OAuth client and add the google-calendar entry to CONNECTOR_OAUTH_PROVIDERS_JSON; the phone's own calendar tool already works
 - **Needs:** production-state
-- **Where to find it:** Settings > Device > Permissions (calendar access), then a chat that asks about your calendar (labels found in the code)
+- **Where to find it:** Settings > General > Permissions (calendar access), then a chat that asks about your calendar (labels found in the code)
 - **Needs:** a phone with calendar access granted and some events on the day
 - **Steps:**
-  1. Open Settings > Device > Permissions and confirm calendar access is allowed for the phone.
+  1. Open Settings > General > Permissions and confirm calendar access is allowed for the phone.
   2. In a chat, ask: What is on my calendar today?
   3. Look for a Read your calendar row in the reply and tap it to expand.
   4. Compare the events shown with your phone Calendar app, as Expected says.
@@ -175,7 +175,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a messaging tool to read or send messages on a connected service (e.g. Slack) after approval.
 - **Code:** done. Evidence present: apps/mobile/src/features/chat/components/ToolCallTimeline.tsx:341; apps/web/lib/connectors/mcp-endpoints.ts:165; apps/web/app/api/llm/v1/chat/completions/route.ts:847
-- **Where to find it:** not found in the code. Searched apps/mobile for Slack and messaging tool names: no match. The Connectors page (Settings > Cloud > Connectors, apps/mobile/src/features/settings/cloud-connectors/index.tsx) exists, but no messaging tool or Slack entry was located in the phone code.
+- **Where to find it:** not found in the code. Searched apps/mobile for Slack and messaging tool names: no match. The Connectors page (Settings > Customize > Connectors, apps/mobile/src/features/settings/cloud-connectors/index.tsx) exists, but no messaging tool or Slack entry was located in the phone code.
 - **Needs:** a connected messaging service
 
 ## S57.24 Scheduling tool.

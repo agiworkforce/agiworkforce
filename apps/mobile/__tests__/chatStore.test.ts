@@ -3347,7 +3347,7 @@ describe('chatStore, streaming state', () => {
       expect(accepted).toBe(false);
       expect(alertSpy).toHaveBeenCalledWith(
         'Content not available',
-        'This content is unavailable while Reduce sensitive content is on. You can change this in Settings > Safety & security.',
+        'This content is unavailable while Reduce sensitive content is on. You can change this in Settings > Safety.',
       );
       expect(mockStreamChat).not.toHaveBeenCalled();
       expect(mockLocalGenerate).not.toHaveBeenCalled();
