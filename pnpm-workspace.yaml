@@ -9,13 +9,23 @@ minimumReleaseAge: 10080
 
 trustPolicy: no-downgrade
 
-# Locked before the trust policy was turned on. pnpm rejects it because an
-# earlier @expo/log-box release came from a trusted publisher while this one,
-# like 57.0.3 and 57.0.4, was published from the maintainer account that also
-# publishes expo itself. The exact version is listed, so any other version is
-# held to the policy.
+# Each entry was locked before the trust policy was turned on, and each is
+# listed by exact version, so any other version is held to the policy.
 trustPolicyExclude:
+  # An earlier @expo/log-box release came from a trusted publisher while this
+  # one, like 57.0.3 and 57.0.4, was published from the maintainer account that
+  # also publishes expo itself.
   - '@expo/log-box@57.0.5'
+  # 4.0.0 and 4.0.1 carry provenance; 4.0.2 and 4.0.3 were published without it
+  # by the same maintainer account (paulmillr). Reached through @workflow/cli.
+  - 'chokidar@4.0.3'
+  # A 3.x backport published without provenance by the same maintainer account
+  # (jounqin) after 4.2.6 to 4.3.5 carried it. Reached through eslint-config-next.
+  - 'eslint-import-resolver-typescript@3.10.1'
+  # 6.13.0 to 6.19.2 carry provenance; 6.19.3 to 6.21.0 were published without it
+  # by the same maintainer account (matteo.collina). Pinned by @types/node 20,
+  # which @wdio/local-runner depends on.
+  - 'undici-types@6.21.0'
 
 blockExoticSubdeps: true
 

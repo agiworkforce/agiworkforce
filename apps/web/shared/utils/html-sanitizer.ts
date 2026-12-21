@@ -229,6 +229,8 @@ export function sanitizeNotebookOutputHTML(html: string): string {
     FORBID_TAGS: [...FORBIDDEN_MARKUP_TAGS],
     RETURN_DOM_FRAGMENT: true,
   });
+  // DOMPurify returns null when it cannot parse the input; render nothing.
+  if (fragment === null) return '';
   for (const image of Array.from(fragment.querySelectorAll('img'))) {
     if (!INLINE_IMAGE_SOURCE.test(image.getAttribute('src')?.trim() ?? '')) {
       image.removeAttribute('src');
