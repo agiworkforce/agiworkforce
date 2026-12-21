@@ -3,7 +3,7 @@ Command-line tool open-source notices
 
 The agi command-line tool includes the open-source Rust crates below. Each keeps its own copyright and license.
 
-Packages (725)
+Packages (722)
 --------------
 
 adler2 2.0.1 (0BSD OR MIT OR Apache-2.0)
@@ -45,10 +45,12 @@ aligned-vec 0.6.4 (MIT)
   Copyright (c) 2022 sarah
   License text: 4
 
-allocative 0.3.7 (MIT OR Apache-2.0)
-  https://github.com/facebook/buck2
+allocative 0.3.4 (MIT OR Apache-2.0)
+  https://github.com/facebookexperimental/allocative
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+  License text: 2, 4
 
-allocative_derive 0.3.6 (Apache-2.0)
+allocative_derive 0.3.3 (MIT OR Apache-2.0)
   https://github.com/facebookexperimental/allocative
 
 allocator-api2 0.2.22 (MIT OR Apache-2.0)
@@ -606,8 +608,8 @@ csscolorparser 0.6.2 (MIT OR Apache-2.0)
   Copyright (c) 2020 Nor Khasyatillah
   License text: 4, 5
 
-ctor 1.0.15 (Apache-2.0 OR MIT)
-  https://github.com/mmastrac/linktime
+ctor 0.1.26 (Apache-2.0 OR MIT)
+  https://github.com/mmastrac/rust-ctor
   License text: 1, 7
 
 ctutils 0.4.9 (Apache-2.0 OR MIT)
@@ -1113,11 +1115,6 @@ hashbrown 0.15.5 (MIT OR Apache-2.0)
   Copyright (c) 2016 Amanieu d'Antras
   License text: 1, 2
 
-hashbrown 0.16.1 (MIT OR Apache-2.0)
-  https://github.com/rust-lang/hashbrown
-  Copyright (c) 2016 Amanieu d'Antras
-  License text: 1, 2
-
 hashbrown 0.17.2 (MIT OR Apache-2.0)
   https://github.com/rust-lang/hashbrown
   Copyright (c) 2016 Amanieu d'Antras
@@ -1527,18 +1524,10 @@ line-clipping 0.3.8 (MIT OR Apache-2.0)
   Copyright (c) 2024 Josh McKinney
   License text: 4, 5
 
-link-section 0.19.5 (Apache-2.0 OR MIT)
-  https://github.com/mmastrac/linktime
-  License text: 1, 7
-
 linked-hash-map 0.5.6 (MIT/Apache-2.0)
   https://github.com/contain-rs/linked-hash-map
   Copyright (c) 2015 The Rust Project Developers
   License text: 1, 2
-
-linktime-proc-macro 0.2.3 (Apache-2.0 OR MIT)
-  https://github.com/mmastrac/linktime
-  License text: 1, 7
 
 linux-keyutils 0.2.6 (Apache-2.0 OR MIT)
   https://github.com/landhb/linux-keyutils

@@ -62,7 +62,10 @@ updates:
       # impls, lopdf 0.44 does not compile against its own time crate, bincode 3.0.0
       # is a compile_error! poison release, cpal 0.16+ links ALSA twice on Linux,
       # and llama-cpp-sys-2 must match the llama-cpp-2 binding exactly.
+      # allocative 0.3.6+ implements its trait for hashbrown 0.16 only, so
+      # starlark_map 0.13 (hashbrown 0.14, via the exec policy) stops compiling.
       - dependency-name: 'sysinfo'
+      - dependency-name: 'allocative'
       - dependency-name: 'schemars'
       - dependency-name: 'ts-rs'
       - dependency-name: 'lopdf'
