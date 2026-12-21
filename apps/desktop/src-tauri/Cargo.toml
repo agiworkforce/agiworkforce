@@ -166,7 +166,6 @@ hex = "0.4"
 
 
 image = { version = "0.25", features = ["png", "jpeg", "webp"] }
-imageproc = "0.26.1"
 
 
 tracing = "0.1"
@@ -186,9 +185,6 @@ chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10"
 cron = "0.12"
 tokio-cron-scheduler = "0.15"
-
-
-config = "0.14"
 toml = "0.8"
 serde_yaml = "0.9"
 
@@ -237,12 +233,6 @@ tesseract = { version = "0.15", optional = true }
 llama-cpp-2 = { version = "0.1", optional = true }
 
 
-async-imap = "0.9"
-tokio-native-tls = "0.3"
-lettre = { version = "0.11.26", features = ["tokio1-native-tls", "builder", "smtp-transport"] }
-mailparse = "0.15"
-
-
 git2 = { version = "0.21", features = ["vendored-openssl", "cred"] }
 tauri-plugin-deep-link = "2.4.9"
 
@@ -289,7 +279,6 @@ core-foundation = "0.9"
 core-graphics = "0.24"
 io-kit-sys = "0.5.0"
 objc = "0.2"
-cocoa = "0.25"
 
 [features]
 default = ["shell", "updater", "billing", "vad"]
