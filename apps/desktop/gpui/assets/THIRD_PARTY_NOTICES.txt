@@ -3,7 +3,7 @@ AGI Desktop native host open-source notices
 
 The native host includes the Rust crates below. Each retains its own copyright and license.
 
-Packages (975)
+Packages (982)
 --------------
 
 accesskit 0.24.1 (MIT OR Apache-2.0)
@@ -57,12 +57,12 @@ aligned 0.4.3 (MIT OR Apache-2.0)
 aligned-vec 0.6.4 (MIT)
   https://github.com/sarah-ek/aligned-vec/
   Copyright (c) 2022 sarah
-  License text: 3
+  License text: 4
 
 allocative 0.3.4 (MIT OR Apache-2.0)
   https://github.com/facebookexperimental/allocative
   Copyright (c) Meta Platforms, Inc. and affiliates.
-  License text: 2, 3
+  License text: 2, 4
 
 allocative_derive 0.3.3 (MIT OR Apache-2.0)
   https://github.com/facebookexperimental/allocative
@@ -119,7 +119,7 @@ anyhow 1.0.105 (MIT OR Apache-2.0)
 arbitrary 1.5.0 (MIT OR Apache-2.0)
   https://github.com/rust-fuzz/arbitrary/
   Copyright (c) 2019 Manish Goregaokar
-  License text: 2, 3
+  License text: 2, 4
 
 arc-swap 1.9.5 (MIT OR Apache-2.0)
   https://github.com/vorner/arc-swap
@@ -129,7 +129,7 @@ arc-swap 1.9.5 (MIT OR Apache-2.0)
 arg_enum_proc_macro 0.3.4 (MIT)
   https://github.com/lu-zero/arg_enum_proc_macro
   Copyright (c) 2018 Luca Barbato
-  License text: 3
+  License text: 4
 
 arraydeque 0.5.1 (MIT/Apache-2.0)
   https://github.com/andylokandy/arraydeque
@@ -165,7 +165,7 @@ ash 0.38.0+1.3.281 (MIT OR Apache-2.0)
 ashpd 0.13.13 (MIT)
   https://github.com/bilelmoussaoui/ashpd
   Copyright (c) 2020 Bilal Elmoussaoui
-  License text: 3
+  License text: 4
 
 async-broadcast 0.7.2 (MIT OR Apache-2.0)
   https://github.com/smol-rs/async-broadcast
@@ -249,12 +249,12 @@ atspi-proxies 0.13.0 (Apache-2.0 OR MIT)
 auto-launch 0.6.1 (MIT)
   https://github.com/zzzgydi/auto-launch
   Copyright (c) 2022 zzzgydi
-  License text: 3
+  License text: 4
 
 av-scenechange 0.14.1 (MIT)
   https://github.com/rust-av/av-scenechange
   Copyright (c) 2019 Multimedia and Rust
-  License text: 3
+  License text: 4
 
 av1-grain 0.2.5 (BSD-2-Clause)
   https://github.com/rust-av/av1-grain
@@ -292,7 +292,7 @@ axum 0.8.9 (MIT)
 axum-core 0.5.6 (MIT)
   https://github.com/tokio-rs/axum
   Copyright (c) 2019–2025 axum Contributors
-  License text: 3
+  License text: 4
 
 backtrace 0.3.77 (MIT OR Apache-2.0)
   https://github.com/rust-lang/backtrace-rs
@@ -303,11 +303,6 @@ base62 2.2.6 (MIT)
   https://github.com/fbernier/base62
   Copyright (c) 2015 François Bernier
   License text: 1
-
-base64 0.21.7 (MIT OR Apache-2.0)
-  https://github.com/marshallpierce/rust-base64
-  Copyright (c) 2015 Alice Maz
-  License text: 2, 5
 
 base64 0.22.1 (MIT OR Apache-2.0)
   https://github.com/marshallpierce/rust-base64
@@ -329,7 +324,7 @@ beef 0.5.2 (MIT OR Apache-2.0)
   https://github.com/maciejhirsz/beef
   Copyright 2020 Maciej Hirsz <hello@maciej.codes>
   Copyright (c) 2020 Maciej Hirsz <hello@maciej.codes>
-  License text: 4, 5
+  License text: 3, 5
 
 bincode 1.3.3 (MIT)
   https://github.com/servo/bincode
@@ -407,7 +402,7 @@ blocking 1.7.0 (Apache-2.0 OR MIT)
 bs58 0.5.1 (MIT/Apache-2.0)
   https://github.com/Nullus157/bs58-rs
   Copyright (c) 2016 The roaring-rs developers.
-  License text: 2, 3
+  License text: 2, 4
 
 bstr 1.14.0 (MIT OR Apache-2.0)
   https://github.com/BurntSushi/bstr
@@ -523,7 +518,7 @@ cmov 0.5.4 (Apache-2.0 OR MIT)
 cmp_any 0.8.1 (MIT OR Apache-2.0)
   https://github.com/facebookincubator/gazebo
   Copyright (c) Meta Platforms, Inc. and affiliates.
-  License text: 2, 3
+  License text: 2, 4
 
 cocoa 0.25.0 (MIT OR Apache-2.0)
   https://github.com/servo/core-foundation-rs
@@ -581,12 +576,12 @@ const-random-macro 0.1.18 (MIT OR Apache-2.0)
 convert_case 0.10.0 (MIT)
   https://github.com/rutrum/convert-case
   Copyright (c) 2025 rutrum
-  License text: 3
+  License text: 4
 
 convert_case 0.6.0 (MIT)
   https://github.com/rutrum/convert-case
   Copyright (c) 2020 David Purdum
-  License text: 3
+  License text: 4
 
 cookie 0.18.4 (MIT OR Apache-2.0)
   https://github.com/SergioBenitez/cookie-rs
@@ -594,12 +589,12 @@ cookie 0.18.4 (MIT OR Apache-2.0)
   Copyright 2014 Alex Chricton
   Copyright (c) 2017 Sergio Benitez
   Copyright (c) 2014 Alex Crichton
-  License text: 1, 4
+  License text: 1, 3
 
 cookie_store 0.22.1 (MIT OR Apache-2.0)
   https://github.com/pfernie/cookie_store
   Copyright (c) 2017
-  License text: 3, 8
+  License text: 4, 8
 
 core_detect 1.0.0 (MIT/Apache-2.0)
   https://github.com/thomcc/core_detect
@@ -609,7 +604,7 @@ core_detect 1.0.0 (MIT/Apache-2.0)
 core_maths 0.1.1 (MIT)
   https://github.com/robertbastian/core_maths
   Copyright (c) 2024 Robert Bastian
-  License text: 3
+  License text: 4
 
 core-foundation 0.10.1 (MIT OR Apache-2.0)
   https://github.com/servo/core-foundation-rs
@@ -674,7 +669,7 @@ cpufeatures 0.3.2 (MIT OR Apache-2.0)
 crc32fast 1.5.6 (MIT OR Apache-2.0)
   https://github.com/srijs/rust-crc32fast
   Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors
-  License text: 3, 8
+  License text: 4, 8
 
 crossbeam-channel 0.5.17 (MIT OR Apache-2.0)
   https://github.com/crossbeam-rs/crossbeam
@@ -728,17 +723,17 @@ ctutils 0.4.9 (Apache-2.0 OR MIT)
 darling 0.24.1 (MIT)
   https://github.com/TedDriggs/darling
   Copyright (c) 2017 Ted Driggs
-  License text: 3
+  License text: 4
 
 darling_core 0.24.1 (MIT)
   https://github.com/TedDriggs/darling
   Copyright (c) 2017 Ted Driggs
-  License text: 3
+  License text: 4
 
 darling_macro 0.24.1 (MIT)
   https://github.com/TedDriggs/darling
   Copyright (c) 2017 Ted Driggs
-  License text: 3
+  License text: 4
 
 data-encoding 2.11.1 (MIT)
   https://github.com/ia0/data-encoding
@@ -758,7 +753,7 @@ deranged 0.5.9 (MIT OR Apache-2.0)
   https://github.com/jhpratt/deranged
   Copyright 2024 Jacob Pratt et al.
   Copyright (c) 2024 Jacob Pratt et al.
-  License text: 1, 4
+  License text: 1, 3
 
 derivative 2.2.0 (MIT/Apache-2.0)
   https://github.com/mcarton/rust-derivative
@@ -868,12 +863,12 @@ dunce 1.0.5 (CC0-1.0 OR MIT-0 OR Apache-2.0)
 dupe 0.9.1 (MIT OR Apache-2.0)
   https://github.com/facebookincubator/gazebo
   Copyright (c) Meta Platforms, Inc. and affiliates.
-  License text: 2, 3
+  License text: 2, 4
 
 dupe_derive 0.9.1 (MIT OR Apache-2.0)
   https://github.com/facebookincubator/gazebo
   Copyright (c) Meta Platforms, Inc. and affiliates.
-  License text: 2, 3
+  License text: 2, 4
 
 dwrote 0.11.5 (MPL-2.0)
   https://github.com/servo/dwrote-rs
@@ -935,12 +930,12 @@ enumn 0.1.14 (MIT OR Apache-2.0)
 equator 0.4.2 (MIT)
   https://github.com/sarah-ek/equator/
   Copyright (c) 2023 sarah
-  License text: 3
+  License text: 4
 
 equator-macro 0.4.2 (MIT)
   https://github.com/sarah-ek/equator/
   Copyright (c) 2023 sarah
-  License text: 3
+  License text: 4
 
 equivalent 1.0.3 (Apache-2.0 OR MIT)
   https://github.com/indexmap-rs/equivalent
@@ -1007,17 +1002,17 @@ fd-lock 4.0.4 (MIT OR Apache-2.0)
 
 fdeflate 0.3.7 (MIT OR Apache-2.0)
   https://github.com/image-rs/fdeflate
-  License text: 3, 6
+  License text: 4, 6
 
 field-offset 0.3.6 (MIT OR Apache-2.0)
   https://github.com/Diggsey/rust-field-offset
   Copyright (c) 2016-2021 Diggory Blake, and other contributors.
-  License text: 3, 6
+  License text: 4, 6
 
 filedescriptor 0.8.3 (MIT)
   https://github.com/wezterm/wezterm
   Copyright (c) 2018 Wez Furlong
-  License text: 3
+  License text: 4
 
 fixed_decimal 0.7.3 (Unicode-3.0)
   https://github.com/unicode-org/icu4x
@@ -1047,7 +1042,7 @@ float-ord 0.3.2 (MIT / Apache-2.0)
 fluent-uri 0.1.4 (MIT)
   https://github.com/yescallop/fluent-uri-rs
   Copyright (c) 2021 Scallop Ye
-  License text: 3
+  License text: 4
 
 flume 0.12.0 (Apache-2.0/MIT)
   https://github.com/zesterer/flume
@@ -1078,7 +1073,7 @@ font-types 0.12.7 (MIT OR Apache-2.0)
 fontconfig-parser 0.5.9 (MIT)
   https://github.com/Riey/fontconfig-parser
   Copyright (c) 2021 Riey
-  License text: 3
+  License text: 4
 
 fontdb 0.23.0 (MIT)
   https://github.com/RazrFalcon/fontdb
@@ -1119,31 +1114,31 @@ futures 0.3.34 (MIT OR Apache-2.0)
   https://rust-lang.github.io/futures-rs
   Copyright (c) 2016 Alex Crichton
   Copyright (c) 2017 The Tokio Authors
-  License text: 1, 4
+  License text: 1, 3
 
 futures-channel 0.3.34 (MIT OR Apache-2.0)
   https://rust-lang.github.io/futures-rs
   Copyright (c) 2016 Alex Crichton
   Copyright (c) 2017 The Tokio Authors
-  License text: 1, 4
+  License text: 1, 3
 
 futures-core 0.3.34 (MIT OR Apache-2.0)
   https://rust-lang.github.io/futures-rs
   Copyright (c) 2016 Alex Crichton
   Copyright (c) 2017 The Tokio Authors
-  License text: 1, 4
+  License text: 1, 3
 
 futures-executor 0.3.34 (MIT OR Apache-2.0)
   https://rust-lang.github.io/futures-rs
   Copyright (c) 2016 Alex Crichton
   Copyright (c) 2017 The Tokio Authors
-  License text: 1, 4
+  License text: 1, 3
 
 futures-io 0.3.34 (MIT OR Apache-2.0)
   https://rust-lang.github.io/futures-rs
   Copyright (c) 2016 Alex Crichton
   Copyright (c) 2017 The Tokio Authors
-  License text: 1, 4
+  License text: 1, 3
 
 futures-lite 2.7.0 (Apache-2.0 OR MIT)
   https://github.com/smol-rs/futures-lite
@@ -1155,25 +1150,25 @@ futures-macro 0.3.34 (MIT OR Apache-2.0)
   https://rust-lang.github.io/futures-rs
   Copyright (c) 2016 Alex Crichton
   Copyright (c) 2017 The Tokio Authors
-  License text: 1, 4
+  License text: 1, 3
 
 futures-sink 0.3.34 (MIT OR Apache-2.0)
   https://rust-lang.github.io/futures-rs
   Copyright (c) 2016 Alex Crichton
   Copyright (c) 2017 The Tokio Authors
-  License text: 1, 4
+  License text: 1, 3
 
 futures-task 0.3.34 (MIT OR Apache-2.0)
   https://rust-lang.github.io/futures-rs
   Copyright (c) 2016 Alex Crichton
   Copyright (c) 2017 The Tokio Authors
-  License text: 1, 4
+  License text: 1, 3
 
 futures-util 0.3.34 (MIT OR Apache-2.0)
   https://rust-lang.github.io/futures-rs
   Copyright (c) 2016 Alex Crichton
   Copyright (c) 2017 The Tokio Authors
-  License text: 1, 4
+  License text: 1, 3
 
 fxhash 0.2.1 (Apache-2.0/MIT)
   https://github.com/cbreeden/fxhash
@@ -1264,7 +1259,7 @@ glob 0.3.4 (MIT OR Apache-2.0)
 global-hotkey 0.8.0 (Apache-2.0 OR MIT)
   https://github.com/tauri-apps/global-hotkey
   Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
-  License text: 2, 3, 80
+  License text: 2, 4, 80
 
 globset 0.4.22 (Unlicense OR MIT)
   https://github.com/BurntSushi/ripgrep
@@ -1293,7 +1288,7 @@ gpu-allocator 0.28.0 (MIT OR Apache-2.0)
   https://github.com/Traverse-Research/gpu-allocator
   Copyright 2021 Traverse Research B.V.
   Copyright (c) 2021 Traverse Research B.V.
-  License text: 1, 4
+  License text: 1, 3
 
 gpui-base 0.9.0 (Apache-2.0)
   https://gpui-kit.com
@@ -1374,7 +1369,7 @@ gpui-pre-reqwest 0.12.15 (MIT OR Apache-2.0)
   https://github.com/seanmonstar/reqwest
   Copyright 2016 Sean McArthur
   Copyright (c) 2016-2025 Sean McArthur
-  License text: 1, 4
+  License text: 1, 3
 
 gpui-pre-scheduler 0.3.11 (Apache-2.0)
   https://github.com/zed-industries/zed
@@ -1444,7 +1439,7 @@ h2 0.4.21 (MIT)
 
 half 2.7.1 (MIT OR Apache-2.0)
   https://github.com/VoidStarKat/half-rs
-  License text: 3, 6
+  License text: 4, 6
 
 harfrust 0.5.2 (MIT)
   https://github.com/harfbuzz/harfrust
@@ -1523,7 +1518,7 @@ http 1.6.0 (MIT OR Apache-2.0)
   https://github.com/hyperium/http
   Copyright 2017 http-rs authors
   Copyright (c) 2017 http-rs authors
-  License text: 1, 4
+  License text: 1, 3
 
 http-body 1.1.0 (MIT)
   https://github.com/hyperium/http-body
@@ -1570,13 +1565,13 @@ iana-time-zone 0.1.65 (MIT OR Apache-2.0)
   https://github.com/strawlab/iana-time-zone
   Copyright 2020 Andrew Straw
   Copyright (c) 2020 Andrew D. Straw
-  License text: 1, 4
+  License text: 1, 3
 
 iana-time-zone-haiku 0.1.2 (MIT OR Apache-2.0)
   https://github.com/strawlab/iana-time-zone
   Copyright 2020 Andrew Straw
   Copyright (c) 2020 Andrew D. Straw
-  License text: 1, 4
+  License text: 1, 3
 
 icu_collections 2.4.0 (Unicode-3.0)
   https://icu4x.unicode.org
@@ -1655,7 +1650,7 @@ icu_segmenter_data 2.4.0 (Unicode-3.0)
 
 ident_case 1.0.1 (MIT/Apache-2.0)
   https://github.com/TedDriggs/ident_case
-  License text: 3
+  License text: 4
 
 idna 1.1.0 (MIT OR Apache-2.0)
   https://github.com/servo/rust-url/
@@ -1674,21 +1669,21 @@ ignore 0.4.35 (Unlicense OR MIT)
 
 image 0.25.10 (MIT OR Apache-2.0)
   https://github.com/image-rs/image
-  License text: 3, 6
+  License text: 4, 6
 
 image-webp 0.2.5 (MIT OR Apache-2.0)
   https://github.com/image-rs/image-webp
-  License text: 3, 6
+  License text: 4, 6
 
 imagesize 0.13.0 (MIT)
   https://github.com/Roughsketch/imagesize
   Copyright (c) 2017 Maiddog
-  License text: 3
+  License text: 4
 
 imagesize 0.14.0 (MIT)
   https://github.com/Roughsketch/imagesize
   Copyright (c) 2017 Maiddog
-  License text: 3
+  License text: 4
 
 imgref 1.12.3 (CC0-1.0 OR Apache-2.0)
   https://lib.rs/crates/imgref
@@ -1735,7 +1730,7 @@ instant 0.1.13 (BSD-3-Clause)
 interpolate_name 0.2.4 (MIT)
   https://github.com/lu-zero/interpolate_name
   Copyright (c) 2018 Luca Barbato
-  License text: 3
+  License text: 4
 
 inventory 0.3.25 (MIT OR Apache-2.0)
   https://github.com/dtolnay/inventory
@@ -1754,12 +1749,12 @@ is_terminal_polyfill 1.70.2 (MIT OR Apache-2.0)
 is-docker 0.2.0 (MIT)
   https://github.com/TheLarkInn/is-docker
   Copyright (c) 2023 Sean Larkin
-  License text: 3
+  License text: 4
 
 is-wsl 0.4.0 (MIT)
   https://github.com/TheLarkInn/is-wsl
   Copyright (c) 2023 Sean Larkin
-  License text: 3
+  License text: 4
 
 itertools 0.11.0 (MIT OR Apache-2.0)
   https://github.com/rust-itertools/itertools
@@ -1909,7 +1904,7 @@ lebe 0.5.3 (BSD-3-Clause)
 libappindicator 0.9.0 (Apache-2.0 OR MIT)
   Copyright (c) 2017-2021 qDot
   Copyright (c) 2021 Tauri Apps Contributors
-  License text: 2, 3
+  License text: 2, 4
 
 libappindicator-sys 0.9.0 (Apache-2.0 OR MIT)
 
@@ -1948,7 +1943,7 @@ libm 0.2.16 (MIT)
 libredox 0.1.25 (MIT)
   https://gitlab.redox-os.org/redox-os/libredox
   Copyright (c) 2023 4lDO2
-  License text: 3
+  License text: 4
 
 libxdo 0.6.0 (MIT)
   https://github.com/crumblingstatue/rust-libxdo
@@ -1962,7 +1957,7 @@ libxdo-sys 0.11.0 (MIT)
 
 linebender_resource_handle 0.1.1 (Apache-2.0 OR MIT)
   https://github.com/linebender/raw_resource_handle
-  License text: 3, 6
+  License text: 4, 6
 
 link-section 0.19.4 (Apache-2.0 OR MIT)
   https://github.com/mmastrac/linktime
@@ -2015,7 +2010,7 @@ loop9 0.1.5 (MIT)
 lru 0.18.5 (MIT)
   https://github.com/jeromefroe/lru-rs
   Copyright (c) 2016 Jerome Froelich
-  License text: 3
+  License text: 4
 
 lru-slab 0.1.3 (MIT OR Apache-2.0 OR Zlib)
   https://github.com/Ralith/lru-slab
@@ -2085,12 +2080,12 @@ matchit 0.8.4 (MIT AND BSD-3-Clause)
   https://github.com/ibraheemdev/matchit
   Copyright (c) 2022 Ibraheem Ahmed
   Copyright (c) 2013, Julien Schmidt
-  License text: 3, 27
+  License text: 4, 27
 
 maybe-rayon 0.1.1 (MIT)
   https://github.com/shssoichiro/maybe-rayon
   Copyright (c) 2021 Joshua Holmer
-  License text: 3
+  License text: 4
 
 md-5 0.10.6 (MIT OR Apache-2.0)
   https://github.com/RustCrypto/hashes
@@ -2109,7 +2104,7 @@ memmap2 0.9.12 (MIT OR Apache-2.0)
   Copyright [2015] [Dan Burkert]
   Copyright (c) 2020 Yevhenii Reizner
   Copyright (c) 2015 Dan Burkert
-  License text: 1, 4
+  License text: 1, 3
 
 memoffset 0.6.5 (MIT)
   https://github.com/Gilnaa/memoffset
@@ -2138,7 +2133,7 @@ miniz_oxide 0.8.9 (MIT OR Zlib OR Apache-2.0)
   Copyright (c) 2017 Frommi
   Copyright (c) 2017-2024 oyvindln
   Copyright (c) 2020 Frommi
-  License text: 3, 6, 13
+  License text: 4, 6, 13
 
 miniz_oxide 0.9.1 (MIT OR Zlib OR Apache-2.0)
   https://github.com/Frommi/miniz_oxide
@@ -2147,7 +2142,7 @@ miniz_oxide 0.9.1 (MIT OR Zlib OR Apache-2.0)
   Copyright (c) 2017 Frommi
   Copyright (c) 2017-2024 oyvindln
   Copyright (c) 2020 Frommi
-  License text: 3, 6, 13
+  License text: 4, 6, 13
 
 mio 1.2.6 (MIT)
   https://github.com/tokio-rs/mio
@@ -2158,12 +2153,12 @@ moxcms 0.8.2 (BSD-3-Clause OR Apache-2.0)
   https://github.com/awxkee/moxcms
   Copyright 2024 Radzivon Bartoshyk
   Copyright (c) Radzivon Bartoshyk. All rights reserved.
-  License text: 4, 17
+  License text: 3, 17
 
 muda 0.20.0 (Apache-2.0 OR MIT)
   https://github.com/tauri-apps/muda
   Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
-  License text: 2, 3, 78
+  License text: 2, 4, 78
 
 multimap 0.10.1 (MIT OR Apache-2.0)
   https://github.com/havarnov/multimap
@@ -2187,12 +2182,12 @@ multiversion-macros 0.8.1 (MIT OR Apache-2.0)
 naga 30.0.2 (MIT OR Apache-2.0)
   https://github.com/gfx-rs/wgpu
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 naga-types 30.0.2 (MIT OR Apache-2.0)
   https://wgpu.rs/
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 ndk-sys 0.6.0+11769913 (MIT OR Apache-2.0)
   https://github.com/rust-mobile/ndk
@@ -2235,13 +2230,13 @@ nom 8.0.0 (MIT)
 noop_proc_macro 0.3.0 (MIT)
   https://github.com/lu-zero/noop_proc_macro
   Copyright (c) 2019 Luca Barbato
-  License text: 3
+  License text: 4
 
 normpath 1.5.2 (MIT OR Apache-2.0)
   https://github.com/dylni/normpath
   Copyright (c) 2020 dylni (https://github.com/dylni)
   Copyright (c) 2020 Nikolai Vazquez
-  License text: 3, 6, 84
+  License text: 4, 6, 84
 
 notify 8.2.2 (CC0-1.0)
   https://github.com/notify-rs/notify
@@ -2250,13 +2245,13 @@ notify 8.2.2 (CC0-1.0)
 notify-rust 4.19.0 (MIT OR Apache-2.0)
   https://github.com/hoodie/notify-rust
   Copyright (c) 2017 Hendrik Sollich
-  License text: 3, 8
+  License text: 4, 8
 
 notify-types 2.3.1 (MIT OR Apache-2.0)
   https://github.com/notify-rs/notify
   Copyright 2023 Notify Contributors
   Copyright (c) 2023 Notify Contributors
-  License text: 1, 4
+  License text: 1, 3
 
 ntapi 0.4.3 (Apache-2.0 OR MIT)
   https://github.com/MSxDOS/ntapi
@@ -2276,7 +2271,7 @@ num_threads 0.1.8 (MIT OR Apache-2.0)
   https://github.com/jhpratt/num_threads
   Copyright 2021 Jacob Pratt
   Copyright (c) 2021 Jacob Pratt
-  License text: 1, 4
+  License text: 1, 3
 
 num-bigint 0.4.8 (MIT OR Apache-2.0)
   https://github.com/rust-num/num-bigint
@@ -2326,7 +2321,7 @@ num-traits 0.2.19 (MIT OR Apache-2.0)
 objc 0.2.7 (MIT)
   http://github.com/SSheldon/rust-objc
   Copyright (c) Steven Sheldon
-  License text: 3
+  License text: 4
 
 objc_exception 0.1.2 (MIT)
   http://github.com/SSheldon/rust-objc-exception
@@ -2452,7 +2447,7 @@ onig_sys 69.9.3 (MIT)
 oo7 0.6.0 (MIT)
   https://github.com/linux-credentials/oo7
   Copyright (c) 2022 Bilal Elmoussaoui, Sophie Herold, Maximiliano Sandoval, Dhanuka Warusadura
-  License text: 3
+  License text: 4
 
 open 5.4.5 (MIT)
   https://github.com/Byron/open-rs
@@ -2642,18 +2637,18 @@ powerfmt 0.2.1 (MIT OR Apache-2.0)
   https://github.com/jhpratt/powerfmt
   Copyright 2023 Jacob Pratt et al.
   Copyright (c) 2023 Jacob Pratt et al.
-  License text: 1, 4
+  License text: 1, 3
 
 ppv-lite86 0.2.21 (MIT OR Apache-2.0)
   https://github.com/cryptocorrosion/cryptocorrosion
   Copyright 2019 The CryptoCorrosion Contributors
   Copyright (c) 2019 The CryptoCorrosion Contributors
-  License text: 1, 4
+  License text: 1, 3
 
 precomputed-hash 0.1.1 (MIT)
   https://github.com/emilio/precomputed-hash
   Copyright (c) 2017 Emilio Cobos Álvarez
-  License text: 3
+  License text: 4
 
 presser 0.3.1 (MIT OR Apache-2.0)
   https://github.com/EmbarkStudios/presser
@@ -2697,18 +2692,18 @@ profiling-procmacros 1.0.18 (MIT OR Apache-2.0)
 psl-types 2.0.11 (MIT/Apache-2.0)
   https://github.com/addr-rs/psl-types
   Copyright (c) 2021 Rushmore Mushambi
-  License text: 2, 3
+  License text: 2, 4
 
 publicsuffix 2.3.0 (MIT/Apache-2.0)
   https://github.com/rushmorem/publicsuffix
   Copyright (c) 2016 Rushmore Mushambi
-  License text: 2, 3
+  License text: 2, 4
 
 pxfm 0.2.2 (BSD-3-Clause OR Apache-2.0)
   https://github.com/awxkee/pxfm
   Copyright 2024 Radzivon Bartoshyk
   Copyright (c) Radzivon Bartoshyk. All rights reserved.
-  License text: 4, 17
+  License text: 3, 17
 
 qoi 0.4.1 (MIT/Apache-2.0)
   https://github.com/aldanor/qoi-rust
@@ -2816,7 +2811,7 @@ rand_pcg 0.10.3 (MIT OR Apache-2.0)
 range-alloc 0.1.5 (MIT OR Apache-2.0)
   https://github.com/gfx-rs/range-alloc
   Copyright (c) 2023 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 rangemap 1.9.0 (MIT/Apache-2.0)
   https://github.com/jeffparsons/rangemap
@@ -2838,7 +2833,7 @@ raw-window-handle 0.6.2 (MIT OR Apache-2.0 OR Zlib)
   https://github.com/rust-windowing/raw-window-handle
   Copyright (c) 2019 Osspial
   Copyright (c) 2020 Osspial
-  License text: 3, 6, 13
+  License text: 4, 6, 13
 
 raw-window-metal 1.1.0 (MIT OR Apache-2.0)
   https://github.com/rust-windowing/raw-window-metal
@@ -2869,7 +2864,7 @@ read-fonts 0.47.0 (MIT OR Apache-2.0)
 redox_syscall 0.5.18 (MIT)
   https://gitlab.redox-os.org/redox-os/syscall
   Copyright (c) 2017 Redox OS Developers
-  License text: 3
+  License text: 4
 
 redox_users 0.4.6 (MIT)
   https://gitlab.redox-os.org/redox-os/users
@@ -2923,7 +2918,7 @@ reqwest 0.13.5 (MIT OR Apache-2.0)
   https://github.com/seanmonstar/reqwest
   Copyright 2016 Sean McArthur
   Copyright (c) 2016-2026 Sean McArthur
-  License text: 1, 4
+  License text: 1, 3
 
 resvg 0.45.1 (Apache-2.0 OR MIT)
   https://github.com/linebender/resvg
@@ -2938,7 +2933,7 @@ resvg 0.46.0 (Apache-2.0 OR MIT)
 rgb 0.8.53 (MIT)
   https://lib.rs/crates/rgb
   Copyright (c) 2019 Kornel
-  License text: 3
+  License text: 4
 
 ring 0.17.14 (Apache-2.0 AND ISC)
   https://github.com/briansmith/ring
@@ -2950,7 +2945,7 @@ ring 0.17.14 (Apache-2.0 AND ISC)
 ropey 2.0.0-beta.1 (MIT OR Apache-2.0)
   https://github.com/cessen/ropey
   Copyright (c) 2023 Nathan Vegdahl
-  License text: 3, 16
+  License text: 4, 16
 
 roxmltree 0.20.0 (MIT OR Apache-2.0)
   https://github.com/RazrFalcon/roxmltree
@@ -2980,7 +2975,7 @@ rust-embed-utils 8.14.0 (MIT)
 rust-i18n 4.2.4 (MIT)
   https://github.com/longbridge/rust-i18n
   Copyright (c) 2021 Longbridge
-  License text: 3
+  License text: 4
 
 rust-i18n-macro 4.2.4 (MIT)
   https://github.com/longbridge/rust-i18n
@@ -3027,12 +3022,12 @@ rustls-pki-types 1.16.0 (MIT OR Apache-2.0)
   https://github.com/rustls/pki-types
   Copyright 2023 Dirkjan Ochtman
   Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl>
-  License text: 1, 4
+  License text: 1, 3
 
 rustls-platform-verifier 0.7.1 (MIT OR Apache-2.0)
   https://github.com/rustls/rustls-platform-verifier
   Copyright (c) 2022 1Password
-  License text: 2, 3
+  License text: 2, 4
 
 rustls-platform-verifier-android 0.2.0 (MIT OR Apache-2.0)
   https://github.com/rustls/rustls-platform-verifier
@@ -3085,27 +3080,27 @@ schemafy_lib 0.5.2 (MIT)
 schemars 0.8.22 (MIT)
   https://graham.cool/schemars/
   Copyright (c) 2019 Graham Esau
-  License text: 3
+  License text: 4
 
 schemars 0.9.0 (MIT)
   https://graham.cool/schemars/
   Copyright (c) 2019 Graham Esau
-  License text: 3
+  License text: 4
 
 schemars 1.2.3 (MIT)
   https://graham.cool/schemars/
   Copyright (c) 2019 Graham Esau
-  License text: 3
+  License text: 4
 
 schemars_derive 0.8.22 (MIT)
   https://graham.cool/schemars/
   Copyright (c) 2019 Graham Esau
-  License text: 3
+  License text: 4
 
 schemars_derive 1.2.3 (MIT)
   https://graham.cool/schemars/
   Copyright (c) 2019 Graham Esau
-  License text: 3
+  License text: 4
 
 scoped-tls 1.0.1 (MIT/Apache-2.0)
   https://github.com/alexcrichton/scoped-tls
@@ -3276,11 +3271,11 @@ simd_helpers 0.1.1 (MIT)
 simd-adler32 0.3.10 (MIT)
   https://github.com/mcountryman/simd-adler32
   Copyright (c) [2021] [Marvin Countryman]
-  License text: 3
+  License text: 4
 
 simdutf8 0.1.5 (MIT OR Apache-2.0)
   https://github.com/rusticstuff/simdutf8
-  License text: 3, 6
+  License text: 4, 6
 
 similar 2.7.0 (Apache-2.0)
   https://github.com/mitsuhiko/similar
@@ -3327,7 +3322,7 @@ smallvec 1.16.6 (MIT OR Apache-2.0)
 smappservice-rs 0.1.3 (MIT)
   https://github.com/gethopp/smappservice-rs
   Copyright (c) 2025 iparaskev
-  License text: 3
+  License text: 4
 
 smol 2.0.2 (Apache-2.0 OR MIT)
   https://github.com/smol-rs/smol
@@ -3377,11 +3372,11 @@ starlark_syntax 0.13.0 (Apache-2.0)
 static_assertions 1.1.0 (MIT OR Apache-2.0)
   https://github.com/nvzqz/static-assertions-rs
   Copyright (c) 2017 Nikolai Vazquez
-  License text: 2, 3
+  License text: 2, 4
 
 str_indices 0.4.4 (MIT OR Apache-2.0)
   https://github.com/cessen/str_indices
-  License text: 3, 16
+  License text: 4, 16
 
 strict-num 0.1.1 (MIT)
   https://github.com/RazrFalcon/strict-num
@@ -3410,12 +3405,12 @@ strsim 0.11.1 (MIT)
 strum 0.28.0 (MIT)
   https://github.com/Peternator7/strum
   Copyright (c) 2019 Peter Glotfelty
-  License text: 3
+  License text: 4
 
 strum_macros 0.28.0 (MIT)
   https://github.com/Peternator7/strum
   Copyright (c) 2019 Peter Glotfelty
-  License text: 3
+  License text: 4
 
 subtle 2.6.1 (BSD-3-Clause)
   https://dalek.rs/
@@ -3465,12 +3460,12 @@ synstructure 0.14.0 (MIT)
 syntect 5.3.0 (MIT)
   https://github.com/trishume/syntect
   Copyright (c) 2017 Tristan Hume, Keith Hall, Google Inc and other contributors
-  License text: 3
+  License text: 4
 
 sys-locale 0.3.2 (MIT OR Apache-2.0)
   https://github.com/1Password/sys-locale
   Copyright (c) 2021 1Password
-  License text: 2, 3
+  License text: 2, 4
 
 sysinfo 0.31.4 (MIT)
   https://github.com/GuillaumeGomez/sysinfo
@@ -3497,7 +3492,7 @@ taffy 0.15.1 (MIT)
 
 tao-core-video-sys 0.2.0 (MIT)
   Copyright (c) 2018 寧靜
-  License text: 3
+  License text: 4
 
 target-features 0.1.6 (MIT OR Apache-2.0)
   https://github.com/calebzulawski/target-features
@@ -3507,7 +3502,7 @@ target-features 0.1.6 (MIT OR Apache-2.0)
 tauri-winrt-notification 0.8.1 (MIT OR Apache-2.0)
   https://github.com/tauri-apps/winrt-notification
   Copyright (c) 2017 - Present Tauri Apps Contributors
-  License text: 3, 6, 81
+  License text: 4, 6, 81
 
 tempfile 3.27.0 (MIT OR Apache-2.0)
   https://stebalien.com/projects/tempfile-rs/
@@ -3527,7 +3522,7 @@ termcolor 1.4.1 (Unlicense OR MIT)
 textwrap 0.11.0 (MIT)
   https://github.com/mgeisler/textwrap
   Copyright (c) 2016 Martin Geisler
-  License text: 3
+  License text: 4
 
 thiserror 1.0.69 (MIT OR Apache-2.0)
   https://github.com/dtolnay/thiserror
@@ -3548,7 +3543,7 @@ thiserror-impl 2.0.21 (MIT OR Apache-2.0)
 tiff 0.11.3 (MIT)
   https://github.com/image-rs/image-tiff
   Copyright (c) 2018 PistonDevelopers
-  License text: 3
+  License text: 4
 
 time 0.3.55 (MIT OR Apache-2.0)
   https://time-rs.github.io
@@ -3594,24 +3589,24 @@ tinyvec 1.13.3 (Zlib OR Apache-2.0 OR MIT)
 tokio 1.54.2 (MIT)
   https://tokio.rs
   Copyright (c) Tokio Contributors
-  License text: 3
+  License text: 4
 
 tokio-macros 2.7.2 (MIT)
   https://tokio.rs
   Copyright (c) 2019 Yoshua Wuyts
   Copyright (c) Tokio Contributors
-  License text: 3
+  License text: 4
 
 tokio-rustls 0.26.6 (MIT OR Apache-2.0)
   https://github.com/rustls/tokio-rustls
   Copyright 2017 quininer kel
   Copyright (c) 2017 quininer kel
-  License text: 1, 4
+  License text: 1, 3
 
 tokio-socks 0.5.3 (MIT)
   https://github.com/sticnarf/tokio-socks
   Copyright (c) 2018 Yilin Chen
-  License text: 3
+  License text: 4
 
 tokio-tungstenite 0.29.0 (MIT)
   https://github.com/snapview/tokio-tungstenite
@@ -3622,7 +3617,7 @@ tokio-tungstenite 0.29.0 (MIT)
 tokio-util 0.7.20 (MIT)
   https://tokio.rs
   Copyright (c) Tokio Contributors
-  License text: 3
+  License text: 4
 
 toml 0.8.23 (MIT OR Apache-2.0)
   https://github.com/toml-rs/toml
@@ -3707,12 +3702,12 @@ tracing-core 0.1.37 (MIT)
 tray-icon 0.25.1 (MIT OR Apache-2.0)
   https://github.com/tauri-apps/tray-icon
   Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
-  License text: 2, 3, 79
+  License text: 2, 4, 79
 
 triomphe 0.1.17 (MIT OR Apache-2.0)
   https://github.com/Manishearth/triomphe
   Copyright (c) 2019 Manish Goregaokar
-  License text: 2, 3
+  License text: 2, 4
 
 try-lock 0.2.5 (MIT)
   https://github.com/seanmonstar/try-lock
@@ -3740,13 +3735,13 @@ tungstenite 0.29.0 (MIT OR Apache-2.0)
 two-face 0.4.5 (MIT OR Apache-2.0)
   https://github.com/CosmicHorrorDev/two-face
   Copyright (c) 2023-2023 The `two-face` developers (https://github.com/CosmicHorrorDev/two-face).
-  License text: 2, 3
+  License text: 2, 4
 
 typenum 1.20.1 (MIT OR Apache-2.0)
   https://github.com/paholg/typenum
   Copyright 2014 Paho Lurie-Gregg
   Copyright (c) 2014 Paho Lurie-Gregg
-  License text: 4, 5, 63
+  License text: 3, 5, 63
 
 uds_windows 1.2.1 (MIT)
   https://github.com/haraldh/rust_uds_windows
@@ -3996,47 +3991,47 @@ weezl 0.1.12 (MIT OR Apache-2.0)
 wgpu 30.0.2 (MIT OR Apache-2.0)
   https://wgpu.rs/
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 wgpu-core 30.0.2 (MIT OR Apache-2.0)
   https://wgpu.rs/
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 wgpu-core-deps-apple 30.0.2 (MIT OR Apache-2.0)
   https://wgpu.rs/
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 wgpu-core-deps-emscripten 30.0.2 (MIT OR Apache-2.0)
   https://wgpu.rs/
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 wgpu-core-deps-wasm 30.0.2 (MIT OR Apache-2.0)
   https://wgpu.rs/
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 wgpu-core-deps-windows-linux-android 30.0.2 (MIT OR Apache-2.0)
   https://wgpu.rs/
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 wgpu-hal 30.0.2 (MIT OR Apache-2.0)
   https://wgpu.rs/
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 wgpu-naga-bridge 30.0.2 (MIT OR Apache-2.0)
   https://wgpu.rs/
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 wgpu-types 30.0.2 (MIT OR Apache-2.0)
   https://wgpu.rs/
   Copyright (c) 2025 The gfx-rs developers
-  License text: 3, 6
+  License text: 4, 6
 
 which 8.0.7 (MIT)
   https://github.com/harryfei/which-rs
@@ -4046,7 +4041,7 @@ which 8.0.7 (MIT)
 wildmatch 2.7.0 (MIT)
   https://github.com/becheran/wildmatch
   Copyright (c) 2020 Armin Becher
-  License text: 3
+  License text: 4
 
 winapi 0.3.9 (MIT/Apache-2.0)
   https://github.com/retep998/winapi-rs
@@ -4064,350 +4059,390 @@ winapi-util 0.1.11 (Unlicense OR MIT)
 winapi-x86_64-pc-windows-gnu 0.4.0 (MIT/Apache-2.0)
   https://github.com/retep998/winapi-rs
 
+windows 0.54.0 (MIT OR Apache-2.0)
+  https://github.com/microsoft/windows-rs
+  Copyright (c) Microsoft Corporation.
+  License text: 3, 7
+
 windows 0.57.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows 0.58.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows 0.61.3 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows 0.62.2 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_aarch64_gnullvm 0.48.5 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_aarch64_gnullvm 0.52.6 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_aarch64_gnullvm 0.53.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_aarch64_msvc 0.48.5 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_aarch64_msvc 0.52.6 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_aarch64_msvc 0.53.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_i686_gnu 0.48.5 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_i686_gnu 0.52.6 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_i686_gnu 0.53.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_i686_gnullvm 0.52.6 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_i686_gnullvm 0.53.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_i686_msvc 0.48.5 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_i686_msvc 0.52.6 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_i686_msvc 0.53.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_x86_64_gnu 0.48.5 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_x86_64_gnu 0.52.6 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_x86_64_gnu 0.53.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_x86_64_gnullvm 0.48.5 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_x86_64_gnullvm 0.52.6 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_x86_64_gnullvm 0.53.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_x86_64_msvc 0.48.5 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_x86_64_msvc 0.52.6 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows_x86_64_msvc 0.53.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-capture 1.5.0 (MIT)
   https://github.com/NiiightmareXD/windows-capture
   Copyright (c) 2023 NiiightmareXD
-  License text: 3
+  License text: 4
 
 windows-collections 0.2.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-collections 0.3.2 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
+
+windows-core 0.54.0 (MIT OR Apache-2.0)
+  https://github.com/microsoft/windows-rs
+  Copyright (c) Microsoft Corporation.
+  License text: 3, 7
+
+windows-core 0.56.0 (MIT OR Apache-2.0)
+  https://github.com/microsoft/windows-rs
+  Copyright (c) Microsoft Corporation.
+  License text: 3, 7
 
 windows-core 0.57.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-core 0.58.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-core 0.61.2 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-core 0.62.2 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-future 0.2.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-future 0.3.2 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
+
+windows-implement 0.56.0 (MIT OR Apache-2.0)
+  https://github.com/microsoft/windows-rs
+  Copyright (c) Microsoft Corporation.
+  License text: 3, 7
 
 windows-implement 0.57.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-implement 0.58.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-implement 0.60.2 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
+
+windows-interface 0.56.0 (MIT OR Apache-2.0)
+  https://github.com/microsoft/windows-rs
+  Copyright (c) Microsoft Corporation.
+  License text: 3, 7
 
 windows-interface 0.57.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-interface 0.58.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-interface 0.59.3 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-link 0.1.3 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-link 0.101.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-link 0.2.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-numerics 0.2.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-numerics 0.3.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
+
+windows-registry 0.101.0 (MIT OR Apache-2.0)
+  https://github.com/microsoft/windows-rs
+  Copyright (c) Microsoft Corporation.
+  License text: 3, 7
 
 windows-registry 0.4.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-registry 0.6.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-result 0.1.2 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
+
+windows-result 0.101.0 (MIT OR Apache-2.0)
+  https://github.com/microsoft/windows-rs
+  Copyright (c) Microsoft Corporation.
+  License text: 3, 7
 
 windows-result 0.2.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-result 0.3.4 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-result 0.4.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-strings 0.1.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
+
+windows-strings 0.101.0 (MIT OR Apache-2.0)
+  https://github.com/microsoft/windows-rs
+  Copyright (c) Microsoft Corporation.
+  License text: 3, 7
 
 windows-strings 0.3.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-strings 0.4.2 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-strings 0.5.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-sys 0.101.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-sys 0.48.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-sys 0.52.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-sys 0.59.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-sys 0.60.2 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-sys 0.61.2 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-targets 0.48.5 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-targets 0.52.6 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-targets 0.53.5 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-threading 0.1.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-threading 0.2.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 windows-version 0.1.7 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
-  License text: 4, 7
+  License text: 3, 7
 
 winnow 0.5.40 (MIT)
   https://github.com/winnow-rs/winnow
@@ -4458,7 +4493,7 @@ xcb 1.7.1 (MIT)
 xcursor 0.3.12 (MIT)
   https://github.com/esposm03/xcursor-rs
   Copyright (c) 2020 Samuele Esposito
-  License text: 3
+  License text: 4
 
 xim-ctext 0.3.0 (MIT)
   https://github.com/Riey/xim-rs
@@ -4475,7 +4510,7 @@ xkeysym 0.2.1 (MIT OR Apache-2.0 OR Zlib)
   https://github.com/notgull/xkeysym
   Copyright 2022-2023 John Nunley
   Copyright (c) 2022-2023 John Nunley
-  License text: 1, 4, 13
+  License text: 1, 3, 13
 
 xml5ever 0.18.1 (MIT OR Apache-2.0)
   https://github.com/servo/html5ever
@@ -4581,7 +4616,7 @@ zed-scap 0.0.8-zed (MIT)
 zed-xim 0.4.0-zed (MIT)
   https://github.com/Riey/xim-rs
   Copyright (c) 2020 Riey
-  License text: 3
+  License text: 4
 
 zeno 0.3.3 (Apache-2.0 OR MIT)
   https://github.com/dfrg/zeno
@@ -4592,13 +4627,13 @@ zerocopy 0.8.66 (BSD-2-Clause OR Apache-2.0 OR MIT)
   https://github.com/google/zerocopy
   Copyright 2023 The Fuchsia Authors
   Copyright 2019 The Fuchsia Authors.
-  License text: 1, 4, 38
+  License text: 1, 3, 38
 
 zerocopy-derive 0.8.66 (BSD-2-Clause OR Apache-2.0 OR MIT)
   https://github.com/google/zerocopy
   Copyright 2023 The Fuchsia Authors
   Copyright 2019 The Fuchsia Authors.
-  License text: 1, 4, 38
+  License text: 1, 3, 38
 
 zerofrom 0.1.8 (Unicode-3.0)
   https://github.com/unicode-org/icu4x
@@ -4661,7 +4696,7 @@ zune-core 0.4.12 (MIT OR Apache-2.0 OR Zlib)
 zune-core 0.5.4 (MIT OR Apache-2.0 OR Zlib)
   https://github.com/etemesi254/zune-image
   Copyright (c) zune-image developers
-  License text: 2, 3, 41
+  License text: 2, 4, 41
 
 zune-inflate 0.2.54 (MIT OR Apache-2.0 OR Zlib)
   https://github.com/etemesi254/zune-image
@@ -4672,7 +4707,7 @@ zune-jpeg 0.4.21 (MIT OR Apache-2.0 OR Zlib)
 zune-jpeg 0.5.15 (MIT OR Apache-2.0 OR Zlib)
   https://github.com/etemesi254/zune-image
   Copyright (c) zune-image developers
-  License text: 2, 3, 41
+  License text: 2, 4, 41
 
 zvariant 5.15.1 (MIT)
   https://github.com/z-galaxy/zbus/
@@ -4923,36 +4958,7 @@ Apache License
    limitations under the License.
 
 
-[3] MIT License
-
-MIT License
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-
-[4] Apache License
+[3] Apache License
 
 Apache License
                            Version 2.0, January 2004
@@ -5153,6 +5159,35 @@ Apache License
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+
+[4] MIT License
+
+MIT License
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 
 [5] The MIT License (MIT)
