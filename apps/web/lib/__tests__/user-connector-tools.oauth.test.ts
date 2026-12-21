@@ -130,6 +130,7 @@ import {
 } from '../user-connector-tools';
 import { parseConnectorAuthorizationRequired } from '@/lib/connectors/connect-required';
 import { ConnectorUnreachableError } from '@/lib/connectors/oauth-access';
+import { ConnectorNeedsUpdateError } from '@/lib/connectors/mcp-endpoint-failure';
 import { withReachableMcpHandle } from '@/lib/connectors/reachable-mcp-handle';
 import { MCP_EGRESS_POLICY } from '@/lib/mcp-egress-policy';
 
@@ -542,7 +543,7 @@ describe('OAuth connector catalog gating', () => {
     expect(mockBuildMcpToolCatalog).toHaveBeenCalledWith(
       { linear: expect.objectContaining({ url: 'https://operator.example.com/mcp' }) },
       MCP_EGRESS_POLICY,
-      { resolveRuntime: expect.any(Function) },
+      { resolveRuntime: expect.any(Function), onConnectionError: expect.any(Function) },
     );
   });
 });
@@ -901,6 +902,50 @@ describe('connector catalog authorization and readiness', () => {
     await expect(loadUserConnectorCapabilityCatalog('user-1', 'linear')).rejects.toBeInstanceOf(
       ConnectorUnreachableError,
     );
+  });
+
+  // CONNECTOR-RETIRED-ENDPOINT-SAID-TEMPORARY-01
+  it('reports a server that refused discovery for good as needing an update, cache hit included', async () => {
+    mockResolveAccessToken.mockResolvedValue({
+      status: 'ready',
+      accessToken: 'valid',
+      tokenType: 'Bearer',
+      grantedScopes: ['read'],
+      accountKey: 'work',
+    });
+    mockBuildMcpToolCatalog.mockImplementation(async (_servers, _policy, options) => {
+      options?.onConnectionError?.(
+        'linear',
+        Object.assign(new Error('fenced'), { name: 'ProtocolError', code: -32000 }),
+      );
+      return failedCatalog('linear');
+    });
+
+    const first = loadUserConnectorCapabilityCatalog('user-1', 'linear');
+    await expect(first).rejects.toBeInstanceOf(ConnectorNeedsUpdateError);
+    await expect(first).rejects.toMatchObject({ failure: { kind: 'permanent', rpcCode: -32000 } });
+    await expect(loadUserConnectorCapabilityCatalog('user-1', 'linear')).rejects.toBeInstanceOf(
+      ConnectorNeedsUpdateError,
+    );
+    expect(mockBuildMcpToolCatalog).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a discovery timeout reading as unreachable for now', async () => {
+    mockResolveAccessToken.mockResolvedValue({
+      status: 'ready',
+      accessToken: 'valid',
+      tokenType: 'Bearer',
+      grantedScopes: ['read'],
+      accountKey: 'work',
+    });
+    mockBuildMcpToolCatalog.mockImplementation(async (_servers, _policy, options) => {
+      options?.onConnectionError?.('linear', new Error('mcp.connect timed out after 10000ms'));
+      return failedCatalog('linear');
+    });
+
+    const attempt = loadUserConnectorCapabilityCatalog('user-1', 'linear');
+    await expect(attempt).rejects.toBeInstanceOf(ConnectorUnreachableError);
+    await expect(attempt).rejects.not.toBeInstanceOf(ConnectorNeedsUpdateError);
   });
 
   it('refreshes a rejected catalog credential once and rediscovers using that same account', async () => {
