@@ -466,7 +466,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^9.39.5",
-    "@neondatabase/serverless": "^1.2.2",
+    "@neondatabase/serverless": "^1.2.0",
     "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.5",
     "@typescript-eslint/eslint-plugin": "^8.75.0",

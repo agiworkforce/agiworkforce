@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@clerk/backend": "^3.39.0",
-    "@neondatabase/serverless": "^1.2.2",
+    "@neondatabase/serverless": "^1.2.0",
     "@types/pg": "^8.23.1",
     "pg": "^8.23.1",
     "vitest": "^4.1.12"
