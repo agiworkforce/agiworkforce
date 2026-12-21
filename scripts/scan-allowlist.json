@@ -61,7 +61,7 @@
         "https://clerk-ci.invalid/npm/@clerk/clerk-js@",
         "https://clerk-ci.invalid/npm/@clerk/ui@"
       ],
-      "reason": "Re-triaged 2026-12-01: @clerk/nextjs 7.9.24 (dist/esm/utils/clerk-script-tags.js) emits the clerk-js script and the ui preload with crossOrigin but no integrity, and their major-version URLs change in place, so no pinned hash can match. Risk: a compromised Clerk Frontend API host could serve altered code. Evidence limits this to those two paths on the scan's placeholder host."
+      "reason": "Re-triaged 2026-12-01 and rechecked on 7.15.0 on 2026-12-21: @clerk/nextjs (dist/esm/utils/clerk-script-tags.js) emits the clerk-js script and the ui preload with crossOrigin but no integrity, and their major-version URLs change in place, so no pinned hash can match. Risk: a compromised Clerk Frontend API host could serve altered code. Evidence limits this to those two paths on the scan's placeholder host."
     },
     {
       "id": "10099",
