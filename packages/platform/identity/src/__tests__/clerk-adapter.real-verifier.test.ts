@@ -43,8 +43,7 @@ function signToken(
   privateKey: string = instanceKeys.privateKey,
 ): string {
   const now = Math.floor(Date.now() / 1000);
-  // Clerk's session-token category; @clerk/backend 3.28+ refuses a session token without it.
-  const header = encode({ alg: 'RS256', typ: 'JWT', kid: 'ins_local', cat: 'cl_B7d4PD111AAA' });
+  const header = encode({ alg: 'RS256', typ: 'JWT', kid: 'ins_local' });
   const payload = encode({
     iss: 'https://clerk.app.test',
     iat: now - 1,
