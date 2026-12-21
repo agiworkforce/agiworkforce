@@ -2,7 +2,7 @@
 name = "agiworkforce-desktop-gpui"
 version = "0.0.1"
 edition = "2021"
-rust-version = "1.99"
+rust-version = "1.100"
 publish = false
 license = "Proprietary"
 build = "build.rs"

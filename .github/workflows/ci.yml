@@ -853,7 +853,7 @@ jobs:
       - name: Setup Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # The registry crate depends only on serde, serde_json and thiserror, so
@@ -905,7 +905,7 @@ jobs:
       - name: Setup Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           components: clippy, rustfmt
           cache: false
 
@@ -921,7 +921,7 @@ jobs:
           key: desktop-cli
 
       - name: Ensure clippy is available
-        run: rustup component add clippy --toolchain 1.99.1
+        run: rustup component add clippy --toolchain 1.100.1
 
       # H41: Verify exact Rust toolchain version before running clippy/tests
 
@@ -1232,7 +1232,7 @@ jobs:
       - name: Setup Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           cache: false
 
       # This lane runs on pull requests. A pull request can restore the cache
@@ -1775,7 +1775,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           components: clippy, rustfmt
           cache: false
 
@@ -1788,7 +1788,7 @@ jobs:
           key: all-features
 
       - name: Ensure clippy is available
-        run: rustup component add clippy --toolchain 1.99.1
+        run: rustup component add clippy --toolchain 1.100.1
 
       - name: Prepare native messaging sidecar placeholder
         run: |
@@ -1857,7 +1857,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           components: clippy
           cache: false
 
@@ -1913,7 +1913,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           components: clippy
           cache: false
 
@@ -1982,7 +1982,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           cache: false
 
       - name: Cache Rust dependencies
