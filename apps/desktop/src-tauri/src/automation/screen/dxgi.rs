@@ -15,25 +15,35 @@ pub struct ScreenInfo {
 }
 
 impl ScreenInfo {
-    pub fn from_monitor(monitor: &Monitor, index: usize) -> Self {
-        ScreenInfo {
+    pub fn from_monitor(monitor: &Monitor, index: usize) -> Result<Self> {
+        Ok(ScreenInfo {
             id: index as u32,
-            x: monitor.x(),
-            y: monitor.y(),
-            width: monitor.width(),
-            height: monitor.height(),
-            scale_factor: monitor.scale_factor(),
-            is_primary: monitor.is_primary(),
-        }
+            x: monitor.x()?,
+            y: monitor.y()?,
+            width: monitor.width()?,
+            height: monitor.height()?,
+            scale_factor: monitor.scale_factor()?,
+            is_primary: monitor.is_primary()?,
+        })
     }
 }
 
+/// Lists every display whose geometry the platform reports. A display that cannot be read is
+/// left out (and logged) rather than failing the whole list; ids stay the enumeration index.
 pub fn list_displays() -> Result<Vec<ScreenInfo>> {
     let _xcap_lock = lock_xcap()?;
     let monitors = Monitor::all().context("Failed to enumerate displays")?;
     Ok(monitors
         .iter()
         .enumerate()
-        .map(|(index, monitor)| ScreenInfo::from_monitor(monitor, index))
+        .filter_map(
+            |(index, monitor)| match ScreenInfo::from_monitor(monitor, index) {
+                Ok(info) => Some(info),
+                Err(error) => {
+                    tracing::warn!(index, %error, "skipping a display whose geometry is unreadable");
+                    None
+                }
+            },
+        )
         .collect())
 }

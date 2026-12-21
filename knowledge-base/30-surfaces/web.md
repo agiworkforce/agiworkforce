@@ -40,7 +40,7 @@ Evidence levels used below follow AGENTS.md section 13: implemented, statically 
 
 | Layer | Choice | Evidence |
 | --- | --- | --- |
-| Framework | Next.js 16, App Router, React 19 | [code] (apps/web/package.json: next ^16.4.5, react 19.3.0) |
+| Framework | Next.js 16, App Router, React 19 | [code] (apps/web/package.json: next ^16.5.1, react 19.3.0) |
 | Routing middleware | `apps/web/proxy.ts` exporting `proxy` (not `middleware.ts`) | [requirement] (AGENTS.md section 5); [code] (apps/web/proxy.ts:362) |
 | Identity | Clerk (`@clerk/nextjs` ^7) behind an `IdentityProvider` port, chosen by env `AGI_IDENTITY_PROVIDER` | [code] (packages/platform/identity/src/factory.ts; apps/web/lib/server/identity.ts) |
 | Database | Neon Postgres via `@agiworkforce/data-layer`; append-only checksummed migrations in `apps/web/db/neon` (463 `.sql` files, `0001` to `0463`) | [code] (apps/web/db/neon) |

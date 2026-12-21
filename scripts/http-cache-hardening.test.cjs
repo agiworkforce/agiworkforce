@@ -10,21 +10,21 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 
 const repoRoot = process.cwd();
-const packageKey = 'http-cache-semantics@4.2.0';
-const registeredPatchPath = 'patches/http-cache-semantics@4.2.0.patch';
+const packageKey = 'http-cache-semantics@4.3.0';
+const registeredPatchPath = 'patches/http-cache-semantics@4.3.0.patch';
 const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
 assert.equal(
   manifest.pnpm?.patchedDependencies?.[packageKey],
   registeredPatchPath,
-  'the current source patch must be registered for exactly http-cache-semantics@4.2.0',
+  'the current source patch must be registered for exactly http-cache-semantics@4.3.0',
 );
 const lockfile = fs.readFileSync(path.join(repoRoot, 'pnpm-lock.yaml'), 'utf8');
 const patchSection = lockfile.match(/^patchedDependencies:\r?\n([\s\S]*?)(?=^\S)/m)?.[1];
 assert.ok(patchSection, 'the lockfile must register patched dependencies');
 const patchEntry = patchSection.match(
-  /^  http-cache-semantics@4\.2\.0:\r?\n    hash: ([a-z0-9]+)\r?\n    path: ([^\r\n]+)$/m,
+  /^  http-cache-semantics@4\.3\.0:\r?\n    hash: ([a-z0-9]+)\r?\n    path: ([^\r\n]+)$/m,
 );
-assert.ok(patchEntry, 'the lockfile must pin the exact http-cache-semantics@4.2.0 patch hash');
+assert.ok(patchEntry, 'the lockfile must pin the exact http-cache-semantics@4.3.0 patch hash');
 assert.equal(patchEntry[2], registeredPatchPath);
 const installedDirectory = path.join(
   repoRoot,
@@ -38,7 +38,7 @@ const installedManifest = JSON.parse(
   fs.readFileSync(path.join(installedDirectory, 'package.json'), 'utf8'),
 );
 assert.equal(installedManifest.name, 'http-cache-semantics');
-assert.equal(installedManifest.version, '4.2.0');
+assert.equal(installedManifest.version, '4.3.0');
 const installedIndex = path.join(installedDirectory, 'index.js');
 assert.ok(
   fs
@@ -79,7 +79,7 @@ try {
     fs.readFileSync(path.join(upstreamDirectory, 'package.json'), 'utf8'),
   );
   assert.equal(originalManifest.name, 'http-cache-semantics');
-  assert.equal(originalManifest.version, '4.2.0');
+  assert.equal(originalManifest.version, '4.3.0');
   OriginalCachePolicy = require(path.join(upstreamDirectory, 'index.js'));
 } catch (error) {
   cleanupUpstream();
@@ -162,6 +162,10 @@ const forbiddenCases = [
     },
   ],
   ['Vary star', { responseHeaders: { 'cache-control': EXTENSIONS, vary: '*' } }],
+  [
+    'Vary star inside a field list',
+    { responseHeaders: { 'cache-control': EXTENSIONS, vary: 'Accept-Encoding , *' } },
+  ],
   [
     'unsupported request method',
     { method: 'DELETE', responseHeaders: { 'cache-control': EXTENSIONS } },
@@ -608,6 +612,7 @@ for (const [name, headers] of [
   ['private', { 'cache-control': `private, ${EXTENSIONS}` }],
   ['no-store', { 'cache-control': `no-store, ${EXTENSIONS}` }],
   ['Vary star', { vary: '*' }],
+  ['Vary star inside a field list', { vary: '*, accept' }],
 ]) {
   test(`newly supplied 304 ${name} remains effective for subsequent policy decisions`, () => {
     const value = fixture();

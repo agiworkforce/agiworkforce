@@ -87,7 +87,7 @@ license/source/banned-package checks. This is framework/toolkit reuse, not reuse
 of Zed's GPL application implementation. The toolkit is initialized through its
 single Root and native controls/text expose explicit accessibility semantics.
 
-The compiler and existing CI/release pins are aligned at Rust 1.99.1. GPUI's
+The compiler and existing CI/release pins are aligned at Rust 1.100.1. GPUI's
 current macOS code uses `Option::map_or_default`, stabilized in Rust 1.98; the old
 workspace 1.94 pin cannot compile this snapshot. The native package declares its
 compiler requirement. The compiler update also required equivalent key sorting,
