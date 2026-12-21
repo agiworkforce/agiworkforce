@@ -42,8 +42,22 @@ describe('turning a finished chat turn into a schedule', () => {
     expect(window.sessionStorage.length).toBe(0);
   });
 
-  it('reads nothing for a missing or unknown key', () => {
+  it('reads nothing when the address carries no key', () => {
     expect(takeScheduleDraftPrompt(null)).toBeNull();
-    expect(takeScheduleDraftPrompt('not-a-handoff')).toBeNull();
+    expect(takeScheduleDraftPrompt('')).toBeNull();
   });
+
+  it('reads nothing for a well-formed UUID that was never stored', () => {
+    expect(takeScheduleDraftPrompt('00000000-0000-4000-8000-000000000000')).toBeNull();
+  });
+
+  it.each(['../other-key', 'short', 'a'.repeat(65), 'has space in it'])(
+    'reads nothing for the malformed key %s and leaves storage untouched',
+    (key) => {
+      window.sessionStorage.setItem(`agi:schedule-draft:${key}`, 'kept');
+
+      expect(takeScheduleDraftPrompt(key)).toBeNull();
+      expect(window.sessionStorage.getItem(`agi:schedule-draft:${key}`)).toBe('kept');
+    },
+  );
 });

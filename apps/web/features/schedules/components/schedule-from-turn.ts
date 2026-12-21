@@ -6,6 +6,8 @@ import { SCHEDULES_PATH } from '../lib/schedule-links';
 export { SCHEDULES_PATH } from '../lib/schedule-links';
 export const SCHEDULE_DRAFT_QUERY_PARAM = 'draft';
 
+const SCHEDULE_DRAFT_KEY_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
+
 /** Under agi:, so signing out clears it with the rest of the app's storage. */
 function scheduleDraftStorageKey(key: string): string {
   return `agi:schedule-draft:${key}`;
@@ -42,10 +44,11 @@ export function scheduleFromPromptHref(prompt: string): string {
 
 /**
  * Reads the handed-over prompt and removes it from storage in the same step, so
- * it never outlives the page that took it, whether or not a form is seeded.
+ * it never outlives the page that took it, whether or not a form is seeded. The
+ * key comes from the address, so one this app could not have made reads nothing.
  */
 export function takeScheduleDraftPrompt(key: string | null): string | null {
-  if (!key || typeof window === 'undefined') return null;
+  if (!key || !SCHEDULE_DRAFT_KEY_PATTERN.test(key) || typeof window === 'undefined') return null;
   const storageKey = scheduleDraftStorageKey(key);
   try {
     const prompt = window.sessionStorage.getItem(storageKey);
