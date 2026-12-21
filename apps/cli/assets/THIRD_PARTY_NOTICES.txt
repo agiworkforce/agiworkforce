@@ -154,7 +154,7 @@ av-scenechange 0.14.1 (MIT)
 av1-grain 0.2.5 (BSD-2-Clause)
   https://github.com/rust-av/av1-grain
   Copyright (c) 2022-2022, the rav1e contributors
-  License text: 35
+  License text: 34
 
 avif-serialize 0.8.9 (BSD-3-Clause)
   https://lib.rs/avif-serialize
@@ -255,7 +255,7 @@ block-buffer 0.10.4 (MIT OR Apache-2.0)
   Copyright (c) 2018-2019 The RustCrypto Project Developers
   License text: 1, 2
 
-block-buffer 0.12.3 (MIT OR Apache-2.0)
+block-buffer 0.12.2 (MIT OR Apache-2.0)
   https://github.com/RustCrypto/utils
   Copyright (c) 2018-2025 The RustCrypto Project Developers
   License text: 1, 2
@@ -296,12 +296,12 @@ by_address 1.2.1 (MIT OR Apache-2.0)
 bytemuck 1.25.2 (Zlib OR Apache-2.0 OR MIT)
   https://github.com/Lokathor/bytemuck
   Copyright (c) 2019 Daniel "Lokathor" Gee.
-  License text: 2, 14, 36
+  License text: 2, 14, 35
 
 bytemuck_derive 1.12.1 (Zlib OR Apache-2.0 OR MIT)
   https://github.com/Lokathor/bytemuck
   Copyright (c) 2019 Daniel "Lokathor" Gee.
-  License text: 2, 14, 36
+  License text: 2, 14, 35
 
 byteorder 1.5.1 (Unlicense OR MIT)
   https://github.com/BurntSushi/byteorder
@@ -444,7 +444,7 @@ colorchoice 1.0.6 (MIT OR Apache-2.0)
 
 colored 3.1.1 (MPL-2.0)
   https://github.com/mackwic/colored
-  License text: 37
+  License text: 36
 
 compact_str 0.9.1 (MIT)
   https://github.com/ParkMyCar/compact_str
@@ -733,12 +733,12 @@ digest 0.11.3 (MIT OR Apache-2.0)
 dirs 6.0.0 (MIT OR Apache-2.0)
   https://github.com/soc/dirs-rs
   Copyright (c) 2018-2019 dirs-rs contributors
-  License text: 1, 32
+  License text: 1, 31
 
 dirs-sys 0.5.0 (MIT OR Apache-2.0)
   https://github.com/dirs-dev/dirs-sys-rs
   Copyright (c) 2018-2019 dirs-rs contributors
-  License text: 1, 32
+  License text: 1, 31
 
 dispatch2 0.3.1 (Zlib OR Apache-2.0 OR MIT)
   https://github.com/madsmtm/objc2
@@ -831,13 +831,13 @@ enumflags2 0.7.12 (MIT OR Apache-2.0)
   https://github.com/meithecatte/enumflags2
   Copyright 2017-2023 Maik Klein, Maja Kądziołka
   Copyright (c) 2017-2023 Maik Klein, Maja Kądziołka
-  License text: 1, 33
+  License text: 1, 32
 
 enumflags2_derive 0.7.12 (MIT OR Apache-2.0)
   https://github.com/meithecatte/enumflags2
   Copyright [2017] [Maik Klein]
   Copyright (c) 2017 Maik Klein
-  License text: 1, 33
+  License text: 1, 32
 
 equator 0.4.2 (MIT)
   https://github.com/sarah-ek/equator/
@@ -865,7 +865,7 @@ errno 0.3.15 (MIT OR Apache-2.0)
 
 error-code 3.4.0 (BSL-1.0)
   https://github.com/DoumanAsh/error-code
-  License text: 34
+  License text: 33
 
 euclid 0.20.14 (MIT / Apache-2.0)
   https://github.com/servo/euclid
@@ -1176,7 +1176,7 @@ httparse 1.10.1 (MIT OR Apache-2.0)
   Copyright (c) 2015-2025 Sean McArthur
   License text: 1, 2
 
-httpdate 1.0.4 (MIT OR Apache-2.0)
+httpdate 1.0.3 (MIT OR Apache-2.0)
   https://github.com/pyfisch/httpdate
   Copyright (c) 2016 Pyfisch
   License text: 1, 2
@@ -1191,7 +1191,7 @@ hyper 1.13.1 (MIT)
   Copyright (c) 2014-2026 Sean McArthur
   License text: 1
 
-hyper-rustls 0.27.11 (Apache-2.0 OR ISC OR MIT)
+hyper-rustls 0.27.10 (Apache-2.0 OR ISC OR MIT)
   https://github.com/rustls/hyper-rustls
   Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
   Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -1318,7 +1318,7 @@ indicatif 0.18.6 (MIT)
   Copyright (c) 2017 Armin Ronacher <armin.ronacher@active-4.com>
   License text: 3
 
-indoc 2.0.9 (MIT OR Apache-2.0)
+indoc 2.0.8 (MIT OR Apache-2.0)
   https://github.com/dtolnay/indoc
   License text: 1, 6
 
@@ -1358,7 +1358,7 @@ instant 0.1.13 (BSD-3-Clause)
   Copyright (c) 2019, Sébastien Crozet
   License text: 41
 
-inventory 0.3.27 (MIT OR Apache-2.0)
+inventory 0.3.25 (MIT OR Apache-2.0)
   https://github.com/dtolnay/inventory
   License text: 1, 6
 
@@ -1483,14 +1483,14 @@ lebe 0.5.3 (BSD-3-Clause)
   Copyright (c) 2022 Contributors to the lebe Project. All rights reserved.
   License text: 15
 
-libbz2-rs-sys 0.2.8 (bzip2-1.0.6)
+libbz2-rs-sys 0.2.7 (bzip2-1.0.6)
   https://github.com/trifectatechfoundation/libbzip2-rs
   Copyright (C) 1996-2021 Julian R Seward.
   Copyright (C) 2019-2020 Federico Mena Quintero
   Copyright (C) 2021 Micah Snyder
   License text: 81
 
-libc 0.2.192 (MIT OR Apache-2.0)
+libc 0.2.191 (MIT OR Apache-2.0)
   https://github.com/rust-lang/libc
   Copyright (c) The Rust Project Developers
   License text: 1, 6
@@ -1903,7 +1903,7 @@ onig_sys 69.9.3 (MIT)
   https://github.com/rust-onig/rust-onig
   License text: 74
 
-openssl 0.10.83 (Apache-2.0)
+openssl 0.10.82 (Apache-2.0)
   https://github.com/rust-openssl/rust-openssl
   Copyright 2011-2017 Google Inc.
   License text: 8, 40
@@ -1918,7 +1918,7 @@ openssl-probe 0.2.2 (MIT OR Apache-2.0)
   Copyright (c) 2014 Alex Crichton
   License text: 1, 2
 
-openssl-sys 0.9.119 (MIT)
+openssl-sys 0.9.118 (MIT)
   https://github.com/rust-openssl/rust-openssl
   Copyright (c) 2014 Alex Crichton
   License text: 1
@@ -1932,8 +1932,8 @@ ordered-float 4.6.0 (MIT)
   Copyright (c) 2015 Jonathan Reem
   License text: 1
 
-ordered-stream 0.2.1 (MIT OR Apache-2.0)
-  https://github.com/z-galaxy/ordered-stream
+ordered-stream 0.2.0 (MIT OR Apache-2.0)
+  https://github.com/danieldg/ordered-stream
   License text: 1, 2
 
 os_pipe 1.2.4 (MIT)
@@ -2042,7 +2042,7 @@ pin-project-lite 0.2.19 (Apache-2.0 OR MIT)
   https://github.com/taiki-e/pin-project-lite
   License text: 1, 6
 
-plist 1.11.0 (MIT)
+plist 1.10.5 (MIT)
   https://github.com/ebarnard/rust-plist/
   Copyright (c) 2015 Edward Barnard
   License text: 1
@@ -2240,7 +2240,7 @@ rand_pcg 0.10.3 (MIT OR Apache-2.0)
   Copyright 2018 Developers of the Rand project
   License text: 1, 19
 
-rangemap 1.10.0 (MIT/Apache-2.0)
+rangemap 1.9.0 (MIT/Apache-2.0)
   https://github.com/jeffparsons/rangemap
   Copyright 2019-2022 Jeff Parsons, and [contributors](https://github.com/jeffparsons/rangemap/contributors)
   Copyright 2019 Jeffrey Parsons
@@ -2361,7 +2361,7 @@ roxmltree 0.20.0 (MIT OR Apache-2.0)
   Copyright (c) 2018 Yevhenii Reizner
   License text: 2, 3
 
-rustc-hash 2.1.5 (Apache-2.0 OR MIT)
+rustc-hash 2.1.4 (Apache-2.0 OR MIT)
   https://github.com/rust-lang/rustc-hash
   License text: 1, 6
 
@@ -2417,7 +2417,7 @@ rustyline 18.0.1 (MIT)
 
 ryu 1.0.23 (Apache-2.0 OR BSL-1.0)
   https://github.com/dtolnay/ryu
-  License text: 6, 34
+  License text: 6, 33
 
 same-file 1.0.6 (Unlicense/MIT)
   https://github.com/BurntSushi/same-file
@@ -2649,7 +2649,7 @@ slab 0.4.12 (MIT)
   Copyright (c) 2019 Carl Lerche
   License text: 1
 
-smallvec 1.16.7 (MIT OR Apache-2.0)
+smallvec 1.16.6 (MIT OR Apache-2.0)
   https://smallvec.rs
   Copyright (c) 2018 The Servo Project Developers
   License text: 1, 2
@@ -2791,7 +2791,7 @@ termcolor 1.4.1 (Unlicense OR MIT)
 termina 0.3.3 (MIT OR MPL-2.0)
   https://github.com/helix-editor/termina
   Copyright (c) 2025 Michael Davis
-  License text: 1, 37
+  License text: 1, 36
 
 terminfo 0.9.0 (WTFPL)
   https://github.com/meh/rust-terminfo
@@ -2915,7 +2915,7 @@ toml_edit 0.22.27 (MIT OR Apache-2.0)
   Copyright (c) Individual contributors
   License text: 1, 8
 
-toml_edit 0.25.22+spec-1.1.0 (MIT OR Apache-2.0)
+toml_edit 0.25.21+spec-1.1.0 (MIT OR Apache-2.0)
   https://github.com/toml-rs/toml
   Copyright (c) Individual contributors
   License text: 1, 13
@@ -2950,7 +2950,7 @@ tower-service 0.3.3 (MIT)
   Copyright (c) 2019 Tower Contributors
   License text: 1
 
-tracing 0.1.45 (MIT)
+tracing 0.1.44 (MIT)
   https://tokio.rs
   Copyright (c) 2019 Tokio Contributors
   License text: 1
@@ -2970,12 +2970,12 @@ tracing-log 0.2.0 (MIT)
   Copyright (c) 2019 Tokio Contributors
   License text: 1
 
-tracing-serde 0.2.1 (MIT)
+tracing-serde 0.2.0 (MIT)
   https://tokio.rs
   Copyright (c) 2019 Tokio Contributors
   License text: 1
 
-tracing-subscriber 0.3.24 (MIT)
+tracing-subscriber 0.3.23 (MIT)
   https://tokio.rs
   Copyright (c) 2019 Tokio Contributors
   License text: 1
@@ -3126,7 +3126,7 @@ uuid 1.29.3 (Apache-2.0 OR MIT)
 v_frame 0.3.9 (BSD-2-Clause)
   https://github.com/rust-av/v_frame
   Copyright (c) 2017-2022, the rav1e contributors
-  License text: 35
+  License text: 34
 
 vt100 0.18.1 (MIT)
   https://github.com/doy/vt100-rust
@@ -3316,6 +3316,11 @@ windows-interface 0.59.3 (MIT OR Apache-2.0)
   Copyright (c) Microsoft Corporation.
   License text: 5, 7
 
+windows-link 0.1.3 (MIT OR Apache-2.0)
+  https://github.com/microsoft/windows-rs
+  Copyright (c) Microsoft Corporation.
+  License text: 5, 7
+
 windows-link 0.101.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
@@ -3326,7 +3331,7 @@ windows-link 0.2.1 (MIT OR Apache-2.0)
   Copyright (c) Microsoft Corporation.
   License text: 5, 7
 
-windows-registry 0.101.0 (MIT OR Apache-2.0)
+windows-registry 0.4.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
   License text: 5, 7
@@ -3336,7 +3341,7 @@ windows-result 0.1.2 (MIT OR Apache-2.0)
   Copyright (c) Microsoft Corporation.
   License text: 5, 7
 
-windows-result 0.101.0 (MIT OR Apache-2.0)
+windows-result 0.3.4 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
   License text: 5, 7
@@ -3346,17 +3351,12 @@ windows-result 0.4.1 (MIT OR Apache-2.0)
   Copyright (c) Microsoft Corporation.
   License text: 5, 7
 
-windows-strings 0.101.0 (MIT OR Apache-2.0)
+windows-strings 0.3.1 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
   License text: 5, 7
 
 windows-strings 0.5.1 (MIT OR Apache-2.0)
-  https://github.com/microsoft/windows-rs
-  Copyright (c) Microsoft Corporation.
-  License text: 5, 7
-
-windows-sys 0.101.0 (MIT OR Apache-2.0)
   https://github.com/microsoft/windows-rs
   Copyright (c) Microsoft Corporation.
   License text: 5, 7
@@ -3481,13 +3481,13 @@ zerocopy 0.8.66 (BSD-2-Clause OR Apache-2.0 OR MIT)
   https://github.com/google/zerocopy
   Copyright 2023 The Fuchsia Authors
   Copyright 2019 The Fuchsia Authors.
-  License text: 1, 5, 38
+  License text: 1, 5, 37
 
 zerocopy-derive 0.8.66 (BSD-2-Clause OR Apache-2.0 OR MIT)
   https://github.com/google/zerocopy
   Copyright 2023 The Fuchsia Authors
   Copyright 2019 The Fuchsia Authors.
-  License text: 1, 5, 38
+  License text: 1, 5, 37
 
 zerofrom 0.1.8 (Unicode-3.0)
   https://github.com/unicode-org/icu4x
@@ -3529,7 +3529,7 @@ zip 9.9.0 (MIT)
   Copyright (c) 2014 Mathijs van de Nes
   License text: 3
 
-zlib-rs 0.6.10 (Zlib)
+zlib-rs 0.6.9 (Zlib)
   https://github.com/trifectatechfoundation/zlib-rs
   (C) 2024 Trifecta Tech Foundation
   License text: 14
@@ -3560,20 +3560,18 @@ zstd-sys 2.2.0+zstd.1.6.0 (BSD-3-Clause AND BSD-2-Clause)
   Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
   License text: 27, 77, 78
 
-zune-core 0.5.5 (MIT OR Apache-2.0 OR Zlib)
+zune-core 0.5.4 (MIT OR Apache-2.0 OR Zlib)
   https://github.com/etemesi254/zune-image
   Copyright (c) zune-image developers
-  License text: 2, 4, 31
+  License text: 2, 4, 38
 
-zune-inflate 0.2.55 (MIT OR Apache-2.0 OR Zlib)
+zune-inflate 0.2.54 (MIT OR Apache-2.0 OR Zlib)
   https://github.com/etemesi254/zune-image
-  Copyright (c) zune-image developers
-  License text: 2, 4, 31
 
-zune-jpeg 0.5.17 (MIT OR Apache-2.0 OR Zlib)
+zune-jpeg 0.5.15 (MIT OR Apache-2.0 OR Zlib)
   https://github.com/etemesi254/zune-image
   Copyright (c) zune-image developers
-  License text: 2, 4, 31
+  License text: 2, 4, 38
 
 zvariant 4.2.0 (MIT)
   https://github.com/dbus2/zbus/
@@ -6551,30 +6549,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[31] zlib License
-
-zlib License
-
-(C) zune-image developers
-
-This software is provided 'as-is', without any express or implied
-warranty. In no event will the authors be held liable for any damages
-arising from the use of this software.
-
-Permission is granted to anyone to use this software for any purpose,
-including commercial applications, and to alter it and redistribute it
-freely, subject to the following restrictions:
-
-1. The origin of this software must not be misrepresented; you must not
-   claim that you wrote the original software. If you use this software
-   in a product, an acknowledgment in the product documentation would be
-   appreciated but is not required.
-2. Altered source versions must be plainly marked as such, and must not be
-   misrepresented as being the original software.
-3. This notice may not be removed or altered from any source distribution.
-
-
-[32] Apache License
+[31] Apache License
 
 Apache License
                         Version 2.0, January 2004
@@ -6752,7 +6727,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
    of your accepting any such warranty or additional liability.
 
 
-[33] Apache License
+[32] Apache License
 
 Apache License
 
@@ -6821,7 +6796,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 
-[34] Boost Software License - Version 1.0 - August 17th, 2003
+[33] Boost Software License - Version 1.0 - August 17th, 2003
 
 Boost Software License - Version 1.0 - August 17th, 2003
 
@@ -6848,7 +6823,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-[35] BSD 2-Clause License
+[34] BSD 2-Clause License
 
 BSD 2-Clause License
 
@@ -6876,7 +6851,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-[36] MIT License
+[35] MIT License
 
 MIT License
 
@@ -6887,7 +6862,7 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[37] Mozilla Public License Version 2.0
+[36] Mozilla Public License Version 2.0
 
 Mozilla Public License Version 2.0
 ==================================
@@ -7264,7 +7239,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 
-[38] Redistribution and use in source and binary forms, with or without
+[37] Redistribution and use in source and binary forms, with or without
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -7288,6 +7263,29 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+[38] zlib License
+
+zlib License
+
+(C) zune-image developers
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
 
 
 [39] // Copyright 2015-2016 Brian Smith.

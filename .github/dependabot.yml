@@ -57,9 +57,8 @@ updates:
         update-types:
           - 'major'
     ignore:
-      # Held back on purpose: sysinfo 0.39 needs rustc 1.95 (toolchain pins 1.94),
-      # schemars 1 and ts-rs 12 need a migration of the protocol crate's custom
-      # impls, lopdf 0.44 does not compile against its own time crate, bincode 3.0.0
+      # Held back on purpose: schemars 1 and ts-rs 12 need a migration of the
+      # protocol crate's custom impls, lopdf 0.44 does not compile against its own time crate, bincode 3.0.0
       # is a compile_error! poison release, cpal 0.16+ links ALSA twice on Linux,
       # and llama-cpp-sys-2 must match the llama-cpp-2 binding exactly.
       # allocative 0.3.6+ implements its trait for hashbrown 0.16 only, so
