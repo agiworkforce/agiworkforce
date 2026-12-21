@@ -399,6 +399,9 @@ jobs:
             libwebp-dev \
             libasound2-dev \
             libclang-dev \
+            libpipewire-0.3-dev \
+            libspa-0.2-dev \
+            libgbm-dev \
             minisign
 
       - name: Cache Rust dependencies
