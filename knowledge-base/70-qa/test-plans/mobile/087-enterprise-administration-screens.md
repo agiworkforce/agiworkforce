@@ -21,7 +21,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** a cloud account that is an owner or admin of a Team or Enterprise workspace; phone width
 - **Steps:**
   1. Sign in with a cloud account that is an owner or admin of a Team or Enterprise workspace.
-  2. Open Settings and tap the row "Workspace" in the "Account" section.
+  2. Open Settings, tap Account, then tap the row "Workspace".
   3. On the "Workspace" screen, look at the top card: the workspace name, its plan label, the line "N of M seats used" and the line "You are <role>".
   4. Scroll down to the "Workspace administration" block and look at the "Seats and invitations" section and the security groups below it.
   5. Compare with Expected: name, plan, members/seats and security posture should all be on screen and match the live workspace.
@@ -34,7 +34,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** an owner or admin account in a workspace with at least two members (a second account in the same workspace helps); phone width
 - **Steps:**
   1. Sign in with an owner or admin account in a workspace that has more than one member.
-  2. Open Settings, tap "Workspace" in the "Account" section.
+  2. Open Settings, tap Account, then tap "Workspace".
   3. Scroll to the "Members" heading.
   4. Check each member row shows the name (your own row ends with " (you)"), the email under it, and the role title such as "Owner".
   5. Compare with Expected: every member should appear with name, email and role.
@@ -46,7 +46,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** Settings > Account > Workspace > "Workspace administration" block > "Invite by email" row. Pending invitations are the rows under "Seats and invitations" (labels found in the code)
 - **Needs:** an owner or admin account; a second email address for the invitee; a seat available in the workspace
 - **Steps:**
-  1. Sign in with an owner or admin account and open Settings > "Workspace".
+  1. Sign in with an owner or admin account and open Settings > Account > Workspace.
   2. Scroll to "Workspace administration" and tap the row "Invite by email".
   3. In the "Invite by email" sheet, type an email address, pick a role, then tap "Send invitation".
   4. Look at the "Seats and invitations" list: the new invitation appears as a row with the email, and its value shows the role and expiry (for example "Member · <date>").
@@ -61,7 +61,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** an owner or admin account and a second member in the same workspace
 - **Steps:**
   1. Sign in with an owner or admin account in a workspace with another member.
-  2. Open Settings > "Workspace" and find a member row that is not yourself.
+  2. Open Settings > Account > Workspace and find a member row that is not yourself.
   3. Tap "Change role" under that member, then look at the sheet titled "Role for <name>" and read the radio options and the permissions list shown under the chosen role.
   4. Pick a different role and tap "Save role". Look at the member row: the role title should now show the new role.
   5. Compare with Expected: the roles and their permissions are shown, and the change sticks after reloading the screen. Owner is only offered to the current owner.
@@ -74,7 +74,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** the current owner account of a Team or Enterprise workspace and a second member; a way to complete the verification step
 - **Steps:**
   1. Sign in as the current owner of a workspace that has another member.
-  2. Open Settings > "Workspace", tap "Change role" under another member.
+  2. Open Settings > Account > Workspace, tap "Change role" under another member.
   3. In "Role for <name>", tap the Owner option. Read the warning text that appears: it says the member takes over billing and every admin control, and that only they can give ownership back.
   4. Tap "Transfer ownership" and complete the verification step if one appears.
   5. Compare with Expected: after confirmation, the member row shows the role "Owner", and your own row no longer shows the owner role.

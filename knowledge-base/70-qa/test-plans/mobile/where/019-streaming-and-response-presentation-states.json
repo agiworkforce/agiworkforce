@@ -83,7 +83,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/CodeExecutionBlock.tsx",
-    "text": "Running Python\u2026"
+    "text": "Running Python…"
    }
   ],
   "needs": "a request that triggers code execution",
@@ -145,7 +145,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/ClarifyCard.tsx",
-    "text": "Something else\u2026"
+    "text": "Something else…"
    }
   ],
   "needs": "a request that triggers a clarifying question",
@@ -199,7 +199,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/ImageGenProgress.tsx",
-    "text": "Generating Image\u2026"
+    "text": "Generating Image…"
    },
    {
     "file": "apps/mobile/src/features/chat/components/ChatInput.tsx",
@@ -207,7 +207,7 @@
    }
   ],
   "needs": "an account that can create images",
-  "note": "The control that switches the composer to image mode was not confirmed in code. Video progress shows Generating video\u2026 in VideoGenProgress.tsx.",
+  "note": "The control that switches the composer to image mode was not confirmed in code. Video progress shows Generating video… in VideoGenProgress.tsx.",
   "reachable": "yes",
   "steps": [
    "Open the Chat tab and switch the composer to image mode.",
@@ -305,7 +305,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/MessageBubble.tsx",
-    "text": "Reconnecting\u2026"
+    "text": "Reconnecting…"
    }
   ],
   "needs": "phone width, ability to switch off network",

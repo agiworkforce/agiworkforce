@@ -106,7 +106,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Single-line text inputs with a visible label or accessible name are used in shipped UI.
 - **Code:** done. Evidence present: apps/mobile/app/(app)/(tabs)/projects.tsx:451; apps/mobile/app/(app)/(tabs)/projects.tsx:450
-- **Where to find it:** Projects tab > Search projects field; or Settings > Personalization > Full Name field (labels found in the code)
+- **Where to find it:** Projects tab > Search projects field; or Settings > Customize > Personalization > Full Name field (labels found in the code)
 - **Needs:** none for the Projects search; the Personalization field needs a signed-in account
 - **Steps:**
   1. Tap the Projects tab at the bottom.
@@ -147,7 +147,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** Connectors > Add custom MCP > Auth token (optional) field (labels found in the code)
 - **Needs:** a signed-in account (cloud connectors)
 - **Steps:**
-  1. Open Connectors from the Settings screen.
+  1. Open Connectors from Settings > Customize.
   2. Tap "Add custom MCP".
   3. In the modal, tap the "Auth token (optional)" field and type a few characters.
   4. Check that the characters show as dots (masked), not plain text.
@@ -195,10 +195,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Switches (immediate on/off settings with switch semantics) are used in shipped UI.
 - **Code:** done. Evidence present: apps/mobile/app/(app)/settings/integrations.tsx:209; apps/mobile/app/(app)/settings/integrations.tsx:211; apps/mobile/components/ui/switch.tsx:13
-- **Where to find it:** Settings > Device Integrations > calendar row switch (labels found in the code)
+- **Where to find it:** Settings > Customize > Device Integrations > calendar row switch (labels found in the code)
 - **Needs:** a device with calendar access (the switch asks for permission)
 - **Steps:**
-  1. Open Device Integrations from Settings.
+  1. Open Device Integrations from Settings > Customize.
   2. Find the calendar row with a switch on its right.
   3. Tap the switch and check it turns on or off immediately.
   4. Compare with Expected: an immediate on or off setting with switch semantics.
@@ -219,7 +219,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A single-select menu (choose one value from a list) is used in shipped UI.
 - **Code:** done. Evidence present: apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:814; apps/mobile/app/(app)/models.tsx:250; apps/mobile/app/(app)/models.tsx:244
-- **Where to find it:** Settings > Models (row shows the current model) > model list; or the Choose a model control in the chat (labels found in the code)
+- **Where to find it:** Settings > General > Models (row shows the current model) > model list; or the Choose a model control in the chat (labels found in the code)
 - **Needs:** none; some models need a paid plan
 - **Steps:**
   1. Open the Models row from Settings (the row is labelled "Models").
@@ -231,7 +231,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A searchable combobox (type to filter a list, then pick one, with listbox semantics or keyboard navigation) is used in shipped UI.
 - **Code:** done. Evidence present: apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:806; apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:814; apps/mobile/app/(app)/chat/[id].tsx:2282
-- **Where to find it:** Settings > Models, or Choose a model > search field "Search models…" (labels found in the code)
+- **Where to find it:** Settings > General > Models, or Choose a model > search field "Search models…" (labels found in the code)
 - **Steps:**
   1. Open the model picker (Models row or Choose a model).
   2. Tap the field with the placeholder "Search models…" and type part of a model name.
@@ -293,9 +293,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A colour picker (swatches or a colour input) is used where the user chooses a colour.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/accent-color/index.tsx:51; apps/mobile/src/features/settings/accent-color/index.tsx:54; apps/mobile/src/features/settings/index.tsx:474 (quoted code not found in the file now)
-- **Where to find it:** Settings > Accent Color > colour swatches (Neutral, Blue, Cyan, Green, Lime) (some labels not found in the code; trust the screen)
+- **Where to find it:** Settings > General > Accent color > colour swatches (Neutral, Blue, Cyan, Green, Lime) (some labels not found in the code; trust the screen)
 - **Steps:**
-  1. Open Settings and tap "Accent Color".
+  1. Open Settings, tap General, then tap "Accent color".
   2. Tap a swatch such as "Blue" and check the swatch is selected.
   3. Check the accent colour changes in the app (for example, buttons turn blue).
   4. Compare with Expected: a colour choice from swatches.
@@ -443,7 +443,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Toasts (transient, non-blocking notifications that dismiss themselves) are used in shipped UI.
 - **Code:** done. Evidence present: apps/mobile/src/shared/components/Toast.tsx:14
-- **Where to find it:** Open menu > long-press a chat > Archive > look at the bar at the bottom: Chat archived. Find it in Settings, Archived chats. with Undo (labels found in the code)
+- **Where to find it:** Open menu > long-press a chat > Archive > look at the bar at the bottom: Chat archived. Find it in Settings, Data controls, Archived chats. with Undo (labels found in the code)
 - **Needs:** an AGI Cloud chat (signed in)
 - **Steps:**
   1. Tap Open menu.
@@ -482,14 +482,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Pagination controls (next/previous, page numbers or an explicit "Load more") let the user move through a long list.
 - **Code:** done. Evidence present: apps/mobile/app/(app)/settings/archived-chats.tsx:588; apps/mobile/src/features/library/index.tsx:964
-- **Where to find it:** Open menu > scroll to the bottom of the chat list > tap Load older chats (also Settings > Data Controls > Archived chats > Load more) (labels found in the code)
+- **Where to find it:** Open menu > scroll to the bottom of the chat list > tap Load older chats (also Settings > Data controls > Archived chats > Load more) (labels found in the code)
 - **Needs:** an AGI Cloud account with more chats than one page
 - **Steps:**
   1. Tap Open menu.
   2. Scroll to the bottom of the chat list.
   3. Tap Load older chats and wait for the next page.
   4. Compare with Expected: the next page of chats appears, and the button goes away when no older chats remain.
-  5. Optionally open Settings > Data Controls > Archived chats and tap Load more.
+  5. Optionally open Settings > Data controls > Archived chats and tap Load more.
 
 ## S8.49 Empty states.
 

@@ -17,11 +17,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A plan-comparison view/dialog lets the user compare plans (price, usage, features) before choosing.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-billing/index.tsx:550; apps/mobile/src/features/settings/plans/index.tsx:95
-- **Where to find it:** Settings > Account > Subscription > What your plan includes (labels found in the code)
+- **Where to find it:** Settings > Account > Plan > What your plan includes (labels found in the code)
 - **Needs:** a signed-in account in Cloud mode
 - **Steps:**
   1. Sign in, open the sidebar and tap Settings.
-  2. In the Account section, tap Subscription.
+  2. Tap Account, then tap Plan.
   3. Tap What your plan includes.
   4. Look at the card and its Includes list, and compare with Expected: only the signed-in plan is shown, not a side-by-side comparison of all plans.
 
@@ -51,11 +51,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When a plan starts as a trial, the user sees the trial terms: length, end date, what is charged after and how to cancel.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-billing/index.tsx:349 (quoted code not found in the file now)
-- **Where to find it:** Settings > Account > Subscription (labels found in the code)
+- **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** an account on a free trial
 - **Steps:**
   1. Sign in with an account on a free trial.
-  2. Open Settings, then Account, then Subscription.
+  2. Open Settings, then Account, then Plan.
   3. Read the row Trial ends and note its date.
   4. Compare with Expected: only the end date is shown; the trial length and the charge after the trial are not shown on this screen in this build.
 
@@ -71,11 +71,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When a payment fails, the user is told clearly (checkout or renewal) and shown how to fix it.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-billing/index.tsx:167; apps/mobile/src/features/settings/cloud-billing/index.tsx:324; apps/mobile/src/features/billing/store.ts:79
-- **Where to find it:** Settings > Account > Subscription (labels found in the code)
+- **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** an account with a failed payment
 - **Steps:**
   1. Sign in with an account whose payment has failed (past due or similar).
-  2. Open Settings, then Account, then Subscription.
+  2. Open Settings, then Account, then Plan.
   3. Read the summary under Your plan and the row Current plan.
   4. Tap Help with your plan and compare with Expected: no payment-failure message or fix link is shown on this screen in this build, and Help with your plan opens Support.
 
@@ -83,11 +83,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A scheduled (end-of-period) cancellation is shown with its date.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-billing/index.tsx:318 (quoted code not found in the file now); apps/mobile/src/features/billing/store.ts:79
-- **Where to find it:** Settings > Account > Subscription (labels found in the code)
+- **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** an account with a scheduled cancellation
 - **Steps:**
   1. Sign in with an account whose paid plan is set to end at the period end.
-  2. Open Settings, then Account, then Subscription.
+  2. Open Settings, then Account, then Plan.
   3. Find the row Access ends and read its date.
   4. Compare with Expected: the date is shown; the cancellation itself is made on the web or in the store, not on this screen.
 
@@ -95,11 +95,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** After cancelling, the user is told what they keep until the end of the term and what happens after.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-billing/index.tsx:347 (quoted code not found in the file now)
-- **Where to find it:** Settings > Account > Subscription (labels found in the code)
+- **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** an account that has cancelled to end of term
 - **Steps:**
   1. Sign in with an account that has cancelled to end of term.
-  2. Open Settings, then Account, then Subscription.
+  2. Open Settings, then Account, then Plan.
   3. Read the summary under Your plan and the row Access ends.
   4. Compare with Expected: the end date is shown, but the screen does not say what you keep or what happens after.
 
@@ -115,11 +115,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users whose subscription is billed by Apple or Google are told to manage it in that store, with a link.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-billing/index.tsx:301; apps/mobile/src/features/billing/subscriptionSource.ts:45
-- **Where to find it:** Settings > Account > Subscription (labels found in the code)
+- **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** an account billed by Apple or Google
 - **Steps:**
   1. Sign in with an account billed by Apple or Google.
-  2. Open Settings, then Account, then Subscription.
+  2. Open Settings, then Account, then Plan.
   3. Find the row Billing and read its value Managed where you subscribed.
   4. Compare with Expected: the value names no store and there is no link; the store manage link is drawn only when purchases are switched on.
 

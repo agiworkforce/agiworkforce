@@ -255,13 +255,13 @@
   "note": "Whether push registration works on the Mac Simulator was not checked in the code; the token storage and server sends are not visible in the UI.",
   "reachable": "yes",
   "steps": [
-   "Tap Settings, then find the \"Device\" section and tap \"Notifications\".",
+   "Tap Settings, then tap \"Notifications\".",
    "Read the status card at the top: \"Turn on notifications\", \"Your device is delivering notifications\" or \"Your device is blocking notifications\".",
    "If the card says \"Turn on notifications\", tap it or the allow control and accept the iOS prompt.",
    "Look: the card changes to \"Your device is delivering notifications\" and the list below shows which alerts AGI sends.",
    "The server-side token storage and the pushes themselves cannot be seen on the phone; check that alerts arrive when an agent task finishes."
   ],
-  "where": "Settings > Device > Notifications"
+  "where": "Settings > Notifications"
  },
  "S71.13": {
   "labels": [
@@ -423,13 +423,13 @@
   "note": "Clear cache asks first with the title \"Clear cache?\" (app/(app)/settings/storage.tsx around line 289).",
   "reachable": "yes",
   "steps": [
-   "Tap Settings, go to the \"Device\" section, tap \"Storage\".",
+   "Tap Settings, tap \"Storage\".",
    "Look at \"Downloaded models (estimated)\", \"Cache\" and \"Free space\" figures.",
    "Tap \"Clear cache\" and confirm. Look: the cache figure drops and conversations and models stay.",
    "If a downloaded model is listed, tap \"Delete <model name>\" and confirm. Look: the model is removed from the list.",
    "Tap \"Delete all local data\" only on a test account, since it wipes conversations, memory and models from this device."
   ],
-  "where": "Settings > Device > Storage"
+  "where": "Settings > Storage"
  },
  "S71.30": {
   "labels": [
@@ -473,12 +473,12 @@
   "note": "Purchases are switched off: FEATURES.billing is false in apps/mobile/lib/v1FeatureFlags.ts, and src/features/billing/service.ts throws 'cloud billing not available in v1'. Only the restore screen is reachable.",
   "reachable": "yes",
   "steps": [
-   "Tap Settings, go to the \"Account\" section, tap \"Subscription\".",
+   "Tap Settings, tap \"Account\", tap \"Plan\".",
    "Look: if the store is not live you will see \"Purchases are not available right now\".",
    "Tap \"Restore purchases\". Look: a message appears such as \"No purchases to restore\" or \"Restore purchases needs the store\".",
    "Compare with Expected: buying a plan or credits is not switched on in v1, so the buy path cannot be tested yet."
   ],
-  "where": "Settings > Account > Subscription > \"Restore purchases\""
+  "where": "Settings > Account > Plan > \"Restore purchases\""
  },
  "S71.32": {
   "labels": [
@@ -499,12 +499,12 @@
   "note": "The privacy cover on app switch was not found: searched apps/mobile for privacy cover, app switch and AppState usage and found nothing.",
   "reachable": "yes",
   "steps": [
-   "Tap Settings, go to the \"Device\" section, tap \"Safety & Security\".",
+   "Tap Settings, tap \"Safety\".",
    "Under \"Device boundary\", turn on the \"App Lock\" switch and follow the device prompt.",
    "Close the app and open it again. Look: an app lock screen asks you to unlock before the chat shows.",
    "Tap \"Permissions\" and look at the list of phone permissions (camera, microphone, photos, notifications).",
    "Compare with Expected: App Lock and OS permission management are present; no privacy cover on app switch was found in the code."
   ],
-  "where": "Settings > Device > Safety & Security > \"App Lock\" and \"Permissions\""
+  "where": "Settings > Safety > \"App Lock\", and Settings > General > Permissions"
  }
 }

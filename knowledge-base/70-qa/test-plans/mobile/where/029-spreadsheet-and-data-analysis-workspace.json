@@ -7,7 +7,7 @@
    },
    {
     "file": "apps/mobile/src/features/chat/components/CodeExecutionBlock.tsx",
-    "text": "Running Python\u2026"
+    "text": "Running Python…"
    },
    {
     "file": "apps/mobile/src/features/chat/components/CodeRunAgain.tsx",
@@ -20,11 +20,11 @@
   "steps": [
    "Sign in and open a chat on the main chat screen.",
    "Send a request that needs Python, for example: \"Using this small table of numbers I type, calculate the average and draw a chart in Python.\" Type the numbers in the message.",
-   "Wait for the reply. Look for the block titled \"Code Execution\" under the reply; it shows \"Running Python\u2026\" while it runs.",
+   "Wait for the reply. Look for the block titled \"Code Execution\" under the reply; it shows \"Running Python…\" while it runs.",
    "Tap the \"Code Execution\" block to expand it and check that the \"Output\" heading shows the printed result.",
    "Look for the code the run used (its code card in the tool row) and for any chart drawn below the output, and compare with Expected: code, output and charts all visible. Optionally tap \"Run again\" to repeat the run."
   ],
-  "where": "Chat screen > send a message asking for Python analysis of some data > under the assistant's reply, the block titled \"Code Execution\" (status \"Running Python\u2026\"); tap it to expand \"Output\"; the run's code is in the tool row, where \"Run again\" re-runs it"
+  "where": "Chat screen > send a message asking for Python analysis of some data > under the assistant's reply, the block titled \"Code Execution\" (status \"Running Python…\"); tap it to expand \"Output\"; the run's code is in the tool row, where \"Run again\" re-runs it"
  },
  "S29.35": {
   "labels": [
@@ -69,7 +69,7 @@
   "steps": [
    "Sign in and open a chat where the assistant returns a chart (ask for a simple bar or line chart of a few values).",
    "Look at the chart's footer row for the buttons \"Show data\" and \"Save image\".",
-   "Tap \"Save image\"; the label changes to \"Saving\u2026\" while it works, then the share sheet opens with a PNG picture of the chart.",
+   "Tap \"Save image\"; the label changes to \"Saving…\" while it works, then the share sheet opens with a PNG picture of the chart.",
    "If saving fails, check that the alert \"Could not save the chart\" appears instead of a share sheet.",
    "Compare with Expected: the user can export the chart as an image file. Tap \"Show data\" to confirm the table of values is also visible."
   ],

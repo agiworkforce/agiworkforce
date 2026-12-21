@@ -17,11 +17,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A signed-in user can reach support from the product, describe a problem, and follow the replies.
 - **Code:** done. Evidence present: apps/mobile/src/features/support/SupportTicketsScreen.tsx:211; apps/mobile/src/features/support/SupportTicketScreen.tsx:105; apps/mobile/src/features/support/service.ts:94; apps/mobile/app/(app)/about.tsx:319
-- **Where to find it:** Open the side menu > Settings > About > Contact Support > New ticket (labels found in the code)
+- **Where to find it:** Open the side menu > Settings > info button > About > Contact Support > New ticket (labels found in the code)
 - **Needs:** a Cloud account (signed in) in Cloud mode; replies come from the support team, so a reply may not arrive during the test
 - **Steps:**
   1. Sign in with a Cloud account and make sure the app is in Cloud mode.
-  2. Open the side menu, tap Settings, then tap About.
+  2. Open the side menu, tap Settings, tap the info button (top right), then tap About.
   3. Tap Contact Support (it only appears for a signed-in Cloud user; Email Support is always there).
   4. Tap New ticket, type a Subject and What happened, then tap Raise ticket.
   5. Open the new ticket from the list, type in Write a reply, tap Send reply.
@@ -31,11 +31,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can report a bug from the product, with enough context (build, platform) for support to act.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/index.tsx:599 (quoted code not found in the file now); apps/mobile/src/features/feedback/index.tsx:32; apps/mobile/src/features/feedback/index.tsx:50 (quoted code not found in the file now); apps/web/app/api/mobile/feedback/route.ts:66
-- **Where to find it:** Open the side menu > Settings > Support > Report App Issue > Bug Report (labels found in the code)
+- **Where to find it:** Open the side menu > Settings > info button > Report App Issue > Bug Report (labels found in the code)
 - **Needs:** a Cloud account for the stored-report path; a mail app for Local mode
 - **Steps:**
   1. Open the side menu, tap Settings.
-  2. In the Support group, tap Report App Issue.
+  2. Tap the info button (top right) of Settings, then tap Report App Issue.
   3. Tap the Bug Report chip and type in the box (placeholder: What happened? What did you expect to happen?).
   4. Tap Submit Feedback (Cloud mode) and read the Thank You! alert.
   5. Compare: in Cloud mode the app sends the app version and platform with the report; in Local mode the button reads Email Feedback and opens the mail app.
@@ -44,10 +44,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can send general product feedback from inside the product and it is stored for the team.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/index.tsx:599 (quoted code not found in the file now); apps/mobile/src/features/feedback/index.tsx:34; apps/mobile/src/features/feedback/index.tsx:50 (quoted code not found in the file now)
-- **Where to find it:** Open the side menu > Settings > Support > Report App Issue > General Feedback (labels found in the code)
+- **Where to find it:** Open the side menu > Settings > info button > Report App Issue > General Feedback (labels found in the code)
 - **Needs:** a Cloud account for server storage; a mail app for Local mode
 - **Steps:**
-  1. Open the side menu, tap Settings, then in the Support group tap Report App Issue.
+  1. Open the side menu, tap Settings, tap the info button (top right), then tap Report App Issue.
   2. General Feedback is selected by default; tap it to confirm.
   3. Type a message in the box (placeholder: Tell us what you think...).
   4. Tap Submit Feedback.
@@ -57,10 +57,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can submit a feature request from inside the product and it is stored for the team.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/index.tsx:599 (quoted code not found in the file now); apps/mobile/src/features/feedback/index.tsx:33; apps/mobile/src/features/feedback/index.tsx:50 (quoted code not found in the file now)
-- **Where to find it:** Open the side menu > Settings > Support > Report App Issue > Feature Request (labels found in the code)
+- **Where to find it:** Open the side menu > Settings > info button > Report App Issue > Feature Request (labels found in the code)
 - **Needs:** a Cloud account for server storage; a mail app for Local mode
 - **Steps:**
-  1. Open the side menu, tap Settings, then in the Support group tap Report App Issue.
+  1. Open the side menu, tap Settings, tap the info button (top right), then tap Report App Issue.
   2. Tap the Feature Request chip.
   3. Type in the box (placeholder: Describe the feature you would like...).
   4. Tap Submit Feedback.
@@ -70,9 +70,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can produce a diagnostic bundle, see what it contains, and choose to share it with support.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/index.tsx:895; apps/mobile/src/features/settings/diagnostics/shareDiagnostics.ts:49
-- **Where to find it:** Open the side menu > Settings > Support > Export Diagnostics (labels found in the code)
+- **Where to find it:** Open the side menu > Settings > info button > Export diagnostics (labels found in the code)
 - **Steps:**
-  1. Open the side menu, tap Settings, then in the Support group tap Export Diagnostics.
+  1. Open the side menu, tap Settings, tap the info button (top right), then tap Export diagnostics.
   2. Read the Share diagnostics? alert: it sends app, device and error details, never messages, files or passwords.
   3. Tap Continue; the system share sheet titled Share your AGI diagnostics opens with a .json file.
   4. If the share sheet lets you preview the file, open it to see the fields (app version, platform, locale, time zone, screen size, recent errors); otherwise cancel.
@@ -94,10 +94,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can submit access, correction or erasure requests and see their status in a privacy portal.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-privacy/index.tsx:149
-- **Where to find it:** Open the side menu > Settings > Privacy > Helpful resources > Data rights requests (labels found in the code)
-- **Needs:** a Cloud account (the Privacy row sits in the Cloud section of Settings)
+- **Where to find it:** Open the side menu > Settings > Data controls > Privacy > Helpful resources > Data rights requests (labels found in the code)
+- **Needs:** a Cloud account (Privacy is under Settings > Data controls)
 - **Steps:**
-  1. Open the side menu, tap Settings, then tap Privacy.
+  1. Open the side menu, tap Settings, then tap Data controls, then tap Privacy.
   2. Scroll to the Helpful resources group.
   3. Tap Data rights requests; a web page (/privacy/requests) opens in the browser.
   4. Compare: the web page should let the user submit access, correction or erasure requests and show their status.

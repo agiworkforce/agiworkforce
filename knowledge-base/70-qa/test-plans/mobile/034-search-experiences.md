@@ -65,10 +65,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can search the user's connected work sources (Drive, Slack, Notion...) during a chat once they are connected.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-connectors/index.tsx:1219; apps/web/app/api/llm/v1/chat/completions/route.ts:847; apps/web/app/api/llm/v1/chat/completions/route.ts:686 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors (connect a source), then Add to chat > Connectors (turn it on in a chat) (labels found in the code)
+- **Where to find it:** Settings > Customize > Connectors (connect a source), then Add to chat > Connectors (turn it on in a chat) (labels found in the code)
 - **Needs:** a Cloud account and an outside account for the work source (for example Google)
 - **Steps:**
-  1. Tap "Open navigation drawer", then "Settings", then "Connectors".
+  1. Tap "Open navigation drawer", then "Settings", then "Customize", then "Connectors".
   2. Pick a connector, sign in, and wait until it shows "Connected".
   3. Open a chat, tap "Add to chat", then tap "Connectors" and turn on the connected source.
   4. Ask a question whose answer is in that source. Check that the answer uses it and lists it among the sources. Compare with Expected.
@@ -77,7 +77,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A chat can search the public web and answer from the results.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/capabilities/index.tsx:210; apps/mobile/stores/chat/chatExecutionStore.ts:1741 (quoted code not found in the file now); apps/web/lib/web-search/required-search.ts:248
-- **Where to find it:** Add to chat > Web search (turn on), then ask a question in the chat; or Settings > Capabilities > AGI Cloud > Web search (labels found in the code)
+- **Where to find it:** Add to chat > Web search (turn on), then ask a question in the chat; or Settings > Customize > Capabilities > AGI Cloud > Web search (labels found in the code)
 - **Needs:** a Cloud account whose plan allows web search, on a model that supports it
 - **Steps:**
   1. Open a chat and tap "Add to chat".

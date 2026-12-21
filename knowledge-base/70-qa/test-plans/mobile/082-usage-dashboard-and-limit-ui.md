@@ -17,22 +17,22 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Every signed-in surface shows the account's current plan, read from the server.
 - **Code:** done. Evidence moved: apps/web/app/api/me/route.ts:139 (quoted code not found in the file now)
-- **Where to find it:** Side menu > Settings > Account > Subscription (row shows the plan name); on the Subscription screen, the "Current plan" row (labels found in the code)
+- **Where to find it:** Side menu > Settings > Account > Plan (row shows the plan name); on the Plan screen, the "Current plan" row (labels found in the code)
 - **Needs:** a signed-in cloud account
 - **Steps:**
   1. Open the side menu and tap Settings.
-  2. Tap Account, then the Subscription row (switch to AGI Cloud mode first if the Cloud rows are hidden).
-  3. Read the "Current plan" row on the Subscription screen.
+  2. Tap Account, then the Plan row (switch to AGI Cloud mode first if Account is hidden).
+  3. Read the "Current plan" row on the Plan screen.
   4. Compare the plan name with the account's plan. It shows "Not confirmed" or "Checking…" while the server check is pending.
 
 ## S82.02 Billing period.
 
 - **Expected:** Users can see the current billing period: when it renews or ends.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-billing/index.tsx:318 (quoted code not found in the file now); apps/mobile/src/features/settings/cloud-usage/index.tsx:1236; apps/mobile/src/features/billing/store.ts:79
-- **Where to find it:** Side menu > Settings > Account > Subscription > "Renews" row (or "Access ends" / "Trial ends") (labels found in the code)
+- **Where to find it:** Side menu > Settings > Account > Plan > "Renews" row (or "Access ends" / "Trial ends") (labels found in the code)
 - **Needs:** a paid account (the row is hidden on Free)
 - **Steps:**
-  1. Open the side menu, tap Settings, then Account, then Subscription.
+  1. Open the side menu, tap Settings, then Account, then Plan.
   2. Find the row labelled Renews (or Access ends, or Trial ends) under Current plan.
   3. Compare the date on that row with the renewal or end date expected for the account.
 
@@ -40,11 +40,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An overall usage meter shows how much of the plan allowance is used.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:1236; apps/mobile/src/features/settings/cloud-usage/index.tsx:167; apps/mobile/services/usage.ts:89
-- **Where to find it:** Settings > Cloud > Usage > "Plan usage" section: bars "Current session", "Weekly limits" and "This billing period" (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Plan usage" section: bars "Current session", "Weekly limits" and "This billing period" (labels found in the code)
 - **Needs:** a paid account (a Free account sees only the "Free plan" screen with an Upgrade button)
 - **Steps:**
   1. Switch to AGI Cloud mode, then open Settings.
-  2. Tap the Usage row in the Cloud group.
+  2. Tap the Usage row on the Account page.
   3. Under Plan usage, look at the bar labelled "This billing period" (the overall meter) and the "Current session" bar.
   4. Compare each bar's fill and percent with the plan allowance.
 
@@ -52,10 +52,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see usage broken down by model (at least the flagship-model cap and per-model spend).
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:718; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "Where your usage went" > "By model" list (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Where your usage went" > "By model" list (labels found in the code)
 - **Needs:** a paid account with usage in the period
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Scroll to the "Where your usage went" card.
   3. Read the "By model" list: each row shows a model name and its request and credit totals.
   4. Compare the rows with the models used in the account.
@@ -64,10 +64,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see usage broken down by feature/product area (chat, work, research, code, browser).
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:713; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "Where your usage went" > "By product area" list (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Where your usage went" > "By product area" list (labels found in the code)
 - **Needs:** a paid account with usage
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Scroll to "Where your usage went".
   3. Read the "By product area" list under the period rows.
   4. Compare the rows with the Chat, AGI Work, Deep Research, AGI Code and Browser areas.
@@ -76,10 +76,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see their voice usage (minutes used against any voice allowance).
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-usage/index.tsx:348 (quoted code not found in the file now); apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "This month" card > "Voice" row (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "This month" card > "Voice" row (labels found in the code)
 - **Needs:** a paid account with a voice allowance
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Find the "This month" card.
   3. Read the "Voice" row: it shows minutes used of the monthly amount, or "no monthly cap".
   4. Compare with the voice minutes used in the period.
@@ -88,10 +88,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see their image-generation usage.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:561; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "This month" card > "Images" row (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "This month" card > "Images" row (labels found in the code)
 - **Needs:** a paid account that has generated images this period
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Find the "This month" card.
   3. Read the "Images" row: image count and credits for the period.
   4. Compare with the images generated this period.
@@ -100,10 +100,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see their video-generation usage (seconds used against the allowance).
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-usage/index.tsx:348 (quoted code not found in the file now); apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "This month" card > "Video" row (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "This month" card > "Video" row (labels found in the code)
 - **Needs:** a paid account with a video allowance
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Find the "This month" card.
   3. Read the "Video" row: seconds used of the monthly amount.
   4. Compare with the video seconds generated in the period.
@@ -112,10 +112,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see how much of their usage went to research (Deep Research).
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:713; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "Where your usage went" > "By product area" > "Deep Research" row (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Where your usage went" > "By product area" > "Deep Research" row (labels found in the code)
 - **Needs:** a paid account that has run Deep Research
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Scroll to "Where your usage went" and read "By product area".
   3. Find the row labelled Deep Research and read its request and credit totals.
 
@@ -123,10 +123,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see how much of their usage went to coding and agentic work.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:713; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "Where your usage went" > "By product area" > "AGI Work" and "AGI Code" rows (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Where your usage went" > "By product area" > "AGI Work" and "AGI Code" rows (labels found in the code)
 - **Needs:** a paid account that has used AGI Work or AGI Code
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Scroll to "Where your usage went" and read "By product area".
   3. Find the rows labelled AGI Work (agentic work) and AGI Code (coding).
   4. Compare their totals with the coding and agent runs made.
@@ -135,10 +135,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see storage used against their plan storage limit.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-usage/index.tsx:403 (quoted code not found in the file now); apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "File storage" card (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "File storage" card (labels found in the code)
 - **Needs:** a paid account with a storage limit
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Scroll to the "File storage" card.
   3. Read the "Used" row: used bytes of the plan limit, with a bar below it.
   4. Compare with the files uploaded or generated.
@@ -147,10 +147,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see how many jobs/responses are running now, ideally against their plan's concurrent limit.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:567; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "This month" card > "Responses running now" row (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "This month" card > "Responses running now" row (labels found in the code)
 - **Needs:** a paid account, and a response that is still running
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Find the "This month" card.
   3. Read the "Responses running now" row: active responses of the concurrent limit, "at a time".
   4. Start a long response and compare the count.
@@ -159,10 +159,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see how many credits remain (plan windows and purchased balance).
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:420; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "Credit balances" card ("Included in your plan" row, with "left" amount) (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Credit balances" card ("Included in your plan" row, with "left" amount) (labels found in the code)
 - **Needs:** a paid account
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Find the "Credit balances" card.
   3. Read "Included in your plan": credits left and the monthly total.
   4. Compare with the credits expected to remain.
@@ -171,10 +171,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can tell purchased credits apart from the plan's included allowance.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:431; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "Credit balances" card > "Included in your plan" and "Purchased credits" rows (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Credit balances" card > "Included in your plan" and "Purchased credits" rows (labels found in the code)
 - **Needs:** a paid account in a build with native purchases; a purchased-credit account to see amounts
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Find the "Credit balances" card.
   3. Read "Included in your plan" and "Purchased credits" side by side.
   4. Compare that the two rows are separate balances.
@@ -183,10 +183,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see promotional/bonus credits they were given, how much remains and when they lapse.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:430; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "Credit balances" card > "Bonus credits" row (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Credit balances" card > "Bonus credits" row (labels found in the code)
 - **Needs:** an account that has bonus credits (referral or promotion); native-purchase build
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Find the "Credit balances" card.
   3. Read the "Bonus credits" row: remaining amount and its "Next expiry" line, or "None".
   4. Compare with a promotion or referral credit the account received.
@@ -195,10 +195,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see when each kind of credit expires (plan allowance reset, purchased balance lifetime, bonus lapse).
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:388; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "Credit balances" card ("Next expiry" and purchase expiry lines) and "This month" card ("Resets …" note) (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Credit balances" card ("Next expiry" and purchase expiry lines) and "This month" card ("Resets …" note) (labels found in the code)
 - **Needs:** an account with bonus or purchased credits
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Find the "Credit balances" card and read the detail under "Bonus credits" ("Next expiry …") and "Purchased credits".
   3. Read the "Resets" note on the "This month" card and the "Resets" card if present.
   4. Compare the dates with each credit's lapse date.
@@ -207,10 +207,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each usage window shows how long until it resets.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-usage/index.tsx:300 (quoted code not found in the file now); apps/mobile/services/usage.ts:89
-- **Where to find it:** Settings > Cloud > Usage > "Plan usage" section: a "Resets in …" line under each bar ("Current session", "Weekly limits", "This billing period") (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Plan usage" section: a "Resets in …" line under each bar ("Current session", "Weekly limits", "This billing period") (labels found in the code)
 - **Needs:** a paid account with active windows
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Under Plan usage, read the small line under each bar that starts "Resets in".
   3. Wait a few minutes or compare with the clock and check the countdown moves.
 
@@ -218,10 +218,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can review usage history by day, week and month.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:182; apps/mobile/app/(app)/settings/cloud-usage.tsx:1
-- **Where to find it:** Settings > Cloud > Usage > "Where your usage went" > segmented buttons "Days", "Weeks", "Months" (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > "Where your usage went" > segmented buttons "Days", "Weeks", "Months" (labels found in the code)
 - **Needs:** a paid account with usage history
 - **Steps:**
-  1. Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.
+  1. Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.
   2. Scroll to "Where your usage went".
   3. Tap Days, then Weeks, then Months.
   4. Compare that the period rows change to daily, weekly and monthly totals.

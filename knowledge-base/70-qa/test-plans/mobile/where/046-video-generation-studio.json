@@ -126,7 +126,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/VideoGenProgress.tsx",
-    "text": "Generating video\u2026"
+    "text": "Generating video…"
    },
    {
     "file": "apps/mobile/src/features/chat/components/VideoGenProgress.tsx",
@@ -134,7 +134,7 @@
    }
   ],
   "needs": "a Cloud-mode account whose plan includes video generation",
-  "note": "Other status words are Queued with the provider\u2026 and Video generation failed. The progress bar is shown only when a number is reported.",
+  "note": "Other status words are Queued with the provider… and Video generation failed. The progress bar is shown only when a number is reported.",
   "reachable": "yes",
   "steps": [
    "Sign in and open a chat in Cloud mode with video mode selected.",
