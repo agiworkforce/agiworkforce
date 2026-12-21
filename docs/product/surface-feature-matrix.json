@@ -4163,11 +4163,11 @@
             "unverified": 6
           },
           "verification": {
-            "records": 11,
+            "records": 23,
             "latest": {
               "outcome": "pass",
               "testedOn": "2026-12-20",
-              "buildTested": "0728fa19e6e6f2ef3e6b5b4cb80a64de76d19c15"
+              "buildTested": "485af8e844d07f32040ca31f986b0c74bf2dca1d"
             }
           }
         },
@@ -4291,11 +4291,11 @@
             "unverified": 0
           },
           "verification": {
-            "records": 6,
+            "records": 12,
             "latest": {
               "outcome": "pass",
               "testedOn": "2026-12-20",
-              "buildTested": "0728fa19e6e6f2ef3e6b5b4cb80a64de76d19c15"
+              "buildTested": "485af8e844d07f32040ca31f986b0c74bf2dca1d"
             }
           }
         },
