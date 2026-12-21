@@ -148,8 +148,23 @@ describe('recordTermsAcceptance', () => {
     expect(acceptance.acceptedAt).toBe('2026-08-01T09:00:00.000Z');
     expect(mocks.query.mock.calls[1]?.[0]).toMatch(/select terms_version/i);
     expect(mocks.query.mock.calls[0]?.[0]).toMatch(
-      /on conflict \(id\) do update[\s\S]*where public\.profiles\.terms_version is distinct from excluded\.terms_version/i,
+      /on conflict \(id\) do update[\s\S]*where public\.profiles\.terms_version is null\s+or public\.profiles\.terms_version < excluded\.terms_version/i,
     );
+  });
+
+  it('keeps a newer version recorded by a newer release and counts it as current', async () => {
+    const newer = {
+      terms_version: '2999-01-01',
+      terms_accepted_at: '2026-08-01T09:00:00.000Z',
+      terms_accepted_surface: 'web-login',
+    };
+    mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([newer]);
+    await expect(recordTermsAcceptance('user_123', 'web-signup')).resolves.toMatchObject({
+      version: '2999-01-01',
+    });
+
+    mocks.query.mockResolvedValueOnce([newer]);
+    await expect(hasAcceptedCurrentTerms('user_123')).resolves.toBe(true);
   });
 
   it('fails loudly when the database accepts neither the write nor the read', async () => {
