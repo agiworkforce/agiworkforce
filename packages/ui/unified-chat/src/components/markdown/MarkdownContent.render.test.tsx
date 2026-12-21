@@ -274,6 +274,18 @@ describe('MarkdownContent literal HTML', () => {
   });
 });
 
+describe('MarkdownContent broken characters', () => {
+  it('shows an HTML block that holds two unpaired low surrogates', () => {
+    const { container } = render(
+      <MarkdownContent content={'<p>Report \udc00\udc00 ready</p>\n\nNext paragraph.'} />,
+    );
+
+    const [block, next] = container.querySelectorAll('p');
+    expect(block?.textContent).toMatch(/^Report .* ready$/);
+    expect(next?.textContent).toBe('Next paragraph.');
+  });
+});
+
 describe('MarkdownContent unlabeled fences', () => {
   it('renders a multiline fence without a language as a code block with plain-text language', () => {
     const { container } = render(<MarkdownContent content={'```\nline one\nline two\n```'} />);

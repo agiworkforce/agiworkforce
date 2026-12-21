@@ -619,7 +619,7 @@
   "found_by": "ENG-development-setup",
   "document": "CONTRIBUTING.md",
   "what_is_outdated": "Setup section says Rust 1.94.0.",
-  "what_the_code_says": "rust-toolchain.toml pins channel 1.99.1, and apps/desktop/README.md also says 1.99.1.",
+  "what_the_code_says": "rust-toolchain.toml pins channel 1.100.1, and apps/desktop/README.md also says 1.100.1.",
   "evidence": "CONTRIBUTING.md:12 versus rust-toolchain.toml"
  },
  {

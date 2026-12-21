@@ -2,9 +2,19 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-19
+Last updated: 2026-12-21
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased, Library project files and terms acceptance], 2026-12-21
+
+### Added
+
+- The Library lists the files of the projects you own beside your other files, on the web, desktop and phone. Open project takes you to the project that holds one, which is also where it is removed. Health files stay in Health.
+
+### Fixed
+
+- Accepting updated terms on one device counts on the next message everywhere, instead of the notice coming back for a few minutes.
 
 ## [Unreleased, connector settings], 2026-12-19
 

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Desktop surface maintainers
-Last updated: 2026-11-14
+Last updated: 2026-12-21
 
 Two desktop applications build from this directory, and they show different
 renderers. Electron is the public Desktop; Tauri is retained internal code, not
@@ -161,7 +161,7 @@ HTTP(S) links can open the browser. Math, citation metadata, attachments and
 artifact rendering still need native implementation.
 
 Building requires Node 24 (for the canonical TypeScript contract bridge), the
-workspace's pinned Rust toolchain (currently 1.99.1),
+workspace's pinned Rust toolchain (currently 1.100.1),
 and the platform GPUI dependencies. On macOS, Xcode must include the Metal
 toolchain (`xcodebuild -downloadComponent MetalToolchain`). Product labels and
 theme values are generated into Cargo's output directory from existing contract

@@ -6499,7 +6499,7 @@
  },
  {
   "page": "ENG-development-setup",
-  "fact": "Rust toolchain is pinned to channel 1.99.1 with clippy and rustfmt, in lockstep with CI.",
+  "fact": "Rust toolchain is pinned to channel 1.100.1 with clippy and rustfmt, in lockstep with CI.",
   "basis": "code",
   "evidence": [
    "rust-toolchain.toml"
@@ -6686,7 +6686,7 @@
  },
  {
   "page": "ENG-development-setup",
-  "fact": "CONTRIBUTING.md states Rust 1.94.0 but rust-toolchain.toml pins 1.99.1; the code wins.",
+  "fact": "CONTRIBUTING.md states Rust 1.94.0 but rust-toolchain.toml pins 1.100.1; the code wins.",
   "basis": "code",
   "evidence": [
    "CONTRIBUTING.md:12",
@@ -6703,7 +6703,7 @@
  },
  {
   "page": "ENG-development-setup",
-  "fact": "GPUI native desktop host needs Node 24, Rust 1.99.1 and the Xcode Metal toolchain on macOS.",
+  "fact": "GPUI native desktop host needs Node 24, Rust 1.100.1 and the Xcode Metal toolchain on macOS.",
   "basis": "requirement",
   "evidence": [
    "apps/desktop/README.md GPUI build paragraph"

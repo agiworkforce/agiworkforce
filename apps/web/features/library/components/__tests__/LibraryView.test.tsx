@@ -861,4 +861,77 @@ describe('LibraryView storage line by plan', () => {
   });
 });
 
+describe('project sources in the library', () => {
+  const PROJECT_ID = '66666666-6666-4666-8666-666666666666';
+  const FILE_ID = '77777777-7777-4777-8777-777777777777';
+  const projectFile = makeItem({
+    id: FILE_ID,
+    file_name: 'lighthouse notes.txt',
+    mime_type: 'text/plain',
+    byte_count: 412,
+    uri: `/api/projects/${PROJECT_ID}/knowledge-files/${FILE_ID}`,
+    origin: 'uploaded',
+    provider: null,
+    model: null,
+    source: 'project',
+    project: { id: PROJECT_ID, name: 'QA Garden' },
+  });
+
+  function stubProjectFile() {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === projectFile.uri) {
+        return {
+          ok: true,
+          status: 200,
+          blob: async () => new Blob(['lighthouse'], { type: 'text/plain' }),
+        } as Response;
+      }
+      if (url.startsWith('/api/projects')) return projectsResponse([]);
+      return pageResponse([projectFile]);
+    });
+  }
+
+  afterEach(() => {
+    takeStagedLibraryAttachments();
+  });
+
+  it('asks the library route for project sources too', async () => {
+    stubProjectFile();
+    render(<LibraryView />);
+    await screen.findByText('lighthouse notes.txt');
+
+    const url = new URL(libraryCalls()[0]!, 'http://localhost');
+    expect(url.searchParams.get('source')).toBe('library,project');
+  });
+
+  it('opens the owning project and offers no Library delete', async () => {
+    stubProjectFile();
+    render(<LibraryView />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Actions for lighthouse notes.txt' }),
+    );
+
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open project' }));
+
+    expect(push).toHaveBeenCalledWith(`/chat/projects/${PROJECT_ID}`);
+    expect(fetchMock.mock.calls.some((call) => call[1]?.method === 'DELETE')).toBe(false);
+  });
+
+  it('attaches a project source to a new chat from its project route', async () => {
+    stubProjectFile();
+    render(<LibraryView />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Actions for lighthouse notes.txt' }),
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Add to chat' }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/chat'));
+    const staged = takeStagedLibraryAttachments();
+    expect(staged?.[0]?.name).toBe('lighthouse notes.txt');
+    expect(fetchMock.mock.calls.map((call) => String(call[0]))).toContain(projectFile.uri);
+  });
+});
+
 type ImportedModule0 = typeof import('@features/projects/services/project-knowledge-upload');

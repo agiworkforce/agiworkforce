@@ -331,6 +331,11 @@ interface Fixture {
   page: typeof PAGE;
 }
 
+// Every case re-imports the whole side panel entry after vi.resetModules, and the first import
+// also transforms it: about 0.75 s on a quiet machine and past the 5 s default on a loaded CI
+// runner, with no other wait in the case. The sibling side-panel suites give the same budget.
+vi.setConfig({ testTimeout: 30_000 });
+
 // Under the time a case gets, so a panel that never finishes its account check fails on the
 // composer in openPanel, and not as a bare timeout somewhere in the case.
 const PANEL_READY_MS = 4_000;

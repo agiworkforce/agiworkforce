@@ -48,9 +48,10 @@ export function useLibraryAssets(
   sort: LibrarySort = LIBRARY_DEFAULT_SORT,
   scope: LibraryScope = {},
 ): LibraryAssetsState {
-  const { origin, kind, deleted } = scope;
-  const scopeKey = `${origin ?? ''}|${kind ?? ''}|${deleted ? 'deleted' : ''}`;
-  const defaultScope = scopeKey === '||';
+  const { origin, kind, deleted, sources } = scope;
+  const filterKey = `${origin ?? ''}|${kind ?? ''}|${deleted ? 'deleted' : ''}`;
+  const scopeKey = `${filterKey}|${sources?.join(',') ?? ''}`;
+  const defaultScope = filterKey === '||';
   const ownerId = useAuthStore((state) => state.clerkUserId);
   const ownerIdRef = useRef(ownerId);
   ownerIdRef.current = ownerId;
@@ -121,7 +122,15 @@ export function useLibraryAssets(
       }
 
       try {
-        const page = await fetchLibraryPage({ offset: 0, search, sort, origin, kind, deleted });
+        const page = await fetchLibraryPage({
+          offset: 0,
+          search,
+          sort,
+          origin,
+          kind,
+          deleted,
+          ...(sources ? { sources } : {}),
+        });
         if (requestRef.current !== request || ownerIdRef.current !== ownerId) return;
         setAssets(page.assets);
         setNextOffset(page.nextOffset);
@@ -173,6 +182,7 @@ export function useLibraryAssets(
       scopeKey,
       search,
       sort,
+      sources,
     ],
   );
 
@@ -222,6 +232,7 @@ export function useLibraryAssets(
       origin,
       kind,
       deleted,
+      ...(sources ? { sources } : {}),
     })
       .then((page) => {
         if (requestRef.current !== request || ownerIdRef.current !== ownerId) return;
@@ -256,6 +267,7 @@ export function useLibraryAssets(
     search,
     showingCachedPage,
     sort,
+    sources,
   ]);
 
   const removeAsset = useCallback(

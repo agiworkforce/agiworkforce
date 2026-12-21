@@ -502,7 +502,7 @@ const PATCH_CONTENT =
 const PATCH_SHA256 = 'd7ca6c69871ab0e5fdd9f23b06e7f451d194d59839fc3780f8e8a17fcaa78292';
 const PATCH_HASH = PATCH_SHA256;
 const PATCH_BINDINGS = [
-  { advisory: 'GHSA-ch52-4w7c-c8xp', package: 'http-cache-semantics', version: '4.2.0' },
+  { advisory: 'GHSA-ch52-4w7c-c8xp', package: 'http-cache-semantics', version: '4.3.0' },
   { advisory: 'GHSA-vfj7-8cjw-p6xm', package: 'braces', version: '3.0.3' },
 ];
 

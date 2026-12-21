@@ -2,14 +2,14 @@
 name = "agiworkforce-desktop-gpui"
 version = "0.0.1"
 edition = "2021"
-rust-version = "1.99"
+rust-version = "1.100"
 publish = false
 license = "Proprietary"
 build = "build.rs"
 
 [features]
 default = ["native-ui"]
-native-ui = ["dep:gpui", "dep:gpui_platform", "dep:gpui-component", "dep:gpui-kit-assets", "dep:two-face"]
+native-ui = ["dep:gpui", "dep:gpui_platform", "dep:gpui-component", "dep:gpui-kit-assets", "dep:two-face", "dep:clap", "dep:auto-launch", "dep:tray-icon"]
 native-test = ["native-ui", "gpui/test-support", "gpui_platform/test-support"]
 cloud-fixture-test = []
 
@@ -20,7 +20,7 @@ workspace = true
 agiworkforce-app-server = { path = "../../../crates/agiworkforce-app-server" }
 agiworkforce-protocol = { path = "../../../crates/agiworkforce-protocol" }
 anyhow = "1"
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive"], optional = true }
 chrono = "0.4"
 gpui = { package = "gpui-pre", version = "=0.3.11", optional = true }
 gpui_platform = { package = "gpui-pre-platform", version = "=0.3.11", features = ["font-kit", "wayland", "x11"], optional = true }
@@ -34,11 +34,11 @@ uuid = { version = "1", features = ["v4", "v5"] }
 url = "2"
 
 notify-rust = "=4.19.0"
-auto-launch = "=0.6.1"
+auto-launch = { version = "=0.6.1", optional = true }
 global-hotkey = "=0.8.0"
 
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
-tray-icon = "=0.25.1"
+tray-icon = { version = "=0.25.1", optional = true }
 
 [dev-dependencies]
 agiworkforce-worktree = { path = "../../../crates/agiworkforce-worktree" }

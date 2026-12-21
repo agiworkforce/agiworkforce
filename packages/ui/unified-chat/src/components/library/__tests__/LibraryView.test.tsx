@@ -1561,4 +1561,108 @@ describe('shared LibraryView', () => {
       expect(within(pill as HTMLElement).getAllByRole('button', { hidden: true }).length).toBe(3);
     });
   });
+
+  describe('project sources', () => {
+    const PROJECT_FILE = {
+      ...ITEM,
+      id: 'project-file-1',
+      file_name: 'lighthouse notes.txt',
+      mime_type: 'text/plain',
+      byte_count: 412,
+      uri: '/api/projects/project-1/knowledge-files/project-file-1',
+      previewable: true,
+      origin: 'uploaded',
+      updated_at: '2026-12-09T10:05:00.000Z',
+      source: 'project',
+      project: { id: 'project-1', name: 'QA Garden' },
+    };
+
+    it('asks the host for project sources beside the library files', async () => {
+      const transport = makeTransport();
+      render(<LibraryView transport={transport} />);
+      await screen.findByText('quarterly-report.pdf');
+
+      expect(lastParams(transport).get('source')).toBe('library,project');
+    });
+
+    it('names the project a source belongs to on its row', async () => {
+      render(<LibraryView transport={makeTransport({ listPage: pageOf([PROJECT_FILE]) })} />);
+
+      expect(await screen.findByText('lighthouse notes.txt')).toBeTruthy();
+      expect(screen.getAllByText((text) => text.startsWith('QA Garden · ')).length).toBeGreaterThan(
+        0,
+      );
+    });
+
+    it('opens the project instead of offering a Library delete for a project source', async () => {
+      const openFolder = vi.fn();
+      const transport = makeTransport({ listPage: pageOf([PROJECT_FILE]), openFolder });
+      render(<LibraryView transport={transport} />);
+      await screen.findByText('lighthouse notes.txt');
+
+      openRowMenu('lighthouse notes.txt');
+      expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
+      expect(screen.getByRole('menuitem', { name: 'Download' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Open project' }));
+
+      expect(openFolder).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'project-1', name: 'QA Garden' }),
+      );
+      expect(transport.deleteItem).not.toHaveBeenCalled();
+    });
+
+    it('downloads a project source from its own route', async () => {
+      const fetchAsset = vi.fn(async () => jsonResponse({}));
+      const createObjectURL = vi.fn(() => 'blob:x');
+      const revokeObjectURL = vi.fn();
+      Object.assign(URL, { createObjectURL, revokeObjectURL });
+      render(
+        <LibraryView transport={makeTransport({ listPage: pageOf([PROJECT_FILE]), fetchAsset })} />,
+      );
+      await screen.findByText('lighthouse notes.txt');
+
+      openRowMenu('lighthouse notes.txt');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Download' }));
+
+      await waitFor(() => expect(fetchAsset).toHaveBeenCalledWith(PROJECT_FILE.uri));
+    });
+
+    it('offers a project PDF for download rather than framing bytes no page can frame', async () => {
+      const fetchAsset = vi.fn(async () => jsonResponse({}));
+      const pdf = { ...PROJECT_FILE, file_name: 'plan.pdf', mime_type: 'application/pdf' };
+      render(
+        <LibraryView
+          transport={makeTransport({
+            listPage: pageOf([pdf]),
+            fetchAsset,
+            textPreviewUri: (uri: string) => `${uri}/text`,
+          })}
+        />,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Open plan.pdf' }));
+
+      expect(await screen.findByTestId('library-file-viewer')).toBeTruthy();
+      expect(screen.queryByTestId('library-pdf-reader')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Download to view' })).toBeTruthy();
+      expect(fetchAsset).not.toHaveBeenCalled();
+    });
+
+    it('offers no Open project when the host has no project page', async () => {
+      render(<LibraryView transport={makeTransport({ listPage: pageOf([PROJECT_FILE]) })} />);
+      await screen.findByText('lighthouse notes.txt');
+
+      openRowMenu('lighthouse notes.txt');
+      expect(screen.queryByRole('menuitem', { name: 'Open project' })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
+    });
+
+    it('keeps Delete for a library file', async () => {
+      render(<LibraryView transport={makeTransport({ openFolder: vi.fn() })} />);
+      await screen.findByText('quarterly-report.pdf');
+
+      openRowMenu('quarterly-report.pdf');
+      expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeTruthy();
+      expect(screen.queryByRole('menuitem', { name: 'Open project' })).toBeNull();
+    });
+  });
 });

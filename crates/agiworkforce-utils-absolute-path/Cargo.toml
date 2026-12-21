@@ -15,7 +15,6 @@ path = "src/lib.rs"
 [dependencies]
 dirs = "6"
 dunce = "1.0.4"
-path-absolutize = "4.0.1"
 schemars = "0.8.22"
 serde = { version = "1", features = ["derive"] }
 ts-rs = { version = "11", features = ["serde-json-impl", "no-serde-warnings"] }
