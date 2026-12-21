@@ -10,6 +10,7 @@ import {
 import { Spinner, translateUiPlural } from '@agiworkforce/ui';
 
 import { useConnectorCapabilities } from '../hooks/use-connector-capabilities';
+import { CONNECTOR_NEEDS_UPDATE_COPY } from '@/lib/connectors/mcp-endpoint-failure';
 import { publishMcpContextSelection } from '../lib/mcp-context-selection';
 import { WithheldConnectorTools, type ReconnectConnector } from './WithheldConnectorTools';
 
@@ -158,7 +159,7 @@ export function ConnectorCapabilitiesPanel({
   onReconnect?: ReconnectConnector;
   grantRevision?: string;
 }) {
-  const { catalog, loading, error, retry } = useConnectorCapabilities(
+  const { catalog, loading, error, needsUpdate, retry } = useConnectorCapabilities(
     connectorRef,
     connected,
     grantRevision,
@@ -175,6 +176,16 @@ export function ConnectorCapabilitiesPanel({
       <div className="flex items-center gap-2 rounded-lg border border-border/80 px-3 py-3 text-xs text-muted-foreground">
         <Spinner size="sm" className="h-3.5 w-3.5" aria-label={CAPABILITY_DISCOVERY_COPY} />
         {CAPABILITY_DISCOVERY_COPY}
+      </div>
+    );
+  }
+  if (error && needsUpdate) {
+    return (
+      <div className="rounded-lg border border-border/80 px-3 py-3 text-xs text-muted-foreground">
+        <p className="flex items-start gap-1.5">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {CONNECTOR_NEEDS_UPDATE_COPY}
+        </p>
       </div>
     );
   }

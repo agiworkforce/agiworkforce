@@ -132,9 +132,12 @@ gate allows outright runs: a call that would ask is refused to the script with a
 note to call the tool directly (a script never pauses for, or batches past, an
 approval), and so are writes, deletes, sends, blocked tools, undeclared tools,
 Google user data and health or bank records. The host caps calls (20), parallel
-calls (4), wall time (90 s) and returned characters (20,000); intermediate results
-stay in the sandbox, and the activity timeline shows each call by name and outcome
-only. The script's result is fenced and counts as outside content when any call
+calls (4), wall time (90 s) and returned characters (20,000); a call's result goes
+back to the script, the model receives only the script's returned value, console
+output and error text, and the activity timeline shows each call by name and outcome
+only. A call's result is still kept, as a direct call's is, in the run's durable tool
+receipts, and a call that becomes a background task delivers its result later,
+outside the script's return value. The script's result is fenced and counts as outside content when any call
 returned outside content. The tool is `execute`, so a server skill in the run makes
 it ask with Allow once only (the server-skill leg above).
 

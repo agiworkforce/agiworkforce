@@ -635,6 +635,31 @@ describe('validateMcpInputSchema', () => {
     expect(result.reason).toMatch(/depth/);
   });
 
+  function wrapped(levels: number): Record<string, unknown> {
+    let leaf: Record<string, unknown> = { type: 'string' };
+    for (let i = 0; i < levels; i++) leaf = { type: 'object', properties: { nested: leaf } };
+    return leaf;
+  }
+
+  it('admits a schema twenty raw levels deep and refuses one past thirty-two', () => {
+    expect(validateMcpInputSchema(wrapped(10)).ok).toBe(true);
+    expect(validateMcpInputSchema(wrapped(16)).ok).toBe(true);
+    const result = validateMcpInputSchema(wrapped(17));
+    expect(result.ok).toBe(false);
+    expect(result.reason).toBe('depth exceeded 32');
+  });
+
+  it('bounds the total key count at 4096', () => {
+    const wide = (count: number) => ({
+      type: 'object',
+      properties: Object.fromEntries(Array.from({ length: count }, (_, i) => [`p${i}`, {}])),
+    });
+    expect(validateMcpInputSchema(wide(4094)).ok).toBe(true);
+    const result = validateMcpInputSchema(wide(4095));
+    expect(result.ok).toBe(false);
+    expect(result.reason).toBe('key count exceeded 4096');
+  });
+
   it('rejects schemas with too many $ref pointers', () => {
     const refs: Array<Record<string, string>> = [];
     for (let i = 0; i < 80; i++) {
