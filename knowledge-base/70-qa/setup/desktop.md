@@ -18,7 +18,7 @@ The public AGI Desktop is an Electron shell. Its window loads the hosted web app
 ## Needed first
 
 - macOS with pnpm available and the repository checked out at ~/Desktop/agiworkforce (docs/agent-context/commands.json:5 runs pnpm install). The docs in the files do not state a required Node or pnpm version for this path (apps/desktop/README.md:163 says Node 24 is needed only for the GPUI build).
-- Dependencies installed (pnpm install). The Electron dependency is electron ^44.10.2 (apps/desktop/package.json:168).
+- Dependencies installed (pnpm install). The Electron dependency is electron ^44.12.2 (apps/desktop/package.json:168).
 - apps/web/.env.local present, with Clerk development keys and Stripe test-mode keys. The dev-accounts commands refuse to run without them (docs/development/local-test-accounts.md:70-78). The example file is apps/web/.env.local.example.
 - CLERK_AUTHORIZED_PARTIES set (docs/development/troubleshooting.md:62-64; apps/web/lib/validate-env.ts:68).
 - A running local web server (step 4 below). The Electron window loads whatever origin it is given, so the web server must be up first.

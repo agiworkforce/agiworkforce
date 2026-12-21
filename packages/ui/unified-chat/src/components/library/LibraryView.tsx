@@ -40,8 +40,10 @@ import {
 } from 'lucide-react';
 import { SEARCH_INPUT_DEBOUNCE_MS, formatBytes } from '@agiworkforce/utils';
 import {
+  isLibraryManagedItem,
   LibraryListResponseSchema,
   LIBRARY_DEFAULT_PAGE_SIZE,
+  LIBRARY_ITEM_SOURCES,
   LIBRARY_DEFAULT_SORT,
   MAX_CHAT_ATTACHMENT_BYTES,
   type LibraryItem,
@@ -373,7 +375,9 @@ function formatModifiedWithTime(iso: string): string {
 
 function libraryItemMeta(item: LibraryItem, viewDeleted: boolean): string {
   if (viewDeleted && item.erase_after) return `Kept until ${formatModified(item.erase_after)}`;
-  return formatModifiedWithTime(item.updated_at ?? item.created_at);
+  const modified = formatModifiedWithTime(item.updated_at ?? item.created_at);
+  const projectName = item.project?.name.trim();
+  return projectName ? `${projectName} · ${modified}` : modified;
 }
 
 function formatSize(bytes: number | null): string {
@@ -497,6 +501,9 @@ export function LibraryView({
       params.set('limit', String(LIBRARY_DEFAULT_PAGE_SIZE));
       params.set('sort', sort);
       if (offset > 0) params.set('offset', String(offset));
+      // Project sources are listed beside the person's files; the row menu
+      // sends their removal to the project that owns them.
+      params.set('source', LIBRARY_ITEM_SOURCES.join(','));
       const tabQuery = QUERY_BY_TAB[tab];
       if (tabQuery.surface) params.set('surface', tabQuery.surface);
       if (tabQuery.kind) params.set('kind', tabQuery.kind);
@@ -724,8 +731,15 @@ export function LibraryView({
     [setRowError, refuseUnsafeAsset],
   );
 
-  const { addToChat, addToWork, addToProject, remixItem, shareArtifact, openConversation } =
-    transport;
+  const {
+    addToChat,
+    addToWork,
+    addToProject,
+    remixItem,
+    shareArtifact,
+    openConversation,
+    openFolder,
+  } = transport;
 
   const loadTextPreview = useMemo(() => {
     const { textPreviewUri, fetchAsset } = transport;
@@ -740,6 +754,23 @@ export function LibraryView({
           }
         : undefined,
     [openConversation],
+  );
+
+  const handleOpenProject = useMemo(
+    () =>
+      openFolder
+        ? (item: LibraryItem) => {
+            if (item.project) {
+              openFolder({
+                id: item.project.id,
+                name: item.project.name,
+                updatedAt: '',
+                itemCount: null,
+              });
+            }
+          }
+        : undefined,
+    [openFolder],
   );
 
   const handleAddToChat = useMemo(
@@ -933,6 +964,7 @@ export function LibraryView({
       onAddToChat: handleAddToChat,
       onAddToWork: handleAddToWork,
       onOpenConversation: handleOpenConversation,
+      onOpenProject: handleOpenProject,
       onAddToProject: handleChooseProject,
       onRemix: handleRemix,
       onShare: confirmShare,
@@ -946,6 +978,7 @@ export function LibraryView({
       handleAddToChat,
       handleAddToWork,
       handleOpenConversation,
+      handleOpenProject,
       handleChooseProject,
       handleRemix,
       confirmShare,
@@ -1232,15 +1265,17 @@ function FileViewerOverlay({
   const previewUri = assetUri && isImageItem(item) ? inlinePreviewUri?.(assetUri) : undefined;
   const playbackUri =
     assetUri && isVideoItem(item) ? (inlinePreviewUri?.(assetUri) ?? assetUri) : undefined;
+  // Only the Library's own file route may be framed. A project's PDF is served
+  // from its project, whose bytes no page can frame, so it is downloaded.
   const documentUri =
-    assetUri && isPdfItem(item)
+    assetUri && isPdfItem(item) && isLibraryManagedItem(item)
       ? pdfPreviewUri(inlinePreviewUri?.(assetUri) ?? assetUri)
       : undefined;
   const wantsTextPreview =
     Boolean(assetUri) &&
     !previewUri &&
     !playbackUri &&
-    !documentUri &&
+    !isPdfItem(item) &&
     item.previewable &&
     Boolean(loadTextPreview);
   const textPreview = useFileTextPreview(wantsTextPreview ? assetUri : null, loadTextPreview);
@@ -1460,6 +1495,7 @@ interface RowActions {
   onAddToChat?: (item: LibraryItem) => void;
   onAddToWork?: (item: LibraryItem) => void;
   onOpenConversation?: (item: LibraryItem) => void;
+  onOpenProject?: (item: LibraryItem) => void;
   onAddToProject?: (item: LibraryItem) => void;
   onRemix?: (item: LibraryItem) => void;
   onShare?: (item: LibraryItem) => void;
@@ -1904,6 +1940,17 @@ function ItemMenu({
                   Open chat
                 </button>
               ) : null}
+              {actions.onOpenProject && item.project ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={MENU_ITEM_CLASS}
+                  onClick={choose(() => actions.onOpenProject?.(item))}
+                >
+                  <Folder className="h-4 w-4" aria-hidden />
+                  Open project
+                </button>
+              ) : null}
               {actions.onRemix && isImageItem(item) ? (
                 <button
                   type="button"
@@ -1940,17 +1987,21 @@ function ItemMenu({
               ) : null}
             </>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            className={MENU_ITEM_DESTRUCTIVE_CLASS}
-            onClick={choose(() =>
-              viewDeleted ? actions.onPermanentDelete(item) : actions.onDelete(item),
-            )}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden />
-            {viewDeleted ? 'Delete permanently' : 'Delete'}
-          </button>
+          {/* A project source is removed in its project, which says what the
+              project's chats lose; the Library has no Recently deleted for it. */}
+          {viewDeleted || isLibraryManagedItem(item) ? (
+            <button
+              type="button"
+              role="menuitem"
+              className={MENU_ITEM_DESTRUCTIVE_CLASS}
+              onClick={choose(() =>
+                viewDeleted ? actions.onPermanentDelete(item) : actions.onDelete(item),
+              )}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+              {viewDeleted ? 'Delete permanently' : 'Delete'}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

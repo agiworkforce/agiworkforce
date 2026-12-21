@@ -40,7 +40,7 @@ revision: "f51d16e747"
 
 ## `CONTRIBUTING.md`
 
-- **Outdated:** Setup section says Rust 1.94.0. **The code says:** rust-toolchain.toml pins channel 1.99.1, and apps/desktop/README.md also says 1.99.1. (CONTRIBUTING.md:12 versus rust-toolchain.toml; found by ENG-development-setup)
+- **Outdated:** Setup section says Rust 1.94.0. **The code says:** rust-toolchain.toml pins channel 1.100.1, and apps/desktop/README.md also says 1.100.1. (CONTRIBUTING.md:12 versus rust-toolchain.toml; found by ENG-development-setup)
 
 ## `README.md (environment table, lines 246-250)`
 

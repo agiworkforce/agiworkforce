@@ -208,6 +208,7 @@ describe('/api/projects/[id]/knowledge-files/[fileId]', () => {
       const response = await get();
 
       expect(response.status).toBe(200);
+      expect(mocks.withRateLimit).toHaveBeenCalledWith(expect.anything(), 'files-serve');
       expect(response.headers.get('Content-Type')).toBe('application/pdf');
       expect(response.headers.get('Content-Disposition')).toBe('inline');
       expect(response.headers.get('Cache-Control')).toBe('private, no-store');

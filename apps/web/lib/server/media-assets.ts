@@ -1,7 +1,6 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { LIBRARY_DEFAULT_SORT, type LibrarySort } from '@agiworkforce/cloud-contracts';
 import { deleteStoredMedia } from '@/lib/server/media-storage';
 import {
   legalHoldExclusion,
@@ -12,7 +11,6 @@ import { serializeDestructionWithHolds } from '@/lib/services/legal-hold-placeme
 import { recordGeneratedArtifactBytes } from '@/lib/services/infrastructure-cost';
 import { resolveActiveOrganizationId } from '@/lib/services/active-workspace-service';
 import { purgeDerivedRecords } from '@/lib/resources/purge-soft-deleted';
-import { containsLikePattern, LIKE_ESCAPE_CLAUSE } from '@/lib/server/sql-like-pattern';
 
 // A temporary chat's files are media assets like any other until their window
 // is up, so callers reach their retention through this module rather than a
@@ -342,120 +340,8 @@ export async function listMediaAssets(
   return rows.map(mapRow);
 }
 
-export interface LibraryAssetRow {
-  id: string;
-  kind: string;
-  mimeType: string;
-  byteSize: number | null;
-  prompt: string | null;
-  provider: string | null;
-  model: string | null;
-  sourceSurface: string | null;
-  metadata: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
-  deletedAt: string | null;
-  conversationId: string | null;
-}
-
-export interface ListLibraryAssetsOptions {
-  kinds?: readonly MediaKind[];
-  sort?: LibrarySort;
-  surface?: 'artifact' | 'file';
-  origin?: 'generated' | 'uploaded';
-  search?: string;
-  deleted?: boolean;
-  limit?: number;
-  offset?: number;
-}
-
+/** Origins under which a stored file counts as uploaded by the person rather than generated. */
 export const UPLOAD_ORIGINS = ['upload', 'uploaded'] as const;
-
-const DELETED_ORDER_CLAUSE = 'deleted_at desc';
-
-const ORDER_CLAUSE_BY_SORT: Readonly<Record<LibrarySort, string>> = {
-  modified: 'updated_at desc',
-  oldest: 'created_at asc',
-  name: "coalesce(metadata->>'filename', kind) asc",
-  size: 'byte_size desc nulls last',
-  type: "mime_type asc, coalesce(metadata->>'filename', kind) asc",
-};
-
-function mapLibraryRow(row: Record<string, unknown>): LibraryAssetRow {
-  return {
-    id: String(row['id']),
-    kind: String(row['kind']),
-    mimeType: String(row['mime_type']),
-    byteSize: row['byte_size'] == null ? null : Number(row['byte_size']),
-    prompt: (row['prompt'] as string | null) ?? null,
-    provider: (row['provider'] as string | null) ?? null,
-    model: (row['model'] as string | null) ?? null,
-    sourceSurface: (row['source_surface'] as string | null) ?? null,
-    metadata: (row['metadata'] as Record<string, unknown> | null) ?? {},
-    createdAt: new Date(row['created_at'] as string).toISOString(),
-    updatedAt: new Date((row['updated_at'] ?? row['created_at']) as string).toISOString(),
-    deletedAt: row['deleted_at'] ? new Date(row['deleted_at'] as string).toISOString() : null,
-    conversationId: (row['conversation_id'] as string | null) ?? null,
-  };
-}
-
-export async function listLibraryAssets(
-  userId: string,
-  opts: ListLibraryAssetsOptions = {},
-  db: DatabaseAdapter,
-): Promise<LibraryAssetRow[]> {
-  const limit = Math.min(Math.max(opts.limit ?? 24, 1), 200);
-  const offset = Math.max(opts.offset ?? 0, 0);
-  const organizationId = await resolveActiveOrganizationId(db, userId);
-  const params: unknown[] = [userId, organizationId];
-  const clauses: string[] = [];
-
-  if (opts.kinds && opts.kinds.length > 0) {
-    params.push(opts.kinds);
-    clauses.push(`and kind = any($${params.length}::text[])`);
-  }
-  if (opts.surface) {
-    params.push(opts.surface);
-    clauses.push(`and coalesce(metadata->>'surface', 'file') = $${params.length}`);
-  }
-  if (opts.origin === 'uploaded') {
-    clauses.push(`and metadata->>'origin' in (${UPLOAD_ORIGINS.map((o) => `'${o}'`).join(', ')})`);
-  } else if (opts.origin === 'generated') {
-    clauses.push(
-      `and coalesce(metadata->>'origin', '') not in (${UPLOAD_ORIGINS.map((o) => `'${o}'`).join(', ')})`,
-    );
-  }
-  if (opts.search) {
-    params.push(containsLikePattern(opts.search));
-    const search = `$${params.length} ${LIKE_ESCAPE_CLAUSE}`;
-    clauses.push(
-      `and (coalesce(metadata->>'filename', '') ilike ${search} or coalesce(prompt, '') ilike ${search})`,
-    );
-  }
-
-  // A file attached to a temporary chat is never a Library file (0218): the
-  // chat promised not to keep it, and the Library is the thing that keeps it.
-  const lifecycleClause = opts.deleted
-    ? "and not temporary_chat and deleted_at is not null and deleted_at > now() - interval '30 days'"
-    : 'and not temporary_chat and deleted_at is null';
-  const orderClause = opts.deleted
-    ? DELETED_ORDER_CLAUSE
-    : ORDER_CLAUSE_BY_SORT[opts.sort ?? LIBRARY_DEFAULT_SORT];
-
-  params.push(limit, offset);
-  const rows = await db.query<Record<string, unknown>>(
-    `select id, kind, mime_type, byte_size, prompt, provider, model, source_surface, metadata, created_at, updated_at, deleted_at,
-            conversation_id
-       from public.media_assets
-      where user_id = $1
-        and organization_id is not distinct from $2::uuid
-        ${lifecycleClause} ${clauses.join(' ')}
-      order by ${orderClause}, id desc
-      limit $${params.length - 1} offset $${params.length}`,
-    params,
-  );
-  return rows.map(mapLibraryRow);
-}
 
 export interface MediaAssetForServing {
   id: string;

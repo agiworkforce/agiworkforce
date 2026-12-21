@@ -138,11 +138,16 @@ export function getDurableGeneratedImageAssetId(path: string): string | null {
 const DURABLE_IMAGE_THUMBNAIL_PATH =
   /^\/api\/files\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/thumbnail$/i;
 
+/** A picture kept as a project's source, served by its project. */
+const PROJECT_SOURCE_PATH =
+  /^\/api\/projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/knowledge-files\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function resolveGeneratedImageUri(path: string): string | null {
   const candidate = path.trim();
   if (
     !DURABLE_GENERATED_IMAGE_PATH.test(candidate) &&
-    !DURABLE_IMAGE_THUMBNAIL_PATH.test(candidate)
+    !DURABLE_IMAGE_THUMBNAIL_PATH.test(candidate) &&
+    !PROJECT_SOURCE_PATH.test(candidate)
   )
     return null;
   return `${API_URL.replace(/\/+$/, '')}${candidate}`;

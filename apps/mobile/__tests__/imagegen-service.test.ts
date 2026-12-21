@@ -28,6 +28,18 @@ describe('image generation service', () => {
     expect(resolveGeneratedImageUri(`${durablePath}/download`)).toBeNull();
   });
 
+  it('resolves a picture kept in a project but never treats it as a stored Library file', () => {
+    const projectPath =
+      '/api/projects/66666666-6666-4666-8666-666666666666/knowledge-files/77777777-7777-4777-8777-777777777777';
+
+    expect(resolveGeneratedImageUri(projectPath)).toBe(`${API_URL}${projectPath}`);
+    expect(getDurableGeneratedImagePath({ url: projectPath })).toBeNull();
+    expect(resolveGeneratedImageUri(`${projectPath}/text`)).toBeNull();
+    expect(resolveGeneratedImageUri(`${projectPath}?download=true`)).toBeNull();
+    expect(resolveGeneratedImageUri('/api/projects/p-1/knowledge-files/f-1')).toBeNull();
+    expect(resolveGeneratedImageUri(`https://example.com${projectPath}`)).toBeNull();
+  });
+
   it('allows immediate rendering but rejects non-durable media for persistence', () => {
     expect(getGeneratedImageUri({ url: 'https://example.com/image.png' })).toBe(
       'https://example.com/image.png',
