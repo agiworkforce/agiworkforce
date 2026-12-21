@@ -15,11 +15,11 @@
   "reachable": "yes",
   "steps": [
    "Open the side menu and tap Settings.",
-   "Tap Account, then the Subscription row (switch to AGI Cloud mode first if the Cloud rows are hidden).",
-   "Read the \"Current plan\" row on the Subscription screen.",
-   "Compare the plan name with the account's plan. It shows \"Not confirmed\" or \"Checking\u2026\" while the server check is pending."
+   "Tap Account, then the Plan row (switch to AGI Cloud mode first if Account is hidden).",
+   "Read the \"Current plan\" row on the Plan screen.",
+   "Compare the plan name with the account's plan. It shows \"Not confirmed\" or \"Checking…\" while the server check is pending."
   ],
-  "where": "Side menu > Settings > Account > Subscription (row shows the plan name); on the Subscription screen, the \"Current plan\" row"
+  "where": "Side menu > Settings > Account > Plan (row shows the plan name); on the Plan screen, the \"Current plan\" row"
  },
  "S82.02": {
   "labels": [
@@ -33,14 +33,14 @@
    }
   ],
   "needs": "a paid account (the row is hidden on Free)",
-  "note": "Row only appears for a paid, entitled, non-Free plan; the Usage screen also shows \"This billing period\" with \"Resets \u2026\" text.",
+  "note": "Row only appears for a paid, entitled, non-Free plan; the Usage screen also shows \"This billing period\" with \"Resets …\" text.",
   "reachable": "yes",
   "steps": [
-   "Open the side menu, tap Settings, then Account, then Subscription.",
+   "Open the side menu, tap Settings, then Account, then Plan.",
    "Find the row labelled Renews (or Access ends, or Trial ends) under Current plan.",
    "Compare the date on that row with the renewal or end date expected for the account."
   ],
-  "where": "Side menu > Settings > Account > Subscription > \"Renews\" row (or \"Access ends\" / \"Trial ends\")"
+  "where": "Side menu > Settings > Account > Plan > \"Renews\" row (or \"Access ends\" / \"Trial ends\")"
  },
  "S82.03": {
   "labels": [
@@ -58,15 +58,15 @@
    }
   ],
   "needs": "a paid account (a Free account sees only the \"Free plan\" screen with an Upgrade button)",
-  "note": "Screen title \"Usage\" comes from the Settings Cloud group row in apps/mobile/src/features/settings/index.tsx.",
+  "note": "Screen title \"Usage\" comes from the Usage row on the Account page in apps/mobile/src/features/settings/account/index.tsx.",
   "reachable": "yes",
   "steps": [
    "Switch to AGI Cloud mode, then open Settings.",
-   "Tap the Usage row in the Cloud group.",
+   "Tap the Usage row on the Account page.",
    "Under Plan usage, look at the bar labelled \"This billing period\" (the overall meter) and the \"Current session\" bar.",
    "Compare each bar's fill and percent with the plan allowance."
   ],
-  "where": "Settings > Cloud > Usage > \"Plan usage\" section: bars \"Current session\", \"Weekly limits\" and \"This billing period\""
+  "where": "Settings > Account > Usage > \"Plan usage\" section: bars \"Current session\", \"Weekly limits\" and \"This billing period\""
  },
  "S82.04": {
   "labels": [
@@ -83,12 +83,12 @@
   "note": "The card only lists rows once there are requests; the \"flagship-model cap\" bar is \"Most capable models\" under Weekly limits (packages/contracts/types/src/usage-vocabulary.ts).",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Scroll to the \"Where your usage went\" card.",
    "Read the \"By model\" list: each row shows a model name and its request and credit totals.",
    "Compare the rows with the models used in the account."
   ],
-  "where": "Settings > Cloud > Usage > \"Where your usage went\" > \"By model\" list"
+  "where": "Settings > Account > Usage > \"Where your usage went\" > \"By model\" list"
  },
  "S82.05": {
   "labels": [
@@ -109,12 +109,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Scroll to \"Where your usage went\".",
    "Read the \"By product area\" list under the period rows.",
    "Compare the rows with the Chat, AGI Work, Deep Research, AGI Code and Browser areas."
   ],
-  "where": "Settings > Cloud > Usage > \"Where your usage went\" > \"By product area\" list"
+  "where": "Settings > Account > Usage > \"Where your usage went\" > \"By product area\" list"
  },
  "S82.06": {
   "labels": [
@@ -131,12 +131,12 @@
   "note": "The card is hidden when the account has no allowance data; the Voice row is built from the server's unit list, not checked against a live response.",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Find the \"This month\" card.",
    "Read the \"Voice\" row: it shows minutes used of the monthly amount, or \"no monthly cap\".",
    "Compare with the voice minutes used in the period."
   ],
-  "where": "Settings > Cloud > Usage > \"This month\" card > \"Voice\" row"
+  "where": "Settings > Account > Usage > \"This month\" card > \"Voice\" row"
  },
  "S82.07": {
   "labels": [
@@ -153,12 +153,12 @@
   "note": "The Images row only appears when the account has image requests in the period.",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Find the \"This month\" card.",
    "Read the \"Images\" row: image count and credits for the period.",
    "Compare with the images generated this period."
   ],
-  "where": "Settings > Cloud > Usage > \"This month\" card > \"Images\" row"
+  "where": "Settings > Account > Usage > \"This month\" card > \"Images\" row"
  },
  "S82.08": {
   "labels": [
@@ -175,12 +175,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Find the \"This month\" card.",
    "Read the \"Video\" row: seconds used of the monthly amount.",
    "Compare with the video seconds generated in the period."
   ],
-  "where": "Settings > Cloud > Usage > \"This month\" card > \"Video\" row"
+  "where": "Settings > Account > Usage > \"This month\" card > \"Video\" row"
  },
  "S82.09": {
   "labels": [
@@ -197,11 +197,11 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Scroll to \"Where your usage went\" and read \"By product area\".",
    "Find the row labelled Deep Research and read its request and credit totals."
   ],
-  "where": "Settings > Cloud > Usage > \"Where your usage went\" > \"By product area\" > \"Deep Research\" row"
+  "where": "Settings > Account > Usage > \"Where your usage went\" > \"By product area\" > \"Deep Research\" row"
  },
  "S82.10": {
   "labels": [
@@ -218,12 +218,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Scroll to \"Where your usage went\" and read \"By product area\".",
    "Find the rows labelled AGI Work (agentic work) and AGI Code (coding).",
    "Compare their totals with the coding and agent runs made."
   ],
-  "where": "Settings > Cloud > Usage > \"Where your usage went\" > \"By product area\" > \"AGI Work\" and \"AGI Code\" rows"
+  "where": "Settings > Account > Usage > \"Where your usage went\" > \"By product area\" > \"AGI Work\" and \"AGI Code\" rows"
  },
  "S82.11": {
   "labels": [
@@ -240,12 +240,12 @@
   "note": "The card is hidden when storage data is missing.",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Scroll to the \"File storage\" card.",
    "Read the \"Used\" row: used bytes of the plan limit, with a bar below it.",
    "Compare with the files uploaded or generated."
   ],
-  "where": "Settings > Cloud > Usage > \"File storage\" card"
+  "where": "Settings > Account > Usage > \"File storage\" card"
  },
  "S82.12": {
   "labels": [
@@ -258,12 +258,12 @@
   "note": "The row only appears when the response allowance is returned by the server.",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Find the \"This month\" card.",
    "Read the \"Responses running now\" row: active responses of the concurrent limit, \"at a time\".",
    "Start a long response and compare the count."
   ],
-  "where": "Settings > Cloud > Usage > \"This month\" card > \"Responses running now\" row"
+  "where": "Settings > Account > Usage > \"This month\" card > \"Responses running now\" row"
  },
  "S82.13": {
   "labels": [
@@ -280,12 +280,12 @@
   "note": "Bonus and purchased rows only appear in builds where native purchases are on (NATIVE_PURCHASES_AVAILABLE in apps/mobile/src/features/billing/nativePurchaseAvailability.ts).",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Find the \"Credit balances\" card.",
    "Read \"Included in your plan\": credits left and the monthly total.",
    "Compare with the credits expected to remain."
   ],
-  "where": "Settings > Cloud > Usage > \"Credit balances\" card (\"Included in your plan\" row, with \"left\" amount)"
+  "where": "Settings > Account > Usage > \"Credit balances\" card (\"Included in your plan\" row, with \"left\" amount)"
  },
  "S82.14": {
   "labels": [
@@ -302,12 +302,12 @@
   "note": "Without native purchases only \"Included in your plan\" shows.",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Find the \"Credit balances\" card.",
    "Read \"Included in your plan\" and \"Purchased credits\" side by side.",
    "Compare that the two rows are separate balances."
   ],
-  "where": "Settings > Cloud > Usage > \"Credit balances\" card > \"Included in your plan\" and \"Purchased credits\" rows"
+  "where": "Settings > Account > Usage > \"Credit balances\" card > \"Included in your plan\" and \"Purchased credits\" rows"
  },
  "S82.15": {
   "labels": [
@@ -324,12 +324,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Find the \"Credit balances\" card.",
    "Read the \"Bonus credits\" row: remaining amount and its \"Next expiry\" line, or \"None\".",
    "Compare with a promotion or referral credit the account received."
   ],
-  "where": "Settings > Cloud > Usage > \"Credit balances\" card > \"Bonus credits\" row"
+  "where": "Settings > Account > Usage > \"Credit balances\" card > \"Bonus credits\" row"
  },
  "S82.16": {
   "labels": [
@@ -350,12 +350,12 @@
   "note": "Purchased-credit expiry text is built in the same file (purchasedRow) and is shown only where native purchases are on.",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
-   "Find the \"Credit balances\" card and read the detail under \"Bonus credits\" (\"Next expiry \u2026\") and \"Purchased credits\".",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
+   "Find the \"Credit balances\" card and read the detail under \"Bonus credits\" (\"Next expiry …\") and \"Purchased credits\".",
    "Read the \"Resets\" note on the \"This month\" card and the \"Resets\" card if present.",
    "Compare the dates with each credit's lapse date."
   ],
-  "where": "Settings > Cloud > Usage > \"Credit balances\" card (\"Next expiry\" and purchase expiry lines) and \"This month\" card (\"Resets \u2026\" note)"
+  "where": "Settings > Account > Usage > \"Credit balances\" card (\"Next expiry\" and purchase expiry lines) and \"This month\" card (\"Resets …\" note)"
  },
  "S82.17": {
   "labels": [
@@ -372,11 +372,11 @@
   "note": "The visible text is built from hours, minutes and days; the exact wording is the template in the vocabulary file.",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Under Plan usage, read the small line under each bar that starts \"Resets in\".",
    "Wait a few minutes or compare with the clock and check the countdown moves."
   ],
-  "where": "Settings > Cloud > Usage > \"Plan usage\" section: a \"Resets in \u2026\" line under each bar (\"Current session\", \"Weekly limits\", \"This billing period\")"
+  "where": "Settings > Account > Usage > \"Plan usage\" section: a \"Resets in …\" line under each bar (\"Current session\", \"Weekly limits\", \"This billing period\")"
  },
  "S82.18": {
   "labels": [
@@ -401,12 +401,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Switch to AGI Cloud mode, then open Settings and tap Usage in the Cloud group.",
+   "Switch to AGI Cloud mode, then open Settings, tap Account, then tap Usage.",
    "Scroll to \"Where your usage went\".",
    "Tap Days, then Weeks, then Months.",
    "Compare that the period rows change to daily, weekly and monthly totals."
   ],
-  "where": "Settings > Cloud > Usage > \"Where your usage went\" > segmented buttons \"Days\", \"Weeks\", \"Months\""
+  "where": "Settings > Account > Usage > \"Where your usage went\" > segmented buttons \"Days\", \"Weeks\", \"Months\""
  },
  "S82.20": {
   "labels": [
@@ -475,7 +475,7 @@
    "Read the headline and the reset line under it.",
    "Compare with the usage on the Usage screen: the banner appears when a window has 25% or less left."
   ],
-  "where": "Chat screen > warning banner above the message box (e.g. \"You're close to the Free limit for now\" or \"You have used \u2026 of \u2026\")"
+  "where": "Chat screen > warning banner above the message box (e.g. \"You're close to the Free limit for now\" or \"You have used … of …\")"
  },
  "S82.25": {
   "labels": [
@@ -494,10 +494,10 @@
   "steps": [
    "On an account at its limit, open a chat and send a message.",
    "A bottom sheet opens: read its title and the body explaining which feature is blocked.",
-   "Read the reset line (\"Resets in \u2026\") under the body, if shown.",
+   "Read the reset line (\"Resets in …\") under the body, if shown.",
    "Compare with the limit that was reached."
   ],
-  "where": "Chat screen > send a message at the limit > bottom sheet titled \"Choose a plan\", \"Upgrade to \u2026\" or \"Update billing\", with the reset line"
+  "where": "Chat screen > send a message at the limit > bottom sheet titled \"Choose a plan\", \"Upgrade to …\" or \"Update billing\", with the reset line"
  },
  "S82.26": {
   "labels": [
@@ -533,8 +533,8 @@
   "steps": [
    "On an account at its limit, open a chat and send a message, or look at the banner above the message box.",
    "Read the recovery copy and the reset line: the banner or sheet shows when usage comes back.",
-   "Tap \"Notify me when it resets\" if it appears and check the confirmation \"We\u2019ll notify you\"."
+   "Tap \"Notify me when it resets\" if it appears and check the confirmation \"We’ll notify you\"."
   ],
-  "where": "Chat screen > usage banner (\"Notify me when it resets\") and the send-time bottom sheet (reset line \"Resets in \u2026\")"
+  "where": "Chat screen > usage banner (\"Notify me when it resets\") and the send-time bottom sheet (reset line \"Resets in …\")"
  }
 }

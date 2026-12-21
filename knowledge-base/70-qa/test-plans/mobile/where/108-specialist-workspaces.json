@@ -100,7 +100,7 @@
   "note": "The skill is in the repo as review-contract (triage-nda is a related skill). Mobile shows only the skills the Cloud catalog returns, so I did not confirm that this one is listed. Skills can also be picked from Add to chat > Skills.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and tap Customize (Cloud section).",
+   "Open Settings and tap Customize.",
    "Tap Skills and find review-contract, or search for it.",
    "Tap Install, then tap Use in chat.",
    "In the chat, send a contract to review and ask for clauses, risks and redlines against a playbook.",

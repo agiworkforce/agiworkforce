@@ -21,7 +21,7 @@
    "Tap the menu icon at the top left of the chat screen (Open navigation drawer).",
    "Tap Settings, then General, then Models.",
    "Tap the row Auto at the top of the list.",
-   "Go back to the chat, send a message, and read the answer's footer (provider \u00b7 model) to see which model answered.",
+   "Go back to the chat, send a message, and read the answer's footer (provider · model) to see which model answered.",
    "Compare with Expected: Auto should pick a model for the request from the registry."
   ],
   "where": "Open navigation drawer > Settings > General > Models > Auto"
@@ -92,7 +92,7 @@
  "S79.08": {
   "labels": [],
   "needs": "none",
-  "note": "No privacy-first profile control found in apps/mobile. Searched for zero retention, retention and privacy profile. Nearest controls: the Local / Cloud switch in the drawer (ModeToggle, accessibility label Local Mode, apps/mobile/src/features/chat/components/ModeToggle.tsx) and Settings > Privacy > Data retention (apps/mobile/src/features/settings/cloud-privacy/index.tsx).",
+  "note": "No privacy-first profile control found in apps/mobile. Searched for zero retention, retention and privacy profile. Nearest controls: the Local / Cloud switch in the drawer (ModeToggle, accessibility label Local Mode, apps/mobile/src/features/chat/components/ModeToggle.tsx) and Settings > Data controls > Privacy > Data retention (apps/mobile/src/features/settings/cloud-privacy/index.tsx).",
   "reachable": "unsure",
   "steps": [],
   "where": ""
@@ -284,7 +284,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/ProvenanceFooter.tsx",
-    "text": "\u00b7"
+    "text": "·"
    }
   ],
   "needs": "none",
@@ -296,7 +296,7 @@
    "Read the small grey footer under the answer, which shows provider and model.",
    "Compare with Expected: the model named in the footer should be the one that answered."
   ],
-  "where": "Chat > send a message > read the footer under the answer (provider \u00b7 model)"
+  "where": "Chat > send a message > read the footer under the answer (provider · model)"
  },
  "S79.28": {
   "labels": [],

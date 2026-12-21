@@ -21,7 +21,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** a signed-in account that can use tools
 - **Steps:**
   1. Sign in and open a chat that can use tools (AGI Cloud).
-  2. Set Settings > Capabilities > Action approvals to Ask before every action.
+  2. Set Settings > Customize > Capabilities > Action approvals to Ask before every action.
   3. Ask the agent for an action that needs approval, for example a write.
   4. Tap Allow once on that one card.
   5. Look: only that call runs, and the reply continues with its result.
@@ -56,10 +56,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set allow/ask/deny per connected app (and per tool within it), and the runtime enforces it.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:278 (quoted code not found in the file now); apps/mobile/services/connectors.ts:173
-- **Where to find it:** Settings > Cloud > Connectors > open a connector > Tool permissions (labels found in the code)
+- **Where to find it:** Settings > Customize > Connectors > open a connector > Tool permissions (labels found in the code)
 - **Needs:** a Cloud account with a connected app
 - **Steps:**
-  1. Open Settings and go to the Cloud group, then tap Connectors.
+  1. Open Settings, tap Customize, then tap Connectors.
   2. Open a connected app.
   3. Under Tool permissions, find a tool and read its Policy row.
   4. Tap Allow, Ask or Block on that tool.
@@ -69,10 +69,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Permission choices (policy and per-tool rules) persist across sessions and devices until changed.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/auto-approve.tsx:74; apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:278 (quoted code not found in the file now)
-- **Where to find it:** Settings > Capabilities > Action approvals (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Action approvals (labels found in the code)
 - **Needs:** a signed-in Cloud account; a second device for the cross-device check
 - **Steps:**
-  1. Open Settings, tap Capabilities, then tap Action approvals.
+  1. Open Settings, tap Customize, tap Capabilities, then tap Action approvals.
   2. Choose Run read-only actions without asking.
   3. Close the screen, force-quit the app and open it again.
   4. Open Action approvals again.
@@ -82,10 +82,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can pick a permission mode (ask every time / auto for low risk / skip approvals) that governs how every tool runs.
 - **Code:** done. Evidence moved: apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5309; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4573 (quoted code not found in the file now); apps/web/lib/voice/live-voice-tools.ts:315; apps/web/lib/services/scheduled-agent-executor.ts:305
-- **Where to find it:** Settings > Capabilities > Action approvals (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Action approvals (labels found in the code)
 - **Needs:** a signed-in Cloud account
 - **Steps:**
-  1. Open Settings, tap Capabilities, then tap Action approvals.
+  1. Open Settings, tap Customize, tap Capabilities, then tap Action approvals.
   2. Read the three choices: Ask before every action, Run read-only actions without asking, Run actions without asking.
   3. Tap each choice in turn; a Recommended tag sits on Ask before every action.
   4. Look: the selected choice moves, and the Safety default card below updates to match.
@@ -94,10 +94,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A mode lets reads run automatically but stops and asks before any write, send or execute action.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/auto-approve.tsx:74; apps/mobile/app/(app)/settings/auto-approve.tsx:34 (quoted code not found in the file now)
-- **Where to find it:** Settings > Capabilities > Action approvals > Run read-only actions without asking (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Action approvals > Run read-only actions without asking (labels found in the code)
 - **Needs:** a signed-in Cloud account with a tool that reads and one that writes
 - **Steps:**
-  1. Open Settings, tap Capabilities, then tap Action approvals.
+  1. Open Settings, tap Customize, tap Capabilities, then tap Action approvals.
   2. Tap Run read-only actions without asking.
   3. In a chat, ask the agent to search or read something, then to write or send something.
   4. Look: the read runs with no card; the write stops at an approval card.
@@ -106,10 +106,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A mode auto-approves low-risk actions (reads, searches) while riskier actions still ask.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/auto-approve.tsx:74; apps/mobile/app/(app)/settings/auto-approve.tsx:34 (quoted code not found in the file now)
-- **Where to find it:** Settings > Capabilities > Action approvals > Run read-only actions without asking (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Action approvals > Run read-only actions without asking (labels found in the code)
 - **Needs:** a signed-in Cloud account
 - **Steps:**
-  1. Open Settings, tap Capabilities, then tap Action approvals.
+  1. Open Settings, tap Customize, tap Capabilities, then tap Action approvals.
   2. Tap Run read-only actions without asking.
   3. In a chat, ask for a search or page read, then for a riskier action such as a delete or a purchase.
   4. Look: the search runs by itself; the riskier action shows a card and waits.
@@ -248,10 +248,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can review a history of past approval requests and their decisions.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/auto-approve.tsx:82 (quoted code not found in the file now); apps/mobile/src/features/settings/tool-approvals/ApprovalHistory.tsx:46
-- **Where to find it:** Settings > Capabilities > Action approvals > Approval history (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Action approvals > Approval history (labels found in the code)
 - **Needs:** a signed-in Cloud account with past approvals
 - **Steps:**
-  1. Open Settings, tap Capabilities, then tap Action approvals.
+  1. Open Settings, tap Customize, tap Capabilities, then tap Action approvals.
   2. Scroll to Approval history.
   3. Tap an earlier entry if the list offers it.
   4. Look: past requests appear with their decisions.
@@ -260,10 +260,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can revoke a saved "always allow" (or folder/site grant) so the action asks again.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:302 (quoted code not found in the file now); apps/mobile/services/connectors.ts:180
-- **Where to find it:** Settings > Cloud > Connectors > open a connector > Tool permissions > reset a tool (labels found in the code)
+- **Where to find it:** Settings > Customize > Connectors > open a connector > Tool permissions > reset a tool (labels found in the code)
 - **Needs:** a Cloud account with a connector tool set to Allow or an always-allow grant
 - **Steps:**
-  1. Open Settings, go to Cloud, then tap Connectors.
+  1. Open Settings, tap Customize, then tap Connectors.
   2. Open a connector that has a tool set to Allow.
   3. Under Tool permissions, find the tool and tap its reset control (labelled Reset to default).
   4. Ask the agent to use that tool in a chat.

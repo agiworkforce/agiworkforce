@@ -16,7 +16,7 @@
    "Tap the card to open the document full screen.",
    "Compare the title at the top of the full-screen view with the title on the card, and check that it is not blank."
   ],
-  "where": "Chat (first screen after signing in) > ask for a document > tap the document card in the answer > read the title at the top of the full-screen view, shown as the title followed by \" \u00b7 Document\""
+  "where": "Chat (first screen after signing in) > ask for a document > tap the document card in the answer > read the title at the top of the full-screen view, shown as the title followed by \" · Document\""
  },
  "S27.29": {
   "labels": [

@@ -99,7 +99,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/research/ResearchSourcesAppendix.tsx",
-    "text": "Sources \u00b7 ${sources.length}"
+    "text": "Sources · ${sources.length}"
    }
   ],
   "needs": "a finished Deep Research run that used web sources",
@@ -122,7 +122,7 @@
    },
    {
     "file": "apps/mobile/src/features/chat/components/research/ResearchSourcesAppendix.tsx",
-    "text": "Sources \u00b7 ${sources.length}"
+    "text": "Sources · ${sources.length}"
    }
   ],
   "needs": "a Managed Cloud account with at least one finished report",
@@ -249,7 +249,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/research/ReportsScreen.tsx",
-    "text": "Sections \u00b7 ${sections.length}"
+    "text": "Sections · ${sections.length}"
    },
    {
     "file": "apps/mobile/src/features/chat/components/research/ResearchReportSections.tsx",
@@ -276,7 +276,7 @@
    },
    {
     "file": "apps/mobile/src/features/chat/components/research/ResearchSourcesAppendix.tsx",
-    "text": "Sources \u00b7 ${sources.length}"
+    "text": "Sources · ${sources.length}"
    }
   ],
   "needs": "a Managed Cloud account with a report that has citations",

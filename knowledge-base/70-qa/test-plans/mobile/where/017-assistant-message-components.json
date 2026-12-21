@@ -16,7 +16,7 @@
    "Compare with your own message: your message is not labelled this way and the answer is.",
    "Optional: the action button under the answer is named 'More message actions for <model name>' for screen readers (VoiceOver/TalkBack)."
   ],
-  "where": "Chat tab > send a message and let the answer finish > read the line under the answer (provider \u00b7 model)"
+  "where": "Chat tab > send a message and let the answer finish > read the line under the answer (provider · model)"
  },
  "S17.02": {
   "labels": [],
@@ -447,7 +447,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/MessageBubble.tsx",
-    "text": "Report\u2026"
+    "text": "Report…"
    },
    {
     "file": "apps/mobile/src/features/chat/components/ReportFlagButton.tsx",
@@ -455,16 +455,16 @@
    }
   ],
   "needs": "none",
-  "note": "The menu label is written with a unicode ellipsis in code; the tester sees 'Report\u2026'.",
+  "note": "The menu label is written with a unicode ellipsis in code; the tester sees 'Report…'.",
   "reachable": "yes",
   "steps": [
    "Open a finished answer and long-press it.",
-   "Tap 'Report\u2026'.",
+   "Tap 'Report…'.",
    "Read the sheet title 'Report this response'.",
    "Choose a category and add a note, then send.",
    "Check the result text, such as 'Report submitted for review' or 'Report saved on this device'."
   ],
-  "where": "Long-press a finished answer > 'Report\u2026' > choose a category > send"
+  "where": "Long-press a finished answer > 'Report…' > choose a category > send"
  },
  "S17.32": {
   "labels": [
@@ -485,13 +485,13 @@
   "note": "A single answer is shared through the export sheet, not a link. The conversation 'Share link' entry is in the chat screen menu; the menu button's visible label was not found.",
   "reachable": "yes",
   "steps": [
-   "Open a finished answer and long-press it, then tap 'Export Message\u2026'.",
+   "Open a finished answer and long-press it, then tap 'Export Message…'.",
    "In the sheet, tap 'Share Text' to send the answer as text, or 'Share...' to export as PDF and open the system share sheet.",
    "Check the system share sheet appears with the content.",
    "For the whole conversation, open the chat's menu and tap 'Share link' (menu button not confirmed by label).",
    "Compare the shared content with the answer."
   ],
-  "where": "Long-press a finished answer > 'Export Message\u2026' > 'Share Text' or 'Share...'; for the whole chat: chat menu > 'Share link'"
+  "where": "Long-press a finished answer > 'Export Message…' > 'Share Text' or 'Share...'; for the whole chat: chat menu > 'Share link'"
  },
  "S17.35": {
   "labels": [
@@ -514,11 +514,11 @@
   "steps": [
    "Sign in and get a finished answer from the assistant that has text in it.",
    "Long-press the answer, or tap the three-dot icon under it (its label starts \"More message actions\").",
-   "Tap \"Export Message\u2026\" in the menu. A sheet titled \"Export Message\" opens.",
+   "Tap \"Export Message…\" in the menu. A sheet titled \"Export Message\" opens.",
    "Tap \"Export as PDF\". A share sheet opens with a PDF of the answer.",
    "Reopen the sheet and tap \"Export as Text\". Check that a plain text file is offered to share, then compare with Expected."
   ],
-  "where": "Long-press the answer, or tap the \"More message actions\" icon under it > Export Message\u2026 > Export as PDF / Export as Text"
+  "where": "Long-press the answer, or tap the \"More message actions\" icon under it > Export Message… > Export as PDF / Export as Text"
  },
  "S17.36": {
   "labels": [
@@ -533,8 +533,8 @@
   "steps": [
    "Sign in and open a new chat.",
    "Send a short question and wait until the answer stops streaming.",
-   "Look at the small grey line under the answer. It shows a token count and a time, for example \"N tokens \u00b7 2.3s\".",
-   "Look at the line below it. It shows the provider and model that answered, separated by \" \u00b7 \".",
+   "Look at the small grey line under the answer. It shows a token count and a time, for example \"N tokens · 2.3s\".",
+   "Look at the line below it. It shows the provider and model that answered, separated by \" · \".",
    "Compare with Expected. The code shows tokens and time only; no cost figure is shown."
   ],
   "where": "Sign in > send a message in a chat > wait for the answer to finish > look at the small grey lines under the answer"
