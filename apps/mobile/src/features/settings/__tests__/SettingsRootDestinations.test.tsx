@@ -115,11 +115,6 @@ jest.mock('@/src/features/chat/hooks/useAppModeSwitch', () => ({
 }));
 
 import SettingsTabScreen from '@/src/features/settings';
-import { SUBSCRIPTION_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
-
-const ROUTES_REACHED_TWICE_ON_PURPOSE: Record<string, number> = {
-  '/(app)/about': 2,
-};
 
 function pressedDestinations() {
   const { getAllByRole } = render(<SettingsTabScreen />);
@@ -134,45 +129,28 @@ describe('settings root destinations', () => {
   it('never routes two rows to the same screen', () => {
     const destinations = pressedDestinations();
     const duplicates = [...new Set(destinations)].filter(
-      (route) =>
-        destinations.filter((d) => d === route).length >
-        (ROUTES_REACHED_TWICE_ON_PURPOSE[route] ?? 1),
+      (route) => destinations.filter((d) => d === route).length > 1,
     );
     expect(duplicates).toEqual([]);
   });
 
-  it('keeps one billing row that reports the plan instead of a sign-in tag', () => {
-    const { getAllByLabelText, queryAllByLabelText } = render(<SettingsTabScreen />);
-    expect(queryAllByLabelText(/^Billing/)).toHaveLength(0);
-    expect(getAllByLabelText(new RegExp(`^${SUBSCRIPTION_SCREEN_TITLE}\\.`))).toHaveLength(1);
+  it('reaches About only through the help menu, not from a row or the header button', () => {
+    expect(pressedDestinations()).not.toContain('/(app)/about');
+    const { getByLabelText } = render(<SettingsTabScreen />);
+    mockPush.mockClear();
+
+    fireEvent.press(getByLabelText('Help and information'));
+
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('names the feedback row with the title of the screen it opens', () => {
+  it('names the feedback menu item with the title of the screen it opens', () => {
+    const { FEEDBACK_SCREEN_TITLE } = require('@/src/features/feedback/presentation');
     const { getByLabelText, queryByLabelText } = render(<SettingsTabScreen />);
     mockPush.mockClear();
-    fireEvent.press(getByLabelText('Report App Issue'));
+    fireEvent.press(getByLabelText('Help and information'));
 
-    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/(app)/feedback' }));
+    expect(getByLabelText(FEEDBACK_SCREEN_TITLE)).toBeTruthy();
     expect(queryByLabelText('Send Feedback')).toBeNull();
-  });
-
-  it('names the device integrations row with the title of the screen it opens', () => {
-    const {
-      DEVICE_INTEGRATIONS_SCREEN_TITLE,
-    } = require('@/src/features/integrations/presentation');
-    const { getByLabelText } = render(<SettingsTabScreen />);
-    mockPush.mockClear();
-    fireEvent.press(getByLabelText('Device Integrations'));
-
-    expect(DEVICE_INTEGRATIONS_SCREEN_TITLE).toBe('Device Integrations');
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/integrations');
-  });
-
-  it('opens About from the header button as well as from the Support row', () => {
-    const { getByLabelText } = render(<SettingsTabScreen />);
-    mockPush.mockClear();
-    fireEvent.press(getByLabelText('About AGI'));
-
-    expect(mockPush).toHaveBeenCalledWith('/(app)/about');
   });
 });

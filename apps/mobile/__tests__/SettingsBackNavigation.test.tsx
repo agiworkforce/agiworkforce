@@ -2,9 +2,9 @@
 /**
  *
  * Voice, Permissions and Notification Preferences are each reachable from more
- * than one parent (the Settings root, Safety & Security, and Capabilities), so
+ * than one parent (the Settings root, General, and Capabilities), so
  * a hard `navigate` to one fixed parent dropped the user on a screen they never
- * Safety & Security. All three now use SettingsScreenShell, which pops the real
+ * came from. All three now use SettingsScreenShell, which pops the real
  * stack and keeps `backHref` only for deep-linked entries with no history.
  */
 import React from 'react';
@@ -130,7 +130,7 @@ const SUB_SCREENS: Array<{
   {
     name: 'Permissions',
     Screen: PermissionsScreen,
-    deepLinkFallback: '/(app)/settings/safety-security',
+    deepLinkFallback: '/(app)/settings/general',
   },
   {
     name: 'Notification Preferences',

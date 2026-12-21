@@ -71,6 +71,8 @@ import GeneralSettingsScreen from '../src/features/settings/general';
 import MapProviderScreen from '../src/features/settings/general/MapProviderScreen';
 import { ActionMenuSheet } from '../src/features/conversation-actions/RenameConversationModal';
 import { useLocalSettingsStore } from '../stores/settings/localSettingsStore';
+import { useCloudSettingsStore } from '../stores/settings/cloudSettingsStore';
+import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 
 const originalOS = Platform.OS;
@@ -225,5 +227,59 @@ describe('App language row follows the feature flag', () => {
     expect(rows[rows.indexOf('App language. Match device') + 1]).toBe('Browser. In-app browser');
     fireEvent.press(screen.getByLabelText('App language. Match device'));
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/app-language');
+  });
+});
+
+describe('General settings rows that moved off the Settings home', () => {
+  beforeEach(() => {
+    useChatAppModeStore.setState({ appMode: 'local' });
+    useLocalSettingsStore.setState({ themeMode: 'system', accentColor: 'neutral' });
+    useCloudSettingsStore.setState({ themeMode: 'dark', accentColor: 'blue' });
+  });
+
+  it('lists Appearance, Accent color, Quick Access, Time and focus and Permissions first', () => {
+    render(<GeneralSettingsScreen />);
+
+    const labels = screen
+      .getAllByRole('button')
+      .map((node) => String(node.props.accessibilityLabel))
+      .filter((label) => label !== 'Go back');
+    expect(labels.slice(0, 5)).toEqual([
+      'Appearance. System',
+      'Accent color. Neutral',
+      'Quick Access',
+      'Time and focus',
+      'Permissions',
+    ]);
+    expect(labels.indexOf('Map provider. Apple Maps')).toBeGreaterThan(4);
+  });
+
+  it('has no Storage row of its own, since Storage is a row on the Settings home', () => {
+    render(<GeneralSettingsScreen />);
+
+    expect(screen.queryByLabelText('Storage')).toBeNull();
+    expect(screen.getByLabelText('Performance')).toBeTruthy();
+  });
+
+  it('shows the Cloud theme and accent while the app is in Cloud', () => {
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    render(<GeneralSettingsScreen />);
+
+    expect(screen.getByLabelText('Appearance. Dark')).toBeTruthy();
+    expect(screen.getByLabelText('Accent color. Blue')).toBeTruthy();
+  });
+
+  it.each([
+    ['Appearance. System', '/(app)/settings/appearance'],
+    ['Accent color. Neutral', '/(app)/settings/accent-color'],
+    ['Quick Access', '/(app)/widget-setup'],
+    ['Time and focus', '/(app)/settings/time-and-focus'],
+    ['Permissions', '/(app)/settings/permissions'],
+  ])('opens %s at its own page', (label, route) => {
+    render(<GeneralSettingsScreen />);
+
+    fireEvent.press(screen.getByLabelText(label));
+
+    expect(mockPush).toHaveBeenCalledWith(route);
   });
 });

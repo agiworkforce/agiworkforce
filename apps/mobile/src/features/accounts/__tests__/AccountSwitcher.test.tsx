@@ -323,6 +323,7 @@ describe('accounts signed in on this phone', () => {
 
   it('lists every signed-in account with a check on the active one and an Add account row', () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
 
     const { getByTestId, getByLabelText } = render(<SettingsTabScreen />);
 
@@ -335,6 +336,16 @@ describe('accounts signed in on this phone', () => {
     expect(card.queryAllByTestId('device-account-active-sess_b')).toHaveLength(0);
     expect(getByLabelText('Switch to second@example.com')).toBeTruthy();
     expect(card.getByText('Add account')).toBeTruthy();
+  });
+
+  it('opens the account list from a Switch account row that shows the active email', () => {
+    signInFirstAccount({ multiSession: true });
+
+    const { getByLabelText, queryByTestId } = render(<SettingsTabScreen />);
+
+    expect(queryByTestId('device-accounts-card')).toBeNull();
+    fireEvent.press(getByLabelText('Switch account. first@example.com'));
+    expect(mockPush).toHaveBeenCalledWith(ACCOUNT_PICKER_ROUTE);
   });
 
   it('shows nothing new on an instance that allows one session', () => {
@@ -412,6 +423,7 @@ describe('accounts signed in on this phone', () => {
 
   it('switches with one tap and shows progress until the new account is adopted', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
     let finishSwitch: () => void = () => undefined;
     mockClerk.setActive.mockImplementation(
       ({ session }: { session: string }) =>
@@ -485,6 +497,7 @@ describe('accounts signed in on this phone', () => {
 
   it('asks before a switch that discards messages still waiting to send', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
     leaveUnsentWorkOnFirstAccount();
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
@@ -523,6 +536,7 @@ describe('accounts signed in on this phone', () => {
 
   it('keeps the old account, its drafts and its queued sends when switching fails', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
     leaveUnsentWorkOnFirstAccount();
     mockClerk.setActive.mockRejectedValue(NETWORK_FAILURE);
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -797,6 +811,7 @@ describe('accounts signed in on this phone', () => {
 
   it('opens the Cloud sign-in screen in add-account mode', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
 
     const { getByLabelText } = render(<SettingsTabScreen />);
     await act(async () => {
@@ -814,6 +829,7 @@ describe('accounts signed in on this phone', () => {
 
   it('releases the first account’s push registration when an add starts and registers it again when the add is cancelled', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
     const { getByLabelText } = render(
       <>
         <PushRegistration />
@@ -844,6 +860,7 @@ describe('accounts signed in on this phone', () => {
 
   it('registers the added account for push once it signs in, and never the first one again', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
     mockClerk.client.signedInSessions = [FIRST];
     const { getByLabelText } = render(
       <>
@@ -871,6 +888,7 @@ describe('accounts signed in on this phone', () => {
 
   it('keeps the first account registered for push when its registration cannot be released for an add', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { getByLabelText } = render(
       <>
@@ -898,6 +916,7 @@ describe('accounts signed in on this phone', () => {
 
   it('asks before an add that would discard messages still waiting to send', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
     leaveUnsentWorkOnFirstAccount();
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
@@ -935,6 +954,7 @@ describe('accounts signed in on this phone', () => {
 
   it('starts an add without asking when nothing is waiting to send', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
     const { getByLabelText } = render(<SettingsTabScreen />);
@@ -948,6 +968,7 @@ describe('accounts signed in on this phone', () => {
 
   it('waits for a push registration still on its way to the server before releasing it for an add', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
     const registration = holdRegistrationPostsUntilDelivered();
     const { getByLabelText } = render(
       <>
@@ -975,6 +996,7 @@ describe('accounts signed in on this phone', () => {
 
   it('registers the first account for push again when a switch fails after releasing it', async () => {
     signInFirstAccount({ multiSession: true });
+    mockSettingsParams = ACCOUNT_PICKER_ROUTE.params;
     render(<PushRegistration />);
     await waitFor(() => expect(registeredPushOwners()).toEqual(['user_a']));
     mockClerk.setActive.mockRejectedValue(NETWORK_FAILURE);
