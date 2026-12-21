@@ -19,8 +19,9 @@ vi.mock('@/lib/user-connector-tools', () => ({
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: mocks.logError, debug: vi.fn() },
 }));
+type MetricsModule = typeof import('@/lib/observability/metrics');
 vi.mock('@/lib/observability/metrics', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/observability/metrics')>()),
+  ...(await importOriginal<MetricsModule>()),
   recordFailure: mocks.recordFailure,
 }));
 

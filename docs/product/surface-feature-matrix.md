@@ -441,7 +441,7 @@ this document.
 
 ### Connectors
 
-- **web**: present. `apps/web/app/connectors/page.tsx`, reached by `apps/web/app/connectors/layout.tsx` (route). Ledger: 79 mapped (43 done, 19 partial, 4 missing, 7 n/a, 6 unverified). Verified: pass on 2026-12-20 at 0728fa19e6.
+- **web**: present. `apps/web/app/connectors/page.tsx`, reached by `apps/web/app/connectors/layout.tsx` (route). Ledger: 79 mapped (43 done, 19 partial, 4 missing, 7 n/a, 6 unverified). Verified: pass on 2026-12-20 at 485af8e844.
 - **desktop**: present. `apps/desktop/src/features/connectors/ConnectorGallery.tsx`, reached by `apps/desktop/src/features/settings/tabs/Connectors/index.tsx` (import). Ledger: 79 mapped (43 done, 19 partial, 5 missing, 6 n/a, 6 unverified). Verified: no record.
 - **mobile**: partial. `apps/mobile/app/(app)/connectors/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Missing: a connected connector's tool permissions honouring the tool availability the capabilities route returns. apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx lists every catalog tool with Allow, Ask and Deny, including tools the grant cannot run, which the web settings page keeps out of its controls and names in a group of its own. Ledger: 79 mapped (37 done, 15 partial, 9 missing, 12 n/a, 6 unverified). Verified: pass on 2026-12-06 at 628f2cbcc9.
 - **cli**: absent. Nothing under apps/cli/src lists or authorizes a connector; the CLI reaches third parties through MCP instead. Ledger: 79 mapped (39 done, 33 missing, 7 n/a). Verified: no record.
@@ -451,7 +451,7 @@ this document.
 
 ### Google account limit before verification
 
-- **web**: present. `apps/web/features/directory/services/connectors-directory.ts`, reached by `apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx` (import). Ledger: 2 mapped (2 done). Verified: pass on 2026-12-20 at 0728fa19e6.
+- **web**: present. `apps/web/features/directory/services/connectors-directory.ts`, reached by `apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx` (import). Ledger: 2 mapped (2 done). Verified: pass on 2026-12-20 at 485af8e844.
 - **desktop**: unverified. Settled by: The public Desktop shows the hosted web app, so it shows what the web cell describes; no Desktop-specific code reads the refusal. Ledger: 2 mapped (2 done). Verified: no record.
 - **mobile**: unverified. Settled by: Whether the mobile app says why a Google connector cannot be connected at the limit: its connected list reads only the available ids (packages/client/client-runtime/src/connectors/parse.ts keeps no setup entries), so the connector drops out without the reason, while the listings it browses (browseConnectorListings in apps/mobile/services/connectors.ts) come from the deployment-wide directory snapshot and can still show it as connectable; Connect then gets the server's 403 with code google_account_cap, and whether the screen shows that message was not read. Ledger: 2 mapped (2 done). Verified: no record.
 - **cli**: absent. Nothing under apps/cli/src lists or authorizes a connector, so the CLI has nothing to hold back. Ledger: 2 mapped (2 done). Verified: no record.
