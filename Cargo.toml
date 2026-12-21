@@ -81,13 +81,7 @@ opt-level = 0
 
 [patch.crates-io]
 # ZIP 9 removes the archive extraction issues in RUSTSEC-2026-0367/0368/0369.
-# Pin reviewed migrations until matching releases are published: docx-rs 0.4.22
-# and tauri-plugin-updater 2.14.0 still require zip 8 or 4 on crates.io.
+# Pin the reviewed migration until a matching release is published: docx-rs
+# 0.4.22 still requires zip 8 on crates.io.
 docx-rs = { git = "https://github.com/bokuweb/docx-rs", rev = "ad7fede6a7f3b61a097c28d0c39dd04626e44701" }
-tauri-plugin-updater = { git = "https://github.com/tauri-apps/plugins-workspace", rev = "ba98bfadc4c868c9a7e1a226c83af528e1f11b89" }
-# xcb 1.7.0's published build dependency is quick-xml 0.30, which is
-# vulnerable to RUSTSEC-2026-0194/0195. Upstream has merged the quick-xml 0.41
-# migration but has not published a new xcb release yet. Pin the reviewed
-# upstream commit until a crates.io release contains the same fix.
-xcb = { git = "https://github.com/rust-x-bindings/rust-xcb", rev = "ae3b2cd080e78173223038ccbebdc644eaf4a9ad" }
 tauri-plugin-wdio-webdriver = { git = "https://github.com/webdriverio/desktop-mobile", rev = "fb4a544bcc49605f6c6fb34f04b292abf428a72a" }

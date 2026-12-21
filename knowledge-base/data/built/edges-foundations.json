@@ -8754,7 +8754,7 @@
   "rel": "configured_by",
   "to": "file:rust-toolchain.toml",
   "evidence": [
-   "rust-toolchain.toml channel 1.99.1"
+   "rust-toolchain.toml channel 1.100.1"
   ],
   "basis": "code",
   "source_page": "ENG-development-setup"

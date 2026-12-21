@@ -851,9 +851,9 @@ jobs:
         run: pnpm --filter @agiworkforce/routing exec vitest run auto-route-conformance
 
       - name: Setup Rust toolchain
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # The registry crate depends only on serde, serde_json and thiserror, so
@@ -887,7 +887,7 @@ jobs:
       - name: Install system dependencies (Linux)
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential curl wget file pkg-config libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libwebkit2gtk-4.1-dev libleptonica-dev libpng-dev libjpeg-dev libtiff-dev zlib1g-dev libwebp-dev tesseract-ocr libtesseract-dev libasound2-dev xvfb libclang-dev libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev libvulkan1 libzstd-dev cmake clang apparmor-profiles bubblewrap
+          sudo apt-get install -y build-essential curl wget file pkg-config libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libwebkit2gtk-4.1-dev libleptonica-dev libpng-dev libjpeg-dev libtiff-dev zlib1g-dev libwebp-dev tesseract-ocr libtesseract-dev libasound2-dev xvfb libclang-dev libpipewire-0.3-dev libspa-0.2-dev libgbm-dev libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev libvulkan1 libzstd-dev cmake clang apparmor-profiles bubblewrap
 
       - name: Prepare unprivileged Linux sandbox
         run: /usr/bin/python3 -I -S scripts/prepare-linux-sandbox.py
@@ -903,9 +903,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Setup Rust toolchain
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           components: clippy, rustfmt
           cache: false
 
@@ -921,7 +921,7 @@ jobs:
           key: desktop-cli
 
       - name: Ensure clippy is available
-        run: rustup component add clippy --toolchain 1.99.1
+        run: rustup component add clippy --toolchain 1.100.1
 
       # H41: Verify exact Rust toolchain version before running clippy/tests
 
@@ -1230,9 +1230,9 @@ jobs:
           cache: 'pnpm'
 
       - name: Setup Rust toolchain
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           cache: false
 
       # This lane runs on pull requests. A pull request can restore the cache
@@ -1771,11 +1771,11 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential curl wget file pkg-config libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libwebkit2gtk-4.1-dev libleptonica-dev libpng-dev libjpeg-dev libtiff-dev zlib1g-dev libwebp-dev tesseract-ocr libtesseract-dev libasound2-dev xvfb libclang-dev libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev libvulkan1 libzstd-dev cmake clang
+          sudo apt-get install -y build-essential curl wget file pkg-config libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libwebkit2gtk-4.1-dev libleptonica-dev libpng-dev libjpeg-dev libtiff-dev zlib1g-dev libwebp-dev tesseract-ocr libtesseract-dev libasound2-dev xvfb libclang-dev libpipewire-0.3-dev libspa-0.2-dev libgbm-dev libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev libvulkan1 libzstd-dev cmake clang
 
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           components: clippy, rustfmt
           cache: false
 
@@ -1788,7 +1788,7 @@ jobs:
           key: all-features
 
       - name: Ensure clippy is available
-        run: rustup component add clippy --toolchain 1.99.1
+        run: rustup component add clippy --toolchain 1.100.1
 
       - name: Prepare native messaging sidecar placeholder
         run: |
@@ -1855,9 +1855,9 @@ jobs:
         with:
           node-version-file: package.json
 
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           components: clippy
           cache: false
 
@@ -1911,9 +1911,9 @@ jobs:
         with:
           node-version-file: package.json
 
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           components: clippy
           cache: false
 
@@ -1980,9 +1980,9 @@ jobs:
         with:
           node-version-file: package.json
 
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           cache: false
 
       - name: Cache Rust dependencies

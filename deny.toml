@@ -120,17 +120,13 @@ allow-workspace = false
 unknown-registry = "deny"
 # Deny by default (crates-io only, per the W5 guardrail-batch spec); the
 # git-sourced crates below are intentional, documented exceptions, see root
-# Cargo.toml's `[patch.crates-io]` (the zip 9 migrations of docx-rs, the
-# updater plugin and the libsodium build, xcb's upstream quick-xml security
-# migration and the webdriver plugin), not unreviewed drive-by deps. Each pin is
-# dropped once a crates.io release carries the same change.
+# Cargo.toml's `[patch.crates-io]` (the zip 9 migration of docx-rs and the
+# webdriver plugin), not unreviewed drive-by deps. Each pin is dropped once a
+# crates.io release carries the same change.
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = [
     "https://github.com/bokuweb/docx-rs",
-    "https://github.com/rust-x-bindings/rust-xcb",
-    "https://github.com/siddharthanagula3/agiworkforce-libsodium-sys-stable",
-    "https://github.com/tauri-apps/plugins-workspace",
     "https://github.com/webdriverio/desktop-mobile",
 ]
 
