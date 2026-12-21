@@ -214,9 +214,9 @@ or a decision that is his; **Lead** steps can be run from this repository with
     that only the current web app has, so production must serve the commit
     from step 11, or a later one, before a reviewer can open the item. This
     is also the deploy that carries `CLERK_AUTHORIZED_PARTIES` from step 8.
-    Production has migrations applied through 0469, recorded 2026-12-09
+    Production has migrations applied through 0486, recorded 2026-12-21
     (`scripts/config/production-migrations-applied.json`; the deploy it records is
-    ledger commit `0650242543`),
+    ledger commit `10cd310ad9`),
     so it already has `/api/page-context/read` for **Add a link** and the
     caller-tool checkpoints of `0397_caller_tool_checkpoints.sql` that browser
     tools write in a chat saved to the account. Still owed before submission:
