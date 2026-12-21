@@ -291,8 +291,10 @@ describe('Tasks, failure reason', () => {
     await openDetails();
 
     const panel = await screen.findByTestId('task-failure-reason');
-    expect(panel.textContent).toContain(
-      'The code_execution sandbox ran out of memory before the file was written.',
+    await waitFor(() =>
+      expect(panel.textContent).toContain(
+        'The code_execution sandbox ran out of memory before the file was written.',
+      ),
     );
     expect(panel.textContent).toContain('sandbox_oom');
     expect(panel.textContent).toContain('Temporary, safe to run again');
