@@ -22,8 +22,8 @@ Closed on `main`:
 - Pull requests #652 to #661 are merged (#658 launch combined 2026-12-05, #659 CLI 0.0.11 readiness
   2026-12-05, #660 per-plan context window 2026-12-06, #661 visual QA of the extensions). #644 (iOS
   release follow-ups) merged 2026-12-11. W12 shipped as #660 and #653 is merged (2026-12-05).
-- Migration 0464 (context window) is recorded; production records applied through 469 on
-  2026-12-09 (`scripts/config/production-migrations-applied.json`, `appliedThrough`).
+- Migration 0464 (context window) is recorded; production records applied through 486 on
+  2026-12-21 (`scripts/config/production-migrations-applied.json`, `appliedThrough`).
 - `CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01` and `CLI-COMMENT-APOSTROPHE-HIDES-COMMAND-01` are no longer
   rows in `audit/registers/known-flaws.md`; the CLI safety work continued in #664, #665, #671
   and #672.
