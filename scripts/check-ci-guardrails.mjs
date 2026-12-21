@@ -576,7 +576,7 @@ requireIncludes('.github/workflows/release-cli.yml', 'group: release-cli-${{ git
 requireIncludes('.github/workflows/release-cli.yml', 'cancel-in-progress: false');
 requireIncludes(
   '.github/workflows/release-cli.yml',
-  'softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5',
+  'softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6',
 );
 requireIncludes('.github/workflows/release-cli.yml', 'generate_release_notes: true');
 requireNotIncludes('.github/workflows/release-cli.yml', 'body_path: CHANGELOG.md');
