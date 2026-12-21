@@ -14,7 +14,6 @@ path = "src/lib.rs"
 
 [dependencies]
 anyhow = "1"
-clap = { version = "4", features = ["derive"] }
 agiworkforce-utils-absolute-path = { path = "../agiworkforce-utils-absolute-path" }
 multimap = "0.10.0"
 serde = { version = "1", features = ["derive"] }

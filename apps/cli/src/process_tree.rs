@@ -465,23 +465,24 @@ pub(crate) fn executable_exists(binary: &str) -> bool {
     };
     std::env::split_paths(&search_path).any(|directory| {
         let direct = directory.join(binary);
-        if is_executable_file(&direct) {
-            return true;
-        }
-
-        #[cfg(windows)]
-        {
-            if direct.extension().is_none() {
-                let path_ext =
-                    std::env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string());
-                return path_ext
-                    .split(';')
-                    .filter(|ext| !ext.is_empty())
-                    .any(|ext| is_executable_file(&directory.join(format!("{binary}{ext}"))));
-            }
-        }
-        false
+        is_executable_file(&direct)
+            || (direct.extension().is_none() && path_ext_candidate_exists(&directory, binary))
     })
+}
+
+/// Windows resolves an extensionless command through PATHEXT; other platforms do not.
+#[cfg(windows)]
+fn path_ext_candidate_exists(directory: &Path, binary: &str) -> bool {
+    let path_ext = std::env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string());
+    path_ext
+        .split(';')
+        .filter(|ext| !ext.is_empty())
+        .any(|ext| is_executable_file(&directory.join(format!("{binary}{ext}"))))
+}
+
+#[cfg(not(windows))]
+fn path_ext_candidate_exists(_directory: &Path, _binary: &str) -> bool {
+    false
 }
 
 #[cfg(unix)]
