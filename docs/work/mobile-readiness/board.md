@@ -473,10 +473,9 @@ If main has to be merged again, besides the steps above:
   and still passes `free_reason` through to the body the phone reads, and five register rows of
   other surfaces were reworded by their owners.
 - Level reached: on main. Not deployed, and no production migration applied by this work. The
-  record on main (`scripts/config/production-migrations-applied.json`) says 0469; the integration
-  session reports that production itself is at 0473 and corrects the record after its deploy.
-  Either way 0475 is not applied yet and must be applied before the web deploy that carries this
-  branch's code. The integration session runs that deploy when the owner asks.
+  record (`scripts/config/production-migrations-applied.json`) says production applied 0475 and
+  everything through 0486 on 2026-12-21, before the web deploy of main at `10cd310ad9`, which carries this
+  branch's code.
 
 Open after landing, mobile:
 

@@ -28,8 +28,8 @@ or Low. Delete a risk when its trigger can no longer fire, or when the founder a
   (`BILLING-FREE-NETWORK-CAP-PARTIAL-01`). Ordinary use against the ceiling is unmeasured
   (`BILLING-FREE-STOP-ORGANIC-TRIP-UNVERIFIED-01`). Rows are cited by ID in `known-flaws.md`.
 - Mitigation in place: the shared stop fails closed and raises an alert for the founder
-  (D-2026-12-02-08). The hold cap (0463) is applied; the applied-migration record says production is through 0469 as of
-  2026-12-09 (`scripts/config/production-migrations-applied.json`). Open: the
+  (D-2026-12-02-08). The hold cap (0463) is applied; the applied-migration record says production is through 0486 as of
+  2026-12-21 (`scripts/config/production-migrations-applied.json`). Open: the
   founder's call on shared-stop abuse (that row's notes); delivering the alert, which needs a
   configured incident channel (`BILLING-FREE-STOP-ALERT-RETRY-WINDOW-01`; F12).
 - Trigger: the shared stop trips before the end of a UTC day, or one account or network holds a
@@ -152,9 +152,9 @@ or Low. Delete a risk when its trigger can no longer fire, or when the founder a
 - Rests on: the deleted-items purge is off in production against the published 30-day window
   (`founder-actions.md`, "Turn on the deleted-items purge in production"; D-2026-12-02-16). Uploads
   get no malware scan, and no page may claim one (D-2026-12-01-10). The applied-migration record
-  shows a production deploy with migrations through 0469 on 2026-12-09
-  (`scripts/config/production-migrations-applied.json`); the commit now served is not recorded in
-  the repository, and `origin/main` has merged many pull requests since (to #691 on 2026-12-11).
+  shows a production deploy with migrations through 0486 on 2026-12-21
+  (`scripts/config/production-migrations-applied.json`), serving main at `10cd310ad9`
+  (read from `/api/version` after the deploy).
 - Mitigation: turn the purge on; deploy the launch build with its migrations before store builds.
 - Trigger: a support question about a deleted item still present, or a page claiming behaviour the
   deployment lacks.

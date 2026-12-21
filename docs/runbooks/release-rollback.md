@@ -49,7 +49,7 @@ fresh instance rather than on one route. Apply 0453 first, as part of the single
 onward, and confirm it with `pnpm db:migrate -- verify` before step 2.
 
 The production record in `scripts/config/production-migrations-applied.json` reads applied
-through 0469 on 2026-12-09, so production has 0453; the order matters again for any
+through 0486 on 2026-12-21, so production has 0453; the order matters again for any
 environment that has not applied it.
 
 Code that reads a table or column from a migration production has not yet applied
