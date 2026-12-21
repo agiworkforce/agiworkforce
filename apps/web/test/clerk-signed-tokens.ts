@@ -1,13 +1,18 @@
 import { createPublicKey, generateKeyPairSync } from 'node:crypto';
 
-import jwt from 'jsonwebtoken';
+import jwt, { type JwtHeader } from 'jsonwebtoken';
 import { vi } from 'vitest';
 
 const SIGNING_KEYS_PATH = '/v1/jwks';
 const DEFAULT_KEY_ID = 'ins_local_signing_key';
 const DEFAULT_AGE_SECONDS = 1;
 const DEFAULT_LIFETIME_SECONDS = 60;
-const SESSION_TOKEN_CATEGORY = 'cl_B7d4PD111AAA';
+// The provider stamps its session-token category in the header, and
+// @clerk/backend 3.28+ refuses a session token without it.
+const SESSION_TOKEN_HEADER: JwtHeader & { cat: string } = {
+  alg: 'RS256',
+  cat: 'cl_B7d4PD111AAA',
+};
 
 export interface SignedTokenOptions {
   ageSeconds?: number;
@@ -40,9 +45,7 @@ export function createIdentityTokenSigner(keyId: string = DEFAULT_KEY_ID): Ident
           ...claims,
         },
         privateKey,
-        // The provider stamps its session-token category in the header, and
-        // @clerk/backend 3.28+ refuses a session token without it.
-        { algorithm: 'RS256', keyid: keyId, header: { alg: 'RS256', cat: SESSION_TOKEN_CATEGORY } },
+        { algorithm: 'RS256', keyid: keyId, header: SESSION_TOKEN_HEADER },
       );
     },
     signingKey: () => ({
