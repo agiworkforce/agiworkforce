@@ -17,8 +17,8 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A Skills section sits beside plugins in the customization area.
 - **Code:** done. Evidence moved: apps/mobile/src/features/drawer/components/DrawerContent.tsx:115 (quoted code not found in the file now); apps/mobile/src/features/skills/service.ts:19 (quoted code not found in the file now)
-- **Where to find it:** Settings > Cloud > Customize > Skills (labels found in the code)
-- **Needs:** a signed-in AGI Cloud account (without sign-in the Cloud rows show the tag Sign in)
+- **Where to find it:** Settings > Customize > Skills (labels found in the code)
+- **Needs:** a signed-in AGI Cloud account (without sign-in the Account and Security and login rows show Sign in)
 - **Steps:**
   1. Open the bottom bar item labelled Settings.
   2. Under the section headed Cloud, tap Customize.
@@ -29,8 +29,8 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A Connectors section sits in the customization area.
 - **Code:** done. Evidence present: apps/mobile/app/(app)/connectors/index.tsx:4; apps/mobile/services/connectors.ts:141
-- **Where to find it:** Settings > Cloud > Customize > Connectors (labels found in the code)
-- **Needs:** a signed-in AGI Cloud account (without sign-in the Cloud rows show the tag Sign in)
+- **Where to find it:** Settings > Customize > Connectors (labels found in the code)
+- **Needs:** a signed-in AGI Cloud account (without sign-in the Account and Security and login rows show Sign in)
 - **Steps:**
   1. Open the bottom bar item labelled Settings.
   2. Under the section headed Cloud, tap Customize.

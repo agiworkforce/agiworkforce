@@ -354,7 +354,6 @@ describe('Mobile Account Security screen', () => {
       expect(screen.queryByLabelText('Open Web security. Web')).toBeNull();
       fireEvent.press(screen.getByLabelText('Advanced Account Security'));
       fireEvent.press(screen.getByLabelText('Open Web account. Web'));
-      fireEvent.press(screen.getByLabelText('App Lock. Off'));
 
       expect(mockOpenInAppBrowser).toHaveBeenNthCalledWith(
         1,
@@ -364,7 +363,7 @@ describe('Mobile Account Security screen', () => {
         2,
         'https://agiworkforce.com/settings/account?from=mobile',
       );
-      expect(mockPush).toHaveBeenCalledWith('/(app)/settings/safety-security');
+      expect(screen.queryByLabelText(/^App Lock/)).toBeNull();
     });
 
     it('keeps adding a passkey in the in-app sheet on Android', async () => {
@@ -421,26 +420,12 @@ describe('Mobile Account Security screen', () => {
     expect(screen.queryByText('Clerk')).toBeNull();
   });
 
-  describe.each([
-    ['ios', 'iPhone', 'App Lock uses this device’s Face ID, Touch ID or passcode.'],
-    ['android', 'Android', 'App Lock uses this device’s fingerprint, face unlock or screen lock.'],
-  ] as const)('App Lock wording on %s', (os, _name, wording) => {
-    let platform: jest.ReplaceProperty<'OS', typeof Platform.OS>;
+  it('leaves App Lock to Safety, since it protects the device and needs no account', async () => {
+    const screen = render(<AccountSecurityScreen />);
 
-    beforeEach(() => {
-      platform = jest.replaceProperty(Platform, 'OS', os);
-    });
-
-    afterEach(() => {
-      platform.restore();
-    });
-
-    it('describes App Lock with the names the platform uses', async () => {
-      const screen = render(<AccountSecurityScreen />);
-
-      await waitFor(() => expect(screen.getByText(wording)).toBeTruthy());
-      if (os === 'android') expect(screen.queryByText(/Face ID|Touch ID/)).toBeNull();
-    });
+    await waitFor(() => expect(screen.getByLabelText('Backup codes. Ready')).toBeTruthy());
+    expect(screen.queryByText('App Lock')).toBeNull();
+    expect(screen.queryByText('Device protection')).toBeNull();
   });
 
   it('does not fetch Cloud security state while the app is in Local Mode', () => {

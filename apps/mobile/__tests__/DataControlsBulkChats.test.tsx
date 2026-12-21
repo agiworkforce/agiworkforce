@@ -435,14 +435,13 @@ describe('Data controls, Chat history bulk actions', () => {
     expect(alertCalls.at(-1)?.title).toBe('AGI Cloud required');
   });
 
-  it('refuses before any request while chat is pinned to Local Mode', () => {
+  it('offers no Cloud chat action while chat is pinned to Local Mode', () => {
     mockAppMode = 'local';
-    const { getByTestId } = render(<DataControlsScreen />);
+    const { queryByTestId } = render(<DataControlsScreen />);
 
-    fireEvent.press(getByTestId('archive-all-chats-button'));
-
+    expect(queryByTestId('archive-all-chats-button')).toBeNull();
+    expect(queryByTestId('delete-all-chats-button')).toBeNull();
     expect(mockPost).not.toHaveBeenCalled();
-    expect(alertCalls.at(-1)?.title).toBe('Chat is set to Local Mode');
   });
 
   it('does not run a confirmed action after the cloud account changes', () => {

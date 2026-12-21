@@ -129,7 +129,7 @@
    }
   ],
   "needs": "A signed-in account with an AGI Work task that has a plan.",
-  "note": "The heading \"Plan \u00b7 N\" is built in CloudRunDetailSheet.tsx as a template string.",
+  "note": "The heading \"Plan · N\" is built in CloudRunDetailSheet.tsx as a template string.",
   "reachable": "yes",
   "steps": [
    "Open \"AGI Work\" from the menu and tap a task card.",
@@ -284,7 +284,7 @@
    }
   ],
   "needs": "A task that produced a file. A file to produce one may need to be asked for in the task.",
-  "note": "The heading is a template string, \"Files \u00b7 N\", in CloudRunFilesSection.tsx, so there is no fixed label to search for.",
+  "note": "The heading is a template string, \"Files · N\", in CloudRunFilesSection.tsx, so there is no fixed label to search for.",
   "reachable": "yes",
   "steps": [
    "Open \"AGI Work\" and tap a finished task that produced files.",

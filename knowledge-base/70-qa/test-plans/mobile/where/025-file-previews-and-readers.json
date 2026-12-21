@@ -143,7 +143,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/artifact-viewers/FileViewerScreen.tsx",
-    "text": "Preview isn\u2019t available for this file type."
+    "text": "Preview isn’t available for this file type."
    },
    {
     "file": "apps/mobile/src/features/chat/components/artifact-viewers/FileViewerScreen.tsx",
@@ -155,7 +155,7 @@
   "reachable": "yes",
   "steps": [
    "Open the navigation drawer, tap Library, and tap a file type that has no preview.",
-   "Look for the message 'Preview isn\u2019t available for this file type.' with a Share button.",
+   "Look for the message 'Preview isn’t available for this file type.' with a Share button.",
    "Tap Share to hand the file to another app through the system share sheet.",
    "Compare with Expected: the app says there is no preview and offers Share as the download or open path."
   ],

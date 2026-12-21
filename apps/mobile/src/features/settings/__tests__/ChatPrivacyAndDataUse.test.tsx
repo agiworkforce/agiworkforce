@@ -176,7 +176,7 @@ describe('Data use & access', () => {
     }
   });
 
-  it('exports local data with the Data Controls export', () => {
+  it('exports local data with the Data controls export', () => {
     render(<DataUseScreen />);
 
     fireEvent.press(screen.getByLabelText('Export local data'));

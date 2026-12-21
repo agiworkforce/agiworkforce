@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can tell the assistant what to call them, and replies address them that way.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/personalization/index.tsx:530; apps/mobile/app/(app)/profile/index.tsx:197; apps/mobile/src/features/memory/services/personalContext.ts:39; apps/mobile/services/cloudSettingsMapping.ts:137
-- **Where to find it:** Open menu > Settings > Personalization (under Assistant) > Nickname (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Nickname (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu" at the top left of a chat.
@@ -31,7 +31,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can give the assistant background about themselves that it keeps in mind.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/personalization/index.tsx:554; apps/mobile/services/cloudSettingsMapping.ts:154
-- **Where to find it:** Open menu > Settings > Personalization > More about you (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > More about you (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings".
@@ -44,7 +44,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can state their role or profession and replies are tailored to it.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/personalization/index.tsx:542; apps/mobile/app/(app)/profile/index.tsx:197; apps/mobile/src/features/memory/services/personalContext.ts:39; apps/mobile/services/cloudSettingsMapping.ts:137
-- **Where to find it:** Open menu > Settings > Personalization > Occupation (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Occupation (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings".
@@ -70,7 +70,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set how long replies should be, and replies follow it.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/personalization/index.tsx:604; apps/mobile/src/features/memory/services/personalization.ts:30
-- **Where to find it:** Open menu > Settings > Personalization > Response Length (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Response Length (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings".
@@ -83,7 +83,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose a more or less formal register and replies follow it.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/personalization/index.tsx:380 (quoted code not found in the file now); apps/mobile/src/features/settings/personalization/constants.ts:15; apps/mobile/app/(app)/profile/index.tsx:197; apps/mobile/src/features/memory/services/personalContext.ts:39
-- **Where to find it:** Open menu > Settings > Personalization > Style Preset > Formal (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Style Preset > Formal (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings".
@@ -96,7 +96,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can pick from named tone/style presets, and one chosen preset governs replies.
 - **Code:** done. Evidence present: apps/mobile/src/features/chat/components/StyleSelector.tsx:30; apps/mobile/stores/chat/chatExecutionStore.ts:1187
-- **Where to find it:** Open menu > Settings > Personalization > Style Preset (or Chat > Add to chat > Choose style) (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Style Preset (or Chat > Add to chat > Choose style) (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings", then "Personalization".
@@ -108,7 +108,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can ask for warmer or cooler tone and replies follow it.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/personalization/index.tsx:400 (quoted code not found in the file now); apps/mobile/app/(app)/profile/index.tsx:197; apps/mobile/src/features/memory/services/personalContext.ts:39; apps/mobile/services/cloudSettingsMapping.ts:137
-- **Where to find it:** Open menu > Settings > Personalization > Response Style > Warmth (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Response Style > Warmth (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings", then "Personalization".
@@ -121,7 +121,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can ask for more or less enthusiasm and replies follow it.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/personalization/index.tsx:400 (quoted code not found in the file now); apps/mobile/app/(app)/profile/index.tsx:197; apps/mobile/src/features/memory/services/personalContext.ts:39; apps/mobile/services/cloudSettingsMapping.ts:137
-- **Where to find it:** Open menu > Settings > Personalization > Response Style > Enthusiasm (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Response Style > Enthusiasm (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings", then "Personalization".
@@ -134,7 +134,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can say whether replies should use headings and lists or prose, and replies follow it.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/personalization/index.tsx:400 (quoted code not found in the file now); apps/mobile/app/(app)/profile/index.tsx:197; apps/mobile/src/features/memory/services/personalContext.ts:39; apps/mobile/services/cloudSettingsMapping.ts:137
-- **Where to find it:** Open menu > Settings > Personalization > Response Style > Headers and lists (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Response Style > Headers and lists (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings", then "Personalization".
@@ -147,7 +147,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can ask for more or less emoji and replies follow it.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/personalization/index.tsx:400 (quoted code not found in the file now); apps/mobile/app/(app)/profile/index.tsx:197; apps/mobile/src/features/memory/services/personalContext.ts:39; apps/mobile/services/cloudSettingsMapping.ts:137
-- **Where to find it:** Open menu > Settings > Personalization > Response Style > Emoji (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Response Style > Emoji (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings", then "Personalization".
@@ -160,7 +160,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set how technical replies should be, and replies follow it.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/personalization/index.tsx:613; apps/mobile/src/features/memory/services/personalization.ts:30
-- **Where to find it:** Open menu > Settings > Personalization > Technical Level (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Technical Level (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings", then "Personalization".
@@ -172,7 +172,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set the language replies are written in (separate from the interface language), and replies follow it.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/personalization/index.tsx:622; apps/mobile/src/features/memory/services/personalization.ts:30
-- **Where to find it:** Open menu > Settings > Personalization > Response Language (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Response Language (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings", then "Personalization".
@@ -184,7 +184,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can save standing custom instructions that apply to every new chat, and switch them off without deleting them.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/personalization/index.tsx:566; apps/mobile/app/(app)/profile/index.tsx:197; apps/mobile/src/features/memory/services/personalContext.ts:39; apps/mobile/services/cloudSettingsMapping.ts:137
-- **Where to find it:** Open menu > Settings > Personalization > Custom Instructions (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Custom Instructions (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings", then "Personalization".
@@ -215,13 +215,13 @@ The line **Code** says what the code audit found and whether the code it pointed
   1. Open a chat with a saved conversation.
   2. Tap "Add to chat" (+), then "Choose style".
   3. Tap "Concise" and send a question.
-  4. Check the reply is short, then open Settings > Personalization and check the saved Style Preset is unchanged.
+  4. Check the reply is short, then open Settings > Customize > Personalization and check the saved Style Preset is unchanged.
 
 ## S40.23 Style reset.
 
 - **Expected:** One action returns the user's style preferences to the defaults.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/personalization/index.tsx:394
-- **Where to find it:** Open menu > Settings > Personalization > Reset response style (labels found in the code)
+- **Where to find it:** Open menu > Settings > Customize > Personalization > Reset response style (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap "Open menu", then "Settings", then "Personalization".

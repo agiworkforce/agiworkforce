@@ -14,6 +14,8 @@ import {
 import { addedPluginsCountLabel } from '@/src/features/plugins/pluginsModel';
 import { fetchPluginInstallations } from '@/src/features/plugins/service';
 import { MetaText, ScreenHeader } from '@/src/shared/components/cloud-screen';
+import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
+import { CUSTOMIZE_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 import { useCloudFeatureAccess } from '@/src/shared/hooks/useCloudFeatureAccess';
 import { useGoBack } from '@/src/shared/hooks/useGoBack';
 import { useHardwareBackDismiss } from '@/src/shared/hooks/useHardwareBackDismiss';
@@ -27,6 +29,7 @@ import {
 } from './CustomizeSearch';
 import { customizeSearchTerm } from './customizeSearchModel';
 import { DiscoverSection } from './DiscoverSection';
+import { CustomizeSettingsRows } from './CustomizeSettingsRows';
 import { PersonalSourceRows } from './PersonalSourceRows';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 
@@ -77,6 +80,7 @@ export function CustomizeScreen() {
   const colors = useThemeColors();
   const goBack = useGoBack('/(app)/(tabs)/chat');
   const access = useCloudFeatureAccess();
+  const isCloud = useChatAppModeStore((state) => state.appMode) === 'cloud';
   const [pluginsAdded, setPluginsAdded] = useState(0);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
@@ -122,9 +126,11 @@ export function CustomizeScreen() {
         />
       ) : (
         <ScreenHeader
-          title="Customize"
+          title={CUSTOMIZE_SCREEN_TITLE}
           onBack={goBack}
-          trailing={<CustomizeSearchButton onPress={() => setSearching(true)} />}
+          trailing={
+            isCloud ? <CustomizeSearchButton onPress={() => setSearching(true)} /> : undefined
+          }
         />
       )}
       <ScrollView
@@ -137,15 +143,18 @@ export function CustomizeScreen() {
           gap: 10,
         }}
       >
-        {searching ? (
+        {searching && isCloud ? (
           <CustomizeSearchResults query={query} destinations={destinations} onClear={clearSearch} />
         ) : null}
         <View style={{ gap: 10, display: showResults ? 'none' : 'flex' }}>
-          <DiscoverSection />
-          <MetaText>
-            Everything that shapes what the assistant can do for you, in one place.
-          </MetaText>
-          {destinations.map(({ key, title, body, route, Icon }) => {
+          <CustomizeSettingsRows isCloud={isCloud} />
+          {isCloud ? <DiscoverSection /> : null}
+          {isCloud ? (
+            <MetaText>
+              Everything that shapes what the assistant can do for you, in one place.
+            </MetaText>
+          ) : null}
+          {(isCloud ? destinations : []).map(({ key, title, body, route, Icon }) => {
             const meta = key === 'plugins' ? addedPluginsCountLabel(pluginsAdded) : null;
             return (
               <PressableBox
@@ -185,7 +194,7 @@ export function CustomizeScreen() {
               </PressableBox>
             );
           })}
-          <PersonalSourceRows />
+          {isCloud ? <PersonalSourceRows /> : null}
         </View>
       </ScrollView>
     </SafeAreaView>

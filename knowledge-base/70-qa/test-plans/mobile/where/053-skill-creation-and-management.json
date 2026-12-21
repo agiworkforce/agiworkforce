@@ -19,7 +19,7 @@
   "reachable": "yes",
   "steps": [
    "Sign in and switch to AGI Cloud (the Cloud chat mode).",
-   "Open the side menu, tap Settings, then tap Customize in the Cloud group.",
+   "Open the side menu, tap Settings, then tap Customize.",
    "Tap Skills in the Customize list. The Skills screen opens with a Search skills field.",
    "Scroll the list. Skills that are not installed show the status Not installed and an Install button, so the catalogue includes them.",
    "Compare with Expected: you can browse skills not yet installed and tap Details on any of them."

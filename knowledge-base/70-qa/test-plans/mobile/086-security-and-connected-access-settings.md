@@ -126,10 +126,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see third-party accounts connected to AGI (connectors) and disconnect them.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:684; apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:671
-- **Where to find it:** Settings > Connectors > tap a connected connector > Disconnect (labels found in the code)
+- **Where to find it:** Settings > Customize > Connectors > tap a connected connector > Disconnect (labels found in the code)
 - **Needs:** a connected third-party connector
 - **Steps:**
-  1. Open Settings and tap "Connectors" (cloud mode).
+  1. Open Settings, tap Customize, then tap "Connectors" (cloud mode).
   2. Tap a connector that shows as connected.
   3. Find the "Connected" row and the "Granted access" section.
   4. Scroll to the bottom and tap "Disconnect", then "Disconnect" in the alert.
@@ -139,10 +139,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see and change whether AGI may use the microphone.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/permissions/registry.ts:165; apps/mobile/src/features/settings/permissions/detail.tsx:99
-- **Where to find it:** Settings > Capabilities > Camera and files > Permissions > Microphone (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Camera and files > Permissions > Microphone (labels found in the code)
 - **Needs:** none; a phone with the microphone permission in either state
 - **Steps:**
-  1. Open Settings and tap "Capabilities".
+  1. Open Settings, tap Customize, then tap "Capabilities".
   2. Tap "Camera and files".
   3. Tap "Microphone" in the Permissions list.
   4. Read the status and the level choices shown on the detail screen.
@@ -152,10 +152,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see and change whether AGI may use the camera.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/permissions/registry.ts:183; apps/mobile/src/features/settings/permissions/detail.tsx:99
-- **Where to find it:** Settings > Capabilities > Camera and files > Permissions > Camera (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Camera and files > Permissions > Camera (labels found in the code)
 - **Needs:** none; a phone with the camera permission in either state
 - **Steps:**
-  1. Open Settings and tap "Capabilities".
+  1. Open Settings, tap Customize, then tap "Capabilities".
   2. Tap "Camera and files".
   3. Tap "Camera" in the Permissions list.
   4. Read the status and the level choices on the detail screen.
@@ -165,10 +165,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can review the approvals they chose to remember (always-allow/deny) and remove any of them.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:540 (quoted code not found in the file now); apps/mobile/services/connectors.ts:173
-- **Where to find it:** Settings > Connectors > tap a connector > Tool permissions (labels found in the code)
+- **Where to find it:** Settings > Customize > Connectors > tap a connector > Tool permissions (labels found in the code)
 - **Needs:** a connected connector that lists tools
 - **Steps:**
-  1. Open Settings and tap "Connectors".
+  1. Open Settings, tap Customize, then tap "Connectors".
   2. Tap a connected connector.
   3. Scroll to "Tool permissions".
   4. Set a tool to "Allow" or "Block" and reopen the connector.
@@ -179,10 +179,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set the default approval posture for agent actions (ask every time, auto-approve safe, autonomous) and it is enforced.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/auto-approve.tsx:74; apps/mobile/src/features/settings/tool-approvals/useToolApprovalPolicySync.ts:76 (quoted code not found in the file now)
-- **Where to find it:** Settings > Capabilities > Action approvals (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Action approvals (labels found in the code)
 - **Needs:** a connected connector to test the approval
 - **Steps:**
-  1. Open Settings and tap "Capabilities".
+  1. Open Settings, tap Customize, then tap "Capabilities".
   2. Tap "Action approvals".
   3. Read the three choices: "Ask before every action", "Run read-only actions without asking" and "Run actions without asking".
   4. Tap one choice and check that it is marked as selected.

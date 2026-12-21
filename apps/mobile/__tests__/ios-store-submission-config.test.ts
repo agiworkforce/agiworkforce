@@ -366,7 +366,7 @@ describe('iOS submission config', () => {
 
     const iosNotes = surfaceText('REVIEWER-NOTES-IOS.md');
     for (const label of [
-      `Settings → ${SUBSCRIPTION_SCREEN_TITLE}`,
+      `Settings → Account → ${SUBSCRIPTION_SCREEN_TITLE}`,
       `**${SUBSCRIPTION_SCREEN_TITLE}**`,
     ]) {
       expect([label, iosNotes.includes(label)]).toEqual([label, true]);
@@ -388,16 +388,16 @@ describe('iOS submission config', () => {
 
   it('names the Android screen the build titles in the Android reviewer notes and both listings', () => {
     const notes = surfaceText('REVIEWER-NOTES-ANDROID.md');
-    expect(notes).toContain(`Settings → ${SUBSCRIPTION_SCREEN_TITLE}`);
+    expect(notes).toContain(`Settings → Account → ${SUBSCRIPTION_SCREEN_TITLE}`);
     expect(notes).toContain(`**${SUBSCRIPTION_SCREEN_TITLE}**`);
     for (const [surface, text] of [
       ['iOS listing purchase note', listingIos.pricing.in_app_purchase_note],
       ['Android listing product note', listingAndroid.in_app_products.note],
     ]) {
-      expect([surface, text.includes(`Settings > ${SUBSCRIPTION_SCREEN_TITLE} opens`)]).toEqual([
+      expect([
         surface,
-        true,
-      ]);
+        text.includes(`Settings > Account > ${SUBSCRIPTION_SCREEN_TITLE} opens`),
+      ]).toEqual([surface, true]);
       expect([surface, text.includes(`titled ${SUBSCRIPTION_SCREEN_TITLE}:`)]).toEqual([
         surface,
         true,
@@ -886,7 +886,7 @@ describe('the text pasted into the store review fields', () => {
       expect([surface, REVIEW_ACCOUNT_ON_FREE.test(flat)]).toEqual([surface, true]);
       expect([surface, PLAN_GRANTED_FOR_REVIEW.test(flat)]).toEqual([surface, false]);
     }
-    expect(pasted).toContain(`Settings > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`);
+    expect(pasted).toContain(`Settings > Account > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`);
     expect(pasted).not.toContain('Included with your account');
   });
 
@@ -906,7 +906,7 @@ describe('the text pasted into the store review fields', () => {
       expect([surface, text.includes('Included with your account')]).toEqual([surface, true]);
     }
     const pasted = pasteBlock('REVIEWER-NOTES-IOS.md', '## Paste this into App Review notes');
-    expect(pasted).toContain(`Settings > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`);
+    expect(pasted).toContain(`Settings > Account > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`);
     expect(pasted).not.toContain('Included with your account');
   });
 });

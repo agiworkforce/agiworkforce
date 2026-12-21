@@ -311,8 +311,8 @@ describe('customize search', () => {
     expect(utils.queryByText('Could not load all results')).toBeNull();
   });
 
-  it('only searches locally in Local mode and says what needs AGI Cloud', async () => {
-    useChatAppModeStore.setState({ appMode: 'local' });
+  it('only searches locally while signed out of AGI Cloud and says what needs it', async () => {
+    useAuthStore.setState({ isClerkSignedIn: false });
     const utils = render(<CustomizeScreen />);
     const field = await openSearch(utils);
     expect(utils.getByText(NOTE)).toBeTruthy();
