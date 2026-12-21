@@ -467,5 +467,22 @@
   "0466_github_installation_authority_and_verified_snapshot.sql": "f2449d5558a55344f6299157b373b089e00ee926a548dca6dde5b2be6e218109",
   "0467_seat_purchase_below_seats_in_use.sql": "cc8480fc1b696c9998dc37b5a1e192da6ac276083b54ca49b925cf9707fdc1ba",
   "0468_plugin_marketplace_install_pinned_commit.sql": "8cbc34b18c34c864f0c6b4ec358b8d25269c54355065710b3fcf299a818f93bb",
-  "0469_ads_pilot.sql": "9644df2c042dc052e42ac56acaa10a07e472e567f37eb49629bd6fcec50761b2"
+  "0469_ads_pilot.sql": "9644df2c042dc052e42ac56acaa10a07e472e567f37eb49629bd6fcec50761b2",
+  "0470_staff_roles.sql": "014ce596cf7ef1543fa149cf164bafe04aafe5904975e2c4aa422b01afe9df64",
+  "0471_test_account_plan_override.sql": "ef1844f5f02c5937de8f4d21a0cf3eeffc102c2888fe06b78a1b9bddbb284864",
+  "0472_platform_settings.sql": "aec8551b8153c4302d5b45f93785d2e0d563f7f28214fc747c1048db9ca6b148",
+  "0473_product_analytics_client_dimensions.sql": "d2e68eeb223970e50ca1221c8115d4d42a38f1a1bad069b385007c89b1c75658",
+  "0474_premium_and_ultra_plan_keys.sql": "f0d87ba4abc5b5b003461967743bfe4a617b511b8ccd2726edb19e2b747e5e94",
+  "0475_mobile_push_session_lifetimes.sql": "eac85c6bd36afcca4b69982f3d1d41cf01b305e083296bf52a46219d93f13d20",
+  "0476_stripe_event_utc_and_unprocessable.sql": "3d4542d40a61821d92ef5371eae61df23ecb098bb8a84704da6496c89753b0be",
+  "0477_support_conversation_spine.sql": "6c288a9b95dc5ea6fa3a389f914550d3e7ae8e92b94d29f15b8977a863d1be8f",
+  "0478_support_conversation_turns.sql": "19543c7307be9103ac6e718c1b854dc15c0b780010e46dcb6fed339d37b79bfc",
+  "0479_support_notification_preference_and_retention.sql": "e9a2f4063f0f41c284c9386d7d4497c4bd2997d0c38d1a32d1fb709a19debf45",
+  "0480_support_conversation_access_epoch.sql": "8ea4f07ec197a4a71b692200fd251beb851e84e65749131999c2ede34e01ca2e",
+  "0481_support_review_items.sql": "c8895aa4382e94d457a1403f82390f09e409a87ceb4fc8edcaa7cf660e312bd5",
+  "0482_refund_requests_survive_erasure.sql": "de33ad662659dd28dd5ac60279727c68ffd42133c3ac5c3e0d89dca81729322f",
+  "0483_support_accessibility_category.sql": "42cc03bb3daada0bf05cd4705f3df1b41566052b7048828e1e8f828eee340138",
+  "0484_support_notifications_updated_at.sql": "e54b18cee50c040427f726410076ed91a2bf83e3f3ff32b290f306ca71384c17",
+  "0485_free_usage_admission_preview.sql": "8f98777ff9d763264b4c56c676d91b95efaa42ede88973777f6c2a0a043f427d",
+  "0486_mcp_background_tasks.sql": "39ed3afa8eedb913293429930fb598bb320fdee384c1588cebb30240c845839b"
 }

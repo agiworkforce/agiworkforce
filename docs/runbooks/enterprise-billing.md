@@ -19,7 +19,7 @@ migration behind them, `apps/web/db/neon/0163_enterprise_billing_contracts.sql`,
 is applied, as are the later ones the collection sweep and the overage reporter
 below rely on: `0400_billing_collection_owner_notice_and_review_cursor.sql`,
 `0401_overage_pending_destination.sql` and `0402_overage_contract_closeout.sql`
-(production is at migration 0469, recorded 2026-12-09). Before following any step below
+(production is at migration 0486, recorded 2026-12-21). Before following any step below
 against a real customer, read the referenced files as described and run their
 own tests. **Do not repeat any claim from this runbook to a customer or
 on a public page until the test-mode lifecycle checklist in the last section
