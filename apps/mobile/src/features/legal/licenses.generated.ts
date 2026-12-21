@@ -9,7 +9,7 @@
  */
 import type { OssLicenseAttribution } from './types';
 
-export const OSS_LICENSES_GENERATED_AT = '2026-12-21T15:59:30.654Z';
+export const OSS_LICENSES_GENERATED_AT = '2026-12-21T20:54:17.892Z';
 
 export const OSS_LICENSE_BODIES: Record<string, string> = {
   '02d36686d93b':
@@ -2760,6 +2760,15 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   {
     name: '@xmldom/xmldom',
     version: '0.8.15',
+    license: 'MIT',
+    copyright:
+      'Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https://github.com/xmldom/xmldom/graphs/contributors Copyright 2012 - 2017 @jindw <jindw@xidea.org> and other contributors, as listed in: https://github.com/jindw/xmldom/graphs/contributors',
+    bodyId: 'fe2a9817987f',
+    url: 'https://github.com/xmldom/xmldom',
+  },
+  {
+    name: '@xmldom/xmldom',
+    version: '0.9.12',
     license: 'MIT',
     copyright:
       'Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https://github.com/xmldom/xmldom/graphs/contributors Copyright 2012 - 2017 @jindw <jindw@xidea.org> and other contributors, as listed in: https://github.com/jindw/xmldom/graphs/contributors',
@@ -6972,11 +6981,11 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'plist',
-    version: '3.1.1',
+    version: '5.2.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2010-2017 Nathan Rajlich <nathan@tootallnate.net>',
     bodyId: 'd772bb344de0',
-    url: 'https://github.com/TooTallNate/node-plist',
+    url: 'https://github.com/TooTallNate/plist.js',
   },
   {
     name: 'pngjs',
