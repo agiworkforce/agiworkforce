@@ -153,8 +153,8 @@ or Low. Delete a risk when its trigger can no longer fire, or when the founder a
   (`founder-actions.md`, "Turn on the deleted-items purge in production"; D-2026-12-02-16). Uploads
   get no malware scan, and no page may claim one (D-2026-12-01-10). The applied-migration record
   shows a production deploy with migrations through 0486 on 2026-12-21
-  (`scripts/config/production-migrations-applied.json`), serving main at `10cd310ad9`
-  (read from `/api/version` after the deploy).
+  (`scripts/config/production-migrations-applied.json`); `/api/version` on the production
+  origin reports the commit it serves.
 - Mitigation: turn the purge on; deploy the launch build with its migrations before store builds.
 - Trigger: a support question about a deleted item still present, or a page claiming behaviour the
   deployment lacks.
