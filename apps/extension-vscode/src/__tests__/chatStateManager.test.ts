@@ -4223,6 +4223,18 @@ describe('ChatStateManager local turn lifecycle', () => {
   });
 
   describe('own provider key on a plan without managed editor models', () => {
+    // These accounts are signed in, so a model change refreshes the usage meter, whose plan
+    // lookup is a real request to AGI Cloud. The cases are about the picker and the send gate,
+    // so the lookup answers here as an unreadable plan instead of waiting on the network.
+    let planLookup: ReturnType<typeof vi.spyOn> | undefined;
+    beforeEach(() => {
+      planLookup = vi.spyOn(api, 'fetchTierInfo').mockResolvedValue(undefined);
+    });
+    afterEach(() => {
+      planLookup?.mockRestore();
+      planLookup = undefined;
+    });
+
     const freePlanLocked = (): string => {
       const locked = buildGroupedQuickPickItems('free').find(
         (item) =>
