@@ -375,7 +375,7 @@ chardetng 1.0.0 (Apache-2.0 OR MIT)
   https://docs.rs/chardetng/
   License text: 2, 16
 
-chrono 0.4.45 (MIT OR Apache-2.0)
+chrono 0.4.46 (MIT OR Apache-2.0)
   https://github.com/chronotope/chrono
   Copyright (c) 2014, Kang Seonghoon.
   License text: 69
@@ -734,7 +734,7 @@ derive_more-impl 2.1.1 (MIT)
   Copyright (c) 2016 Jelte Fennema
   License text: 3
 
-dialoguer 0.12.0 (MIT)
+dialoguer 0.12.1 (MIT)
   https://github.com/console-rs/dialoguer
   Copyright (c) 2017 Armin Ronacher <armin.ronacher@active-4.com>
   License text: 3
@@ -2403,7 +2403,7 @@ rustix-linux-procfs 0.1.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)
   https://github.com/sunfishcode/rustix-linux-procfs
   License text: 1, 2, 12
 
-rustls 0.23.46 (Apache-2.0 OR ISC OR MIT)
+rustls 0.23.49 (Apache-2.0 OR ISC OR MIT)
   https://github.com/rustls/rustls
   Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
   Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -2529,15 +2529,15 @@ semver 1.0.28 (MIT OR Apache-2.0)
   https://github.com/dtolnay/semver
   License text: 1, 5
 
-serde 1.0.229 (MIT OR Apache-2.0)
+serde 1.0.230 (MIT OR Apache-2.0)
   https://serde.rs
   License text: 1, 5
 
-serde_core 1.0.229 (MIT OR Apache-2.0)
+serde_core 1.0.230 (MIT OR Apache-2.0)
   https://serde.rs
   License text: 1, 5
 
-serde_derive 1.0.229 (MIT OR Apache-2.0)
+serde_derive 1.0.230 (MIT OR Apache-2.0)
   https://serde.rs
   License text: 1, 5
 
@@ -2890,7 +2890,7 @@ tinyvec 1.13.3 (Zlib OR Apache-2.0 OR MIT)
   Copyright (c) 2019 Daniel "Lokathor" Gee.
   License text: 1, 2, 13
 
-tokio 1.54.1 (MIT)
+tokio 1.54.2 (MIT)
   https://tokio.rs
   Copyright (c) Tokio Contributors
   License text: 4
@@ -3081,7 +3081,7 @@ unicode-properties 0.1.4 (MIT/Apache-2.0)
   Copyright (c) 2015 The Rust Project Developers
   License text: 1, 2
 
-unicode-segmentation 1.13.3 (MIT OR Apache-2.0)
+unicode-segmentation 1.14.0 (MIT OR Apache-2.0)
   https://github.com/unicode-rs/unicode-segmentation
   Copyright (c) 2015 The Rust Project Developers
   License text: 1, 2
