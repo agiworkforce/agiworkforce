@@ -13,8 +13,15 @@ import { createError } from '@/lib/errors';
 import { fileTextPreviewKind } from '@/lib/server/file-text-preview';
 import { hasLibraryThumbnail, libraryThumbnailPath } from '@/lib/server/library-thumbnail';
 import { RESOURCE_RECOVERY_WINDOW_DAYS } from '@/lib/resources/deletion-policies';
-import { listLibraryAssets, type LibraryAssetRow } from '@/lib/server/media-assets';
-import { readFileStorageMeter } from '@/lib/server/file-storage';
+import {
+  listLibraryEntries,
+  type LibraryAssetRow,
+  type LibraryEntry,
+  type LibraryProjectFileRow,
+} from '@/lib/server/library-entries';
+import { projectKnowledgeFilePath } from '@/lib/projects';
+import { MAX_CHAT_ATTACHMENT_BYTES } from '@/lib/chat-attachment-policy';
+import { countedMediaAssetSql, readFileStorageMeter } from '@/lib/server/file-storage';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { logger } from '@/lib/logger';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
@@ -49,13 +56,18 @@ function fileNameForRow(row: LibraryAssetRow): string {
   return ext ? `${row.kind}.${ext}` : row.kind;
 }
 
-function previewableForRow(row: LibraryAssetRow): boolean {
-  const mime = row.mimeType.toLowerCase();
+function previewableBytes(fileName: string, mimeType: string): boolean {
+  const mime = mimeType.toLowerCase();
   if (mime.startsWith('image/') || mime.startsWith('video/') || mime === 'application/pdf') {
     return true;
   }
-  if (fileTextPreviewKind(fileNameForRow(row), row.mimeType)) return true;
-  return row.metadata['previewable'] === true;
+  return fileTextPreviewKind(fileName, mimeType) !== null;
+}
+
+function previewableForRow(row: LibraryAssetRow): boolean {
+  return (
+    previewableBytes(fileNameForRow(row), row.mimeType) || row.metadata['previewable'] === true
+  );
 }
 
 function eraseAfter(deletedAt: string): string {
@@ -86,7 +98,40 @@ function toLibraryItem(row: LibraryAssetRow): LibraryItem {
     updated_at: row.updatedAt,
     conversation_id: row.conversationId,
     ...(row.deletedAt ? { erase_after: eraseAfter(row.deletedAt) } : {}),
+    source: 'library',
   };
+}
+
+/**
+ * A project source, served and previewed by its project's routes, which check
+ * that the caller can still read the project. It is something the person
+ * brought in, so it counts as uploaded.
+ */
+function toProjectLibraryItem(file: LibraryProjectFileRow): LibraryItem {
+  return {
+    id: file.id,
+    file_name: file.fileName,
+    mime_type: file.mimeType,
+    kind: file.kind,
+    byte_count: file.byteSize,
+    uri: projectKnowledgeFilePath(file.projectId, file.id),
+    surface: 'file',
+    previewable: previewableBytes(file.fileName, file.mimeType),
+    origin: 'uploaded',
+    source_surface: file.sourceSurface,
+    provider: null,
+    model: null,
+    prompt: null,
+    created_at: file.createdAt,
+    updated_at: file.updatedAt,
+    conversation_id: null,
+    source: 'project',
+    project: { id: file.projectId, name: file.projectName },
+  };
+}
+
+function toItem(entry: LibraryEntry): LibraryItem {
+  return entry.source === 'project' ? toProjectLibraryItem(entry.file) : toLibraryItem(entry.asset);
 }
 
 async function readLibraryDownloadMeter(
@@ -120,20 +165,42 @@ async function readLibraryStorageBreakdown(
       documents_bytes: string | number | null;
       images_bytes: string | number | null;
     }>(
-      `select
-         coalesce(sum(m.byte_size + ${pagePreviewBytesSql('m')}) filter (
-           where not (m.kind = 'image' or lower(m.mime_type) like 'image/%')
-             and not (m.kind = 'video' or lower(m.mime_type) like 'video/%')
-         ), 0) as documents_bytes,
-         coalesce(sum(m.byte_size) filter (
-           where m.kind = 'image' or lower(m.mime_type) like 'image/%'
-         ), 0) as images_bytes
-       from public.media_assets m
-       where m.user_id = $1
-         and m.organization_id is not distinct from $2::uuid
-         and not m.temporary_chat
-         and m.deleted_at is null`,
-      [userId, organizationId],
+      // The same rows the storage meter counts (`sumFileStorageBytes`): the
+      // person's live files and the current sources of the projects they own.
+      `with media as (
+         select
+           coalesce(sum(m.byte_size + ${pagePreviewBytesSql('m')}) filter (
+             where not (m.kind = 'image' or lower(m.mime_type) like 'image/%')
+               and not (m.kind = 'video' or lower(m.mime_type) like 'video/%')
+           ), 0) as documents_bytes,
+           coalesce(sum(m.byte_size) filter (
+             where m.kind = 'image' or lower(m.mime_type) like 'image/%'
+           ), 0) as images_bytes
+         from public.media_assets m
+         where m.user_id = $1
+           and m.organization_id is not distinct from $2::uuid
+           and ${countedMediaAssetSql('m', '$3')}
+           and m.deleted_at is null
+       ), project_sources as (
+         select
+           coalesce(sum(k.byte_count) filter (
+             where not lower(coalesce(k.mime_type, '')) like 'image/%'
+               and not lower(coalesce(k.mime_type, '')) like 'video/%'
+           ), 0) as documents_bytes,
+           coalesce(sum(k.byte_count) filter (
+             where lower(coalesce(k.mime_type, '')) like 'image/%'
+           ), 0) as images_bytes
+         from public.project_knowledge_files k
+         join public.user_projects p on p.id = k.project_id and p.deleted_at is null
+         where p.user_id = $1
+           and p.organization_id is not distinct from $2::uuid
+           and k.deleted_at is null
+           and k.superseded_at is null
+       )
+       select media.documents_bytes + project_sources.documents_bytes as documents_bytes,
+              media.images_bytes + project_sources.images_bytes as images_bytes
+         from media, project_sources`,
+      [userId, organizationId, MAX_CHAT_ATTACHMENT_BYTES],
     );
     const documentsBytes = Number(row?.documents_bytes);
     const imagesBytes = Number(row?.images_bytes);
@@ -158,6 +225,7 @@ async function handleListLibrary(request: NextRequest): Promise<NextResponse> {
     sort: sp.get('sort') ?? undefined,
     surface: sp.get('surface') ?? undefined,
     origin: sp.get('origin') ?? undefined,
+    source: sp.get('source') ?? undefined,
     q: sp.get('q') ?? undefined,
     limit: sp.get('limit') ?? undefined,
     offset: sp.get('offset') ?? undefined,
@@ -165,13 +233,14 @@ async function handleListLibrary(request: NextRequest): Promise<NextResponse> {
   if (!parsed.success) {
     throw createError.validation(parsed.error.issues[0]?.message ?? 'Invalid query parameters');
   }
-  const { kind, sort, surface, origin, q, limit, offset } = parsed.data;
+  const { kind, sort, surface, origin, source, q, limit, offset } = parsed.data;
   const deleted = sp.get('deleted') === 'true';
 
-  const rows = await listLibraryAssets(
-    userId,
+  const rows = await listLibraryEntries(
+    { db, userId, organizationId },
     {
       ...(kind ? { kinds: kind } : {}),
+      ...(source ? { sources: source } : {}),
       sort,
       surface,
       origin,
@@ -180,13 +249,12 @@ async function handleListLibrary(request: NextRequest): Promise<NextResponse> {
       limit: limit + 1,
       offset,
     },
-    db,
   );
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
 
   const body: LibraryListResponse = {
-    items: page.map(toLibraryItem),
+    items: page.map(toItem),
     has_more: hasMore,
     next_offset: hasMore ? offset + limit : null,
   };

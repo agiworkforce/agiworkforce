@@ -20,6 +20,7 @@ import { Image } from 'expo-image';
 import { BookImage, Check, FileText, MoreHorizontal, Video } from 'lucide-react-native';
 import {
   LIBRARY_DEFAULT_SORT,
+  LIBRARY_ITEM_SOURCES,
   LIBRARY_SORTS,
   type LibrarySort,
 } from '@agiworkforce/cloud-contracts';
@@ -65,7 +66,7 @@ import {
   useResponsiveLayout,
 } from '@/src/shared/hooks/useResponsiveLayout';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
-import type { LibraryAsset, LibraryScope } from './libraryClient';
+import { isLibraryManagedAsset, type LibraryAsset, type LibraryScope } from './libraryClient';
 import { useLibraryThumbnail } from './useLibraryThumbnail';
 import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
 import { useLibraryAssets } from './useLibraryAssets';
@@ -117,11 +118,19 @@ function isLibraryFilter(value: string | undefined): value is LibraryFilter {
 
 const GENERATION_FILTERS: ReadonlySet<LibraryFilter> = new Set(['all', 'images', 'videos']);
 
-function scopeForFilter(filter: LibraryFilter, showDeleted: boolean): LibraryScope {
+/**
+ * The screen lists project sources beside the person's files. Pickers that
+ * attach a file by its id ask for Library files only, so they never get one.
+ */
+const LIBRARY_SCREEN_SOURCES = LIBRARY_ITEM_SOURCES;
+
+export function scopeForFilter(filter: LibraryFilter, showDeleted: boolean): LibraryScope {
   if (showDeleted) return { deleted: true };
-  if (filter === 'uploads') return { origin: 'uploaded' };
-  if (filter === 'generated') return { origin: 'generated', kind: 'file' };
-  return {};
+  if (filter === 'uploads') return { origin: 'uploaded', sources: LIBRARY_SCREEN_SOURCES };
+  if (filter === 'generated') {
+    return { origin: 'generated', kind: 'file', sources: LIBRARY_SCREEN_SOURCES };
+  }
+  return { sources: LIBRARY_SCREEN_SOURCES };
 }
 
 type LibraryRow =
@@ -570,8 +579,42 @@ export function LibraryScreen({
     },
     [router],
   );
+  const addProjectSourceToChat = useCallback(
+    async (asset: LibraryAsset) => {
+      const scope = captureAccountScopedUiState('cloud');
+      if (!scope) return;
+      try {
+        // A project source is not a Library file the chat can name by id, so
+        // the chat gets its own copy of the bytes, uploaded as it is sent.
+        const localUri = await downloadGeneratedFile(absoluteAssetUrl(asset.uri), asset.fileName);
+        if (!isAccountScopedUiStateOwned(scope)) return;
+        stageComposerAttachments('new-chat', [
+          {
+            id: `library-${asset.id}`,
+            uri: localUri,
+            mimeType: asset.mimeType,
+            fileName: asset.fileName,
+            ...(asset.byteCount != null ? { fileSize: asset.byteCount } : {}),
+          },
+        ]);
+        router.push('/(app)/(tabs)/chat' as Parameters<typeof router.push>[0]);
+      } catch (error) {
+        if (!isAccountScopedUiStateOwned(scope)) return;
+        Alert.alert(
+          'Could not add this file',
+          toUserMessage(error, 'The file could not be downloaded. Try again.'),
+        );
+      }
+    },
+    [router],
+  );
+
   const handleAddToChat = useCallback(
     (asset: LibraryAsset) => {
+      if (!isLibraryManagedAsset(asset)) {
+        void addProjectSourceToChat(asset);
+        return;
+      }
       stageComposerAttachments('new-chat', [
         {
           id: `library-${asset.id}`,
@@ -584,7 +627,7 @@ export function LibraryScreen({
       ]);
       router.push('/(app)/(tabs)/chat' as Parameters<typeof router.push>[0]);
     },
-    [router],
+    [addProjectSourceToChat, router],
   );
 
   const handleRemix = useCallback(
@@ -686,16 +729,35 @@ export function LibraryScreen({
               },
             ]
           : []),
+        ...(asset.project
+          ? [
+              {
+                key: 'open-project',
+                label: 'Open project',
+                run: () =>
+                  router.push({
+                    pathname: '/(app)/projects/[id]',
+                    params: { id: asset.project?.id ?? '' },
+                  }),
+              },
+            ]
+          : []),
         { key: 'share', label: 'Share', run: () => void handleShareAsset(asset) },
         ...(isGeneratedMedia(asset)
           ? [{ key: 'report', label: 'Report', run: () => setReportedAsset(asset) }]
           : []),
-        {
-          key: 'delete',
-          label: 'Delete',
-          destructive: true,
-          run: () => handleDeleteAsset(asset),
-        },
+        // A project source is removed in its project, which says what its
+        // chats lose; the Library keeps no deleted copy of it to restore.
+        ...(isLibraryManagedAsset(asset)
+          ? [
+              {
+                key: 'delete',
+                label: 'Delete',
+                destructive: true,
+                run: () => handleDeleteAsset(asset),
+              },
+            ]
+          : []),
       ]);
     },
     [
@@ -725,7 +787,13 @@ export function LibraryScreen({
 
   const selectAllShown = useCallback(() => {
     if (!isAccountScopedUiStateOwned(selectionScopeRef.current)) return;
-    setSelectedIds(new Set(rows.filter((row) => row.row === 'asset').map((row) => row.id)));
+    setSelectedIds(
+      new Set(
+        rows
+          .filter((row) => row.row === 'asset' && isLibraryManagedAsset(row.asset))
+          .map((row) => row.id),
+      ),
+    );
   }, [rows]);
 
   const shareSelected = useCallback(() => {
@@ -737,7 +805,9 @@ export function LibraryScreen({
   const deleteSelected = useCallback(() => {
     const scope = selectionScopeRef.current;
     if (!isAccountScopedUiStateOwned(scope) || !selectedIds?.size) return;
-    const assets = library.assets.filter((asset) => selectedIds.has(asset.id));
+    const assets = library.assets.filter(
+      (asset) => selectedIds.has(asset.id) && isLibraryManagedAsset(asset),
+    );
     if (!assets.length) return;
     Alert.alert('Delete saved files?', `${assets.length} saved files move to deleted items.`, [
       { text: 'Cancel', style: 'cancel' },
@@ -800,8 +870,13 @@ export function LibraryScreen({
         );
       }
       const asset = item.asset;
-      const onLongPress = () =>
-        selectionActive ? toggleSelected(asset.id) : handleAssetActions(asset);
+      // Selection deletes, which a project source does not take from here, so
+      // while selecting it shows no checkbox and opens as it otherwise would.
+      const selecting = selectionActive && isLibraryManagedAsset(asset);
+      const onLongPress = () => {
+        if (selecting) toggleSelected(asset.id);
+        else if (!selectionActive) handleAssetActions(asset);
+      };
       const onPress = () => toggleSelected(asset.id);
       if (showDeleted) {
         return (
@@ -822,9 +897,9 @@ export function LibraryScreen({
             asset={asset}
             width={cardWidth}
             style={style}
-            selectionMode={selectionActive}
+            selectionMode={selecting}
             selected={selectedIds?.has(asset.id) ?? false}
-            onPress={selectionActive ? onPress : () => handleOpenImage(asset)}
+            onPress={selecting ? onPress : () => handleOpenImage(asset)}
             onLongPress={onLongPress}
           />
         );
@@ -834,10 +909,10 @@ export function LibraryScreen({
           asset={asset}
           width={cardWidth}
           style={style}
-          selectionMode={selectionActive}
+          selectionMode={selecting}
           selected={selectedIds?.has(asset.id) ?? false}
           onPress={
-            selectionActive
+            selecting
               ? onPress
               : asset.kind === 'video'
                 ? () => void handlePlayVideo(asset)
@@ -1192,7 +1267,11 @@ export function LibraryScreen({
         visible={previewImage !== null}
         onClose={handleCloseImage}
         onEditArea={appMode === 'cloud' && FEATURES.imageGen ? handleEditPreviewArea : undefined}
-        onDelete={appMode === 'cloud' ? handleDeletePreview : undefined}
+        onDelete={
+          appMode === 'cloud' && previewImage && isLibraryManagedAsset(previewImage)
+            ? handleDeletePreview
+            : undefined
+        }
         reportTarget={
           previewImage && isGeneratedMedia(previewImage)
             ? libraryReportTarget(previewImage)

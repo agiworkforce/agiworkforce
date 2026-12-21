@@ -24,11 +24,11 @@ import {
   getActiveWorkspaceMediaAssetById,
   getMediaAssetByStoragePathname,
   insertMediaAsset,
-  listLibraryAssets,
   listMediaAssets,
   softDeleteMediaAsset,
   upsertVideoMediaAsset,
 } from './media-assets';
+import { listLibraryEntries } from './library-entries';
 
 const USER_ID = 'user-owner';
 const ORGANIZATION_ID = '33333333-3333-4333-8333-333333333333';
@@ -61,13 +61,16 @@ describe('media asset active-workspace scoping', () => {
     mocks.query.mockResolvedValue([]);
   });
 
-  it('searches the Library for the typed text literally, declaring the escape on each ilike', async () => {
-    await listLibraryAssets(USER_ID, { search: '50%_a\\b' }, callerDb);
+  it('searches the Library and project sources for the typed text literally, declaring the escape on each ilike', async () => {
+    await listLibraryEntries(
+      { db: callerDb, userId: USER_ID, organizationId: ORGANIZATION_ID },
+      { search: '50%_a\\b', sources: ['library', 'project'] },
+    );
 
     const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
     const ilikes = sql.match(/\bilike \$\d+/g) ?? [];
-    expect(ilikes).toHaveLength(2);
-    expect(sql.match(/\bilike \$\d+ escape '\\'/g)).toHaveLength(2);
+    expect(ilikes).toHaveLength(4);
+    expect(sql.match(/\bilike \$\d+ escape '\\'/g)).toHaveLength(4);
     expect(params).toContain('%50\\%\\_a\\\\b%');
   });
 

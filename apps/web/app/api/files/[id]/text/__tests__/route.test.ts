@@ -55,7 +55,6 @@ vi.mock('@/lib/server/media-assets', () => ({
   insertMediaAsset: vi.fn(),
   insertMediaAssetsAtomically: vi.fn(),
   latestConversationImageAssetId: vi.fn(),
-  listLibraryAssets: vi.fn(),
   listMediaAssets: vi.fn(),
   permanentlyDeleteMediaAsset: vi.fn(),
   purgeTemporaryChatFiles: vi.fn(),

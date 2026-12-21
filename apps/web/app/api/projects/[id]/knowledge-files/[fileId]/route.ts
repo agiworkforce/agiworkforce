@@ -38,7 +38,7 @@ async function readableKnowledgeFile(
 }
 
 async function handleGetKnowledgeFile(request: NextRequest, context: RouteContext) {
-  const rateLimitResponse = await withRateLimit(request, 'chat-conversation');
+  const rateLimitResponse = await withRateLimit(request, 'files-serve');
   if (rateLimitResponse) return rateLimitResponse;
   const file = await readableKnowledgeFile(request, context);
   const objectKey = objectKeyFromStorageUri(file.storageUri);

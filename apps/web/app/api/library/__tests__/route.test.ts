@@ -26,7 +26,9 @@ vi.mock('@/lib/services/active-workspace-service', () => ({
 }));
 
 import { GET } from '../route';
+import { MAX_CHAT_ATTACHMENT_BYTES } from '@/lib/chat-attachment-policy';
 import { createError } from '@/lib/errors';
+import { countedMediaAssetSql } from '@/lib/server/file-storage';
 
 const ASSET_ID = '22222222-2222-4222-8222-222222222222';
 
@@ -130,9 +132,14 @@ describe('GET /api/library', () => {
     expect(byId.get(deletedId)?.thumbnail_uri).toBeUndefined();
   });
 
-  it('scopes organization listing to the server-resolved active membership', async () => {
+  it('lists the workspace the request resolved to, not the one last saved', async () => {
     const organizationId = '33333333-3333-4333-8333-333333333333';
-    mockResolveActiveOrganizationId.mockResolvedValue(organizationId);
+    mockResolveActiveOrganizationId.mockResolvedValue('44444444-4444-4444-8444-444444444444');
+    mockGetUserScopedDb.mockResolvedValue({
+      db: { query: mockQuery },
+      userId: 'user-owner',
+      organizationId,
+    });
 
     const res = await GET(makeRequest());
 
@@ -214,14 +221,14 @@ describe('GET /api/library', () => {
     mockQuery.mockClear();
     await GET(makeRequest('?sort=type'));
     expect((mockQuery.mock.calls[0] as [string])[0]).toContain(
-      "order by mime_type asc, coalesce(metadata->>'filename', kind) asc",
+      'order by mime_type asc, sort_name asc',
     );
 
     mockQuery.mockClear();
     await GET(makeRequest('?sort=name'));
-    expect((mockQuery.mock.calls[0] as [string])[0]).toContain(
-      "order by coalesce(metadata->>'filename', kind) asc",
-    );
+    const [nameSql] = mockQuery.mock.calls[0] as [string];
+    expect(nameSql).toContain('order by sort_name asc');
+    expect(nameSql).toContain("coalesce(metadata->>'filename', kind) as sort_name");
 
     mockQuery.mockClear();
     await GET(makeRequest('?sort=size'));
@@ -362,9 +369,9 @@ describe('GET /api/library', () => {
       const [sql, params] = call as [string, unknown[]];
       expect(sql).toContain('m.user_id = $1');
       expect(sql).toContain('m.organization_id is not distinct from $2::uuid');
-      expect(sql).toContain('not m.temporary_chat');
+      expect(sql).toContain(countedMediaAssetSql('m', '$3'));
       expect(sql).toContain('m.deleted_at is null');
-      expect(params).toEqual(['user-owner', organizationId]);
+      expect(params).toEqual(['user-owner', organizationId, MAX_CHAT_ATTACHMENT_BYTES]);
     });
 
     it('counts pictures by mime type as well as kind, and leaves videos out of documents', async () => {
@@ -408,6 +415,197 @@ describe('GET /api/library', () => {
         expect(body, query).not.toHaveProperty('storage_documents_bytes');
       }
       expect(breakdownCall()).toBeUndefined();
+    });
+  });
+
+  describe('project sources', () => {
+    const PROJECT_ID = '66666666-6666-4666-8666-666666666666';
+    const FILE_ID = '77777777-7777-4777-8777-777777777777';
+    const LISTING_MARKER = 'library_entries';
+
+    function listingCall(): [string, unknown[]] {
+      const call = mockQuery.mock.calls.find(([sql]) => String(sql).includes(LISTING_MARKER));
+      if (!call) throw new Error('the listing query did not run');
+      return call as [string, unknown[]];
+    }
+
+    function makeProjectRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+      return {
+        source: 'project',
+        id: FILE_ID,
+        kind: 'file',
+        mime_type: 'text/plain',
+        byte_size: 412,
+        prompt: null,
+        provider: null,
+        model: null,
+        source_surface: 'web',
+        metadata: {},
+        created_at: '2026-12-09T10:00:00.000Z',
+        updated_at: '2026-12-09T10:05:00.000Z',
+        deleted_at: null,
+        conversation_id: null,
+        sort_name: 'lighthouse notes.txt',
+        file_name: 'lighthouse notes.txt',
+        project_id: PROJECT_ID,
+        project_name: 'Garden',
+        ...overrides,
+      };
+    }
+
+    it('leaves project sources out unless the client asks for them, so an older client sees only rows it can act on', async () => {
+      mockQuery.mockImplementation(async (sql: string) =>
+        sql.includes(LISTING_MARKER) ? [makeRow()] : [],
+      );
+
+      const body = await parsedBody(await GET(makeRequest()));
+
+      const [sql] = listingCall();
+      expect(sql).not.toContain('project_knowledge_files');
+      expect(body.items.map((item) => item.source)).toEqual(['library']);
+    });
+
+    it('lists the current sources of projects the caller owns in the active workspace', async () => {
+      const organizationId = '33333333-3333-4333-8333-333333333333';
+      mockGetUserScopedDb.mockResolvedValue({
+        db: { query: mockQuery },
+        userId: 'user-owner',
+        organizationId,
+      });
+      mockQuery.mockImplementation(async (sql: string) =>
+        sql.includes(LISTING_MARKER) ? [makeProjectRow(), makeRow()] : [],
+      );
+
+      const res = await GET(makeRequest('?source=library,project'));
+
+      expect(res.status).toBe(200);
+      const [sql, params] = listingCall();
+      expect(sql).toContain('union all');
+      expect(sql).toContain('from public.project_knowledge_files f');
+      expect(sql).toContain('join public.user_projects p on p.id = f.project_id');
+      expect(sql).toContain('where p.user_id = $1');
+      expect(sql).toContain('and p.organization_id is not distinct from $2::uuid');
+      expect(sql).toContain("and p.space_kind is distinct from 'health'");
+      expect(sql).toContain('and p.deleted_at is null');
+      expect(sql).toContain('and f.deleted_at is null');
+      expect(sql).toContain('and f.superseded_at is null');
+      expect(sql).toContain('and f.storage_uri is not null');
+      // The library rows keep their own owner and workspace binding in the same statement.
+      expect(sql).toContain('where user_id = $1');
+      expect(params.slice(0, 2)).toEqual(['user-owner', organizationId]);
+
+      const body = await parsedBody(res);
+      expect(body.items[0]).toEqual({
+        id: FILE_ID,
+        file_name: 'lighthouse notes.txt',
+        mime_type: 'text/plain',
+        kind: 'file',
+        byte_count: 412,
+        uri: `/api/projects/${PROJECT_ID}/knowledge-files/${FILE_ID}`,
+        surface: 'file',
+        previewable: true,
+        origin: 'uploaded',
+        source_surface: 'web',
+        provider: null,
+        model: null,
+        prompt: null,
+        created_at: '2026-12-09T10:00:00.000Z',
+        updated_at: '2026-12-09T10:05:00.000Z',
+        conversation_id: null,
+        source: 'project',
+        project: { id: PROJECT_ID, name: 'Garden' },
+      });
+      expect(body.items[1]).toMatchObject({ id: ASSET_ID, source: 'library' });
+    });
+
+    it('lists a project picture as an image without offering the media thumbnail route', async () => {
+      mockQuery.mockImplementation(async (sql: string) =>
+        sql.includes(LISTING_MARKER)
+          ? [makeProjectRow({ kind: 'image', mime_type: 'image/png', file_name: 'bed.png' })]
+          : [],
+      );
+
+      const body = await parsedBody(await GET(makeRequest('?source=library,project')));
+
+      expect(body.items[0]).toMatchObject({ kind: 'image', previewable: true });
+      expect(body.items[0]?.thumbnail_uri).toBeUndefined();
+    });
+
+    it('applies kind and search to project sources with the same bound values', async () => {
+      await GET(makeRequest('?source=library,project&kind=file&q=50%25_off'));
+
+      const [sql, params] = listingCall();
+      expect(sql).toContain('and kind = any($3::text[])');
+      expect(sql).toMatch(/end = any\(\$3::text\[\]\)/);
+      expect(sql).toContain(
+        "and (f.file_name ilike $4 escape '\\' or p.name ilike $4 escape '\\')",
+      );
+      expect(params[2]).toEqual(['file']);
+      expect(params[3]).toBe('%50\\%\\_off%');
+    });
+
+    it('keeps project sources out of the deleted bin, the artifacts tab and the generated filter', async () => {
+      for (const query of ['&deleted=true', '&surface=artifact', '&origin=generated']) {
+        mockQuery.mockClear();
+        await GET(makeRequest(`?source=library,project${query}`));
+        const [sql] = listingCall();
+        expect(sql, query).not.toContain('project_knowledge_files');
+      }
+    });
+
+    it('keeps project sources in the uploaded filter and the documents tab', async () => {
+      for (const query of ['&origin=uploaded', '&kind=file&surface=file']) {
+        mockQuery.mockClear();
+        await GET(makeRequest(`?source=library,project${query}`));
+        const [sql] = listingCall();
+        expect(sql, query).toContain('project_knowledge_files');
+      }
+    });
+
+    it('can list project sources alone', async () => {
+      await GET(makeRequest('?source=project'));
+      const [sql] = listingCall();
+      expect(sql).toContain('project_knowledge_files');
+      expect(sql).not.toContain('from public.media_assets');
+    });
+
+    it('answers an empty page without a query when no asked source can hold the filter', async () => {
+      const body = await parsedBody(await GET(makeRequest('?source=project&deleted=true')));
+      expect(body.items).toEqual([]);
+      expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes(LISTING_MARKER))).toBe(
+        false,
+      );
+    });
+
+    it('rejects a source the contract does not define', async () => {
+      const res = await GET(makeRequest('?source=library,drive'));
+      expect(res.status).toBe(400);
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it('counts the sources of owned projects in the storage breakdown, as the storage meter does', async () => {
+      await GET(makeRequest());
+
+      const call = mockQuery.mock.calls.find(([sql]) => String(sql).includes('documents_bytes'));
+      const [sql, params] = call as [string, unknown[]];
+      expect(sql).toContain('from public.project_knowledge_files k');
+      expect(sql).toContain('where p.user_id = $1');
+      expect(sql).toContain('and p.organization_id is not distinct from $2::uuid');
+      expect(sql).toContain('and k.superseded_at is null');
+      expect(params).toEqual(['user-owner', null, MAX_CHAT_ATTACHMENT_BYTES]);
+    });
+
+    it('refers to every value it binds, whichever sources are listed', async () => {
+      for (const source of ['library', 'project', 'library,project']) {
+        mockQuery.mockClear();
+        await GET(makeRequest(`?source=${source}&surface=file&kind=file&origin=uploaded&q=notes`));
+        const [sql, params] = listingCall();
+        const referenced = new Set([...sql.matchAll(/\$(\d+)/g)].map((match) => Number(match[1])));
+        expect(
+          [...referenced].sort((a, b) => a - b),
+          source,
+        ).toEqual(params.map((_, index) => index + 1));
+      }
     });
   });
 

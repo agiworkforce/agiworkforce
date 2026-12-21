@@ -8,7 +8,7 @@ import {
   type FileStorageAllowance,
 } from '@/lib/server/file-storage';
 import { logger } from '@/lib/logger';
-import { mapKnowledgeFileRow } from '@/lib/projects';
+import { mapKnowledgeFileRow, projectKnowledgeFilePath } from '@/lib/projects';
 import type { getUserScopedDb } from '@/lib/server/rls-db';
 import { READABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';
 import {
@@ -92,7 +92,7 @@ export function projectKnowledgeResponse(
   const previewKind = fileTextPreviewKind(file.fileName, file.mimeType);
   return {
     ...file,
-    storageUri: `/api/projects/${encodeURIComponent(projectId)}/knowledge-files/${encodeURIComponent(file.id)}`,
+    storageUri: projectKnowledgeFilePath(projectId, file.id),
     textPreview: previewKind === 'table' || previewKind === 'office',
     textPreviewKind: previewKind,
     indexing,
