@@ -24,8 +24,8 @@ jest.mock('@/services/connectors', () => ({
 
 import { NewChatConnectorSuggestions } from '../src/features/chat/components/NewChatConnectorSuggestions';
 
-const RELEASED = ['notion', 'linear', 'jira', 'sentry'];
-const UNRELEASED = ['box', 'figma'];
+const RELEASED = ['notion', 'linear', 'monday', 'sentry'];
+const UNRELEASED = ['box', 'figma', 'jira'];
 
 function listing(id: string, featured = false) {
   return { id, name: id.toUpperCase(), featured };
@@ -43,14 +43,14 @@ describe('new chat connector suggestions', () => {
 
   it('suggests only released connectors the server says are available', async () => {
     mockFetchDirectory.mockResolvedValue({
-      connectors: [{ connectorId: 'jira' }],
-      available: ['box', 'figma', 'notion', 'linear', 'jira'],
+      connectors: [{ connectorId: 'monday' }],
+      available: ['box', 'figma', 'notion', 'linear', 'monday'],
     });
     mockBrowseListings.mockResolvedValue({
       entries: [
         listing('box', true),
         listing('figma', true),
-        listing('jira', true),
+        listing('monday', true),
         listing('linear'),
         listing('notion'),
         listing('sentry'),
@@ -63,26 +63,26 @@ describe('new chat connector suggestions', () => {
     expect(screen.getByText('NOTION')).toBeTruthy();
     expect(screen.queryByText('SLACK')).toBeNull();
     expect(screen.queryByText('OUTLOOK')).toBeNull();
-    expect(screen.queryByText('JIRA')).toBeNull();
+    expect(screen.queryByText('MONDAY')).toBeNull();
     expect(screen.queryByText('SENTRY')).toBeNull();
   });
 
   it('offers an expired connection again instead of treating it as connected', async () => {
     mockFetchDirectory.mockResolvedValue({
       connectors: [
-        { connectorId: 'jira', health: 'needs-reauthorization' },
+        { connectorId: 'monday', health: 'needs-reauthorization' },
         { connectorId: 'linear', needsReauthorization: true },
         { connectorId: 'notion' },
       ],
-      available: ['notion', 'linear', 'jira'],
+      available: ['notion', 'linear', 'monday'],
     });
     mockBrowseListings.mockResolvedValue({
-      entries: [listing('jira', true), listing('linear'), listing('notion')],
+      entries: [listing('monday', true), listing('linear'), listing('notion')],
     });
 
     const screen = render(<NewChatConnectorSuggestions />);
 
-    expect(await screen.findByText('JIRA')).toBeTruthy();
+    expect(await screen.findByText('MONDAY')).toBeTruthy();
     expect(screen.getByText('LINEAR')).toBeTruthy();
     expect(screen.queryByText('NOTION')).toBeNull();
   });
