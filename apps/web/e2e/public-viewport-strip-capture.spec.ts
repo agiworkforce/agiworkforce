@@ -323,7 +323,7 @@ test('viewport strips preserve touch pixels and reject missing, gapped and trunc
   });
 });
 
-test('installed chromium full-page capture is rejected when touch pixels change', async ({
+test('installed chromium full-page capture keeps touch pixels, and a touch loss is still rejected', async ({
   browser,
   browserName,
 }, testInfo) => {
@@ -364,9 +364,12 @@ test('installed chromium full-page capture is rejected when touch pixels change'
     expect(after.viewport).toEqual(before.viewport);
     expect(pointerAfter.height).toBe(48);
     expect(after.media).toEqual(before.media);
-    expect(pixel(bytes, pointer.x + 120 - clip.x, pointer.y + 32 - clip.y)).toEqual([
-      255, 255, 255, 255,
-    ]);
+    // The sentinel is 48px tall only under a coarse pointer, so this pixel is black when the
+    // capture kept touch emulation. Chromium 1248 (Playwright 1.64) dropped it while full-page
+    // capture expanded the viewport and painted white here; Chromium 1259 (Playwright 1.66)
+    // keeps it. Strip capture never relies on either, and the state check below still rejects
+    // a capture whose pointer mode changed.
+    expect(pixel(bytes, pointer.x + 120 - clip.x, pointer.y + 32 - clip.y)).toEqual([0, 0, 0, 255]);
     const touchLost = structuredClone(after);
     touchLost.media = { ...after.media, coarse: false, fine: true, hover: true, touch: 0 };
     expect(() => assertPublicViewportCaptureStateEqual(before, touchLost)).toThrow(
