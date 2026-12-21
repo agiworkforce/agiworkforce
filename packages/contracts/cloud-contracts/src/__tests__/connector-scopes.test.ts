@@ -77,6 +77,25 @@ describe('connector scope tables from the package root', () => {
     ]);
     expect(new Set(described.map((entry) => entry.sentence)).size).toBe(described.length);
   });
+
+  it('labels an undescribed scope read only when its own name marks it read-only', () => {
+    const access = (scope: string) => describeGrantedConnectorScopes([scope])[0]?.access;
+    // Airtable, Cloudflare and Datadog scopes the 2026-12-20 proving session showed as Write.
+    for (const scope of ['data.records:read', 'schema.bases:read', 'user:read', 'metrics_read']) {
+      expect(access(scope), scope).toBe('read');
+    }
+    for (const scope of ['data.records:write', 'read:write', 'admin_read', 'repo', 'readable']) {
+      expect(access(scope), scope).toBe('write');
+    }
+  });
+
+  it('asks Atlassian for the platform account scope its site lookup needs', () => {
+    for (const connectorId of ['jira', 'confluence']) {
+      const ceiling = CONNECTOR_OAUTH_SCOPE_CEILINGS[connectorId];
+      expect(ceiling, connectorId).toContain('read:account');
+    }
+    expect(describeConnectorScope('read:account')?.access).toBe('read');
+  });
 });
 
 describe('account identity scopes', () => {

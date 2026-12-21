@@ -3767,7 +3767,7 @@
       "id": "code-mode-caps-and-timeline",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "The host caps calls (20), parallel calls (4), wall time (90 s) and returned characters (20,000); intermediate results stay in the sandbox, and the activity timeline shows each call by name and outcome only.",
+      "sentence": "The host caps calls (20), parallel calls (4), wall time (90 s) and returned characters (20,000); a call's result goes back to the script, the model receives only the script's returned value, console output and error text, and the activity timeline shows each call by name and outcome only.",
       "implementation": ["apps/web/lib/code-execution/code-mode.ts#CODE_MODE_LIMITS"],
       "proof": [
         {
@@ -3789,6 +3789,11 @@
           "kind": "test",
           "file": "apps/web/lib/code-execution/code-mode.test.ts",
           "name": "refuses a returned value over the character cap instead of passing it on"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/code-execution/code-mode.test.ts",
+          "name": "reports a thrown error with the calls made so far"
         },
         {
           "kind": "test",

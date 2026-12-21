@@ -117,6 +117,15 @@ describe('McpResourceList', () => {
     expect(retry).toHaveBeenCalled();
   });
 
+  // CONNECTOR-RETIRED-ENDPOINT-SAID-TEMPORARY-01
+  it('says the connector needs an update from us instead of offering a retry', () => {
+    state({ error: 'needs update', needsUpdate: true });
+    render(<McpResourceList connectorId="orgmcp-p0123456789" />);
+
+    expect(screen.getByText(/needs an update from us/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
   it('renders nothing without a connector', () => {
     state({});
     const { container } = render(<McpResourceList connectorId={null} />);
