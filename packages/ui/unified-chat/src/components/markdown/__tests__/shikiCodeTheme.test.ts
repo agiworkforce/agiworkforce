@@ -41,6 +41,11 @@ describe('code theme', () => {
   });
 
   it('paints the dark slot from the chosen theme and keeps each theme in its own cache entry', async () => {
+    // Shiki stops tokenizing a line after 500 ms and leaves the rest uncoloured. The first pass
+    // over a grammar compiles its patterns, which on a loaded machine can pass that limit, so
+    // warm the grammar once and compare two warm passes.
+    await highlightToLines(CODE, 'ts');
+    clearHighlightCache();
     const github = await highlightToLines(CODE, 'ts');
     setCodeTheme('catppuccin');
     expect(readHighlightCache(CODE, 'ts')).toBeNull();
