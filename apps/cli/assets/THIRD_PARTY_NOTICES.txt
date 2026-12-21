@@ -3,7 +3,7 @@ Command-line tool open-source notices
 
 The agi command-line tool includes the open-source Rust crates below. Each keeps its own copyright and license.
 
-Packages (723)
+Packages (721)
 --------------
 
 adler2 2.0.1 (0BSD OR MIT OR Apache-2.0)
@@ -1984,16 +1984,6 @@ paste 1.0.15 (MIT OR Apache-2.0)
 pastey 0.1.1 (MIT OR Apache-2.0)
   https://github.com/as1100k/pastey
   License text: 1, 5
-
-path-absolutize 4.0.1 (MIT)
-  https://magiclen.org/path-absolutize
-  Copyright (c) 2018 magiclen.org (Ron Li)
-  License text: 4
-
-path-dedot 4.0.1 (MIT)
-  https://magiclen.org/path-dedot
-  Copyright (c) 2018 magiclen.org (Ron Li)
-  License text: 4
 
 pbkdf2 0.13.0 (MIT OR Apache-2.0)
   https://github.com/RustCrypto/password-hashes
