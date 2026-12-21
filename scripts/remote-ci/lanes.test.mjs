@@ -435,7 +435,7 @@ jobs:
 `)[0];
     const rendered = renderStep(run, rust, rust.steps[0], initialState(), { pins });
     assert.match(rendered.script, /rustup component add llvm-tools --toolchain 1\.100\.1/);
-    // setup-rust-toolchain v2.0.1 defaults: no RUSTFLAGS, CARGO_BUILD_WARNINGS=deny.
+    // setup-rust-toolchain v2.0.2 defaults: no RUSTFLAGS, CARGO_BUILD_WARNINGS=deny.
     assert.doesNotMatch(rendered.script, /RUSTFLAGS/);
     assert.match(
       rendered.script,
