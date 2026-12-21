@@ -9,7 +9,7 @@
  */
 import type { OssLicenseAttribution } from './types';
 
-export const OSS_LICENSES_GENERATED_AT = '2026-12-21T20:54:17.892Z';
+export const OSS_LICENSES_GENERATED_AT = '2026-12-21T22:10:31.840Z';
 
 export const OSS_LICENSE_BODIES: Record<string, string> = {
   '02d36686d93b':
@@ -4263,7 +4263,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'entities',
-    version: '6.0.1',
+    version: '9.0.0',
     license: 'BSD-2-Clause',
     copyright: 'Copyright (c) Felix Böhm',
     bodyId: '2b4817b033ee',
@@ -6899,7 +6899,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'parse5',
-    version: '7.3.0',
+    version: '8.1.1',
     license: 'MIT',
     copyright:
       'Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)',

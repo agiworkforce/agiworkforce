@@ -297,6 +297,20 @@ runs each consumer through the copy it loads, has `plutil` check the files they
 write on a Mac, and reads the advisory's chained binary list. Drop the override
 when those packages declare `plist@^5`.
 
+## parse5 8 for packages written against parse5 7
+
+[GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84) covers
+`parse5 >=7.0.0 <8.1.1`: two unpaired low surrogates in a row decode to a code
+point that does not exist, and the parser throws. The shared chat renderer parses
+HTML in a message with it, so such a message broke the whole view. The root
+override gives `8.1.1` to every consumer.
+
+`hast-util-raw`, `hast-util-from-html`, `cheerio` and `jsdom` before 30 declare
+`parse5@^7`, which has no fixed release. Version 8 is an ES module, which Node 24
+loads through `require`. `MarkdownContent.render.test.tsx` renders the input
+through the real pipeline. Drop the override when `hast-util-raw`,
+`hast-util-from-html`, `cheerio` and `jsdom` all declare a fixed version.
+
 ## Tar 8 and the node-gyp header download
 
 `tar` is held at `8.0.2` by the root override. Seventeen high advisories sit at
