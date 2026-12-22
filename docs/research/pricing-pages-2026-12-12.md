@@ -7,8 +7,9 @@ Question: how the two leaders lay out public pricing, so ours matches their stru
 Everything below was observed signed out on 2026-12-12 at claude.com/pricing and
 chatgpt.com/pricing. Nothing was bought, signed in or posted. No cookie banner appeared.
 
-Captures: `docs/research/evidence/pricing-pages-2026-12-12/`, full page, 1440 and 390 wide, light and
-dark. Claude: `individual`, `team-enterprise`, `api` tabs. ChatGPT: `individual`,
+Captures: full page, 1440 and 390 wide, light and dark. The captures of the two leaders' pages are
+not kept here; `docs/research/evidence/pricing-pages-2026-12-12/`
+keeps only our own pages. Claude: `individual`, `team-enterprise`, `api` tabs. ChatGPT: `individual`,
 `business-enterprise` tabs. Both sites follow the system colour scheme. ChatGPT opens the
 individual tab at `/pricing/`; after the team tab is chosen the address keeps `?type=team`, so an
 individual capture needs a fresh load of the plain path.
