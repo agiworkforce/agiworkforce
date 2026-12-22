@@ -3,7 +3,7 @@
   "route": "/privacy",
   "date": "2026-12-08",
   "replacedOn": "2026-12-13",
-  "commit": "241fadb64ba3e0b94368937045f60acd91fb511b",
+  "commit": "643f983e4e0c8f43e3958a1886c0075c6945b60b",
   "committedAt": "2026-12-11T20:01:57-06:00",
   "title": "Privacy policy.",
   "blocks": [

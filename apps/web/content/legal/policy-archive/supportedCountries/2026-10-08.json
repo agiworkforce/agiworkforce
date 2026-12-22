@@ -3,7 +3,7 @@
   "route": "/supported-countries",
   "date": "2026-10-08",
   "replacedOn": "2026-12-21",
-  "commit": "62483efb1b32975c1e0a6efaff427b2ceb182146",
+  "commit": "023829a0fbc5ad52a93318a8cc94418f7c24c9f2",
   "committedAt": "2026-12-04T22:38:33-06:00",
   "title": "Supported countries and regions.",
   "blocks": [

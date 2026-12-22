@@ -3,7 +3,7 @@
   "route": "/subprocessors",
   "date": "2026-09-22",
   "replacedOn": "2026-09-28",
-  "commit": "f3d92fb20e387e0b1a9a61db8fd81a1799132ccd",
+  "commit": "40ed5d6f7c40108891431ad439732a215c1d3588",
   "committedAt": "2026-09-28T12:42:21-05:00",
   "title": "Subprocessors.",
   "blocks": [

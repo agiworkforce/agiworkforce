@@ -3,7 +3,7 @@
   "route": "/security",
   "date": "2026-11-21",
   "replacedOn": "2026-12-04",
-  "commit": "57bf292f5d600c39f520f986118d64e1f4084401",
+  "commit": "66922ffa8091c4ce3c94324706beec76ac2de854",
   "committedAt": "2026-11-21T02:40:08-06:00",
   "title": "Three boundaries, three different answers.",
   "blocks": [

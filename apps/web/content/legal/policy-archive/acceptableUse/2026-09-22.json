@@ -3,7 +3,7 @@
   "route": "/acceptable-use",
   "date": "2026-09-22",
   "replacedOn": "2026-09-27",
-  "commit": "7119d8c80ae01fdfa69a0f1b70c65673aab284ac",
+  "commit": "0a993cac6383f445be40ca8198a01eb3a70e4eea",
   "committedAt": "2026-09-27T18:50:41-05:00",
   "title": "Acceptable use.",
   "blocks": [

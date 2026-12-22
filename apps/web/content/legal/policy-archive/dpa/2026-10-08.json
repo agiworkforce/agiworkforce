@@ -3,7 +3,7 @@
   "route": "/dpa",
   "date": "2026-10-08",
   "replacedOn": "2026-11-11",
-  "commit": "0836fa0c6852e611e956d16399729a937d42cec8",
+  "commit": "25a258a32a8751505dc2c6980515f6eb713c243e",
   "committedAt": "2026-11-10T21:10:30-06:00",
   "title": "Data Processing Addendum.",
   "blocks": [

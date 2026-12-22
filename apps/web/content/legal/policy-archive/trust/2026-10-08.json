@@ -3,7 +3,7 @@
   "route": "/trust",
   "date": "2026-10-08",
   "replacedOn": "2026-10-18",
-  "commit": "80575e14b60f186cd514d8beea90c3ae983f1442",
+  "commit": "29be74f756181136caf9babd7754488c5a8761f7",
   "committedAt": "2026-10-17T21:37:04-05:00",
   "title": "Claims with dates, and the ones we cannot make.",
   "blocks": [

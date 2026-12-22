@@ -3,7 +3,7 @@
   "route": "/agent-permissions",
   "date": "2026-12-04",
   "replacedOn": "2026-12-21",
-  "commit": "0bfe55b98db8f1a68ee952bd2e06101822f94a43",
+  "commit": "624588e0e8e36c0bf64b3b26b25da7f534c27fba",
   "committedAt": "2026-12-19T21:15:22-06:00",
   "title": "What the agent may do, and what it must ask.",
   "blocks": [

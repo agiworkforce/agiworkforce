@@ -3,7 +3,7 @@
   "route": "/refund-policy",
   "date": "2026-12-04",
   "replacedOn": "2026-12-05",
-  "commit": "0047520ba6baaaa3e7ab0430e76967f1de4332c5",
+  "commit": "36fd968a9d6d3b327b3eca095c49eb399a7ae398",
   "committedAt": "2026-12-05T22:54:19Z",
   "title": "Refunds.",
   "blocks": [
