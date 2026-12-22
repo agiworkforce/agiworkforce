@@ -314,7 +314,7 @@ test('failure diagnostics name the scanner boundary that failed and nothing else
     ['report file over the size limit', 'scanner-report', written, 'p.REPORT_LIMIT_BYTES=8'],
     ['report is not JSON', 'scanner-report', "output.write_text('fixture-private-url')", ''],
     ['report is not a JSON object', 'scanner-report', "output.write_text('[]')", ''],
-    ['report nests too deeply', 'scanner-report', "output.write_text('['*100000)", ''],
+    ['report nests too deeply', 'scanner-report', "output.write_text('['*1000000)", ''],
     [
       'report version differs from the engine',
       'scanner-report',
