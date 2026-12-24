@@ -58,6 +58,22 @@
       "toolOutcome": "honoured",
       "toolDetail": null
     },
+    "gemini-4-carbon": {
+      "routeId": "google/gemini-4-carbon",
+      "probedOn": "2026-12-24",
+      "outcome": "no_credential",
+      "ttfbMs": null,
+      "echoedModelId": null,
+      "detail": "no value for GOOGLE_API_KEY"
+    },
+    "gemini-4-neon": {
+      "routeId": "google/gemini-4-neon",
+      "probedOn": "2026-12-24",
+      "outcome": "no_credential",
+      "ttfbMs": null,
+      "echoedModelId": null,
+      "detail": "no value for GOOGLE_API_KEY"
+    },
     "gemini-helium": {
       "routeId": "google/gemini-helium",
       "probedOn": "2026-12-24",
@@ -75,6 +91,14 @@
       "detail": "no value for ZHIPU_API_KEY",
       "toolOutcome": "skipped",
       "toolDetail": null
+    },
+    "glm-5.4": {
+      "routeId": "zhipu/glm-5.4",
+      "probedOn": "2026-12-24",
+      "outcome": "no_credential",
+      "ttfbMs": null,
+      "echoedModelId": null,
+      "detail": "no value for ZHIPU_API_KEY"
     },
     "gpt-6-luna": {
       "routeId": "openai/gpt-6-luna",
