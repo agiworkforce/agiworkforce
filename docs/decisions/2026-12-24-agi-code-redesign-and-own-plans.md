@@ -1,4 +1,4 @@
-# AGI Code follows T3 Code's structure, and can run a plan the person already pays for
+# AGI Code is built from T3 Code, and can run a plan the person already pays for
 
 Status: Current
 Owner: Founder
@@ -12,16 +12,19 @@ subscription", and, after seeing the drawn screens, "Build AGI Code".
 
 ## Decisions
 
-- **D-2026-12-24-02 AGI Code takes T3 Code's structure on our own parts.**
-  - AGI Code in Desktop and in the browser is one interface, `apps/web/features/code`, and changes
-    in both at once. Other app screens keep their look for now.
-  - Choosing is one panel for the model, its reasoning and where it runs; permissions are rows that
-    say what each one does; the agent's questions are answered by picking or by typing; sessions
-    that wait for the person stand first in the sidebar.
-  - The look uses the website's palette, Mona Sans, Mona Sans Mono with ligatures off, one blue for
-    the primary action and focus, and a black dark theme.
-  - Code copied from T3 Code keeps its MIT notice in the file and in `THIRD_PARTY_LICENSES.md`. Its
-    name, logo, icons and other marks are never used.
+- **D-2026-12-24-02 AGI Code is T3 Code's own app, with our agent, name and accounts.** The founder,
+  later the same day: "copy the entire T3 Code dont try to build anything from scratch unless
+  required to preserve IP." This replaces the first plan of the day, which redrew T3 Code's
+  structure on our own parts.
+  - The default is to take their code as it is. New code is written only where their trademark
+    policy, another company's terms, our trust boundaries (AGENTS.md section 6) or our own agent,
+    accounts and billing require it, and the reason is recorded with the change.
+  - The `agi` agent is the default agent, connected through the Agent Client Protocol.
+  - Their name, logos, icons, wordmark and trade dress are replaced by ours. Their accounts, relay,
+    update feed and telemetry are removed. The MIT notice stays with the code and in
+    `THIRD_PARTY_LICENSES.md`.
+  - Another company's agent is off until its terms are read for a commercial product.
+  - Desktop first, then the browser.
 - **D-2026-12-24-03 A person may use a plan they already pay for in AGI Code on Desktop.** This
   supersedes D-2026-09-15-05 for AGI Code only. The AGI account stays the identity, and `agi login`
   keeps its meaning.
@@ -37,3 +40,8 @@ subscription", and, after seeing the drawn screens, "Build AGI Code".
   - What each company permits, with its sources and date:
     `docs/research/subscription-agents-in-agi-code-2026-12-24.md`. Read the current terms again
     before release.
+- **D-2026-12-24-04 AGI plan use in AGI Code is Premium and up, on Desktop and in the browser.** Asked
+  whether Desktop should start at Basic as the browser does, the founder chose "Keep Premium and
+  up". The Basic plan ends the same day (D-2026-12-24-05), so the browser follows. It is the
+  existing `developer_surfaces` entitlement. Local models, a person's own API key and a plan they
+  already pay for need no AGI plan on Desktop.
