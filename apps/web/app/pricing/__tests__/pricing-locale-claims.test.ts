@@ -194,7 +194,6 @@ describe('pricing locale bundles, plan feature claims', () => {
 
     for (const [locale, bundle] of bundles) {
       for (const retired of [
-        'basicFeature6',
         'proFeature6',
         'premiumFeature6',
         'maxFeature6',
@@ -234,7 +233,7 @@ describe('pricing locale bundles, plan feature claims', () => {
       interpolation: { escapeValue: false },
     });
     const t = instance.getFixedT('en', 'pricing');
-    for (const plan of ['basic', 'premium', 'max', 'ultra'] as const) {
+    for (const plan of ['premium', 'max', 'ultra'] as const) {
       const { maxScheduledTasks, sandboxTtlMs } = BILLING_PLAN_PRODUCT_LIMITS[plan];
       const minutes = sandboxTtlMs / 60_000;
       const run = minutes > 60 && minutes % 60 === 0 ? `${minutes / 60}-hour` : `${minutes}-minute`;
@@ -321,7 +320,7 @@ describe('pricing locale bundles, accessible names', () => {
       const visible = bundle['enterAccessCodeCta'] as string;
       const accessibleName = (bundle['enterAccessCodeForPlan'] as string).replace(
         '{{plan}}',
-        BILLING_PLAN_PRICING.basic.label,
+        BILLING_PLAN_PRICING.premium.label,
       );
       expect(
         accessibleName.startsWith(visible),

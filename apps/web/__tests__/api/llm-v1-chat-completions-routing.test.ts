@@ -417,12 +417,12 @@ describe('POST /api/llm/v1/chat/completions, canonical Premium-tier routing', ()
     expect(mockGetSubscription).toHaveBeenCalledOnce();
   });
 
-  it('allows Basic Auto to use the shared Free/Basic economy route', async () => {
+  it('allows Premium Auto to use the economy route', async () => {
     mockGetSubscription.mockResolvedValue({
       ...makeProSubscription(),
-      id: 'sub_basic_123',
-      plan_tier: 'basic',
-      stripe_price_id: 'price_basic',
+      id: 'sub_premium_123',
+      plan_tier: 'premium',
+      stripe_price_id: 'price_premium',
     });
 
     const response = await POST(

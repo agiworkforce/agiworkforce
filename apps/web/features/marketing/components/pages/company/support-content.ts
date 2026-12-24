@@ -1,11 +1,11 @@
-import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
+import { BILLING_PLAN_PRICING, SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER } from '@agiworkforce/types';
 import { CONTACT_EMAIL } from '@/lib/legal-constants';
 
 const INDIVIDUAL_PLAN_LABELS = new Intl.ListFormat('en', {
   style: 'long',
   type: 'conjunction',
 }).format(
-  (['free', 'basic', 'premium', 'max', 'ultra'] as const).map(
+  (['free', ...SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER] as const).map(
     (plan) => BILLING_PLAN_PRICING[plan].label,
   ),
 );

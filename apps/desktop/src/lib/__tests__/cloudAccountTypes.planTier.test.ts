@@ -13,7 +13,7 @@ describe('asPlanTier', () => {
 
   it('preserves every managed cloud tier', () => {
     expect(asPlanTier('free')).toBe('free');
-    expect(asPlanTier('basic')).toBe('basic');
+    expect(asPlanTier('premium')).toBe('premium');
     expect(asPlanTier('premium')).toBe('premium');
     expect(asPlanTier('max')).toBe('max');
     expect(asPlanTier('ultra')).toBe('ultra');
@@ -41,7 +41,6 @@ describe('PLAN_DISPLAY_NAMES', () => {
       'local-only',
       'byok',
       'free',
-      'basic',
       'premium',
       'max',
       'ultra',

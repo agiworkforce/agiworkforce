@@ -119,7 +119,7 @@ const TASK_TYPES: readonly RoutingTaskType[] = [
   'computer-use',
   'image_generation',
 ];
-const TIERS = ['free', 'basic', 'premium', 'max', 'enterprise', 'byok'] as const;
+const TIERS = ['free', 'premium', 'max', 'enterprise', 'byok'] as const;
 const TRUST_MODES: readonly RoutingTrustMode[] = ['local', 'on_device', 'byok', 'managed_cloud'];
 
 interface ConformanceRegistryView {
@@ -151,7 +151,7 @@ const pickOnlyContinuity = [
   ),
 ].sort();
 // Each Premium-floor model: a Premium conversation on it that switches to Auto,
-// so a model moved off Basic still keeps its conversations on Premium.
+// so a model that starts at Premium keeps its conversations on Premium.
 const premiumContinuity = getAllowedModelsForTier('premium_additions').sort();
 // Each model a plan table names, at every tier: on managed cloud a model in no
 // tier-gated slot is admitted only by those tables, and on a customer key by

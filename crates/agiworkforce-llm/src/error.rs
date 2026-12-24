@@ -190,7 +190,7 @@ fn humanize_duration(d: Duration) -> String {
 }
 
 /// Managed-cloud paywall body, parsed from
-/// `{"kind":"paywall","feature":"chat","requiredTier":"basic","reason":"..."}`.
+/// `{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"..."}`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PaywallNotice {
     pub feature: String,
@@ -215,7 +215,7 @@ pub fn parse_paywall_body(body: &str) -> Option<PaywallNotice> {
     let required_tier = v
         .get("requiredTier")
         .and_then(|t| t.as_str())
-        .unwrap_or("basic")
+        .unwrap_or("premium")
         .to_string();
     let reason = v
         .get("reason")
@@ -926,10 +926,10 @@ mod tests {
 
     #[test]
     fn parse_paywall_body_detects_paywall_json() {
-        let body = r#"{"kind":"paywall","feature":"chat","requiredTier":"basic","reason":"Monthly token quota exceeded (150%)"}"#;
+        let body = r#"{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"Monthly token quota exceeded (150%)"}"#;
         let pw = parse_paywall_body(body).expect("should parse paywall body");
         assert_eq!(pw.feature, "chat");
-        assert_eq!(pw.required_tier, "basic");
+        assert_eq!(pw.required_tier, "premium");
         assert_eq!(pw.reason, "Monthly token quota exceeded (150%)");
     }
 

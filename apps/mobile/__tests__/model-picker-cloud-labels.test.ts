@@ -87,15 +87,7 @@ describe('mobile cloud model labels', () => {
   });
 
   it('keeps every tier default visible and selectable in that tier picker', () => {
-    for (const tier of [
-      undefined,
-      'free',
-      'basic',
-      'premium',
-      'max',
-      'team',
-      'enterprise',
-    ] as const) {
+    for (const tier of [undefined, 'free', 'premium', 'max', 'team', 'enterprise'] as const) {
       const defaultId = getDefaultCloudModelIdForTier(tier);
       expect(defaultId).toBe(getDefaultModelFor(tier, 'chat'));
       const browsable = getModelListForCloudAccess(true, tier).filter(
@@ -110,15 +102,7 @@ describe('mobile cloud model labels', () => {
   it('keeps the same canonical display name at every subscription tier', () => {
     const modelId = DEFAULT_CLOUD_MODEL_ID!;
     const canonicalName = getModelMetadataById(modelId)!.name;
-    for (const tier of [
-      undefined,
-      'free',
-      'basic',
-      'premium',
-      'max',
-      'team',
-      'enterprise',
-    ] as const) {
+    for (const tier of [undefined, 'free', 'premium', 'max', 'team', 'enterprise'] as const) {
       expect(getShortDisplayName(modelId, tier)).toBe(canonicalName);
     }
   });

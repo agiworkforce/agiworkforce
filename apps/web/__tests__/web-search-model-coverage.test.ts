@@ -3,7 +3,7 @@ import { getModelMetadataById, getModelsForTierAndSurface } from '@agiworkforce/
 import { isWebSearchAvailable } from '@agiworkforce/search';
 
 const CLOUD_CHAT_PROFILES = ['web/cloud-chat', 'mobile/cloud-chat', 'desktop/cloud-chat'];
-const TIERS = ['free', 'basic', 'premium', 'max', 'enterprise', 'team'];
+const TIERS = ['free', 'premium', 'max', 'enterprise', 'team'];
 
 function selectableCloudChatModelIds(profile: string): string[] {
   const ids = new Set<string>();

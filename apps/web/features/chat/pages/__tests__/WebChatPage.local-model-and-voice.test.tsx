@@ -353,7 +353,7 @@ function spendCloudAllowance(): void {
   useFreeTrialStore.getState().markLimitReached();
   useChatStore.getState().setAccountUsageBlock({
     feature: 'rolling_capacity',
-    requiredTier: 'basic',
+    requiredTier: 'premium',
     reason: 'You have used this window.',
     recoveryAction: 'upgrade',
   });

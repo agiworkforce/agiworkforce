@@ -53,7 +53,7 @@ describe('resolveLiveVoiceReasoning', () => {
   });
 
   it('never sends an effort the Live delegation refuses, such as max', () => {
-    for (const planTier of ['free', 'basic', 'premium', 'max', 'enterprise']) {
+    for (const planTier of ['free', 'premium', 'max', 'enterprise']) {
       for (const requested of ['instant', 'thinking'] as const) {
         const choice = resolveLiveVoiceReasoning({
           backendModelId: getVoiceLiveBackendModel(planTier),

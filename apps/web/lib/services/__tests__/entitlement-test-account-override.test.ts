@@ -189,8 +189,8 @@ describe('a plan override on a registered test account', () => {
 
   it('applies over an own free row without a payment-provider record', async () => {
     mocks.getSubscription.mockResolvedValue(ownRow());
-    register('basic');
-    expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('basic');
+    register('premium');
+    expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('premium');
   });
 
   it('reads the registry on the service connection, never the customer-scoped one', async () => {

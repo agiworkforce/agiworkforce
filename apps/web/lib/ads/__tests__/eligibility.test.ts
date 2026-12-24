@@ -81,8 +81,8 @@ describe('adTurnFactsEligible', () => {
     expect(adTurnFactsEligible(allowedFacts(change) as AdTurnFactsRow)).toBe(false);
   });
 
-  it('admits the Basic tier, which the code ceiling allows', () => {
-    expect(adTurnFactsEligible(allowedFacts({ plan_tier: 'basic' }) as AdTurnFactsRow)).toBe(true);
+  it('refuses a turn recorded on the removed Basic plan, since only Free shows ads', () => {
+    expect(adTurnFactsEligible(allowedFacts({ plan_tier: 'basic' }) as AdTurnFactsRow)).toBe(false);
   });
 });
 

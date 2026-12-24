@@ -65,7 +65,7 @@ const [PROMOTED, PROMOTED_OTHER] = (() => {
 const UNPROMOTED = NOT_FREE.find((id) => id !== PROMOTED && id !== PROMOTED_OTHER)!;
 const UNKNOWN_ID = 'not-a-model-in-any-registry';
 
-const PAID_TIERS = ['basic', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const;
+const PAID_TIERS = ['premium', 'max', 'ultra', 'team', 'enterprise'] as const;
 
 function setEvent(values: Partial<Record<string, string>>) {
   for (const key of ENV_KEYS) delete process.env[key];

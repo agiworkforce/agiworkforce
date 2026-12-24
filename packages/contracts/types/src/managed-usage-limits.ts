@@ -1,6 +1,5 @@
 import {
   BILLING_PLAN_PRICING,
-  isBasicPlanTier,
   isUltraPlanTier,
   isMaxPlanTier,
   isPerSeatBillingPlan,
@@ -37,7 +36,7 @@ const NO_MANAGED_USAGE: ManagedUsageLimit = {
 /**
  * The share of each paid plan's week that proprietary models may use (see
  * `isFlagshipModel`); past it they run only on usage credits. Owner rule of
- * 2026-12-01: half, on every paid plan from Basic up.
+ * 2026-12-01: half, on every paid plan.
  */
 export const FLAGSHIP_OF_WEEKLY_BUDGET_RATIO = 0.5;
 
@@ -70,13 +69,6 @@ export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsage
       dailyCredits: 0,
       unlimited: false,
       shortWindowHours: 24,
-    },
-    basic: {
-      monthlyCredits: 800,
-      weeklyCredits: 200,
-      fiveHourCredits: 100,
-      dailyCredits: 0,
-      unlimited: false,
     },
     premium: {
       monthlyCredits: 2_000,
@@ -119,6 +111,7 @@ export const MANAGED_USAGE_LIMITS_BY_CATALOG_VERSION: Readonly<
   2: MANAGED_USAGE_LIMITS,
   3: MANAGED_USAGE_LIMITS,
   4: MANAGED_USAGE_LIMITS,
+  5: MANAGED_USAGE_LIMITS,
   [BILLING_PLAN_CATALOG_VERSION]: MANAGED_USAGE_LIMITS,
 });
 
@@ -280,7 +273,6 @@ export interface PlanCreditAllowance {
 /** Every paid plan carries the proprietary share; Free, Local and BYOK do not. */
 function hasFlagshipWeeklyAllowance(tier: BillingPlanTier): boolean {
   return (
-    isBasicPlanTier(tier) ||
     isPremiumPlanTier(tier) ||
     isMaxPlanTier(tier) ||
     isUltraPlanTier(tier) ||

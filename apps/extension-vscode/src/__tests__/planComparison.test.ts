@@ -23,15 +23,7 @@ function labelsOf(capabilities: readonly (keyof typeof BILLING_PLAN_CAPABILITY_L
 
 describe('plan comparison', () => {
   it('compares Free, every self-serve paid plan and Enterprise in catalog order', () => {
-    expect(COMPARED_PLANS).toEqual([
-      'free',
-      'basic',
-      'premium',
-      'max',
-      'ultra',
-      'team',
-      'enterprise',
-    ]);
+    expect(COMPARED_PLANS).toEqual(['free', 'premium', 'max', 'ultra', 'team', 'enterprise']);
     expect(planComparisonRows(null).map((row) => row.label)).toEqual(
       COMPARED_PLANS.map((plan) => BILLING_PLAN_PRICING[plan].label),
     );
@@ -39,7 +31,7 @@ describe('plan comparison', () => {
   });
 
   it('states each plan relative to the plan below it, never in credits or dollars', () => {
-    expect(planUsagePhrase('basic')).toBe('');
+    expect(planUsagePhrase('premium')).toBe('');
     expect(planUsagePhrase('premium')).toBe('');
     expect(planUsagePhrase('max')).toBe(`5x more usage than ${PRO}`);
     expect(planUsagePhrase('ultra')).toBe(`10x more weekly usage than ${PRO}`);

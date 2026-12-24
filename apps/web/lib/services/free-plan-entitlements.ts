@@ -1,7 +1,7 @@
 import 'server-only';
 
 import {
-  BILLING_PLAN_PRICING,
+  getBillingPlanPricing,
   canUseBillingPlanCapability,
   getBillingPlanProductLimits,
   toEnforceableBillingPlanLimit,
@@ -48,7 +48,7 @@ export function getFileStorageLimitErrorMessage(
 function planLabel(planTier: string | null | undefined): string | undefined {
   const tier = planTier?.toLowerCase();
   if (!canUseBillingPlanCapability(tier, 'managed_chat')) return undefined;
-  return BILLING_PLAN_PRICING[tier as keyof typeof BILLING_PLAN_PRICING].label;
+  return getBillingPlanPricing(tier).label;
 }
 
 export function getProjectLimitErrorMessage(planTier: string | null | undefined): string {

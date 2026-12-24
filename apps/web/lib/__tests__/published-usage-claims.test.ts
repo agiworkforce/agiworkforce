@@ -22,11 +22,11 @@ function stripComments(source: string): string {
 }
 
 const MULTIPLIER_CLAIM =
-  /(\d+)x\s+(?:more\s+usage\s+than|Pro\s+usage|Premium\s+usage|Basic\s+usage)/giu;
+  /(\d+)x\s+(?:more\s+usage\s+than|Pro\s+usage|Premium\s+usage|Free\s+usage|Basic\s+usage)/giu;
 
 describe('published usage multipliers are derived, not asserted', () => {
   it('computes the multipliers from the governing usage table', () => {
-    expect(managedUsageMultiplier('premium', 'basic')).toBeNull();
+    expect(managedUsageMultiplier('premium', 'free')).toBeNull();
     expect(managedUsageMultiplier('max', 'premium')).toBe(5);
     expect(managedUsageMultiplier('ultra', 'premium')).toBeNull();
     expect(MANAGED_USAGE_LIMITS.ultra.fiveHourCredits).toBeNull();
@@ -76,7 +76,7 @@ describe('published usage multipliers are derived, not asserted', () => {
 
     const derived = new Set(
       [
-        managedUsageMultipliers('premium', 'basic'),
+        managedUsageMultipliers('premium', 'free'),
         managedUsageMultipliers('max', 'premium'),
         managedUsageMultipliers('ultra', 'premium'),
       ].flatMap((windows) => (windows ? Object.values(windows) : [])),
@@ -88,7 +88,7 @@ describe('published usage multipliers are derived, not asserted', () => {
   });
 
   it('refuses to publish a comparison the table cannot support', () => {
-    expect(managedUsageComparisonLabel('premium', 'basic', 'Basic')).toBeNull();
+    expect(managedUsageComparisonLabel('premium', 'free', 'Free')).toBeNull();
     const weeklyMultiple =
       MANAGED_USAGE_LIMITS.ultra.weeklyCredits / MANAGED_USAGE_LIMITS.premium.weeklyCredits;
     expect(managedUsageComparisonLabel('ultra', 'premium', 'Premium')).toBe(

@@ -111,6 +111,7 @@ import {
 import { applyRoutingChoice, savedModelForNewChat } from '@features/chat/lib/routing-choice';
 import { recordPickedModel, selectWithoutPicking } from '@features/chat/lib/last-picked-model';
 import {
+  LOWEST_PAID_PLAN_TIER,
   extraUsageCreditsOf,
   isAutoModeModelId,
   paywallLimitHeadline,
@@ -1979,7 +1980,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     if (!accountUsageBlock) return undefined;
     const resetAt =
       accountUsageBlock.showResetTime && accountUsageBlock.resetAt ? accountUsageBlock.resetAt : '';
-    const requiredTier = normalizeRequiredTier(accountUsageBlock.requiredTier || 'basic');
+    const requiredTier = normalizeRequiredTier(
+      accountUsageBlock.requiredTier || LOWEST_PAID_PLAN_TIER,
+    );
     const recoveryAction = accountUsageBlock.recoveryAction ?? 'upgrade';
     return {
       reason: accountUsageBlock.reason || paywallLimitHeadline(accountUsageBlock.feature),

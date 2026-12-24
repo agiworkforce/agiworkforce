@@ -38,7 +38,11 @@ import {
   type ManagedCloudChatAttachment,
 } from '@agiworkforce/cloud-contracts';
 import { readPasskeyRequired } from '@agiworkforce/cloud-contracts/account-security';
-import { BILLING_PLAN_CAPABILITY_TIERS, isBillingPlanTier } from '@agiworkforce/types';
+import {
+  LOWEST_PAID_PLAN_TIER,
+  BILLING_PLAN_CAPABILITY_TIERS,
+  isBillingPlanTier,
+} from '@agiworkforce/types';
 import { announcePasskeyRequired } from '@/src/features/auth/services/accountSecurityEvents';
 
 import {
@@ -254,9 +258,9 @@ function minimumTierForPlanUpgradeFeature(
   feature: ReturnType<typeof planUpgradeFeatureForPath>,
 ): string {
   if (feature === 'image_generation' || feature === 'video_generation') {
-    return BILLING_PLAN_CAPABILITY_TIERS[feature][0] ?? 'basic';
+    return BILLING_PLAN_CAPABILITY_TIERS[feature][0] ?? LOWEST_PAID_PLAN_TIER;
   }
-  return 'basic';
+  return LOWEST_PAID_PLAN_TIER;
 }
 
 interface SentRequest {

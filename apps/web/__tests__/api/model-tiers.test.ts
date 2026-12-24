@@ -61,13 +61,11 @@ describe('shared subscription model gate', () => {
     }
   });
 
-  it('keeps Basic on the economy roster only', () => {
-    for (const model of ECONOMY_MODELS) {
-      expect(canAccessModel(model, 'basic')).toBe(true);
+  it('gives an account still on the removed Basic plan exactly what Free may use', () => {
+    for (const model of [...ECONOMY_MODELS, ...PREMIUM_MODELS, ...MAX_MODELS]) {
+      expect(canAccessModel(model, 'basic'), model).toBe(canAccessModel(model, 'free'));
     }
-    for (const model of [...PREMIUM_MODELS, ...MAX_MODELS]) {
-      expect(canAccessModel(model, 'basic')).toBe(false);
-    }
+    expect(canAccessModel('auto-economy', 'basic')).toBe(false);
   });
 
   it('gives Premium the inherited economy and Premium rosters, but not Max', () => {
@@ -88,7 +86,7 @@ describe('shared subscription model gate', () => {
   });
 
   it('accepts Auto routing only for paid tiers', () => {
-    expect(canAccessModel('auto-economy', 'basic')).toBe(true);
+    expect(canAccessModel('auto-economy', 'premium')).toBe(true);
     expect(canAccessModel('auto-balanced', 'premium')).toBe(true);
     expect(canAccessModel('auto-premium', 'max')).toBe(true);
     expect(canAccessModel('auto-economy', 'free')).toBe(false);
@@ -96,7 +94,7 @@ describe('shared subscription model gate', () => {
 
   it('normalizes case and denies unknown model IDs', () => {
     const economyModel = ECONOMY_MODELS[0]!;
-    expect(canAccessModel(economyModel.toUpperCase(), 'BASIC')).toBe(true);
+    expect(canAccessModel(economyModel.toUpperCase(), 'PREMIUM')).toBe(true);
     expect(canAccessModel('nonexistent-model-xyz', 'max')).toBe(false);
   });
 });
@@ -114,7 +112,6 @@ describe('shared subscription model gate', () => {
  */
 describe('every plan a customer can actually buy', () => {
   const PAID_ROSTER: Readonly<Record<string, readonly string[]>> = {
-    basic: ECONOMY_MODELS,
     premium: [...ECONOMY_MODELS, ...PREMIUM_MODELS],
     team: [...ECONOMY_MODELS, ...PREMIUM_MODELS],
     max: [...ECONOMY_MODELS, ...PREMIUM_MODELS, ...MAX_MODELS],
@@ -151,7 +148,7 @@ describe('every plan a customer can actually buy', () => {
     // Absence from the tables must not be broader than presence in them, the
     // inversion that once made unnamed models selectable on Free.
     for (const model of FREE_TRIAL_MODELS) {
-      expect(canAccessModel(model, 'basic')).toBe(true);
+      expect(canAccessModel(model, 'premium')).toBe(true);
     }
   });
 });

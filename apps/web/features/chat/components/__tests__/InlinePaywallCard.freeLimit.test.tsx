@@ -11,7 +11,7 @@ function makeProps(freeLimit: Partial<FreeLimitRecovery> = {}, resetLabel = '') 
   return {
     feature: 'model_access' as const,
     currentTier: 'free' as UserTier,
-    requiredTier: 'basic' as RequiredTier,
+    requiredTier: 'premium' as RequiredTier,
     reason: REASON,
     resetLabel,
     freeLimit: {
@@ -51,7 +51,7 @@ describe('InlinePaywallCard · free limit variant', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: new RegExp(`^Upgrade to ${getBillingPlanPricing('basic').label}`),
+        name: new RegExp(`^Upgrade to ${getBillingPlanPricing('premium').label}`),
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));

@@ -52,7 +52,7 @@ describe('a model past its deprecation date is never routed', () => {
       'long_context',
       'agentic',
     ] as const) {
-      for (const subscriptionTier of ['free', 'basic', 'premium', 'max', 'enterprise']) {
+      for (const subscriptionTier of ['free', 'premium', 'max', 'enterprise']) {
         const decision = resolveAutoRoute({
           selection: 'auto',
           taskType,

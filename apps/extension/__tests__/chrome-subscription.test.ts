@@ -63,35 +63,29 @@ function showsNoUsageDashboard(value: unknown): void {
 }
 
 describe('Chrome managed cloud follows the AGI Subscription', () => {
-  it.each(['free', 'basic'])(
-    'admits ordinary Chrome chat for %s with an admitted model',
-    async (tier) => {
-      const deps = dependencies(tier);
-      const result = await executeChromeManagedChat(
-        { id: 'stream-plan', text: 'Hello', modelSelection: FREE_TRIAL_MODEL },
-        deps,
-      );
+  it.each(['free'])('admits ordinary Chrome chat for %s with an admitted model', async (tier) => {
+    const deps = dependencies(tier);
+    const result = await executeChromeManagedChat(
+      { id: 'stream-plan', text: 'Hello', modelSelection: FREE_TRIAL_MODEL },
+      deps,
+    );
 
-      expect(result.status).toBe('success');
-      expect(deps.streamChat).toHaveBeenCalledTimes(1);
-      expect(deps.onText).toHaveBeenCalledWith('Admitted reply');
-      showsNoUsageDashboard(result);
-    },
-  );
+    expect(result.status).toBe('success');
+    expect(deps.streamChat).toHaveBeenCalledTimes(1);
+    expect(deps.onText).toHaveBeenCalledWith('Admitted reply');
+    showsNoUsageDashboard(result);
+  });
 
-  it.each(['free', 'basic'])(
-    'refuses a reviewed task plan for %s before inference',
-    async (tier) => {
-      const deps = dependencies(tier);
-      const result = await executeChromeManagedChat(
-        { id: 'stream-work', text: 'Hello', modelSelection: FREE_TRIAL_MODEL, workMode: 'agiwork' },
-        deps,
-      );
-      expect(result).toMatchObject({ status: 'error', code: 'plan_required' });
-      expect(deps.streamChat).not.toHaveBeenCalled();
-      showsNoUsageDashboard(result);
-    },
-  );
+  it.each(['free'])('refuses a reviewed task plan for %s before inference', async (tier) => {
+    const deps = dependencies(tier);
+    const result = await executeChromeManagedChat(
+      { id: 'stream-work', text: 'Hello', modelSelection: FREE_TRIAL_MODEL, workMode: 'agiwork' },
+      deps,
+    );
+    expect(result).toMatchObject({ status: 'error', code: 'plan_required' });
+    expect(deps.streamChat).not.toHaveBeenCalled();
+    showsNoUsageDashboard(result);
+  });
 
   it('refuses a model the account has not admitted before inference', async () => {
     const deps = dependencies('free');

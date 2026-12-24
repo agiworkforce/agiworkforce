@@ -17,7 +17,7 @@ describe('desktop cloud plan entitlements', () => {
     },
   );
 
-  it.each(['basic', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const)(
+  it.each(['premium', 'max', 'ultra', 'team', 'enterprise'] as const)(
     'recognizes the shared paid %s plan',
     (plan) => {
       expect(isPaidCloudPlan(plan)).toBe(true);

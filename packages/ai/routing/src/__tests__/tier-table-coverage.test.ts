@@ -21,9 +21,9 @@ interface CoverageRegistryView {
 }
 
 const registry = modelRegistry as unknown as CoverageRegistryView;
-const ROUTING_TIERS = ['free', 'basic', 'premium', 'max', 'enterprise', 'byok'] as const;
-const FLOOR_ORDER: readonly PlanFloor[] = ['free', 'basic', 'premium', 'max'];
-const PAID_OR_FREE_TIERS: ReadonlySet<string> = new Set(['free', 'basic', 'premium', 'max']);
+const ROUTING_TIERS = ['free', 'premium', 'max', 'enterprise', 'byok'] as const;
+const FLOOR_ORDER: readonly PlanFloor[] = ['free', 'premium', 'max'];
+const PAID_OR_FREE_TIERS: ReadonlySet<string> = new Set(['free', 'premium', 'max']);
 
 function floorsInForce(nowMs: number): Record<string, PlanFloor> {
   const started = registry.policies.planFloors.filter(

@@ -272,7 +272,7 @@ describe('ProjectWorkPanel on a plan without tasks', () => {
     );
   }
 
-  it.each(['free', 'basic'] as const)(
+  it.each(['free'] as const)(
     'says tasks are not on the %s plan, with Upgrade, instead of promising a switch',
     async (tier) => {
       mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });

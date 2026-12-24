@@ -32,10 +32,7 @@ const ENTRY = {
 
 const FUTURE = '2099-01-01T00:00:00.000Z';
 
-const PLAN_OPTIONS = [
-  { tier: 'basic', label: 'Basic' },
-  { tier: 'premium', label: 'Premium' },
-];
+const PLAN_OPTIONS = [{ tier: 'premium', label: 'Premium' }];
 
 function jsonResponse(body: unknown, status = 200): Response {
   return {
@@ -182,7 +179,7 @@ describe('TestAccountsPanel', () => {
       within(select)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['Own plan (Free)', 'Basic', 'Premium']);
+    ).toEqual(['Own plan (Free)', 'Premium']);
 
     fireEvent.change(select, { target: { value: 'premium' } });
     const dialog = await screen.findByRole('alertdialog');
@@ -212,7 +209,7 @@ describe('TestAccountsPanel', () => {
             id: 't2',
             userId: 'user_qa_2',
             email: 'old@example.test',
-            planOverride: 'basic',
+            planOverride: 'premium',
             overrideExpiresAt: '2020-01-01T00:00:00.000Z',
           },
         ],

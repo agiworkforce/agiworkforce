@@ -155,7 +155,6 @@ describe('public billing truth', () => {
     };
 
     expect(document.components.schemas.CheckoutRequest.properties.plan.enum).toEqual([
-      'basic',
       'premium',
       'max',
       'ultra',
@@ -171,7 +170,7 @@ describe('public billing truth', () => {
     ]);
     expect(
       document.components.schemas.User.properties.subscription.properties.plan_tier.enum,
-    ).toEqual(['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise']);
+    ).toEqual(['free', 'premium', 'max', 'ultra', 'team', 'enterprise']);
   });
 
   it('documents no Stripe price id variable: prices resolve by catalog lookup key', () => {
@@ -215,7 +214,7 @@ describe('public billing truth', () => {
   });
 
   it('aligns both locales with the canonical paid-plan usage ratios', () => {
-    expect(managedUsageMultiplier('premium', 'basic')).toBeNull();
+    expect(managedUsageMultiplier('premium', 'free')).toBeNull();
     expect(managedUsageMultiplier('max', 'premium')).toBe(5);
 
     for (const locale of ['en', 'es']) {
@@ -223,7 +222,7 @@ describe('public billing truth', () => {
         read(`../../packages/ui/i18n/locales/${locale}/pricing.json`),
       ) as Record<string, string>;
 
-      expect(pricing['basicTierBody']).toMatch(/starting paid|plan inicial de pago/i);
+      expect(pricing).not.toHaveProperty('basicTierBody');
       for (const key of ['premiumTierBody', 'maxTierBody', 'teamTierBody']) {
         expect(
           pricing[key],

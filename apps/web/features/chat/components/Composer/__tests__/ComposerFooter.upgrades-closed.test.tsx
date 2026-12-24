@@ -12,7 +12,6 @@ import {
 } from '@agiworkforce/types';
 
 const checkoutMocks = vi.hoisted(() => ({
-  upgradeToBasicPlan: vi.fn(async () => undefined),
   upgradeToProPlan: vi.fn(async () => undefined),
   upgradeToMaxPlan: vi.fn(async () => undefined),
   upgradeToMax15xPlan: vi.fn(async () => undefined),
@@ -57,7 +56,7 @@ vi.mock('@shared/stores/authentication-store', () => ({
 
 const ABOVE_PLAN = listCanonicalModels().find((model) => {
   const minimum = getMinimumRequiredTier(model.id);
-  return minimum !== null && minimum !== 'basic' && minimum !== 'free';
+  return minimum !== null && minimum !== 'free';
 })!;
 const ABOVE_PLAN_LABEL = PLAN_LABEL[getMinimumRequiredTier(ABOVE_PLAN.id)!];
 
@@ -115,7 +114,7 @@ const FREE: SubscriptionPlan = {
   current_period_end: null,
   plan_name: 'Free',
 };
-const PAID_PLANS: readonly SelfServePaidPlanTier[] = ['basic', 'premium', 'max', 'ultra', 'team'];
+const PAID_PLANS: readonly SelfServePaidPlanTier[] = ['premium', 'max', 'ultra', 'team'];
 const LOCALIZED_PRICING = {
   country: 'US',
   requestedCurrency: 'usd',

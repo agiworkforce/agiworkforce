@@ -713,6 +713,22 @@ describe('DELETE /api/user/delete-account', () => {
       expect(mockEraseUserAccountData).not.toHaveBeenCalled();
     });
 
+    it('also stops a subscription to a removed plan, which reads as Free while Stripe charges it', async () => {
+      mockGetSubscription.mockResolvedValue(
+        subscription({ plan_tier: 'free', stripe_subscription_id: 'sub_live1' }),
+      );
+
+      const response = await DELETE(deleteRequest());
+
+      expect(response.status).toBe(200);
+      expect(stripeMocks.update).toHaveBeenCalledExactlyOnceWith(
+        'sub_live1',
+        expect.objectContaining({ cancel_at_period_end: true }),
+        expect.anything(),
+      );
+      expect(profileUpdates()).toHaveLength(1);
+    });
+
     it('stops renewal only after step-up and the workspace guard', async () => {
       ownsAlone({ id: 'org-1', name: 'Acme' });
       expect((await DELETE(deleteRequest())).status).toBe(409);

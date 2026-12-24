@@ -5,7 +5,7 @@ import { getScheduleModelOptions, normalizeEligibleScheduleModel } from './sched
 const MODEL_TYPES = ['chat', 'code', 'reasoning', 'multimodal'] as const;
 
 describe('schedule model eligibility', () => {
-  it.each(['free', 'basic', 'premium', 'max', 'enterprise'])(
+  it.each(['free', 'premium', 'max', 'enterprise'])(
     'derives %s options from canonical managed routing and plan access',
     (tier) => {
       expect(getScheduleModelOptions(tier)).toEqual([

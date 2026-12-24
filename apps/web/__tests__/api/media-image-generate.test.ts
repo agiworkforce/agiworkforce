@@ -872,7 +872,7 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('should allow basic tier subscription (owner decision 2026-12-01)', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, plan_tier: 'basic' });
+      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, plan_tier: 'premium' });
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ data: [{ url: 'https://example.com/image.png' }] }),
@@ -884,8 +884,8 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('refuses once the plan image count is used, says when it resets, and reserves nothing', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, plan_tier: 'basic' });
-      imageJobMocks.count.mockResolvedValue(10);
+      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, plan_tier: 'premium' });
+      imageJobMocks.count.mockResolvedValue(40);
 
       const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
       const data = await response.json();
@@ -893,7 +893,7 @@ describe('POST /api/media/image/generate', () => {
       expect(response.status).toBe(429);
       expect(data.error.code).toBe('image_limit_reached');
       expect(data.error.message).toMatch(
-        /^Basic plans include 10 images a day, and today’s are used\. More are available on \w+day, \d+ \w+ at 00:00 UTC\.$/,
+        /^Premium plans include 40 images a day, and today’s are used\. More are available on \w+day, \d+ \w+ at 00:00 UTC\.$/,
       );
       expect(Date.parse(data.error.resets_at)).toBeGreaterThan(Date.now());
       expect(managedUsageMocks.reserve).not.toHaveBeenCalled();

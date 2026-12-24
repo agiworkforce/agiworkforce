@@ -4,7 +4,7 @@ title: Plans, upgrading, and cancelling
 path: /pricing
 category: billing
 tags: billing, plan, upgrade, downgrade, waitlist, access code, cancel, cancel subscription, invoice, receipt, payment method, card, billing portal, app store, google play, seats, renewal, charged twice, double charge, duplicate charge, unrecognised charge, charged after cancelling, plan expired, plan ended, still free, payment succeeded, refund
-updated: 2026-12-13
+updated: 2026-12-24
 description: What the Free plan includes, where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.
 scope: public
 ---
@@ -83,7 +83,7 @@ your local currency. The pricing page carries the price of each seat type.
 
 ## Monthly and yearly billing
 
-{{PLAN.basic}}, {{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed
+{{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed
 monthly only; {{PLAN.team}} can be billed monthly or yearly.
 
 If you already pay yearly for {{PLAN.premium}}, nothing changes. Your subscription keeps its

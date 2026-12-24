@@ -202,7 +202,7 @@ describe('CompareScreen speed verdict', () => {
     unmount();
 
     act(() => {
-      useTierStore.setState({ tier: 'basic' });
+      useTierStore.setState({ tier: 'free' });
     });
     render(<CompareScreen />);
 

@@ -982,7 +982,7 @@ describe('AddToChatSheet', () => {
 
     it('hides Image below Premium so the option cannot promise a denied request', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({ tier: 'basic' });
+      useTierStore.setState({ tier: 'premium' });
 
       const { queryByText } = renderSheet();
 

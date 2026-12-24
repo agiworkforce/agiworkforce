@@ -15,7 +15,7 @@ import {
  *
  * A model named in a tier table must clear economy membership AND
  * minTier 'free'. An unnamed model fell through to a price-derived floor whose
- * 'basic' branch returned true for free, so being absent from the tables was
+ * lowest branch returned true for free, so being absent from the tables was
  * broader than being present in them.
  *
  * The cases below derive their subjects from the registry rather than listing
@@ -64,15 +64,17 @@ describe('free entitlement · absence never grants more than presence', () => {
   });
 
   it('keeps paid tiers reaching unnamed cheap models', () => {
-    // The floor exists so a cheap unnamed model is not stranded above Basic.
+    // The floor exists so a cheap unnamed model is not stranded above Premium.
     // Removing free from it must not close it for everyone else. The subject is
-    // whichever unnamed model Basic can currently reach, not a named one, so
+    // whichever unnamed model Premium can currently reach, not a named one, so
     // this keeps testing the floor after a curation edit rather than a list.
-    const reachableOnBasic = UNNAMED.filter((id) => canAccessModelForSubscriptionTier(id, 'basic'));
+    const reachableOnPremium = UNNAMED.filter((id) =>
+      canAccessModelForSubscriptionTier(id, 'premium'),
+    );
 
-    expect(reachableOnBasic.length).toBeGreaterThan(0);
-    for (const tier of ['basic', 'premium', 'max', 'ultra']) {
-      for (const id of reachableOnBasic) {
+    expect(reachableOnPremium.length).toBeGreaterThan(0);
+    for (const tier of ['max', 'ultra', 'enterprise']) {
+      for (const id of reachableOnPremium) {
         expect(canAccessModelForSubscriptionTier(id, tier)).toBe(true);
       }
     }

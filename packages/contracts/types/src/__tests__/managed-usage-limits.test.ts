@@ -127,7 +127,6 @@ describe('plan comparison copy', () => {
 
   it('compares each plan with the plan below it and Team seats with Premium', () => {
     expect(managedUsageComparisonLines('free')).toEqual([]);
-    expect(managedUsageComparisonLines('basic')).toEqual([]);
     expect(managedUsageComparisonLines('premium')).toEqual([]);
     expect(managedUsageComparisonLines('max')).toEqual(['5x more usage than Premium']);
     expect(managedUsageComparisonLines('ultra')).toEqual(['10x more weekly usage than Premium']);
@@ -135,10 +134,9 @@ describe('plan comparison copy', () => {
     expect(managedUsageComparisonLines('enterprise')).toEqual([]);
   });
 
-  it('compares no plan with Free, which now has more usage than Basic in every window', () => {
-    expect(MANAGED_USAGE_BASELINES.basic).toBeUndefined();
+  it('compares no plan with Free, which now has as much usage as Premium or more in every window', () => {
     expect(Object.values(MANAGED_USAGE_BASELINES)).not.toContain('free');
-    expect(compareManagedUsage('basic', 'free')).toBeNull();
+    expect(compareManagedUsage('premium')).toBeNull();
   });
 
   it('claims only multiples the usage table yields window by window', () => {

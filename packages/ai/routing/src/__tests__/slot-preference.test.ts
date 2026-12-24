@@ -7,7 +7,6 @@ import { resolveAutoRoute, type AutoRoutingRequest } from '../auto';
 const policy = modelRegistry.policies.auto;
 const TIERS = [
   'free',
-  'basic',
   'premium',
   'max',
   'ultra',

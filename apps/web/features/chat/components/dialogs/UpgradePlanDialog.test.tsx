@@ -146,7 +146,6 @@ function localizedCatalog(
     country: 'US',
     requestedCurrency: 'usd',
     plans: {
-      basic: { monthly: entry('basic', 'monthly') },
       premium: { monthly: entry('premium', 'monthly') },
       max: { monthly: entry('max', 'monthly') },
       ultra: { monthly: entry('ultra', 'monthly') },
@@ -227,8 +226,8 @@ afterEach(() => {
 });
 
 describe('UpgradePlanDialog default offer', () => {
-  // D-2026-12-03-01: a Free or Basic account is offered Premium and Max.
-  it.each(['free', 'basic'])(
+  // D-2026-12-03-01: a Free account is offered Premium and Max.
+  it.each(['free'])(
     'shows %s Premium and Max, in words, and not the current plan',
     async (tier) => {
       renderDialog({ currentTier: tier });
@@ -284,7 +283,7 @@ describe('UpgradePlanDialog opened for a capability', () => {
   const target = agiWorkLowestPlan()!;
   const targetLabel = getBillingPlanPricing(target).label;
 
-  it('recommends only the plan that has the capability, so no lower plan is steered to', async () => {
+  it('recommends only the plan that has the capability', async () => {
     const { container } = renderDialog({
       currentTier: 'free',
       targetTier: target,
@@ -297,7 +296,6 @@ describe('UpgradePlanDialog opened for a capability', () => {
     expect(recommended[0]).toHaveTextContent(targetLabel);
     expect(screen.getAllByText(`Upgrade to ${targetLabel}`).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(agiWorkUpgradeReason())).toBeVisible();
-    expect(screen.queryByRole('button', { name: planCtaLabel('basic', t()) })).toBeNull();
     expect(await screen.findByRole('button', { name: planCtaLabel(target, t()) })).toBeEnabled();
   });
 
@@ -323,7 +321,7 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     renderDialog();
     await showAllPlans();
 
-    const individual = ['free', 'basic', 'premium', 'max', 'ultra'] as const;
+    const individual = ['free', 'premium', 'max', 'ultra'] as const;
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
       individual.map((plan) => BILLING_PLAN_PRICING[plan].label),
     );
@@ -347,7 +345,6 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     expect(text).not.toMatch(/Billed yearly, or/);
     for (const plan of [
       'Free',
-      'Basic',
       `${PLAN_LABEL.premium}`,
       `${PLAN_LABEL.max}`,
       `${PLAN_LABEL.ultra}`,
@@ -372,11 +369,10 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     await showAllPlans();
 
     expect(screen.queryByRole('button', { name: /^Upgrade to / })).toBeNull();
-    for (const plan of ['basic', 'max', 'premium', 'ultra'] as const) {
+    for (const plan of ['max', 'premium', 'ultra'] as const) {
       fireEvent.click(screen.getByRole('button', { name: planCtaLabel(plan, t()) }));
     }
     expect(onUpgrade.mock.calls).toEqual([
-      ['basic', 'checkout'],
       ['max', 'checkout'],
       ['premium', 'checkout'],
       ['ultra', 'checkout'],
@@ -472,7 +468,7 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
         'Checkout availability could not be verified. Refresh this page to try again.',
       ),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: planCtaLabel('basic', t()) })).toBeDisabled();
+    expect(screen.getByRole('button', { name: planCtaLabel('premium', t()) })).toBeDisabled();
   });
 
   it('focuses the exact required tier carried by a transcript refusal', async () => {
@@ -488,7 +484,7 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     await showAllPlans();
     fireEvent.click(screen.getByRole('button', { name: t()('audienceIndividual') }));
 
-    for (const plan of ['basic', 'premium', 'max', 'ultra'] as const) {
+    for (const plan of ['premium', 'max', 'ultra'] as const) {
       expect(screen.queryByRole('button', { name: planCtaLabel(plan, t()) })).toBeNull();
     }
   });
@@ -613,7 +609,7 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
 
     expect(card('Free').queryByRole('button')).toBeNull();
     expect(
-      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: 'Basic' }) }),
+      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: 'Premium' }) }),
     ).toBeEnabled();
     expect(onUpgrade).not.toHaveBeenCalled();
   });
@@ -627,10 +623,10 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
 
       expect(card('Free').getByRole('button', { name: 'Your current plan' })).toBeDisabled();
       fireEvent.click(
-        screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: 'Basic' }) }),
+        screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: 'Premium' }) }),
       );
 
-      expect(onUpgrade.mock.calls).toEqual([['basic', 'join-waitlist']]);
+      expect(onUpgrade.mock.calls).toEqual([['premium', 'join-waitlist']]);
     },
   );
 

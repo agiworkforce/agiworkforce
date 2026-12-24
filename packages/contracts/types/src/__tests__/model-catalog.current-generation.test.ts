@@ -8,7 +8,7 @@ import {
   MODEL_FAMILY_REGISTRY,
 } from '../model-catalog';
 
-const PLAN_TIERS = ['free', 'basic', 'premium', 'max', 'enterprise'] as const;
+const PLAN_TIERS = ['free', 'premium', 'max', 'enterprise'] as const;
 const RUNTIME_PROFILE_IDS = Object.keys(modelRegistry.runtimeProfiles);
 const CHAT_TYPE_OPTIONS = { modelTypes: [...CHAT_MODEL_TYPES] };
 

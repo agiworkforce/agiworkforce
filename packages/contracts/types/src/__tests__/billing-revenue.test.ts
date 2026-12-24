@@ -107,9 +107,9 @@ describe('channel sellability', () => {
   });
 
   it('costs the whole monthly allowance at the credit value', () => {
-    const basic = MANAGED_USAGE_LIMITS.basic.monthlyCredits;
-    expect(includedUsageCostUsd('basic')).toBeCloseTo(
-      (basic * MICROUSD_PER_CREDIT) / MICROUSD_PER_USD,
+    const premium = MANAGED_USAGE_LIMITS.premium.monthlyCredits;
+    expect(includedUsageCostUsd('premium')).toBeCloseTo(
+      (premium * MICROUSD_PER_CREDIT) / MICROUSD_PER_USD,
       9,
     );
     // No plan is unlimited (managed-usage-limits.ts), so Enterprise is costed at

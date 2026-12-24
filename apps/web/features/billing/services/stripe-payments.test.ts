@@ -15,7 +15,7 @@ import {
   startPlanCheckout,
   startTopUpCheckout,
   upgradePlanMidCycle,
-  upgradeToBasicPlan,
+  upgradeToPremiumPlan,
   upgradeToUltraPlan,
 } from './stripe-payments';
 
@@ -74,7 +74,7 @@ describe('stripe payments', () => {
       }),
     } as Response);
 
-    const refusal = upgradeToBasicPlan();
+    const refusal = upgradeToPremiumPlan();
 
     await expect(refusal).rejects.toBeInstanceOf(UpgradeAccessRequiredError);
     await expect(refusal).rejects.toThrow('Paid upgrades are opening in stages.');
@@ -89,7 +89,7 @@ describe('stripe payments', () => {
       }),
     } as Response);
 
-    await expect(upgradeToBasicPlan()).rejects.toBeInstanceOf(AgeConfirmationRequiredError);
+    await expect(upgradeToPremiumPlan()).rejects.toBeInstanceOf(AgeConfirmationRequiredError);
     expect(ageConfirmationHref('/pricing?seats=3#pricing-team-title')).toBe(
       '/login/complete?redirectTo=%2Fpricing%3Fseats%3D3%23pricing-team-title',
     );
@@ -104,7 +104,7 @@ describe('stripe payments', () => {
       },
     } as unknown as Response);
 
-    await expect(upgradeToBasicPlan()).rejects.toThrow('Nothing was charged');
+    await expect(upgradeToPremiumPlan()).rejects.toThrow('Nothing was charged');
   });
 
   it('keeps any other checkout refusal a plain error', async () => {
@@ -114,7 +114,7 @@ describe('stripe payments', () => {
       json: async () => ({ error: { code: 'forbidden', message: 'Checkout is not allowed.' } }),
     } as Response);
 
-    const refusal = upgradeToBasicPlan();
+    const refusal = upgradeToPremiumPlan();
 
     await expect(refusal).rejects.toThrow('Checkout is not allowed.');
     await expect(refusal).rejects.not.toBeInstanceOf(UpgradeAccessRequiredError);
@@ -144,10 +144,10 @@ describe('stripe payments', () => {
       json: async () => ({ url: 'https://checkout.example/basic' }),
     } as Response);
 
-    await upgradeToBasicPlan();
+    await upgradeToPremiumPlan();
 
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
-      plan: 'basic',
+      plan: 'premium',
       billingInterval: 'monthly',
     });
   });

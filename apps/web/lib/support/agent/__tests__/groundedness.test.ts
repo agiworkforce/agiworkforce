@@ -27,7 +27,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
   ],
   [
     'static-faq',
-    `Basic includes Managed Cloud chat on the web, plus Deep Research and image generation. ${getBillingPlanPricing('premium').label} adds higher usage and multi-step tasks. The pricing page shows current availability, regional prices and per-plan limits.`,
+    `Free includes Managed Cloud chat on the web. ${getBillingPlanPricing('premium').label} adds multi-step tasks, Deep Research, and image generation, and more models. The pricing page shows current availability, regional prices and per-plan limits.`,
   ],
   [
     'install-the-cli',
@@ -81,7 +81,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
     'workspace-administration',
     "You'll find the Organization ID in Settings, Account, next to your user ID. Support will ask for it before making any workspace-wide change.",
   ],
-  ['static-faq', 'Yes. Basic includes image generation.'],
+  ['static-faq', 'Yes. Premium includes image generation.'],
   ['memory', 'Open Settings, then Memory.'],
   [
     'byok-provider-keys',

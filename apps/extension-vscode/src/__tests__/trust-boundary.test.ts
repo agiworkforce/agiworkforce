@@ -6,7 +6,6 @@ const TIER_LADDER = [
   'local',
   'byok',
   'free',
-  'basic',
   'premium',
   'team',
   'max',
@@ -23,7 +22,7 @@ describe('tier resolver ordering', () => {
   it('byok is the default fallback tier (safe under-gate)', () => {
     const DEFAULT_TIER = 'byok';
     expect(TIER_LADDER.indexOf(DEFAULT_TIER)).toBeGreaterThan(TIER_LADDER.indexOf('local'));
-    expect(TIER_LADDER.indexOf(DEFAULT_TIER)).toBeLessThan(TIER_LADDER.indexOf('basic'));
+    expect(TIER_LADDER.indexOf(DEFAULT_TIER)).toBeLessThan(TIER_LADDER.indexOf('premium'));
   });
 
   it('keeps the canonical enterprise tier as the highest tier', () => {
@@ -38,7 +37,7 @@ describe('tier resolver ordering', () => {
 
   it('CRITICAL: no unpaid tier reaches the first paid tier', () => {
     for (const unpaid of ['local', 'byok', 'free'] as const) {
-      expect(tierAtLeast(unpaid, 'basic')).toBe(false);
+      expect(tierAtLeast(unpaid, 'premium')).toBe(false);
     }
   });
 
@@ -47,11 +46,11 @@ describe('tier resolver ordering', () => {
   });
 
   it('tierAtLeast, pro meets basic requirement', () => {
-    expect(tierAtLeast('premium', 'basic')).toBe(true);
+    expect(tierAtLeast('max', 'premium')).toBe(true);
   });
 
   it('tierAtLeast, basic does not meet pro requirement', () => {
-    expect(tierAtLeast('basic', 'premium')).toBe(false);
+    expect(tierAtLeast('premium', 'max')).toBe(false);
   });
 
   it('tierAtLeast, unknown tier always returns false', () => {
@@ -63,13 +62,13 @@ describe('tier resolver ordering', () => {
 describe('vscode extension trust-boundary gates', () => {
   it('CRITICAL: byok default never over-grants to managed-cloud features', () => {
     const defaultTier = 'byok';
-    expect(tierAtLeast(defaultTier, 'basic')).toBe(false);
+    expect(tierAtLeast(defaultTier, 'premium')).toBe(false);
     expect(tierAtLeast(defaultTier, 'premium')).toBe(false);
     expect(tierAtLeast(defaultTier, 'max')).toBe(false);
   });
 
   it('CRITICAL: local tier cannot access any paid feature', () => {
-    expect(tierAtLeast('local', 'basic')).toBe(false);
+    expect(tierAtLeast('local', 'premium')).toBe(false);
     expect(tierAtLeast('local', 'premium')).toBe(false);
     expect(tierAtLeast('local', 'max')).toBe(false);
   });
@@ -84,7 +83,7 @@ describe('vscode extension trust-boundary gates', () => {
 
   it('every paid tier strictly exceeds every unpaid tier', () => {
     for (const unpaid of ['local', 'byok', 'free'] as const) {
-      for (const paid of ['basic', 'premium', 'max'] as const) {
+      for (const paid of ['premium', 'max'] as const) {
         expect(tierAtLeast(paid, unpaid)).toBe(true);
         expect(tierAtLeast(unpaid, paid)).toBe(false);
       }

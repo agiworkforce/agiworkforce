@@ -234,7 +234,7 @@ describe('tier-aware ceilings', () => {
     for (const key of ['llm-completion', 'chat-message'] as const) {
       expect(resolveTierRateLimit(key, 'ultra')).toBeGreaterThan(resolveTierRateLimit(key, 'free'));
       expect(resolveTierRateLimit(key, 'premium')).toBeGreaterThan(
-        resolveTierRateLimit(key, 'basic'),
+        resolveTierRateLimit(key, 'free'),
       );
     }
   });
@@ -242,7 +242,7 @@ describe('tier-aware ceilings', () => {
   it('scales every metered ceiling with the concurrency the plan advertises', async () => {
     const { resolveTierRateLimit, rateLimitConfigs } = await import('../rate-limit');
 
-    for (const tier of ['free', 'basic', 'premium', 'max', 'ultra', 'team'] as const) {
+    for (const tier of ['free', 'premium', 'max', 'ultra', 'team'] as const) {
       const advertised = getPlanMaxConcurrentTurns(tier);
       expect(advertised).not.toBeNull();
 
@@ -355,9 +355,9 @@ describe('the plan of the authenticated caller sets the ceiling', () => {
   it('keeps a plan the caller names and does not look one up', async () => {
     const { checkRateLimit, resolveTierRateLimit } = await import('../rate-limit');
 
-    const result = await checkRateLimit(req, 'chat-message', 'user:plan-named', 'basic');
+    const result = await checkRateLimit(req, 'chat-message', 'user:plan-named', 'premium');
 
-    expect(result.limit).toBe(resolveTierRateLimit('chat-message', 'basic'));
+    expect(result.limit).toBe(resolveTierRateLimit('chat-message', 'premium'));
     expect(planLookup.entitledPlanTier).not.toHaveBeenCalled();
   });
 

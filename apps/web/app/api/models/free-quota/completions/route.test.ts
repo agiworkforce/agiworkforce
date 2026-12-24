@@ -1435,7 +1435,7 @@ describe('free quota image and video by plan', () => {
   });
 
   it.each(MEDIA)(
-    'serves limited %s generation on Free and Basic without a paid provider',
+    'serves limited %s generation on Free and to an account left on the removed Basic plan, without a paid provider',
     async (kind, selectedModel, mimeType) => {
       generates(mimeType);
 
@@ -1512,7 +1512,7 @@ describe('free quota image and video by plan', () => {
   );
 
   it('keeps free quota chat to the Free plan', async () => {
-    mocks.plan.mockResolvedValue('basic');
+    mocks.plan.mockResolvedValue('premium');
 
     const response = await post();
 

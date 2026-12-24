@@ -221,10 +221,6 @@ export async function upgradeToUltraPlan(): Promise<BrowserHandoffOutcome> {
   return upgradeToPlan({ plan: 'ultra' });
 }
 
-export async function upgradeToBasicPlan(): Promise<BrowserHandoffOutcome> {
-  return upgradeToPlan({ plan: 'basic' });
-}
-
 async function upgradeToPlan(data: {
   plan: SelfServePaidPlanTier;
   billingPeriod?: 'monthly' | 'yearly';

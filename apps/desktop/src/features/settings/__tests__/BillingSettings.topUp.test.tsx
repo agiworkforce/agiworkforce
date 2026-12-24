@@ -228,7 +228,7 @@ describe('CreditTopUp upgrade prompt', () => {
     };
   }
 
-  it.each(['basic', 'premium'])(
+  it.each(['premium'])(
     'tells a %s plan the next plan gives more usage for the money, with no credit figure',
     async (plan) => {
       const user = userEvent.setup();
@@ -246,7 +246,7 @@ describe('CreditTopUp upgrade prompt', () => {
     },
   );
 
-  // D-2026-12-03-01: Free is offered Premium, never Basic.
+  // D-2026-12-03-01: Free is offered Premium.
   it('tells a free plan what Premium adds, from the catalog, and never that it carries more usage', async () => {
     const user = userEvent.setup();
     const onComparePlans = vi.fn();

@@ -41,7 +41,7 @@ export type SupportPersona =
  */
 const DEFAULT_ACCOUNT: Readonly<Record<SupportPersona, string | null>> = {
   customer: 'free',
-  customer2: 'basic',
+  customer2: 'premium',
   'customer-paid-a': null,
   'customer-paid-b': null,
   support: 'support-specialist',

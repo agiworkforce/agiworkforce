@@ -199,9 +199,9 @@
     "economy_named_not_free": {
       "answers": {
         "cli.managedPlanNeeded": "Premium",
-        "ts.minimumRequiredTierLabel": "Basic"
+        "ts.minimumRequiredTierLabel": "Premium"
       },
-      "differs": ["minimumPlanLabel"],
+      "differs": [],
       "selection": "first model tierAllowedModels.economy names without tierPolicy.minTier free"
     },
     "flagship_addition": {
@@ -223,7 +223,7 @@
     "unnamed_routed_cheapest": {
       "answers": {
         "cli.managedPlanNeeded": null,
-        "ts.minimumRequiredTierLabel": "Basic"
+        "ts.minimumRequiredTierLabel": "Premium"
       },
       "differs": ["minimumPlanLabel"],
       "selection": "cheapest chat-type model no tierAllowedModels list names that has a selectable managed_cloud route, by inputCost plus outputCost then id"
@@ -249,7 +249,6 @@
     "local",
     "byok",
     "free",
-    "basic",
     "premium",
     "max",
     "ultra",
@@ -314,11 +313,11 @@
         "ts.product.defaultModelSameAs": [
           {
             "kind": "chat",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           },
           {
             "kind": "reasoning",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           }
         ],
         "ts.product.manualSelection": false,
@@ -429,7 +428,7 @@
         "ts.product.manualSelection": true,
         "ts.product.media": ["image_generation"],
         "ts.product.normalize": "premium",
-        "ts.ui.atLeast": ["local", "byok", "free", "basic", "premium", "team"],
+        "ts.ui.atLeast": ["local", "byok", "free", "premium", "team"],
         "ts.ui.canSwitchProvider": false,
         "ts.ui.isFree": false,
         "ts.ui.normalize": "premium"
@@ -513,11 +512,11 @@
         "ts.product.defaultModelSameAs": [
           {
             "kind": "chat",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           },
           {
             "kind": "reasoning",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           }
         ],
         "ts.product.manualSelection": false,
@@ -533,7 +532,7 @@
     },
     "Pro": {
       "answers": {
-        "cli.atLeast": ["local", "byok", "free", "basic", "premium", "team"],
+        "cli.atLeast": ["local", "byok", "free", "premium", "team"],
         "cli.canAccessModel@economy_named_free": true,
         "cli.canAccessModel@economy_named_not_free": true,
         "cli.canAccessModel@flagship_addition": false,
@@ -631,7 +630,7 @@
         "ts.product.manualSelection": true,
         "ts.product.media": ["image_generation"],
         "ts.product.normalize": "premium",
-        "ts.ui.atLeast": ["local", "byok", "free", "basic", "premium", "team"],
+        "ts.ui.atLeast": ["local", "byok", "free", "premium", "team"],
         "ts.ui.canSwitchProvider": false,
         "ts.ui.isFree": false,
         "ts.ui.normalize": "premium"
@@ -641,7 +640,7 @@
     },
     "basic": {
       "answers": {
-        "cli.atLeast": ["local", "byok", "free", "basic"],
+        "cli.atLeast": ["local", "byok", "free"],
         "cli.canAccessModel@economy_named_free": false,
         "cli.canAccessModel@economy_named_not_free": false,
         "cli.canAccessModel@flagship_addition": false,
@@ -649,44 +648,30 @@
         "cli.canAccessModel@unnamed_routed_cheapest": false,
         "cli.canAccessModel@unnamed_routed_dearest": false,
         "cli.canAccessModel@unnamed_routed_median": false,
-        "cli.capabilities": [
-          "chat_tools",
-          "cloud_sync",
-          "connectors",
-          "deep_research",
-          "image_generation",
-          "managed_chat",
-          "memory_personalization",
-          "projects",
-          "remote_control",
-          "skills"
-        ],
+        "cli.capabilities": [],
         "cli.capabilitiesParsed": [
           "chat_tools",
           "cloud_sync",
           "connectors",
-          "deep_research",
-          "image_generation",
           "managed_chat",
           "memory_personalization",
           "projects",
-          "remote_control",
           "skills"
         ],
-        "cli.parse": "basic",
-        "cli.planOrderIndex": 1,
+        "cli.parse": "free",
+        "cli.planOrderIndex": null,
         "cli.recognised": true,
-        "cli.routingBucket": "basic",
-        "registry.routesLike": ["basic"],
+        "cli.routingBucket": "free",
+        "registry.routesLike": ["free"],
         "ts.access.canAccessModel@economy_named_free": true,
-        "ts.access.canAccessModel@economy_named_not_free": true,
+        "ts.access.canAccessModel@economy_named_not_free": false,
         "ts.access.canAccessModel@flagship_addition": false,
         "ts.access.canAccessModel@pro_addition": false,
-        "ts.access.canAccessModel@unnamed_routed_cheapest": true,
+        "ts.access.canAccessModel@unnamed_routed_cheapest": false,
         "ts.access.canAccessModel@unnamed_routed_dearest": false,
         "ts.access.canAccessModel@unnamed_routed_median": false,
-        "ts.access.normalize": "basic",
-        "ts.autoProfile.canAccess@auto": true,
+        "ts.access.normalize": "free",
+        "ts.autoProfile.canAccess@auto": false,
         "ts.autoProfile.canAccess@auto-balanced": true,
         "ts.autoProfile.canAccess@auto-economy": true,
         "ts.autoProfile.canAccess@auto-premium": true,
@@ -694,45 +679,29 @@
           "chat_tools",
           "cloud_sync",
           "connectors",
-          "deep_research",
-          "image_generation",
           "managed_chat",
           "memory_personalization",
           "projects",
-          "remote_control",
           "skills"
         ],
         "ts.billing.capabilitiesNormalised": [
           "chat_tools",
           "cloud_sync",
           "connectors",
-          "deep_research",
-          "image_generation",
           "managed_chat",
           "memory_personalization",
           "projects",
-          "remote_control",
           "skills"
         ],
-        "ts.billing.isFree": false,
-        "ts.billing.isFreeOfCharge": false,
-        "ts.billing.isPlan": true,
-        "ts.billing.media": ["image_generation"],
-        "ts.billing.normalize": "basic",
-        "ts.billing.upgradeLadderIndex": 0,
+        "ts.billing.isFree": true,
+        "ts.billing.isFreeOfCharge": true,
+        "ts.billing.isPlan": false,
+        "ts.billing.media": [],
+        "ts.billing.normalize": "free",
+        "ts.billing.upgradeLadderIndex": -1,
         "ts.product.allowedSlots": [
-          "browser_dom",
-          "coding_premium_pro",
-          "computer_use",
-          "general_balanced_pro",
-          "image_generation",
-          "long_context_pro",
-          "multimodal_pro",
-          "reasoning_premium_pro",
-          "search_fast",
-          "search_premium",
           "voice_live",
-          "voice_live_backend",
+          "voice_live_backend_free",
           "voice_rewrite",
           "voice_speech",
           "voice_transcription",
@@ -741,28 +710,23 @@
         "ts.product.defaultModelSameAs": [
           {
             "kind": "chat",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           },
           {
             "kind": "reasoning",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           }
         ],
-        "ts.product.manualSelection": true,
-        "ts.product.media": ["image_generation"],
-        "ts.product.normalize": "premium",
-        "ts.ui.atLeast": ["local", "byok", "free", "basic"],
+        "ts.product.manualSelection": false,
+        "ts.product.media": [],
+        "ts.product.normalize": "free",
+        "ts.ui.atLeast": ["local", "byok", "free"],
         "ts.ui.canSwitchProvider": false,
-        "ts.ui.isFree": false,
-        "ts.ui.normalize": "basic"
+        "ts.ui.isFree": true,
+        "ts.ui.normalize": "free"
       },
-      "differs": [
-        "modelAdmission@economy_named_free",
-        "modelAdmission@economy_named_not_free",
-        "modelAdmission@unnamed_routed_cheapest",
-        "modelBucket"
-      ],
-      "kind": "canonical"
+      "differs": ["capabilities", "modelAdmission@economy_named_free", "recognised"],
+      "kind": "removed"
     },
     "byok": {
       "answers": {
@@ -812,11 +776,11 @@
         "ts.product.defaultModelSameAs": [
           {
             "kind": "chat",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           },
           {
             "kind": "reasoning",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           }
         ],
         "ts.product.manualSelection": false,
@@ -836,7 +800,6 @@
           "local",
           "byok",
           "free",
-          "basic",
           "premium",
           "max",
           "ultra",
@@ -892,7 +855,7 @@
           "video_generation"
         ],
         "cli.parse": "enterprise",
-        "cli.planOrderIndex": 7,
+        "cli.planOrderIndex": 6,
         "cli.recognised": true,
         "cli.routingBucket": "enterprise",
         "registry.routesLike": ["enterprise", "max"],
@@ -998,7 +961,6 @@
           "local",
           "byok",
           "free",
-          "basic",
           "premium",
           "max",
           "ultra",
@@ -1093,11 +1055,11 @@
         "ts.product.defaultModelSameAs": [
           {
             "kind": "chat",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           },
           {
             "kind": "reasoning",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           }
         ],
         "ts.product.manualSelection": false,
@@ -1304,11 +1266,11 @@
         "ts.product.defaultModelSameAs": [
           {
             "kind": "chat",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           },
           {
             "kind": "reasoning",
-            "sameAs": ["free", "basic"]
+            "sameAs": ["free"]
           }
         ],
         "ts.product.manualSelection": false,
@@ -1324,7 +1286,7 @@
     },
     "max": {
       "answers": {
-        "cli.atLeast": ["local", "byok", "free", "basic", "premium", "max", "team", "team_premium"],
+        "cli.atLeast": ["local", "byok", "free", "premium", "max", "team", "team_premium"],
         "cli.canAccessModel@economy_named_free": true,
         "cli.canAccessModel@economy_named_not_free": true,
         "cli.canAccessModel@flagship_addition": true,
@@ -1367,7 +1329,7 @@
           "slack_app"
         ],
         "cli.parse": "max",
-        "cli.planOrderIndex": 3,
+        "cli.planOrderIndex": 2,
         "cli.recognised": true,
         "cli.routingBucket": "max",
         "registry.routesLike": ["enterprise", "max"],
@@ -1422,7 +1384,7 @@
         "ts.billing.isPlan": true,
         "ts.billing.media": ["image_generation"],
         "ts.billing.normalize": "max",
-        "ts.billing.upgradeLadderIndex": 2,
+        "ts.billing.upgradeLadderIndex": 1,
         "ts.product.allowedSlots": [
           "browser_dom",
           "coding_premium_pro",
@@ -1463,16 +1425,7 @@
         "ts.product.manualSelection": true,
         "ts.product.media": ["image_generation", "video_generation"],
         "ts.product.normalize": "max",
-        "ts.ui.atLeast": [
-          "local",
-          "byok",
-          "free",
-          "basic",
-          "premium",
-          "max",
-          "team",
-          "team_premium"
-        ],
+        "ts.ui.atLeast": ["local", "byok", "free", "premium", "max", "team", "team_premium"],
         "ts.ui.canSwitchProvider": true,
         "ts.ui.isFree": false,
         "ts.ui.normalize": "max"
@@ -1768,179 +1721,6 @@
       ],
       "kind": "model_side_alias"
     },
-    "ultra": {
-      "answers": {
-        "cli.atLeast": [
-          "local",
-          "byok",
-          "free",
-          "basic",
-          "premium",
-          "max",
-          "ultra",
-          "team",
-          "team_premium"
-        ],
-        "cli.canAccessModel@economy_named_free": true,
-        "cli.canAccessModel@economy_named_not_free": true,
-        "cli.canAccessModel@flagship_addition": true,
-        "cli.canAccessModel@pro_addition": true,
-        "cli.canAccessModel@unnamed_routed_cheapest": false,
-        "cli.canAccessModel@unnamed_routed_dearest": false,
-        "cli.canAccessModel@unnamed_routed_median": false,
-        "cli.capabilities": [
-          "agi_work",
-          "artifact_connectors",
-          "chat_tools",
-          "cloud_sync",
-          "connectors",
-          "deep_research",
-          "developer_surfaces",
-          "image_generation",
-          "managed_api",
-          "managed_chat",
-          "memory_personalization",
-          "projects",
-          "remote_control",
-          "skills",
-          "slack_app",
-          "video_generation"
-        ],
-        "cli.capabilitiesParsed": [
-          "agi_work",
-          "artifact_connectors",
-          "chat_tools",
-          "cloud_sync",
-          "connectors",
-          "deep_research",
-          "developer_surfaces",
-          "image_generation",
-          "managed_api",
-          "managed_chat",
-          "memory_personalization",
-          "projects",
-          "remote_control",
-          "skills",
-          "slack_app",
-          "video_generation"
-        ],
-        "cli.parse": "ultra",
-        "cli.planOrderIndex": 4,
-        "cli.recognised": true,
-        "cli.routingBucket": "max",
-        "registry.routesLike": ["enterprise", "max"],
-        "ts.access.canAccessModel@economy_named_free": true,
-        "ts.access.canAccessModel@economy_named_not_free": true,
-        "ts.access.canAccessModel@flagship_addition": true,
-        "ts.access.canAccessModel@pro_addition": true,
-        "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": false,
-        "ts.access.canAccessModel@unnamed_routed_median": false,
-        "ts.access.normalize": "max",
-        "ts.autoProfile.canAccess@auto": true,
-        "ts.autoProfile.canAccess@auto-balanced": true,
-        "ts.autoProfile.canAccess@auto-economy": true,
-        "ts.autoProfile.canAccess@auto-premium": true,
-        "ts.billing.capabilities": [
-          "agi_work",
-          "artifact_connectors",
-          "chat_tools",
-          "cloud_sync",
-          "connectors",
-          "deep_research",
-          "developer_surfaces",
-          "image_generation",
-          "managed_api",
-          "managed_chat",
-          "memory_personalization",
-          "projects",
-          "remote_control",
-          "skills",
-          "slack_app",
-          "video_generation"
-        ],
-        "ts.billing.capabilitiesNormalised": [
-          "agi_work",
-          "artifact_connectors",
-          "chat_tools",
-          "cloud_sync",
-          "connectors",
-          "deep_research",
-          "developer_surfaces",
-          "image_generation",
-          "managed_api",
-          "managed_chat",
-          "memory_personalization",
-          "projects",
-          "remote_control",
-          "skills",
-          "slack_app",
-          "video_generation"
-        ],
-        "ts.billing.isFree": false,
-        "ts.billing.isFreeOfCharge": false,
-        "ts.billing.isPlan": true,
-        "ts.billing.media": ["image_generation", "video_generation"],
-        "ts.billing.normalize": "ultra",
-        "ts.billing.upgradeLadderIndex": 3,
-        "ts.product.allowedSlots": [
-          "browser_dom",
-          "coding_premium_pro",
-          "computer_use",
-          "computer_use_premium",
-          "creative_writing",
-          "creative_writing_premium",
-          "flagship_coding_pro_plus",
-          "flagship_general_pro_plus",
-          "general_balanced_pro",
-          "general_premium",
-          "image_generation",
-          "long_context_pro",
-          "multimodal_pro",
-          "reasoning_premium_pro",
-          "search_fast",
-          "search_premium",
-          "video_generation",
-          "video_generation_pro_plus",
-          "vision_premium",
-          "voice_live",
-          "voice_live_backend",
-          "voice_rewrite",
-          "voice_speech",
-          "voice_transcription",
-          "workhorse_general"
-        ],
-        "ts.product.defaultModelSameAs": [
-          {
-            "kind": "chat",
-            "sameAs": ["premium", "max", "enterprise"]
-          },
-          {
-            "kind": "reasoning",
-            "sameAs": ["premium", "max", "enterprise"]
-          }
-        ],
-        "ts.product.manualSelection": true,
-        "ts.product.media": ["image_generation", "video_generation"],
-        "ts.product.normalize": "max",
-        "ts.ui.atLeast": [
-          "local",
-          "byok",
-          "free",
-          "basic",
-          "premium",
-          "max",
-          "ultra",
-          "team",
-          "team_premium"
-        ],
-        "ts.ui.canSwitchProvider": true,
-        "ts.ui.isFree": false,
-        "ts.ui.normalize": "ultra"
-      },
-      "differs": ["modelAdmission@unnamed_routed_cheapest"],
-      "kind": "canonical"
-    },
     "max_20x": {
       "answers": {
         "cli.atLeast": null,
@@ -2087,7 +1867,7 @@
     },
     "premium": {
       "answers": {
-        "cli.atLeast": ["local", "byok", "free", "basic", "premium", "team"],
+        "cli.atLeast": ["local", "byok", "free", "premium", "team"],
         "cli.canAccessModel@economy_named_free": true,
         "cli.canAccessModel@economy_named_not_free": true,
         "cli.canAccessModel@flagship_addition": false,
@@ -2130,7 +1910,7 @@
           "slack_app"
         ],
         "cli.parse": "premium",
-        "cli.planOrderIndex": 2,
+        "cli.planOrderIndex": 1,
         "cli.recognised": true,
         "cli.routingBucket": "premium",
         "registry.routesLike": ["premium"],
@@ -2185,7 +1965,7 @@
         "ts.billing.isPlan": true,
         "ts.billing.media": ["image_generation"],
         "ts.billing.normalize": "premium",
-        "ts.billing.upgradeLadderIndex": 1,
+        "ts.billing.upgradeLadderIndex": 0,
         "ts.product.allowedSlots": [
           "browser_dom",
           "coding_premium_pro",
@@ -2217,7 +1997,7 @@
         "ts.product.manualSelection": true,
         "ts.product.media": ["image_generation"],
         "ts.product.normalize": "premium",
-        "ts.ui.atLeast": ["local", "byok", "free", "basic", "premium", "team"],
+        "ts.ui.atLeast": ["local", "byok", "free", "premium", "team"],
         "ts.ui.canSwitchProvider": false,
         "ts.ui.isFree": false,
         "ts.ui.normalize": "premium"
@@ -2371,7 +2151,7 @@
     },
     "team": {
       "answers": {
-        "cli.atLeast": ["local", "byok", "free", "basic", "premium", "team"],
+        "cli.atLeast": ["local", "byok", "free", "premium", "team"],
         "cli.canAccessModel@economy_named_free": true,
         "cli.canAccessModel@economy_named_not_free": true,
         "cli.canAccessModel@flagship_addition": false,
@@ -2416,7 +2196,7 @@
           "team_admin"
         ],
         "cli.parse": "team",
-        "cli.planOrderIndex": 5,
+        "cli.planOrderIndex": 4,
         "cli.recognised": true,
         "cli.routingBucket": "premium",
         "registry.routesLike": ["premium"],
@@ -2505,7 +2285,7 @@
         "ts.product.manualSelection": true,
         "ts.product.media": ["image_generation"],
         "ts.product.normalize": "premium",
-        "ts.ui.atLeast": ["local", "byok", "free", "basic", "premium", "team"],
+        "ts.ui.atLeast": ["local", "byok", "free", "premium", "team"],
         "ts.ui.canSwitchProvider": false,
         "ts.ui.isFree": false,
         "ts.ui.normalize": "team"
@@ -2515,7 +2295,7 @@
     },
     "team_premium": {
       "answers": {
-        "cli.atLeast": ["local", "byok", "free", "basic", "premium", "max", "team", "team_premium"],
+        "cli.atLeast": ["local", "byok", "free", "premium", "max", "team", "team_premium"],
         "cli.canAccessModel@economy_named_free": true,
         "cli.canAccessModel@economy_named_not_free": true,
         "cli.canAccessModel@flagship_addition": true,
@@ -2560,7 +2340,7 @@
           "team_admin"
         ],
         "cli.parse": "team_premium",
-        "cli.planOrderIndex": 6,
+        "cli.planOrderIndex": 5,
         "cli.recognised": true,
         "cli.routingBucket": "max",
         "registry.routesLike": ["enterprise", "max"],
@@ -2658,21 +2438,174 @@
         "ts.product.manualSelection": true,
         "ts.product.media": ["image_generation", "video_generation"],
         "ts.product.normalize": "max",
-        "ts.ui.atLeast": [
-          "local",
-          "byok",
-          "free",
-          "basic",
-          "premium",
-          "max",
-          "team",
-          "team_premium"
-        ],
+        "ts.ui.atLeast": ["local", "byok", "free", "premium", "max", "team", "team_premium"],
         "ts.ui.canSwitchProvider": true,
         "ts.ui.isFree": false,
         "ts.ui.normalize": "team_premium"
       },
       "differs": ["media", "modelAdmission@unnamed_routed_cheapest"],
+      "kind": "canonical"
+    },
+    "ultra": {
+      "answers": {
+        "cli.atLeast": ["local", "byok", "free", "premium", "max", "ultra", "team", "team_premium"],
+        "cli.canAccessModel@economy_named_free": true,
+        "cli.canAccessModel@economy_named_not_free": true,
+        "cli.canAccessModel@flagship_addition": true,
+        "cli.canAccessModel@pro_addition": true,
+        "cli.canAccessModel@unnamed_routed_cheapest": false,
+        "cli.canAccessModel@unnamed_routed_dearest": false,
+        "cli.canAccessModel@unnamed_routed_median": false,
+        "cli.capabilities": [
+          "agi_work",
+          "artifact_connectors",
+          "chat_tools",
+          "cloud_sync",
+          "connectors",
+          "deep_research",
+          "developer_surfaces",
+          "image_generation",
+          "managed_api",
+          "managed_chat",
+          "memory_personalization",
+          "projects",
+          "remote_control",
+          "skills",
+          "slack_app",
+          "video_generation"
+        ],
+        "cli.capabilitiesParsed": [
+          "agi_work",
+          "artifact_connectors",
+          "chat_tools",
+          "cloud_sync",
+          "connectors",
+          "deep_research",
+          "developer_surfaces",
+          "image_generation",
+          "managed_api",
+          "managed_chat",
+          "memory_personalization",
+          "projects",
+          "remote_control",
+          "skills",
+          "slack_app",
+          "video_generation"
+        ],
+        "cli.parse": "ultra",
+        "cli.planOrderIndex": 3,
+        "cli.recognised": true,
+        "cli.routingBucket": "max",
+        "registry.routesLike": ["enterprise", "max"],
+        "ts.access.canAccessModel@economy_named_free": true,
+        "ts.access.canAccessModel@economy_named_not_free": true,
+        "ts.access.canAccessModel@flagship_addition": true,
+        "ts.access.canAccessModel@pro_addition": true,
+        "ts.access.canAccessModel@unnamed_routed_cheapest": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
+        "ts.access.normalize": "max",
+        "ts.autoProfile.canAccess@auto": true,
+        "ts.autoProfile.canAccess@auto-balanced": true,
+        "ts.autoProfile.canAccess@auto-economy": true,
+        "ts.autoProfile.canAccess@auto-premium": true,
+        "ts.billing.capabilities": [
+          "agi_work",
+          "artifact_connectors",
+          "chat_tools",
+          "cloud_sync",
+          "connectors",
+          "deep_research",
+          "developer_surfaces",
+          "image_generation",
+          "managed_api",
+          "managed_chat",
+          "memory_personalization",
+          "projects",
+          "remote_control",
+          "skills",
+          "slack_app",
+          "video_generation"
+        ],
+        "ts.billing.capabilitiesNormalised": [
+          "agi_work",
+          "artifact_connectors",
+          "chat_tools",
+          "cloud_sync",
+          "connectors",
+          "deep_research",
+          "developer_surfaces",
+          "image_generation",
+          "managed_api",
+          "managed_chat",
+          "memory_personalization",
+          "projects",
+          "remote_control",
+          "skills",
+          "slack_app",
+          "video_generation"
+        ],
+        "ts.billing.isFree": false,
+        "ts.billing.isFreeOfCharge": false,
+        "ts.billing.isPlan": true,
+        "ts.billing.media": ["image_generation", "video_generation"],
+        "ts.billing.normalize": "ultra",
+        "ts.billing.upgradeLadderIndex": 2,
+        "ts.product.allowedSlots": [
+          "browser_dom",
+          "coding_premium_pro",
+          "computer_use",
+          "computer_use_premium",
+          "creative_writing",
+          "creative_writing_premium",
+          "flagship_coding_pro_plus",
+          "flagship_general_pro_plus",
+          "general_balanced_pro",
+          "general_premium",
+          "image_generation",
+          "long_context_pro",
+          "multimodal_pro",
+          "reasoning_premium_pro",
+          "search_fast",
+          "search_premium",
+          "video_generation",
+          "video_generation_pro_plus",
+          "vision_premium",
+          "voice_live",
+          "voice_live_backend",
+          "voice_rewrite",
+          "voice_speech",
+          "voice_transcription",
+          "workhorse_general"
+        ],
+        "ts.product.defaultModelSameAs": [
+          {
+            "kind": "chat",
+            "sameAs": ["premium", "max", "enterprise"]
+          },
+          {
+            "kind": "reasoning",
+            "sameAs": ["premium", "max", "enterprise"]
+          }
+        ],
+        "ts.product.manualSelection": true,
+        "ts.product.media": ["image_generation", "video_generation"],
+        "ts.product.normalize": "max",
+        "ts.ui.atLeast": [
+          "local",
+          "byok",
+          "free",
+          "premium",
+          "max",
+          "ultra",
+          "team",
+          "team_premium"
+        ],
+        "ts.ui.canSwitchProvider": true,
+        "ts.ui.isFree": false,
+        "ts.ui.normalize": "ultra"
+      },
+      "differs": ["modelAdmission@unnamed_routed_cheapest"],
       "kind": "canonical"
     },
     "unknown_tier": {

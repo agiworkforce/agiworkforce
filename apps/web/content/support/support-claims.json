@@ -2848,7 +2848,7 @@
         {
           "kind": "test",
           "file": "apps/web/features/settings/sections/__tests__/BillingSection.test.tsx",
-          "name": "names no multiple of Basic and no private ledger values on Premium"
+          "name": "names no usage multiple and no private ledger values on Premium"
         }
       ]
     },
@@ -3054,7 +3054,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/pricing/page.test.tsx",
-          "name": "renders every public plan from the shared catalog, including Basic and both Max tiers"
+          "name": "renders every public plan from the shared catalog, and no plan that was removed"
         },
         {
           "kind": "test",
@@ -3078,7 +3078,7 @@
       "doc": "billing-and-plans",
       "section": "Monthly and yearly billing",
       "kind": "prose",
-      "sentence": "{{PLAN.basic}}, {{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed monthly only; {{PLAN.team}} can be billed monthly or yearly.",
+      "sentence": "{{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed monthly only; {{PLAN.team}} can be billed monthly or yearly.",
       "implementation": [
         "packages/contracts/types/src/billing-catalog.ts#planOffersBillingInterval",
         "apps/web/lib/validations/checkout.ts#planOffersBillingInterval"
@@ -4044,7 +4044,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/free-chat-surface-policy.test.ts",
-          "name": "admits Free and Basic chat on %s"
+          "name": "admits Free chat on %s"
         },
         {
           "kind": "test",
@@ -4664,7 +4664,7 @@
       "sentence": "Managed cloud access from the CLI requires one of these plans: {{PLANS.developer_surfaces}}.",
       "implementation": [
         "apps/web/lib/free-chat-surface-policy.ts#canUseManagedCloudChatSurface",
-        "packages/contracts/types/src/billing-catalog.ts#developer_surfaces: PREMIUM_AND_ABOVE_TIERS",
+        "packages/contracts/types/src/billing-catalog.ts#developer_surfaces: PAID_TIERS",
         "apps/web/lib/support/agent/corpus/index.ts#CAPABILITY_PLAN_TOKENS"
       ],
       "proof": [
@@ -9426,7 +9426,7 @@
         {
           "kind": "test",
           "file": "apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts",
-          "name": "admits a Free or Basic model the CLI runs on the user's own key"
+          "name": "admits a model the CLI runs on the user's own key while the account is on Free"
         },
         {
           "kind": "test",

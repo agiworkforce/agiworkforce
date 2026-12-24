@@ -14,7 +14,7 @@ insert into public.usage_limit_promotions (id, kind, starts_at, ends_at, plans,
                                            cost_ceiling_microusd, reset_source, resets_per_grant,
                                            reset_valid_days, apply_at_percent)
   values ('wipe-promo', 'limit_reset', now() - interval '1 day', now() + interval '1 day',
-          array['basic'], 1000, 'promotion', 1, 7, 80);
+          array['premium'], 1000, 'promotion', 1, 7, 80);
 
 insert into public.subscriptions (id, user_id, plan_tier, status)
   values ('00000000-0000-4000-8000-00000000b001', 'user_wipe_a', 'premium', 'active');
@@ -67,8 +67,8 @@ insert into public.billing_disputes (id, charge_id, amount_cents, currency, stri
   values ('dp_wipe', 'ch_wipe', 800, 'usd', 'needs_response', now(), 'user_wipe_a');
 insert into public.mobile_iap_transactions (user_id, platform, product_key, product_id, product_kind,
                                             store_transaction_id, purchase_token_hash, plan_tier, status)
-  values ('user_wipe_a', 'ios', 'subscription_basic_monthly', 'prod.basic', 'subscription',
-          'txn-wipe', 'hash-wipe', 'basic', 'active');
+  values ('user_wipe_a', 'ios', 'subscription_premium_monthly', 'prod.premium', 'subscription',
+          'txn-wipe', 'hash-wipe', 'premium', 'active');
 insert into public.mobile_iap_notification_receipts (platform, notification_id)
   values ('ios', 'notice-wipe');
 insert into public.usage_limit_promotion_grants (promotion_id, user_id, reference_id, expires_at)

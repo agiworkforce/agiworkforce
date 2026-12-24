@@ -3,6 +3,7 @@ import {
   CATALOG_PRICE_POINTS,
   type BillingInterval,
   type CatalogPriceKey,
+  type ProviderPricePlan,
   type SelfServePaidPlanTier,
   type TeamSeatUpgradeTier,
 } from '@agiworkforce/types';
@@ -24,7 +25,8 @@ export const DEFAULT_CHECKOUT_CURRENCY: CheckoutCurrency = BILLING_BASE_CURRENCY
 export interface StripePricePoint {
   /** The catalog key of the point, or null for a retired point no longer sold. */
   key: CatalogPriceKey | null;
-  plan: ConfiguredPricePlan;
+  /** `free` for a price of a plan removed from the product, which grants nothing. */
+  plan: ProviderPricePlan;
   interval: BillingInterval;
   /** The currency the price charges in; only an earlier regional price is not USD. */
   currency: string;

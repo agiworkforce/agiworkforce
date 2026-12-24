@@ -50,7 +50,6 @@ import {
   isPlanSelectableOnSurface,
   isPerSeatBillingPlan,
   isFreeBillingPlanTier,
-  isBasicPlanTier,
   isPremiumPlanTier,
   isEnterprisePlanTier,
   isMaxPlanTier,
@@ -75,7 +74,6 @@ import {
   AgeConfirmationRequiredError,
   UpgradeAccessRequiredError,
   ageConfirmationHref,
-  upgradeToBasicPlan,
   upgradeToPremiumPlan,
   upgradeToMaxPlan,
   upgradeToUltraPlan,
@@ -261,7 +259,6 @@ function contextWindowCell(plan: BillingPlanTier, t: TFunction<'pricing'>): Plan
 
 const MODEL_TIER_LABEL_KEYS = {
   free: 'compareModelsFree',
-  basic: 'compareModelsFast',
   premium: 'compareModelsBalanced',
   max: 'compareModelsFlagship',
 } as const satisfies Record<NonNullable<ReturnType<typeof getMinimumRequiredTier>>, string>;
@@ -370,7 +367,6 @@ export default function PricingPage() {
   const localizedPlans = localizedPricing?.plans;
   const premiumPrice = localizedPricePerMonth(localizedPlans, 'premium', 'monthly', priceLocale);
   const freePrice = localizedFreePrice(localizedPlans, priceLocale);
-  const basicPrice = localizedPricePerMonth(localizedPlans, 'basic', 'monthly', priceLocale);
   const maxPrice = localizedPricePerMonth(localizedPlans, 'max', 'monthly', priceLocale);
   const ultraPrice = localizedPricePerMonth(localizedPlans, 'ultra', 'monthly', priceLocale);
   const teamSeatPrice = localizedPricePerMonth(localizedPlans, 'team', 'monthly', priceLocale);
@@ -499,7 +495,7 @@ export default function PricingPage() {
     if (isPerSeatBillingPlan(billing.plan)) return 'lower';
 
     // Team has no rank on the individual ladder, but it IS reachable from any
-    // individual plan: the upgrade route accepts pro/basic/max -> team.
+    // individual plan: the upgrade route accepts premium/max/ultra -> team.
     if (isPerSeatBillingPlan(plan)) return 'upgrade';
 
     const currentIndex = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.indexOf(
@@ -738,9 +734,7 @@ export default function PricingPage() {
     setPendingPlan(request.plan);
     const toastId = toast.loading(t('redirectingToCheckout'));
     try {
-      if (isBasicPlanTier(request.plan)) {
-        await upgradeToBasicPlan();
-      } else if (isPremiumPlanTier(request.plan)) {
+      if (isPremiumPlanTier(request.plan)) {
         await upgradeToPremiumPlan();
       } else if (isMaxPlanTier(request.plan)) {
         await upgradeToMaxPlan();
@@ -782,7 +776,6 @@ export default function PricingPage() {
   const shownPlan = individualCards.find((plan) => plan === pickedPlan) ?? individualCards[0];
   const individualPrices: Record<IndividualPlanCard, string> = {
     free: freePrice,
-    basic: basicPrice,
     premium: premiumPrice,
     max: maxPrice,
     ultra: ultraPrice,
@@ -798,7 +791,6 @@ export default function PricingPage() {
   const perMonthPrice = (price: string) => `${price}${t('perMonth')}`;
   const comparedPlanPrices: Record<ComparedPlan, Pick<PlanComparisonPlan, 'price' | 'billing'>> = {
     free: { price: perMonthPrice(freePrice) },
-    basic: { price: perMonthPrice(basicPrice) },
     premium: { price: perMonthPrice(premiumPrice) },
     max: { price: perMonthPrice(maxPrice) },
     ultra: { price: perMonthPrice(ultraPrice) },
@@ -849,7 +841,6 @@ export default function PricingPage() {
       question: t('faqBillingQuestion'),
       answers: [
         t('faqBillingAnswer', {
-          basic: BILLING_PLAN_PRICING.basic.label,
           premium: BILLING_PLAN_PRICING.premium.label,
           max: BILLING_PLAN_PRICING.max.label,
           ultra: BILLING_PLAN_PRICING.ultra.label,
@@ -1061,29 +1052,29 @@ export default function PricingPage() {
     return (
       <article
         key={plan}
-        className={`${styles.plan} s-arrive`}
+        className={`${styles['plan']} s-arrive`}
         style={{ '--s-i': index } as CSSProperties}
         data-column={index}
         data-picked={plan === shownPlan || undefined}
         aria-describedby={usageFootnote}
       >
-        <h2 className={styles.name} data-part="plan-name">
+        <h2 className={styles['name']} data-part="plan-name">
           {BILLING_PLAN_PRICING[plan].label}
         </h2>
-        <div className={styles.money}>
-          <p className={styles.figure}>
-            <span className={styles.amount}>{individualPrices[plan]}</span>
+        <div className={styles['money']}>
+          <p className={styles['figure']}>
+            <span className={styles['amount']}>{individualPrices[plan]}</span>
             <span>{t('perMonth')}</span>
           </p>
-          <p className={styles.billed}>
+          <p className={styles['billed']}>
             {isFreeBillingPlanTier(plan) ? t('freeNote') : t('billedMonthlyNote')}
           </p>
         </div>
-        <p className={styles.body} data-part="plan-body">
+        <p className={styles['body']} data-part="plan-body">
           {planTierBody(plan, t)}
           {hasUsageFootnote ? <span aria-hidden="true">*</span> : null}
         </p>
-        <div className={styles.act} data-part="plan-action">
+        <div className={styles['act']} data-part="plan-action">
           {isFreeBillingPlanTier(plan) ? (
             renderFreeAction()
           ) : (
@@ -1094,9 +1085,9 @@ export default function PricingPage() {
             </>
           )}
         </div>
-        <ul className={styles.features} role="list" data-part="plan-features">
+        <ul className={styles['features']} role="list" data-part="plan-features">
           {lead ? (
-            <li className={styles.lead}>
+            <li className={styles['lead']}>
               {lead}
               {hasUsageFootnote ? <span aria-hidden="true">*</span> : null}
             </li>
@@ -1111,7 +1102,7 @@ export default function PricingPage() {
             </li>
           ))}
           {hasUsageFootnote ? (
-            <li id={usageFootnote} className={styles.footnote}>
+            <li id={usageFootnote} className={styles['footnote']}>
               * {t('ultraUsageFootnote')}
             </li>
           ) : null}
@@ -1123,16 +1114,16 @@ export default function PricingPage() {
   return (
     <>
       <SitePage>
-        <div className={styles.sheet}>
-          <div className={`s-wrap ${styles.top}`}>
-            <div className={styles.intro}>
-              <div className={styles.title}>
+        <div className={styles['sheet']}>
+          <div className={`s-wrap ${styles['top']}`}>
+            <div className={styles['intro']}>
+              <div className={styles['title']}>
                 <h1 id="pricing-hero-title" className="s-hero">
                   {t('pageTitle')}
                 </h1>
                 <p>{t('pageSubline')}</p>
               </div>
-              <div className={styles.switch}>
+              <div className={styles['switch']}>
                 <Segmented
                   label={t('pageTitle')}
                   part="audience"
@@ -1156,37 +1147,37 @@ export default function PricingPage() {
                 />
               </div>
               {!CHECKOUT_ENABLED ? (
-                <p role="status" className={styles.notice}>
+                <p role="status" className={styles['notice']}>
                   {CHECKOUT_DISABLED_NOTICE}
                 </p>
               ) : null}
               {planActionsReachBilling ? (
-                <div className={styles.serviceNotices}>
+                <div className={styles['serviceNotices']}>
                   <ServiceNotices scope="billing" />
                 </div>
               ) : null}
               {paymentOverdue ? (
-                <p role="alert" className={styles.notice}>
+                <p role="alert" className={styles['notice']}>
                   Your last payment didn&rsquo;t go through. Pay the open invoice or update your
                   payment method in <Link href="/settings/billing">Billing</Link> before you change
                   plans.
                 </p>
               ) : null}
               {showsCheckoutAvailability && pricingStatus === 'loading' ? (
-                <p role="status" className={styles.notice}>
+                <p role="status" className={styles['notice']}>
                   {CHECKOUT_AVAILABILITY_LOADING_NOTICE}
                 </p>
               ) : null}
               {showsCheckoutAvailability && pricingStatus === 'error' ? (
-                <p role="alert" className={styles.notice}>
+                <p role="alert" className={styles['notice']}>
                   {CHECKOUT_AVAILABILITY_ERROR_NOTICE}
                 </p>
               ) : null}
             </div>
 
-            <section className={styles.offers} aria-labelledby="pricing-hero-title">
+            <section className={styles['offers']} aria-labelledby="pricing-hero-title">
               <div
-                className={styles.picker}
+                className={styles['picker']}
                 role="group"
                 aria-label={t('compareColPlan')}
                 hidden={audience !== 'individual'}
@@ -1205,7 +1196,7 @@ export default function PricingPage() {
               </div>
               <div
                 id="pricing-individual-plans"
-                className={styles.plans}
+                className={styles['plans']}
                 hidden={audience !== 'individual'}
               >
                 {individualCards.map(renderIndividualPlan)}
@@ -1213,12 +1204,12 @@ export default function PricingPage() {
 
               <div
                 id="pricing-business-plans"
-                className={styles.business}
+                className={styles['business']}
                 hidden={audience !== 'business'}
               >
-                <article className={styles.team} data-part="team">
-                  <div className={styles.teamHead}>
-                    <h2 id="pricing-team-title" className={styles.name}>
+                <article className={styles['team']} data-part="team">
+                  <div className={styles['teamHead']}>
+                    <h2 id="pricing-team-title" className={styles['name']}>
                       {team.label}
                     </h2>
                     {teamYearlyAvailable ? (
@@ -1233,25 +1224,25 @@ export default function PricingPage() {
                       />
                     ) : null}
                   </div>
-                  <p className={styles.body}>{planTierBody('team', t)}</p>
-                  <ul className={styles.seats} role="list">
+                  <p className={styles['body']}>{planTierBody('team', t)}</p>
+                  <ul className={styles['seats']} role="list">
                     {teamSeatTypeRows.map((row) => (
-                      <li key={row.type} className={styles.seat} data-part="seat-row">
-                        <h3 className={styles.seatName}>{row.name}</h3>
-                        <p className={styles.seatPrice} data-part="seat-price">
-                          <span key={row.price} className={styles.seatAmount}>
+                      <li key={row.type} className={styles['seat']} data-part="seat-row">
+                        <h3 className={styles['seatName']}>{row.name}</h3>
+                        <p className={styles['seatPrice']} data-part="seat-price">
+                          <span key={row.price} className={styles['seatAmount']}>
                             {row.price}
                           </span>{' '}
                           <span>{t('perSeatPricingSub')}</span>
                         </p>
-                        <p className={styles.seatDetail}>{row.description}</p>
+                        <p className={styles['seatDetail']}>{row.description}</p>
                         {row.alternate ? (
-                          <p className={styles.seatDetail}>{row.alternate}</p>
+                          <p className={styles['seatDetail']}>{row.alternate}</p>
                         ) : null}
                       </li>
                     ))}
                   </ul>
-                  <p className={styles.seatBilling} data-part="seat-billing">
+                  <p className={styles['seatBilling']} data-part="seat-billing">
                     {teamInterval === 'yearly' ? t('billedYearly') : t('billedMonthly')}
                     {teamYearlyAvailable && teamSavingsPct > 0 ? (
                       <>
@@ -1260,8 +1251,8 @@ export default function PricingPage() {
                       </>
                     ) : null}
                   </p>
-                  <div className={styles.order}>
-                    <div className={styles.count}>
+                  <div className={styles['order']}>
+                    <div className={styles['count']}>
                       <label htmlFor="team-seat-count">{t('seatCountLabel')}</label>
                       <input
                         id="team-seat-count"
@@ -1288,7 +1279,7 @@ export default function PricingPage() {
                       />
                     </div>
                     {premiumSeatsOffered ? (
-                      <div className={styles.count}>
+                      <div className={styles['count']}>
                         <label htmlFor="team-premium-seat-count">
                           {t('premiumSeatCountLabel')}
                         </label>
@@ -1312,14 +1303,14 @@ export default function PricingPage() {
                         />
                       </div>
                     ) : (
-                      <p className={styles.orderNote}>
+                      <p className={styles['orderNote']}>
                         {hasActivePaidPlan
                           ? t('premiumSeatsInSettings')
                           : t('premiumSeatsUnavailable')}
                       </p>
                     )}
                   </div>
-                  <p className={styles.total}>
+                  <p className={styles['total']}>
                     {teamPremiumSeats > 0
                       ? t(teamInterval === 'yearly' ? 'seatTotalMixedAnnual' : 'seatTotalMixed', {
                           standard: teamStandardSeats,
@@ -1330,7 +1321,7 @@ export default function PricingPage() {
                         ? t('seatTotalAnnual', { seats: teamSeats, total: teamYearlyTotalPrice })
                         : t('seatTotal', { seats: teamSeats, total: teamTotalPrice })}
                   </p>
-                  <div className={styles.act} data-part="plan-action">
+                  <div className={styles['act']} data-part="plan-action">
                     {renderPlanAction(
                       'team',
                       isPerSeatBillingPlan(billing?.plan)
@@ -1341,9 +1332,11 @@ export default function PricingPage() {
                     {renderCheckoutError('team')}
                     {renderRegionNotice('team')}
                   </div>
-                  <div className={styles.includes}>
-                    <ul className={styles.features} role="list">
-                      <li className={styles.lead}>{t('everythingInPlan', { plan: pro.label })}</li>
+                  <div className={styles['includes']}>
+                    <ul className={styles['features']} role="list">
+                      <li className={styles['lead']}>
+                        {t('everythingInPlan', { plan: pro.label })}
+                      </li>
                       {teamFeatures.map((feature) => (
                         <li key={feature}>
                           <Check aria-hidden="true" strokeWidth={2} />
@@ -1356,22 +1349,24 @@ export default function PricingPage() {
                     </p>
                   </div>
                 </article>
-                <article className={styles.enterprise} data-part="enterprise">
-                  <h2 id="pricing-enterprise-title" className={styles.name}>
+                <article className={styles['enterprise']} data-part="enterprise">
+                  <h2 id="pricing-enterprise-title" className={styles['name']}>
                     {BILLING_PLAN_PRICING.enterprise.label}
                   </h2>
-                  <p className={styles.body}>{t('enterpriseTagline')}</p>
-                  <p className={`${styles.figure} ${styles.money}`}>
-                    <span className={styles.amount}>{t('custom')}</span>
+                  <p className={styles['body']}>{t('enterpriseTagline')}</p>
+                  <p className={`${styles['figure']} ${styles['money']}`}>
+                    <span className={styles['amount']}>{t('custom')}</span>
                     <span>{t('customPricingSub')}</span>
                   </p>
-                  <div className={styles.act}>
+                  <div className={styles['act']}>
                     <Link href="/contact-sales" className="s-btn" data-kind="dark">
                       {t('contactSalesCta')}
                     </Link>
                   </div>
-                  <ul className={styles.features} role="list">
-                    <li className={styles.lead}>{t('everythingInPlan', { plan: team.label })}</li>
+                  <ul className={styles['features']} role="list">
+                    <li className={styles['lead']}>
+                      {t('everythingInPlan', { plan: team.label })}
+                    </li>
                     {enterpriseFeatures.map((feature) => (
                       <li key={feature}>
                         <Check aria-hidden="true" strokeWidth={2} />
@@ -1383,7 +1378,7 @@ export default function PricingPage() {
               </div>
             </section>
 
-            <div className={styles.terms}>
+            <div className={styles['terms']}>
               <div>
                 <p>{usageExplainer}</p>
                 <Link href="#pricing-compare-title">{t('compareHeading')}</Link>
@@ -1396,15 +1391,15 @@ export default function PricingPage() {
           </div>
 
           <div className="s-wrap">
-            <section className={styles.compare}>
-              <div className={styles.compareHead}>
+            <section className={styles['compare']}>
+              <div className={styles['compareHead']}>
                 <h2 id="pricing-compare-title" className="s-h2">
                   {t('compareHeading')}
                 </h2>
                 <p className="s-small">
                   Follow one plan down. Answers in bold differ from the plan before it.
                 </p>
-                <p className={styles.routes}>
+                <p className={styles['routes']}>
                   <Link href={SUBSCRIPTION_GUIDE.path}>
                     Compare a multi-model plan with separate AI subscriptions
                   </Link>
@@ -1413,7 +1408,7 @@ export default function PricingPage() {
                 </p>
               </div>
               <div
-                className={styles.scroller}
+                className={styles['scroller']}
                 role="region"
                 aria-labelledby="pricing-compare-title"
                 tabIndex={0}
@@ -1426,7 +1421,7 @@ export default function PricingPage() {
                   onPick={setPickedPlan}
                 />
               </div>
-              <div className={styles.compareNotes}>
+              <div className={styles['compareNotes']}>
                 <p data-part="local-note">
                   {t('compareLocalByokNote', {
                     localLabel,
@@ -1443,12 +1438,12 @@ export default function PricingPage() {
               </div>
             </section>
 
-            <section className={styles.questions} aria-labelledby="pricing-faq-title">
+            <section className={styles['questions']} aria-labelledby="pricing-faq-title">
               <h2 id="pricing-faq-title" className="s-h2">
                 {t('faqHeading')}
               </h2>
               <div>
-                <dl className={styles.answers}>
+                <dl className={styles['answers']}>
                   {faqEntries.map((entry) => (
                     <div key={entry.id}>
                       <dt data-part="question">{entry.question}</dt>
@@ -1458,7 +1453,7 @@ export default function PricingPage() {
                     </div>
                   ))}
                 </dl>
-                <Link href="/faq" className={`s-link ${styles.more}`}>
+                <Link href="/faq" className={`s-link ${styles['more']}`}>
                   Read the FAQ
                 </Link>
               </div>

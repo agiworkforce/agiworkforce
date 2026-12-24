@@ -139,15 +139,15 @@ test.describe('a signed-in person uses one AGI Subscription', () => {
     expect(chrome.text).not.toMatch(/usage_percentage/);
   });
 
-  test('Basic sees its usage meter and Chrome names Premium', async ({ page }) => {
-    await signInAsDevAccount(page, 'basic');
+  test('Premium sees its usage meter and Chrome names Max', async ({ page }) => {
+    await signInAsDevAccount(page, 'premium');
     await openUsage(page);
     await expect(page.getByRole('heading', { name: 'Plan usage limits' })).toBeVisible();
 
     const usage = await readUsage(page);
     expect(usage.status).toBe(200);
-    expect(usage.usage.plan_tier).toBe('basic');
-    expect(usage.usage.effective_plan_tier ?? usage.usage.plan_tier).toBe('basic');
+    expect(usage.usage.plan_tier).toBe('premium');
+    expect(usage.usage.effective_plan_tier ?? usage.usage.plan_tier).toBe('premium');
     const shown = normalizeUsagePercentage(usage.usage.usage_percentage);
     await expect(
       page.getByRole('progressbar', {

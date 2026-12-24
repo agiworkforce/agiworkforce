@@ -230,7 +230,7 @@
 
   .picker {
     display: grid;
-    grid-template-columns: repeat(5, auto);
+    grid-template-columns: repeat(4, auto);
     border-block-end: 1px solid var(--s-line);
   }
 
@@ -326,7 +326,7 @@
   }
 }
 
-/* Until five fit side by side, each plan is laid along a card of its own. */
+/* Until all four fit side by side, each plan is laid along a card of its own. */
 @media (min-width: 768px) and (max-width: 1199.98px) {
   .plans .plan {
     display: grid;
@@ -368,7 +368,7 @@
 
 @media (min-width: 1200px) {
   .plans {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: repeat(4, auto) 1fr;
     gap: 0 var(--plan-gap);
   }
@@ -402,15 +402,13 @@
   .sheet:has([data-column='0']:is(:hover, :focus-within)) [data-column='0'],
   .sheet:has([data-column='1']:is(:hover, :focus-within)) [data-column='1'],
   .sheet:has([data-column='2']:is(:hover, :focus-within)) [data-column='2'],
-  .sheet:has([data-column='3']:is(:hover, :focus-within)) [data-column='3'],
-  .sheet:has([data-column='4']:is(:hover, :focus-within)) [data-column='4'] {
+  .sheet:has([data-column='3']:is(:hover, :focus-within)) [data-column='3'] {
     background: var(--follow);
   }
 
   .sheet:has([data-column='1']:is(:hover, :focus-within)) [data-column='1'][data-differs],
   .sheet:has([data-column='2']:is(:hover, :focus-within)) [data-column='2'][data-differs],
-  .sheet:has([data-column='3']:is(:hover, :focus-within)) [data-column='3'][data-differs],
-  .sheet:has([data-column='4']:is(:hover, :focus-within)) [data-column='4'][data-differs] {
+  .sheet:has([data-column='3']:is(:hover, :focus-within)) [data-column='3'][data-differs] {
     --value: var(--s-ink);
     --value-weight: 640;
     --value-mark: var(--s-mark);

@@ -7,7 +7,7 @@
 //!
 //! ## Tier model
 //! Canonical billing tiers (from `packages/contracts/types/src/billing-catalog.ts`):
-//!   `free` | `basic` | `premium` | `max` | `ultra` | `team` | `enterprise`
+//!   `free` | `premium` | `max` | `ultra` | `team` | `enterprise`
 //! The CLI also tracks `byok` for Local/BYOK sessions (not a server-side tier).
 //! Customer-facing tier identity stays exact here. Model routing may group
 //! Team with Premium and Ultra with Max, but account/status UI must not relabel
@@ -178,7 +178,7 @@ pub(crate) fn invalidate_for_request(base: &str, jwt: &str) {
 /// User's current subscription tier as returned by the AGI Workforce API.
 ///
 /// Mirrors the managed tiers in `packages/contracts/types/src/billing-catalog.ts`:
-///   `free` | `basic` | `premium` | `max` | `ultra` | `team` | `team_premium` | `enterprise`
+///   `free` | `premium` | `max` | `ultra` | `team` | `team_premium` | `enterprise`
 /// Plus `Byok` and `LocalOnly`, the catalog's two plans without managed cloud:
 /// the user's own provider key, or Local Mode. They stay distinct so an account
 /// is never shown as the one it is not.
@@ -188,7 +188,6 @@ pub(crate) fn invalidate_for_request(base: &str, jwt: &str) {
 pub enum UserTier {
     #[default]
     Free,
-    Basic,
     Premium,
     Max,
     Ultra,
@@ -216,7 +215,6 @@ impl UserTier {
     pub fn default_model_id(&self) -> Option<&'static str> {
         match self {
             UserTier::Free
-            | UserTier::Basic
             | UserTier::Premium
             | UserTier::Max
             | UserTier::Ultra
@@ -231,7 +229,6 @@ impl UserTier {
     pub fn label(&self) -> &'static str {
         match self {
             UserTier::Free => "Free",
-            UserTier::Basic => "Basic",
             UserTier::Premium => "Premium",
             UserTier::Max => "Max",
             UserTier::Ultra => "Ultra",
@@ -246,13 +243,11 @@ impl UserTier {
     /// Canonical bucket used by the shared managed-cloud Auto router.
     ///
     /// Each plan routes as its own bucket in the registry's `routing_tier`:
-    /// Basic as Basic, Team with the Premium roster, Ultra and Team Premium with the
-    /// Max roster. BYOK and Local Mode hold no managed plan, so a managed route
+    /// Team with the Premium roster, Ultra and Team Premium with the Max roster. BYOK and Local Mode hold no managed plan, so a managed route
     /// for them gets the Free policy; that names the route, not the account.
     pub fn managed_auto_routing_tier(&self) -> &'static str {
         match self {
             UserTier::Free | UserTier::Byok | UserTier::LocalOnly => "free",
-            UserTier::Basic => "basic",
             UserTier::Premium | UserTier::Team => "premium",
             UserTier::Max | UserTier::Ultra | UserTier::TeamPremium => "max",
             UserTier::Enterprise => "enterprise",
@@ -688,7 +683,7 @@ pub(crate) struct MeApiResponse {
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct MePlan {
-    /// e.g. `"free"`, `"basic"`, `"premium"`, `"max"`, `"ultra"`,
+    /// e.g. `"free"`, `"premium"`, `"max"`, `"ultra"`,
     /// `"team"`, `"enterprise"`.
     pub(crate) tier: Option<String>,
     #[serde(default)]
@@ -789,11 +784,10 @@ fn tier_rank(t: &UserTier) -> u8 {
     match t {
         UserTier::Byok | UserTier::LocalOnly => 0,
         UserTier::Free => 1,
-        UserTier::Basic => 2,
-        UserTier::Premium | UserTier::Team => 3,
-        UserTier::Max | UserTier::TeamPremium => 4,
-        UserTier::Ultra => 5,
-        UserTier::Enterprise => 6,
+        UserTier::Premium | UserTier::Team => 2,
+        UserTier::Max | UserTier::TeamPremium => 3,
+        UserTier::Ultra => 4,
+        UserTier::Enterprise => 5,
     }
 }
 
@@ -1249,7 +1243,6 @@ fn parse_tier_str(s: &str) -> Option<UserTier> {
     let lowered = s.to_lowercase();
     match current_plan_key(&lowered) {
         "free" => Some(UserTier::Free),
-        "basic" => Some(UserTier::Basic),
         "premium" => Some(UserTier::Premium),
         "max" => Some(UserTier::Max),
         "ultra" => Some(UserTier::Ultra),
@@ -1270,7 +1263,6 @@ pub fn tier_slug(tier: &UserTier) -> String {
 fn tier_to_str(t: &UserTier) -> String {
     match t {
         UserTier::Free => "free",
-        UserTier::Basic => "basic",
         UserTier::Premium => "premium",
         UserTier::Max => "max",
         UserTier::Ultra => "ultra",
@@ -2104,12 +2096,12 @@ mod tests {
         assert_eq!(
             managed_routing_tier_of(TierResolution {
                 cached: Some(CachedTier {
-                    tier: UserTier::Basic,
+                    tier: parse_tier_str("basic").expect("a removed plan is still read"),
                 }),
                 ..TierResolution::default()
             }),
-            Ok("basic"),
-            "a Basic subscriber routes on Basic's own slots, not Free's"
+            Ok("free"),
+            "a cache left from the removed Basic plan routes as Free"
         );
     }
 
@@ -2118,7 +2110,6 @@ mod tests {
     #[test]
     fn parse_tier_str_canonical_variants() {
         assert_eq!(parse_tier_str("free"), Some(UserTier::Free));
-        assert_eq!(parse_tier_str("basic"), Some(UserTier::Basic));
         assert_eq!(parse_tier_str("premium"), Some(UserTier::Premium));
         assert_eq!(parse_tier_str("max"), Some(UserTier::Max));
         assert_eq!(parse_tier_str("ultra"), Some(UserTier::Ultra));
@@ -2131,12 +2122,23 @@ mod tests {
         assert_eq!(UserTier::LocalOnly.label(), "Local Mode");
     }
 
+    /// The Basic plan was removed on 2026-12-24 (D-2026-12-24-05). A server not
+    /// yet deployed, or a tier cache already on disk, can still name it.
+    #[test]
+    fn the_removed_basic_plan_is_read_as_free_and_never_as_a_paid_plan() {
+        for stored in ["basic", "Basic", "BASIC"] {
+            assert_eq!(parse_tier_str(stored), Some(UserTier::Free), "{stored}");
+            assert_eq!(parse_plan(Some(stored)), Ok(UserTier::Free), "{stored}");
+        }
+        assert_eq!(tier_slug(&UserTier::Free), "free");
+    }
+
     #[test]
     fn canonical_paid_tiers_keep_their_customer_facing_identity() {
-        assert_eq!(parse_tier_str("basic"), Some(UserTier::Basic));
+        assert_eq!(parse_tier_str("premium"), Some(UserTier::Premium));
         assert_eq!(parse_tier_str("team"), Some(UserTier::Team));
         assert_eq!(parse_tier_str("ultra"), Some(UserTier::Ultra));
-        assert_eq!(UserTier::Basic.label(), "Basic");
+        assert_eq!(UserTier::Premium.label(), "Premium");
         assert_eq!(UserTier::Team.label(), "Team");
         assert_eq!(UserTier::Max.label(), "Max");
         assert_eq!(UserTier::Ultra.label(), "Ultra");
@@ -2146,9 +2148,6 @@ mod tests {
     #[test]
     fn managed_auto_routing_groups_tiers_without_relabeling_accounts() {
         assert_eq!(UserTier::Free.managed_auto_routing_tier(), "free");
-        // Basic routes as Basic, never as Free: the registry gives it its own
-        // slots, which differ from Free's.
-        assert_eq!(UserTier::Basic.managed_auto_routing_tier(), "basic");
         assert_eq!(UserTier::LocalOnly.managed_auto_routing_tier(), "free");
         assert_eq!(UserTier::Byok.managed_auto_routing_tier(), "free");
         assert_eq!(UserTier::Premium.managed_auto_routing_tier(), "premium");
@@ -2253,7 +2252,7 @@ mod tests {
             None,
             "a signed-out session is never moved to the managed route"
         );
-        for tier in [UserTier::Free, UserTier::Basic, UserTier::Byok] {
+        for tier in [UserTier::Free, UserTier::Byok, UserTier::LocalOnly] {
             assert_eq!(
                 plan_start_model(
                     &AccountRoute::with(true, Some(tier.clone())),
@@ -2286,11 +2285,6 @@ mod tests {
             tier: UserTier::Ultra,
         };
         assert_eq!(cached.status_label(), "Ultra");
-
-        let cached = CachedTier {
-            tier: UserTier::Basic,
-        };
-        assert_eq!(cached.status_label(), "Basic");
 
         let cached = CachedTier {
             tier: UserTier::Team,

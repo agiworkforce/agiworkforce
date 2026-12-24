@@ -4,10 +4,7 @@ import { z } from 'zod';
 export const ADS_SURFACES = ['web', 'desktop'] as const satisfies readonly SourceSurface[];
 export type AdsSurface = (typeof ADS_SURFACES)[number];
 
-export const ADS_CANDIDATE_PLAN_TIERS = [
-  BILLING_PLAN_PRICING.free.id,
-  BILLING_PLAN_PRICING.basic.id,
-] as const;
+export const ADS_CANDIDATE_PLAN_TIERS = [BILLING_PLAN_PRICING.free.id] as const;
 export type AdsCandidatePlanTier = (typeof ADS_CANDIDATE_PLAN_TIERS)[number];
 
 export const AD_SENSITIVE_CATEGORIES = [

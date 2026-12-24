@@ -967,8 +967,8 @@ describe('DesktopShellV3 duplication ownership', () => {
   it('projects Cloud task and image affordances from the hydrated account tier', () => {
     useAppModeStore.setState({ mode: 'cloud' });
     useUnifiedAuthStore.setState({
-      plan: 'basic',
-      planDisplayName: 'Basic',
+      plan: 'free',
+      planDisplayName: 'Free',
     });
 
     const view = render(<DesktopShellV3 runtime={null} hostBridge={null} />);

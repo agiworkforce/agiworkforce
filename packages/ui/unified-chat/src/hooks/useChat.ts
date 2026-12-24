@@ -42,6 +42,7 @@ import { useAgentQuestionStore } from '../components/AgentQuestionCard';
 import { useTurnNoticeStore } from '../components/TurnNotices';
 import { CONTINUE_GENERATION_INSTRUCTION, isMessageContinuable } from '../lib/continue-generation';
 import {
+  LOWEST_PAID_PLAN_TIER,
   classifyManagedQuotaErrorCode,
   getModelMetadataById,
   quotaUpgradeTier,
@@ -828,7 +829,7 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
                 finishReason: 'error',
                 paywall: {
                   feature: quotaBlock.feature,
-                  requiredTier: nextTier ?? 'basic',
+                  requiredTier: nextTier ?? LOWEST_PAID_PLAN_TIER,
                   reason: event.error || quotaBlock.reason,
                   showUpgradeCta: quotaBlock.showUpgradeCta && nextTier !== null,
                   showResetTime: quotaBlock.showResetTime,

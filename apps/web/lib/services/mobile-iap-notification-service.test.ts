@@ -44,6 +44,12 @@ const subscription = {
   )!,
   productId: 'fixture.subscription',
 };
+const maxSubscription = {
+  ...MOBILE_IAP_PRODUCT_DEFINITIONS.find(
+    (item) => item.kind === 'subscription' && item.planTier === 'max',
+  )!,
+  productId: 'fixture.subscription.max',
+};
 
 interface OwnerRow {
   plan_tier: string;
@@ -792,7 +798,7 @@ describe('mobile IAP lifecycle ledger', () => {
           {
             id: 'sub-1',
             plan_catalog_version: 2,
-            previous_plan_tier: 'basic',
+            previous_plan_tier: 'premium',
             previous_plan_catalog_version: 2,
             previous_period_end: '2026-08-15T00:00:00.000Z',
           },
@@ -801,13 +807,16 @@ describe('mobile IAP lifecycle ledger', () => {
       return original(sql, params);
     });
 
-    await processMobileIapLifecycleEvent({ db: h.db, event: subscriptionEvent() });
+    await processMobileIapLifecycleEvent({
+      db: h.db,
+      event: subscriptionEvent({ product: maxSubscription }),
+    });
 
     expect(carry).toHaveBeenCalledWith(
       'user-1',
       'sub-1',
-      'basic',
       'premium',
+      'max',
       new Date('2026-08-01T00:00:00.000Z'),
       new Date('2026-09-01T00:00:00.000Z'),
       expect.anything(),

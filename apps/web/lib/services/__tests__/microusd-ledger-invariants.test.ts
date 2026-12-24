@@ -22,7 +22,7 @@ import {
 } from '@/lib/server/managed-usage-policy';
 import { LLMCostCalculator, type TokenUsage } from '@/lib/services/llm-cost-calculator';
 
-const PLANS = ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const;
+const PLANS = ['free', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const;
 
 /** A cheap real catalog model, so the arithmetic runs against published prices. */
 const MODEL = listCanonicalModels()[0]?.id as string;

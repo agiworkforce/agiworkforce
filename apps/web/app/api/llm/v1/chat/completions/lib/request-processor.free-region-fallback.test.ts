@@ -57,7 +57,7 @@ describe('Free once the region allows only US-developed models', () => {
 
   it('keeps a Free Auto turn on the plan model, which is US-developed', () => {
     expect(freeModelRefusedInRegion({ model: 'auto' }, FREE_TIER)).toBe(false);
-    expect(freeModelRefusedInRegion({ model: 'auto' }, 'basic')).toBe(false);
+    expect(freeModelRefusedInRegion({ model: 'auto' }, 'premium')).toBe(false);
   });
 
   it.each(TASK_TYPES)('serves Free %s from the plan model without the fallback', (taskType) => {

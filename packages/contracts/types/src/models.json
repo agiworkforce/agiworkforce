@@ -2060,7 +2060,7 @@
           "budgetPath": "thinkingConfig.thinkingBudget"
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-09-05",
@@ -2244,7 +2244,7 @@
       "maxOutputTokens": 4096,
       "knowledgeCutoff": "2025-01",
       "reasoning": { "capable": false, "control": "none" },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "lifecycle": {
         "stage": "registered",
         "stagedOn": "2026-09-05",
@@ -2373,7 +2373,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "providerCompatibility": { "forcedToolChoice": false },
       "lifecycle": {
         "stage": "promoted",
@@ -3210,7 +3210,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "lifecycle": {
         "stage": "registered",
         "stagedOn": "2026-09-05",
@@ -3282,7 +3282,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "basic" },
+      "tierPolicy": { "minTier": "premium" },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-09-05",

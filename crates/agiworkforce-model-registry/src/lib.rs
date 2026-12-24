@@ -886,8 +886,7 @@ struct PlanFloorPeriod {
 /// tier is above no floor.
 fn tier_reaches_plan_floor(tier: &str, floor: &str) -> bool {
     match floor {
-        "free" => matches!(tier, "free" | "basic" | "premium" | "max" | "enterprise"),
-        "basic" => matches!(tier, "basic" | "premium" | "max" | "enterprise"),
+        "free" => matches!(tier, "free" | "premium" | "max" | "enterprise"),
         "premium" => matches!(tier, "premium" | "max" | "enterprise"),
         "max" => matches!(tier, "max" | "enterprise"),
         _ => false,
@@ -1781,13 +1780,8 @@ fn same_model_fallbacks(
     fallbacks
 }
 
-/// Basic is a priced plan and does not share the free tier's slots. It used to:
-/// while the free tier was granted priced slots the two lists were the same and
-/// folding one into the other cost nothing. Now that the free tier carries only
-/// zero-priced slots, a Basic account routed as free would lose every model its
-/// subscription buys, so it carries its own `tier_allowed_slots` entry.
 /// The routing tier of a plan key: the billing catalog's own keys only. An
-/// absent plan is Free; a key the catalog does not name is refused with
+/// absent plan, and the removed Basic plan, is Free; a key the catalog does not name is refused with
 /// [`RegistryError::UnrecognizedPlan`] rather than routed as Free or as any
 /// paid tier, mirroring `billing_plan_unrecognized` in the TypeScript contract.
 pub fn routing_tier(tier: Option<&str>) -> Result<&'static str, RegistryError> {
@@ -1796,7 +1790,6 @@ pub fn routing_tier(tier: Option<&str>) -> Result<&'static str, RegistryError> {
     };
     match current_plan_key(&raw.to_ascii_lowercase()) {
         "free" | "local-only" => Ok("free"),
-        "basic" => Ok("basic"),
         "premium" | "team" => Ok("premium"),
         "max" | "ultra" | "team_premium" => Ok("max"),
         "enterprise" => Ok("enterprise"),

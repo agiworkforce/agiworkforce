@@ -585,11 +585,10 @@ describe('surface pages take their status label from the registry', () => {
 });
 
 describe(`/cli and /agi-code, ${CLOUD} on the developer surfaces is a paid-plan capability`, () => {
-  it('gates the CLI and VS Code on developer_surfaces, which Free and Basic do not hold', () => {
+  it('gates the CLI and VS Code on developer_surfaces, which Free does not hold', () => {
     for (const surface of ['cli', 'vscode'] as const) {
       expect(getCloudChatSurfaceCapability(surface)).toBe('developer_surfaces');
       expect(canUseManagedCloudChatSurface('free', surface)).toBe(false);
-      expect(canUseManagedCloudChatSurface('basic', surface)).toBe(false);
       expect(canUseManagedCloudChatSurface('premium', surface)).toBe(true);
     }
   });

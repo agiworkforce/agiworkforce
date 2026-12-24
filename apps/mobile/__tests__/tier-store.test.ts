@@ -174,12 +174,29 @@ describe('tierStore defaults', () => {
 
 describe('refreshTier, success cases', () => {
   it('hydrates tier from /api/me plan field', async () => {
-    mockApiGet.mockResolvedValueOnce(mePayload('basic'));
+    mockApiGet.mockResolvedValueOnce(mePayload('premium'));
 
     const refreshed = await getState().refreshTier();
 
-    expect(getState().tier).toBe('basic');
+    expect(getState().tier).toBe('premium');
     expect(refreshed).toBe(true);
+  });
+
+  it('reads the removed Basic plan from an older server as Free', async () => {
+    mockApiGet.mockResolvedValueOnce(mePayload('basic'));
+
+    await getState().refreshTier();
+
+    expect(getState().tier).toBe('free');
+    expect(getState().billingTier).toBe('free');
+  });
+
+  it('reads the removed Basic plan saved on the device as Free', () => {
+    const merge = useTierStore.persist.getOptions().merge!;
+    const restored = merge({ tier: 'basic', billingTier: 'basic' }, getState());
+
+    expect(restored.tier).toBe('free');
+    expect(restored.billingTier).toBe('free');
   });
 
   it('normalises "PRO" to "premium"', async () => {
@@ -192,7 +209,7 @@ describe('refreshTier, success cases', () => {
 
   it('keeps cached tier when the payload violates the /api/me contract', async () => {
     useTierStore.setState({ tier: 'premium', isRefreshing: false, lastRefreshedAt: null });
-    mockApiGet.mockResolvedValueOnce({ plan: { tier: 'basic' } });
+    mockApiGet.mockResolvedValueOnce({ plan: { tier: 'max' } });
 
     await getState().refreshTier();
 
@@ -220,7 +237,7 @@ describe('refreshTier, success cases', () => {
   });
 
   it('calls the /api/me endpoint', async () => {
-    mockApiGet.mockResolvedValueOnce(mePayload('basic'));
+    mockApiGet.mockResolvedValueOnce(mePayload('premium'));
 
     await getState().refreshTier();
 
@@ -354,9 +371,9 @@ describe('refreshTier, concurrent call de-duplication', () => {
     await getState().refreshTier();
     expect(mockApiGet).toHaveBeenCalledTimes(1);
 
-    resolveFirst(mePayload('basic'));
+    resolveFirst(mePayload('premium'));
     await first;
-    expect(getState().tier).toBe('basic');
+    expect(getState().tier).toBe('premium');
   });
 
   it('ignores an account-A response that resolves after switching to account B', async () => {

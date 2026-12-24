@@ -32,7 +32,7 @@ function freeCardKeys(): string[] {
   return [...keys];
 }
 
-// Free is more generous than Basic until 2027-01-01 (D-2026-12-02-05): no Free line calls its
+// Free is as generous as Premium by the month until 2027-01-01 (D-2026-12-02-05): no Free line calls its
 // allowance small or limited, in any language.
 const SMALL_OR_LIMITED_CLAIMS = [
   /\bsmall\b|\blimited\b/iu,

@@ -180,7 +180,6 @@ export const BILLING_PLAN_TIERS = Object.freeze([
   'local-only',
   'byok',
   'free',
-  'basic',
   'premium',
   'max',
   'ultra',
@@ -188,7 +187,11 @@ export const BILLING_PLAN_TIERS = Object.freeze([
   'enterprise',
 ]);
 
-const TIER_LITERAL_GROUP = BILLING_PLAN_TIERS.join('|');
+// A comparison with a plan that was removed is as raw as one with a plan on
+// sale, and wrong as well: `currentPlanKey` reads the key before any code sees it.
+export const REMOVED_PLAN_TIERS = Object.freeze(['basic']);
+
+const TIER_LITERAL_GROUP = [...BILLING_PLAN_TIERS, ...REMOVED_PLAN_TIERS].join('|');
 const IDENTIFIER = '[A-Za-z0-9_$.?!()\\[\\]]+';
 const TIER_NAME_HINT = /(tier|Tier|plan|Plan)/;
 
@@ -344,7 +347,7 @@ function main() {
     }
     console.error(
       '\nReplace the raw comparison with the matching exported predicate from ' +
-        `${BILLING_CATALOG_OWNER_PATH} (isFreeBillingPlanTier, isBasicPlanTier, isPremiumPlanTier, ` +
+        `${BILLING_CATALOG_OWNER_PATH} (isFreeBillingPlanTier, isPremiumPlanTier, ` +
         'isMaxPlanTier, isUltraPlanTier, isPerSeatBillingPlan, isContractPricedPlan, ' +
         'isLocalOnlyPlanTier, isByokPlanTier, isFreeOfChargePlanTier), adding a new predicate to ' +
         'that file when none of the existing ones fit. If the comparison is against an ' +

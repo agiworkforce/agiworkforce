@@ -101,7 +101,7 @@ import { API_URL } from '../lib/constants';
 
 const defaultProps = {
   feature: 'token_cap',
-  requiredTier: 'basic',
+  requiredTier: 'premium',
   reason: '2M tokens used this month',
   onDismiss: jest.fn(),
 };
@@ -114,7 +114,7 @@ describe('PaywallBottomSheet rendering', () => {
 
   it('renders at least one element with the tier label text', () => {
     const { getAllByText } = render(<PaywallBottomSheet {...defaultProps} />);
-    expect(getAllByText('Upgrade to Basic').length).toBeGreaterThanOrEqual(1);
+    expect(getAllByText('Upgrade to Premium').length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders the feature description text', () => {
@@ -153,8 +153,10 @@ describe('PaywallBottomSheet rendering', () => {
   });
 
   it('renders correct label for basic tier', () => {
-    const { getAllByText } = render(<PaywallBottomSheet {...defaultProps} requiredTier="basic" />);
-    expect(getAllByText('Upgrade to Basic').length).toBeGreaterThanOrEqual(1);
+    const { getAllByText } = render(
+      <PaywallBottomSheet {...defaultProps} requiredTier="premium" />,
+    );
+    expect(getAllByText('Upgrade to Premium').length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders the registry label for max-tier model access', () => {

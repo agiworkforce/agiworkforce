@@ -1401,7 +1401,7 @@ mod tests {
 
     #[test]
     fn a_paid_plan_is_metered_and_never_read_as_free() {
-        for tier in ["basic", "premium", "ultra"] {
+        for tier in ["premium", "max", "ultra"] {
             let usage = free_usage(|body| body["plan_tier"] = serde_json::json!(tier));
             assert!(!usage.is_free(), "{tier}");
             let rendered = render_account_usage(&usage, fixture_now()).join("\n");
@@ -1583,7 +1583,7 @@ mod tests {
     #[test]
     fn an_exhausted_plan_says_so() {
         let usage = AccountUsage {
-            plan_tier: "basic".to_string(),
+            plan_tier: "premium".to_string(),
             effective_plan_tier: None,
             usage_percentage: 100.0,
             has_usage_remaining: false,

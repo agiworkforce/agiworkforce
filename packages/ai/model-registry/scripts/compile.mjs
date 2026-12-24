@@ -3363,7 +3363,7 @@ const PLAN_FLOOR_MANAGED_COMMERCIAL_STATUSES = new Set([
   'free_commercial',
 ]);
 const PLAN_FLOOR_NAMED_TABLES = [
-  { table: 'economy', plan: 'basic' },
+  { table: 'economy', plan: 'premium' },
   { table: 'premium_additions', plan: 'premium' },
   { table: 'flagship_additions', plan: 'max' },
 ];
@@ -3435,7 +3435,8 @@ function planFloorsAt(catalog, managedModelKeys, asOfMs) {
     let floor = null;
     if (flagship.has(modelKey)) floor = 'max';
     else if (pro.has(modelKey)) floor = 'premium';
-    else if (economy.has(modelKey)) floor = model.tierPolicy?.minTier === 'free' ? 'free' : 'basic';
+    else if (economy.has(modelKey))
+      floor = model.tierPolicy?.minTier === 'free' ? 'free' : 'premium';
     else if (managedModelKeys.has(modelKey) && PLAN_FLOOR_CHAT_MODEL_TYPES.has(model.modelType)) {
       const price = planFloorEffectivePrice(model, asOfMs);
       if (price !== null) {

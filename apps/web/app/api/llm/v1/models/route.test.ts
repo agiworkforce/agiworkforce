@@ -357,7 +357,6 @@ describe('GET /api/llm/v1/models for the surface the credential is bound to', ()
   it.each([
     ['free', 'the CLI', {}],
     ['free', 'VS Code', { 'x-client': 'vscode-extension' }],
-    ['basic', 'the CLI', {}],
   ])(
     'lists nothing to a %s developer credential from %s, whose turns the gateway refuses',
     async (planTier, _surface, headers) => {

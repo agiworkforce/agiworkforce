@@ -112,7 +112,6 @@ export function expectedNetProceedsUsd(input: NetProceedsInput): number {
 export const MOBILE_STORE_PRICE_TARGETS_USD: Readonly<
   Record<SelfServeIndividualPlanTier, Readonly<Record<MobileIapPlatform, number>>>
 > = Object.freeze({
-  basic: Object.freeze({ ios: 8, android: 8 }),
   premium: Object.freeze({ ios: 20, android: 20 }),
   max: Object.freeze({ ios: 124.99, android: 124.99 }),
   ultra: Object.freeze({ ios: 249.99, android: 249.99 }),

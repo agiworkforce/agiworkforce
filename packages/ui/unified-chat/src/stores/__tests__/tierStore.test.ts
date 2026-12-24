@@ -38,7 +38,6 @@ describe('tierStore', () => {
       ['local', true],
       ['byok', true],
       ['free', true],
-      ['basic', false],
       ['premium', false],
       ['team', false],
       ['max', false],
@@ -55,7 +54,6 @@ describe('tierStore', () => {
       ['local', false],
       ['byok', false],
       ['free', false],
-      ['basic', false],
       ['premium', false],
       ['team', false],
       ['max', true],
@@ -96,7 +94,7 @@ describe('tierStore', () => {
     });
 
     it('upgrade-required for cross-provider below Max and for Team', () => {
-      for (const tier of ['local', 'byok', 'free', 'basic', 'premium', 'team'] as const) {
+      for (const tier of ['local', 'byok', 'free', 'premium', 'team'] as const) {
         useTierStore.setState({ tier, currentConversationProvider: 'anthropic' });
         expect(selectProviderSwitchGate(useTierStore.getState(), 'openai')).toBe(
           'upgrade-required',

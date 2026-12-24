@@ -989,7 +989,7 @@ describe('ChatMessageList actions', () => {
         metadata: {
           paywall: {
             feature: 'model_access',
-            requiredTier: 'basic',
+            requiredTier: 'premium',
             reason: 'The free limit for this model is reached.',
             freeLimit: {
               modelId: 'fixture-limited',
@@ -1064,7 +1064,7 @@ describe('ChatMessageList actions', () => {
           errorCode: 'free_allowance_exhausted',
           paywall: {
             feature: 'model_access',
-            requiredTier: 'basic',
+            requiredTier: 'premium',
             reason: 'The free model has used up the allowance everyone on the Free plan shares.',
             freeLimit: {
               modelId: 'fixture-free-auto',

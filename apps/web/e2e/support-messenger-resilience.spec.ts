@@ -15,7 +15,7 @@ import {
  * message stored exactly once. The conversation starts with a request for a
  * person, so no assistant turn runs.
  */
-const ACCOUNT = process.env['SUPPORT_DEV_ACCOUNT'] ?? 'basic';
+const ACCOUNT = process.env['SUPPORT_DEV_ACCOUNT'] ?? 'premium';
 const OUT = process.env['SUPPORT_EVIDENCE_DIR'] ?? 'test-results/support-messenger-resilience';
 const MESSAGES = /\/api\/support\/conversations\/[^/]+\/messages$/u;
 const THREAD = /\/api\/support\/conversations\/[^/]+$/u;

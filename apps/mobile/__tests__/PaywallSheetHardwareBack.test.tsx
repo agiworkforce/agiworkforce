@@ -66,7 +66,7 @@ import { PaywallBottomSheet } from '@/src/features/chat/components/PaywallBottom
 
 const props = {
   feature: 'token_cap',
-  requiredTier: 'basic',
+  requiredTier: 'premium',
   reason: '2M tokens used this month',
 };
 

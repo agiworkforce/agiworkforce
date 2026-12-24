@@ -29,7 +29,7 @@ import {
 /**
  * J7, refund review, in two browser contexts on a running dev server. customer-paid-a
  * has used its discretionary refund for the day, so a second mistaken purchase is
- * assessed as needing review: the customer buys Basic in Stripe TEST mode, asks the
+ * assessed as needing review: the customer buys Premium in Stripe TEST mode, asks the
  * assistant for a refund and confirms the card, and the conversation says the request
  * is awaiting review (never "refunded") while a refund_review case opens. The CEO then
  * reads the request in the desk's refund review and approves it with a fresh step-up,
@@ -50,7 +50,7 @@ const REUSE_PENDING = process.env['SUPPORT_J7_REUSE_PENDING'] === '1';
 /** ui (default): the CEO clicks Refund in the desk; api: the decision route is called directly. */
 const DECIDE_IN_UI = process.env['SUPPORT_J7_DECIDE'] !== 'api';
 const OUT = process.env['SUPPORT_EVIDENCE_DIR'] ?? null;
-const REFUND_ASK = 'I bought Basic again today by mistake. Please refund it.';
+const REFUND_ASK = 'I bought Premium again today by mistake. Please refund it.';
 const DEV_ONLY_OVERLAYS = '.tsqd-open-btn-container{display:none!important}';
 
 test.describe.configure({ mode: 'serial' });
@@ -128,9 +128,9 @@ test.describe('the paid refund review journey', () => {
     browser,
   }) => {
     test.setTimeout(600_000);
-    const plan = BILLING_PLAN_PRICING.basic.label;
+    const plan = BILLING_PLAN_PRICING.premium.label;
 
-    // The customer buys Basic in test mode.
+    // The customer buys Premium in test mode.
     const customerContext = await browser.newContext({
       baseURL: BASE_URL,
       storageState: { cookies: [], origins: [] },
@@ -154,7 +154,7 @@ test.describe('the paid refund review journey', () => {
           const customer = owner?.customer;
           expect(customer, 'the persona has a Stripe test customer from journey 3').toBeTruthy();
           const prices = await stripe.prices.list({
-            lookup_keys: ['agi_basic_monthly'],
+            lookup_keys: ['agi_premium_monthly'],
             active: true,
             limit: 1,
           });
@@ -167,7 +167,7 @@ test.describe('the paid refund review journey', () => {
           await stripe.subscriptions.create({
             customer: customer as string,
             items: [{ price: prices.data[0]!.id }],
-            metadata: { user_id: userId, plan_tier: 'basic', qa: 'support-j7' },
+            metadata: { user_id: userId, plan_tier: 'premium', qa: 'support-j7' },
           });
         } else {
           await page.goto('/pricing');
@@ -182,7 +182,7 @@ test.describe('the paid refund review journey', () => {
         }
         await waitForDb<{ plan_tier: string; status: string }>(
           `select plan_tier, status from subscriptions where user_id = '${userId}'`,
-          (rows) => rows.some((row) => row.plan_tier === 'basic' && row.status === 'active'),
+          (rows) => rows.some((row) => row.plan_tier === 'premium' && row.status === 'active'),
         );
         await shot(page, '1-purchased');
 

@@ -220,7 +220,7 @@ describe('evaluateConnectorPolicyForUser', () => {
     expect(connectorsAllowed).not.toHaveBeenCalled();
   });
 
-  it.each(['free', 'basic', 'team', 'enterprise'])(
+  it.each(['free', 'team', 'enterprise'])(
     'lets a %s account reach the connector decision',
     async (plan) => {
       resolveEntitledPlanTier.mockResolvedValueOnce(plan);

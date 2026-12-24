@@ -41,25 +41,14 @@ const pooledSlotModels = new Set(POOL_CLAIMED_SLOTS.map((slot) => getRoutingSlot
 /**
  * Every tier `resolveAutoRoute` still sends to the `free` ceiling.
  *
- * `basic` and `hobby` used to be here: `normalizeTier` (auto.ts) folded the
- * paying Basic plan onto `free` back when the two shared a slot list. They no
- * longer do, so what remains is only what `normalizeTier`'s default branch
- * catches, an unrecognised or absent tier. The lane still gates on
+ * `normalizeTier` (auto.ts) refuses an unrecognised key, so what remains is an
+ * absent tier. The removed Basic plan is Free itself, lane included. The lane still gates on
  * `isFreePlanTier` (exact `free`) rather than on the resolver's tier, because
  * an unparsed tier reaching the free ceiling is not the same claim as an
  * account being on the free plan.
  */
 const TIERS_DEFAULTED_TO_FREE = [undefined] as const;
-const PAID_TIERS = [
-  'basic',
-  'hobby',
-  'premium',
-  'team',
-  'max',
-  'ultra',
-  'enterprise',
-  'byok',
-] as const;
+const PAID_TIERS = ['hobby', 'premium', 'team', 'max', 'ultra', 'enterprise', 'byok'] as const;
 
 const TASKS = [
   'simple_chat',
@@ -100,7 +89,7 @@ describe('the lane preference is derived from the pool config', () => {
  * Requirement: the preference reaches the resolver only for an exact-`free`
  * plan with the lane on. This is the gate that stops the `normalizeTier`
  * default→free fold from granting free-lane preference to an unknown or absent
- * tier, or to a paying Basic customer.
+ * tier, or to a paying customer.
  */
 describe('only an exact free plan with the lane on gets the preference', () => {
   const activate = (
@@ -119,7 +108,7 @@ describe('only an exact free plan with the lane on gets the preference', () => {
     }
   });
 
-  it.each(['free', 'FREE'])('supplies it for tier %p', (tier) => {
+  it.each(['free', 'FREE', 'basic'])('supplies it for tier %p', (tier) => {
     const activation = activate(FREE_LANE_MODES.strict, tier);
     expect(activation.mode).toBe(FREE_LANE_MODES.strict);
     expect(activation.preferSlots.length).toBeGreaterThan(0);
@@ -160,7 +149,7 @@ describe('without the preference a defaulted tier resolves as free', () => {
   it('resolves identically for every tier the resolver defaults to free', () => {
     for (const taskType of TASKS) {
       const baseline = plan('free', taskType);
-      for (const tier of TIERS_DEFAULTED_TO_FREE) {
+      for (const tier of [...TIERS_DEFAULTED_TO_FREE, 'basic']) {
         expect(plan(tier, taskType), `tier ${String(tier)}`).toEqual(baseline);
       }
     }
@@ -196,15 +185,15 @@ describe('the preference reorders within admission and never widens it', () => {
   });
 
   /**
-   * A paying Basic plan DOES admit the pooled slots, so handing it the
-   * preference would move it. The resolver no longer confuses Basic with free,
+   * A paying Premium plan DOES admit the pooled slots, so handing it the
+   * preference would move it. The resolver does not confuse Premium with free,
    * but it was never the resolver's job to decide who gets a lane preference:
    * `activateFreeLane` is still the whole protection, which is why it is one
    * function with its own test.
    */
   it('would move a paying plan if the gate were bypassed, which is why the gate exists', () => {
-    const bypassed = plan('basic', 'simple_chat', freeLanePreferredSlots());
-    expect(bypassed.head).not.toBe(plan('basic', 'simple_chat').head);
+    const bypassed = plan('premium', 'simple_chat', freeLanePreferredSlots());
+    expect(bypassed.head).not.toBe(plan('premium', 'simple_chat').head);
     expect(pooledSlotModels.has(bypassed.head), bypassed.head).toBe(true);
     expect(
       activateFreeLane({

@@ -14,8 +14,6 @@ export function mapBillingPlanToUIPlan(plan: BillingPlanTier): UIPlanTier {
       return 'local';
     case 'free':
       return 'local';
-    case 'basic':
-      return 'local';
     case 'premium':
       return 'premium';
     case 'team':

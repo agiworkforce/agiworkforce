@@ -15,7 +15,7 @@ import { MANAGED_CLOUD_STATUS, LEGAL_ENTITY } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { surfaceAvailabilitySummary } from '@/lib/surface-status';
 
-const { basic, premium } = BILLING_PLAN_PRICING;
+const { premium, max } = BILLING_PLAN_PRICING;
 const usd = (amount: number) => formatCurrency(amount, 'USD', 'en-US');
 const hypotheticalSubscriptions = 3;
 const hypotheticalOldBill = hypotheticalSubscriptions * premium.monthlyPriceUsd;
@@ -127,8 +127,8 @@ export default function SubscriptionGuidePage() {
         <Link href="/features/deep-research">research workflow</Link>.
       </p>
       <p>
-        Current USD monthly prices include {basic.label} at {usd(basic.monthlyPriceUsd)} and{' '}
-        {premium.label} at {usd(premium.monthlyPriceUsd)}. Deep Research is included on{' '}
+        Current USD monthly prices include {premium.label} at {usd(premium.monthlyPriceUsd)} and{' '}
+        {max.label} at {usd(max.monthlyPriceUsd)}. Deep Research is included on{' '}
         {billingPlanCapabilityPlanLabels('deep_research')} plans, subject to account and workspace
         access. Prices exclude applicable tax. <Link href="/pricing">Compare current plans</Link>.
       </p>

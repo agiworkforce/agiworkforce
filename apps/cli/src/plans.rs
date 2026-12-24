@@ -1,8 +1,7 @@
 use crate::tier_cache::{self, UserTier};
 
-const PLAN_ORDER: [&str; 8] = [
+const PLAN_ORDER: [&str; 7] = [
     "free",
-    "basic",
     "premium",
     "max",
     "ultra",
@@ -142,7 +141,6 @@ const PER_SEAT_PLANS: [&str; 2] = ["team", "team_premium"];
 
 const CLOUD_CHAT_TIERS: &[&str] = &[
     "free",
-    "basic",
     "premium",
     "max",
     "ultra",
@@ -152,16 +150,6 @@ const CLOUD_CHAT_TIERS: &[&str] = &[
 ];
 
 const PAID_TIERS: &[&str] = &[
-    "basic",
-    "premium",
-    "max",
-    "ultra",
-    "team",
-    "team_premium",
-    "enterprise",
-];
-
-const PREMIUM_AND_ABOVE_TIERS: &[&str] = &[
     "premium",
     "max",
     "ultra",
@@ -179,14 +167,14 @@ const PLAN_CAPABILITY_TIERS: [(&str, &[&str]); 18] = [
     ("connectors", CLOUD_CHAT_TIERS),
     ("remote_control", PAID_TIERS),
     ("cloud_sync", CLOUD_CHAT_TIERS),
-    ("agi_work", PREMIUM_AND_ABOVE_TIERS),
+    ("agi_work", PAID_TIERS),
     ("deep_research", PAID_TIERS),
     ("image_generation", PAID_TIERS),
     ("video_generation", &["ultra", "enterprise"]),
-    ("managed_api", PREMIUM_AND_ABOVE_TIERS),
-    ("developer_surfaces", PREMIUM_AND_ABOVE_TIERS),
-    ("slack_app", PREMIUM_AND_ABOVE_TIERS),
-    ("artifact_connectors", PREMIUM_AND_ABOVE_TIERS),
+    ("managed_api", PAID_TIERS),
+    ("developer_surfaces", PAID_TIERS),
+    ("slack_app", PAID_TIERS),
+    ("artifact_connectors", PAID_TIERS),
     ("team_admin", &["team", "team_premium", "enterprise"]),
     ("enterprise_controls", &["enterprise"]),
 ];
@@ -478,7 +466,6 @@ mod tests {
             headings,
             [
                 "Free",
-                "Basic",
                 "Premium",
                 "Max",
                 "Ultra",
@@ -512,11 +499,11 @@ mod tests {
                 format!("    Includes: {}", labels(&plan_capabilities("free"))).as_str(),
             )
         );
-        assert_eq!(rows[2].0, "  Premium");
-        assert_eq!(rows[4].0, "  Ultra: no 5-hour limit");
-        assert_eq!(rows[5].0, "  Team: per seat");
-        assert_eq!(rows[6].0, "  Team Premium: per seat");
-        assert_eq!(rows[7].0, "  Enterprise: usage set by your contract");
+        assert_eq!(rows[1].0, "  Premium");
+        assert_eq!(rows[3].0, "  Ultra: no 5-hour limit");
+        assert_eq!(rows[4].0, "  Team: per seat");
+        assert_eq!(rows[5].0, "  Team Premium: per seat");
+        assert_eq!(rows[6].0, "  Enterprise: usage set by your contract");
         for (heading, detail) in rows {
             assert!(!heading.contains("(your plan)"), "{heading}");
             assert!(
@@ -535,32 +522,32 @@ mod tests {
     fn each_paid_row_names_the_plan_it_builds_on_and_what_it_adds() {
         let lines = render_plans(None);
         let rows = plan_rows(&lines);
-        assert_eq!(
-            rows[1].1,
-            format!(
-                "    Everything in Free, plus {}",
-                labels(&["remote_control", "deep_research", "image_generation"])
-            )
-        );
         assert!(
-            rows[2].1.starts_with("    Everything in Basic, plus "),
+            rows[1].1.starts_with("    Everything in Free, plus "),
             "{}",
-            rows[2].1
+            rows[1].1
         );
-        assert!(rows[2].1.contains(capability_label(DEVELOPER_SURFACES)));
+        for added in [
+            "remote_control",
+            "deep_research",
+            "image_generation",
+            DEVELOPER_SURFACES,
+        ] {
+            assert!(rows[1].1.contains(capability_label(added)), "{}", rows[1].1);
+        }
         assert_eq!(
-            rows[5].1,
+            rows[4].1,
             format!(
                 "    Everything in Premium, plus {}; same usage as Premium for every seat",
                 capability_label("team_admin")
             )
         );
         assert!(
-            rows[7].1.starts_with("    Everything in Team, plus "),
+            rows[6].1.starts_with("    Everything in Team, plus "),
             "{}",
-            rows[7].1
+            rows[6].1
         );
-        assert!(rows[7].1.contains(capability_label("enterprise_controls")));
+        assert!(rows[6].1.contains(capability_label("enterprise_controls")));
     }
 
     #[test]
@@ -609,9 +596,9 @@ mod tests {
     fn an_ultra_account_sees_itself_marked_under_its_catalog_label() {
         let lines = render_plans(Some(&UserTier::Ultra));
         let rows = plan_rows(&lines);
-        assert_eq!(rows[4].0, "  Ultra (your plan): no 5-hour limit");
+        assert_eq!(rows[3].0, "  Ultra (your plan): no 5-hour limit");
         assert_eq!(
-            rows[4].1,
+            rows[3].1,
             format!(
                 "    Everything in Premium, plus {}; 10x more weekly usage than Premium",
                 capability_label("video_generation")
@@ -709,12 +696,7 @@ mod tests {
                     .to_string()
             ))
         );
-        for tier in [
-            UserTier::Free,
-            UserTier::Basic,
-            UserTier::Byok,
-            UserTier::LocalOnly,
-        ] {
+        for tier in [UserTier::Free, UserTier::Byok, UserTier::LocalOnly] {
             assert!(
                 plan_refusal(&tier, DEVELOPER_SURFACES).is_some(),
                 "{tier:?}"

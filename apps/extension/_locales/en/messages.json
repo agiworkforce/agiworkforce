@@ -719,7 +719,7 @@
     "placeholders": {
       "plan": {
         "content": "$1",
-        "example": "Basic"
+        "example": "Premium"
       }
     }
   },
@@ -4783,7 +4783,7 @@
     "placeholders": {
       "plan": {
         "content": "$1",
-        "example": "Basic"
+        "example": "Premium"
       }
     }
   },
@@ -4793,11 +4793,11 @@
     "placeholders": {
       "plan": {
         "content": "$1",
-        "example": "Basic"
+        "example": "Premium"
       },
       "price": {
         "content": "$2",
-        "example": "$8"
+        "example": "$20"
       }
     }
   },

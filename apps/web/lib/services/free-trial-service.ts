@@ -6,6 +6,7 @@ import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { logger } from '@/lib/logger';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';
 import {
+  isFreeBillingPlanTier,
   chargeMicrousdForProviderCost,
   getModelMetadataById,
   MANAGED_USAGE_LIMITS,
@@ -524,7 +525,7 @@ export function buildFreeWebsiteSubscription(userId: string): SubscriptionInfo {
 }
 
 export function isFreePlanTier(planTier: string | null | undefined): boolean {
-  return (planTier ?? '').toLowerCase() === 'free';
+  return isFreeBillingPlanTier((planTier ?? '').toLowerCase());
 }
 
 /**

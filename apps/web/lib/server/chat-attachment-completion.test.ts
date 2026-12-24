@@ -125,7 +125,7 @@ beforeEach(() => {
   mocks.getMediaAssetByContentHash.mockResolvedValue(null);
   mocks.insertMediaAsset.mockResolvedValue('asset-1');
   mocks.extendUploadScan.mockImplementation(async (head: unknown) => head);
-  mocks.resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes: null });
+  mocks.resolveFileStorageAllowance.mockResolvedValue({ planTier: 'premium', limitBytes: null });
   mocks.headPrivateObject.mockResolvedValue({ contentLength: 5 });
 });
 
@@ -411,7 +411,7 @@ describe('completeChatAttachmentUpload, storage counted under the storage lock',
   }
 
   beforeEach(() => {
-    mocks.resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes: LIMIT });
+    mocks.resolveFileStorageAllowance.mockResolvedValue({ planTier: 'premium', limitBytes: LIMIT });
   });
 
   it('takes the lock, then reads usage, then inserts, all on one transaction', async () => {
@@ -476,7 +476,7 @@ describe('completeChatAttachmentUpload, storage counted under the storage lock',
 
     await expect(complete(db)).rejects.toMatchObject({
       statusCode: 400,
-      message: getFileStorageLimitErrorMessage('basic', LIMIT),
+      message: getFileStorageLimitErrorMessage('premium', LIMIT),
     });
 
     expect(events).toEqual(['begin', 'tx:lock', 'tx:committed-lookup', 'tx:usage', 'commit']);
@@ -591,7 +591,7 @@ describe('completeChatAttachmentUpload, a refusal under the storage lock and the
   }
 
   beforeEach(() => {
-    mocks.resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes: LIMIT });
+    mocks.resolveFileStorageAllowance.mockResolvedValue({ planTier: 'premium', limitBytes: LIMIT });
   });
 
   it('keeps the sealed copy a temporary chat row of the same upload points at', async () => {
@@ -603,7 +603,7 @@ describe('completeChatAttachmentUpload, a refusal under the storage lock and the
     await expect(temporary).resolves.toMatchObject({ id: 'asset-1' });
     await expect(kept).rejects.toMatchObject({
       statusCode: 400,
-      message: getFileStorageLimitErrorMessage('basic', LIMIT),
+      message: getFileStorageLimitErrorMessage('premium', LIMIT),
     });
     expect(rows).toEqual([{ id: 'asset-1', storagePathname: SEALED_KEY, temporaryChat: true }]);
     expect(objects.has(SEALED_KEY)).toBe(true);

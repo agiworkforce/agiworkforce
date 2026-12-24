@@ -318,7 +318,7 @@ async fn with_usage_limit_context(error: anyhow::Error, jwt: &str) -> anyhow::Er
 /// Attempt to parse a paywall JSON body returned by the AGI Workforce managed-cloud
 /// API (`/api/llm/v1/chat/completions`) when a user exceeds 150 % of their tier quota.
 ///
-/// Expected shape: `{"kind":"paywall","feature":"chat","requiredTier":"basic","reason":"..."}`
+/// Expected shape: `{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"..."}`
 ///
 /// Returns `Some(CliError::Paywall {...})` when the body matches, `None` otherwise so
 /// callers can fall back to the regular rate-limit error.
@@ -3295,7 +3295,7 @@ mod tests {
 
     #[test]
     fn parse_paywall_body_detects_paywall_json() {
-        let body = r#"{"kind":"paywall","feature":"chat","requiredTier":"basic","reason":"Monthly token quota exceeded (150%)"}"#;
+        let body = r#"{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"Monthly token quota exceeded (150%)"}"#;
         let result = parse_paywall_body(body);
         assert!(result.is_some(), "Should parse paywall body");
         let err = result.unwrap();
@@ -3303,7 +3303,7 @@ mod tests {
         // Verify the formatted message contains required tier and upgrade URL
         let msg = err.to_string();
         assert!(
-            msg.contains("basic"),
+            msg.contains("premium"),
             "Message should contain required tier: {msg}"
         );
         assert!(
@@ -3640,7 +3640,7 @@ mod tests {
 
     #[test]
     fn paywall_exit_code_is_78() {
-        let err = crate::errors::CliError::paywall("chat", "basic", "quota exceeded");
+        let err = crate::errors::CliError::paywall("chat", "premium", "quota exceeded");
         assert_eq!(err.exit_code(), 78);
     }
 

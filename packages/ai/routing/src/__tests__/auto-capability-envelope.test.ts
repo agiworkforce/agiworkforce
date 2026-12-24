@@ -32,7 +32,7 @@ describe('getAutoCapabilityEnvelope', () => {
   });
 
   it('advertises a capability only when EVERY dispatchable route supports it', () => {
-    for (const tier of ['free', 'basic', 'premium', 'max', 'enterprise']) {
+    for (const tier of ['free', 'premium', 'max', 'enterprise']) {
       const envelope = getAutoCapabilityEnvelope({
         ...WEB,
         selection: 'auto',

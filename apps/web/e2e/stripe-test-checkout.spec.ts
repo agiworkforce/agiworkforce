@@ -17,9 +17,9 @@ test.describe('paid checkout in Stripe test mode', () => {
   test.skip(!stripeTestModeReady(), STRIPE_TEST_SKIP_REASON);
   test.afterAll(revokeHarnessSessions);
 
-  test('a Free account buys Basic and comes back on Basic', async ({ page }) => {
+  test('a Free account buys Premium and comes back on Premium', async ({ page }) => {
     test.setTimeout(300_000);
-    const plan = BILLING_PLAN_PRICING.basic.label;
+    const plan = BILLING_PLAN_PRICING.premium.label;
     const userId = await signInAsScenarioAccount(page, 'free-to-basic-8');
 
     await page.goto('/pricing');
@@ -41,11 +41,11 @@ test.describe('paid checkout in Stripe test mode', () => {
       stripe_subscription_id: string;
     }>(
       `select plan_tier, status, stripe_subscription_id from subscriptions where user_id = '${userId}'`,
-      (rows) => rows.some((r) => r.plan_tier === 'basic' && r.status === 'active'),
+      (rows) => rows.some((r) => r.plan_tier === 'premium' && r.status === 'active'),
     );
     const subscription = await stripeTest().subscriptions.retrieve(row!.stripe_subscription_id);
     expect(subscription.status).toBe('active');
-    expect(subscription.items.data[0]?.price.lookup_key).toBe('agi_basic_monthly');
+    expect(subscription.items.data[0]?.price.lookup_key).toBe('agi_premium_monthly');
     await expect(page.getByText(plan).first()).toBeVisible();
   });
 });

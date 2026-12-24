@@ -342,7 +342,7 @@ export function GeneralSection() {
 
 const LAST_USED_MODEL_VALUE = '';
 
-type UpgradePlan = 'basic' | 'premium' | 'max';
+type UpgradePlan = 'premium' | 'max';
 
 interface DefaultModelChoice {
   model: AIModel;

@@ -138,7 +138,7 @@ beforeEach(() => {
 });
 
 describe('SSO entitlement gate', () => {
-  const deniedPlans = ['local-only', 'byok', 'free', 'basic', 'premium', 'max', 'ultra', 'team'];
+  const deniedPlans = ['local-only', 'byok', 'free', 'premium', 'max', 'ultra', 'team'];
 
   it.each(deniedPlans)('refuses GET for an organization on %s', async (plan) => {
     ownOrganizationOn(plan);

@@ -1,4 +1,5 @@
 type OriginalProjectKnowledgeFilesModule = typeof import('@/lib/server/project-knowledge-files');
+import { getPlanDailyChatFileUploadBytes } from '@agiworkforce/types';
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
@@ -35,7 +36,7 @@ const {
 type UploadSigningModule = typeof import('@/lib/server/upload-signing');
 
 const large = vi.hoisted(() => ({
-  planTier: 'basic',
+  planTier: 'premium',
   keyValue: null as unknown,
   failInsert: false,
   failSigning: false,
@@ -807,7 +808,7 @@ describe('large chat files', () => {
     vi.stubEnv('UPLOAD_SCAN_WEBHOOK_URL', SCANNER_URL);
     vi.stubEnv('UPLOAD_SCAN_WEBHOOK_TOKEN', 'scanner-test-token');
     scannerProtocol = 2;
-    large.planTier = 'basic';
+    large.planTier = 'premium';
     large.failInsert = false;
     large.failSigning = false;
     keyValue = createMemoryKeyValueStore();
@@ -914,7 +915,10 @@ describe('large chat files', () => {
 
   it('refuses the day’s large bytes beyond the plan with 429', async () => {
     const day = new Date(systemTimeMs).toISOString().slice(0, 10);
-    await keyValue.increment(`${DAILY_KEY_PREFIX}${USER_ID}:${day}`, 2 * 1024 * MIB - MIB);
+    await keyValue.increment(
+      `${DAILY_KEY_PREFIX}${USER_ID}:${day}`,
+      getPlanDailyChatFileUploadBytes('premium') - MIB,
+    );
 
     const response = await createLarge();
 
@@ -923,7 +927,7 @@ describe('large chat files', () => {
     expect(await store.current?.listPendingMultipartUploads(PRIVATE_BUCKET)).toEqual([]);
   });
 
-  it('frees the slot when a large session is aborted, so a fourth create is admitted on Basic', async () => {
+  it('frees the slot when a large session is aborted, so a fourth create is admitted on Premium', async () => {
     const first = await openLarge();
     await openLarge();
     await openLarge();

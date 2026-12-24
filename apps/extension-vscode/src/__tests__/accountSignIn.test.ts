@@ -509,7 +509,10 @@ describe('the editor and the agent on different accounts', () => {
 
   function cliAs(email: string, extra: Record<string, unknown> = {}): CliCapabilityAdapter {
     return new CliCapabilityAdapter(
-      poolWith({ accountStatus: async () => ({ signedIn: true, email, tier: 'basic' }), ...extra }),
+      poolWith({
+        accountStatus: async () => ({ signedIn: true, email, tier: 'premium' }),
+        ...extra,
+      }),
     );
   }
 

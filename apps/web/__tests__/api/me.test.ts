@@ -202,7 +202,7 @@ describe('Me API', () => {
         expect(data.feature_flags.advanced_model_access).toBe(true);
       });
 
-      it('should set advanced_model_access true for the basic tier (2026-07-16 ladder: basic carries pro policy)', async () => {
+      it('should set advanced_model_access false for an account still on the removed Basic plan, which is Free', async () => {
         mockMeGetSubscription.mockResolvedValueOnce({
           id: 'sub-test',
           user_id: 'user-123',
@@ -221,7 +221,7 @@ describe('Me API', () => {
         const response = await GET(request);
         const data = await response.json();
 
-        expect(data.feature_flags.advanced_model_access).toBe(true);
+        expect(data.feature_flags.advanced_model_access).toBe(false);
       });
 
       it('should enable advanced_model_access for max tier', async () => {

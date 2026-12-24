@@ -4,7 +4,6 @@ import test from 'node:test';
 import { METADATA, planCatalogSync, priceMismatches } from './stripe-catalog-plan.mjs';
 
 const CATALOG = [
-  ['agi_basic_monthly', 'basic', 'monthly', 800],
   ['agi_premium_monthly', 'premium', 'monthly', 2000],
   ['agi_max_monthly', 'max', 'monthly', 10000],
   ['agi_ultra_monthly', 'ultra', 'monthly', 20000],
@@ -19,11 +18,10 @@ const CATALOG = [
   currency: 'usd',
   unitAmountMinor,
   taxBehavior: 'exclusive',
-  catalogVersion: 5,
+  catalogVersion: 6,
 }));
 
 const LABELS = {
-  basic: 'Basic',
   premium: 'Premium',
   max: 'Max',
   ultra: 'Ultra',
@@ -121,9 +119,18 @@ function plan(inventory, options) {
     mode: 'test',
     catalog: CATALOG,
     planLabels: LABELS,
+    removedPlans: ['basic'],
     inventory,
     options,
   });
+}
+
+// An account whose Max product is stamped with its plan and holds no price for it yet.
+function accountWithoutMaxPrice() {
+  const inventory = accountAsFound();
+  inventory.products.find((entry) => entry.id === 'prod_max').metadata = { [METADATA.plan]: 'max' };
+  inventory.prices = inventory.prices.filter((entry) => entry.id !== 'price_max100');
+  return inventory;
 }
 
 // Apply a plan to an inventory the way Stripe would, so a second run can be checked.
@@ -164,18 +171,11 @@ function applied(inventory, result) {
   return next;
 }
 
-test('creates only the $8 Basic price and reuses every price whose amount already matches', () => {
+test('creates nothing for the removed Basic plan and reuses every price whose amount already matches', () => {
   const result = plan(accountAsFound());
   assert.deepEqual(result.problems, []);
   const creates = result.actions.filter((action) => action.type === 'create_price');
-  assert.equal(creates.length, 1);
-  assert.equal(creates[0].key, 'agi_basic_monthly');
-  assert.equal(creates[0].productId, 'prod_basic');
-  assert.deepEqual(creates[0].params.recurring, { interval: 'month', interval_count: 1 });
-  assert.equal(creates[0].params.unit_amount, 800);
-  assert.equal(creates[0].params.tax_behavior, 'exclusive');
-  assert.equal(creates[0].params.metadata[METADATA.plan], 'basic');
-  assert.equal(creates[0].params.currency_options, undefined);
+  assert.deepEqual(creates, []);
 
   const reuse = Object.fromEntries(
     result.actions
@@ -239,17 +239,61 @@ test('hands a retired default price over to the catalog price before archiving i
   assert.ok(handover >= 0 && handover < archive);
 });
 
+test('creates the price of a plan the account does not sell yet, from the catalog terms', () => {
+  const inventory = accountWithoutMaxPrice();
+  const creates = plan(inventory).actions.filter((action) => action.type === 'create_price');
+  assert.equal(creates.length, 1);
+  assert.equal(creates[0].key, 'agi_max_monthly');
+  assert.equal(creates[0].productId, 'prod_max');
+  assert.deepEqual(creates[0].params.recurring, { interval: 'month', interval_count: 1 });
+  assert.equal(creates[0].params.unit_amount, 10_000);
+  assert.equal(creates[0].params.tax_behavior, 'exclusive');
+  assert.equal(creates[0].params.metadata[METADATA.plan], 'max');
+  assert.equal(creates[0].params.currency_options, undefined);
+});
+
+test('archives the removed plan’s own catalog price, unless someone still pays it', () => {
+  const withKeyedPrice = (subscriptions) => {
+    const inventory = accountAsFound();
+    inventory.prices.push(
+      price('price_agibasic8', 'prod_basic', {
+        unit_amount: 800,
+        lookup_key: 'agi_basic_monthly',
+        tax_behavior: 'exclusive',
+        metadata: { agi_plan: 'basic', agi_interval: 'monthly' },
+      }),
+    );
+    inventory.subscriptions.push(...subscriptions);
+    return plan(inventory, { archiveRetired: true });
+  };
+  const archives = (result) =>
+    result.actions.some(
+      (action) => action.type === 'archive_price' && action.priceId === 'price_agibasic8',
+    );
+  assert.equal(archives(withKeyedPrice([])), true);
+  const paid = withKeyedPrice([
+    { status: 'active', items: { data: [{ price: { id: 'price_agibasic8' } }] } },
+  ]);
+  assert.equal(archives(paid), false);
+  assert.ok(paid.notes.some((note) => note.includes('price_agibasic8') && note.includes('live')));
+});
+
 test('keeps a retired default price active while its catalog price is still to be created', () => {
-  const inventory = accountAsFound();
+  const inventory = accountWithoutMaxPrice();
+  inventory.prices.push(price('price_maxold', 'prod_max', { unit_amount: 9900 }));
+  inventory.products.find((entry) => entry.id === 'prod_max').default_price = 'price_maxold';
   inventory.products.find((entry) => entry.id === 'prod_basic').default_price = 'price_basic7';
 
   const result = plan(inventory, { archiveRetired: true });
-  assert.ok(
-    !result.actions.some(
-      (action) => action.type === 'archive_price' && action.priceId === 'price_basic7',
-    ),
-  );
-  assert.ok(result.notes.some((note) => note.includes('price_basic7 is the default price')));
+  for (const priceId of ['price_maxold', 'price_basic7']) {
+    assert.ok(
+      !result.actions.some(
+        (action) => action.type === 'archive_price' && action.priceId === priceId,
+      ),
+    );
+    assert.ok(result.notes.some((note) => note.includes(`${priceId} is the default price`)));
+  }
+  assert.ok(result.notes.some((note) => note.includes('archive that product in Stripe')));
 });
 
 test('plans nothing on a second run', () => {
@@ -276,15 +320,16 @@ test('renames products to the catalog labels by default, and keeps names only wh
 test('moves a key off a price that cannot be sold rather than editing its amount', () => {
   const inventory = accountAsFound();
   inventory.prices.push(
-    price('price_agibasic7', 'prod_basic', {
-      unit_amount: 700,
-      lookup_key: 'agi_basic_monthly',
+    price('price_agimax90', 'prod_max', {
+      unit_amount: 9000,
+      lookup_key: 'agi_max_monthly',
       tax_behavior: 'exclusive',
-      metadata: { agi_plan: 'basic', agi_interval: 'monthly' },
+      metadata: { agi_plan: 'max', agi_interval: 'monthly' },
     }),
   );
+  inventory.prices = inventory.prices.filter((entry) => entry.id !== 'price_max100');
   const create = plan(inventory).actions.find((action) => action.type === 'create_price');
-  assert.equal(create.key, 'agi_basic_monthly');
+  assert.equal(create.key, 'agi_max_monthly');
   assert.equal(create.params.transfer_lookup_key, true);
 });
 
@@ -300,7 +345,7 @@ test('refuses a product its prices name for two plans, and a price from the othe
 });
 
 test('treats a tax-inclusive or hand-converted price as unusable for the catalog', () => {
-  const terms = CATALOG[1];
+  const terms = CATALOG.find((entry) => entry.key === 'agi_premium_monthly');
   const base = price('price_x', 'prod_pro', { unit_amount: 2000 });
   assert.deepEqual(priceMismatches(base, terms), []);
   assert.deepEqual(priceMismatches({ ...base, tax_behavior: 'inclusive' }, terms), [

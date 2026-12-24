@@ -298,7 +298,7 @@ describe('remote control settings page', () => {
   });
 
   it('offers pairing to a paid account', () => {
-    useTierStore.setState({ tier: 'basic', lastRefreshedAt: '2026-10-22T00:00:00.000Z' });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: '2026-10-22T00:00:00.000Z' });
     const { getByLabelText, queryByText } = render(<RemoteControlSettingsScreen />);
     expect(queryByText('Remote Control comes with paid plans.')).toBeNull();
     fireEvent.press(getByLabelText('Pair a computer'));

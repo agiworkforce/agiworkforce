@@ -55,7 +55,7 @@ const ROW = {
   reference: 'AGI-20261213-ABCDEF12',
   conversationId: '5b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c56',
   title: `${CANARY}: I was charged twice`,
-  customer: { userId: 'user_c', displayName: 'Casey', email: null, plan: 'Basic' },
+  customer: { userId: 'user_c', displayName: 'Casey', email: null, plan: 'Premium' },
   category: 'refund',
   lastCustomerMessagePreview: `${CANARY} preview`,
 };

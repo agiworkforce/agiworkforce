@@ -31,7 +31,6 @@ import { getPlanUsageBudgetCents } from '../server/managed-usage-policy';
  */
 const UPGRADE_LADDER = [
   'free',
-  'basic',
   'premium',
   'max',
   'ultra',
@@ -46,7 +45,7 @@ const ADJACENT_PAIRS: ReadonlyArray<readonly [BillingPlanTier, BillingPlanTier]>
 /**
  * PLAN-PAID-ALLOWANCES-BELOW-FREE-01: Free was raised a hundredfold on
  * 2026-11-16 while no plan is on sale, and the paid allowances have not been
- * set against it yet. The usage promise is held from Basic upward until they
+ * set against it yet. The usage promise is held from Premium upward until they
  * are, and the open step is pinned below so it cannot outlive that change.
  */
 const USAGE_PAIRS = ADJACENT_PAIRS.filter(([lower]) => lower !== 'free');
@@ -99,12 +98,12 @@ describe('moving up the ladder never takes something away', () => {
     }
   });
 
-  it('leaves the free to basic usage step open only while Free is above Basic in every window', () => {
-    for (const window of USAGE_WINDOWS) {
-      expect(MANAGED_USAGE_LIMITS.free[window], `free ${window}`).toBeGreaterThan(
-        MANAGED_USAGE_LIMITS.basic[window] ?? Number.POSITIVE_INFINITY,
-      );
-    }
+  it('leaves the free to premium usage step open only while Free is not below Premium in any window', () => {
+    // The monthly figures are equal since Basic was removed (D-2026-12-24-05); Free's must drop
+    // before checkout opens, and this pin goes with that change.
+    expect(MANAGED_USAGE_LIMITS.free.monthlyCredits).toBeGreaterThanOrEqual(
+      MANAGED_USAGE_LIMITS.premium.monthlyCredits,
+    );
     expect(MANAGED_USAGE_LIMITS.free.weeklyCredits).toBeGreaterThan(
       MANAGED_USAGE_LIMITS.premium.weeklyCredits,
     );

@@ -284,7 +284,7 @@ describe('help articles follow the plan catalogue', () => {
   });
 
   it('names the plans that carry managed cloud in the CLI from the catalogue', () => {
-    expect(canUseBillingPlanCapability('basic', 'developer_surfaces')).toBe(false);
+    expect(canUseBillingPlanCapability('free', 'developer_surfaces')).toBe(false);
     expect(article('install-the-cli').replace(/\s+/g, ' ')).toContain(
       'Managed cloud access from the CLI requires one of these plans: {{PLANS.developer_surfaces}}.',
     );
@@ -293,7 +293,7 @@ describe('help articles follow the plan catalogue', () => {
 
   it('states multi-step tasks as a paid-plan feature and names the plans from the catalogue', () => {
     expect(canUseBillingPlanCapability('free', 'agi_work')).toBe(false);
-    expect(canUseBillingPlanCapability('basic', 'agi_work')).toBe(false);
+    expect(canUseBillingPlanCapability('premium', 'agi_work')).toBe(true);
     expect(article('agi-work')).toContain(
       'Multi-step tasks are a paid-plan feature, included on {{PLANS.agi_work}}.',
     );
@@ -320,32 +320,33 @@ describe('help articles follow the plan catalogue', () => {
 });
 
 describe('static support answers follow the catalogue and the registry', () => {
-  it('builds the Basic and Premium comparison from the plan catalogue', () => {
+  it('builds the Free and Premium comparison from the plan catalogue', () => {
     const answer = staticText('faq-003');
-    const basic = getBillingPlanPricing('basic').label;
-    const pro = getBillingPlanPricing('premium').label;
-    expect(answer).toContain(`What is the difference between ${basic} and ${pro}?`);
-    // Owner decision 2026-12-01: Deep Research and images start at Basic; multi-step tasks at Premium.
-    for (const capability of ['deep_research', 'image_generation'] as const) {
-      expect(canUseBillingPlanCapability('basic', capability), capability).toBe(true);
+    const free = getBillingPlanPricing('free').label;
+    const premium = getBillingPlanPricing('premium').label;
+    expect(answer).toContain(`What is the difference between ${free} and ${premium}?`);
+    for (const capability of ['deep_research', 'image_generation', 'agi_work'] as const) {
+      expect(canUseBillingPlanCapability('free', capability), capability).toBe(false);
+      expect(canUseBillingPlanCapability('premium', capability), capability).toBe(true);
     }
-    expect(canUseBillingPlanCapability('basic', 'agi_work')).toBe(false);
-    expect(canUseBillingPlanCapability('premium', 'agi_work')).toBe(true);
-    expect(answer).toContain(`${basic} includes `);
-    expect(answer).toContain('plus Deep Research and image generation.');
-    expect(answer).toContain(`${pro} adds higher usage and multi-step tasks.`);
-    expect(getPlanCreditAllowance('premium').monthly).toBeGreaterThan(
-      getPlanCreditAllowance('basic').monthly,
+    expect(answer).toContain(`${free} includes `);
+    expect(answer).toContain(
+      `${premium} adds multi-step tasks, Deep Research, and image generation, and more models.`,
     );
+    // Premium's monthly usage is not above Free's yet (D-2026-12-02-05), so none is claimed.
+    expect(getPlanCreditAllowance('premium').monthly).toBeLessThanOrEqual(
+      getPlanCreditAllowance('free').monthly,
+    );
+    expect(answer).not.toMatch(/usage/i);
   });
 
   it('does not sell Chrome chat or an unreleased surface as a Premium addition', () => {
     const answer = staticText('faq-003');
     expect(canUseBillingPlanCapability('free', 'managed_chat')).toBe(true);
-    const basic = getBillingPlanPricing('basic').label;
+    const free = getBillingPlanPricing('free').label;
     const pro = getBillingPlanPricing('premium').label;
     if (isReleased('chrome'))
-      expect(answer).toContain(`${basic} includes Cloud chat on the web and Chrome, plus `);
+      expect(answer).toContain(`${free} includes Cloud chat on the web and Chrome.`);
     expect(answer.split(`${pro} adds `)[1]).not.toContain('Chrome');
     for (const surface of SURFACE_IDS) {
       if (surface === 'web' || isReleased(surface)) continue;

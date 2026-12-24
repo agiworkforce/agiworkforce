@@ -154,7 +154,7 @@ describe('shared LibraryView', () => {
     });
 
     it('takes the plan from the shared tier store when the host does not pass it', async () => {
-      useTierStore.setState({ tier: 'basic' });
+      useTierStore.setState({ tier: 'premium' });
       const { unmount } = render(
         <LibraryView transport={makeTransport({ listPage: meterPage() })} />,
       );

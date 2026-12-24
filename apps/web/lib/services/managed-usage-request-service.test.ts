@@ -1924,13 +1924,13 @@ describe('modelExceedsRemainingUsageRefusal', () => {
   });
 
   it('offers an upgrade only while upgrades are open and a higher plan exists', () => {
-    const open = modelExceedsRemainingUsageRefusal({ ...base, planTier: 'basic' });
+    const open = modelExceedsRemainingUsageRefusal({ ...base, planTier: 'premium' });
     expect(open.recovery).toEqual({ action: 'upgrade', href: UPGRADE_HREF });
     expect(open.message).toContain('Switch to Light Model or upgrade.');
 
     const closed = modelExceedsRemainingUsageRefusal({
       ...base,
-      planTier: 'basic',
+      planTier: 'premium',
       upgradesOpen: false,
     });
     expect(closed.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
@@ -2021,7 +2021,7 @@ describe('periodUsageExhaustedRefusal', () => {
   it('drops the upgrade while upgrades are closed', () => {
     const refusal = periodUsageExhaustedRefusal('monthly_limit_exceeded', {
       ...subject,
-      planTier: 'basic',
+      planTier: 'premium',
       upgradesOpen: false,
     });
     expect(refusal.message).not.toMatch(/upgrade/i);

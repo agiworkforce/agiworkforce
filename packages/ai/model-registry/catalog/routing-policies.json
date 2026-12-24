@@ -812,7 +812,6 @@
     },
     "tierMaximumProfiles": {
       "free": "economy",
-      "basic": "economy",
       "premium": "balanced",
       "max": "premium",
       "enterprise": "premium",
@@ -820,14 +819,6 @@
     },
     "tierAllowedSlots": {
       "free": ["free_workhorse", "free_workhorse_fast", "fast_anthropic", "fast_qwen"],
-      "basic": [
-        "workhorse_general",
-        "reasoning_economy",
-        "coding_fast",
-        "vision_fast",
-        "fast_anthropic",
-        "advanced_qwen"
-      ],
       "premium": [
         "workhorse_general",
         "general_balanced",
@@ -842,7 +833,8 @@
         "computer_use_balanced",
         "image_generation",
         "vision_fast",
-        "fast_anthropic"
+        "fast_anthropic",
+        "advanced_qwen"
       ],
       "max": [
         "workhorse_general",
@@ -920,7 +912,7 @@
         "selectable": true,
         "computeProfile": true,
         "tierPolicy": {
-          "minTier": "basic"
+          "minTier": "premium"
         }
       },
       "auto-economy": {

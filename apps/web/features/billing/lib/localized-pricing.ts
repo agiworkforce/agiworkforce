@@ -96,7 +96,7 @@ export function localizedFreePrice(
   plans: LocalizedPlanPrices | undefined,
   locale: string | undefined,
 ): string {
-  const paidEntry = plans?.basic.monthly ?? plans?.premium.monthly;
+  const paidEntry = plans?.premium.monthly;
   return formatLocalizedAmount(paidEntry ? { ...paidEntry, amountMinor: 0 } : undefined, 0, locale);
 }
 

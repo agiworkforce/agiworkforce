@@ -53,8 +53,8 @@ describe('a free plan request that names auto', () => {
 
   // Since 2026-12-01 a Free account may pick some economy models, so what keeps
   // the pool off the free plan is that Free Auto never routes to it.
-  it('still reaches the economy pool on the basic plan, which free Auto never routes to', () => {
-    const decision = resolveWebCloudModelRoute('auto', 'basic', 'reasoning');
+  it('still reaches the economy pool on Premium, which free Auto never routes to', () => {
+    const decision = resolveWebCloudModelRoute('auto', 'premium', 'reasoning');
     expect(decision.status).toBe('selected');
     if (decision.status !== 'selected') return;
     expect(decision.modelKey).not.toBe(getDefaultModelFor(FREE_TIER, 'chat'));
@@ -85,7 +85,7 @@ describe('a free plan request that arrives at the route still naming Auto', () =
     expect(chatRequest.model).toBe('some-pinned-model');
   });
 
-  it.each(['basic', 'premium', 'max', null])('never touches Auto on the %s plan', (planTier) => {
+  it.each(['premium', 'max', null])('never touches Auto on the %s plan', (planTier) => {
     const chatRequest = { model: 'auto' };
     applyFreePlanDefaultModel(chatRequest, planTier);
     expect(chatRequest.model).toBe('auto');

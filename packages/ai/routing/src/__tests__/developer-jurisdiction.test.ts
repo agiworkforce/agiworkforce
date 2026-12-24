@@ -13,7 +13,7 @@ import { listPickerChatModels } from '../model-picker';
 import type { RoutingTaskType } from '../types';
 
 const US_ONLY = new Set(['US']);
-const PAID_TIERS = ['basic', 'premium', 'max', 'ultra', 'enterprise'] as const;
+const PAID_TIERS = ['premium', 'max', 'ultra', 'enterprise'] as const;
 const TASKS: readonly RoutingTaskType[] = [
   'simple_chat',
   'general',
@@ -87,7 +87,7 @@ describe('developer jurisdiction switch', () => {
 
   it('keeps a US-developed backup in the everyday chain', () => {
     const decision = resolveAutoRoute(
-      webAuto({ subscriptionTier: 'basic', allowedDeveloperJurisdictions: US_ONLY }),
+      webAuto({ subscriptionTier: 'premium', allowedDeveloperJurisdictions: US_ONLY }),
     );
     if (decision.status !== 'selected') throw new Error('expected a selected route');
     const substitutes = decision.fallbacks.filter((entry) => entry.modelKey !== decision.modelKey);

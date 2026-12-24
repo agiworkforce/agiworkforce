@@ -138,7 +138,7 @@ for (const viewport of [
       });
       await page.screenshot({ path: `${OUT}/${width}-2-specialist-reply.png` });
 
-      const answer = `It says Premium but I am on Basic (${stamp}).`;
+      const answer = `It says Premium but I am on Free (${stamp}).`;
       await dialog.getByRole('textbox', { name: 'Message support' }).fill(answer);
       await dialog.getByRole('button', { name: 'Send message', exact: true }).click();
       const mine = dialog.locator('[data-author="user"]').filter({ hasText: answer });

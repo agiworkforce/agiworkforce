@@ -1376,7 +1376,7 @@ describe('executeChromeManagedChat', () => {
 
   it.each([
     ['free', FREE_TRIAL_MODEL],
-    ['basic', PAID_ECONOMY_MODEL],
+    ['premium', PAID_ECONOMY_MODEL],
   ])(
     'admits the %s plan to the shared Managed Cloud chat capability',
     async (subscriptionTier, planModel) => {

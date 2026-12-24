@@ -96,7 +96,7 @@ const MAX_REPLY_CHARS = 2_048;
 
 /**
  * The check is a platform cost on the cheapest plan's routing: ads are only ever shown to the
- * Free and Basic tiers, and the classifier never spends the person's own model access.
+ * Free plan, and the classifier never spends the person's own model access.
  */
 const ROUTING_TIER = BILLING_PLAN_PRICING.free.id;
 

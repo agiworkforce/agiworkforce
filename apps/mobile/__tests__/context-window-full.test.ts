@@ -198,7 +198,7 @@ describe('context window full: around the card', () => {
 
   it('hides the getting-long hint only on plans that refuse a full chat', () => {
     expect(planRefusesFullChats('free')).toBe(true);
-    expect(planRefusesFullChats('basic')).toBe(false);
+    expect(planRefusesFullChats('premium')).toBe(false);
     expect(planRefusesFullChats('premium')).toBe(false);
     expect(planRefusesFullChats('byok')).toBe(false);
   });

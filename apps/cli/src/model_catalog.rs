@@ -998,10 +998,9 @@ pub fn is_open_weight(model_id: &str) -> bool {
 /// `tierAllowedModels` slots from the same `models.json` and keeps the CLI's
 /// Premium-or-higher product gate visible in the picker:
 ///
-/// - a plan without `developer_surfaces` (Free, Basic, BYOK, Local Mode) → no
-///   managed-cloud model from the CLI. That is each plan's own catalog access,
-///   not a reading of the plan as Free: Basic includes managed chat on Web,
-///   Mobile and Desktop, and BYOK reaches providers with the user's own key in
+/// - a plan without `developer_surfaces` (Free, BYOK, Local Mode) → no
+///   managed-cloud model from the CLI. That is each plan's own catalog access:
+///   Free includes managed chat on Web, Mobile and Desktop, and BYOK reaches providers with the user's own key in
 ///   the picker's separate BYOK section.
 /// - Premium / Team → `economy` + `premium_additions`
 /// - Max / Ultra / Enterprise → all three slots
@@ -1927,15 +1926,7 @@ mod tests {
     #[test]
     fn managed_auto_routes_resolve_to_cloud_eligible_catalog_models() {
         let mut checked = 0;
-        for tier in [
-            "free",
-            "basic",
-            "premium",
-            "max",
-            "ultra",
-            "team",
-            "enterprise",
-        ] {
+        for tier in ["free", "premium", "max", "ultra", "team", "enterprise"] {
             for selection in ["auto-economy", "auto-balanced", "auto-premium"] {
                 let Ok(selected) = resolve_auto_model(
                     selection,

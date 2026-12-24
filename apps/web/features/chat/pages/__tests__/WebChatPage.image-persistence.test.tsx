@@ -1539,7 +1539,7 @@ describe('WebChatPage saved free limit cards', () => {
           errorCode: 'free_quota_exhausted',
           paywall: {
             feature: 'model_access',
-            requiredTier: 'basic',
+            requiredTier: 'premium',
             reason: 'Fixture Free Model has reached its free limit.',
             freeLimit: {
               modelId: 'fixture-free-model',

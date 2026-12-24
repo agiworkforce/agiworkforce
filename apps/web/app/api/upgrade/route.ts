@@ -36,7 +36,7 @@ import {
   seatChangeBasis,
   type SeatChangeBasis,
 } from '@/lib/server/stripe-plan-change';
-import { isPerSeatBillingPlan } from '@agiworkforce/types';
+import { currentPlanKey, isPerSeatBillingPlan } from '@agiworkforce/types';
 import {
   getSubscriptionBillingOwnerPolicy,
   stripeBillingOwnershipMessage,
@@ -113,7 +113,7 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const currentTier = sub.plan_tier ?? 'free';
+  const currentTier = currentPlanKey(sub.plan_tier ?? 'free');
   const sameTierSeatChange = currentTier === targetPlan && isPerSeatBillingPlan(targetPlan);
   if (!sameTierSeatChange && !isUpgrade(currentTier, targetPlan)) {
     throw createError.validation(

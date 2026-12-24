@@ -21,7 +21,6 @@ const LOCALIZED_PRICING = {
   country: 'US',
   requestedCurrency: 'usd',
   plans: {
-    basic: {},
     premium: {},
     max: {},
     ultra: {},

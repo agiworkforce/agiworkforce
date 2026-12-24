@@ -1858,7 +1858,7 @@ mod tests {
         use crate::tier_cache::UserTier;
 
         let model = economy_model();
-        for tier in [UserTier::Free, UserTier::Basic, UserTier::Byok] {
+        for tier in [UserTier::Free, UserTier::Byok] {
             let account = AccountRoute::with(true, Some(tier.clone()));
             let refusal = account.managed_refusal(&model);
             assert!(
@@ -1898,12 +1898,7 @@ mod tests {
     fn a_managed_request_stops_before_sending_only_for_a_plan_without_cloud_in_the_cli() {
         use crate::tier_cache::UserTier;
 
-        for tier in [
-            UserTier::Free,
-            UserTier::Basic,
-            UserTier::Byok,
-            UserTier::LocalOnly,
-        ] {
+        for tier in [UserTier::Free, UserTier::Byok, UserTier::LocalOnly] {
             let refusal = managed_send_refusal(
                 &AccountRoute::with(true, Some(tier.clone())),
                 &Provider::ManagedCloud,

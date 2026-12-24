@@ -1,4 +1,4 @@
-import { upgradeOfferTier } from '@agiworkforce/types';
+import { LOWEST_PAID_PLAN_TIER, upgradeOfferTier } from '@agiworkforce/types';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 
 import type { FreeCapacitySlot, PaywallSlot } from '@/features/chat/types/message-metadata';
@@ -17,7 +17,6 @@ export const FREE_CAPACITY_UNAVAILABLE_CODE = 'free_capacity_unavailable';
 export const BYOK_RECOVERY_ACTION = 'byok';
 const FREE_CAPACITY_FEATURE = 'rolling_capacity';
 const FREE_CAPACITY_FALLBACK_REASON = `No free capacity right now. Try again shortly, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`;
-const DEFAULT_REQUIRED_TIER = 'basic';
 
 const SAME_ORIGIN_PROBE = 'https://same-origin.probe';
 const SAME_ORIGIN_PROBE_ORIGIN = new URL(SAME_ORIGIN_PROBE).origin;
@@ -120,7 +119,7 @@ export function resolveFreeCapacityPaywallSlot(input: {
 
   return {
     feature: FREE_CAPACITY_FEATURE,
-    requiredTier: nextTier ?? DEFAULT_REQUIRED_TIER,
+    requiredTier: nextTier ?? LOWEST_PAID_PLAN_TIER,
     reason: input.message || FREE_CAPACITY_FALLBACK_REASON,
     recoveryAction: 'upgrade',
     showUpgradeCta: nextTier !== null,

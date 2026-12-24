@@ -99,7 +99,7 @@ describe('SchedulesPageWithProjects billing hydration', () => {
     expect(schedulePageProps).not.toHaveBeenCalled();
 
     billing.state = {
-      subscription: { tier: 'basic' },
+      subscription: { tier: 'premium' },
       isLoading: false,
       initialized: true,
     };

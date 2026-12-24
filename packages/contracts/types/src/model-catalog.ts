@@ -169,6 +169,7 @@ export function getRegistryRoute(routeId: string): RegistryRoute | null {
   return routes[routeId] ?? null;
 }
 import {
+  parseBillingPlanTier,
   getPlanChatContext,
   largestPlanChatContextCap,
   requireBillingPlanTier,
@@ -483,7 +484,7 @@ export interface ModelReasoning {
 export type ModelAvailability = 'live' | 'coming_soon' | 'unavailable';
 
 export interface ModelTierPolicy {
-  minTier?: 'free' | 'basic' | 'premium' | 'max' | 'enterprise';
+  minTier?: 'free' | 'premium' | 'max' | 'enterprise';
   budgetFloorFor?: string[];
   retainOnNextGenGA?: boolean;
   retireFromSelectableOn?: string;
@@ -1917,7 +1918,6 @@ const PRODUCT_TIER_BY_PLAN: Readonly<Record<BillingPlanTier, ProductTier>> = Obj
   'local-only': 'free',
   byok: 'free',
   free: 'free',
-  basic: 'premium',
   premium: 'premium',
   team: 'premium',
   max: 'max',
@@ -2173,11 +2173,10 @@ export function isModelAllowedForTier(modelId: string, tier: TierKey): boolean {
   return getAllowedModelsForTier(tier).includes(canonicalModelId);
 }
 
-export type SubscriptionAccessTier = 'free' | 'basic' | 'premium' | 'max' | 'enterprise';
+export type SubscriptionAccessTier = 'free' | 'premium' | 'max' | 'enterprise';
 
 const SUBSCRIPTION_ACCESS_TIER_ORDER: readonly SubscriptionAccessTier[] = Object.freeze([
   'free',
-  'basic',
   'premium',
   'max',
   'enterprise',
@@ -2190,7 +2189,6 @@ export const SUBSCRIPTION_ACCESS_TIER_BY_PLAN: Readonly<
   'local-only': 'free',
   byok: 'free',
   free: 'free',
-  basic: 'basic',
   premium: 'premium',
   team: 'premium',
   max: 'max',
@@ -2397,10 +2395,10 @@ function isNamedInAnyTier(canonicalModelId: string): boolean {
 }
 
 const NAMED_TIER_PLAN_FLOOR = [
-  { tier: 'economy', plan: 'basic' },
+  { tier: 'economy', plan: 'premium' },
   { tier: 'premium_additions', plan: 'premium' },
   { tier: 'flagship_additions', plan: 'max' },
-] as const satisfies readonly { tier: TierKey; plan: 'basic' | 'premium' | 'max' }[];
+] as const satisfies readonly { tier: TierKey; plan: 'premium' | 'max' }[];
 
 /**
  * The blended price ceiling each plan already covers, read from the models the
@@ -2409,12 +2407,12 @@ const NAMED_TIER_PLAN_FLOOR = [
  */
 let namedPlanCeilings: {
   epoch: string;
-  ceilings: readonly { plan: 'basic' | 'premium' | 'max'; ceiling: number }[];
+  ceilings: readonly { plan: 'premium' | 'max'; ceiling: number }[];
 } | null = null;
 
 function computeNamedPlanCeilings(
   now: Date,
-): readonly { plan: 'basic' | 'premium' | 'max'; ceiling: number }[] {
+): readonly { plan: 'premium' | 'max'; ceiling: number }[] {
   let running = 0;
   return NAMED_TIER_PLAN_FLOOR.map(({ tier, plan }) => {
     for (const modelId of getAllowedModelsForTier(tier)) {
@@ -2431,7 +2429,7 @@ function computeNamedPlanCeilings(
  * names; a chat model it names nowhere derives its floor here so the picker,
  * the request processor and managed failover all read one answer.
  */
-function deriveMinimumRequiredTier(canonicalModelId: string): 'basic' | 'premium' | 'max' | null {
+function deriveMinimumRequiredTier(canonicalModelId: string): 'premium' | 'max' | null {
   if (!isManagedTrafficPermitted(canonicalModelId)) return null;
   const metadata = getModelMetadataById(canonicalModelId);
   if (!metadata) return null;
@@ -2449,9 +2447,7 @@ function deriveMinimumRequiredTier(canonicalModelId: string): 'basic' | 'premium
   return covering?.plan ?? ceilings[ceilings.length - 1]!.plan;
 }
 
-export function getMinimumRequiredTier(
-  modelId: string,
-): 'free' | 'basic' | 'premium' | 'max' | null {
+export function getMinimumRequiredTier(modelId: string): 'free' | 'premium' | 'max' | null {
   const canonicalModelId = normalizeModelId(modelId.toLowerCase());
   if (!canonicalModelId) return null;
   if (getAllowedModelsForTier('flagship_additions').includes(canonicalModelId)) return 'max';
@@ -2459,14 +2455,12 @@ export function getMinimumRequiredTier(
   if (getAllowedModelsForTier('economy').includes(canonicalModelId)) {
     // This is the published floor, so it has to be the floor that
     // `canAccessModelForSubscriptionTier` actually enforces. That function
-    // admits an economy model to Free when it is named `minTier: 'free'`, while
-    // this one reported every economy model as Basic. So each of the three
-    // models a free account can actually run told that user "Basic and above"
-    // about a model they can run right now, in the picker lock label, in the
-    // 403 body and in `/api/llm/v1/models`.
+    // admits an economy model to Free only when it is named `minTier: 'free'`.
+    // Every other economy model starts at Premium, the lowest paid plan. The
+    // picker lock label, the 403 body and `/api/llm/v1/models` read this.
     return getModelMetadataById(canonicalModelId)?.tierPolicy?.minTier === 'free'
       ? 'free'
-      : 'basic';
+      : 'premium';
   }
   return deriveMinimumRequiredTier(canonicalModelId);
 }
@@ -2501,7 +2495,6 @@ export function canAccessModelForSubscriptionTier(
   modelId: string,
   subscriptionTier: string,
 ): boolean {
-  const rawTier = typeof subscriptionTier === 'string' ? subscriptionTier.trim().toLowerCase() : '';
   const tier = normalizeSubscriptionAccessTier(subscriptionTier);
 
   const canonicalModelId = normalizeModelId(modelId.toLowerCase());
@@ -2517,13 +2510,15 @@ export function canAccessModelForSubscriptionTier(
     // named free, including two served only by a provider this deployment holds
     // no credential for, became selectable on Free in production. A model is
     // free only by being named so.
-    if (derived === 'basic') return tier !== 'free';
     if (derived === 'premium') return tier === 'premium' || tier === 'max' || tier === 'enterprise';
     return tier === 'max' || tier === 'enterprise';
   }
 
   if (tier === 'free') {
-    if (rawTier !== 'free') return false;
+    // BYOK, Local Mode and an absent plan share Free's access tier but hold no
+    // managed plan, so they reach none of its models.
+    const parsed = parseBillingPlanTier(subscriptionTier);
+    if (parsed.status !== 'plan' || parsed.plan !== 'free') return false;
 
     return (
       getAllowedModelsForTier('economy').includes(canonicalModelId) &&
@@ -3205,7 +3200,7 @@ export function getDefaultModelFor(
   if (accessTier === 'free' && kind === 'chat') {
     return getRoutingSlotModel('free_workhorse');
   }
-  const normalizedTier = accessTier === 'basic' ? 'free' : normalizeProductTier(tier);
+  const normalizedTier = normalizeProductTier(tier);
   const policy = getTierPolicy(normalizedTier);
   const preference = DEFAULT_KIND_SLOT_PREFERENCE[kind];
   const allowed = policy.allowedSlots;

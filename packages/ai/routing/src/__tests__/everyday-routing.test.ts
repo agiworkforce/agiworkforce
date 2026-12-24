@@ -19,7 +19,7 @@ interface PolicyView {
 
 const policy = (modelRegistry as unknown as { policies: { auto: PolicyView } }).policies.auto;
 
-const PAID_TIERS = ['basic', 'premium', 'max', 'enterprise'] as const;
+const PAID_TIERS = ['premium', 'max', 'enterprise'] as const;
 const EVERYDAY_TASKS = ['simple_chat', 'general', 'creative_writing'] as const;
 const ALL_TASKS: readonly RoutingTaskType[] = [
   'simple_chat',
@@ -34,7 +34,7 @@ const ALL_TASKS: readonly RoutingTaskType[] = [
   'computer-use',
   'image_generation',
 ];
-const ALL_TIERS = ['free', 'basic', 'premium', 'max', 'ultra', 'enterprise', 'byok'] as const;
+const ALL_TIERS = ['free', 'premium', 'max', 'ultra', 'enterprise', 'byok'] as const;
 
 const EVERYDAY_MODEL = resolveModelFamilySlot('openai/gpt-fast');
 const FLAT_BACKUP_MODEL = resolveModelFamilySlot('qwen/qwen-flash');
@@ -114,15 +114,17 @@ describe('backups', () => {
     },
   );
 
-  it('never offers Basic a backup outside the slots its plan is granted', () => {
-    const basicModels = new Set(
-      policy.tierAllowedSlots.basic!.map((slotId) => policy.slots[slotId]!.modelKey),
+  it('never offers Premium a backup outside the slots its plan is granted', () => {
+    const premiumModels = new Set(
+      policy.tierAllowedSlots.premium!.map((slotId) => policy.slots[slotId]!.modelKey),
     );
     for (const taskType of ALL_TASKS) {
-      const decision = resolveAutoRoute(webAuto({ subscriptionTier: 'basic', taskType }));
+      const decision = resolveAutoRoute(webAuto({ subscriptionTier: 'premium', taskType }));
       if (decision.status !== 'selected') continue;
       for (const fallback of [decision, ...decision.fallbacks]) {
-        expect(basicModels.has(fallback.modelKey), `${taskType}: ${fallback.modelKey}`).toBe(true);
+        expect(premiumModels.has(fallback.modelKey), `${taskType}: ${fallback.modelKey}`).toBe(
+          true,
+        );
       }
     }
   });
@@ -207,7 +209,7 @@ describe('input-length pricing tiers', () => {
 
   it('keeps the everyday model at its tier threshold', () => {
     const decision = resolveAutoRoute(
-      webAuto({ subscriptionTier: 'basic', estimatedInputTokens: threshold }),
+      webAuto({ subscriptionTier: 'premium', estimatedInputTokens: threshold }),
     );
     expect(decision).toMatchObject({ status: 'selected', modelKey: EVERYDAY_MODEL });
   });

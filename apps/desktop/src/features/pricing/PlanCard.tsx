@@ -53,17 +53,6 @@ const TIER_CONTENT: Partial<Record<UIPlanTier, TierContent>> = {
     ctaLabel: 'Current plan',
     ctaVariant: 'current',
   },
-  basic: {
-    price: `${formatUsdAmount(getPublishedMonthlyPriceUsd('basic'))} / mo`,
-    bullets: [
-      'Managed cloud entry tier',
-      'Speed-optimized managed models',
-      'Cross-device sync (desktop + mobile + web)',
-      'Priority bug reports',
-    ],
-    ctaLabel: `Upgrade to ${PLAN_LABEL.basic}`,
-    ctaVariant: 'primary',
-  },
   premium: {
     price: `${formatUsdAmount(getPublishedMonthlyPriceUsd('premium'))} / mo`,
     bullets: [

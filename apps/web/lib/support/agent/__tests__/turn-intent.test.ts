@@ -197,7 +197,7 @@ describe('done-claims need the matching completion event', () => {
 
   it.each([
     'Your subscription has been changed.',
-    'Your plan was changed to Basic.',
+    'Your plan was changed to Premium.',
     'Your subscription is changed.',
     "That's where I changed your plan.",
   ])('still reads %j as a claim that needs a completion event', (text) => {
@@ -220,22 +220,22 @@ describe('done-claims need the matching completion event', () => {
 
   describe('a plan said to be applied or activated', () => {
     const labels = Object.values(BILLING_PLAN_PRICING).map((plan) => plan.label);
-    const basicActive = stateValues([{ plan_tier: 'basic', subscription_status: 'active' }]);
-    const basicPastDue = stateValues([{ plan_tier: 'basic', subscription_status: 'past_due' }]);
+    const premiumActive = stateValues([{ plan_tier: 'premium', subscription_status: 'active' }]);
+    const premiumPastDue = stateValues([{ plan_tier: 'premium', subscription_status: 'past_due' }]);
 
     it.each([
-      `Your ${BILLING_PLAN_PRICING.basic.label} plan is applied to your account.`,
+      `Your ${BILLING_PLAN_PRICING.premium.label} plan is applied to your account.`,
       'Your plan is activated.',
     ])('reads %j as the status the checks show when the subscription is active', (text) => {
-      expect(unprovenDoneClaims(text, [], basicActive, labels)).toEqual([]);
+      expect(unprovenDoneClaims(text, [], premiumActive, labels)).toEqual([]);
     });
 
     it('still needs proof when the plan it names is not the plan a check shows', () => {
       expect(
         unprovenDoneClaims(
-          `Your ${BILLING_PLAN_PRICING.premium.label} plan is applied.`,
+          `Your ${BILLING_PLAN_PRICING.max.label} plan is applied.`,
           [],
-          basicActive,
+          premiumActive,
           labels,
         ),
       ).toHaveLength(1);
@@ -244,16 +244,16 @@ describe('done-claims need the matching completion event', () => {
     it('still needs proof when no check shows an active subscription', () => {
       expect(
         unprovenDoneClaims(
-          `Your ${BILLING_PLAN_PRICING.basic.label} plan is applied.`,
+          `Your ${BILLING_PLAN_PRICING.premium.label} plan is applied.`,
           [],
-          basicPastDue,
+          premiumPastDue,
           labels,
         ),
       ).toHaveLength(1);
     });
 
     it('never reads an upgrade as the fact of a status', () => {
-      expect(unprovenDoneClaims('Your plan was upgraded.', [], basicActive, labels)).toHaveLength(
+      expect(unprovenDoneClaims('Your plan was upgraded.', [], premiumActive, labels)).toHaveLength(
         1,
       );
     });
@@ -355,19 +355,19 @@ describe('statements of plan and status', () => {
 
 describe('plan statements that are not about this customer', () => {
   const labels = Object.values(BILLING_PLAN_PRICING).map((plan) => plan.label);
-  const basicActive = ['plan_tier basic\nsubscription_status active'];
+  const premiumActive = ['plan_tier basic\nsubscription_status active'];
 
   it.each([
     'With Auto (free) you have Free routing, whose capacity varies.',
     'If you were on Max, the model would show an Upgrade badge.',
     'You have Max usage only on the Max plan if you upgrade.',
   ])('does not read %j as a claim about the plan', (text) => {
-    expect(unsupportedAccountState(text, labels, basicActive)).toEqual([]);
+    expect(unsupportedAccountState(text, labels, premiumActive)).toEqual([]);
   });
 
   it('still refuses a plain wrong plan', () => {
     expect(
-      unsupportedAccountState(`You have a ${PREMIUM} plan.`, labels, basicActive),
+      unsupportedAccountState(`You have a ${PREMIUM} plan.`, labels, premiumActive),
     ).toHaveLength(1);
   });
 
@@ -376,7 +376,7 @@ describe('plan statements that are not about this customer', () => {
       unsupportedAccountState(
         `You're on ${BILLING_PLAN_PRICING.max.label}, most likely.`,
         labels,
-        basicActive,
+        premiumActive,
       ),
     ).toHaveLength(1);
   });

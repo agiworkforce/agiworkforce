@@ -44,7 +44,9 @@ test.describe('public branding and ribbon motion', () => {
     await expect(page.locator('.agi-fl-hero-brand-mark')).toHaveAttribute('alt', 'AGIWORKFORCE');
     await expect(page.locator('.agi-ds-footer-wordmark')).toHaveText('');
     const title = page.getByRole('heading', { level: 1 });
-    await expect(title).toHaveText('One AI workspace for GPT, Claude, Gemini and more');
+    await expect(title).toHaveText(
+      'Stop switching AI apps Your models, chats and projects in one place',
+    );
     await expect(title).toBeInViewport();
     await expect(page.locator('.agi-home-lede')).toContainText('AGI Workforce is where you chat');
     await page.goto('/pricing');
@@ -146,7 +148,9 @@ test.describe('public buying guidance', () => {
   test('connects the index, guide, metadata and discovery feeds', async ({ page, request }) => {
     const response = await page.goto('/blog');
     expect(response?.status()).toBe(200);
-    await expect(page.locator('button.agi-ds-theme-toggle')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /^Switch to (light|dark) mode$/ })).toHaveCount(
+      1,
+    );
     await page.getByRole('link', { name: SUBSCRIPTION_GUIDE.title, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${SUBSCRIPTION_GUIDE.path}$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(SUBSCRIPTION_GUIDE.title);
@@ -208,7 +212,25 @@ test.describe('public buying guidance', () => {
           const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
           expect(response?.status()).toBe(200);
           await expect(page.locator('h1')).toBeVisible();
-          await expect(page.locator('button.agi-ds-theme-toggle')).toHaveCount(1);
+          const themeSwitch = page.getByRole('button', { name: /^Switch to (light|dark) mode$/ });
+          // The narrowest phones have no room for it in the bar, so it is in the menu.
+          const switchIsInMenu = width < 360;
+          if (switchIsInMenu) {
+            // The page has only been parsed, so the menu button may not be listening yet.
+            await expect(async () => {
+              await page
+                .getByRole('button', { name: 'Menu', exact: true })
+                .click({ timeout: 1000 });
+              await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible({
+                timeout: 1000,
+              });
+            }).toPass();
+          }
+          await expect(themeSwitch).toHaveCount(1);
+          if (switchIsInMenu) {
+            await page.keyboard.press('Escape');
+            await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
+          }
           await expect(page.locator('[data-route-state="not-found"]')).toHaveCount(0);
           await page.evaluate(async () => {
             await document.fonts.ready;
@@ -264,7 +286,7 @@ test.describe('public buying guidance', () => {
             );
           }
           if (route === '/web') {
-            await expect(page.locator('.agi-ds-pagehead')).toContainText(
+            await expect(page.locator('main section').first()).toContainText(
               'Chat with models from OpenAI, Anthropic, Google and more in one tab',
             );
             await expect(page.locator('main')).toContainText('public alpha');
@@ -276,19 +298,17 @@ test.describe('public buying guidance', () => {
               const composerBox = composer.getBoundingClientRect();
               const draft = composer.querySelector('.agi-app-draft');
               if (!draft) throw new Error('The Ask preview must contain its question.');
-              const sentence = document.createRange();
-              sentence.selectNodeContents(draft);
               return {
                 frameWidth: frameBox.width,
                 composerWidth: composerBox.width,
                 composerHeight: composerBox.height,
                 share: composerBox.width / frameBox.width,
-                sentenceLines: sentence.getClientRects().length,
+                questionSize: Number.parseFloat(getComputedStyle(draft).fontSize),
               };
             });
-            expect(measurement.share).toBeLessThanOrEqual(0.75);
+            expect(measurement.share).toBeLessThanOrEqual(1);
             expect(measurement.share).toBeGreaterThan(0.6);
-            expect(measurement.sentenceLines).toBe(1);
+            expect(measurement.questionSize).toBeGreaterThanOrEqual(12);
             await testInfo.attach('ask-scale', {
               body: JSON.stringify(measurement),
               contentType: 'application/json',
@@ -304,13 +324,9 @@ test.describe('public buying guidance', () => {
             await question.screenshot({ path: testInfo.outputPath('research-ask.png') });
           }
           if (route === '/pricing') {
-            await expect(page.locator('#pricing-individual-plans .agi-tier-name')).toHaveText([
-              'Free',
-              'Basic',
-              'Premium',
-              'Max',
-              'Ultra',
-            ]);
+            await expect(
+              page.locator('#pricing-individual-plans [data-part="plan-name"]'),
+            ).toHaveText(['Free', 'Premium', 'Max', 'Ultra']);
             await expect(page.locator('#pricing-individual-plans')).toContainText(
               'No session limit',
             );
@@ -318,13 +334,15 @@ test.describe('public buying guidance', () => {
               'Weekly and monthly allowances',
             );
             const cardFeatures = await page
-              .locator('#pricing-individual-plans .agi-tier-features')
+              .locator('#pricing-individual-plans [data-part="plan-features"]')
               .allTextContents();
             for (const features of cardFeatures) expect(features).not.toMatch(/\d/);
             // Under 768px the comparison is one picked plan at a time, not the table (wave 13,
             // commit 131d10bdc9); both are rendered and CSS shows exactly one of them.
             const comparisonIsList = width < 768;
-            const comparisonTable = page.locator('table.agi-compare-table');
+            const comparisonTable = page
+              .getByRole('region', { name: 'Compare plans' })
+              .locator('table');
             const comparisonList = page.getByTestId('plan-comparison-list');
             const planPicker = comparisonList
               .getByRole('group', { name: 'Compare plans', exact: true })
@@ -333,7 +351,7 @@ test.describe('public buying guidance', () => {
             await expect(comparisonIsList ? comparisonTable : comparisonList).toBeHidden();
             const comparedPlanNames = comparisonIsList
               ? planPicker
-              : comparisonTable.locator('thead .agi-compare-plan-name');
+              : comparisonTable.locator('thead [data-part="compare-plan-name"]');
             const expectComparisonValues = async (label: string, expected: string[]) => {
               if (!comparisonIsList) {
                 await expect(
@@ -350,11 +368,13 @@ test.describe('public buying guidance', () => {
                 await plan.click();
                 await expect(plan).toHaveAttribute('aria-pressed', 'true');
                 await expect(
-                  comparisonList.locator('.agi-compare-list-price .agi-compare-plan-name'),
+                  comparisonList.locator(
+                    '[data-part="picked-plan"] [data-part="compare-plan-name"]',
+                  ),
                 ).toHaveText((await plan.textContent()) ?? '');
                 await expect(
                   comparisonList
-                    .locator('.agi-compare-list-row')
+                    .locator('[data-part="compare-row"]')
                     .filter({ has: page.getByText(label, { exact: true }) })
                     .locator('dd'),
                 ).toHaveText(value);
@@ -382,13 +402,7 @@ test.describe('public buying guidance', () => {
             await page.locator('#team-seat-count').fill('3');
             await page.getByRole('button', { name: 'Individual', exact: true }).click();
             await expect(page.locator('#pricing-individual-plans')).toBeVisible();
-            await expect(comparedPlanNames).toHaveText([
-              'Free',
-              'Basic',
-              'Premium',
-              'Max',
-              'Ultra',
-            ]);
+            await expect(comparedPlanNames).toHaveText(['Free', 'Premium', 'Max', 'Ultra']);
             await page.evaluate(async () => {
               scrollTo(0, 0);
               await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -403,25 +417,31 @@ test.describe('public buying guidance', () => {
             await expect(page.locator('#pricing-individual-plans')).toBeHidden();
             await expect(comparedPlanNames).toHaveText(['Team', 'Enterprise']);
             const audienceLayout = await page.evaluate(() => {
-              const team = document.querySelector('.agi-tier--band')!.getBoundingClientRect();
+              const team = document.querySelector('[data-part="team"]')!.getBoundingClientRect();
               const enterprise = document
-                .querySelector('.agi-pricing-enterprise')!
+                .querySelector('[data-part="enterprise"]')!
                 .getBoundingClientRect();
-              const title = document.querySelector('h1')!.getBoundingClientRect();
+              const title = document.querySelector('h1')!.parentElement!.getBoundingClientRect();
               const toggle = document
-                .querySelector('.agi-pricing-audience')!
+                .querySelector('[data-part="audience"]')!
                 .getBoundingClientRect();
               return {
                 teamTop: team.top,
                 teamBottom: team.bottom,
                 enterpriseTop: enterprise.top,
                 titleLeft: title.left,
+                titleBottom: title.bottom,
                 toggleLeft: toggle.left,
+                toggleTop: toggle.top,
               };
             });
-            expect(
-              Math.abs(audienceLayout.titleLeft - audienceLayout.toggleLeft),
-            ).toBeLessThanOrEqual(1);
+            // From a tablet up the switch stands at the end of the title's own row.
+            if (width >= 768)
+              expect(audienceLayout.toggleTop).toBeLessThan(audienceLayout.titleBottom);
+            else
+              expect(
+                Math.abs(audienceLayout.titleLeft - audienceLayout.toggleLeft),
+              ).toBeLessThanOrEqual(1);
             if (width >= 1024)
               expect(
                 Math.abs(audienceLayout.teamTop - audienceLayout.enterpriseTop),
@@ -430,7 +450,7 @@ test.describe('public buying guidance', () => {
               expect(audienceLayout.enterpriseTop).toBeGreaterThanOrEqual(
                 audienceLayout.teamBottom,
               );
-            const team = page.locator('.agi-tier--band');
+            const team = page.locator('[data-part="team"]');
             await team.scrollIntoViewIfNeeded();
             await team.screenshot({ path: testInfo.outputPath('team-plan.png') });
           }

@@ -1,4 +1,8 @@
-import { CONTEXT_WINDOW_FULL_CODE, classifyManagedQuotaErrorCode } from '@agiworkforce/types';
+import {
+  LOWEST_PAID_PLAN_TIER,
+  CONTEXT_WINDOW_FULL_CODE,
+  classifyManagedQuotaErrorCode,
+} from '@agiworkforce/types';
 import {
   statableRetryAfterSeconds,
   statedWait,
@@ -20,7 +24,6 @@ export class CloudCredentialUnavailableError extends Error {
 
 const PAYWALL_BODY_KIND = 'paywall';
 const PAYWALL_DEFAULT_FEATURE = 'token_cap';
-const PAYWALL_DEFAULT_TIER = 'basic';
 const FREE_CAPACITY_UNAVAILABLE_CODE = 'free_capacity_unavailable';
 
 function recoveryActionForPaywallCode(code: string | null): ApiPaywallRecoveryAction {
@@ -203,7 +206,7 @@ export function rateLimitErrorFrom(
   if (body.kind === PAYWALL_BODY_KIND) {
     return new ApiPaywallError(
       typeof body.feature === 'string' ? body.feature : PAYWALL_DEFAULT_FEATURE,
-      typeof body.requiredTier === 'string' ? body.requiredTier : PAYWALL_DEFAULT_TIER,
+      typeof body.requiredTier === 'string' ? body.requiredTier : LOWEST_PAID_PLAN_TIER,
       typeof body.reason === 'string' ? body.reason : '',
     );
   }

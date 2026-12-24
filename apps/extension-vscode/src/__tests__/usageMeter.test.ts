@@ -58,9 +58,9 @@ describe('usageMeter', () => {
     });
   });
 
-  it('keeps Basic on Local or BYOK without inventing Managed Cloud quota', async () => {
+  it('keeps Free on Local or BYOK without inventing Managed Cloud quota', async () => {
     vi.mocked(fetchTierInfo).mockResolvedValue({
-      tier: 'basic',
+      tier: 'free',
       resetsAt: '2026-06-01T00:00:00.000Z',
     });
 
@@ -68,7 +68,7 @@ describe('usageMeter', () => {
       remaining: null,
       resetsAt: '2026-06-01T00:00:00.000Z',
       source: 'user-api-key',
-      accountPlanTier: 'basic',
+      accountPlanTier: 'free',
       managedDeveloperEligible: false,
     });
   });

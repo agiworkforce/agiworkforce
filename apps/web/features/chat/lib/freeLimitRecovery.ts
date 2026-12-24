@@ -8,6 +8,7 @@ import {
   type FreeLimitReason,
 } from '@agiworkforce/cloud-contracts';
 import {
+  LOWEST_PAID_PLAN_TIER,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   canUseBillingPlanCapability,
   getModelMetadataById,
@@ -29,7 +30,6 @@ import {
 } from './freeCapacityRecovery';
 
 const FREE_LIMIT_FEATURE = 'model_access';
-const DEFAULT_REQUIRED_TIER = 'basic';
 
 export function readFreeLimit(value: unknown): FreeLimit | undefined {
   const parsed = FreeLimitSchema.safeParse(value);
@@ -103,7 +103,7 @@ export function resolveFreeLimitPaywallSlot(input: {
   const freePlan = isFreeBillingPlanTier(normalizeBillingPlanTier(input.planTier));
   return {
     feature: FREE_LIMIT_FEATURE,
-    requiredTier: nextTier ?? DEFAULT_REQUIRED_TIER,
+    requiredTier: nextTier ?? LOWEST_PAID_PLAN_TIER,
     reason: input.message,
     recoveryAction: 'upgrade',
     showUpgradeCta: (mediaDailyLimit || freePlan) && nextTier !== null,

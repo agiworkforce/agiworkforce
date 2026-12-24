@@ -456,11 +456,6 @@ export const PRICING = {
       cadence: 'no card',
     },
     {
-      name: BILLING_PLAN_PRICING.basic.label,
-      price: monthly(BILLING_PLAN_PRICING.basic.monthlyPriceUsd),
-      cadence: 'a month',
-    },
-    {
       name: BILLING_PLAN_PRICING.premium.label,
       price: monthly(BILLING_PLAN_PRICING.premium.monthlyPriceUsd),
       cadence: 'a month',
@@ -468,6 +463,11 @@ export const PRICING = {
     {
       name: BILLING_PLAN_PRICING.max.label,
       price: monthly(BILLING_PLAN_PRICING.max.monthlyPriceUsd),
+      cadence: 'a month',
+    },
+    {
+      name: BILLING_PLAN_PRICING.ultra.label,
+      price: monthly(BILLING_PLAN_PRICING.ultra.monthlyPriceUsd),
       cadence: 'a month',
     },
   ],

@@ -65,12 +65,12 @@ async function unavailableWith(promise: Promise<unknown>): Promise<unknown> {
 
 describe('chargeDailyLargeFileBytes', () => {
   it('charges the UTC day and refuses the upload that would pass the plan’s bytes', async () => {
-    const limit = getPlanDailyChatFileUploadBytes('basic');
+    const limit = getPlanDailyChatFileUploadBytes('premium');
     expect(limit).toBeGreaterThan(0);
 
     await chargeDailyLargeFileBytes({
       userId: USER,
-      planTier: 'basic',
+      planTier: 'premium',
       byteCount: limit - MIB,
       nowMs: START_MS,
     });
@@ -78,7 +78,7 @@ describe('chargeDailyLargeFileBytes', () => {
       refusedWith(
         chargeDailyLargeFileBytes({
           userId: USER,
-          planTier: 'basic',
+          planTier: 'premium',
           byteCount: 2 * MIB,
           nowMs: START_MS,
         }),
@@ -87,7 +87,7 @@ describe('chargeDailyLargeFileBytes', () => {
     expect(await kv.get(DAY_KEY)).toBe(limit - MIB);
     await chargeDailyLargeFileBytes({
       userId: USER,
-      planTier: 'basic',
+      planTier: 'premium',
       byteCount: MIB,
       nowMs: START_MS,
     });
@@ -148,13 +148,13 @@ describe('chargeDailyLargeFileBytes', () => {
   });
 
   it('names the plan’s daily bytes in GB', async () => {
-    const limit = getPlanDailyChatFileUploadBytes('basic');
+    const limit = getPlanDailyChatFileUploadBytes('premium');
     await kv.increment(DAY_KEY, limit);
     let message = '';
     try {
       await chargeDailyLargeFileBytes({
         userId: USER,
-        planTier: 'basic',
+        planTier: 'premium',
         byteCount: MIB,
         nowMs: START_MS,
       });

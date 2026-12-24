@@ -21,7 +21,7 @@ describe('the Auto alias tier gate', () => {
   });
 
   it('admits every managed plan that pays for it', () => {
-    for (const tier of ['basic', 'premium', 'team', 'max', 'ultra', 'team_premium', 'enterprise']) {
+    for (const tier of ['premium', 'team', 'max', 'ultra', 'team_premium', 'enterprise']) {
       expect(canAccessAutoRoutingProfileForTier(AUTO, tier), tier).toBe(true);
     }
   });
@@ -48,7 +48,7 @@ describe('the profiles a picker is given', () => {
   it('offers the same rows as before to every paid plan', () => {
     const catalogWide = getAutoRoutingProfiles();
     expect(catalogWide.length).toBeGreaterThan(0);
-    for (const tier of ['basic', 'premium', 'max', 'enterprise', 'byok']) {
+    for (const tier of ['premium', 'max', 'enterprise', 'byok']) {
       expect(getAutoRoutingProfiles(tier), tier).toEqual(catalogWide);
     }
   });

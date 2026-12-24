@@ -79,7 +79,7 @@
  * the same places as the cards above.
  */
 .table {
-  --columns: repeat(5, minmax(0, 1fr));
+  --columns: repeat(4, minmax(0, 1fr));
   display: block;
   inline-size: 100%;
   text-align: start;

@@ -328,7 +328,7 @@ describe('compare plans command', () => {
     expect(items.find((item) => item.label === 'Enterprise')?.detail).toBe(
       `${BILLING_PLAN_CAPABILITY_LABELS.team_admin}, ${BILLING_PLAN_CAPABILITY_LABELS.enterprise_controls}`,
     );
-    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra'] as const) {
+    for (const plan of ['free', 'premium', 'max', 'ultra'] as const) {
       expect(items.some((item) => item.label === BILLING_PLAN_PRICING[plan].label)).toBe(false);
     }
   });

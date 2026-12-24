@@ -2062,7 +2062,7 @@ describe('ChatComposerNew', () => {
     expect(onStop).not.toHaveBeenCalled();
   });
 
-  it.each(['free', 'basic', 'premium', 'max'] as const)(
+  it.each(['free', 'premium', 'max'] as const)(
     'offers no way to choose a task on %s, on the face or in the + menu',
     (tier) => {
       useBillingStore.setState({ subscription: { ...PREMIUM_SUBSCRIPTION, tier } });

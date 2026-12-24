@@ -33,14 +33,14 @@ const definition = (tier: string) =>
   MOBILE_IAP_PRODUCT_DEFINITIONS.find(
     (item) => item.kind === 'subscription' && item.planTier === tier,
   )!;
-const pro = {
-  ...definition('premium'),
-  productId: 'agi_premium',
+const max = {
+  ...definition('max'),
+  productId: 'agi_max',
   googleOffer: { basePlanId: 'monthly', offerId: null },
 };
-const basic = {
-  ...definition('basic'),
-  productId: 'agi_basic',
+const premium = {
+  ...definition('premium'),
+  productId: 'agi_premium',
   googleOffer: { basePlanId: 'monthly', offerId: null },
 };
 const purchaseToken = 'fixture-purchase-token-long-enough';
@@ -54,7 +54,7 @@ function googleSubscription(overrides: Record<string, unknown> = {}) {
     externalAccountIdentifiers: { obfuscatedExternalAccountId: accountToken },
     lineItems: [
       {
-        productId: pro.productId,
+        productId: max.productId,
         expiryTime: FAR_FUTURE,
         latestSuccessfulOrderId: 'GPA.1111',
         autoRenewingPlan: { autoRenewEnabled: true },
@@ -197,8 +197,8 @@ describe('Google Play subscription states', () => {
     });
     process.env['GOOGLE_PLAY_PACKAGE_NAME'] = 'com.fixture.app';
     process.env['MOBILE_IAP_GOOGLE_PRODUCT_IDS_JSON'] = JSON.stringify({
-      [pro.key]: { productId: pro.productId, basePlanId: 'monthly' },
-      [basic.key]: { productId: basic.productId, basePlanId: 'monthly' },
+      [max.key]: { productId: max.productId, basePlanId: 'monthly' },
+      [premium.key]: { productId: premium.productId, basePlanId: 'monthly' },
     });
     vi.spyOn(jwt, 'sign').mockImplementation(() => 'fixture-signed-assertion' as never);
   });
@@ -214,7 +214,7 @@ describe('Google Play subscription states', () => {
   function lifecycle(body: unknown, notificationType: number | null = null) {
     stubGoogle(body);
     return verifyGooglePlayLifecyclePurchase({
-      product: pro,
+      product: max,
       purchaseToken,
       appAccountToken: accountToken,
       notificationType,
@@ -255,7 +255,7 @@ describe('Google Play subscription states', () => {
     await expect(
       verifyMobileIapPurchase({
         platform: 'android',
-        product: pro,
+        product: max,
         purchaseToken,
         appAccountToken: accountToken,
       }),
@@ -268,15 +268,15 @@ describe('Google Play subscription states', () => {
         linkedPurchaseToken: 'previous-purchase-token',
         lineItems: [
           {
-            productId: pro.productId,
+            productId: max.productId,
             expiryTime: FAR_FUTURE,
             latestSuccessfulOrderId: 'GPA.1111',
             autoRenewingPlan: { autoRenewEnabled: false },
             offerDetails: { basePlanId: 'monthly' },
-            deferredItemReplacement: { productId: basic.productId },
+            deferredItemReplacement: { productId: premium.productId },
           },
           {
-            productId: basic.productId,
+            productId: premium.productId,
             expiryTime: FAR_FUTURE,
             offerDetails: { basePlanId: 'monthly' },
           },
@@ -286,7 +286,7 @@ describe('Google Play subscription states', () => {
 
     const verified = await verifyMobileIapPurchase({
       platform: 'android',
-      product: basic,
+      product: premium,
       purchaseToken,
       appAccountToken: accountToken,
     });
@@ -296,8 +296,8 @@ describe('Google Play subscription states', () => {
       cancelAtPeriodEnd: false,
       storeTransactionId: 'GPA.1111',
     });
-    expect(verified.product.key).toBe(pro.key);
-    expect(verified.scheduledProduct?.key).toBe(basic.key);
+    expect(verified.product.key).toBe(max.key);
+    expect(verified.scheduledProduct?.key).toBe(premium.key);
     expect(verified.originalTransactionId).toMatch(/^[0-9a-f]{64}$/);
   });
 
@@ -306,7 +306,7 @@ describe('Google Play subscription states', () => {
       googleSubscription({
         lineItems: [
           {
-            productId: basic.productId,
+            productId: premium.productId,
             expiryTime: FAR_FUTURE,
             latestSuccessfulOrderId: 'GPA.2222',
             offerDetails: { basePlanId: 'monthly' },
@@ -315,7 +315,7 @@ describe('Google Play subscription states', () => {
       }),
     );
 
-    expect(verified.product.key).toBe(basic.key);
+    expect(verified.product.key).toBe(premium.key);
     expect(verified.storeTransactionId).toBe('GPA.2222');
   });
 
@@ -324,7 +324,7 @@ describe('Google Play subscription states', () => {
     await expect(
       verifyMobileIapPurchase({
         platform: 'android',
-        product: basic,
+        product: premium,
         purchaseToken,
         appAccountToken: accountToken,
       }),
@@ -336,7 +336,7 @@ describe('Google Play subscription states', () => {
       googleSubscription({
         lineItems: [
           {
-            productId: pro.productId,
+            productId: max.productId,
             expiryTime: FAR_FUTURE,
             latestSuccessfulOrderId: 'GPA.1111',
             offerDetails: { basePlanId: 'prepaid-weekly' },
@@ -347,7 +347,7 @@ describe('Google Play subscription states', () => {
     await expect(
       verifyMobileIapPurchase({
         platform: 'android',
-        product: pro,
+        product: max,
         purchaseToken,
         appAccountToken: accountToken,
       }),
@@ -367,7 +367,7 @@ describe('Google Play subscription states', () => {
       readGooglePlayPurchaseOwner({ kind: 'subscription', purchaseToken }),
     ).resolves.toMatchObject({
       appAccountToken: accountToken,
-      productId: pro.productId,
+      productId: max.productId,
     });
   });
 
@@ -406,7 +406,7 @@ describe('Google Play subscription states', () => {
   });
 
   it.each([
-    [pro, 'subscriptions/agi_premium'],
+    [max, 'subscriptions/agi_max'],
     [topUp, 'products/fixture.topup'],
   ])('acknowledges %o on the endpoint for its product type', async (product, path) => {
     const fetchMock = stubGoogle(new Response(null, { status: 200 }));
@@ -422,7 +422,7 @@ describe('Google Play subscription states', () => {
 
   it('fails loudly when Play does not take the acknowledgement', async () => {
     stubGoogle(new Response('{}', { status: 503 }));
-    await expect(acknowledgeGooglePlayPurchase({ product: pro, purchaseToken })).rejects.toThrow(
+    await expect(acknowledgeGooglePlayPurchase({ product: max, purchaseToken })).rejects.toThrow(
       /did not acknowledge/i,
     );
   });

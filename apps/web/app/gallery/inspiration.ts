@@ -136,7 +136,7 @@ CREATE TABLE accounts (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email       TEXT NOT NULL UNIQUE,
   name        TEXT,
-  tier        TEXT NOT NULL DEFAULT 'free' CHECK (tier IN ('free','basic','premium','max','enterprise')),
+  tier        TEXT NOT NULL DEFAULT 'free' CHECK (tier IN ('free','premium','max','ultra','team','enterprise')),
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );

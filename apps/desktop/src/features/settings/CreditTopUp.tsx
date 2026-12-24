@@ -12,7 +12,6 @@ import {
   billingPlanUpgradeHighlights,
   formatCredits,
   getPlanPriceUsd,
-  isBasicPlanTier,
   isFreeBillingPlanTier,
   isPremiumPlanTier,
   normalizeBillingPlanTier,
@@ -46,12 +45,12 @@ function formatHighlights(highlights: readonly string[]): string {
  * Why the next plan is worth it. For a paid plan whose next plan's included
  * credits cost less than a pack, that is the reason; otherwise the prompt names
  * what the plan adds. Free is always told what the next plan adds, never that
- * it carries more usage: Free is more generous than the entry plan until the
+ * it carries more usage: Free's usage is not less until the
  * plan numbers are revised (D-2026-12-02-05).
  */
 function upgradePrompt(plan: string | null | undefined): string | null {
   const current = normalizeBillingPlanTier(plan);
-  if (!isFreeBillingPlanTier(current) && !isBasicPlanTier(current) && !isPremiumPlanTier(current)) {
+  if (!isFreeBillingPlanTier(current) && !isPremiumPlanTier(current)) {
     return null;
   }
   const next = upgradeOfferTier(current);

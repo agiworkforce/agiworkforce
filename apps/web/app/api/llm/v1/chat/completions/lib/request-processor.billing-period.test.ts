@@ -41,7 +41,7 @@ function storedRow(overrides: Record<string, unknown> = {}) {
   return {
     id: 'subscription-1',
     user_id: 'user-1',
-    plan_tier: 'basic',
+    plan_tier: 'premium',
     status: 'active',
     current_period_start: '2026-10-19T00:00:00.000Z',
     current_period_end: '2026-11-19T00:00:00.000Z',

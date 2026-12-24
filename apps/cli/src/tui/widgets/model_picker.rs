@@ -663,9 +663,8 @@ fn render_effort_bar(frame: &mut ratatui::Frame, area: Rect, state: &ModelPicker
     frame.render_widget(Paragraph::new(line), area);
 }
 
-const PLAN_UNLOCK_LADDER: [crate::tier_cache::UserTier; 6] = [
+const PLAN_UNLOCK_LADDER: [crate::tier_cache::UserTier; 5] = [
     crate::tier_cache::UserTier::Free,
-    crate::tier_cache::UserTier::Basic,
     crate::tier_cache::UserTier::Premium,
     crate::tier_cache::UserTier::Max,
     crate::tier_cache::UserTier::Ultra,
@@ -1314,9 +1313,9 @@ mod tests {
     }
 
     /// The CLI composes the model roster with the Premium-or-higher developer
-    /// surface gate. Free, Basic, and BYOK therefore reach no managed model.
+    /// surface gate. Free and BYOK therefore reach no managed model.
     #[test]
-    fn free_basic_and_byok_tiers_reach_no_managed_cloud_model() {
+    fn free_and_byok_tiers_reach_no_managed_cloud_model() {
         use crate::model_catalog::can_access_model_for_tier;
         use crate::tier_cache::UserTier;
 
@@ -1328,10 +1327,6 @@ mod tests {
             assert!(
                 !can_access_model_for_tier(&economy_id, &UserTier::Byok),
                 "BYOK must not reach managed-cloud model {economy_id}"
-            );
-            assert!(
-                !can_access_model_for_tier(&economy_id, &UserTier::Basic),
-                "Basic must not reach CLI managed-cloud model {economy_id}"
             );
         }
     }

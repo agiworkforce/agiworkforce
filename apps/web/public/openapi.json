@@ -45,7 +45,7 @@
         "properties": {
           "plan": {
             "type": "string",
-            "enum": ["basic", "premium", "max", "ultra", "team"],
+            "enum": ["premium", "max", "ultra", "team"],
             "description": "The subscription plan to checkout"
           },
           "billingInterval": {
@@ -67,7 +67,7 @@
         "properties": {
           "plan": {
             "type": "string",
-            "enum": ["basic", "premium", "max", "ultra", "team"],
+            "enum": ["premium", "max", "ultra", "team"],
             "description": "The plan to move the active subscription to. For team, the same plan with a larger seats value adds seats."
           },
           "billingInterval": {
@@ -191,7 +191,7 @@
         "properties": {
           "plan": {
             "type": "string",
-            "enum": ["basic", "premium", "max", "ultra", "team"]
+            "enum": ["premium", "max", "ultra", "team"]
           },
           "billingInterval": {
             "type": "string",
@@ -334,7 +334,7 @@
             "properties": {
               "plan_tier": {
                 "type": "string",
-                "enum": ["free", "basic", "premium", "max", "ultra", "team", "enterprise"]
+                "enum": ["free", "premium", "max", "ultra", "team", "enterprise"]
               },
               "status": {
                 "type": "string",
@@ -481,7 +481,7 @@
           },
           "tier": {
             "type": "string",
-            "enum": ["free", "basic", "premium", "max"],
+            "enum": ["free", "premium", "max"],
             "description": "Lowest plan that may select this model."
           },
           "context_window": {

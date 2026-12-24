@@ -47,7 +47,7 @@ vi.mock('@/lib/stripe-price-registry', async (importOriginal) => ({
 vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
   ...(await importOriginal<PriceTierMappingModule>()),
   resolvePlanTier: (_metadata: unknown, priceId: string) =>
-    ({ price_basic: 'basic', price_max: 'max' })[priceId] ?? null,
+    ({ price_premium: 'premium', price_max: 'max' })[priceId] ?? null,
 }));
 vi.mock('@/app/api/stripe-webhook/lib/db', async (importOriginal) => ({
   ...(await importOriginal<DbModule>()),
@@ -95,23 +95,23 @@ beforeEach(() => {
 
 describe('resyncSubscriptionFromStripe', () => {
   it('applies a paid subscription the account does not show, through the webhook path, and verifies it', async () => {
-    mocks.subscriptions = [subscription('active', 'price_basic', { user_id: 'user_1' })];
-    mocks.plans = ['free', 'basic'];
+    mocks.subscriptions = [subscription('active', 'price_premium', { user_id: 'user_1' })];
+    mocks.plans = ['free', 'premium'];
     const outcome = await resyncSubscriptionFromStripe(db, input);
     expect(mocks.apply).toHaveBeenCalledWith('tx', expect.anything(), mocks.subscriptions[0]);
-    expect(outcome).toMatchObject({ kind: 'applied', planBefore: 'free', planAfter: 'basic' });
+    expect(outcome).toMatchObject({ kind: 'applied', planBefore: 'free', planAfter: 'premium' });
   });
 
   it('changes nothing when the account already shows the paid plan', async () => {
-    mocks.subscriptions = [subscription('active', 'price_basic')];
-    mocks.plans = ['basic'];
+    mocks.subscriptions = [subscription('active', 'price_premium')];
+    mocks.plans = ['premium'];
     const outcome = await resyncSubscriptionFromStripe(db, input);
     expect(outcome.kind).toBe('already_in_sync');
     expect(mocks.apply).not.toHaveBeenCalled();
   });
 
   it('never applies a subscription that would lower the plan the account has', async () => {
-    mocks.subscriptions = [subscription('active', 'price_basic')];
+    mocks.subscriptions = [subscription('active', 'price_premium')];
     mocks.plans = ['max'];
     const outcome = await resyncSubscriptionFromStripe(db, input);
     expect(outcome).toMatchObject({ kind: 'refused', code: 'would_lower_access' });
@@ -120,7 +120,7 @@ describe('resyncSubscriptionFromStripe', () => {
 
   it('ignores a subscription another account’s checkout named', async () => {
     mocks.subscriptions = [subscription('active', 'price_max', { user_id: 'user_someone_else' })];
-    mocks.plans = ['free'];
+    mocks.plans = ['free', 'premium'];
     const outcome = await resyncSubscriptionFromStripe(db, input);
     expect(outcome).toMatchObject({ kind: 'refused', code: 'nothing_paid' });
     expect(mocks.apply).not.toHaveBeenCalled();
@@ -129,12 +129,16 @@ describe('resyncSubscriptionFromStripe', () => {
   it.each([
     [[], [], 'nothing_paid'],
     [
-      [subscription('incomplete', 'price_basic')],
+      [subscription('incomplete', 'price_premium')],
       [{ status: 'requires_payment_method' }],
       'payment_incomplete',
     ],
-    [[subscription('incomplete', 'price_basic')], [{ status: 'processing' }], 'payment_processing'],
-    [[subscription('canceled', 'price_basic')], [], 'nothing_paid'],
+    [
+      [subscription('incomplete', 'price_premium')],
+      [{ status: 'processing' }],
+      'payment_processing',
+    ],
+    [[subscription('canceled', 'price_premium')], [], 'nothing_paid'],
   ])('refuses and explains when Stripe shows nothing paid (%#)', async (subs, payments, code) => {
     mocks.subscriptions = subs;
     mocks.payments = payments;

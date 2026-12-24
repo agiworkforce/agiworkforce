@@ -21,7 +21,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const ABOVE_PLAN = listCanonicalModels().find((model) => {
   const minimum = getMinimumRequiredTier(model.id);
-  return minimum !== null && minimum !== 'basic' && minimum !== 'free';
+  return minimum !== null && minimum !== 'free';
 })!;
 const ABOVE_PLAN_LABEL = PLAN_LABEL[getMinimumRequiredTier(ABOVE_PLAN.id)!];
 

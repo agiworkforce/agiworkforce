@@ -8,7 +8,7 @@ import {
 } from '@agiworkforce/types';
 import { getModelListForCloudAccess } from '../src/features/model-picker/service';
 
-const TIERS = ['free', 'basic', 'premium', 'max', 'team', 'enterprise'] as const;
+const TIERS = ['free', 'premium', 'max', 'team', 'enterprise'] as const;
 
 function serverAllows(modelId: string, tier: string): boolean {
   return canAccessModelForSubscriptionTier(modelId, tier);

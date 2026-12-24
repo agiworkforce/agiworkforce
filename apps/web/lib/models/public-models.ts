@@ -109,17 +109,11 @@ export function publicModelGroups(asOf: Date = new Date()): readonly PublicModel
       models: pick('free'),
     },
     {
-      id: 'fast',
-      label: 'Fast models',
-      plans: 'Every paid plan',
-      summary: 'Low-cost models with long context for bulk work.',
-      models: pick('basic'),
-    },
-    {
       id: 'balanced',
       label: 'Balanced models',
       plans: LIST.format([premium.label, max.label, ultra.label]),
-      summary: 'Stronger reasoning for coding, analysis and long documents.',
+      summary:
+        'Low-cost models with long context, and stronger reasoning for coding, analysis and long documents.',
       models: pick('premium'),
     },
     {

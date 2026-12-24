@@ -216,7 +216,7 @@ describe.skipIf(!connectionString)('seat funding follows the subscription that p
 
       await cancelStripeSubscription(tx, `sub_team_${suffix}`);
       await subscription(tx, owner, {
-        planTier: 'basic',
+        planTier: 'premium',
         stripeSubscriptionId: `sub_basic_${suffix}`,
       });
 

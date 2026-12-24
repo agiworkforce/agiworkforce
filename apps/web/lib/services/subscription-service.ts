@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  currentPlanKey,
   isContractPricedPlan,
   isFreeBillingPlanTier,
   requireBillingPlanTier,
@@ -200,7 +201,7 @@ export class SubscriptionService {
       return {
         id: data.id,
         user_id: data.user_id,
-        plan_tier: data.plan_tier || 'free',
+        plan_tier: currentPlanKey(data.plan_tier || 'free'),
         status: resolveEffectiveSubscriptionBillingStatus(data),
         current_period_start: period.start,
         current_period_end: period.end,

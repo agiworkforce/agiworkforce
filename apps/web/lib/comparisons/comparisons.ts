@@ -44,14 +44,14 @@ export interface ComparisonProduct {
 
 const NOT_CONFIRMED = 'Not confirmed on an official page';
 
-const { free, basic, premium, max, ultra, team, team_premium: teamPremium } = BILLING_PLAN_PRICING;
+const { free, premium, max, ultra, team, team_premium: teamPremium } = BILLING_PLAN_PRICING;
 
 export const OUR_PRODUCT: ComparisonProduct = {
   name: COMPANY_SITE_NAME,
   maker: 'AGI Automation LLC',
   facts: {
     models: 'OpenAI, Anthropic, Google, xAI and open-weight developers, chosen per chat',
-    price: `${free.label} at $${free.monthlyPriceUsd}; ${basic.label} $${basic.monthlyPriceUsd}, ${premium.label} $${premium.monthlyPriceUsd}, ${max.label} $${max.monthlyPriceUsd} and ${ultra.label} $${ultra.monthlyPriceUsd} a month`,
+    price: `${free.label} at $${free.monthlyPriceUsd}; ${premium.label} $${premium.monthlyPriceUsd}, ${max.label} $${max.monthlyPriceUsd} and ${ultra.label} $${ultra.monthlyPriceUsd} a month`,
     team: `Standard seat $${team.monthlyPriceUsd} and Premium seat $${teamPremium.monthlyPriceUsd} a month, from ${MIN_PURCHASABLE_SEATS} seats`,
     key: `Yes, on ${BYOK_SURFACES.label}. ${BYOK_SURFACES.exclusion}`,
     local: `Yes, through ${CLI_LOCAL_RUNTIMES.label} in the CLI. The web app is cloud only`,

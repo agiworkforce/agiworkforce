@@ -219,7 +219,7 @@ describe('Remote Control pairing is a paid plan feature', () => {
     expect(mocks.signaling).not.toHaveBeenCalled();
   });
 
-  it.each(['basic', 'premium', 'ultra', 'team', 'enterprise'])(
+  it.each(['premium', 'ultra', 'team', 'enterprise'])(
     'reaches the relay for a %s account',
     async (plan) => {
       mocks.planTier.mockResolvedValue(plan);

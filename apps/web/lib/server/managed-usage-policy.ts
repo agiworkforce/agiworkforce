@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  currentPlanKey,
   ARTIFACT_RUNTIME_SHARE_OF_FIVE_HOUR_BUDGET,
   CREDITS_PER_CENT,
   FLAGSHIP_OF_WEEKLY_BUDGET_RATIO,
@@ -39,7 +40,7 @@ export type PlanAllowanceSubject = string | null | undefined | VersionedPlanTier
 
 function subjectTier(plan: PlanAllowanceSubject): string | null {
   const tier = typeof plan === 'object' && plan !== null ? plan.tier : plan;
-  return tier ? tier.trim().toLowerCase() : null;
+  return tier ? currentPlanKey(tier.trim().toLowerCase()) : null;
 }
 
 function getLimit(plan: PlanAllowanceSubject): ManagedUsageLimit | null {

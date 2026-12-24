@@ -97,8 +97,8 @@ const GOVERNS = [
 export default function TeamsPage() {
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.hero}`} aria-labelledby="agi-teams-title">
-        <div className={styles.heroWords}>
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-teams-title">
+        <div className={styles['heroWords']}>
           <h1 className="s-hero" id="agi-teams-title">
             An AI workspace your whole team can share
           </h1>
@@ -135,7 +135,7 @@ export default function TeamsPage() {
 
       <section
         id="membership"
-        className={`s-wrap ${styles.membership}`}
+        className={`s-wrap ${styles['membership']}`}
         aria-labelledby="agi-teams-membership-title"
       >
         <SeatStage
@@ -153,7 +153,7 @@ export default function TeamsPage() {
             </Window>
           }
         />
-        <dl className={`s-boxes ${styles.notes}`}>
+        <dl className={`s-boxes ${styles['notes']}`}>
           <div className="s-box">
             <dt>What holds a seat</dt>
             <dd>
@@ -189,10 +189,10 @@ export default function TeamsPage() {
         aria-labelledby="agi-teams-basics-title"
       >
         <div className="s-wrap">
-          <h2 className={`s-h1 ${styles.basicsTitle}`} id="agi-teams-basics-title">
+          <h2 className={`s-h1 ${styles['basicsTitle']}`} id="agi-teams-basics-title">
             What a team gets
           </h2>
-          <div className={`s-boxes ${styles.boxes}`}>
+          <div className={`s-boxes ${styles['boxes']}`}>
             <ProjectBox
               name="Shared projects"
               href="/features/projects"
@@ -226,7 +226,7 @@ export default function TeamsPage() {
 
       <section
         id="teams-close"
-        className={`s-wrap ${styles.close}`}
+        className={`s-wrap ${styles['close']}`}
         aria-labelledby="agi-teams-close-title"
       >
         <h2 className="s-h1" id="agi-teams-close-title">
@@ -257,8 +257,8 @@ export default function TeamsPage() {
       </section>
 
       <section id="console" className="s-chapter" aria-labelledby="agi-teams-console-title">
-        <div className={`s-wrap ${styles.governs}`}>
-          <div className={styles.legend}>
+        <div className={`s-wrap ${styles['governs']}`}>
+          <div className={styles['legend']}>
             <h2 className="s-h2" id="agi-teams-console-title">
               What the workspace console controls
             </h2>

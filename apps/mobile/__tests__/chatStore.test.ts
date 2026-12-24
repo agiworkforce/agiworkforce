@@ -999,10 +999,10 @@ describe('chatStore, streaming state', () => {
       expect(capturedBody).not.toHaveProperty('agi_work_goal');
     });
 
-    it('does not send Work for Basic because the server requires Premium', async () => {
+    it('does not send Work for Free because the server requires Premium', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
       seedCloudConversation();
-      useTierStore.setState({ tier: 'basic' });
+      useTierStore.setState({ tier: 'free' });
 
       mockStreamChat.mockImplementation(
         (body, callbacks) =>

@@ -583,7 +583,7 @@ fn effective_trust_mode(preferences: &RouterPreferences) -> Option<TrustMode> {
 /// The Auto strategy a plan gets when the request names none.
 pub(crate) fn auto_strategy_for_plan(plan_tier: Option<&str>) -> RoutingStrategy {
     match plan_tier.map(current_plan_key) {
-        Some("free" | "basic" | "hobby" | "standard") => RoutingStrategy::AutoEconomy,
+        Some("free" | "hobby" | "standard") => RoutingStrategy::AutoEconomy,
         Some("premium" | "professional") => RoutingStrategy::AutoBalanced,
         _ => RoutingStrategy::AutoPremium,
     }
@@ -629,10 +629,9 @@ pub struct RouterContext {
     #[serde(default)]
     pub cost_priority: CostPriority,
     #[serde(default)]
-    /// 'free', 'basic', 'premium', 'max', 'ultra', 'enterprise'. Legacy 'hobby' is still
-    /// accepted below, it comes from `plan_name` on subscription rows persisted
-    /// in local sqlite before the 2026-07-02 hobby→basic rename, not from the
-    /// `PlanTier` enum (which already aliases it), so it must be matched here too.
+    /// 'free', 'premium', 'max', 'ultra', 'enterprise'. The retired 'hobby' and
+    /// 'basic' are still read below: they come from `plan_name` on subscription
+    /// rows persisted in local sqlite, which no server migration reaches.
     pub plan_tier: String,
 
     // New intelligent routing fields (January 2026)
@@ -761,9 +760,9 @@ impl LLMRouter {
             .map(|intent| intent.to_lowercase())
             .collect();
 
-        // For free and basic plans, prefer ultra-cheap models ('hobby' kept for
-        // pre-rename subscription rows still persisted with the old plan name)
-        let is_budget_plan = matches!(context.plan_tier.as_str(), "free" | "basic" | "hobby");
+        // On the Free plan, prefer ultra-cheap models ('hobby' and the removed
+        // 'basic' are read as Free from rows persisted under the old plan name)
+        let is_budget_plan = matches!(current_plan_key(&context.plan_tier), "free" | "hobby");
 
         let mut provider = Provider::Google;
         let mut task_category = TaskCategory::Simple;
@@ -848,7 +847,7 @@ impl LLMRouter {
         intent_type: &str,
         context: &RouterContext,
     ) -> Option<RouterSuggestion> {
-        let is_budget_plan = matches!(context.plan_tier.as_str(), "free" | "basic" | "hobby");
+        let is_budget_plan = matches!(current_plan_key(&context.plan_tier), "free" | "hobby");
 
         let (provider, model, reason) = match intent_type {
             // === Search intents - route to Perplexity while it has a servable search model ===

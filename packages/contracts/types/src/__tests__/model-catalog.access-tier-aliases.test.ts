@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BILLING_PLAN_PRICING,
+  BILLING_PLAN_PRODUCT_LIMITS,
+  billingPlanCapabilities,
+  getBillingPlanPricing,
+  getBillingPlanProductLimits,
+  getNextUpgradeTier,
+  isBillingPlanTier,
+  isFreeBillingPlanTier,
+  isFreeOfChargePlanTier,
+  isSelfServePaidPlanTier,
   UnrecognizedBillingPlanError,
   isUnrecognizedBillingPlanError,
   normalizeBillingPlanTier,
@@ -42,6 +51,31 @@ describe('the one plan parser', () => {
   it('reads a key from before Premium and Ultra were renamed as the plan it became', () => {
     expect(parseBillingPlanTier(' Pro ')).toEqual({ status: 'plan', plan: 'premium' });
     expect(parseBillingPlanTier('max_15x')).toEqual({ status: 'plan', plan: 'ultra' });
+  });
+
+  it.each(['basic', ' Basic ', 'BASIC'])(
+    'reads the removed Basic plan (%j) as Free, never as a paid plan and never as a failure',
+    (stored) => {
+      expect(parseBillingPlanTier(stored)).toEqual({ status: 'plan', plan: 'free' });
+      expect(requireBillingPlanTier(stored)).toBe('free');
+      expect(normalizeBillingPlanTier(stored)).toBe('free');
+      expect(isBillingPlanTier(stored)).toBe(false);
+      expect(isSelfServePaidPlanTier(stored)).toBe(false);
+      expect(getBillingPlanPricing(stored)).toBe(BILLING_PLAN_PRICING.free);
+      expect(getNextUpgradeTier(stored)).toBe('premium');
+      expect(normalizeSubscriptionAccessTier(stored)).toBe('free');
+    },
+  );
+
+  it('takes a raw stored Basic row for a Free one wherever a caller asks without parsing', () => {
+    expect(isFreeBillingPlanTier('basic')).toBe(true);
+    expect(isFreeOfChargePlanTier('basic')).toBe(true);
+    expect(getBillingPlanProductLimits('basic')).toBe(BILLING_PLAN_PRODUCT_LIMITS.free);
+    expect(billingPlanCapabilities('basic')).toEqual(billingPlanCapabilities('free'));
+    // What grants a plan's features still admits only an exact key.
+    expect(getBillingPlanProductLimits('BASIC')).toBeNull();
+    expect(isFreeBillingPlanTier('hobby')).toBe(false);
+    expect(isFreeBillingPlanTier(null)).toBe(false);
   });
 
   it('refuses a key that only looks like a catalog key', () => {

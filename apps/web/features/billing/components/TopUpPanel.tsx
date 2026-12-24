@@ -14,7 +14,6 @@ import {
   getBillingPlanPricing,
   getPlanCreditAllowance,
   getPlanPriceUsd,
-  isBasicPlanTier,
   isFreeBillingPlanTier,
   isPremiumPlanTier,
   purchasedCreditLifetimeLine,
@@ -45,7 +44,7 @@ function planCreditsPerDollar(plan: SelfServeIndividualPlanTier): number | null 
 }
 
 function betterValuePlan(tier: string, quote: TopUpQuote): BetterValuePlan | null {
-  if (!isBasicPlanTier(tier) && !isPremiumPlanTier(tier)) return null;
+  if (!isPremiumPlanTier(tier)) return null;
   const ladder: readonly string[] = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
   let best: { plan: SelfServeIndividualPlanTier; rate: number } | null = null;
   for (const plan of SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.slice(ladder.indexOf(tier) + 1)) {
@@ -63,7 +62,7 @@ function formatHighlights(highlights: readonly string[]): string {
 }
 
 /**
- * Free is more generous than the entry plan until the plan numbers are revised
+ * Free's usage is not less than the next plan's until the plan numbers are revised
  * (D-2026-12-02-05), so a Free account is told what the offered plan adds,
  * never that it carries more usage.
  */

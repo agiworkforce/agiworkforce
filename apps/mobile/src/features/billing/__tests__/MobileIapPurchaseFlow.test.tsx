@@ -251,15 +251,15 @@ describe('buying through the store', () => {
     });
 
     it.each([
-      ['an upgrade', 'subscription_max_monthly', 'charge-prorated-price'],
-      ['a downgrade', 'subscription_basic_monthly', 'deferred'],
+      ['an upgrade', 'subscription_ultra_monthly', 'charge-prorated-price'],
+      ['a downgrade', 'subscription_premium_monthly', 'deferred'],
     ])(
       'replaces the owned plan on %s with the mode Play documents for it',
       async (_label, target, mode) => {
         Object.assign(mockIapState, {
           availablePurchases: [
             {
-              productId: productId('subscription_premium_monthly'),
+              productId: productId('subscription_max_monthly'),
               purchaseToken: 'owned-pro-purchase-token',
               purchaseState: 'purchased',
               isAcknowledgedAndroid: true,
@@ -273,7 +273,7 @@ describe('buying through the store', () => {
         expect(googleRequest()).toMatchObject({
           purchaseToken: 'owned-pro-purchase-token',
           subscriptionProductReplacementParams: {
-            oldProductId: productId('subscription_premium_monthly'),
+            oldProductId: productId('subscription_max_monthly'),
             replacementMode: mode,
           },
         });
@@ -285,7 +285,7 @@ describe('buying through the store', () => {
       Object.assign(mockIapState, {
         availablePurchases: [
           {
-            productId: productId('subscription_premium_monthly'),
+            productId: productId('subscription_max_monthly'),
             purchaseToken: 'owned-pro-purchase-token',
             purchaseState: 'purchased',
             isAcknowledgedAndroid: true,
@@ -303,7 +303,7 @@ describe('buying through the store', () => {
       const { result } = renderHook(() => useMobileIap({ enabled: true }));
       await waitFor(() => expect(result.current.catalog?.enabled).toBe(true));
 
-      await act(async () => result.current.purchase('subscription_basic_monthly'));
+      await act(async () => result.current.purchase('subscription_premium_monthly'));
 
       expect(googleRequest()).toMatchObject({
         subscriptionProductReplacementParams: { replacementMode: 'without-proration' },
@@ -574,18 +574,18 @@ describe('buying through the store', () => {
       Object.assign(mockIapState, {
         activeSubscriptions: [
           {
-            productId: productId('subscription_premium_monthly'),
+            productId: productId('subscription_max_monthly'),
             isActive: true,
             renewalInfoIOS: {
               willAutoRenew: true,
-              autoRenewPreference: productId('subscription_basic_monthly'),
+              autoRenewPreference: productId('subscription_premium_monthly'),
             },
           },
         ],
       });
       const { result } = await mountHook('ios');
 
-      expect(result.current.scheduledProductKey).toBe('subscription_basic_monthly');
+      expect(result.current.scheduledProductKey).toBe('subscription_premium_monthly');
     });
   });
 });

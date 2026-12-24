@@ -46,7 +46,11 @@ import {
   planChangeProration,
   type PlanChangeAnchor,
 } from '@/lib/server/stripe-plan-change';
-import { grandfatheredYearlyBillingNotice, isPerSeatBillingPlan } from '@agiworkforce/types';
+import {
+  currentPlanKey,
+  grandfatheredYearlyBillingNotice,
+  isPerSeatBillingPlan,
+} from '@agiworkforce/types';
 import {
   getSubscriptionBillingOwnerPolicy,
   stripeBillingOwnershipMessage,
@@ -91,7 +95,7 @@ export interface UpgradeChargeBreakdown {
  * Under `billing_cycle_anchor: 'now'` the invoice holds two kinds of line, and
  * both are due today:
  *
- *   proration=true   -$1.05   Unused time on Basic
+ *   proration=true   -$1.05   Unused time on Premium
  *   proration=false  $20.00   1 x Premium (at $20.00 / month)
  *
  * The new plan's charge is NOT a proration line, because the cycle restarts and
@@ -321,7 +325,7 @@ async function handleUpgradePreview(request: NextRequest): Promise<NextResponse>
     });
   }
 
-  const currentTier = sub.plan_tier ?? 'free';
+  const currentTier = currentPlanKey(sub.plan_tier ?? 'free');
   const sameTierSeatChange = currentTier === targetPlan && isPerSeatBillingPlan(targetPlan);
   if (!sameTierSeatChange && !isUpgrade(currentTier, targetPlan)) {
     throw createError.validation(

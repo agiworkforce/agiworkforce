@@ -28,16 +28,7 @@ export interface PlansModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const TIER_ORDER: UIPlanTier[] = [
-  'local',
-  'byok',
-  'free',
-  'basic',
-  'premium',
-  'max',
-  'ultra',
-  'team',
-];
+const TIER_ORDER: UIPlanTier[] = ['local', 'byok', 'free', 'premium', 'max', 'ultra', 'team'];
 
 const VISIBLE_TIERS = TIER_ORDER.filter((tier) =>
   isPlanSelectableOnSurface(tier === 'local' ? 'local-only' : tier, 'desktop'),

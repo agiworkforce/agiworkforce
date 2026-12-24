@@ -36063,7 +36063,6 @@
       "jurisdictionFallbackSlots": { "free": ["workhorse_general"] },
       "tierMaximumProfiles": {
         "free": "economy",
-        "basic": "economy",
         "premium": "balanced",
         "max": "premium",
         "enterprise": "premium",
@@ -36071,14 +36070,6 @@
       },
       "tierAllowedSlots": {
         "free": ["free_workhorse", "free_workhorse_fast", "fast_anthropic", "fast_qwen"],
-        "basic": [
-          "workhorse_general",
-          "reasoning_economy",
-          "coding_fast",
-          "vision_fast",
-          "fast_anthropic",
-          "advanced_qwen"
-        ],
         "premium": [
           "workhorse_general",
           "general_balanced",
@@ -36093,7 +36084,8 @@
           "computer_use_balanced",
           "image_generation",
           "vision_fast",
-          "fast_anthropic"
+          "fast_anthropic",
+          "advanced_qwen"
         ],
         "max": [
           "workhorse_general",
@@ -36170,7 +36162,7 @@
           "description": "Automatically routes each message to the best model for the task, your plan, and cost",
           "selectable": true,
           "computeProfile": true,
-          "tierPolicy": { "minTier": "basic" }
+          "tierPolicy": { "minTier": "premium" }
         },
         "auto-economy": {
           "profile": "economy",
@@ -36696,14 +36688,14 @@
           "claude-opus-5-5": "max",
           "claude-sonnet-5-5": "premium",
           "claude-haiku-5-5": "free",
-          "gemini-3.5-flash-lite": "basic",
+          "gemini-3.5-flash-lite": "premium",
           "deepseek-v4-pro": "premium",
-          "deepseek-flash": "basic",
+          "deepseek-flash": "premium",
           "qwen-3.8-flash": "free",
           "gemini-4-hydrogen": "premium",
           "glm-5.3": "premium",
-          "glm-5.3-flash": "basic",
-          "qwen-3.7-plus": "basic",
+          "glm-5.3-flash": "premium",
+          "qwen-3.7-plus": "premium",
           "kimi-k3": "max",
           "grok-4.7": "premium"
         }

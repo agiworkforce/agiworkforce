@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { agiWorkLowestPlan, agiWorkNeedsPlan, agiWorkUpgradeReason } from './agiwork-access';
 
 const WORK_TIERS = BILLING_PLAN_CAPABILITY_TIERS.agi_work;
-const LOWER_TIERS: BillingPlanTier[] = ['free', 'basic'];
+const LOWER_TIERS: BillingPlanTier[] = ['free'];
 
 describe('agiWorkNeedsPlan', () => {
   it.each(LOWER_TIERS)('asks for a plan on %s once the billing policy is ready', (tier) => {
@@ -56,7 +56,7 @@ describe('agiWorkLowestPlan', () => {
       0,
       SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.indexOf(lowest!),
     );
-    expect(earlier.length).toBeGreaterThan(0);
-    for (const tier of earlier) expect(canUseBillingPlanCapability(tier, 'agi_work')).toBe(false);
+    for (const tier of ['free', ...earlier])
+      expect(canUseBillingPlanCapability(tier, 'agi_work')).toBe(false);
   });
 });

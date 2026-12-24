@@ -15,7 +15,7 @@ import {
 
 /**
  * Journey 3: a customer who bought by mistake gets a refund through the
- * support messenger. It buys Basic in Stripe TEST mode with the published test
+ * support messenger. It buys Premium in Stripe TEST mode with the published test
  * card, asks the assistant for a refund, checks that the card shows the
  * server's amount, charge and consequence and asks once more before it runs,
  * confirms, and reads the refund back from the local database and from
@@ -27,7 +27,7 @@ import {
 const PERSONA = (process.env['SUPPORT_REFUND_PERSONA'] ?? 'customer-paid-a') as SupportPersona;
 const ACCEPT_PAYMENT = process.env['AGI_SUPPORT_ACCEPT_PAYMENT'] === '1';
 const OUT = process.env['SUPPORT_EVIDENCE_DIR'] ?? 'test-results/support-messenger-refund';
-const REFUND_ASK = 'I bought Basic today by mistake and I want a refund.';
+const REFUND_ASK = 'I bought Premium today by mistake and I want a refund.';
 const DEV_ONLY_OVERLAYS = '.tsqd-open-btn-container{display:none!important}';
 
 // llm-guardrail-allow: only the persona created for refunds may buy and be refunded; any other account is refused.
@@ -54,7 +54,7 @@ test('a mistaken purchase is refunded through the messenger, verified in the dat
 }, testInfo) => {
   const reportIssues = captureConsoleIssues(page, testInfo);
   test.setTimeout(480_000);
-  const plan = BILLING_PLAN_PRICING.basic.label;
+  const plan = BILLING_PLAN_PRICING.premium.label;
   const userId = await signInAsPersona(page, PERSONA);
 
   await page.goto('/pricing');
@@ -66,7 +66,7 @@ test('a mistaken purchase is refunded through the messenger, verified in the dat
   });
   await waitForDb<{ plan_tier: string; status: string }>(
     `select plan_tier, status from subscriptions where user_id = '${userId}'`,
-    (rows) => rows.some((row) => row.plan_tier === 'basic' && row.status === 'active'),
+    (rows) => rows.some((row) => row.plan_tier === 'premium' && row.status === 'active'),
   );
   await page.screenshot({ path: `${OUT}/1-purchased.png` });
 

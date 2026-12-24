@@ -37,10 +37,9 @@ export function resolveFreeLaneMode(): FreeLaneMode {
  *
  * A request outside the lane's population is `off` whatever the knob says, and
  * that is the single gate the slot preference rides. It matters because the
- * resolver's `normalizeTier` folds `basic`, `hobby` and every unrecognised or
- * absent tier into the `free` ceiling: without this, turning the lane on would
- * hand free-lane preference to paying Basic customers and to any request whose
- * tier could not be read. `isFreePlan` must come from the exact-`free` check,
+ * resolver's `normalizeTier` reads an absent plan and Local Mode as the `free`
+ * ceiling: without this, turning the lane on would hand free-lane preference to
+ * any request whose tier could not be read. `isFreePlan` must come from the exact-`free` check,
  * not from the resolver's notion of the free tier.
  */
 export function freeLaneModeFor(configured: FreeLaneMode, isFreePlan: boolean): FreeLaneMode {

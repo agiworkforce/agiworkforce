@@ -373,7 +373,7 @@ describe('listTestAccounts', () => {
 
   it('offers the catalog self-serve individual plans, named as the catalog names them', () => {
     const options = testAccountPlanOptions();
-    expect(options.map((option) => option.tier)).toEqual(['basic', 'premium', 'max', 'ultra']);
+    expect(options.map((option) => option.tier)).toEqual(['premium', 'max', 'ultra']);
     expect(options.every((option) => option.label.length > 0)).toBe(true);
   });
 });

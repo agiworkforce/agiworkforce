@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  currentPlanKey,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   TEAM_SEAT_TYPE_LABELS,
   getBillingPlanPricing,
@@ -71,7 +72,6 @@ function sellsCadence(plan: BillingPlanTier, price: RecurringPrice): boolean {
 
 export const TIER_ORDER: Readonly<Record<string, number>> = Object.freeze({
   free: 0,
-  basic: 0.5,
   premium: 1,
   team: 1.5,
   max: 2,
@@ -80,7 +80,7 @@ export const TIER_ORDER: Readonly<Record<string, number>> = Object.freeze({
 });
 
 export function isUpgrade(from: string, to: string): boolean {
-  return (TIER_ORDER[to] ?? -1) > (TIER_ORDER[from] ?? -1);
+  return (TIER_ORDER[currentPlanKey(to)] ?? -1) > (TIER_ORDER[currentPlanKey(from)] ?? -1);
 }
 
 export type PlanChangeKind = 'tier_upgrade' | 'seat_increase';
@@ -471,10 +471,13 @@ export async function scheduleDowngrade(
 ): Promise<void> {
   const plan = currentPlanOf(managed);
   const block = downgradeBlockOf(plan, cancelAtOf(managed.subscription));
-  if (block) throw createError.conflict(DOWNGRADE_BLOCK_MESSAGE[block]);
-
   const current = currentPriceOf(managed.subscription);
   const switchesCadence = target === plan && current !== null && !sellsCadence(plan, current);
+  // The smallest plan has no plan below it, yet a cadence no longer sold can still be left.
+  if (block && !(block === 'lowest_plan' && switchesCadence)) {
+    throw createError.conflict(DOWNGRADE_BLOCK_MESSAGE[block]);
+  }
+
   if (
     !current ||
     !isSelfServeIndividualPlanTier(plan) ||
