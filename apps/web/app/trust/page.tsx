@@ -24,9 +24,9 @@ import {
 import '@/features/marketing/components/pages/company/company.css';
 
 export const metadata = buildMetadata({
-  title: 'Trust and compliance status',
+  title: 'Trust center: security and compliance status',
   description:
-    'What is true today, what artifact would prove it, and what we have not done. No certifications are claimed.',
+    'Every security and compliance claim with its date and what would prove it, and a plain list of what we have not done. No certifications are claimed.',
   path: '/trust',
 });
 

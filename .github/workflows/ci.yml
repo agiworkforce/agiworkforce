@@ -1604,6 +1604,12 @@ jobs:
       - name: Run blocking WCAG 2.1 A/AA audit
         run: pnpm --filter @agiworkforce/web a11y:audit
 
+      # Reads every public page as served, without running its scripts: broken links, missing or
+      # repeated titles and descriptions, canonical, sitemap and structured data disagreements.
+      - name: Audit public pages for search
+        if: matrix.shard == 1
+        run: pnpm --filter @agiworkforce/web seo:audit
+
       # Every spec that does not sign in. The authenticated specs cannot run
       # here: they mint a Clerk sign-in ticket with a real CLERK_SECRET_KEY,
       # and this job carries the `test-clerk-secret-key` fixture against the

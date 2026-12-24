@@ -209,7 +209,7 @@ export default function CopyrightPage() {
             </Prose>
             <Prose>
               {LEGAL_ENTITY}, {NOTICE_ADDRESS}. Material changes to this policy are recorded on{' '}
-              <Link href="/changelog" className="agi-ds-link">
+              <Link href="/release-notes" className="agi-ds-link">
                 /changelog
               </Link>
               .

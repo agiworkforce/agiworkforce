@@ -1,4 +1,7 @@
+import Link from 'next/link';
+import { CLI_LOCAL_RUNTIMES } from '@/lib/marketing-constants';
 import {
+  BILLING_PLAN_PRICING,
   MIN_PURCHASABLE_SEATS,
   connectorsAvailabilityNote,
   connectorsReleased,
@@ -11,6 +14,7 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
+  DataTable,
   Ledger,
   Prose,
   Section,
@@ -19,11 +23,12 @@ import {
 import { FactGrid, PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 
 export const metadata = buildMetadata({
-  title: 'AGI for Teams: seats, roles, and the workspace console',
-  description:
-    'How team membership works in AGI: seats held by members and pending invitations, the owner, admin, member and viewer roles, invitations as expiring private links, shared projects and connectors, and the workspace console that sets approved models and integrations on cloud.',
+  title: 'AI workspace for teams: seats, roles and controls',
+  description: `One AI workspace for a team, with models from several developers: shared projects, roles, approved models and apps, and usage by member. From ${MIN_PURCHASABLE_SEATS} seats.`,
   path: '/teams',
 });
+
+const { premium, team, team_premium: teamPremium } = BILLING_PLAN_PRICING;
 
 const CONNECTORS_RELEASE_NOTE = connectorsReleased() ? '' : ` ${connectorsAvailabilityNote()}`;
 
@@ -48,11 +53,9 @@ export default function TeamsPage() {
       <Header />
       <main id="main-content">
         <PageHero
-          minimal
           id="agi-teams-title"
-          eyebrow="AGI for teams"
-          title="Seats, roles, and a console that decides what each role can reach."
-          lede={`Seats are the unit you buy, from ${MIN_PURCHASABLE_SEATS} up, and every member and pending invitation holds one. Owners and admins set who belongs, what is shared, and which models and integrations the workspace approves.`}
+          title="An AI workspace your whole team can share"
+          lede={`Give everyone the same AI workspace, with models from several developers. Share projects, set roles, and decide which models and apps people may use. You pay per seat, from ${MIN_PURCHASABLE_SEATS} seats.`}
           ctas={[
             { href: '/pricing#pricing-team-title', label: 'Choose Team seats' },
             { href: '/contact-sales', label: 'Enterprise sales', variant: 'secondary' },
@@ -61,16 +64,82 @@ export default function TeamsPage() {
         />
 
         <Section id="team-basics" labelledBy="agi-teams-basics-title" rule>
-          <Stack>
+          <Stack gap="loose">
             <h2 className="agi-ds-h2" id="agi-teams-basics-title">
-              What a Team workspace includes.
+              What a team gets
             </h2>
-            <Ledger
-              caption="What a Team workspace includes"
+            <DataTable
+              caption="What each Team seat costs and includes"
+              rowHeading="Seat"
+              columns={[
+                { key: 'price', label: 'Per seat, per month' },
+                { key: 'includes', label: 'What it includes' },
+              ]}
               rows={[
-                { label: 'Seats', value: `From ${MIN_PURCHASABLE_SEATS}` },
-                { label: 'Roles', value: 'Owner, admin, member, viewer' },
-                { label: 'Compute', value: 'Cloud · hosted by us' },
+                {
+                  id: 'standard',
+                  heading: 'Standard',
+                  cells: {
+                    price: `$${team.monthlyPriceUsd}`,
+                    includes: `The same models and usage as ${premium.label}, plus the shared workspace and admin controls.`,
+                  },
+                },
+                {
+                  id: 'premium',
+                  heading: 'Premium',
+                  cells: {
+                    price: `$${teamPremium.monthlyPriceUsd}`,
+                    includes:
+                      'More usage than a Standard seat. You can mix both kinds in one team.',
+                  },
+                },
+              ]}
+            />
+            <FactGrid
+              items={[
+                {
+                  title: 'Shared projects',
+                  body: (
+                    <>
+                      Keep a client or a topic in one{' '}
+                      <Link href="/features/projects" className="agi-ds-link">
+                        project
+                      </Link>{' '}
+                      with its files and instructions, and share it with the people who need it.
+                    </>
+                  ),
+                },
+                {
+                  title: 'Research and documents',
+                  body: (
+                    <>
+                      <Link href="/features/deep-research" className="agi-ds-link">
+                        Deep research
+                      </Link>{' '}
+                      with sources, and{' '}
+                      <Link href="/features/artifacts" className="agi-ds-link">
+                        artifacts
+                      </Link>{' '}
+                      for documents, code and pages that open beside the chat.
+                    </>
+                  ),
+                },
+                {
+                  title: 'One policy over several model makers',
+                  body: (
+                    <>
+                      Allow or block providers and{' '}
+                      <Link href="/ai-models" className="agi-ds-link">
+                        models
+                      </Link>{' '}
+                      in one place, instead of managing a separate contract and console for each.
+                    </>
+                  ),
+                },
+                {
+                  title: 'Your own keys and local models for developers',
+                  body: `The command line runs on a provider key or a local ${CLI_LOCAL_RUNTIMES.label} model at no charge from us. That work never reaches our servers, so workspace policy does not cover it.`,
+                },
               ]}
             />
           </Stack>
@@ -80,7 +149,7 @@ export default function TeamsPage() {
           <Stack gap="loose">
             <div>
               <h2 className="agi-ds-h2" id="agi-teams-membership-title">
-                What an admin can change about a teammate.
+                Seats, roles and invitations
               </h2>
             </div>
             <FactGrid
@@ -110,7 +179,7 @@ export default function TeamsPage() {
           <Stack gap="loose">
             <div>
               <h2 className="agi-ds-h2" id="agi-teams-console-title">
-                Every control has a page, and the page says whether it binds.
+                What the workspace console controls
               </h2>
             </div>
             <Ledger caption="What each control state means" rows={CONTROL_STATES} />

@@ -1,9 +1,9 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   MarketingFooter,
   Prose,
@@ -12,8 +12,9 @@ import { BYOK_SURFACES } from '@/lib/marketing-constants';
 import { SURFACE_STATUS } from '@/lib/surface-status';
 
 export const metadata = buildMetadata({
-  title: 'BYOK: bring your own keys to the CLI',
-  description: `Provider-key setup and storage for AGI ${BYOK_SURFACES.label}. ${BYOK_SURFACES.availability} Learn how provider credentials differ from AGI account sign-in.`,
+  title: 'BYOK AI: use your own API key',
+  description:
+    'Use your own OpenAI, Anthropic, Google or other provider API key in the agi command line. Where the key is stored, who bills you and which providers work.',
   path: '/byok',
 });
 
@@ -38,29 +39,26 @@ export default function ByokPage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby="agi-byok-hero-title">
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <Eyebrow>Bring your own keys</Eyebrow>
-              <h1 className="sr-only" id="agi-byok-hero-title">
-                Bring your own provider keys.
-              </h1>
-              <ButtonRow>
-                <Button href="/help/byok-provider-keys">Read the provider-key guide</Button>
-                <Button href="/download" variant="secondary">
-                  Check surface availability
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <div className="agi-lp-console" role="group" aria-label="BYOK key custody by surface">
-                <div className="agi-lp-console-body">
-                  <Ledger caption="Provider and account key storage" rows={CUSTODY_ROWS} />
-                </div>
+        <PageHero
+          id="agi-byok-hero-title"
+          title="Use your own AI API key"
+          lede="Bring a key from OpenAI, Anthropic, Google or another provider to the command line. Requests go straight to them, they bill you, and we add no charge."
+          ctas={[]}
+          visual={
+            <div className="agi-lp-console" role="group" aria-label="BYOK key custody by surface">
+              <div className="agi-lp-console-body">
+                <Ledger caption="Provider and account key storage" rows={CUSTODY_ROWS} />
               </div>
             </div>
-          </div>
-        </section>
+          }
+        >
+          <ButtonRow>
+            <Button href="/help/byok-provider-keys">Read the provider-key guide</Button>
+            <Button href="/download" variant="secondary">
+              Check surface availability
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <section className="agi-lp-section" aria-labelledby="agi-byok-scope-title">
           <div className="agi-ds-container">

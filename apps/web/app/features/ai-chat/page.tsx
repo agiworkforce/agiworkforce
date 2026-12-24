@@ -7,6 +7,7 @@ import {
 } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { WebWindow } from '@/features/marketing/components/DeviceMockups';
 import { ComposerWindow } from '@/features/marketing/components/FeatureScenes';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
@@ -22,9 +23,9 @@ import {
 import { SURFACE_STATUS } from '@/lib/marketing-constants';
 
 export const metadata = buildMetadata({
-  title: 'AI chat: one composer, a reply that shows its work',
+  title: 'AI chat features: files, search and sources',
   description:
-    'The AGI composer takes files, images, dictation, and slash commands, then sends them to the model picked for that thread. The reply carries its tool calls, its reasoning, and its sources.',
+    'Attach files, dictate, search the web and switch models in one chat. What the composer takes, what a reply shows and how branches and history work.',
   path: '/features/ai-chat',
 });
 
@@ -70,25 +71,21 @@ export default function AiChatFeaturePage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; AI chat</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                AI chat: one composer, the model you picked, and a reply that shows its work.
-              </h1>
-              <ButtonRow>
-                <Button href={WEB_ENTRY_HREF}>Open {PRODUCT_NAMES.chat}</Button>
-                <Button href="/desktop" variant="secondary">
-                  See Desktop
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <WebWindow />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Features', href: '/features' }, { label: 'AI chat' }]}
+          title="What you can do in a chat"
+          lede="Attach files, dictate, search the web and switch models. The reply shows the tools it used, its reasoning and its sources."
+          ctas={[]}
+          visual={<WebWindow />}
+        >
+          <ButtonRow>
+            <Button href={WEB_ENTRY_HREF}>Open {PRODUCT_NAMES.chat}</Button>
+            <Button href="/desktop" variant="secondary">
+              See Desktop
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <section className="agi-lp-section" aria-labelledby={IDS.moment}>
           <div className="agi-ds-container">

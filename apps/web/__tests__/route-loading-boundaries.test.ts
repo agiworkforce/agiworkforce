@@ -29,7 +29,7 @@ function suspendsOnNavigation(pagePath: string): boolean {
  * dynamic routes that must return a real 404, and their pages render quickly
  * enough to go without a boundary.
  */
-const REAL_404_SEGMENTS: ReadonlySet<string> = new Set(['help']);
+const REAL_404_SEGMENTS: ReadonlySet<string> = new Set(['connectors', 'docs', 'help', 'plugins']);
 
 function topLevelSegments(): string[] {
   return readdirSync(APP_DIR, { withFileTypes: true })

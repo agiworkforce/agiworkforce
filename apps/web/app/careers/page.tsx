@@ -8,8 +8,9 @@ import { contactMailto } from '@/lib/legal-constants';
 import '@/features/marketing/components/pages/company/company.css';
 
 export const metadata = buildMetadata({
-  title: 'Careers: founder-led, no open roles',
-  description: 'AGI Automation LLC is small and intentional. We do not have open roles right now.',
+  title: 'Careers',
+  description:
+    'AGI Automation LLC is a small, founder-led company with no open roles right now. How to get in touch if you would like to work here later.',
   path: '/careers',
 });
 

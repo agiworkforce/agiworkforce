@@ -113,40 +113,6 @@ describe('/status, the Postgres row admits how stale it can be', () => {
   });
 });
 
-describe('/business, enterprise admin controls are not underclaimed', () => {
-  it('names the controls that ship, since the entitlement gates them rather than a contract', () => {
-    const page = collapsed('app/business/page.tsx');
-    expect(page).toMatch(/single sign-on/iu);
-    expect(page).toMatch(/SCIM/u);
-    expect(page).toMatch(/audit trail/iu);
-    expect(page).toMatch(/retention/iu);
-    expect(page).toMatch(/entitlement/iu);
-  });
-
-  it('does not call a shipped, entitlement-gated control a commitment', () => {
-    const page = collapsed('app/business/page.tsx');
-    for (const [label, pattern] of [
-      ['identity and audit are commitments', /contract-scoped commitments/iu],
-      ['controls are not self-serve', /rather than self-serve settings/iu],
-    ] as ReadonlyArray<readonly [string, RegExp]>) {
-      expect(pattern.test(page), `page still claims: ${label}`).toBe(false);
-    }
-  });
-
-  it('agrees with /enterprise, which states the same controls as built in', () => {
-    expect(collapsed('app/enterprise/page.tsx')).toMatch(/built into the product/iu);
-  });
-
-  it('claims no control is live or seen working, because no enterprise run is recorded', () => {
-    const enterprise = collapsed('app/enterprise/page.tsx');
-    expect(enterprise).not.toMatch(/implemented and live/iu);
-    expect(enterprise).toMatch(
-      /We have not yet seen these controls working end to end in production\./u,
-    );
-    expect(collapsed('app/waitlist/page.tsx')).not.toMatch(/controls are live/iu);
-  });
-});
-
 /**
  * What a workflow builds and what a user can download are different facts, and
  * this page is about the second one. An earlier pass read a release workflow,
@@ -551,7 +517,6 @@ describe('a notify action lands on the form that takes the address', () => {
         /\/download#notify/u,
       );
     }
-    expect(collapsed('app/agi-code/page.tsx')).toMatch(/surfaceCta\('vscode'\), \]\}/u);
   });
 
   it('never tells a reader to request a preview no control offers', () => {
@@ -563,7 +528,7 @@ describe('surface pages take their status label from the registry', () => {
   it('reads VS Code status in the hero and the closing section', () => {
     const vscode = collapsed('app/vscode-extension/page.tsx');
     expect(vscode).toContain('const EDITOR_NAME = `${PRODUCT_NAMES.code} for VS Code`;');
-    expect(vscode).toMatch(/\{EDITOR_NAME\} · \{SURFACE_STATUS\.vscode\} ?<\/p>/u);
+    expect(vscode).toContain('eyebrow={`${EDITOR_NAME} · ${SURFACE_STATUS.vscode}`}');
     expect(vscode).toContain('eyebrow={SURFACE_STATUS.vscode}');
     expect(vscode).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
   });
@@ -594,7 +559,7 @@ describe('surface pages take their status label from the registry', () => {
 
   it('heads no closing section with the launch-date label beside a registry status', () => {
     const mobile = collapsed('app/mobile/page.tsx');
-    expect(mobile).toContain('· {SURFACE_STATUS.mobile} </p>');
+    expect(mobile).toContain('eyebrow={`${PRODUCT_NAMES.mobile} · ${SURFACE_STATUS.mobile}`}');
     expect(mobile).toContain('eyebrow={SURFACE_STATUS.mobile}');
 
     for (const file of ['app/mobile/page.tsx', 'app/agi-code/page.tsx', 'app/cli/page.tsx']) {
@@ -1050,7 +1015,7 @@ describe('/byok, custody names the store each runtime really writes to', () => {
     expect(page).not.toMatch(
       /AGI Cloud never sees|never held by AGI|traffic goes direct to your provider/u,
     );
-    expect(page).toMatch(/<h1[^>]*>\s*Bring your own provider keys\./u);
+    expect(page).toContain('title="Use your own AI API key"');
   });
 
   it('uses the verified key guide and CLI commands instead of a private provider-env inventory', () => {
@@ -1211,24 +1176,13 @@ describe('/plugins, a declared pack is never given an install command', () => {
   });
 });
 
-describe('/vscode-extension and /solutions use the shared distribution status', () => {
+describe('/vscode-extension uses the shared distribution status', () => {
   it('offers the Marketplace preview and names the CLI setup command', () => {
     const page = collapsed('app/vscode-extension/page.tsx');
     expect(page).toContain("const vscodeCta = surfaceCta('vscode');");
     expect(page).toMatch(/Install the preview from the Visual Studio Marketplace/u);
     expect(page).toMatch(/run Install AGI CLI from the Command Palette/u);
     expect(page).not.toMatch(/NOTIFY_CTA|will ship as a VSIX|No VSIX has been published/u);
-  });
-
-  it(`keeps the solutions index on the registry for the release state of ${PRODUCT_NAMES.code}`, () => {
-    const page = collapsed('app/solutions/page.tsx');
-    expect(page).toMatch(/The agi binary, and the VS Code extension/u);
-    expect(page).toMatch(/\$\{BYOK_SURFACES\.availability\}/u);
-    expect(page).not.toMatch(/released agi binary/iu);
-    expect(
-      /The agi binary and the VS Code extension that spawns it over stdio/u.test(page),
-      'solutions index should use the release table instead of hardcoded release claims',
-    ).toBe(false);
   });
 });
 

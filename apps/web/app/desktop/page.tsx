@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { COMPUTER_USE_STOP_SHORTCUT } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES, connectorsAvailabilityNote, connectorsReleased } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
   CapabilityGrid,
@@ -12,6 +13,7 @@ import {
 import { LedgerSection } from '@/features/marketing/components/LandingSections';
 import { ProductFrame } from '@/features/marketing/components/ProductFrame';
 import { WaitlistTrigger } from '@/features/marketing/components/WaitlistModal';
+import { SURFACE_STATUS } from '@/lib/surface-status';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { DesktopDownloadAvailability } from '../download/DesktopDownloadAvailability';
 
@@ -20,9 +22,9 @@ const ACCOUNT_CARRIES = connectorsReleased()
   : `Chats, projects and memory are the ones you have on the web. ${connectorsAvailabilityNote()}`;
 
 export const metadata = buildMetadata({
-  title: 'Desktop | Your account, on your Mac',
+  title: 'Desktop AI app for macOS',
   description:
-    'Desktop for macOS: cloud chat in a window that stays open, plus the folders you approve, computer use that asks each session and before each app, and a menu bar shortcut. Desktop takes no provider key; its local coding sessions run the CLI, which can use a local model or a key you set up there. Check installer availability.',
+    'A macOS window for your AI chats that stays open, works with the folders you approve and asks before it uses your screen. See the release status and what it will do.',
   path: '/desktop',
 });
 
@@ -31,33 +33,32 @@ export default function DesktopPage() {
     <div data-design="agi">
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
-        <section className="agi-fl-hero" aria-labelledby="agi-fl-desktop-hero-title">
-          <div className="agi-fl-hero-backdrop" aria-hidden="true" />
-          <div className="agi-fl-hero-split">
-            <div className="agi-fl-hero-copy">
-              <p className="agi-fl-eyebrow">Desktop</p>
-              <h1 id="agi-fl-desktop-hero-title" className="sr-only">
-                Desktop
-              </h1>
-              <div className="agi-fl-cta-row">
-                <Link href="#desktop-downloads" className="agi-fl-cta agi-fl-cta--primary">
-                  Check installer availability
-                </Link>
-                <Link href={WEB_ENTRY_HREF} className="agi-fl-cta agi-fl-cta--secondary">
-                  Use Chat
-                </Link>
-                <WaitlistTrigger
-                  label="Discuss Enterprise access"
-                  source="website"
-                  className="agi-fl-cta agi-fl-cta--ghost"
-                />
-              </div>
-            </div>
-            <div className="agi-fl-hero-visual agi-fl-hero-frame--main" aria-hidden="true">
+        <PageHero
+          id="agi-fl-desktop-hero-title"
+          eyebrow={`${PRODUCT_NAMES.desktop} · ${SURFACE_STATUS.desktop}`}
+          title="Your AI workspace in a Mac app"
+          lede="A window that stays open, reads the folders you approve and can use your screen after you say yes. It uses the same account as the web app."
+          ctas={[]}
+          visual={
+            <div aria-hidden="true">
               <ProductFrame variant="desktop" title={PRODUCT_NAMES.desktop} badge="Cloud" />
             </div>
+          }
+        >
+          <div className="agi-fl-cta-row">
+            <Link href="#desktop-downloads" className="agi-fl-cta agi-fl-cta--primary">
+              Check installer availability
+            </Link>
+            <Link href={WEB_ENTRY_HREF} className="agi-fl-cta agi-fl-cta--secondary">
+              Use Chat
+            </Link>
+            <WaitlistTrigger
+              label="Discuss Enterprise access"
+              source="website"
+              className="agi-fl-cta agi-fl-cta--ghost"
+            />
           </div>
-        </section>
+        </PageHero>
 
         <CapabilityGrid
           title="What the window adds."

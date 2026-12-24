@@ -12,6 +12,7 @@ import {
   Section,
   Stack,
 } from '@/features/marketing/components/system';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import {
   USE_CASE_CONTENT,
   USE_CASE_SLUGS,
@@ -52,36 +53,27 @@ export default async function UseCaseDetailPage({ params }: Props) {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">{entry.eyebrow}</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                {entry.title}
-              </h1>
-              <ButtonRow>
-                {entry.ctas.map((cta) => (
-                  <Button href={cta.href} variant={cta.variant} key={cta.href}>
-                    {cta.label}
-                  </Button>
-                ))}
-              </ButtonRow>
-            </div>
-            {entry.visual ? (
-              <div className="agi-lp-hero-stage">
-                <ProductFrame
-                  src={entry.visual.dark}
-                  srcLight={entry.visual.light}
-                  alt={entry.visual.alt}
-                  width={entry.visual.width}
-                  height={entry.visual.height}
-                  caption={entry.visual.caption}
-                  priority
-                />
-              </div>
-            ) : null}
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Use cases', href: '/use-cases' }, { label: entry.crumb }]}
+          eyebrow={entry.eyebrow}
+          title={entry.title}
+          lede={entry.lede}
+          ctas={entry.ctas}
+          visual={
+            entry.visual ? (
+              <ProductFrame
+                src={entry.visual.dark}
+                srcLight={entry.visual.light}
+                alt={entry.visual.alt}
+                width={entry.visual.width}
+                height={entry.visual.height}
+                caption={entry.visual.caption}
+                priority
+              />
+            ) : undefined
+          }
+        />
 
         <Section id="usecase-facts" labelledBy={IDS.facts} rule>
           <Stack gap="loose">

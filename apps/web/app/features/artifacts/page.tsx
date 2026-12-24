@@ -10,13 +10,14 @@ import {
   webEntryHref,
 } from '@/features/marketing/components/system';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { ArtifactsWindow } from '@/features/marketing/components/FeatureScenes';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 
 export const metadata = buildMetadata({
-  title: 'Artifacts: previews, source, versions, and downloads',
+  title: 'AI artifacts: documents, code and previews',
   description:
-    'Preview supported artifacts beside the chat, inspect their source, browse saved versions, and copy or download supported formats.',
+    'Open documents, web pages, charts and code beside the chat. Preview the result, read its source, return to an earlier version, download or share it.',
   path: '/features/artifacts',
 });
 
@@ -63,25 +64,21 @@ export default function ArtifactsFeaturePage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; Artifacts</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Artifacts: preview the result and read its source beside the chat.
-              </h1>
-              <ButtonRow>
-                <Button href="/gallery">Browse the gallery</Button>
-                <Button href="/features/ai-chat" variant="secondary">
-                  How a reply becomes one
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <ArtifactsWindow />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Features', href: '/features' }, { label: 'Artifacts' }]}
+          title="Artifacts open your work beside the chat"
+          lede="When a reply is a document, a page, a chart or code, it opens in its own panel. Preview it, read the source, go back a version or download it."
+          ctas={[]}
+          visual={<ArtifactsWindow />}
+        >
+          <ButtonRow>
+            <Button href="/gallery">Browse the gallery</Button>
+            <Button href="/features/ai-chat" variant="secondary">
+              How a reply becomes one
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <Section id="renderers" labelledBy={IDS.renderers} rule>
           <Stack gap="loose">

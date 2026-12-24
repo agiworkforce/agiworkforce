@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
   Button,
@@ -30,12 +31,12 @@ import {
 } from '@/features/marketing/components/FeatureScenes';
 
 const CONNECTORS_RELEASED = connectorsReleased();
-const TOOLS_IN_THE_WORKSPACE = CONNECTORS_RELEASED ? 'tools and connectors' : 'tools';
 const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${connectorsAvailabilityNote()}`;
 
 export const metadata = buildMetadata({
-  title: 'Features: chat, artifacts, projects, tools, memory, and research',
-  description: `What is inside the AGI workspace: chat, artifacts, projects, memory, deep research, agents, image and video generation, voice, ${TOOLS_IN_THE_WORKSPACE}, plugins, and skills.`,
+  title: 'AI workspace features',
+  description:
+    'Chat, deep research, projects, memory, artifacts, images, video, voice, tasks and tools in one AI workspace. What each one does and which plans include it.',
   path: '/features',
 });
 
@@ -153,7 +154,7 @@ const EXTEND = [
   {
     title: 'Plugins',
     body: 'Commands, agents, skills, hooks, and MCP wiring bundled into one install, gated behind a SHA-256 you pin yourself.',
-    href: '/features/plugins',
+    href: '/plugins',
     linkLabel: 'Learn more about plugins',
   },
   {
@@ -175,25 +176,20 @@ export default function FeaturesPage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Features: chat, artifacts, projects, memory, deep research and agents.
-              </h1>
-              <ButtonRow>
-                <Button href={WEB_ENTRY_HREF}>Try chat</Button>
-                <Button href={CLI_CTA.href} variant="secondary">
-                  {CLI_CTA.label}
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <WebWindow />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          title="Everything the workspace does"
+          lede="Chat is the center. Research, projects, memory, files, images, voice and multi-step tasks all open from the same composer."
+          ctas={[]}
+          visual={<WebWindow />}
+        >
+          <ButtonRow>
+            <Button href={WEB_ENTRY_HREF}>Try chat</Button>
+            <Button href={CLI_CTA.href} variant="secondary">
+              {CLI_CTA.label}
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <Section id="loop" labelledBy={IDS.loop} rule>
           <Stack gap="loose">

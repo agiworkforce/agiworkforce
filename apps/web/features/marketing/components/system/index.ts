@@ -8,6 +8,7 @@ export { Bento, type BentoTile } from './Bento';
 export { Checklist } from './Checklist';
 export { CodeTabs, type CodeTab } from './CodeTabs';
 export { CtaPanel, type CtaCard } from './CtaPanel';
+export { DataTable, type DataTableColumn, type DataTableRow } from './DataTable';
 export { ProviderGrid, type ProviderTile } from './ProviderGrid';
 export { QuoteBlock } from './QuoteBlock';
 export { ScrollFeatures, type ScrollFeature } from './ScrollFeatures';

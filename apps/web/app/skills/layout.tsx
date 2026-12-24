@@ -3,9 +3,9 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
 
 export const metadata = buildMetadata({
-  title: 'Skills | Reusable instruction sets for AGI',
+  title: 'AI skills: reusable instructions for a task',
   description:
-    'Skills are reusable instruction sets the assistant loads on demand, a house style, a review checklist, a domain glossary. Browse and install them in your AGI workspace.',
+    'Skills are saved instructions the assistant loads when a task needs them, such as a house style or a review checklist. See the built-in ones and how to add your own.',
   path: '/skills',
 });
 

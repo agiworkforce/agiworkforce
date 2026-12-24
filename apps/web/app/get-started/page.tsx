@@ -21,7 +21,6 @@ import {
   SURFACE_NAMES,
   SURFACE_PLATFORMS,
   SURFACE_STATUS,
-  surfaceAvailabilitySummary,
 } from '@/lib/marketing-constants';
 import { isReleased, joinSurfaceNames, surfaceCta } from '@/lib/surface-status';
 
@@ -74,8 +73,8 @@ const CLI_STATUS_DETAIL =
 const CLI_SECTION_TITLE = CLI_RELEASED ? 'Start in the CLI.' : 'What the CLI will look like.';
 
 export const metadata = buildMetadata({
-  title: 'Get started: from zero to a working chat',
-  description: `Open ${PRODUCT_NAMES.chat} in the browser, with nothing to install. ${surfaceAvailabilitySummary()} Local and BYOK run on the CLI.`,
+  title: 'Get started: open the chat and send a message',
+  description: `Start using ${PRODUCT_NAMES.chat} in three steps, with nothing to install. Then add the command line, VS Code or Chrome when you want them.`,
   path: '/get-started',
 });
 
@@ -89,10 +88,9 @@ export default function GetStartedPage() {
       <Header />
       <main id="main-content">
         <PageHero
-          minimal
           id="agi-get-started-title"
           eyebrow="Get started"
-          title="Get started."
+          title="Get started in three steps"
           lede={`Open ${PRODUCT_NAMES.chat}, sign in, and send your first message. It runs in your browser, with nothing to install.`}
           ctas={[
             { href: WEB_ENTRY_HREF, label: 'Try chat' },

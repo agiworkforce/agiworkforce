@@ -316,6 +316,12 @@ export default function SubscriptionGuidePage() {
                 research or more models. Keep an existing subscription until a replacement passes
                 the tasks that matter to you.
               </Prose>
+              <Prose>
+                To go further, <Link href="/compare">compare five AI apps side by side</Link>, look
+                up <Link href="/ai-models">every model and the plan that includes it</Link>, or work
+                out what your own API key would cost with the{' '}
+                <Link href="/ai-models/cost-calculator">LLM API cost calculator</Link>.
+              </Prose>
             </Stack>
           </Section>
         </article>

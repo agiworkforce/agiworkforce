@@ -7,8 +7,8 @@ const SETTINGS_HREF = '/apps';
 const SIGNUP_HREF = '/signup?redirectTo=%2Fapps';
 const SIGNED_IN_LABEL = 'Open plugin settings';
 const SIGNED_OUT_LABEL = 'Sign up to install';
-const CATALOGUE_LABEL = 'What a plugin bundles';
-const CATALOGUE_HREF = '/features/plugins';
+const CATALOGUE_LABEL = 'How skills work';
+const CATALOGUE_HREF = '/skills';
 
 export function PluginsCta() {
   const { isLoaded, isSignedIn } = useCurrentUser();

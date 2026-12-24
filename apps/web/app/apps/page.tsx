@@ -86,7 +86,7 @@ export default async function AppsPage() {
       heading="Apps are packs you install into AGI"
       redirectTo="/apps"
       signInLabel="Sign in to install apps"
-      secondary={{ href: '/features/plugins', label: 'How apps and plugins work' }}
+      secondary={{ href: '/plugins', label: 'How plugins work' }}
       after={<AppsCatalogue catalog={await loadPluginCatalog()} />}
     >
       {LEDE}

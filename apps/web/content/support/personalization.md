@@ -1,6 +1,6 @@
 ---
 id: personalization
-title: Personalization: response style, instructions and what AGI knows about you
+title: Personalization: style, instructions and memory
 path: /features/memory
 category: chat
 tags: personalization, custom instructions, instructions for agi, response style, reply style, tone, response length, technical level, formatting, response language, about you, nickname, characteristics

@@ -3,10 +3,10 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
 
 export const metadata = buildMetadata({
-  title: 'Apps: the public catalogue of workflow packs',
+  title: 'AI plugins: packs of skills and connectors',
   description:
-    'The public catalogue of AGI apps: packs of skills you install into the assistant, each shown with its install status.',
-  path: '/apps',
+    'Packs of skills, commands and connector wiring you can install into the assistant, each with its install status.',
+  path: '/plugins',
 });
 
 export default function AppsLayout({ children }: { children: ReactNode }) {

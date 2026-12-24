@@ -1,3 +1,4 @@
+import { COMPANY_SITE_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
 import Link from 'next/link';
 import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
 import { RELEASES } from '@/lib/changelog-entries';
@@ -54,8 +55,8 @@ const CERTIFICATION_STATUS =
   'No certifications held. No SOC 2 report exists, no auditor is engaged, and no audit is in progress.';
 
 export const metadata = buildMetadata({
-  title: 'About: multi-provider by design',
-  description: `AGI is built by ${LEGAL_ENTITY}, an independent US company. ${SURFACE_COUNT} surfaces over one contract layer, built so that you choose where inference runs: your hardware, your key, or our cloud. ${surfaceAvailabilitySummary()}`,
+  title: `About ${COMPANY_SITE_NAME}`,
+  description: `${COMPANY_SITE_NAME} is an AI workspace made by ${LEGAL_ENTITY}, an independent US company. What it is, who makes it, how it differs and what the name means.`,
   path: '/about',
 });
 
@@ -81,11 +82,29 @@ export default function AboutPage() {
       <main id="main-content">
         <PageHero
           id="agi-about-title"
-          eyebrow="About AGI"
-          title="Multi-provider, by design."
-          lede={`AGI is built by ${LEGAL_ENTITY}, ${LEGAL_ENTITY_DESCRIPTOR}. It is founder-led, independent, and privately held. It exists because being locked to one model lab is a bad position to be in. The bet is that you, not the vendor, own the keys, the data, and the choice of model.`}
+          title={`About ${COMPANY_SITE_NAME}`}
+          lede={`${COMPANY_SITE_NAME} is an AI workspace made by ${LEGAL_ENTITY}, ${LEGAL_ENTITY_DESCRIPTOR}. It is founder-led, independent and privately held. It lets you choose which company’s model does your work, because being tied to one of them is a bad position to be in.`}
           ctas={[]}
         />
+
+        <Section id="name" labelledBy="agi-about-name-title" rule>
+          <Stack>
+            <h2 className="agi-ds-h2" id="agi-about-name-title">
+              What the name means
+            </h2>
+            <Prose>
+              {COMPANY_SITE_NAME} is a product name. The product runs models made by other
+              companies, such as OpenAI, Anthropic and Google, and does not claim to be artificial
+              general intelligence. It is made by {LEGAL_ENTITY} and has no connection with AGI,
+              Inc., Future AGI or Agentic Workforce, which are different companies.
+            </Prose>
+            <Prose>
+              The apps carry the short name: {PRODUCT_NAMES.chat} on the web, {PRODUCT_NAMES.cli} in
+              the terminal, {PRODUCT_NAMES.code} for VS Code and {PRODUCT_NAMES.extension} for
+              Chrome.
+            </Prose>
+          </Stack>
+        </Section>
 
         <Section id="mission" labelledBy="agi-about-mission-title" rule>
           <Stack gap="loose">

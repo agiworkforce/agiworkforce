@@ -24,7 +24,7 @@ import {
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 
 export const metadata = buildMetadata({
-  title: `${PRODUCT_NAMES.mobile} legal: privacy policy and terms of service`,
+  title: `${PRODUCT_NAMES.mobile} privacy policy and terms`,
   description: `Planned privacy and terms for the unpublished ${PRODUCT_NAMES.mobile} app, including its proposed Local and cloud modes.`,
   path: '/mobile/legal',
 });

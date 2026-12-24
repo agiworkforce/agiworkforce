@@ -30,9 +30,9 @@ import {
 } from '@/lib/developer-api/code-samples';
 
 export const metadata = buildMetadata({
-  title: 'API docs: the OpenAI-compatible gateway',
+  title: 'OpenAI-compatible API for many AI models',
   description:
-    'API reference for the managed AGI gateway: OpenAI-compatible endpoints authenticated with a session token or an AGI developer API key.',
+    'Call models from several developers through one OpenAI-compatible API. Base URL, authentication, scopes, endpoints, errors and a downloadable OpenAPI file.',
   path: '/api-docs',
 });
 
@@ -164,11 +164,10 @@ export default function ApiDocsPage() {
       <Header />
       <main id="main-content" tabIndex={-1}>
         <PageHero
-          minimal
           id="agi-api-docs-title"
           eyebrow="API docs"
-          title="OpenAI-compatible endpoints."
-          lede="Use a session token or an AGI developer API key, route through the managed gateway, and stream tokens back. Calls consume the cloud credits attached to the account."
+          title="One OpenAI-compatible API for many models"
+          lede="Point an OpenAI client at our base URL, use a developer key and call models from several developers. Calls use the cloud credits on your account."
           ctas={[
             { href: '/openapi.json', label: 'OpenAPI bundle' },
             { href: '#quickstart', label: 'Authentication and scopes', variant: 'secondary' },
@@ -383,7 +382,7 @@ export default function ApiDocsPage() {
               <Button href="#quickstart" variant="secondary">
                 Authentication and scopes
               </Button>
-              <Button href="/waitlist" variant="secondary">
+              <Button href="/contact-sales" variant="secondary">
                 Discuss Enterprise access
               </Button>
             </ButtonRow>

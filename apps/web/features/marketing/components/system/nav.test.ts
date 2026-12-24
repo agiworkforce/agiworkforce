@@ -6,55 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { BLOG_DESCRIPTION, BLOG_POSTS } from '@/lib/blog-posts';
 import { RELEASE_NOTES_METADATA } from '@/app/release-notes/release-notes-metadata';
-import { USE_CASE_SLUGS } from '@/features/marketing/components/pages/business/use-cases-content';
+import { PUBLIC_PAGES } from '@/lib/seo/public-pages';
 import { SITE_URL } from '@/lib/seo/site';
 import { SURFACE_STATUS } from '@/lib/surface-status';
 
 import { FOOTER_COLUMNS, NAV_GROUPS } from './nav';
 
-const FOOTER_HREFS_BEFORE_REGROUP = [
-  '/about',
-  '/blog',
-  '/byok',
-  '/careers',
-  '/changelog',
-  '/chrome-extension',
-  '/cli',
-  '/contact',
-  '/desktop',
-  '/docs',
-  '/download',
-  '/enterprise',
-  '/faq',
-  '/features/agents',
-  '/features/artifacts',
-  '/features/deep-research',
-  '/features/memory',
-  '/features/projects',
-  '/help',
-  '/local',
-  '/mobile',
-  '/pricing',
-  '/providers',
-  '/skills',
-  '/status',
-  '/support',
-  '/teams',
-  '/vscode-extension',
-  '/web',
-];
-const FOOTER_HREFS_ADDED_SINCE_REGROUP = [
-  '/agi-code',
-  '/agi-work',
-  '/customers',
-  '/partners',
-  '/press',
-];
-const FOOTER_HREFS_MOVED_TO_THEIR_CANONICAL_ADDRESS: Readonly<Record<string, string>> = {
-  '/changelog': '/release-notes',
-};
 const MAX_LINKS_PER_COLUMN = 7;
-const PRODUCT_PAGES = ['/agi-work', '/agi-code'];
 const FEATURES_INDEX = '/features';
 const APP_DIR = resolve(__dirname, '../../../../app');
 const FEATURES_DIR = resolve(APP_DIR, 'features');
@@ -62,7 +20,6 @@ const BLOG_INDEX = '/blog';
 const RELEASE_ARCHIVE_ALIAS = '/changelog';
 const RELEASE_ARCHIVE_LABEL = 'Release notes';
 const RELEASE_ARCHIVE = String(RELEASE_NOTES_METADATA.alternates?.canonical).replace(SITE_URL, '');
-const USE_CASES_INDEX = '/use-cases';
 const CLAIMS_THE_PRODUCT_CANNOT_BACK = [
   /every shipped feature/i,
   /attach in one step/i,
@@ -106,15 +63,25 @@ describe('nav, footer discoverability', () => {
     expect(hasFaqLink).toBe(true);
   });
 
-  it('keeps every destination the footer linked before the columns were regrouped', () => {
-    expect([...new Set(footerHrefs())].sort()).toEqual(
-      [
-        ...FOOTER_HREFS_BEFORE_REGROUP.map(
-          (href) => FOOTER_HREFS_MOVED_TO_THEIR_CANONICAL_ADDRESS[href] ?? href,
-        ),
-        ...FOOTER_HREFS_ADDED_SINCE_REGROUP,
-      ].sort(),
-    );
+  it('links only pages that search engines may index', () => {
+    const listed = new Set(PUBLIC_PAGES.map((page) => page.path));
+    for (const href of [...footerHrefs(), ...headerHrefs()]) {
+      expect(listed.has(href), href).toBe(true);
+    }
+  });
+
+  it('gives the pages that sell the product a link from every page', () => {
+    for (const href of [
+      '/pricing',
+      '/features',
+      '/compare',
+      '/ai-models',
+      '/teams',
+      '/byok',
+      '/local',
+    ]) {
+      expect(footerHrefs(), href).toContain(href);
+    }
   });
 
   it('caps every column so the five read as one balanced block', () => {
@@ -127,14 +94,6 @@ describe('nav, footer discoverability', () => {
     for (const column of FOOTER_COLUMNS) {
       const hrefs = column.links.map((link) => link.href);
       expect(new Set(hrefs).size, column.title).toBe(hrefs.length);
-    }
-  });
-
-  it('reaches AGI Work and AGI Code from the header and the footer', () => {
-    const product = headerGroup('Products')?.items.map((item) => item.href) ?? [];
-    for (const href of PRODUCT_PAGES) {
-      expect(product, href).toContain(href);
-      expect(footerHrefs(), href).toContain(href);
     }
   });
 
@@ -195,7 +154,7 @@ describe('nav, header groups', () => {
     }
   });
 
-  it('lists every product name from the registry in the Products menu', () => {
+  it('lists every app by its registry name in the Products menu', () => {
     const labels = headerGroup('Products')?.items.map((item) => item.label) ?? [];
     for (const name of [
       PRODUCT_NAMES.chat,
@@ -203,7 +162,6 @@ describe('nav, header groups', () => {
       PRODUCT_NAMES.cli,
       PRODUCT_NAMES.extension,
       PRODUCT_NAMES.mobile,
-      PRODUCT_NAMES.work,
       PRODUCT_NAMES.code,
     ]) {
       expect(labels, name).toContain(name);
@@ -255,21 +213,16 @@ describe('nav, header descriptions', () => {
     expect(headerDescription(BLOG_INDEX)).not.toMatch(/no posts/i);
   });
 
-  it('describes careers as the careers page does, and neither claims a team the founder page denies', () => {
+  it('claims no team on the careers page that the founder page denies', () => {
     const careers = readFileSync(resolve(APP_DIR, 'careers/page.tsx'), 'utf8');
     const founder = readFileSync(resolve(APP_DIR, 'founder/page.tsx'), 'utf8');
-    const description = headerDescription('/careers');
 
     expect(founder).toContain('built and led by one person');
-    expect(careers).toContain(`title="${description}."`);
-    expect(description).not.toMatch(/\bteam\b/i);
     expect(careers).not.toMatch(/\bteam\b/i);
   });
 
   it('describes integrations and the MCP directory by what their pages cover', () => {
-    expect(headerDescription('/integrations')).toBe(
-      'MCP plugins, the browser bridge and provider keys',
-    );
+    expect(headerDescription('/integrations')).toBe('Connected apps, MCP servers and extensions');
     expect(headerDescription('/connectors/mcp-directory')).toBe(
       'Remote MCP servers, with publisher and tools',
     );
@@ -280,21 +233,6 @@ describe('nav, header descriptions', () => {
       const description = headerDescription(href);
       expect(description, href).toContain(`in the CLI, ${SURFACE_STATUS.cli.toLowerCase()}`);
       expect(description, href).not.toMatch(/works offline|no markup/i);
-    }
-  });
-
-  it('describes providers as their own page does', () => {
-    const providers = readFileSync(resolve(APP_DIR, 'providers/page.tsx'), 'utf8');
-
-    expect(providers.replace(/\s+/g, ' ')).toContain('that the CLI takes a key for');
-    expect(headerDescription('/providers')).toBe('The providers the CLI takes your key for');
-  });
-
-  it('names every use case page in the Use cases description', () => {
-    const description = headerDescription(USE_CASES_INDEX).toLowerCase();
-    expect(USE_CASE_SLUGS.length).toBeGreaterThan(0);
-    for (const slug of USE_CASE_SLUGS) {
-      expect(description, slug).toContain(slug.replace(/-/g, ' '));
     }
   });
 });

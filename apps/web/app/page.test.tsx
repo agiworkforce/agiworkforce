@@ -14,7 +14,10 @@ describe('root page', () => {
     const page = serverRender();
 
     expect(page.querySelectorAll('main#main-content')).toHaveLength(1);
-    expect(page.querySelector('h1')).toHaveTextContent('AGI');
+    expect(page.querySelectorAll('h1')).toHaveLength(1);
+    expect(page.querySelector('h1')).toHaveTextContent('One AI workspace for GPT, Claude, Gemini');
+    expect(page.querySelector('h1')).not.toHaveClass('sr-only');
+    expect(page.textContent).toContain('What is AGI Workforce?');
   });
 
   it('offers no free image or video anywhere on the landing', () => {

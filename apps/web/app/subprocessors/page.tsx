@@ -279,7 +279,7 @@ export default function SubprocessorsPage() {
                   data processing addendum
                 </PageLink>
                 . When the list changes we update it here and record the change on{' '}
-                <PageLink href="/changelog" className="agi-ds-link">
+                <PageLink href="/release-notes" className="agi-ds-link">
                   /changelog
                 </PageLink>
                 , and customers have 30 days from publication to object.
@@ -307,7 +307,7 @@ export default function SubprocessorsPage() {
             </h2>
             <Prose>
               Additions and replacements are published on this page and recorded on{' '}
-              <PageLink href="/changelog" className="agi-ds-link">
+              <PageLink href="/release-notes" className="agi-ds-link">
                 /changelog
               </PageLink>
               , which you can subscribe to. <strong>We do not promise emailed notice.</strong> The

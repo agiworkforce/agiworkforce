@@ -26,7 +26,8 @@ import { PartnerApplicationForm } from './PartnerApplicationForm';
 
 export const metadata = buildMetadata({
   title: 'Partners',
-  description: `There is no formal partner program yet. The CLI speaks MCP, so tool servers built against the open protocol work with it. ${CLI_AVAILABILITY_NOTE} Developers can list plugins in the reviewed community directory. Here is what we are looking for.`,
+  description:
+    'There is no partner program yet. Build an MCP server or a plugin that works with the product today, or write to us about something else.',
   path: '/partners',
 });
 

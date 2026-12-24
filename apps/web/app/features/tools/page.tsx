@@ -1,10 +1,8 @@
 import Link from 'next/link';
 import {
-  CONNECTORS_COMING_SOON_LABEL,
   TOOL_APPROVAL_ACTION_LABELS,
   TOOL_APPROVAL_HIGH_RISK_NOTICE,
   connectorsAvailabilityNote,
-  hasReleasedConnectors,
 } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { CLI_AVAILABILITY_NOTE } from '@/lib/surface-status';
@@ -15,6 +13,7 @@ import {
   toolApprovalPolicyOption,
 } from '@shared/types/toolApprovalPolicy';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { AgentRunWindow } from '@/features/marketing/components/FeatureScenes';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
@@ -27,9 +26,9 @@ import {
 } from '@/features/marketing/components/system';
 
 export const metadata = buildMetadata({
-  title: 'Tools and connectors: MCP servers, OAuth apps, and permissions',
+  title: 'AI tool permissions: what runs and what asks',
   description:
-    'How a tool call is gated in Chat: a tool you denied, your saved choice, the account default, the connector tools AGI does not know, and the high-risk approval no standing answer covers.',
+    'What the assistant may do without asking, what always needs your approval, and how to change it for each tool and connected app.',
   path: '/features/tools',
 });
 
@@ -41,9 +40,6 @@ const IDS = {
   close: 'agi-features-tools-close-title',
 } as const;
 
-const CONNECTORS_STATUS_LABEL = hasReleasedConnectors()
-  ? ''
-  : `Connectors: ${CONNECTORS_COMING_SOON_LABEL.toLowerCase()}`;
 const CONNECTORS_AVAILABILITY = connectorsAvailabilityNote();
 const CONNECTORS_NOTE = CONNECTORS_AVAILABILITY ? ` ${CONNECTORS_AVAILABILITY}` : '';
 const CLI_NOTE = CLI_AVAILABILITY_NOTE ? ` ${CLI_AVAILABILITY_NOTE}` : '';
@@ -60,28 +56,26 @@ export default function FeaturesToolsPage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">
-                Features &middot; Tool permissions
-                {CONNECTORS_STATUS_LABEL ? <> &middot; {CONNECTORS_STATUS_LABEL}</> : null}
-              </p>
-              <h1 className="sr-only" id={IDS.hero}>
-                On the website the default is {ACCOUNT_DEFAULT.label}. {ACCOUNT_DEFAULT.hint}
-              </h1>
-              <ButtonRow>
-                <Button href="/agent-permissions">Read the permission reference</Button>
-                <Button href="/connectors/mcp-directory" variant="secondary">
-                  Browse the MCP directory
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <AgentRunWindow />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Features', href: '/features' }, { label: 'Tool permissions' }]}
+          title="Decide what AI tools may do on their own"
+          lede={
+            <>
+              On the website the default is {ACCOUNT_DEFAULT.label}. {ACCOUNT_DEFAULT.hint} You can
+              change it for one tool or for all of them.
+            </>
+          }
+          ctas={[]}
+          visual={<AgentRunWindow />}
+        >
+          <ButtonRow>
+            <Button href="/agent-permissions">Read the permission reference</Button>
+            <Button href="/connectors/mcp-directory" variant="secondary">
+              Browse the MCP directory
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <Section id="gate-order" labelledBy={IDS.gate} rule>
           <Stack gap="loose">

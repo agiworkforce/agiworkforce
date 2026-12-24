@@ -21,7 +21,7 @@ export function SignedOutSkills({ skills }: { skills: readonly PublicSkill[] | n
       heading="Skills live in your workspace"
       redirectTo="/skills"
       signInLabel="Sign in to use skills"
-      secondary={{ href: '/features/plugins', label: 'What plugins can do' }}
+      secondary={{ href: '/plugins', label: 'What plugins can do' }}
       after={
         <Section id="skills-directory" labelledBy="agi-skills-directory-title" rule>
           <Stack gap="loose">

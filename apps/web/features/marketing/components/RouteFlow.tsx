@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { PROVIDERS_IN_ORDER } from '@agiworkforce/types';
 import { ProviderMark, hasProviderMark } from '@agiworkforce/ui';
 import { DrawOnView } from './motion/DrawOnView';
@@ -61,10 +62,12 @@ export function RouteFlow({
   eyebrow,
   title,
   lede,
+  more,
 }: {
   eyebrow?: string;
   title: string;
   lede: string;
+  more?: { href: string; label: string };
 }) {
   return (
     <section className="agi-fl-section agi-route-section" aria-labelledby="agi-route-title">
@@ -73,6 +76,13 @@ export function RouteFlow({
         {title}
       </h2>
       <p className="agi-fl-section-lede">{lede}</p>
+      {more ? (
+        <p className="agi-fl-section-more">
+          <Link href={more.href} className="agi-fl-latest-more">
+            {more.label} →
+          </Link>
+        </p>
+      ) : null}
 
       <DrawOnView>
         <div

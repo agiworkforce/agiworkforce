@@ -1404,6 +1404,12 @@ export default function PricingPage() {
               <Link href={SUBSCRIPTION_GUIDE.path} className="agi-ds-link">
                 Compare a multi-model plan with separate AI subscriptions
               </Link>
+              <Link href="/ai-models" className="agi-ds-link">
+                See every model by plan
+              </Link>
+              <Link href="/compare" className="agi-ds-link">
+                Compare with other AI apps
+              </Link>
             </p>
           </div>
         </section>

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { PRODUCT_NAMES, billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { Bento, Prose, Section, Stack } from '@/features/marketing/components/system';
 import { FinalCta } from '@/features/marketing/components/SurfaceSections';
@@ -26,9 +27,9 @@ import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
 
 export const metadata = buildMetadata({
-  title: `${PRODUCT_NAMES.chat}: multi-model chat, projects and research`,
+  title: `${PRODUCT_NAMES.chat}: multi-model AI chat in your browser`,
   description:
-    'Use eligible AI models, projects, editable memory and artifacts in your browser. Check research plans, usage limits and current application availability.',
+    'Chat with models from OpenAI, Anthropic, Google and more in one browser tab, with projects, memory, files, research and artifacts. Free to start.',
   path: '/web',
 });
 
@@ -78,45 +79,17 @@ export default function WebSurfacePage() {
     <div data-design="agi" data-public-reference="web">
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
-        <section className="agi-fl-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-fl-hero-split">
-            <div className="agi-fl-hero-copy">
-              <div className="agi-fl-web-bar">
-                <h1 id={IDS.hero} className="agi-fl-web-title">
-                  {PRODUCT_NAMES.chat}
-                </h1>
-                <span className="agi-fl-web-status">
-                  <span className="agi-fl-web-status-dot" aria-hidden="true" />
-                  {SURFACE_STATUS.web}
-                </span>
-              </div>
-              <p className="agi-fl-lede">
-                Chat with eligible models from OpenAI, Anthropic, Google and more in one browser
-                workspace. Keep project instructions, editable memories and artifacts alongside your
-                conversations. Model access and research tools depend on your plan and available
-                routes.
-              </p>
-              <p className="agi-fl-web-caption">
-                Cloud · {MANAGED_CLOUD_STATUS}.{' '}
-                <Link href="/pricing" className="agi-ds-link">
-                  Compare plans and usage limits
-                </Link>
-                .
-              </p>
-              <div className="agi-fl-cta-row">
-                <Link href={WEB_ENTRY_HREF} className="agi-fl-cta agi-fl-cta--primary">
-                  Try chat
-                </Link>
-                <Link href="/features" className="agi-fl-cta agi-fl-cta--secondary">
-                  See every feature
-                </Link>
-              </div>
-            </div>
-            <div className="agi-fl-hero-visual agi-fl-hero-frame--main">
-              <ArtifactScenePreview example="checklist" />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          eyebrow={`${PRODUCT_NAMES.chat} · ${SURFACE_STATUS.web}`}
+          title="Multi-model AI chat in your browser"
+          lede="Chat with models from OpenAI, Anthropic, Google and more in one tab. Your projects, saved facts, files and artifacts stay with you when you change model."
+          ctas={[
+            { href: WEB_ENTRY_HREF, label: 'Try it free' },
+            { href: '/pricing', label: 'See plans', variant: 'secondary' },
+          ]}
+          visual={<ArtifactScenePreview example="checklist" />}
+        />
 
         <section className="agi-fl-web-section" aria-labelledby={IDS.proof}>
           <div className="agi-fl-web-proof">

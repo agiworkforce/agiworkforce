@@ -64,9 +64,10 @@ const TEAM_PLAN = BILLING_PLAN_PRICING.team.label;
 const ENTERPRISE_PLAN = BILLING_PLAN_PRICING.enterprise.label;
 
 export const metadata = buildMetadata({
-  title: `${ENTERPRISE_PLAN} access list: leave an email to discuss a contract`,
-  description: `The ${FREE_PLAN} plan on Cloud is open by default: sign in and start, no waitlist. Paid plans start from the pricing page. Request a conversation about contract-scoped ${ENTERPRISE_PLAN} access and additional governance requirements.`,
+  title: `${ENTERPRISE_PLAN} contact list`,
+  description: `Leave an email to talk about a contract for ${ENTERPRISE_PLAN} access. The ${FREE_PLAN} plan is open to everyone and needs no list.`,
   path: '/waitlist',
+  robots: { index: false, follow: true },
 });
 
 const WHILE_YOU_WAIT = [

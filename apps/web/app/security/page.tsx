@@ -26,9 +26,9 @@ import { PUBLISHED_RETENTION_CRON_TIMES } from '@/lib/legal/published-cron-sched
 import { ARTIFACT_SCRIPT_CDN_HOSTS } from '@agiworkforce/types';
 
 export const metadata = buildMetadata({
-  title: 'Security: three boundaries, three different answers',
+  title: 'Security: where data lives and who can read it',
   description:
-    'Where your data lives, what is encrypted, who can access it, what is logged, and what happens on deletion, per trust boundary, with the gaps named.',
+    'Where your data is stored, what encrypts it, who can reach it, what is logged and what deletion does, for cloud, own-key and local use, with the gaps named.',
   path: '/security',
 });
 

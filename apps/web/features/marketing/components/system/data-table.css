@@ -1,0 +1,81 @@
+[data-design='agi'] .agi-ds-datatable {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--agi-rule);
+  border-radius: var(--agi-radius-frame);
+  background: var(--agi-card);
+}
+
+[data-design='agi'] .agi-ds-datatable table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+[data-design='agi'] .agi-ds-datatable tbody tr + tr {
+  border-top: 1px solid var(--agi-rule);
+}
+
+[data-design='agi'] .agi-ds-datatable th,
+[data-design='agi'] .agi-ds-datatable td {
+  padding: var(--agi-space-3) var(--agi-space-4);
+  vertical-align: top;
+  text-align: start;
+  font-size: var(--agi-text-sm);
+  line-height: var(--agi-leading-body);
+  color: var(--agi-ink);
+  overflow-wrap: anywhere;
+}
+
+[data-design='agi'] .agi-ds-datatable th {
+  font-weight: 500;
+}
+
+[data-design='agi'] .agi-ds-datatable thead {
+  border-bottom: 1px solid var(--agi-rule-strong);
+  background: var(--agi-surface-wash);
+}
+
+[data-design='agi'] .agi-ds-datatable thead th {
+  color: var(--agi-ink-2);
+}
+
+[data-design='agi'] .agi-ds-datatable [data-numeric] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767px) {
+  [data-design='agi'] .agi-ds-datatable :is(table, tbody, tr, th, td) {
+    display: block;
+    width: auto;
+  }
+
+  [data-design='agi'] .agi-ds-datatable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-design='agi'] .agi-ds-datatable tbody tr {
+    padding-block: var(--agi-space-3);
+  }
+
+  [data-design='agi'] .agi-ds-datatable tbody th {
+    padding-block: var(--agi-space-1);
+    font-size: var(--agi-text-md);
+  }
+
+  [data-design='agi'] .agi-ds-datatable :is(td, td[data-numeric]) {
+    padding-block: var(--agi-space-1);
+    text-align: start;
+  }
+
+  [data-design='agi'] .agi-ds-datatable td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--agi-ink-3);
+  }
+}

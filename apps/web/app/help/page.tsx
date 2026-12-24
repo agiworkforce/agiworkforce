@@ -1,3 +1,4 @@
+import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { redirect } from 'next/navigation';
 
@@ -24,8 +25,9 @@ import { supportCollectionIndex } from './collections';
 import { hasPhoneMarker, type HelpSearchParams } from './phone-request';
 
 export const metadata = buildMetadata({
-  title: 'Help: every collection in the help centre',
-  description: 'Search the help centre, or browse every collection we have written.',
+  title: `${COMPANY_SITE_NAME} help center`,
+  description:
+    'Step-by-step answers about accounts, plans, chats, files, models, connected apps, the command line and privacy, grouped by topic.',
   path: '/help',
 });
 
@@ -52,8 +54,7 @@ export default async function HelpPage({
       <main id="main-content">
         <PageHero
           id="agi-help-title"
-          eyebrow="Help"
-          title="Get unstuck, fast."
+          title="Help center"
           lede={
             fromPhone ? (
               `Search every help article, or browse the help centre by collection. For anything else, email ${CONTACT_EMAIL}.`

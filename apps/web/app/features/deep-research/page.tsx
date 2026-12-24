@@ -1,6 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { WebWindow } from '@/features/marketing/components/DeviceMockups';
 import { ResearchWindow } from '@/features/marketing/components/FeatureScenes';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
@@ -18,9 +19,9 @@ import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 const RESEARCH_PLANS = billingPlanCapabilityPlanLabels('deep_research');
 
 export const metadata = buildMetadata({
-  title: 'Deep research: plans, sources, and reports',
+  title: 'AI deep research with cited sources',
   description:
-    'Review and edit a research plan, choose sources and report options, then follow gathering and report-writing progress in chat.',
+    'Approve a research plan, let it read the web, then check the cited report. How deep research works, what you control and which plans include it.',
   path: '/features/deep-research',
 });
 
@@ -44,25 +45,21 @@ export default function DeepResearchPage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; Deep research</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Deep research
-              </h1>
-              <ButtonRow>
-                <Button href={webEntryHref('/chat')}>Open chat</Button>
-                <Button href="/pricing#pricing-compare-title" variant="secondary">
-                  See plans
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <ResearchWindow />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Features', href: '/features' }, { label: 'Deep research' }]}
+          title="Deep research that shows its sources"
+          lede="Ask a question that needs real reading. You approve the plan, it gathers from the web, and you get a report with links you can check."
+          ctas={[]}
+          visual={<ResearchWindow />}
+        >
+          <ButtonRow>
+            <Button href={webEntryHref('/chat')}>Open chat</Button>
+            <Button href="/pricing#pricing-compare-title" variant="secondary">
+              See plans
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <section className="agi-lp-section" aria-labelledby={IDS.plan}>
           <div className="agi-ds-container">

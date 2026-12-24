@@ -1,13 +1,14 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { RouteMap } from '@/features/marketing/components/LandingSections';
 import {
   CapabilityGrid,
   DevBand,
   FinalCta,
-  FlagshipHero,
   SurfaceIndex,
 } from '@/features/marketing/components/SurfaceSections';
 import { SURFACE_STATUS, surfaceCta } from '../../lib/marketing-constants';
@@ -15,9 +16,9 @@ import { SURFACE_STATUS, surfaceCta } from '../../lib/marketing-constants';
 const DEVELOPER_SURFACE_PLANS = billingPlanCapabilityPlanLabels('developer_surfaces');
 
 export const metadata = buildMetadata({
-  title: 'Code | CLI + VS Code developer stack',
+  title: 'AI coding agent for the terminal and VS Code',
   description:
-    'Code spans the agi CLI and the VS Code extension: resumable sessions, code review, sandboxed execution, hooks, skills, MCP, and privacy modes. Local models, BYOK, or Cloud (public alpha).',
+    'One coding agent in the agi command line and VS Code: sessions you can resume, sandboxed commands, diffs to review, and your own key or a local model.',
   path: '/agi-code',
 });
 
@@ -26,13 +27,14 @@ export default function AgiCodePage() {
     <div data-design="agi">
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
-        <FlagshipHero
-          eyebrow="Code for developers"
-          titleLines={['One agent for your terminal and your editor.']}
+        <PageHero
+          id="agi-code-hero-title"
+          eyebrow={PRODUCT_NAMES.code}
+          title="One coding agent for your terminal and your editor"
+          lede="It reads your repository, edits files, runs tests in a sandbox and shows the diff. Start a session in the terminal and pick it up in VS Code."
           ctas={[
             { href: '/cli', label: 'See the CLI' },
-            { href: '/vscode-extension', label: 'See the VS Code extension' },
-            surfaceCta('vscode'),
+            { href: '/vscode-extension', label: 'See the VS Code extension', variant: 'secondary' },
           ]}
         />
 
@@ -103,7 +105,7 @@ export default function AgiCodePage() {
             {
               title: 'MCP servers',
               body: 'Connect local MCP servers as stdio processes and call their tools mid-session, behind the same permission model.',
-              href: '/apps',
+              href: '/integrations',
             },
             {
               title: 'Privacy modes',

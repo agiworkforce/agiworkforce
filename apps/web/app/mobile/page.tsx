@@ -1,6 +1,7 @@
-import type { Metadata } from 'next';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
   CapabilityGrid,
@@ -11,28 +12,14 @@ import { ProductFrame } from '@/features/marketing/components/ProductFrame';
 import { Reveal } from '@/features/marketing/components/Reveal';
 import { WaitlistTrigger } from '@/features/marketing/components/WaitlistModal';
 import { LAUNCH, NOTIFY_CTA, SURFACE_STATUS } from '../../lib/marketing-constants';
-import { OG_IMAGE, absoluteUrl } from '@/lib/seo/site';
+import { buildMetadata } from '@/lib/seo/metadata';
 
-export const metadata: Metadata = {
-  title: 'Mobile Preview | Coming soon to iPhone & Android',
+export const metadata = buildMetadata({
+  title: 'AI app for iPhone and Android',
   description:
-    'Mobile is coming soon. The planned app is designed for on-device Local chat by default, with explicit cloud continuation.',
-  alternates: { canonical: absoluteUrl('/mobile') },
-  openGraph: {
-    title: 'Mobile Preview | Coming soon to iPhone & Android',
-    description:
-      'Mobile is not published. Preview the planned on-device Local experience and explicit cloud boundary.',
-    type: 'website',
-    url: absoluteUrl('/mobile'),
-    images: [{ url: OG_IMAGE.url, width: 1200, height: 630, alt: 'AGI app preview' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Mobile Preview | Coming soon to iPhone & Android',
-    description: `The app is not published. Local Mode is the planned default. ${LAUNCH.publicLabel}.`,
-    images: [OG_IMAGE.url],
-  },
-};
+    'A phone app that can run a small AI model on the device itself, with cloud models when you sign in. See the release status and leave your email to be told.',
+  path: '/mobile',
+});
 
 const LOCAL_STORIES = [
   {
@@ -84,32 +71,29 @@ export default function MobilePage() {
     <div data-design="agi">
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
-        <section className="agi-fl-hero" aria-labelledby="agi-mobile-hero-title">
-          <div className="agi-fl-hero-backdrop" aria-hidden="true" />
-          <div className="agi-fl-hero-split">
-            <div className="agi-fl-hero-copy">
-              <p className="agi-fl-eyebrow">
-                Mobile · iPhone &amp; Android · {SURFACE_STATUS.mobile}
-              </p>
-              <h1 id="agi-mobile-hero-title" className="sr-only">
-                Mobile
-              </h1>
-              <div className="agi-fl-cta-row">
-                <Link href={NOTIFY_CTA.href} className="agi-fl-cta agi-fl-cta--primary">
-                  {NOTIFY_CTA.label}
-                </Link>
-                <WaitlistTrigger
-                  label="Discuss Enterprise access"
-                  source="website"
-                  className="agi-fl-cta agi-fl-cta--secondary"
-                />
-              </div>
-            </div>
-            <div className="agi-fl-hero-visual agi-fl-hero-frame--main" aria-hidden="true">
+        <PageHero
+          id="agi-mobile-hero-title"
+          eyebrow={`${PRODUCT_NAMES.mobile} · ${SURFACE_STATUS.mobile}`}
+          title="An AI app that can run on the phone itself"
+          lede="The plan is a small model on the device for private chats, with cloud models when you sign in. It is not on the App Store or Google Play yet."
+          ctas={[]}
+          visual={
+            <div aria-hidden="true">
               <ProductFrame variant="phone" title="Mobile" badge="Local" />
             </div>
+          }
+        >
+          <div className="agi-fl-cta-row">
+            <Link href={NOTIFY_CTA.href} className="agi-fl-cta agi-fl-cta--primary">
+              {NOTIFY_CTA.label}
+            </Link>
+            <WaitlistTrigger
+              label="Discuss Enterprise access"
+              source="website"
+              className="agi-fl-cta agi-fl-cta--secondary"
+            />
           </div>
-        </section>
+        </PageHero>
 
         <section className="agi-fl-section" aria-labelledby="agi-mobile-local-title">
           <h2 id="agi-mobile-local-title" className="agi-fl-h2">

@@ -1,6 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { BILLING_PLAN_CAPABILITY_LABELS, PRODUCT_NAMES } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { AgentRunWindow } from '@/features/marketing/components/FeatureScenes';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { CLI_AVAILABILITY_NOTE, surfaceCta } from '@/lib/marketing-constants';
@@ -14,8 +15,9 @@ import {
 } from '@/features/marketing/components/system';
 
 export const metadata = buildMetadata({
-  title: 'Agents: delegated work that stops to ask',
-  description: `In the agi CLI, an agent is a markdown file with frontmatter naming the tools it may touch. Subagents fan out through the task tool, hooks fire on the session lifecycle, and a tool call that needs permission stops at an approval overlay where Esc always answers No. ${CLI_AVAILABILITY_NOTE}`,
+  title: 'CLI coding agents: subagents, hooks, approvals',
+  description:
+    'Define coding agents as markdown files, run subagents in parallel, add hooks and decide what needs approval. How agents work in the agi command line.',
   path: '/features/agents',
 });
 
@@ -51,25 +53,21 @@ export default function FeaturesAgentsPage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; Agents</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Delegated work that stops to ask.
-              </h1>
-              <ButtonRow>
-                <Button href="/cli">See the agi CLI</Button>
-                <Button href="/agent-permissions" variant="secondary">
-                  Read the permission model
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <AgentRunWindow />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Features', href: '/features' }, { label: 'Coding agents' }]}
+          title="Coding agents you define in a file"
+          lede="In the agi command line, an agent is a markdown file that names the tools it may use. It can run subagents beside you, and it stops to ask when a call needs permission."
+          ctas={[]}
+          visual={<AgentRunWindow />}
+        >
+          <ButtonRow>
+            <Button href="/cli">See the agi CLI</Button>
+            <Button href="/agent-permissions" variant="secondary">
+              Read the permission model
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <Section id="anatomy" labelledBy={IDS.anatomy} rule>
           <Stack gap="loose">

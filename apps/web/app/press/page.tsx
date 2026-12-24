@@ -1,3 +1,4 @@
+import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { OG_IMAGE } from '@/lib/seo/site';
 import Link from 'next/link';
@@ -48,8 +49,8 @@ import {
 import '@/features/marketing/components/pages/company/company.css';
 
 export const metadata = buildMetadata({
-  title: 'Press: the fact sheet',
-  description: `Press fact sheet for AGI: what it is, who builds it, which surfaces have shipped, and what we do not claim. Product facts as of ${CATALOG_AS_OF}.`,
+  title: 'Press kit and company facts',
+  description: `Facts about ${COMPANY_SITE_NAME} for press: what it is, who makes it, which apps are released, short and long descriptions, logo files and what we do not claim.`,
   path: '/press',
 });
 

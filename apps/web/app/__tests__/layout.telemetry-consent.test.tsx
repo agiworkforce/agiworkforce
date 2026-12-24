@@ -31,9 +31,7 @@ vi.mock('@/lib/seo/site', async (importOriginal) => ({
   OG_IMAGE: { url: '/og.png', width: 1200, height: 630 },
 }));
 vi.mock('@/lib/seo/structured-data', () => ({
-  organizationSchema: () => ({}),
-  softwareApplicationSchema: () => ({}),
-  webSiteSchema: () => ({}),
+  pageGraph: () => ({}),
 }));
 vi.mock('../globals.css', () => ({}));
 

@@ -12,13 +12,12 @@ describe('landing section ownership', () => {
     expect(sharedNames).toEqual([]);
   });
 
-  it('retains the accessible title, identity, action and product preview', () => {
+  it('shows one visible title, what the product is, the action and the preview', () => {
     render(
       <LandingHero
-        brand="AGIWORKFORCE"
-        titleLines={['One AI workspace.', 'You choose where it runs.']}
-        em="You choose where it runs."
+        title="One AI workspace."
         lede="Run each request where it belongs."
+        note="Free to start."
         ctas={[{ href: '/chat', label: 'Try chat' }]}
         visual={<div>Product preview</div>}
       />,
@@ -26,11 +25,11 @@ describe('landing section ownership', () => {
 
     const headings = screen.getAllByRole('heading', { level: 1 });
     expect(headings).toHaveLength(1);
-    expect(headings[0]).toHaveTextContent('One AI workspace. You choose where it runs.');
-    expect(screen.getByRole('img', { name: 'AGIWORKFORCE' })).toBeInTheDocument();
-    expect(screen.queryByText(/the AI application suite/i)).not.toBeInTheDocument();
+    expect(headings[0]).toHaveTextContent('One AI workspace.');
+    expect(headings[0]).not.toHaveClass('sr-only');
     expect(screen.getByRole('link', { name: 'Try chat' })).toHaveAttribute('href', '/chat');
-    expect(screen.getByText('Product preview')).toBeInTheDocument();
     expect(screen.getByText('Run each request where it belongs.')).toBeVisible();
+    expect(screen.getByText('Free to start.')).toBeVisible();
+    expect(screen.getByText('Product preview').parentElement).toHaveAttribute('data-nosnippet');
   });
 });

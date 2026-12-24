@@ -2,6 +2,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { DevBand, FinalCta, TrustTriptych } from '@/features/marketing/components/SurfaceSections';
 import { ProductFrame } from '@/features/marketing/components/ProductFrame';
@@ -15,9 +16,9 @@ const DEV_BAND_TITLE_ID = `agi-fl-dev-title-${PRODUCT_NAMES.code
   .replace(/(^-|-$)/g, '')}`;
 
 export const metadata = buildMetadata({
-  title: 'Code for VS Code: the @agi chat participant',
+  title: 'AI coding agent for VS Code',
   description:
-    'Chat with @agi inside VS Code with context from your workspace, six slash commands, and diff review. Developer preview.',
+    'Chat with @agi in VS Code using your workspace as context, review every edit as a diff and use slash commands. A developer preview on the Visual Studio Marketplace.',
   path: '/vscode-extension',
 });
 
@@ -37,33 +38,30 @@ export default function VscodeExtensionPage() {
     <div data-design="agi">
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
-        <section className="agi-fl-hero" aria-labelledby="agi-vscode-hero-title">
-          <div className="agi-fl-hero-backdrop" aria-hidden="true" />
-          <div className="agi-fl-hero-split">
-            <div className="agi-fl-hero-copy">
-              <p className="agi-fl-eyebrow">
-                {EDITOR_NAME} · {SURFACE_STATUS.vscode}
-              </p>
-              <h1 id="agi-vscode-hero-title" className="sr-only">
-                {EDITOR_NAME}
-              </h1>
-              <div className="agi-fl-cta-row">
-                <Link href={vscodeCta.href} className="agi-fl-cta agi-fl-cta--primary">
-                  {vscodeCta.label}
-                </Link>
-                <Link href="/agi-code" className="agi-fl-cta agi-fl-cta--secondary">
-                  Explore Code
-                </Link>
-                <Link href="/cli" className="agi-fl-cta agi-fl-cta--ghost">
-                  See the CLI
-                </Link>
-              </div>
-            </div>
-            <div className="agi-fl-hero-visual agi-fl-hero-frame--main" aria-hidden="true">
+        <PageHero
+          id="agi-vscode-hero-title"
+          eyebrow={`${EDITOR_NAME} · ${SURFACE_STATUS.vscode}`}
+          title="An AI coding agent inside VS Code"
+          lede="Chat with @agi using your workspace as context, review each edit as a diff before it lands, and run slash commands without leaving the editor."
+          ctas={[]}
+          visual={
+            <div aria-hidden="true">
               <ProductFrame variant="editor" title="AGI · VS Code" badge="@agi" />
             </div>
+          }
+        >
+          <div className="agi-fl-cta-row">
+            <Link href={vscodeCta.href} className="agi-fl-cta agi-fl-cta--primary">
+              {vscodeCta.label}
+            </Link>
+            <Link href="/agi-code" className="agi-fl-cta agi-fl-cta--secondary">
+              Explore Code
+            </Link>
+            <Link href="/cli" className="agi-fl-cta agi-fl-cta--ghost">
+              See the CLI
+            </Link>
           </div>
-        </section>
+        </PageHero>
 
         <TrustTriptych
           title="What the Marketplace preview does."

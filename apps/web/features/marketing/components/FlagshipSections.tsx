@@ -31,32 +31,18 @@ function ctaKind(index: number): 'primary' | 'secondary' | 'ghost' {
   return 'ghost';
 }
 
-export interface FlagshipAnnouncement {
-  tag: string;
-  label: string;
-  href: string;
-}
-
 export function LandingHero({
-  eyebrow,
-  brand,
-  titleLines,
-  em,
+  title,
   lede,
+  note,
   ctas,
-  ctas2,
   visual,
-  announcement,
 }: {
-  eyebrow?: string;
-  brand: string;
-  titleLines: string[];
-  em: string;
-  lede?: string;
+  title: string;
+  lede: string;
+  note?: string;
   ctas: LandingCta[];
-  ctas2?: LandingCta[];
   visual: ReactNode;
-  announcement?: FlagshipAnnouncement;
 }) {
   return (
     <section className="agi-fl-hero agi-fl-hero--flagship" aria-labelledby="agi-fl-hero-title">
@@ -64,57 +50,21 @@ export function LandingHero({
         <div className="agi-fl-hero-copy">
           <div className="agi-fl-hero-brand-wrap">
             <HeroSymbol />
-            {eyebrow ? <p className="agi-fl-h1--single agi-fl-hero-brand-sub">{eyebrow}</p> : null}
           </div>
-          {announcement ? (
-            <Link href={announcement.href} className="agi-fl-announce">
-              <span className="agi-fl-announce-tag">{announcement.tag}</span>
-              <span className="agi-fl-announce-label">{announcement.label}</span>
-              <span className="agi-fl-announce-arrow" aria-hidden="true">
-                →
-              </span>
-            </Link>
-          ) : null}
-          {titleLines.length === 0 ? (
-            <h1 id="agi-fl-hero-title" className="sr-only">
-              {brand}
-            </h1>
-          ) : (
-            <h1 id="agi-fl-hero-title" className="sr-only">
-              {titleLines.map((line, index) => {
-                const emphasisIndex = line.indexOf(em);
-                return (
-                  <span key={line} className="agi-fl-h1-line">
-                    {index > 0 ? ' ' : null}
-                    {emphasisIndex >= 0 ? (
-                      <>
-                        {line.slice(0, emphasisIndex)}
-                        <em className="agi-fl-h1-em">{em}</em>
-                        {line.slice(emphasisIndex + em.length)}
-                      </>
-                    ) : (
-                      line
-                    )}
-                  </span>
-                );
-              })}
-            </h1>
-          )}
-          {lede ? <p className="agi-fl-lede">{lede}</p> : null}
+          <h1 id="agi-fl-hero-title" className="agi-fl-h1">
+            {title}
+          </h1>
+          <p className="agi-fl-lede">{lede}</p>
           <div className="agi-fl-cta-row">
             {ctas.map((cta, i) => (
               <CtaButton key={cta.label} cta={cta} kind={ctaKind(i)} />
             ))}
           </div>
-          {ctas2 && ctas2.length > 0 && (
-            <div className="agi-fl-cta-row agi-fl-cta-row--sm">
-              {ctas2.map((cta) => (
-                <CtaButton key={cta.label} cta={cta} kind="ghost" />
-              ))}
-            </div>
-          )}
+          {note ? <p className="agi-fl-hero-note">{note}</p> : null}
         </div>
-        <div className="agi-fl-hero-visual agi-fl-hero-frame--main">{visual}</div>
+        <div className="agi-fl-hero-visual agi-fl-hero-frame--main" data-nosnippet="">
+          {visual}
+        </div>
       </div>
     </section>
   );
@@ -183,7 +133,7 @@ export function LandingSurfaceIndex({
           ),
           visual: (
             <Stage depthPx={FRAME_DEPTH_PX}>
-              <div className="agi-fl-surface-visual">
+              <div className="agi-fl-surface-visual" data-nosnippet="">
                 {item.visual ??
                   (item.frame ? (
                     <ProductFrame
@@ -256,18 +206,17 @@ export interface CapabilityItem {
 }
 
 export function LandingCapabilityGrid({
-  eyebrow,
+  id = 'agi-fl-cap-title',
   title,
   items,
 }: {
-  eyebrow?: string;
+  id?: string;
   title: string;
   items: CapabilityItem[];
 }) {
   return (
-    <section className="agi-fl-section" aria-labelledby="agi-fl-cap-title">
-      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
-      <h2 id="agi-fl-cap-title" className="agi-fl-h2">
+    <section className="agi-fl-section" aria-labelledby={id}>
+      <h2 id={id} className="agi-fl-h2">
         {title}
       </h2>
       <div className="agi-fl-cap-grid">
@@ -328,7 +277,9 @@ export function LandingDevBand({
         </div>
       </div>
       <Reveal className="agi-fl-devband-term">
-        <Stage depthPx={FRAME_DEPTH_PX}>{visual}</Stage>
+        <div data-nosnippet="">
+          <Stage depthPx={FRAME_DEPTH_PX}>{visual}</Stage>
+        </div>
       </Reveal>
     </section>
   );
@@ -358,6 +309,7 @@ export interface LatestEntry {
   date: string;
   headline: string;
   summary: string;
+  href: string;
 }
 
 export function LatestBlock({
@@ -386,7 +338,7 @@ export function LatestBlock({
       </div>
       <div className="agi-fl-latest-grid">
         {entries.map((entry) => (
-          <Link href={more.href} className="agi-fl-latest-card" key={entry.date + entry.headline}>
+          <Link href={entry.href} className="agi-fl-latest-card" key={entry.href}>
             <span className="agi-fl-latest-date">{entry.date}</span>
             <span className="agi-fl-latest-headline">{entry.headline}</span>
             <span className="agi-fl-latest-summary">{entry.summary}</span>
@@ -433,6 +385,86 @@ export function StartCards({
               <CtaButton cta={card.cta} kind={index === 0 ? 'primary' : 'secondary'} />
             </div>
           </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export interface LandingPlan {
+  name: string;
+  price: string;
+  summary: string;
+}
+
+export function LandingPlans({
+  title,
+  lede,
+  plans,
+  note,
+  ctas,
+}: {
+  title: string;
+  lede: string;
+  plans: readonly LandingPlan[];
+  note: string;
+  ctas: readonly LandingCta[];
+}) {
+  return (
+    <section className="agi-fl-section" aria-labelledby="agi-fl-plans-title">
+      <h2 id="agi-fl-plans-title" className="agi-fl-h2">
+        {title}
+      </h2>
+      <p className="agi-fl-section-lede">{lede}</p>
+      <ul className="agi-fl-plan-grid">
+        {plans.map((plan) => (
+          <li key={plan.name} className="agi-fl-plan-card">
+            <h3 className="agi-fl-plan-name">{plan.name}</h3>
+            <p className="agi-fl-plan-price">{plan.price}</p>
+            <p className="agi-fl-plan-summary">{plan.summary}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="agi-fl-section-note">{note}</p>
+      <div className="agi-fl-cta-row">
+        {ctas.map((cta, index) => (
+          <CtaButton key={cta.label} cta={cta} kind={index === 0 ? 'secondary' : 'ghost'} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export interface LandingQuestion {
+  question: string;
+  answer: ReactNode;
+}
+
+export function LandingQuestions({
+  title,
+  questions,
+  more,
+}: {
+  title: string;
+  questions: readonly LandingQuestion[];
+  more: LandingCta;
+}) {
+  return (
+    <section className="agi-fl-section" aria-labelledby="agi-fl-questions-title">
+      <div className="agi-fl-latest-head">
+        <h2 id="agi-fl-questions-title" className="agi-fl-h2">
+          {title}
+        </h2>
+        <Link href={more.href} className="agi-fl-latest-more">
+          {more.label} →
+        </Link>
+      </div>
+      <div className="agi-fl-question-grid">
+        {questions.map((entry) => (
+          <div key={entry.question}>
+            <h3 className="agi-fl-question">{entry.question}</h3>
+            <p className="agi-fl-answer">{entry.answer}</p>
+          </div>
         ))}
       </div>
     </section>

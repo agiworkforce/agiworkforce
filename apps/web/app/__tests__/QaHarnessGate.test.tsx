@@ -90,7 +90,7 @@ describe('SIX-24, harness paths are not crawlable', () => {
   const ALLOWED_BOTS = ['*', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'Googlebot', 'bingbot'];
 
   it.each(ALLOWED_BOTS)('disallows /dev/ and /qa-artifacts for %s', (bot) => {
-    const rule = rules.find((r) => r.userAgent === bot);
+    const rule = rules.find((r) => [r.userAgent].flat().includes(bot));
     const disallow = (rule?.disallow ?? []) as string[];
     expect(disallow, `${bot} should disallow /dev/`).toContain('/dev/');
     expect(disallow, `${bot} should disallow /qa-artifacts`).toContain('/qa-artifacts');

@@ -454,7 +454,7 @@ export default function AcceptableUsePage() {
                   <Prose>
                     {LEGAL_ENTITY}, {NOTICE_ADDRESS}. We may update this policy with notice posted
                     on this page; material changes are recorded on{' '}
-                    <PageLink href="/changelog" className="agi-ds-link">
+                    <PageLink href="/release-notes" className="agi-ds-link">
                       /changelog
                     </PageLink>
                     .

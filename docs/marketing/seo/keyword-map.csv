@@ -1,0 +1,55 @@
+url,primary_topic,secondary_topics,questions_answered,intent,audience,conversion,basis,realistic_now
+/,AI workspace for several models,"GPT Claude Gemini in one app; multi-model AI; AGI Workforce",What is AGI Workforce? Is it free? How is it different from ChatGPT?,commercial and brand,anyone choosing an AI app,free sign-up,"Observed: 0 of 3 brand searches returned the site on 2026-12-24",brand yes; category hard
+/web,multi-model AI chat in the browser,"AI chat with projects; switch AI models in one chat",What can the web app do?,commercial,people trying the product,free sign-up,Inferred from product,hard
+/pricing,AGI Workforce pricing,"AI plan prices; team seat price",What does each plan cost and include?,transactional and brand,buyers,plan or free sign-up,"Observed: Future AGI and others answer this query",yes
+/ai-models,AI models list with price and context,"LLM pricing comparison; context window by model",Which models are included and what do they cost?,informational,developers and buyers,free sign-up,"Observed: data tables rank; single-person sites appear",possible with fresh data
+/ai-models/cost-calculator,LLM API cost calculator,"token cost calculator; monthly API cost by model",What would my workload cost on each model?,tool,developers,byok or plan,"Observed: interactive tools rank; crowded",possible with fresh data
+/compare,compare AI apps,"AI app comparison; AI apps with own API key",Which AI app fits me?,commercial,buyers comparing,free sign-up,Inferred,partly
+/compare/chatgpt,AGI Workforce vs ChatGPT,"ChatGPT with other models; ChatGPT alternative",Does it include ChatGPT? Does Plus include an API key?,comparison,ChatGPT users,free sign-up,"Observed: large publishers hold the generic query",brand comparison yes; generic no
+/compare/claude,AGI Workforce vs Claude,"Claude alternative; Claude with other models",Are the plans the same price? Does it include Claude Code?,comparison,Claude users,free sign-up,"Observed: directories hold the generic query",brand comparison yes; generic no
+/compare/typingmind,TypingMind alternative,"one-time AI license; own key chat",When is an own key cheaper than a plan?,comparison,own-key users,plan or byok,"Observed: small vendors' own pages appear",yes
+/compare/open-webui,Open WebUI alternative,"hosted alternative to self-hosted AI chat",Is Open WebUI free? Can this run offline?,comparison,self-hosters,CLI or free sign-up,"Observed: appears in Poe and TypingMind results",yes
+/byok,use your own AI API key (BYOK),"bring your own API key; OpenAI key in another app",Where is my key stored? Who bills me?,informational and commercial,developers,CLI install,"Observed: product documentation ranks",yes
+/local,run AI models locally with Ollama or LM Studio,"local LLM coding agent; offline AI",Does it work offline? Does it need an account?,informational and commercial,privacy-minded developers,CLI install,"Observed: small repositories appear",yes
+/providers,AI providers by API key,"which providers can I use",Which providers does the command line take a key for?,informational,developers,byok,Inferred,partly
+/cli,AI coding CLI with own key or local model,"terminal coding agent; agi command line",What does agi do and how do I install it?,commercial,developers,CLI install,"Observed: official docs and small repositories",yes
+/vscode-extension,AI coding agent for VS Code,"VS Code AI extension own key",What does the extension do?,commercial,developers,Marketplace install,"Observed: Microsoft documentation holds the query",store listing more than page
+/chrome-extension,AI side panel for Chrome,"Chrome AI extension for any page",What can it read? What leaves the browser?,commercial,browser users,Web Store install,"Observed: every result is a store listing",store listing more than page
+/agi-code,coding agent for terminal and editor,"AI code review; agent sessions",How do the CLI and VS Code work together?,commercial,developers,CLI install,Inferred,partly
+/desktop,AI desktop app for macOS,,Is it released?,navigational,Mac users,notify list,Inferred; not released,no
+/mobile,AI app for iPhone and Android,,Is it released?,navigational,phone users,notify list,Inferred; not released,no
+/features,AI workspace features,,What does it do?,commercial,evaluators,free sign-up,Inferred,partly
+/features/ai-chat,AI chat features,"attach files to AI chat; sources in replies",What can I put in a chat?,informational,evaluators,free sign-up,Inferred,partly
+/features/projects,AI projects,"keep AI chats and files together",What does a project share with a chat?,informational,regular users,free sign-up,Inferred,partly
+/features/memory,AI memory,"edit what AI remembers",How do I see and delete what it remembers?,informational,privacy-minded users,free sign-up,Inferred,partly
+/features/deep-research,AI deep research with sources,"research plan; cited AI report",How does deep research work?,commercial,researchers,paid plan,Inferred,hard
+/features/artifacts,AI artifacts,"preview AI code and documents",What opens as an artifact?,informational,makers,free sign-up,Inferred,partly
+/features/images,AI image generation in chat,,Which plans make images?,commercial,makers,paid plan,Inferred,hard
+/features/video,AI video generation in chat,,Which plans make video?,commercial,makers,paid plan,Inferred,hard
+/features/voice,AI voice chat,"dictation",How does voice work?,informational,phone and desktop users,free sign-up,Inferred,hard
+/features/tools,AI tool permissions,"approve AI actions",What may it do without asking?,informational,security-minded users,free sign-up,Inferred,partly
+/features/agents,CLI coding agents and subagents,"agent definition file; hooks",How do I define an agent?,informational,developers,CLI install,Inferred,yes
+/agi-work,AI agent for multi-step tasks,"run a task with AI; AI that asks before acting",How does a task run and stop?,commercial,professionals,paid plan,Inferred,hard
+/integrations,AI integrations,"connect AI to apps; MCP client",How can I connect it?,commercial,evaluators,free sign-up,Inferred,partly
+/connectors,AI chat connectors,"connect Gmail or Notion to AI chat",Which apps connect today?,informational,regular users,free sign-up,Inferred,partly
+/connectors/mcp-directory,MCP server directory,"remote MCP servers",Which MCP servers exist for my app?,informational,developers,free sign-up,"Observed: vendor docs and aggregators hold it",partly
+/plugins,AI plugins,"skill packs",What is in a plugin and is it safe?,informational,developers,free sign-up,Inferred,partly
+/skills,AI skills,"reusable AI instructions",What is a skill?,informational,regular users,free sign-up,Inferred,partly
+/api-docs,OpenAI-compatible API for many models,"one API several models",What is the base URL and how do I sign in?,informational,developers,paid plan,Inferred,partly
+/teams,AI workspace for teams,"shared AI workspace; multi-model AI for teams",What does a seat cost and what can an admin control?,commercial,team leads,team plan,"Observed: vendor pages dominate",partly
+/enterprise,enterprise AI controls,"AI audit log; SCIM for AI",What is built and what is not?,commercial,IT and security,contact sales,Inferred,hard
+/use-cases,AI use cases for small teams,,How do people like me use it?,commercial,small firms,free sign-up,Inferred,partly
+/use-cases/startups,AI for startups,,How do we keep AI spend down?,commercial,founders,CLI install,Inferred,hard
+/use-cases/consulting,AI for consultants,,How do I use it on client work?,commercial,consultants,free sign-up,Inferred,partly
+/use-cases/sales-teams,AI for sales research,,How do I research an account?,commercial,sales,free sign-up,Inferred,hard
+/use-cases/it-providers,AI for IT service providers,"AI runbooks",Can an agent run our runbooks?,commercial,MSPs,CLI install,Inferred,partly
+/blog/multi-model-ai-vs-separate-subscriptions,one AI subscription or several,"replace ChatGPT and Claude subscriptions",Is one plan worth it?,informational,buyers,plan,"Observed: first-person editorial ranks",yes
+/get-started,get started with AGI Workforce,,How do I send a first message?,navigational,new users,free sign-up,Inferred,yes
+/download,download AGI Workforce,,Which apps are out?,navigational,new users,install,Inferred,yes
+/faq,AGI Workforce questions,,Short answers,brand,evaluators,free sign-up,Inferred,yes
+/about,what is AGI Workforce,"AGI Automation LLC",Who makes it? What does the name mean?,brand,"evaluators, press, AI assistants",trust,"Observed: name returns articles on artificial general intelligence",yes
+/press,AGI Workforce facts,,What may I print?,brand,press,trust,Inferred,yes
+/trust,AGI Workforce security status,,What is certified and what is not?,brand,security reviewers,trust,Inferred,yes
+/security,how AGI Workforce protects data,,Where is my data and who can read it?,brand,security reviewers,trust,Inferred,yes
+/help and /help/*,how to do one thing in the product,,One task per article,support,customers,retention,Product tasks,yes
+/docs and /docs/*,developer documentation,,One subject per page,informational,developers,CLI or API,Product,yes

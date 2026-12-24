@@ -36,8 +36,8 @@ import {
 } from './signal-view';
 
 export const metadata = buildMetadata({
-  title: 'Status: hosted dependency and route checks',
-  description: `Dependency and route-readiness checks for AGI's hosted services. A result is reused for up to ${RENDER_CACHE_SECONDS.liveSignal} seconds, shown with its age, and marked stale past ${STALE_AFTER_SECONDS} seconds. A passing check does not verify a model response.`,
+  title: 'Service status',
+  description: `Live checks of the hosted services behind the product, each shown with its age. A result is marked stale after ${STALE_AFTER_SECONDS} seconds.`,
   path: '/status',
 });
 

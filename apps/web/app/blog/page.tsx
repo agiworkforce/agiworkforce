@@ -5,7 +5,7 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import { Ledger, Prose, Section, Stack } from '@/features/marketing/components/system';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
-import { BLOG_DESCRIPTION, BLOG_POSTS } from '@/lib/blog-posts';
+import { BLOG_POSTS } from '@/lib/blog-posts';
 import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
 import '@/features/marketing/components/pages/company/company.css';
 
@@ -14,10 +14,10 @@ const LATEST_ANNOUNCEMENT_COUNT = 3;
 const LATEST_ANNOUNCEMENTS = RELEASES.slice(0, LATEST_ANNOUNCEMENT_COUNT);
 
 export const metadata = buildMetadata({
-  title: 'Guides to AI models, plans and workflows',
-  description: BLOG_DESCRIPTION,
+  title: 'Blog: guides to AI models, plans and workflows',
+  description:
+    'Practical guides to choosing AI models and plans, using your own API key and getting work done with more than one model.',
   path: '/blog',
-  robots: { index: true, follow: true },
 });
 
 export default function BlogPage() {
@@ -30,8 +30,7 @@ export default function BlogPage() {
       <main id="main-content">
         <PageHero
           id="agi-blog-title"
-          eyebrow="Writing"
-          title="Choosing an AI workspace."
+          title="Guides to AI models, plans and workflows"
           lede="Check what a plan includes, which models and tools fit your work, and when keeping an official app makes sense."
           ctas={[{ href: RELEASE_NOTES_PATH, label: 'Read the release notes' }]}
         />

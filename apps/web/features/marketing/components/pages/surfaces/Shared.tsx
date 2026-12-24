@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { Button, ButtonRow, Eyebrow, Prose, Stack } from '../../system';
+import {
+  Breadcrumb,
+  Button,
+  ButtonRow,
+  Eyebrow,
+  Prose,
+  Stack,
+  type BreadcrumbItem,
+} from '../../system';
 
 export interface PageCta {
   href: string;
@@ -9,42 +17,32 @@ export interface PageCta {
 
 export function PageHero({
   id,
+  crumbs,
   eyebrow,
   title,
-  em,
   lede,
   ctas,
   visual,
-  minimal = false,
   children,
 }: {
   id: string;
-  eyebrow?: string;
+  /** The pages above this one. The page itself comes last, without an address. */
+  crumbs?: readonly BreadcrumbItem[];
+  eyebrow?: ReactNode;
   title: string;
-  em?: string;
   lede: ReactNode;
   ctas: readonly PageCta[];
   visual?: ReactNode;
-  minimal?: boolean;
   children?: ReactNode;
 }) {
   const copy = (
-    <Stack className="agi-ds-pagehead-copy">
-      <div>
-        {eyebrow ? <span className="agi-ds-pagehead-label">{eyebrow}</span> : null}
-        <h1 className={minimal ? 'sr-only' : 'agi-ds-pagehead-title'} id={id}>
-          {em && title.includes(em) ? (
-            <>
-              {title.slice(0, title.indexOf(em))}
-              <span className="agi-ds-pagehead-em">{em}</span>
-              {title.slice(title.indexOf(em) + em.length)}
-            </>
-          ) : (
-            title
-          )}
-        </h1>
-      </div>
-      {!minimal ? <Prose className="agi-ds-pagehead-lede">{lede}</Prose> : null}
+    <div className="agi-ds-pagehead-copy">
+      {crumbs ? <Breadcrumb items={crumbs} /> : null}
+      {eyebrow ? <p className="agi-ds-pagehead-label">{eyebrow}</p> : null}
+      <h1 className="agi-ds-pagehead-title" id={id}>
+        {title}
+      </h1>
+      <Prose className="agi-ds-pagehead-lede">{lede}</Prose>
       {children}
       {ctas.length > 0 ? (
         <ButtonRow>
@@ -55,20 +53,16 @@ export function PageHero({
           ))}
         </ButtonRow>
       ) : null}
-    </Stack>
+    </div>
   );
 
   return (
-    <section
-      className="agi-ds-pagehead"
-      aria-labelledby={id}
-      data-minimal={minimal ? 'true' : undefined}
-    >
+    <section className="agi-ds-pagehead" aria-labelledby={id}>
       <div className="agi-ds-container">
         {visual ? (
           <div className="agi-ds-pagehead-split">
             {copy}
-            {visual}
+            <div className="agi-ds-pagehead-visual">{visual}</div>
           </div>
         ) : (
           copy

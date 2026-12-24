@@ -1,6 +1,7 @@
 import { MANAGED_MEMORY_MAX_CONTENT_CHARS } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MemoryWindow } from '@/features/marketing/components/FeatureScenes';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
@@ -14,9 +15,9 @@ import {
 import { SURFACE_STATUS } from '@/lib/marketing-constants';
 
 export const metadata = buildMetadata({
-  title: 'Memory: the list of facts you can read and edit',
+  title: 'AI memory you can read and edit',
   description:
-    'AGI keeps memory as short sentences in a list you can open, search, rewrite, and clear. See what a chat can add, what reaches the model, and where the list is stored.',
+    'See every fact the assistant has saved about you, edit or delete it, and control what a chat can add. How AI memory works here and where it is stored.',
   path: '/features/memory',
 });
 
@@ -48,22 +49,18 @@ export default function MemoryFeaturePage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; Memory</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Every fact AGI keeps is a sentence you can read.
-              </h1>
-              <ButtonRow>
-                <Button href="/settings/memory">Open your memory list</Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <MemoryWindow />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Features', href: '/features' }, { label: 'Memory' }]}
+          title="AI memory you can read and edit"
+          lede="The assistant keeps short facts about you and your work in a list. Open it, change a line or delete it whenever you like."
+          ctas={[]}
+          visual={<MemoryWindow />}
+        >
+          <ButtonRow>
+            <Button href="/settings/memory">Open your memory list</Button>
+          </ButtonRow>
+        </PageHero>
 
         <Section id="the-pane" labelledBy={IDS.pane} rule>
           <Stack gap="loose">

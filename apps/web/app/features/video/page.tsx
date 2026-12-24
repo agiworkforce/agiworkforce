@@ -7,6 +7,7 @@ import {
   interactionMode,
 } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { VideoWindow } from '@/features/marketing/components/scenes/VideoScene';
 import {
@@ -30,9 +31,9 @@ const VIDEO_ALLOWANCES = billingPlanCapabilityWireTiers('video_generation').flat
 });
 
 export const metadata = buildMetadata({
-  title: 'Video generation: prompts, progress, and playback',
+  title: 'AI video generation in chat',
   description:
-    'Describe a short video in chat, choose the options the model offers, follow progress while it renders, then play or download the result.',
+    'Describe a short video, choose the options the model offers, and play or download the result. How video jobs, limits and plans work.',
   path: '/features/video',
 });
 
@@ -57,25 +58,21 @@ export default function VideoFeaturePage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; Video generation</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Video generation
-              </h1>
-              <ButtonRow>
-                <Button href="/login?redirectTo=%2Fchat">Open chat</Button>
-                <Button href="/pricing#pricing-compare-title" variant="secondary">
-                  See plans
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <VideoWindow />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Features', href: '/features' }, { label: 'Video generation' }]}
+          title="Make a short video from a prompt"
+          lede="Describe the scene, choose the options the model offers and let it render while you do something else. The result comes back to the chat."
+          ctas={[]}
+          visual={<VideoWindow />}
+        >
+          <ButtonRow>
+            <Button href="/login?redirectTo=%2Fchat">Open chat</Button>
+            <Button href="/pricing#pricing-compare-title" variant="secondary">
+              See plans
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <section className="agi-lp-section" aria-labelledby={IDS.wait}>
           <div className="agi-ds-container">

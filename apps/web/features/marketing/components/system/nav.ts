@@ -50,19 +50,9 @@ const PRODUCT_ITEMS: readonly NavGroupItem[] = [
     description: 'Chat, projects and artifacts in the browser',
   },
   {
-    href: '/desktop',
-    label: PRODUCT_NAMES.desktop,
-    description: 'Cloud AI on your desktop, with the folders and screen you allow',
-  },
-  {
     href: '/cli',
     label: PRODUCT_NAMES.cli,
-    description: 'A Rust agent for the shell, sandboxed',
-  },
-  {
-    href: '/chrome-extension',
-    label: PRODUCT_NAMES.extension,
-    description: 'A side panel that reads the page you are on',
+    description: 'A coding agent for the terminal',
   },
   {
     href: '/vscode-extension',
@@ -70,14 +60,24 @@ const PRODUCT_ITEMS: readonly NavGroupItem[] = [
     description: 'Chat, diffs and commands inside the editor',
   },
   {
-    href: '/mobile',
-    label: PRODUCT_NAMES.mobile,
-    description: 'Local mode on the phone by default',
+    href: '/chrome-extension',
+    label: PRODUCT_NAMES.extension,
+    description: 'A side panel that reads the page you are on',
   },
   {
-    href: '/agi-work',
-    label: PRODUCT_NAMES.work,
-    description: 'A goal in, a plan first, approvals on sensitive steps',
+    href: '/desktop',
+    label: PRODUCT_NAMES.desktop,
+    description: `The macOS app, ${SURFACE_STATUS.desktop.toLowerCase()}`,
+  },
+  {
+    href: '/mobile',
+    label: PRODUCT_NAMES.mobile,
+    description: `The iPhone and Android app, ${SURFACE_STATUS.mobile.toLowerCase()}`,
+  },
+  {
+    href: '/features',
+    label: 'Features',
+    description: 'Research, projects, memory, artifacts, tasks and more',
   },
   {
     href: '/agi-code',
@@ -85,70 +85,69 @@ const PRODUCT_ITEMS: readonly NavGroupItem[] = [
     description: 'One coding agent across the CLI and VS Code',
   },
   {
-    href: '/features',
-    label: 'Features',
-    description: 'Agents, artifacts, research, memory, projects and more',
+    href: '/ai-models',
+    label: 'AI models',
+    description: 'Every model by plan, context window and API price',
   },
   {
     href: '/download',
     label: 'Downloads',
-    description: 'Every build and its release status',
+    description: 'Every app and its release status',
   },
 ];
 
 const SOLUTION_ITEMS: readonly NavGroupItem[] = [
+  { href: '/teams', label: 'Teams', description: 'Shared workspace, seats and roles' },
   {
     href: '/enterprise',
     label: 'Enterprise',
-    description: 'SSO, SCIM, audit export, contract scoped',
-  },
-  { href: '/teams', label: 'Teams', description: 'Seats, roles and shared workspaces' },
-  {
-    href: '/local',
-    label: 'Local',
-    description: `Models on your hardware, ${CLI_ROUTE_STATE}`,
+    description: 'Policy, SCIM, audit export and retention',
   },
   {
     href: '/byok',
     label: 'Bring your own key',
-    description: `Your keys and your bill, ${CLI_ROUTE_STATE}`,
+    description: `Your API key and your bill, ${CLI_ROUTE_STATE}`,
   },
   {
-    href: '/providers',
-    label: 'Providers',
-    description: 'The providers the CLI takes your key for',
+    href: '/local',
+    label: 'Local models',
+    description: `Models on your own computer, ${CLI_ROUTE_STATE}`,
   },
   {
-    href: '/use-cases',
-    label: 'Use cases',
-    description: 'Startups, sales teams, consulting and IT providers',
+    href: '/compare',
+    label: 'Compare AI apps',
+    description: 'Models, prices, keys and platforms side by side',
   },
 ];
 
 const RESOURCE_ITEMS: readonly NavGroupItem[] = [
-  { href: '/docs', label: 'Documentation', description: 'Guides for every surface' },
+  { href: '/docs', label: 'Documentation', description: 'Guides for every app' },
+  { href: '/help', label: 'Help center', description: 'Step-by-step answers' },
   { href: '/api-docs', label: 'API', description: 'OpenAI compatible endpoints' },
   {
     href: '/integrations',
     label: 'Integrations',
-    description: 'MCP plugins, the browser bridge and provider keys',
+    description: 'Connected apps, MCP servers and extensions',
   },
   {
     href: '/connectors/mcp-directory',
     label: 'MCP directory',
     description: 'Remote MCP servers, with publisher and tools',
   },
-  { href: '/release-notes', label: 'Release notes', description: 'What shipped, and when' },
-  { href: '/status', label: 'Status', description: 'One signal, honestly checked' },
-  { href: '/about', label: 'About', description: 'Multi-provider, by design' },
+  {
+    href: '/ai-models/cost-calculator',
+    label: 'API cost calculator',
+    description: 'What your workload costs on each model',
+  },
   {
     href: '/blog',
     label: 'Blog',
     description: BLOG_DESCRIPTION,
   },
-  { href: '/careers', label: 'Careers', description: 'Founder-led, no open roles' },
-  { href: '/trust', label: 'Trust centre', description: 'Claims with dates' },
-  { href: '/security', label: 'Security', description: 'Three boundaries, three answers' },
+  { href: '/release-notes', label: 'Release notes', description: 'What shipped, and when' },
+  { href: '/about', label: 'About', description: 'Who makes this and why' },
+  { href: '/trust', label: 'Trust center', description: 'Claims with dates' },
+  { href: '/security', label: 'Security', description: 'How accounts and data are protected' },
   { href: '/contact', label: 'Contact', description: 'One inbox, one human' },
 ];
 
@@ -157,7 +156,7 @@ export const NAV_GROUPS: readonly NavGroupDefinition[] = [
   {
     label: 'Solutions',
     items: SOLUTION_ITEMS,
-    footer: { href: '/solutions', label: 'All solutions' },
+    footer: { href: '/use-cases', label: 'All use cases' },
   },
   { label: 'Resources', columns: 2, items: RESOURCE_ITEMS },
 ];
@@ -166,37 +165,36 @@ export const FOOTER_COLUMNS = [
   {
     title: 'Product',
     links: [
+      { href: '/features', label: 'Features' },
       { href: '/pricing', label: 'Pricing' },
-      { href: '/download', label: 'Download' },
-      { href: '/local', label: 'Local' },
-      { href: '/byok', label: 'Bring your own key' },
-      { href: '/providers', label: 'Providers' },
+      { href: '/compare', label: 'Compare AI apps' },
       { href: '/teams', label: 'Teams' },
       { href: '/enterprise', label: 'Enterprise' },
+      { href: '/use-cases', label: 'Use cases' },
+      { href: '/integrations', label: 'Integrations' },
     ],
   },
   {
-    title: 'Surfaces',
+    title: 'Apps',
     links: [
       { href: '/web', label: 'Web' },
       { href: '/cli', label: 'CLI' },
-      { href: '/desktop', label: 'Desktop' },
       { href: '/vscode-extension', label: 'VS Code' },
       { href: '/chrome-extension', label: 'Chrome' },
+      { href: '/desktop', label: 'Desktop' },
       { href: '/mobile', label: 'Mobile' },
-      { href: '/download', label: 'Release status' },
+      { href: '/download', label: 'Download' },
     ],
   },
   {
-    title: 'Capabilities',
+    title: 'Models',
     links: [
-      { href: '/agi-work', label: PRODUCT_NAMES.work },
+      { href: '/ai-models', label: 'AI models' },
+      { href: '/ai-models/cost-calculator', label: 'API cost calculator' },
+      { href: '/byok', label: 'Bring your own key' },
+      { href: '/local', label: 'Local models' },
+      { href: '/providers', label: 'Providers' },
       { href: '/agi-code', label: PRODUCT_NAMES.code },
-      { href: '/features/agents', label: 'Agents' },
-      { href: '/features/artifacts', label: 'Artifacts' },
-      { href: '/features/memory', label: 'Memory' },
-      { href: '/features/deep-research', label: 'Deep research' },
-      { href: '/features/projects', label: 'Projects' },
     ],
   },
   {
@@ -204,8 +202,8 @@ export const FOOTER_COLUMNS = [
     links: [
       { href: '/docs', label: 'Docs' },
       { href: '/help', label: 'Help' },
-      { href: '/support', label: 'Support' },
       { href: '/faq', label: 'FAQ' },
+      { href: '/blog', label: 'Blog' },
       { href: '/skills', label: 'Skills' },
       { href: '/release-notes', label: 'Release notes' },
       { href: '/status', label: 'Status' },
@@ -215,11 +213,10 @@ export const FOOTER_COLUMNS = [
     title: 'Company',
     links: [
       { href: '/about', label: 'About' },
-      { href: '/blog', label: 'Blog' },
-      { href: '/careers', label: 'Careers' },
-      { href: '/customers', label: 'Customers' },
-      { href: '/partners', label: 'Partners' },
       { href: '/press', label: 'Press' },
+      { href: '/partners', label: 'Partners' },
+      { href: '/careers', label: 'Careers' },
+      { href: '/support', label: 'Support' },
       { href: '/contact', label: 'Contact' },
     ],
   },

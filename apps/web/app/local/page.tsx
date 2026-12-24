@@ -1,5 +1,6 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import {
   Button,
   ButtonRow,
@@ -18,8 +19,9 @@ import {
 } from '@/lib/marketing-constants';
 
 export const metadata = buildMetadata({
-  title: 'Local: AGI on your own hardware, at no cost',
-  description: `Local mode runs in the CLI with ${CLI_LOCAL_RUNTIMES.label}. It needs no account, and conversations stay on your device. ${CLI_AVAILABILITY_NOTE}`,
+  title: 'Run AI models locally with Ollama or LM Studio',
+  description:
+    'Run open models on your own computer with the agi command line and Ollama or LM Studio. No account, no charge, and it works offline once a model is downloaded.',
   path: '/local',
 });
 
@@ -58,25 +60,22 @@ export default function LocalPage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby="agi-local-hero-title">
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <Eyebrow>Local mode</Eyebrow>
-              <h1 className="sr-only" id="agi-local-hero-title">
-                The runtime refuses to move a local session.
-              </h1>
-              <ButtonRow>
-                <Button href={CLI_CTA.href}>{CLI_CTA.label}</Button>
-                <Button href="/desktop" variant="secondary">
-                  See Desktop
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <Transcript label="Pointing AGI at a local model server" lines={HERO_TRANSCRIPT} />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id="agi-local-hero-title"
+          title="Run AI on your own computer"
+          lede="The agi command line works with models served by Ollama or LM Studio. It needs no account, works offline once a model is downloaded, and refuses to send a local session anywhere else."
+          ctas={[]}
+          visual={
+            <Transcript label="Pointing AGI at a local model server" lines={HERO_TRANSCRIPT} />
+          }
+        >
+          <ButtonRow>
+            <Button href={CLI_CTA.href}>{CLI_CTA.label}</Button>
+            <Button href="/desktop" variant="secondary">
+              See Desktop
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <section className="agi-lp-section" aria-labelledby="agi-local-cost-title">
           <div className="agi-ds-container">

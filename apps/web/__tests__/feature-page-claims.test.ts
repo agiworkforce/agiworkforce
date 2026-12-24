@@ -217,7 +217,7 @@ describe('/agi-work, the plan', () => {
   it('does not promise a plan on every run', () => {
     const source = collapsed(AGI_WORK);
     expect(source).not.toMatch(/three to six step plan before the first tool call/iu);
-    expect(source).toContain('the run continues without a plan instead of stopping');
+    expect(source).toContain('the task continues without one instead of stopping');
   });
 
   /**
@@ -226,20 +226,27 @@ describe('/agi-work, the plan', () => {
    * when `canUseBillingPlanCapability(tier, 'agi_work')` holds.
    */
   it('keeps the plan gate on the entry paid plan and above', () => {
-    expect(collapsed(AGI_WORK)).toContain(`\${BILLING_PLAN_PRICING.premium.label} plans and above`);
+    expect(collapsed(AGI_WORK)).toContain(
+      "const TASK_PLANS = billingPlanCapabilityPlanLabels('agi_work');",
+    );
   });
 
   /**
    * apps/web/app/chat/page.tsx preselects AGI Work only when the proxy stamps
    * the requested path as /agi-work, so a link to /chat opens plain chat.
    */
+  it('describes one composer, with no Chat and Work switch (D-2026-12-13-01)', () => {
+    const source = collapsed(AGI_WORK);
+    expect(source).toContain('There is no separate mode to switch to');
+    expect(source).toContain('choose Run as task in the + menu');
+    expect(source).not.toMatch(/switch Chat to Work|segmented control|mode of the composer/iu);
+  });
+
   it(`sends Open ${PRODUCT_NAMES.work} through sign-in back to /agi-work, not to plain chat`, () => {
     expect(read('app/chat/page.tsx')).toMatch(/requestedPath === AGI_WORK_PATH/u);
     const source = collapsed(AGI_WORK);
-    expect(source).toContain("const AGI_WORK_ENTRY_HREF = '/login?redirectTo=%2Fagi-work';");
-    expect(source).toContain(
-      '<Button href={AGI_WORK_ENTRY_HREF}>Open {PRODUCT_NAMES.work}</Button>',
-    );
+    expect(source).toContain("const TASK_ENTRY_HREF = '/login?redirectTo=%2Fagi-work';");
+    expect(source).toContain('<Button href={TASK_ENTRY_HREF}>Start a task</Button>');
     expect(source).not.toMatch(/<Button href="\/chat">/u);
   });
 });

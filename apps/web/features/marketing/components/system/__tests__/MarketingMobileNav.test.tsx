@@ -37,7 +37,7 @@ describe('the phone menu', () => {
   it('ends each group with the index link its header panel ends with', async () => {
     const links = destinations(await openMenuAt('/'));
 
-    expect(GROUP_INDEXES.map((index) => index.href)).toEqual(['/solutions']);
+    expect(GROUP_INDEXES.map((index) => index.href)).toEqual(['/use-cases']);
     for (const index of GROUP_INDEXES) {
       expect(links, index.href).toContainEqual({ label: index.label, href: index.href });
     }

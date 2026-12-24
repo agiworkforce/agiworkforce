@@ -16,8 +16,9 @@ import {
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 
 export const metadata = buildMetadata({
-  title: 'FAQ: providers, BYOK, local mode, and security',
-  description: 'Frequently asked questions about providers, BYOK, Local mode, Cloud, and security.',
+  title: 'FAQ: plans, models, API keys and your data',
+  description:
+    'Short answers about the free plan, models, your own API keys, local models, billing, cancelling and what happens to your conversations.',
   path: '/faq',
 });
 
@@ -99,8 +100,7 @@ export default function FaqPage() {
       <main id="main-content">
         <PageHero
           id="agi-faq-title"
-          eyebrow="FAQ"
-          title="Common questions."
+          title="Frequently asked questions"
           lede={`The questions we get most often. If something below is wrong or out of date, email ${CONTACT_EMAIL} and we'll fix it.`}
           ctas={[]}
         />

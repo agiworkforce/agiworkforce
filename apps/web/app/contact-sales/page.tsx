@@ -27,7 +27,7 @@ const AUDIENCE_ROUTES = [
 export const metadata = buildMetadata({
   title: 'Contact sales',
   description:
-    'Contact AGI sales about Enterprise readiness, security review needs, account rollout, and cloud access.',
+    'Talk to us about a team or enterprise plan: seats, security review, contract terms and which models and data settings your organization needs.',
   path: '/contact-sales',
 });
 
@@ -37,7 +37,6 @@ export default function ContactSalesPage() {
       <Header />
       <main id="main-content">
         <PageHero
-          minimal
           id="agi-contact-sales-title"
           eyebrow="Contact sales"
           title="Talk to sales."

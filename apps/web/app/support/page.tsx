@@ -22,7 +22,7 @@ type SupportProps = {
 };
 
 const DESCRIPTION =
-  'How to reach support: the support assistant at any time, a person from the support team when you need one, where to report bugs, and the contracted terms for Team and Enterprise.';
+  'Ask the support assistant at any time, reach a person when you need one, report a bug, and see the support terms for Team and Enterprise.';
 
 const PHONE_DESCRIPTION = 'How to reach us today and where to report bugs.';
 

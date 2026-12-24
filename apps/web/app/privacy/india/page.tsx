@@ -581,7 +581,7 @@ export default function IndiaDpdpNoticePage() {
                     in the Eighth Schedule to the Constitution; translations are not yet published,
                     and that is an open item. The current version is always at this URL with the
                     revision date at the top, and material changes are recorded on{' '}
-                    <PageLink href="/changelog" className="agi-ds-link">
+                    <PageLink href="/release-notes" className="agi-ds-link">
                       /changelog
                     </PageLink>
                     . No mailing path for policy changes exists in the product, so we do not promise

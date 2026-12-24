@@ -1,6 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PROJECT_TEMPLATES } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { ProjectWindow } from '@/features/marketing/components/FeatureScenes';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
@@ -14,9 +15,9 @@ import {
 } from '@/features/marketing/components/system';
 
 export const metadata = buildMetadata({
-  title: 'Projects: a home for recurring work',
+  title: 'Projects: keep AI chats and files together',
   description:
-    'AGI Projects group chats, knowledge files and standing instructions. Project chats can use selected references within access and context limits.',
+    'Group chats, files and standing instructions for one piece of work. See what a project shares with each chat, its limits and how to share it with a team.',
   path: '/features/projects',
 });
 
@@ -59,22 +60,18 @@ export default function ProjectsFeaturePage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; Projects</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Project instructions, with selected reference material.
-              </h1>
-              <ButtonRow>
-                <Button href={PROJECTS_ENTRY_HREF}>Open Projects in Chat</Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <ProjectWindow />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Features', href: '/features' }, { label: 'Projects' }]}
+          title="Projects keep chats, files and instructions together"
+          lede="Give a piece of work its own space. Every chat you start in a project can use its files and follow its instructions."
+          ctas={[]}
+          visual={<ProjectWindow />}
+        >
+          <ButtonRow>
+            <Button href={PROJECTS_ENTRY_HREF}>Open Projects in Chat</Button>
+          </ButtonRow>
+        </PageHero>
 
         <section className="agi-lp-section" aria-labelledby={IDS.templates}>
           <div className="agi-ds-container">

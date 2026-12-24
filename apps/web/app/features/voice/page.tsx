@@ -8,6 +8,7 @@ import {
 } from '@agiworkforce/types';
 import { LIVE_VOICES } from '@agiworkforce/types/live-voices';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { VoiceScenePreview } from '@/features/marketing/components/scenes/VoiceScene';
 import {
@@ -31,9 +32,9 @@ const FREE_PLAN = FREE_TIER ? getBillingPlanPricing(FREE_TIER).label : null;
 const FREE_VOICE_MINUTES = FREE_TIER ? (getTierPolicy(FREE_TIER).voiceMinutesPerMonth ?? 0) : 0;
 
 export const metadata = buildMetadata({
-  title: 'Voice: spoken conversation and dictation',
+  title: 'AI voice chat and dictation',
   description:
-    'Start a voice session from the chat composer or dictate a message into it. Spoken turns are added to the chat, and voice settings choose the voice, language and pace.',
+    'Hold a spoken conversation with AI or dictate messages into a chat. How voice sessions, transcripts, languages and plan limits work.',
   path: '/features/voice',
 });
 
@@ -50,25 +51,21 @@ export default function VoiceFeaturePage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; Voice</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Voice
-              </h1>
-              <ButtonRow>
-                <Button href="/login?redirectTo=%2Fchat">Open chat</Button>
-                <Button href="/pricing#pricing-compare-title" variant="secondary">
-                  See plans
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <VoiceScenePreview view="session" />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Features', href: '/features' }, { label: 'Voice' }]}
+          title="Talk to AI, or dictate a message"
+          lede="Start a spoken conversation from the composer, or record a message and edit it before you send. What you say is added to the chat as text."
+          ctas={[]}
+          visual={<VoiceScenePreview view="session" />}
+        >
+          <ButtonRow>
+            <Button href="/login?redirectTo=%2Fchat">Open chat</Button>
+            <Button href="/pricing#pricing-compare-title" variant="secondary">
+              See plans
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <section className="agi-lp-section" aria-labelledby={IDS.dictation}>
           <div className="agi-ds-container">

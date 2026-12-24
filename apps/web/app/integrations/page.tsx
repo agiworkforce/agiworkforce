@@ -1,9 +1,9 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   MarketingFooter,
   Prose,
@@ -32,8 +32,9 @@ const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${connectorsAvailabilityNot
 const BRIDGE_SURFACE_STATES = `Chrome is ${SURFACE_STATUS.chrome.toLowerCase()}. Desktop is ${SURFACE_STATUS.desktop.toLowerCase()}.`;
 
 export const metadata = buildMetadata({
-  title: 'Integrations: MCP plugins, the browser bridge, and BYOK',
-  description: `What AGI is built to connect to: MCP servers and provider keys in the CLI, the Chrome bridge to Desktop, and connected apps. ${BYOK_SURFACES.availability} ${BRIDGE_SURFACE_STATES}${CONNECTORS_NOTE}`,
+  title: 'AI integrations: apps, MCP servers, extensions',
+  description:
+    'Connect AI chat to your apps, mount MCP servers in the command line, use the Chrome and VS Code extensions, and bring provider keys. What works today.',
   path: '/integrations',
 });
 
@@ -66,43 +67,40 @@ export default function IntegrationsPage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby="agi-integrations-title">
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <Eyebrow>Integrations</Eyebrow>
-              <h1 className="sr-only" id="agi-integrations-title">
-                How AGI plugs into your stack.
-              </h1>
-              <ButtonRow>
-                {HERO_CTAS.map(({ href, label, variant }) => (
-                  <Button key={href} href={href} variant={variant}>
-                    {label}
-                  </Button>
-                ))}
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <div className="agi-lp-console" role="group" aria-label="What is built">
-                <div className="agi-lp-console-body">
-                  <Ledger
-                    caption="Integration inventory preview"
-                    rows={[
-                      {
-                        label: 'Providers',
-                        value: `Your own provider keys, in the CLI. ${BYOK_SURFACES.availability}`,
-                      },
-                      {
-                        label: 'Local runtimes',
-                        value: `${CLI_LOCAL_RUNTIMES.label} in the CLI`,
-                      },
-                      { label: 'MCP transports', value: 'stdio, SSE, streamable HTTP in the CLI' },
-                    ]}
-                  />
-                </div>
+        <PageHero
+          id="agi-integrations-title"
+          title="Connect AI to your apps and tools"
+          lede="Sign in to an app from the chat, mount an MCP server in the command line, or work from the page or editor you are in. Each connection asks for its own permission."
+          ctas={[]}
+          visual={
+            <div className="agi-lp-console" role="group" aria-label="What is built">
+              <div className="agi-lp-console-body">
+                <Ledger
+                  caption="Integration inventory preview"
+                  rows={[
+                    {
+                      label: 'Providers',
+                      value: `Your own provider keys, in the CLI. ${BYOK_SURFACES.availability}`,
+                    },
+                    {
+                      label: 'Local runtimes',
+                      value: `${CLI_LOCAL_RUNTIMES.label} in the CLI`,
+                    },
+                    { label: 'MCP transports', value: 'stdio, SSE, streamable HTTP in the CLI' },
+                  ]}
+                />
               </div>
             </div>
-          </div>
-        </section>
+          }
+        >
+          <ButtonRow>
+            {HERO_CTAS.map(({ href, label, variant }) => (
+              <Button key={href} href={href} variant={variant}>
+                {label}
+              </Button>
+            ))}
+          </ButtonRow>
+        </PageHero>
 
         <section className="agi-lp-section" aria-labelledby="agi-integrations-patterns-title">
           <div className="agi-ds-container">

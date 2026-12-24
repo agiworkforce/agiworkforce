@@ -19,12 +19,8 @@ import { JsonLd } from '@shared/components/seo/JsonLd';
 import { OrphanedHeadMetadata } from '@shared/components/seo/OrphanedHeadMetadata';
 import { BrowserIdentityBoundary } from './BrowserIdentityBoundary';
 import { EmbeddedPageProvider } from '@shared/components/layout/EmbeddedPage';
-import { OG_IMAGE, SITE_LEGAL_NAME, SITE_NAME, SITE_URL } from '@/lib/seo/site';
-import {
-  organizationSchema,
-  softwareApplicationSchema,
-  webSiteSchema,
-} from '@/lib/seo/structured-data';
+import { OG_IMAGE, SITE_DISPLAY_NAME, SITE_LEGAL_NAME, SITE_URL } from '@/lib/seo/site';
+import { pageGraph } from '@/lib/seo/structured-data';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -59,23 +55,16 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
 };
 
+const DEFAULT_TITLE = `${SITE_DISPLAY_NAME}: one AI workspace for models from many makers`;
+const DEFAULT_DESCRIPTION = `${SITE_DISPLAY_NAME} is an AI workspace for chat, research, files, projects and code, with models from OpenAI, Anthropic, Google and more.`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} | One AI workspace across models and tools.`,
-    template: `%s | ${SITE_NAME}`,
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_DISPLAY_NAME}`,
   },
-  description: `${SITE_NAME} is an AI workspace for chat, coding, research, files, projects, artifacts, tools, connectors, memory, and automation with explicit Local, BYOK, and Cloud boundaries.`,
-  keywords: [
-    'AI agents',
-    'automation',
-    SITE_NAME,
-    'workforce',
-    'autonomous agents',
-    'chat-first AI',
-    'no-code automation',
-    'reversible AI',
-  ],
+  description: DEFAULT_DESCRIPTION,
   authors: [{ name: SITE_LEGAL_NAME }],
   creator: SITE_LEGAL_NAME,
   publisher: SITE_LEGAL_NAME,
@@ -84,17 +73,12 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  alternates: {
-    canonical: '/',
-  },
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: SITE_URL,
-    siteName: SITE_NAME,
-    title: `${SITE_NAME} | One AI workspace across models and tools.`,
-    description:
-      'A practical AI workspace for chat, code, research, files, tools, artifacts, connectors, and automation.',
+    siteName: SITE_DISPLAY_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
     images: [
       {
         url: OG_IMAGE.url,
@@ -106,13 +90,16 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${SITE_NAME} | One AI workspace across models and tools.`,
-    description: `Chat, code, research, files, artifacts, tools, connectors, and automation in one ${SITE_NAME} workspace.`,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
     images: [OG_IMAGE.url],
   },
   robots: {
     index: true,
     follow: true,
+    'max-image-preview': 'large',
+    'max-snippet': -1,
+    'max-video-preview': -1,
   },
 };
 
@@ -157,9 +144,9 @@ export default async function RootLayout({
             {JAVASCRIPT_REQUIRED_NOTICE}
           </p>
         </noscript>
-        {/* Site-wide structured data: Organization, WebSite (no SearchAction),
-            and SoftwareApplication. Nonce-carried for the strict CSP. */}
-        <JsonLd data={[organizationSchema(), webSiteSchema(), softwareApplicationSchema()]} />
+        {/* One graph per address: the company and the site everywhere, the product
+            and the breadcrumb where the address calls for them. */}
+        <JsonLd data={pageGraph(headersList.get('x-agi-pathname') ?? '/')} />
         <OrphanedHeadMetadata />
         {/*
          * DPDP consent gating: Clerk's own product telemetry is switched off.

@@ -2,6 +2,7 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import { MANAGED_MEDIA_MAX_IMAGE_REFERENCES } from '@agiworkforce/cloud-contracts';
 import { billingPlanCapabilityPlanLabels, interactionMode } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { IMAGE_STYLE_PRESETS } from '@/features/chat/lib/imageGenerationOptions';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { ImageScene } from '@/features/marketing/components/scenes/ImageScene';
@@ -21,9 +22,9 @@ const STYLE_SAMPLE = IMAGE_STYLE_PRESETS.slice(0, 3)
   .join(', ');
 
 export const metadata = buildMetadata({
-  title: 'Image generation: create and revise images in chat',
+  title: 'AI image generation in chat',
   description:
-    'Create an image from a description in chat, choose its shape and style, revise or edit the result, and find it again in the Library.',
+    'Create an image from a description, pick its shape and style, then revise it by asking. See how it works, which plans include it and where images are kept.',
   path: '/features/images',
 });
 
@@ -40,25 +41,21 @@ export default function ImageGenerationPage() {
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby={IDS.hero}>
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <p className="agi-lp-eyebrow">Features &middot; Image generation</p>
-              <h1 className="sr-only" id={IDS.hero}>
-                Image generation
-              </h1>
-              <ButtonRow>
-                <Button href="/login?redirectTo=%2Fchat">Open chat</Button>
-                <Button href="/pricing#pricing-compare-title" variant="secondary">
-                  See plans
-                </Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <ImageScene />
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id={IDS.hero}
+          crumbs={[{ label: 'Features', href: '/features' }, { label: 'Image generation' }]}
+          title="Create and edit images in a chat"
+          lede="Describe a picture, choose its shape and style, then ask for changes in plain words. Every image you make is kept in your Library."
+          ctas={[]}
+          visual={<ImageScene />}
+        >
+          <ButtonRow>
+            <Button href="/login?redirectTo=%2Fchat">Open chat</Button>
+            <Button href="/pricing#pricing-compare-title" variant="secondary">
+              See plans
+            </Button>
+          </ButtonRow>
+        </PageHero>
 
         <Section id="create" labelledBy={IDS.create} rule>
           <Stack gap="loose">

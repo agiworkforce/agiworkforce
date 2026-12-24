@@ -17,8 +17,9 @@ import { ConsoleWindow } from '@/features/marketing/components/FeatureScenes';
 import { BYOK_SURFACES, CLI_AVAILABILITY_NOTE, SURFACE_STATUS } from '@/lib/marketing-constants';
 
 export const metadata = buildMetadata({
-  title: 'Enterprise: identity, audit, and retention controls',
-  description: `The CLI runs fully local or on your own provider keys, so no conversation content reaches our infrastructure. ${CLI_AVAILABILITY_NOTE} Identity, audit, and retention controls are administered by your own workspace owner, with build status stated honestly.`,
+  title: 'Enterprise AI workspace: policy, audit, retention',
+  description:
+    'Run AI under your own controls: workspace policy, SCIM provisioning, audit export and retention windows, with a dated list of what is and is not built.',
   path: '/enterprise',
 });
 
@@ -68,10 +69,9 @@ export default function EnterprisePage() {
       <Header />
       <main id="main-content">
         <PageHero
-          minimal
           id="agi-enterprise-title"
           eyebrow="AGI for enterprise"
-          title="Identity, policy, audit and retention, run by your own workspace owner."
+          title="Enterprise AI under your own controls"
           lede={`The ${PRODUCT_NAMES.cli} runs fully local or on your own provider keys, so that work does not reach Cloud while the review runs. ${CLI_AVAILABILITY_NOTE} Identity, policy, audit and retention sit with your own owner in the workspace console.`}
           ctas={[
             { href: '/contact-sales', label: 'Contact sales' },

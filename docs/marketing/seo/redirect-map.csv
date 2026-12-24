@@ -1,0 +1,41 @@
+source,destination,status_before,status_now,reason,closest_equivalent,internal_links_updated,validation
+https://www.agiworkforce.com/*,https://agiworkforce.com/*,308,308,One host,yes,yes,production fetch 2026-12-24
+http://agiworkforce.com/*,https://agiworkforce.com/*,308 at the host,308 at the host,HTTPS only,yes,yes,production fetch 2026-12-24
+https://chat.agiworkforce.com/*,https://agiworkforce.com/*,308,308,Retired host,yes,yes,not fetched
+/{path}/,/{path},308,308,No trailing slash,yes,yes,production fetch 2026-12-24
+/changelog,/release-notes,200 duplicate with a canonical,308,The same page answered at two addresses,yes,yes except dated legal text that names /changelog,test and local crawl
+/changelog/feed.xml,(kept),200,200,Feed readers subscribe to this address,n/a,n/a,production fetch 2026-12-24
+/ai-skills,/skills,307,308,The move is permanent,yes,yes,test and local crawl
+/solutions,/use-cases,200,308,Both answered which page fits my team; the use case pages hold the content,yes,yes,test and local crawl
+/business,/teams,200,308,Two pages for a team buyer; content merged into /teams,yes,yes,test and local crawl
+/features/plugins,/plugins,200,308,The explanation and the catalogue are one subject; content merged,yes,yes,test and local crawl
+/community,/contact,200,308,The page said there is no community; that sentence is now on /contact,yes,yes,test and local crawl
+/apps,(kept) canonical /plugins,200,200,Signed-in people get their plugin settings here so it cannot redirect; the signed-out view repeats /plugins,yes,yes,test
+/cowork,/agi-work,308,308,Kept,yes,yes,production fetch 2026-12-24
+/terms-of-service,/terms,308,308,Kept,yes,yes,production fetch 2026-12-24
+/privacy-policy,/privacy,308,308,Kept,yes,yes,production fetch 2026-12-24
+/cookie-policy,/cookies,308,308,Kept,yes,yes,next.config.ts
+/aup,/acceptable-use,308,308,Kept,yes,yes,next.config.ts
+/acceptable-use-policy,/acceptable-use,308,308,Kept,yes,yes,next.config.ts
+/register,/signup,308,308,Kept,yes,yes,next.config.ts
+/sign-up,/signup,308,308,Kept,yes,yes,next.config.ts
+/sign-in,/login,308,308,Kept,yes,yes,next.config.ts
+/auth/login,/login,308,308,Kept,yes,yes,next.config.ts
+/forgot-password,/login,308,308,Kept,yes,yes,next.config.ts
+/downloads,/download,308,308,Kept,yes,yes,next.config.ts
+/documentation,/docs,308,308,Kept,yes,yes,production fetch 2026-12-24
+/api-reference,/api-docs,308,308,Kept,yes,yes,next.config.ts
+/marketplace,/apps,308,308,Kept; lands on a page canonical to /plugins,yes,yes,production fetch 2026-12-24
+/features/ai-skills,/skills,308,308,Kept,yes,yes,production fetch 2026-12-24
+/use-cases/consulting-businesses,/use-cases/consulting,308,308,Kept,yes,yes,next.config.ts
+/use-cases/it-service-providers,/use-cases/it-providers,308,308,Kept,yes,yes,next.config.ts
+/resources,/help,308,308,Kept,yes,yes,production fetch 2026-12-24
+/og-image.svg,/api/og,308,308,Kept for old share links,yes,yes,production fetch 2026-12-24
+"/chats, /chat-multi, /projects, /library, /schedules, /sites, /customize",/chat/*,307,307,Short addresses inside the signed-in app,yes,n/a,next.config.ts
+/user,/settings,307,307,Signed-in app,yes,n/a,next.config.ts
+/settings/skills,/skills,307,307,Signed-in app,yes,n/a,next.config.ts
+/connectors/new,/connectors,307,307,Signed-in app,yes,n/a,next.config.ts
+/docs/{unknown},(none),200 indexable,404,A loading boundary sent 200 before notFound,none exists,n/a,production build crawl
+/gallery/{unknown},(none),200 indexable,404,Same cause,none exists,n/a,production build crawl
+/release-notes/{unknown},(none),200 indexable,404,Same cause,none exists,n/a,production build crawl
+/plugins/{unknown},(none),200 with noindex,404,Same cause,none exists,n/a,production build crawl

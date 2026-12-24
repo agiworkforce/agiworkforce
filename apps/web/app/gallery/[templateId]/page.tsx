@@ -9,17 +9,20 @@ import { TemplatePreview } from './TemplatePreview';
 
 type PageProps = { params: Promise<{ templateId: string }> };
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return INSPIRATION.map((template) => ({ templateId: template.id }));
 }
 
 export async function generateMetadata({ params }: PageProps) {
   const template = findInspiration((await params).templateId);
-  if (!template) return {};
+  if (!template) notFound();
   return buildMetadata({
     title: `${template.title}: gallery example`,
     description: template.description,
     path: inspirationPath(template.id),
+    robots: { index: false, follow: true },
   });
 }
 

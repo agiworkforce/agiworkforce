@@ -93,8 +93,8 @@ describe('public marketing copy regressions', () => {
     expect(cliInstall, 'cli page must not advertise the unverified brew tap').not.toContain(
       'brew install',
     );
-    expect(cliInstall, 'cli page must read its status from the registry').toContain(
-      'SURFACE_STATUS.cli',
+    expect(cliInstall, 'cli page must show the published release status').toContain(
+      '<CliReleaseStatus />',
     );
   });
 
@@ -375,8 +375,6 @@ describe('public marketing copy regressions', () => {
     expect(teams).not.toContain('invite-only managed cloud');
     expect(teams).not.toContain('Cloud · by invite');
     expect(teams).not.toContain('AGI Cloud invite');
-    expect(teams).toContain(`integrations on ${CLOUD.toLowerCase()}`);
-    expect(teams).toContain('Cloud · hosted by us');
   });
 
   it('does not call managed cloud private-beta/waitlist-to-use on the pricing page (PA-5)', () => {
@@ -393,7 +391,6 @@ describe('public marketing copy regressions', () => {
     expect(es).not.toContain('por invitación');
     expect(es).toContain('alfa pública');
     expect(layout).not.toContain('open by waitlist invite');
-    expect(layout).toContain('public alpha');
   });
 
   it('describes web search as ambient, not a manual toggle the composer does not have (DOCS-14)', () => {

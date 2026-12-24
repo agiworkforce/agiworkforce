@@ -188,7 +188,7 @@
         "deliverables"
       ],
       "description": "How AGI Work runs a multi-step task, shows progress, asks for approvals and keeps past sessions.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-24",
       "source": "content/support/agi-work.md",
       "onPhone": true,
       "chunks": [
@@ -197,7 +197,7 @@
           "ordinal": 0,
           "heading": "What AGI Work is",
           "headingPath": "Run a task with AGI Work › What AGI Work is",
-          "text": "AGI Work is the mode for a task rather than a question: you describe a\nmulti-step job and what it should deliver, and the session plans, works and\nproduces files. The composer switches between **Chat**, for quick questions and\nconversation, and **Work**, where the placeholder asks you to describe a\nmulti-step task and what it should deliver."
+          "text": "AGI Work is for a task rather than a question: you describe a multi-step job and\nwhat it should deliver, and the session plans, works and produces files. There\nis no separate mode. Write the goal in the ordinary composer and a message that\nneeds several steps can run as a task by itself. To ask for one directly, open\nthe **+** menu and choose **Run as task**. It applies to the next message only."
         },
         {
           "id": "agi-work#1",
@@ -2133,7 +2133,7 @@
     },
     {
       "id": "personalization",
-      "title": "Personalization: response style, instructions and what AGI knows about you",
+      "title": "Personalization: style, instructions and memory",
       "path": "/features/memory",
       "category": "chat",
       "tags": [
@@ -2160,42 +2160,42 @@
           "id": "personalization#0",
           "ordinal": 0,
           "heading": "Where personalization lives",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Where personalization lives",
+          "headingPath": "Personalization: style, instructions and memory › Where personalization lives",
           "text": "Settings, Personalization holds how AGI writes for you: the response style, a\nset of characteristics, instructions for AGI, and what AGI knows about you.\nSettings, General points there too. Memory has its own section on the same\npane; see [Memory](https://agiworkforce.com/help/memory)."
         },
         {
           "id": "personalization#1",
           "ordinal": 1,
           "heading": "Response style",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Response style",
+          "headingPath": "Personalization: style, instructions and memory › Response style",
           "text": "**Response style** sets the overall tone of replies. **Response length**,\n**Technical level**, **Preferred formatting** and **Response language** refine\nit, one choice each."
         },
         {
           "id": "personalization#2",
           "ordinal": 2,
           "heading": "Characteristics",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Characteristics",
+          "headingPath": "Personalization: style, instructions and memory › Characteristics",
           "text": "Four characteristics refine the style further. Each one can be set to Less,\nDefault or More."
         },
         {
           "id": "personalization#3",
           "ordinal": 3,
           "heading": "Instructions for AGI",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Instructions for AGI",
+          "headingPath": "Personalization: style, instructions and memory › Instructions for AGI",
           "text": "Write what AGI should keep in mind in **Instructions for AGI**, for example how\nyou like new concepts explained. The switch beside it turns the instructions\noff without emptying the field, so you can turn them back on later."
         },
         {
           "id": "personalization#4",
           "ordinal": 4,
           "heading": "About you",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › About you",
+          "headingPath": "Personalization: style, instructions and memory › About you",
           "text": "Add a nickname, choose what best describes your work, and add anything else AGI\nshould know about you."
         },
         {
           "id": "personalization#5",
           "ordinal": 5,
           "heading": "The CLI and VS Code",
-          "headingPath": "Personalization: response style, instructions and what AGI knows about you › The CLI and VS Code",
+          "headingPath": "Personalization: style, instructions and memory › The CLI and VS Code",
           "text": "The CLI and the VS Code extension read their own instruction files; see\n[Custom instructions](https://agiworkforce.com/help/custom-instructions)."
         }
       ]

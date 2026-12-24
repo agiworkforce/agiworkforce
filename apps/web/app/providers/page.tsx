@@ -59,8 +59,8 @@ const OUTSIDE_CATALOG_NOTE =
 const SEARCH_KEY_LABELS = LIST.format(CLI_SEARCH_KEYS.map((key) => key.label));
 
 export const metadata = buildMetadata({
-  title: 'Providers: the catalog the CLI reads',
-  description: `The cloud providers in the shared model catalog that the CLI takes a key for, and the local runtimes it discovers. The CLI compiles that catalog into its binary. Desktop and the web app use cloud and accept no provider key or local-runtime URL. Catalog dated ${CATALOG_AS_OF}. ${CLI_AVAILABILITY_NOTE}`,
+  title: 'AI providers that work with your own API key',
+  description: `Every model provider the agi command line takes an API key for, and the local runtimes it finds on your computer. Catalog dated ${CATALOG_AS_OF}.`,
   path: '/providers',
 });
 
@@ -122,11 +122,10 @@ export default function ProvidersPage() {
       <Header />
       <main id="main-content">
         <PageHero
-          minimal
           id="agi-providers-title"
           eyebrow="Provider catalog"
-          title="Explore providers and local runtimes."
-          lede={`A BYOK provider needs a key you own; a local runtime needs a URL you already run. The CLI supports both. ${CLI_AVAILABILITY_NOTE} Every row reads its label and default model from the shared catalog.`}
+          title="AI providers you can bring a key for"
+          lede={`These are the providers that the CLI takes a key for, and the local runtimes it can use without one. ${CLI_AVAILABILITY_NOTE}`.trimEnd()}
           ctas={[
             { href: '/byok', label: 'How BYOK works' },
             { href: '/local', label: 'How Local mode works', variant: 'secondary' },

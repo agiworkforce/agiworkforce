@@ -635,7 +635,7 @@ export default function DpaPage() {
                       /subprocessors
                     </Link>{' '}
                     and records the change on{' '}
-                    <Link href="/changelog" className="agi-ds-link">
+                    <Link href="/release-notes" className="agi-ds-link">
                       /changelog
                     </Link>
                     , which is the notice mechanism AGI can actually operate today: no mailing path

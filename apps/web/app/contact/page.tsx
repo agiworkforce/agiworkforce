@@ -43,16 +43,15 @@ export default function ContactPage() {
       <main id="main-content">
         <PageHero
           id="agi-contact-title"
-          eyebrow="Contact"
-          title="One inbox, read by one person."
+          title="Contact us"
           lede={
             <>
               Everything below is plain email. With an account, you can raise a support ticket from{' '}
               <Link href="/settings/help" className="agi-ds-link">
                 Settings, Help
               </Link>{' '}
-              instead, and the replies stay on the ticket. For sales conversations, head to contact
-              sales. For everything else, {CONTACT_EMAIL} reaches a person who reads it.
+              instead, and the replies stay on the ticket. Everything else sent to {CONTACT_EMAIL}{' '}
+              reaches a person who reads it. We do not run a forum, a Discord or a Slack community.
             </>
           }
           ctas={[

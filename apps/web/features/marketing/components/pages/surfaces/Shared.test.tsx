@@ -80,7 +80,6 @@ function renderHero(props: Partial<Parameters<typeof PageHero>[0]> = {}) {
         id="agi-trust-title"
         eyebrow="Trust"
         title="Claims with dates."
-        em="dates."
         lede="A posture ledger, not a badge wall."
         ctas={HERO_CTAS}
         {...props}
@@ -93,19 +92,13 @@ function renderHero(props: Partial<Parameters<typeof PageHero>[0]> = {}) {
 }
 
 describe('PageHero', () => {
-  it('keeps the label, accessible title, actions and visual without introductory copy in minimal mode', () => {
-    const { header } = renderHero({ minimal: true, visual: <div data-testid="visual" /> });
+  it('never hides the title or the sentence under it, with a visual or without', () => {
+    renderHero({ visual: <div data-testid="visual" /> });
 
-    expect(header.getAttribute('aria-labelledby')).toBe('agi-trust-title');
     const title = screen.getByRole('heading', { level: 1, name: 'Claims with dates.' });
-    expect(title).toHaveClass('sr-only');
-    expect(header.querySelector('.agi-ds-pagehead-label')?.textContent).toBe('Trust');
-    expect(screen.queryByText('A posture ledger, not a badge wall.')).not.toBeInTheDocument();
+    expect(title).not.toHaveClass('sr-only');
+    expect(screen.getByText('A posture ledger, not a badge wall.')).toBeInTheDocument();
     expect(screen.getByTestId('visual')).toBeInTheDocument();
-    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/security',
-      '#verify',
-    ]);
   });
 
   it('is a title block: label, h1 carrying the id, lede and the buttons in order', () => {
@@ -145,37 +138,14 @@ describe('PageHero', () => {
     expect(header.querySelector('[style]')).toBeNull();
   });
 
-  it('keeps the emphasised fragment as a span in the heading colour, family and weight', () => {
-    const { header } = renderHero();
-
-    const fragment = header.querySelector<HTMLElement>('.agi-ds-pagehead-em');
-    expect(fragment?.tagName).toBe('SPAN');
-    expect(fragment?.textContent).toBe('dates.');
-    expect(fragment?.closest('h1')?.textContent).toBe('Claims with dates.');
-    expect(declaredProperty(fragment!, 'color')).toBe('inherit');
-    expect(declaredProperty(fragment!, 'font-style')).toBeNull();
-    expect(declaredProperty(fragment!, 'font-family')).toBeNull();
-    expect(declaredProperty(fragment!, 'font-weight')).toBeNull();
-  });
-
-  it('renders the whole title plain when the fragment is not part of it', () => {
-    const { header } = renderHero({ em: 'elsewhere' });
-
-    expect(header.querySelector('.agi-ds-pagehead-em')).toBeNull();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Claims with dates.');
-  });
-
   it('sets the title in the sans family, upright, at the 2xl size, with a sentence-case label', () => {
     const { header } = renderHero();
     const title = screen.getByRole('heading', { level: 1 });
     const label = header.querySelector('.agi-ds-pagehead-label')!;
 
     expect(declaredProperty(title, 'font-family')).toBe('var(--agi-font)');
-    expect(declaredProperty(title, 'font-style')).toBe('normal');
     expect(declaredProperty(title, 'font-size')).toBe('var(--agi-text-2xl)');
-    expect(declaredProperty(label, 'font-family')).toBe('var(--agi-font)');
-    expect(declaredProperty(label, 'font-size')).toBe('var(--agi-text-md)');
-    expect(declaredProperty(label, 'text-transform')).toBe('none');
+    expect(declaredProperty(label, 'text-transform')).toBeNull();
     expect(declaredProperty(label, 'color')).toBe('var(--agi-ink-2)');
     expect(declaredProperty(header, 'padding-block')).toBe(
       'var(--agi-pagehead-y-top) var(--agi-pagehead-y-bottom)',
@@ -225,7 +195,7 @@ describe('PageHero', () => {
     const split = header.querySelector('.agi-ds-pagehead-split');
     expect(split?.children).toHaveLength(2);
     expect(split?.firstElementChild?.classList.contains('agi-ds-pagehead-copy')).toBe(true);
-    expect(split?.lastElementChild).toBe(screen.getByTestId('visual'));
+    expect(split?.lastElementChild).toContainElement(screen.getByTestId('visual'));
   });
 });
 

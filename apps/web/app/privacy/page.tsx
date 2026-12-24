@@ -1799,7 +1799,7 @@ export default function PrivacyPage() {
                   <Prose>
                     We may update this policy. The current version is always at this URL with the
                     revision date at the top, and material changes are recorded on{' '}
-                    <PageLink href="/changelog" className="agi-ds-link">
+                    <PageLink href="/release-notes" className="agi-ds-link">
                       /changelog
                     </PageLink>
                     . No mailing path in this product can reach an arbitrary list of customers, so

@@ -101,7 +101,7 @@ const GENERAL_LEDGER: readonly LedgerRow[] = [
       <>
         We may update these terms. The current version is always at this URL with a revision date,
         and material changes are recorded on{' '}
-        <PageLink href="/changelog" className="agi-ds-link">
+        <PageLink href="/release-notes" className="agi-ds-link">
           /changelog
         </PageLink>
         . No mailing path in this product can reach an arbitrary list of customers, so we do not
@@ -587,7 +587,7 @@ export default function TermsPage() {
                       /pricing
                     </PageLink>{' '}
                     and{' '}
-                    <PageLink href="/changelog" className="agi-ds-link">
+                    <PageLink href="/release-notes" className="agi-ds-link">
                       /changelog
                     </PageLink>
                     ; an existing annual subscription keeps its price through the end of its current

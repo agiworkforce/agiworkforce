@@ -28,6 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ policy: s
     title: `${history.label}: version history`,
     description: `Every dated version of the ${history.label.toLowerCase()}, what changed in each, and the text of earlier versions.`,
     path: `/legal/archive/${history.slug}`,
+    robots: { index: false, follow: true },
   });
 }
 

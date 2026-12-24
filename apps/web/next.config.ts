@@ -179,6 +179,12 @@ const nextConfig: NextConfig = {
       { source: '/settings/skills', destination: '/skills', permanent: false },
       { source: '/connectors/new', destination: '/connectors', permanent: false },
       { source: '/resources', destination: '/help', permanent: true },
+      { source: '/ai-skills', destination: '/skills', permanent: true },
+      { source: '/changelog', destination: '/release-notes', permanent: true },
+      { source: '/solutions', destination: '/use-cases', permanent: true },
+      { source: '/business', destination: '/teams', permanent: true },
+      { source: '/features/plugins', destination: '/plugins', permanent: true },
+      { source: '/community', destination: '/contact', permanent: true },
     ];
   },
 

@@ -81,15 +81,15 @@ describe('MarketingFooter', () => {
   it('lists surfaces by name only, with availability left to the release status page', () => {
     render(<MarketingFooter />);
     const footer = screen.getByRole('navigation', { name: 'Footer' });
-    const surfaces = within(footer).getByRole('list', { name: 'Surfaces' });
-    const column = FOOTER_COLUMNS.find((entry) => entry.title === 'Surfaces')!;
+    const surfaces = within(footer).getByRole('list', { name: 'Apps' });
+    const column = FOOTER_COLUMNS.find((entry) => entry.title === 'Apps')!;
     expect(
       within(surfaces)
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(column.links.map((link) => link.label));
     expect(surfaces.querySelector('.agi-ds-footer-link-status')).toBeNull();
-    expect(column.links.at(-1)).toEqual({ href: '/download', label: 'Release status' });
+    expect(column.links.at(-1)).toEqual({ href: '/download', label: 'Download' });
   });
 
   it('opens the cookie manager from a real button placed after the Cookies link', () => {

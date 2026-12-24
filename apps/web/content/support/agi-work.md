@@ -4,18 +4,18 @@ title: Run a task with AGI Work
 path: /agi-work
 category: work
 tags: agi work, work, agent, task, autonomous, session dock, outputs, progress, sources, approvals, work history, deliverables
-updated: 2026-11-16
+updated: 2026-12-24
 description: How AGI Work runs a multi-step task, shows progress, asks for approvals and keeps past sessions.
 scope: public
 ---
 
 ## What AGI Work is
 
-AGI Work is the mode for a task rather than a question: you describe a
-multi-step job and what it should deliver, and the session plans, works and
-produces files. The composer switches between **Chat**, for quick questions and
-conversation, and **Work**, where the placeholder asks you to describe a
-multi-step task and what it should deliver.
+AGI Work is for a task rather than a question: you describe a multi-step job and
+what it should deliver, and the session plans, works and produces files. There
+is no separate mode. Write the goal in the ordinary composer and a message that
+needs several steps can run as a task by itself. To ask for one directly, open
+the **+** menu and choose **Run as task**. It applies to the next message only.
 
 ## Watching a session
 

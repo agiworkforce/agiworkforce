@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AgiMark } from '@shared/components/agi/AgiMark';
 import { Prose, Stack } from '../../system';
@@ -41,7 +42,12 @@ export function FounderBlock({
       </h2>
       <Prose>{body}</Prose>
       <p className="agi-ds-prose" data-size="sm">
-        <strong>{name}</strong> &middot; {role}
+        <strong>
+          <Link href="/founder" className="agi-ds-link">
+            {name}
+          </Link>
+        </strong>{' '}
+        &middot; {role}
       </p>
     </Stack>
   );

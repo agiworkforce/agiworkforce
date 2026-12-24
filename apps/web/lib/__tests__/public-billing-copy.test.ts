@@ -128,7 +128,7 @@ describe('public billing truth', () => {
       'app/terms/page.tsx',
       'app/privacy/page.tsx',
       'app/pricing/layout.tsx',
-      'app/changelog/page.tsx',
+      'app/release-notes/ReleaseNotesPage.tsx',
       'lib/support/static-data.ts',
     ].map(read);
 

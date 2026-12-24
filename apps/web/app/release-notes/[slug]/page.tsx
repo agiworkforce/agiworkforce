@@ -11,7 +11,7 @@ import {
   Stack,
 } from '@/features/marketing/components/system';
 import { releasePath, releaseSlug } from '@/lib/changelog-entries';
-import { buildMetadata } from '@/lib/seo/metadata';
+import { buildMetadata, searchSummary } from '@/lib/seo/metadata';
 import { EmbeddedVariant } from '../EmbeddedVariant';
 import { RELEASE_NOTES, releaseStateLine } from '../release-notes-data';
 
@@ -21,16 +21,18 @@ function findRelease(slug: string) {
   return RELEASE_NOTES.find((note) => releaseSlug(note) === slug) ?? null;
 }
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return RELEASE_NOTES.map((note) => ({ slug: releaseSlug(note) }));
 }
 
 export async function generateMetadata({ params }: PageProps) {
   const note = findRelease((await params).slug);
-  if (!note) return {};
+  if (!note) notFound();
   return buildMetadata({
     title: note.headline,
-    description: note.body[0] ?? note.headline,
+    description: searchSummary(note.body[0] ?? note.headline),
     path: releasePath(note),
   });
 }

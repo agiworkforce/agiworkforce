@@ -1,6 +1,14 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Header } from '@shared/components/layout/Header';
-import { Button, ButtonRow, MarketingFooter, Prose } from '@/features/marketing/components/system';
+import Link from 'next/link';
+import {
+  Ledger,
+  MarketingFooter,
+  Prose,
+  Section,
+  Stack,
+} from '@/features/marketing/components/system';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { LinkGrid } from '@/features/marketing/components/pages/features/Shared';
 import { loadPluginCatalog } from '@/features/plugins/server/registry-source';
 import {
@@ -15,13 +23,44 @@ import { PRODUCT_NAMES, type PluginRegistryEntry } from '@agiworkforce/types';
 import { PluginsCta } from './PluginsCta';
 
 export const metadata = buildMetadata({
-  title: 'Plugins',
+  title: 'AI plugins: packs of skills and connectors',
   description:
-    'Plugin workflow packs that bundle skills and connectors. Browse the hosted catalogue; each pack states whether it is installable yet.',
+    'Packs of skills, commands and connector wiring you can install. What a plugin can contain, how an install is checked, and which packs are ready to use.',
   path: '/plugins',
 });
 
 export const dynamic = 'force-dynamic';
+
+const PLUGIN_CONTENTS = [
+  {
+    label: 'Commands, agents and skills',
+    value:
+      'Markdown files. Slash commands wait until you use them; skills join the skill list as soon as the plugin loads.',
+  },
+  {
+    label: 'Hooks',
+    value:
+      'Shell commands that run on session events. They load only from plugins in your home directory, never from a repository you cloned.',
+  },
+  {
+    label: 'MCP servers',
+    value:
+      'A server the plugin starts or connects to. By default it runs as a process on your computer; it can also name a web address.',
+  },
+] as const;
+
+const INSTALL_CHECKS = [
+  {
+    label: 'Checksum',
+    value:
+      'The command line hashes every file with SHA-256 and compares it with the value you pass. A mismatch deletes the download.',
+  },
+  { label: 'Manifest', value: 'A folder with no recognized manifest is deleted after the copy.' },
+  {
+    label: 'Paths',
+    value: 'An entry that points outside the plugin folder is refused when it loads.',
+  },
+] as const;
 
 function sourceLabel(source: PluginRegistryEntry['source']): string {
   if (source === 'builtin') return 'Built-in';
@@ -32,47 +71,20 @@ function sourceLabel(source: PluginRegistryEntry['source']): string {
 export default async function PluginsPage() {
   const catalog = await loadPluginCatalog();
   const entries = catalog.status === 'ok' ? catalog.entries : [];
-  const preview = entries.slice(0, 3);
 
   return (
     <div data-design="agi" className="agi-ds-page">
       <Header />
       <main id="main-content">
-        <section className="agi-lp-hero" aria-labelledby="agi-plugins-title">
-          <div className="agi-ds-container agi-lp-hero-grid">
-            <div className="agi-lp-hero-copy">
-              <h1 className="agi-ds-h1" id="agi-plugins-title">
-                Plugins are workflow packs that bundle skills and connectors.
-              </h1>
-              <p className="agi-ds-prose" data-size="sm" role="status">
-                {pluginAvailabilityClaim(catalog)}
-              </p>
-              <ButtonRow>
-                <Button href="/features/plugins">What a plugin bundles</Button>
-              </ButtonRow>
-            </div>
-            <div className="agi-lp-hero-stage">
-              <div className="agi-lp-console" role="group" aria-label="Plugin registry preview">
-                <div className="agi-lp-console-body">
-                  {preview.length > 0 ? (
-                    <ul className="agi-ds-ledger" aria-label="A sample of the plugin registry">
-                      {preview.map((entry) => (
-                        <li className="agi-ds-ledger-row" key={entry.id}>
-                          <span className="agi-ds-ledger-label">{entry.name}</span>
-                          <span className="agi-ds-ledger-value">{pluginStatusLabel(entry)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="agi-ds-prose" data-size="sm">
-                      The catalogue below has the full picture.
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        <PageHero
+          id="agi-plugins-title"
+          title="Plugins add skills, commands and connections in one install"
+          lede={pluginAvailabilityClaim(catalog)}
+          ctas={[
+            { href: '#catalogue', label: 'See the packs' },
+            { href: '/skills', label: 'How skills work', variant: 'secondary' },
+          ]}
+        />
 
         <section className="agi-lp-section" aria-labelledby="agi-plugins-model-title">
           <div className="agi-ds-container">
@@ -105,11 +117,15 @@ export default async function PluginsPage() {
           </div>
         </section>
 
-        <section className="agi-lp-section" aria-labelledby="agi-plugins-catalog-title">
+        <section
+          className="agi-lp-section"
+          id="catalogue"
+          aria-labelledby="agi-plugins-catalog-title"
+        >
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
               <h2 className="agi-ds-h2" id="agi-plugins-catalog-title">
-                The first packs.
+                Packs in the catalogue
               </h2>
             </div>
 
@@ -143,6 +159,37 @@ export default async function PluginsPage() {
             )}
           </div>
         </section>
+
+        <Section id="inside" labelledBy="agi-plugins-inside-title" rule>
+          <Stack gap="loose">
+            <Stack gap="tight">
+              <h2 className="agi-ds-h2" id="agi-plugins-inside-title">
+                What a command line plugin can contain
+              </h2>
+              <Prose>
+                In the {PRODUCT_NAMES.cli} a plugin is a folder with a manifest. Some of it is text
+                and some of it runs on your computer, so read a plugin before you trust it.
+              </Prose>
+            </Stack>
+            <Ledger caption="What a plugin can contain" rows={PLUGIN_CONTENTS} />
+          </Stack>
+        </Section>
+
+        <Section id="checks" labelledBy="agi-plugins-checks-title" rule ground="2">
+          <Stack gap="loose">
+            <h2 className="agi-ds-h2" id="agi-plugins-checks-title">
+              How an install is checked
+            </h2>
+            <Ledger caption="Plugin install checks" rows={INSTALL_CHECKS} />
+            <Prose>
+              Once loaded, a plugin&rsquo;s tools follow the same{' '}
+              <Link href="/features/tools" className="agi-ds-link">
+                tool permissions
+              </Link>{' '}
+              as every other tool.
+            </Prose>
+          </Stack>
+        </Section>
 
         <section className="agi-lp-close" id="install" aria-labelledby="agi-plugins-cta-title">
           <div className="agi-ds-container">

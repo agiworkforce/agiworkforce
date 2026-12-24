@@ -8,8 +8,8 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import './download.css';
 
 export const metadata = buildMetadata({
-  title: 'Download AGI: every app and where it stands',
-  description: `Open ${PRODUCT_NAMES.chat} in any current browser, see where Desktop, the CLI, mobile and the extensions stand, and leave an email to hear when an app is ready.`,
+  title: 'Download the apps',
+  description: `Use ${PRODUCT_NAMES.chat} in any current browser, install the command line, VS Code or Chrome extension, and see when the Mac and phone apps are ready.`,
   path: '/download',
 });
 

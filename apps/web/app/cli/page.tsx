@@ -1,17 +1,18 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { ProductFrame } from '@/features/marketing/components/ProductFrame';
 import { FeatureGrid } from '@/features/marketing/components/LandingSections';
 import { DevBand, FinalCta, TrustTriptych } from '@/features/marketing/components/SurfaceSections';
 import { billingPlanCapabilityPlanLabels, PRODUCT_NAMES } from '@agiworkforce/types';
-import { SURFACE_STATUS } from '../../lib/marketing-constants';
 import { CliInstallCommand, CliReleaseProvider, CliReleaseStatus } from './CliInstallCommand';
 
 export const metadata = buildMetadata({
-  title: 'CLI: the agi agent in your terminal',
-  description: `agi is a Rust-native developer agent: resumable sessions, code review, sandboxed execution, hooks, skills, and MCP, offline-capable with local models. ${SURFACE_STATUS.cli}.`,
+  title: 'AI coding CLI: own API key or local model',
+  description:
+    'agi is a coding agent for the terminal on macOS, Linux and Windows. Run it on your own API key or a local Ollama or LM Studio model, with sandboxed commands.',
   path: '/cli',
 });
 
@@ -83,30 +84,31 @@ function CliPageContent() {
     <div data-design="agi">
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
-        <section className="agi-fl-hero" aria-labelledby="agi-fl-cli-hero-title">
-          <div className="agi-fl-hero-backdrop" aria-hidden="true" />
-          <div className="agi-fl-hero-split">
-            <div className="agi-fl-hero-copy">
-              <p className="agi-fl-eyebrow">
-                {PRODUCT_NAMES.cli} · <CliReleaseStatus />
-              </p>
-              <h1 id="agi-fl-cli-hero-title" className="sr-only">
-                {PRODUCT_NAMES.cli}
-              </h1>
-              <div className="agi-fl-cta-row">
-                <Link href="/download#cli-downloads" className="agi-fl-cta agi-fl-cta--primary">
-                  Check availability
-                </Link>
-                <Link href="/agi-code" className="agi-fl-cta agi-fl-cta--secondary">
-                  Explore Code
-                </Link>
-              </div>
-            </div>
-            <div className="agi-fl-hero-visual agi-fl-hero-frame--main" aria-hidden="true">
+        <PageHero
+          id="agi-fl-cli-hero-title"
+          eyebrow={
+            <>
+              {PRODUCT_NAMES.cli} · <CliReleaseStatus />
+            </>
+          }
+          title="An AI coding agent for your terminal"
+          lede="agi reads your repository, edits files, runs commands in a sandbox and shows you the diff. Use your own API key, or a model on your computer through Ollama or LM Studio."
+          ctas={[]}
+          visual={
+            <div aria-hidden="true">
               <ProductFrame variant="terminal" title="agi · zsh" />
             </div>
+          }
+        >
+          <div className="agi-fl-cta-row">
+            <Link href="/download#cli-downloads" className="agi-fl-cta agi-fl-cta--primary">
+              Check availability
+            </Link>
+            <Link href="/agi-code" className="agi-fl-cta agi-fl-cta--secondary">
+              Explore Code
+            </Link>
           </div>
-        </section>
+        </PageHero>
 
         <FeatureGrid title="A full agent runtime." items={FEATURES} />
 

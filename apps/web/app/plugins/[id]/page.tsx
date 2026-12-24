@@ -64,7 +64,7 @@ function releaseRowValue(release: PluginVersionRecord, currentVersion: string): 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const result = await loadPluginEntry(id);
-  if (result.status !== 'ok') return {};
+  if (result.status !== 'ok') return { robots: { index: false, follow: true } };
   return buildMetadata({
     title: `${result.entry.name} plugin`,
     description: result.entry.description,

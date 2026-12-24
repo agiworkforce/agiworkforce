@@ -167,7 +167,7 @@ export default function ModelLicensesPage() {
             <Prose>
               {LEGAL_ENTITY}, {NOTICE_ADDRESS}. Model availability changes; this page regenerates
               from the registry, and material policy changes are recorded on{' '}
-              <Link href="/changelog" className="agi-ds-link">
+              <Link href="/release-notes" className="agi-ds-link">
                 /changelog
               </Link>
               .

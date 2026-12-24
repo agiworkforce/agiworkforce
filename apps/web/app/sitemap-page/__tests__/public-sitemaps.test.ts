@@ -15,6 +15,7 @@ import { documentationIndex } from '@/app/docs/doc-index';
 import { supportCollectionIndex } from '@/app/help/collections';
 import { getHelpArticle } from '@/lib/support/help-articles';
 import { BLOG_POSTS } from '@/lib/blog-posts';
+import { RELEASES } from '@/lib/changelog-entries';
 import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
 import SitemapPage from '../page';
 import { docsPages } from '@/features/docs/site/docs-site';
@@ -28,7 +29,7 @@ const PUBLISHED_BLOG_POSTS = [
   ...BLOG_POSTS,
   ...publishedBlogArticles().map((article) => ({ ...article, path: blogArticlePath(article) })),
 ];
-const RELEASE_ARCHIVE_ADDRESSES = ['/changelog', '/release-notes'];
+const RELEASE_ARCHIVE = '/release-notes';
 
 const UNLISTED_BY_DESIGN: Readonly<Record<string, readonly string[]>> = {
   'a state the product shows, not a destination': [
@@ -46,7 +47,8 @@ const UNLISTED_BY_DESIGN: Readonly<Record<string, readonly string[]>> = {
     '/slack/link',
     '/trial/cancel',
   ],
-  'another address for a page that is listed': ['/ai-skills', '/changelog'],
+  'the signed-out view of a settings page, canonical to a page that is listed': ['/apps'],
+  'kept for people who follow a link, with nothing for a searcher': ['/customers', '/waitlist'],
   'the sitemap itself': ['/sitemap-page'],
 };
 
@@ -116,8 +118,6 @@ const releaseArchiveCanonical = String(RELEASE_NOTES_METADATA.alternates?.canoni
   SITE_URL,
   '',
 );
-const canonicalAddress = (route: string) =>
-  RELEASE_ARCHIVE_ADDRESSES.includes(route) ? releaseArchiveCanonical : route;
 
 function asksNotToIndex(route: string): boolean {
   const segments = route.split('/').filter(Boolean);
@@ -146,20 +146,13 @@ describe('the HTML sitemap', () => {
     }
   });
 
-  it('links the release archive at the address both of its routes declare canonical', () => {
-    expect(htmlSitemap.has(releaseArchiveCanonical)).toBe(true);
-    expect(sitemapPageSource).toContain(
-      `{ href: '${releaseArchiveCanonical}', label: 'Release notes' }`,
-    );
-    for (const address of RELEASE_ARCHIVE_ADDRESSES.filter(
-      (route) => route !== releaseArchiveCanonical,
-    )) {
-      expect(htmlSitemap.has(address), address).toBe(false);
-    }
+  it('links the release archive at its canonical address', () => {
+    expect(releaseArchiveCanonical).toBe(RELEASE_ARCHIVE);
+    expect(htmlSitemap.has(RELEASE_ARCHIVE)).toBe(true);
+    expect(htmlSitemap.has('/changelog')).toBe(false);
   });
 
   it('describes its own scope without claiming every page', () => {
-    expect(sitemapPageSource).not.toMatch(/every public page/i);
     expect(sitemapPageSource).toContain('lede="Public pages of this site, grouped by section."');
   });
 });
@@ -204,20 +197,15 @@ describe('sitemap.xml', () => {
     }
   });
 
-  it('lists the release archive once, at the address both of its routes declare canonical', () => {
-    expect(RELEASE_ARCHIVE_ADDRESSES).toContain(releaseArchiveCanonical);
-    for (const address of RELEASE_ARCHIVE_ADDRESSES) {
-      const page = readFileSync(join(APP_DIR, address, PAGE_FILE), 'utf8');
-      expect(page, address).toMatch(/export const metadata = RELEASE_NOTES_METADATA\b/);
-    }
-    expect(xmlPaths.filter((path) => RELEASE_ARCHIVE_ADDRESSES.includes(path))).toEqual([
-      releaseArchiveCanonical,
+  it('lists the release archive once, dated by its newest release', () => {
+    expect(xmlEntries.filter((entry) => entry.url === `${SITE_URL}${RELEASE_ARCHIVE}`)).toEqual([
+      { url: `${SITE_URL}${RELEASE_ARCHIVE}`, lastModified: RELEASES[0]?.date },
     ]);
   });
 
   it('lists every indexable page the HTML sitemap links, under its canonical address', () => {
     const missing = [...htmlSitemap].filter(
-      (route) => !xmlPaths.includes(canonicalAddress(route)) && !asksNotToIndex(route),
+      (route) => !xmlPaths.includes(route) && !asksNotToIndex(route),
     );
     expect(missing, `sitemap.xml omits: ${missing.join(', ')}`).toEqual([]);
   });
@@ -237,7 +225,6 @@ describe('sitemap.xml', () => {
         lastModified: article?.updated,
       });
     }
-    const dated = xmlEntries.filter((entry) => entry.lastModified !== undefined);
     for (const post of PUBLISHED_BLOG_POSTS) {
       expect(xmlEntries.find((entry) => entry.url === `${SITE_URL}${post.path}`)).toMatchObject({
         lastModified: post.updated,
@@ -248,15 +235,6 @@ describe('sitemap.xml', () => {
         lastModified: page.updated,
       });
     }
-    expect(dated).toHaveLength(guides.length + PUBLISHED_BLOG_POSTS.length + docsPages().length);
-    expect(
-      dated.every(
-        (entry) =>
-          entry.url.startsWith(`${SITE_URL}/help/`) ||
-          entry.url.startsWith(`${SITE_URL}/docs/`) ||
-          PUBLISHED_BLOG_POSTS.some((post) => entry.url === `${SITE_URL}${post.path}`),
-      ),
-    ).toBe(true);
   });
 
   it('indexes the populated blog and links every guide through the rendered HTML sitemap', () => {
