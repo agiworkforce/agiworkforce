@@ -13,8 +13,8 @@ decision that follows from it is D-2026-12-24-03.
 
 T3 Code holds no subscription. It installs or finds each company's own coding agent on the person's
 computer, starts that agent's own sign-in, and puts its interface on top
-(`docs/user/providers-claude.md`, `providers-codex.md`, `providers-antigravity.md` in
-<https://github.com/pingdotgg/t3code>, commit `34ac4de3`). For Claude its server uses the Claude Agent
+(its user pages on Claude, Codex and Antigravity, in <https://github.com/pingdotgg/t3code> at commit
+`34ac4de3`). For Claude its server uses the Claude Agent
 SDK, for Codex the Codex app-server, for Google the Antigravity agent over the Agent Client Protocol
 (ACP). T3 Code is free, open source (MIT) and runs locally. AGI Workforce sells plans, so the rules
 below differ for it.
