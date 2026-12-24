@@ -72,7 +72,7 @@ import type {
   DirectoryEntry,
   DirectorySectionKey,
 } from './types';
-import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
+import { translateDaysAgoLabel } from '../lib/days-ago';
 
 const RELATED_SECTION: DirectorySectionKey = 'connectors';
 const EMPTY_ENTRIES: readonly DirectoryEntry[] = [];
@@ -160,7 +160,7 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 function formatAddedAt(value: string | undefined): string | null {
-  return value ? formatDaysAgoLabel(value) || null : null;
+  return value ? translateDaysAgoLabel(value) || null : null;
 }
 
 function resolveMode(detail: DirectoryConnectorDetail): DirectoryConnectableMode {

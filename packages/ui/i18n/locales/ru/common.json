@@ -237,7 +237,20 @@
     "daysAgo_one": "{{count}} день назад",
     "daysAgo_few": "{{count}} дня назад",
     "daysAgo_many": "{{count}} дней назад",
-    "daysAgo_other": "{{count}} дня назад"
+    "daysAgo_other": "{{count}} дня назад",
+    "today": "сегодня",
+    "weeksAgo_one": "{{count}} неделю назад",
+    "weeksAgo_few": "{{count}} недели назад",
+    "weeksAgo_many": "{{count}} недель назад",
+    "weeksAgo_other": "{{count}} недели назад",
+    "monthsAgo_one": "{{count}} месяц назад",
+    "monthsAgo_few": "{{count}} месяца назад",
+    "monthsAgo_many": "{{count}} месяцев назад",
+    "monthsAgo_other": "{{count}} месяца назад",
+    "yearsAgo_one": "{{count}} год назад",
+    "yearsAgo_few": "{{count}} года назад",
+    "yearsAgo_many": "{{count}} лет назад",
+    "yearsAgo_other": "{{count}} года назад"
   },
   "unsavedChanges": {
     "title": "Отменить несохранённые изменения?",

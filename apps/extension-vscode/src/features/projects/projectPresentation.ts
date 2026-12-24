@@ -2,7 +2,7 @@ import type {
   ManagedCloudProject,
   ManagedCloudProjectKnowledgeFile,
 } from '@agiworkforce/cloud-contracts';
-import { t, tPlural } from '../../l10n';
+import { currentLocale, t, tPlural } from '../../l10n';
 import { accountRefusalMessage, UNEXPLAINED_REFUSAL_SENTENCE } from '../../utils/accountRefusal';
 import { formatPast } from '../../utils/format';
 
@@ -29,7 +29,9 @@ export function projectDescription(project: ManagedCloudProject): string {
   parts.push(tPlural('project.files', project.knowledgeFileCount ?? 0));
   parts.push(tPlural('project.chats', project.conversationCount ?? 0));
   if (project.lastUsedAt !== null && project.lastUsedAt !== undefined) {
-    parts.push(t('project.lastUsed', { date: formatPast(project.lastUsedAt) }));
+    parts.push(
+      t('project.lastUsed', { date: formatPast(project.lastUsedAt, Date.now(), currentLocale()) }),
+    );
   }
   return parts.join(' · ');
 }

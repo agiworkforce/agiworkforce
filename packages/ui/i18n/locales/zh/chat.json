@@ -591,8 +591,7 @@
     "newChat": "新聊天"
   },
   "timeDivider": {
-    "today": "今天",
-    "yesterday": "昨天"
+    "today": "今天"
   },
   "liveVoice": {
     "pauseCall": "暂停通话",

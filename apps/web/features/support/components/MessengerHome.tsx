@@ -18,7 +18,7 @@ import { MessengerClaimable } from './MessengerClaimable';
 import { ASSISTANT_NAME } from './MessengerMessage';
 import { MESSENGER_SHEET_QUERY } from '../lib/layout';
 import styles from './Messenger.module.css';
-import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { translateDaysAgo } from '@agiworkforce/ui';
 
 /** Requests the assistant is built to resolve (spec "Goal"), sent as the first message. */
 export const SUPPORT_SUGGESTED_QUESTIONS = [
@@ -39,7 +39,7 @@ function relativeTime(iso: string): string {
   if (abs < 60) return format.format(0, 'second');
   if (abs < 3600) return format.format(Math.round(seconds / 60), 'minute');
   if (abs < 86_400) return format.format(Math.round(seconds / 3600), 'hour');
-  return formatDaysAgo(at);
+  return translateDaysAgo(at);
 }
 
 function statusFor(summary: SupportConversationSummary): {

@@ -26,7 +26,7 @@ import { getAuthToken } from '@shared/lib/get-auth-token';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { toUserMessage } from '@/lib/user-error-message';
-import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
+import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
 export interface ProjectWorkPanelProps {
   projectId: string;
@@ -202,7 +202,7 @@ export function ProjectWorkPanel({
     >
       {state.runs.map((run) => {
         const title = run.conversationTitle?.trim() || 'Untitled run';
-        const dateLabel = formatDaysAgoLabel(run.updatedAt);
+        const dateLabel = translateDaysAgoLabel(run.updatedAt);
         return (
           <li
             key={run.id}

@@ -32,7 +32,7 @@ import { translatePlural } from '@/src/i18n/plural';
 import { clearAccountScopedArtifactDrafts, discardArtifactDraft } from './artifactDrafts';
 import { normalizedArtifactProvenance, normalizedCloudOwnerId } from './provenance';
 import { artifactDisplayTitle, storedArtifactTitle, studyPreviewLines } from './artifactTitle';
-import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { translateDaysAgo } from '@/src/i18n/daysAgo';
 
 const MAX_ARTIFACTS = 200;
 
@@ -862,7 +862,7 @@ export function formatAgeLabel(iso: string): string {
   if (diffMin < 60) return `${diffMin} min ago`;
   const diffHours = Math.floor(diffMin / 60);
   if (diffHours < 24) return `${diffHours}h ago`;
-  return formatDaysAgo(iso);
+  return translateDaysAgo(iso);
 }
 
 export function canonicalToMobileArtifact(

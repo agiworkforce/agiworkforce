@@ -631,7 +631,7 @@ import { installSidePanelErrorReporting } from './features/observability/errorRe
 import { flushProductEvents, trackProductEvent } from './features/observability/productAnalytics';
 import type { ContactAutofillProfile } from './features/content/autofill/contactProfile';
 import type { FormFillPlan } from './features/content/formFillPlan';
-import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { formatDaysAgoIn } from '@agiworkforce/utils/format';
 
 installSidePanelErrorReporting();
 
@@ -15052,7 +15052,7 @@ function buildUI(): void {
       case 'week':
         return t('spAgeWeeks', [String(age.value)]);
       case 'date':
-        return formatDaysAgo(ts);
+        return formatDaysAgoIn(chrome.i18n.getUILanguage(), ts);
     }
   }
 

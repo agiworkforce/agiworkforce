@@ -17,7 +17,7 @@ import {
   type SessionAuthority,
 } from '@/lib/identity/request-authority';
 import { toUserMessage } from '@/lib/user-error-message';
-import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
+import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
 const actionButtonStyle = {
   padding: 'var(--space-2) var(--space-3)',
@@ -31,7 +31,7 @@ const actionButtonStyle = {
 } as const;
 
 function formatDate(value: string): string {
-  return formatDaysAgoLabel(value) || 'Date unavailable';
+  return translateDaysAgoLabel(value) || 'Date unavailable';
 }
 
 const AUDIENCE_LABELS: Record<PublishedArtifactSummary['visibility'], string> = {

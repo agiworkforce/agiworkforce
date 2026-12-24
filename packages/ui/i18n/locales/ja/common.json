@@ -185,7 +185,14 @@
     "hoursAgo_one": "{{count}} 時間前",
     "hoursAgo_other": "{{count}} 時間前",
     "daysAgo_one": "{{count}} 日前",
-    "daysAgo_other": "{{count}} 日前"
+    "daysAgo_other": "{{count}} 日前",
+    "today": "今日",
+    "weeksAgo_one": "{{count}} 週間前",
+    "weeksAgo_other": "{{count}} 週間前",
+    "monthsAgo_one": "{{count}} か月前",
+    "monthsAgo_other": "{{count}} か月前",
+    "yearsAgo_one": "{{count}} 年前",
+    "yearsAgo_other": "{{count}} 年前"
   },
   "unsavedChanges": {
     "title": "保存されていない変更を破棄しますか？",

@@ -124,20 +124,44 @@ function calendarDaysBetween(date: string | number | Date, now: number): number 
   );
 }
 
-function countAgo(count: number, unit: 'day' | 'week' | 'month' | 'year'): string {
-  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+export interface DaysAgo {
+  unit: 'day' | 'week' | 'month' | 'year';
+  /** Zero means today. */
+  count: number;
+}
+
+function splitDaysAgo(days: number): DaysAgo {
+  if (days < DAYS_PER_WEEK) return { unit: 'day', count: Math.max(0, days) };
+  if (days === DAYS_PER_WEEK) return { unit: 'week', count: 1 };
+  if (days < 2 * DAYS_PER_WEEK) return { unit: 'day', count: days };
+  if (days < 30) return { unit: 'week', count: Math.floor(days / DAYS_PER_WEEK) };
+  if (days < DAYS_PER_YEAR) {
+    return { unit: 'month', count: Math.max(1, Math.floor(days / DAYS_PER_MONTH)) };
+  }
+  return { unit: 'year', count: Math.floor(days / DAYS_PER_YEAR) };
+}
+
+/** The unit and number behind `formatDaysAgo`, for a surface that has the phrase translated. */
+export function daysAgo(date: string | number | Date, now: number = Date.now()): DaysAgo | null {
+  const days = calendarDaysBetween(date, now);
+  return days === null ? null : splitDaysAgo(days);
 }
 
 function daysAgoPhrase(days: number): string {
-  if (days <= 0) return 'today';
-  if (days < DAYS_PER_WEEK) return countAgo(days, 'day');
-  if (days === DAYS_PER_WEEK) return countAgo(1, 'week');
-  if (days < 2 * DAYS_PER_WEEK) return countAgo(days, 'day');
-  if (days < 30) return countAgo(Math.floor(days / DAYS_PER_WEEK), 'week');
-  if (days < DAYS_PER_YEAR) {
-    return countAgo(Math.max(1, Math.floor(days / DAYS_PER_MONTH)), 'month');
-  }
-  return countAgo(Math.floor(days / DAYS_PER_YEAR), 'year');
+  const { unit, count } = splitDaysAgo(days);
+  return count === 0 ? 'today' : `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+}
+
+/** `formatDaysAgo` in the given language, for a browser or editor that knows its own. */
+export function formatDaysAgoIn(
+  locale: string,
+  date: string | number | Date,
+  now: number = Date.now(),
+): string {
+  const ago = daysAgo(date, now);
+  if (!ago) return '';
+  const numeric = ago.count === 0 ? 'auto' : 'always';
+  return new Intl.RelativeTimeFormat(locale, { numeric }).format(-ago.count, ago.unit);
 }
 
 /**

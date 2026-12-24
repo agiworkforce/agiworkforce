@@ -1,4 +1,4 @@
-import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
+import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
 const TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 
@@ -10,5 +10,5 @@ const TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 export function sentAtLabel(sent: Date, now: Date = new Date(), locale?: string): string {
   const time = sent.toLocaleTimeString(locale, TIME);
   if (sent.toDateString() === now.toDateString()) return time;
-  return `${formatDaysAgoLabel(sent, now.getTime())}, ${time}`;
+  return `${translateDaysAgoLabel(sent, now.getTime())}, ${time}`;
 }

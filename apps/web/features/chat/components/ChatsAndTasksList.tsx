@@ -38,7 +38,7 @@ import {
   TITLE_SEARCH_RATE_LIMITED_MESSAGE,
   useConversationTitleSearch,
 } from '../hooks/use-conversation-title-search';
-import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { translateDaysAgo } from '@agiworkforce/ui';
 
 export const CHATS_AND_TASKS_ROUTE = '/chat/chats';
 
@@ -62,7 +62,7 @@ export function formatListTime(updatedAt: string, now: number = Date.now()): str
   const time = date.getTime();
   if (Number.isNaN(time)) return '';
   if (now - time < RELATIVE_TIME_WINDOW_MS) return formatRelativeTime(date);
-  return formatDaysAgo(date, now);
+  return translateDaysAgo(date, now);
 }
 
 interface ListRow {

@@ -398,7 +398,7 @@ describe('project page with its settings dialog', () => {
       "work: 'Work',",
       "sources: 'Sources',",
       "scheduled: 'Scheduled',",
-      'return formatDaysAgoLabel(d);',
+      'return translateDaysAgoLabel(d);',
       'maxWidth: 720,',
     ]);
     expectSource('packages/ui/ui/src/sidebar/project-icons.ts', [

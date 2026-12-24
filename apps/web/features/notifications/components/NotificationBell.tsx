@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger, Spinner } from '@agiworkforce/
 import { useSession } from '@/lib/identity/client';
 import { useNotificationFeed } from '../hooks/use-notification-feed';
 import type { NotificationFeedItem } from '../lib/notification-target';
-import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { translateDaysAgo } from '@agiworkforce/ui';
 
 const PANEL_TITLE = 'Notifications';
 const MAX_BADGE_COUNT = 9;
@@ -23,7 +23,7 @@ export function formatNotificationTime(iso: string, now: number = Date.now()): s
   if (elapsed < MINUTE_MS) return relative.format(0, 'minute');
   if (elapsed < HOUR_MS) return relative.format(-Math.floor(elapsed / MINUTE_MS), 'minute');
   if (elapsed < DAY_MS) return relative.format(-Math.floor(elapsed / HOUR_MS), 'hour');
-  return formatDaysAgo(then, now);
+  return translateDaysAgo(then, now);
 }
 
 function bellLabel(unreadCount: number): string {

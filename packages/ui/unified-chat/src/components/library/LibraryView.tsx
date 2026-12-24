@@ -78,7 +78,7 @@ import { selectIsFreePlan, useTierStore } from '../../stores/tierStore';
 import { FileKindIcon } from './FileKindIcon';
 import { FileTextPreview, useFileTextPreview } from './FileTextPreview';
 import { MediaJobsSection, type MediaJobsTransport } from './MediaJobsSection';
-import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
+import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
 export type SurfaceFilter = 'all' | 'artifact' | 'file';
 export type LibraryTab =
@@ -370,7 +370,7 @@ const SAVED_TIME_FORMAT: Intl.DateTimeFormatOptions = {
 
 /** The time stays beside the age, so two saves of one file can be told apart. */
 function formatSavedAt(iso: string): string {
-  const ago = formatDaysAgoLabel(iso);
+  const ago = translateDaysAgoLabel(iso);
   return ago && `${ago}, ${new Date(iso).toLocaleTimeString(undefined, SAVED_TIME_FORMAT)}`;
 }
 

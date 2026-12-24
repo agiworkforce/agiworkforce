@@ -19,7 +19,7 @@ import {
 import { ProviderLogo } from './ProviderLogo';
 import { FREE_MODEL_PROMOTION_PICKER_LABEL } from '@features/chat/lib/free-model-promotion-copy';
 import { unavailableReasonLabel } from '@features/models/lib/model-presentation';
-import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
+import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
 const FAVOURITES_RAIL_KEY = 'favourites';
 const FAVOURITES_RAIL_LABEL = 'Favourites';
@@ -175,7 +175,7 @@ function isNewRelease(entry: ModelCatalogueEntry, now: number): boolean {
 }
 
 function formatReleasedOn(releasedOn: string | null): string | null {
-  return releasedOn ? formatDaysAgoLabel(releasedOn) || null : null;
+  return releasedOn ? translateDaysAgoLabel(releasedOn) || null : null;
 }
 
 function formatTokens(tokens: number | null): string | null {

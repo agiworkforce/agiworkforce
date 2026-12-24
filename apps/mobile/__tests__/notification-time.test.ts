@@ -14,6 +14,6 @@ describe('formatNotificationTime', () => {
   it('formats recent notification ages', () => {
     expect(formatNotificationTime('2026-06-11T11:55:00.000Z', now)).toBe('5m ago');
     expect(formatNotificationTime('2026-06-11T09:00:00.000Z', now)).toBe('3h ago');
-    expect(formatNotificationTime('2026-06-09T12:00:00.000Z', now)).toBe('2d ago');
+    expect(formatNotificationTime('2026-06-09T12:00:00.000Z', now)).toBe('2 days ago');
   });
 });

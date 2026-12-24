@@ -26,7 +26,7 @@ import { translateUiPlural } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { ResearchReportView } from './ResearchReportView';
 import { toUserMessage } from '@/lib/user-error-message';
-import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
+import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
 /** How many reports the gallery asks for (endpoint caps the query at 100). */
 const GALLERY_LIMIT = 50;
@@ -64,7 +64,7 @@ function ReportRow({ report, onOpen }: { report: GalleryReport; onOpen: () => vo
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium text-foreground">{label}</span>
           <span className="mt-0.5 block truncate text-caption text-muted-foreground">
-            {formatDaysAgoLabel(report.createdAt)}
+            {translateDaysAgoLabel(report.createdAt)}
             {` · ${translateUiPlural('chat', 'counts.sources', report.sourcesConsulted, {
               one: '{{count}} source',
               other: '{{count}} sources',

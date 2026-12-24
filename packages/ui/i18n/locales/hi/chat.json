@@ -593,8 +593,7 @@
     "newChat": "नई चैट"
   },
   "timeDivider": {
-    "today": "आज",
-    "yesterday": "कल"
+    "today": "आज"
   },
   "liveVoice": {
     "pauseCall": "कॉल रोकें",

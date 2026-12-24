@@ -22,7 +22,7 @@ import { useSession } from '@/lib/identity/client';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { useArtifactsStore } from '@/features/chat/stores/artifacts-store';
-import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { translateDaysAgo } from '@agiworkforce/ui';
 
 export interface PublishedArtifactViewProps {
   title: string;
@@ -83,7 +83,7 @@ export function PublishedArtifactView({
     [kind, content],
   );
 
-  const publishedLabel = formatDaysAgo(publishedAt);
+  const publishedLabel = translateDaysAgo(publishedAt);
   const heading = title || t('artifactPublish.untitled', 'Published artifact');
   const returnPath = token ? `/shared-artifact/${token}` : '/chat';
 

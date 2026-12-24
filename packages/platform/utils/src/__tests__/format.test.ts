@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   formatDaysAgo,
+  formatDaysAgoIn,
   formatDaysAgoLabel,
   formatFileName,
   formatRelativeTime,
@@ -110,6 +111,13 @@ describe('formatDaysAgo', () => {
     expect(formatDaysAgoLabel(daysAgo(8), now)).toBe('8 days ago');
     expect(formatUpdatedLabel('2026-11-27', now)).toBe('Updated today');
     expect(formatUpdatedLabel(daysAgo(7), now)).toBe('Updated 1 week ago');
+  });
+
+  it('says it in another language', () => {
+    expect(formatDaysAgoIn('es', '2026-11-27', now)).toBe('hoy');
+    expect(formatDaysAgoIn('es', daysAgo(8), now)).toBe('hace 8 días');
+    expect(formatDaysAgoIn('de', daysAgo(7), now)).toBe('vor 1 Woche');
+    expect(formatDaysAgoIn('en', daysAgo(1), now)).toBe('1 day ago');
   });
 
   it('returns nothing for a value that is not a date', () => {
