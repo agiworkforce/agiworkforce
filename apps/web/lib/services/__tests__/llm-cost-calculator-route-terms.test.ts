@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 import { modelRegistry } from '@agiworkforce/model-registry';
 
@@ -30,12 +30,23 @@ const ROUTES = Object.entries(modelRegistry.routes as unknown as Record<string, 
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-const promoRoutes = ROUTES.filter(
+// The catalog may run no promotion, so a flat-priced live route is given a doubling one.
+const [standInId, standIn] = ROUTES.find(
   ([, route]) =>
-    route.pricing.promoExpiresAt !== undefined &&
-    route.pricing.postPromoPrices?.input !== undefined &&
-    route.pricing.postPromoPrices.output !== undefined,
-);
+    (route.pricing.inputPerMillion ?? 0) > 0 &&
+    (route.pricing.outputPerMillion ?? 0) > 0 &&
+    route.pricing.promoExpiresAt === undefined &&
+    (route.pricing.inputTokenPricingTiers?.length ?? 0) === 0,
+)!;
+const publishedPricing = { ...standIn.pricing };
+Object.assign(standIn.pricing, {
+  promoExpiresAt: '2030-01-01T00:00:00Z',
+  postPromoPrices: {
+    input: standIn.pricing.inputPerMillion! * 2,
+    output: standIn.pricing.outputPerMillion! * 2,
+  },
+});
+const promoRoutes: Array<[string, RegistryRoute]> = [[standInId, standIn]];
 
 const tieredRoutes = ROUTES.filter(
   ([, route]) =>
@@ -44,8 +55,13 @@ const tieredRoutes = ROUTES.filter(
 );
 
 describe('LLMCostCalculator, route sheets that change price', () => {
+  afterAll(() => {
+    delete standIn.pricing.promoExpiresAt;
+    delete standIn.pricing.postPromoPrices;
+    Object.assign(standIn.pricing, publishedPricing);
+  });
+
   it('finds the routes these cases cover in the live registry', () => {
-    expect(promoRoutes.length).toBeGreaterThan(0);
     expect(tieredRoutes.length).toBeGreaterThan(0);
   });
 

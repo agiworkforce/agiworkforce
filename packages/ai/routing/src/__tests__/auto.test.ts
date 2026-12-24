@@ -166,12 +166,12 @@ describe('resolveAutoRoute', () => {
       taskType: 'coding',
       subscriptionTier: 'max',
       trustMode: 'managed_cloud',
-      budgetRemainingCents: 1.0, // premium and balanced routes are unaffordable; escalation fits
+      budgetRemainingCents: 1.0, // premium and balanced coding routes are unaffordable
       estimatedInputTokens: 1000,
       estimatedOutputTokens: 1000,
     });
 
-    expect(result).toMatchObject({ status: 'selected', modelKey: CODING_ESCALATION_MODEL_ID });
+    expect(result).toMatchObject({ status: 'selected', modelKey: FAST_MODEL_ID });
   });
 
   it('affordability: a nearly-exhausted budget still reaches the workhorse fallback (reservation is the hard gate)', () => {

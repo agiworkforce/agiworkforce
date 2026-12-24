@@ -86,12 +86,18 @@
     "privacy": {
       "route": "/privacy",
       "slug": "privacy",
-      "current": "2026-12-21",
+      "current": "2026-12-24",
       "versions": [
+        {
+          "date": "2026-12-24",
+          "summary": "A Qwen or Zhipu model whose weights are closed now goes to its developer's own service first: Qwen Cloud in the United States, or Z.ai, the service of a Chinese company that generally processes data in Singapore. We said before that Zhipu's own service received nothing.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-21",
           "summary": "We correct two statements. Section 08 said AGI data is hosted in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge and some outside the United States. We still do not offer EU or UK data residency, so European data is transferred to and processed in the United States and by those providers. Section 06 said consent is withdrawn in one click; that is so for consent held against your account, while consent you gave without an account, as on an early-access form, is withdrawn by a request on the form at /privacy/requests. Two sentences about connectors also change. They said connectors are coming soon and none can be connected yet, which does not hold wherever a connector is offered. The Google user data section now says which connectors you can connect depends on what is offered to your account, and that it applies wherever a Google connector is offered and you connect it; the health paragraph in section 07 describes the limits HealthEx has wherever it is offered. How Google data is handled, including the Limited Use statement, is unchanged.",
-          "status": "current",
+          "status": "archived",
           "published": null
         },
         {
@@ -306,12 +312,18 @@
     "subprocessors": {
       "route": "/subprocessors",
       "slug": "subprocessors",
-      "current": "2026-12-21",
+      "current": "2026-12-24",
       "versions": [
+        {
+          "date": "2026-12-24",
+          "summary": "Qwen (Alibaba) and Zhipu now receive Cloud content directly. A model whose weights are closed goes to its developer's own service: Qwen Cloud in the United States, or Z.ai, the service of a Chinese company that generally processes data in Singapore. Models whose weights are public still go through OpenRouter, and DigitalOcean no longer serves any of them. No subprocessor is added or removed.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-21",
           "summary": "The support assistant now runs on an Anthropic model, and the entry says what it receives (support messages, the recent support conversation including the team's replies, and account facts it looks up, never card details). Support emails no longer carry the conversation: customers get a notice with the case reference and a link, and the team gets case alerts with reference, category, priority and a desk link.",
-          "status": "current",
+          "status": "archived",
           "published": null
         },
         {

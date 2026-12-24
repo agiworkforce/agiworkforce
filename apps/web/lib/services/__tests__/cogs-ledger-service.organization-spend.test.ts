@@ -59,6 +59,17 @@ describe('getOrganizationMonthToDateSpendCents', () => {
     expect(String(sql)).toContain('event.occurred_at < $3::timestamptz');
   });
 
+  it('leaves out what AGI pays to buy provider credits, which is not the workspace’s usage', async () => {
+    const h = harness([{ spend_cents: 100 }]);
+
+    await getOrganizationMonthToDateSpendCents(ORGANIZATION_A, h.db, PERIOD);
+
+    const [sql] = h.query.mock.calls[0]!;
+    expect(String(sql).replace(/\s+/gu, ' ')).toContain(
+      "sum((event.provider_cost_cents - coalesce((event.metadata->>'purchaseAddedCents')::integer, 0)))",
+    );
+  });
+
   it('defaults to the current UTC calendar month when no period is supplied', async () => {
     const h = harness([{ spend_cents: 0 }]);
 

@@ -28,6 +28,10 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
+const serverVoice = vi.hoisted(() => ({ served: true }));
+vi.mock('@/lib/voice/server-read-aloud', () => ({
+  serverReadAloudServed: () => serverVoice.served,
+}));
 vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -198,6 +202,7 @@ describe('GeneralSection switches', () => {
 
 describe('GeneralSection read-aloud disclosure', () => {
   beforeEach(() => {
+    serverVoice.served = true;
     mocks.fetchPreferences.mockReset();
     mocks.fetchPreferences.mockResolvedValue({});
     mocks.tts.isSupported = true;
@@ -210,6 +215,14 @@ describe('GeneralSection read-aloud disclosure', () => {
     expect(screen.getByRole('combobox', { name: 'Backup read-aloud voice' })).toBeVisible();
     expect(screen.getByText(/system default output device/i)).toBeVisible();
     expect(screen.getByText(/uses a few credits per reply/i)).toBeVisible();
+  });
+
+  it('calls the device voice the read-aloud voice while no cloud voice is served', () => {
+    serverVoice.served = false;
+    render(<GeneralSection />);
+
+    expect(screen.getByRole('combobox', { name: 'Read-aloud voice' })).toBeVisible();
+    expect(screen.queryByText(/credits per reply/i)).toBeNull();
   });
 
   it('describes read-aloud without denying the separate voice mode', () => {

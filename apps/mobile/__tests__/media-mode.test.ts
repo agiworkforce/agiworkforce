@@ -9,7 +9,12 @@ jest.mock('@agiworkforce/types', () =>
     ),
 );
 
-import { getRoutingSlotModel, isModelLive, modelsCatalog } from '@agiworkforce/types';
+import {
+  findRoutingSlotModel,
+  getRoutingSlotModel,
+  isModelLive,
+  modelsCatalog,
+} from '@agiworkforce/types';
 import {
   clearInvalidMediaModelSelections,
   enterMediaMode,
@@ -110,7 +115,7 @@ describe('media mode', () => {
     });
 
     it('resolves the video slot from the canonical registry', () => {
-      expect(resolveMediaModelId('video')).toBe(getRoutingSlotModel('video_generation'));
+      expect(resolveMediaModelId('video')).toBe(findRoutingSlotModel('video_generation'));
     });
 
     it('rejects a persisted model that cannot generate video output', () => {
@@ -121,7 +126,7 @@ describe('media mode', () => {
 
       useChatViewStore.getState().setMediaModel('video', nonVideoModel!.id);
 
-      expect(resolveMediaModelId('video')).toBe(getRoutingSlotModel('video_generation'));
+      expect(resolveMediaModelId('video')).toBe(findRoutingSlotModel('video_generation'));
       expect(resolveMediaModelId('video')).not.toBe(nonVideoModel!.id);
     });
 
@@ -136,7 +141,7 @@ describe('media mode', () => {
 
       useChatViewStore.getState().setMediaModel('video', nonLiveVideoModel!.id);
 
-      expect(resolveMediaModelId('video')).toBe(getRoutingSlotModel('video_generation'));
+      expect(resolveMediaModelId('video')).toBe(findRoutingSlotModel('video_generation'));
       expect(resolveMediaModelId('video')).not.toBe(nonLiveVideoModel!.id);
     });
 
@@ -157,7 +162,7 @@ describe('media mode', () => {
       const originalAvailability = nonLiveVideoModel!.availability;
       try {
         nonLiveVideoModel!.availability = 'live';
-        expect(resolveMediaModelId('video')).toBe(getRoutingSlotModel('video_generation'));
+        expect(resolveMediaModelId('video')).toBe(findRoutingSlotModel('video_generation'));
         expect(resolveMediaModelId('video')).not.toBe(nonLiveVideoModel!.id);
       } finally {
         nonLiveVideoModel!.availability = originalAvailability;
@@ -217,7 +222,7 @@ describe('media mode', () => {
     });
 
     it('resolves no video model rather than the retired one', () => {
-      expect(getRoutingSlotModel('video_generation')).toBe(SYNTHETIC_RETIRED_VIDEO_MODEL_ID);
+      expect(findRoutingSlotModel('video_generation')).toBe(SYNTHETIC_RETIRED_VIDEO_MODEL_ID);
       expect(resolveMediaModelId('video')).toBeNull();
       expect(mediaModelIdForMode('video')).toBeNull();
     });

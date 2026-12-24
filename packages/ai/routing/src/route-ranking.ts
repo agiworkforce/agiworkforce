@@ -90,7 +90,11 @@ export interface ResidencyAdmissionPolicyView {
   enforcedRegions: readonly string[];
   /** Countries of concern. A route operated or processed in one is refused for every managed request. */
   excludedJurisdictions: { countries: readonly string[] };
-  exemptRoutes: readonly { routeId: string }[];
+  /**
+   * Routes the owner let through. A `legalOnly` exemption lifts the legal exclusion alone: a
+   * workspace that names a region still refuses the route when it runs elsewhere.
+   */
+  exemptRoutes: readonly { routeId: string; legalOnly?: boolean }[];
 }
 
 export { UPSTREAM_ENDPOINT_PIN_FEATURE, UPSTREAM_REGION_PIN_FEATURE };
@@ -121,6 +125,12 @@ export interface InferenceRegionAdmission {
   location: TransportInferenceLocation | null | undefined;
   pin: RouteUpstreamPinView | null | undefined;
   harnessSendsPin: (feature: string) => boolean;
+}
+
+function fullyExempt(policy: ResidencyAdmissionPolicyView, routeId: string): boolean {
+  return policy.exemptRoutes.some(
+    (exemption) => exemption.routeId === routeId && !exemption.legalOnly,
+  );
 }
 
 function sameCode(left: string, right: string): boolean {
@@ -197,9 +207,7 @@ export const UNCONSTRAINED_DOWNSTREAM_REASON =
  */
 export function unconstrainedGatewayRejection(input: ConstrainedGatewayAdmission): string | null {
   if (input.location?.scope !== 'route_pin') return null;
-  if (input.policy?.exemptRoutes.some((exemption) => exemption.routeId === input.routeId)) {
-    return null;
-  }
+  if (input.policy && fullyExempt(input.policy, input.routeId)) return null;
   const pin = input.pin;
   if (
     pin?.endpoints &&
@@ -223,7 +231,7 @@ export function unconstrainedGatewayRejection(input: ConstrainedGatewayAdmission
 export function inferenceRegionRejection(input: InferenceRegionAdmission): string | null {
   const { region, policy, location } = input;
   if (!region || !policy?.enforcedRegions.includes(region)) return null;
-  if (policy.exemptRoutes.some((exemption) => exemption.routeId === input.routeId)) return null;
+  if (fullyExempt(policy, input.routeId)) return null;
   if (!location) return null;
   const refusal = (detail: string) =>
     `route ${input.routeId} ${detail}, so it ${NOT_RUN_IN_REGION_REASON} ${region}`;

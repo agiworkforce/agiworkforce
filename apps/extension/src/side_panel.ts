@@ -153,6 +153,7 @@ import {
   isFreeBillingPlanTier,
   normalizeBillingPlanTier,
   getModelReasoning,
+  resolveRequestedThinking,
   isAutoModeModelId,
   admitInteractiveCard,
   INTERACTIVE_CARDS_MAX_PER_MESSAGE,
@@ -1144,7 +1145,8 @@ export interface SharedSidePanelContext {
   lastRenderedCount: number;
   needsMessageRebuild: boolean;
   isConnected: boolean;
-  thinkingEnabled: boolean;
+  /** Null until the person touches the switch; each model then starts on its own default. */
+  thinkingEnabled: boolean | null;
   quickMode: boolean;
   workMode: 'chat' | 'agiwork';
   /** Deep Research for the next turns; the server adds its research prompt and searches widely. */
@@ -1174,7 +1176,7 @@ function createSharedSidePanelContext(): SharedSidePanelContext {
     lastRenderedCount: 0,
     needsMessageRebuild: false,
     isConnected: false,
-    thinkingEnabled: false,
+    thinkingEnabled: null,
     quickMode: false,
     workMode: 'chat',
     research: false,
@@ -12265,7 +12267,7 @@ function sendChatTurn(
         payload.files.length > 0
           ? payload.files.map(({ assetId, mimeType }) => ({ assetId, mimeType }))
           : undefined,
-      extendedThinking: _ctx.thinkingEnabled || undefined,
+      extendedThinking: _ctx.thinkingEnabled ?? undefined,
       modelSelection: _ctx.selectedModel,
       quickMode: quickMode || undefined,
       ...(_ctx.workMode === 'agiwork' || payload.agiWorkPlan ? { workMode: 'agiwork' } : {}),
@@ -19105,7 +19107,7 @@ function buildUI(): void {
     t('spThinking'),
     t('spThinkingDescription'),
     () => {
-      _ctx.thinkingEnabled = !_ctx.thinkingEnabled;
+      _ctx.thinkingEnabled = !resolveRequestedThinking(_ctx.selectedModel, _ctx.thinkingEnabled);
       chrome.storage.local.set({ agi_thinking_enabled: _ctx.thinkingEnabled }).catch(() => {});
     },
   );
@@ -19117,7 +19119,10 @@ function buildUI(): void {
     const reasoning = getModelReasoning(_ctx.selectedModel);
     const thinkingOffered =
       reasoning.capable && reasoning.canDisableThinking !== false && reasoning.control !== 'none';
-    thinkingMode.set(_ctx.thinkingEnabled, !thinkingOffered);
+    thinkingMode.set(
+      resolveRequestedThinking(_ctx.selectedModel, _ctx.thinkingEnabled),
+      !thinkingOffered,
+    );
   };
 
   const attachMenuItems = [

@@ -59,11 +59,13 @@ Founder business decisions:
 
 Legal and compliance review, each pending counsel review:
 
-9. **Qwen through Alibaba Cloud's own service** (`POLICY-QWEN-LEGAL-PENDING-01`).
+9. **Qwen through Alibaba Cloud's own service** (`POLICY-QWEN-LEGAL-PENDING-01`). The owner let one
+   closed model through to its US region (D-2026-12-22-02); the legal question itself stays open.
 10. **The developers' own APIs** of DeepSeek, Moonshot, Zhipu and MiniMax,
     refused for managed traffic by the operator jurisdiction recorded in
     `packages/ai/model-registry/catalog/provider-governance.json`, and
-    Alibaba's (item 9): whether any of them may serve managed traffic.
+    Alibaba's (item 9): whether any of them may serve managed traffic. The owner let Z.ai serve its
+    one closed GLM model (D-2026-12-22-02); the legal question itself stays open.
 11. **Whether the legal exclusion list also applies to BYOK traffic.**
 12. **Notice to customers when a subprocessor changes.**
 13. **Retention of a cloud computer agent's paused machine after a

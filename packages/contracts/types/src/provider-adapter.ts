@@ -165,7 +165,7 @@ export type ThinkingConfig =
   | {
       type: 'enabled';
       budgetTokens?: number;
-      thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high';
+      thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
       includeThoughts?: boolean;
     }
   | { type: 'disabled' }

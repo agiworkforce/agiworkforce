@@ -1,6 +1,6 @@
 import {
+  findRoutingSlotModel,
   getModelMetadataById,
-  getRoutingSlotModel,
   getVideoAspectOptionsForModel,
   getVideoDurationOptionsForModel,
   getVideoQualityOptionsForModel,
@@ -39,7 +39,7 @@ export function listMediaModels(kind: MediaKind): string[] {
   const ids = Object.values(modelsCatalog.models)
     .filter((model) => isExecutableMediaModel(kind, model.id))
     .map((model) => model.id);
-  const slot = getRoutingSlotModel(SLOT_FOR_MODE[kind]);
+  const slot = findRoutingSlotModel(SLOT_FOR_MODE[kind]);
   return ids.sort((a, b) => (a === slot ? -1 : b === slot ? 1 : a.localeCompare(b)));
 }
 
@@ -69,7 +69,7 @@ export function clearInvalidMediaModelSelections(): boolean {
 }
 
 function resolveSlotMediaModelId(kind: MediaKind): string | null {
-  const modelId = getRoutingSlotModel(SLOT_FOR_MODE[kind]);
+  const modelId = findRoutingSlotModel(SLOT_FOR_MODE[kind]);
   return modelId && isExecutableMediaModel(kind, modelId) ? modelId : null;
 }
 

@@ -857,44 +857,25 @@ mod tests {
 
     #[test]
     fn introductory_prices_end_on_their_published_days() {
-        let expiries: std::collections::BTreeSet<&str> = CONFIG
-            .models
-            .values()
-            .filter_map(|model| model.promo_expires_at.as_deref())
-            .collect();
-        assert!(
-            !expiries.is_empty(),
-            "the catalog carries no introductory price to check"
-        );
-        for expiry in expiries {
-            let first_day_after = promotion_first_post_day(expiry).expect("an RFC 3339 expiry");
-            let last_day_before = first_day_after.pred_opt().expect("a day before the expiry");
-            let ending: Vec<&ModelEntry> = CONFIG
-                .models
-                .values()
-                .filter(|model| model.promo_expires_at.as_deref() == Some(expiry))
-                .collect();
-            for model in ending {
-                let before = model.effective_pricing(last_day_before);
-                let after = model.effective_pricing(first_day_after);
-                let promo = model.post_promo_prices.as_ref().expect("post-promo rates");
-                assert_eq!(before.input_cost, model.input_cost, "{}", model.id);
-                assert_eq!(
-                    after.input_cost,
-                    promo.input.expect("input"),
-                    "{}",
-                    model.id
-                );
-                assert_eq!(
-                    after.output_cost,
-                    promo.output.expect("output"),
-                    "{}",
-                    model.id
-                );
-                assert_eq!(after.input_cost, before.input_cost * 2.0, "{}", model.id);
-                assert_eq!(after.output_cost, before.output_cost * 2.0, "{}", model.id);
-            }
-        }
+        // The catalog may run no promotion, so a shipped entry is given one.
+        let mut model = scheduled_fixture_model();
+        model.pricing_schedule.clear();
+        model.promo_expires_at = Some("2030-01-01T00:00:00Z".to_string());
+        model.post_promo_prices = Some(PostPromoPrices {
+            input: Some(6.0),
+            output: Some(30.0),
+            cached_input: None,
+            cached_write: None,
+            cached_write_1h: None,
+        });
+        let first_day_after =
+            promotion_first_post_day("2030-01-01T00:00:00Z").expect("an RFC 3339 expiry");
+        let last_day_before = first_day_after.pred_opt().expect("a day before the expiry");
+        let before = model.effective_pricing(last_day_before);
+        let after = model.effective_pricing(first_day_after);
+        assert_eq!((before.input_cost, before.output_cost), (3.0, 15.0));
+        assert_eq!((after.input_cost, after.output_cost), (6.0, 30.0));
+        assert_eq!(after.cached_input, before.cached_input);
     }
 
     #[test]

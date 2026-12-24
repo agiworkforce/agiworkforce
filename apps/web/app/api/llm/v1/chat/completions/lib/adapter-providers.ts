@@ -21,7 +21,7 @@ import {
   buildGoogleChatRequest,
   buildOpenAIChatRequest,
   computeAnthropicCacheConfig,
-  toCanonicalChatRequest,
+  buildChatCompletionsRequest,
 } from './canonical-request';
 import {
   toUpstreamError,
@@ -65,7 +65,7 @@ const PROTOCOL_WIRE: Readonly<
   >
 > = {
   openai_chat: {
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     wireMode: 'openai-passthrough',
     anthropicCache: false,
   },
@@ -148,67 +148,67 @@ const BESPOKE_ADAPTER_PROVIDERS: Record<string, AdapterProviderEntry> = {
   },
   minimax: {
     buildAdapter: buildMinimaxAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toMinimaxUpstreamError,
     wireMode: 'openai-passthrough',
   },
   moonshot: {
     buildAdapter: buildMoonshotAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toMoonshotUpstreamError,
     wireMode: 'openai-passthrough',
   },
   zhipu: {
     buildAdapter: buildZhipuAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toZhipuUpstreamError,
     wireMode: 'openai-passthrough',
   },
   qwen: {
     buildAdapter: buildQwenAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toQwenUpstreamError,
     wireMode: 'openai-passthrough',
   },
   openrouter: {
     buildAdapter: buildOpenRouterAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toOpenRouterUpstreamError,
     wireMode: 'openai-passthrough',
   },
   deepseek: {
     buildAdapter: buildDeepSeekAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toDeepSeekUpstreamError,
     wireMode: 'openai-passthrough',
   },
   xai: {
     buildAdapter: buildXAIAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toXAIUpstreamError,
     wireMode: 'openai-passthrough',
   },
   perplexity: {
     buildAdapter: buildPerplexityAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toPerplexityUpstreamError,
     wireMode: 'openai-passthrough',
   },
   groq: {
     buildAdapter: buildGroqAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toGroqUpstreamError,
     wireMode: 'openai-passthrough',
   },
   nvidia_nim: {
     buildAdapter: buildNvidiaNimAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toNvidiaNimUpstreamError,
     wireMode: 'openai-passthrough',
   },
   vercel_gateway: {
     buildAdapter: buildVercelGatewayAdapter,
-    buildChatRequest: toCanonicalChatRequest,
+    buildChatRequest: buildChatCompletionsRequest,
     mapError: toVercelGatewayUpstreamError,
     wireMode: 'openai-passthrough',
   },

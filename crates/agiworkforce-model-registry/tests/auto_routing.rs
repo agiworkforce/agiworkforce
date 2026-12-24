@@ -674,3 +674,32 @@ fn reroutes_on_task_change_when_current_model_is_not_preferred() {
     assert_eq!(selected.model_key, slot_model("search_premium"));
     assert_eq!(selected.reason, RouteReason::PreferredSlot);
 }
+
+/// Owner rule of 2026-12-22: a closed model comes from its creator, with a gateway only as backup.
+/// Mirrors `creator-first-routes.test.ts` in `packages/ai/routing`.
+#[test]
+fn a_closed_model_is_served_by_its_creator() {
+    let registry = generated_registry();
+    let models = registry["models"].as_object().expect("models");
+    let mut checked = 0;
+    for (model_key, model) in models {
+        if model["identity"]["openWeight"] != serde_json::Value::Bool(false) {
+            continue;
+        }
+        let Ok(AutoRouteDecision::Selected(route)) = resolve_auto_route(&request(
+            model_key,
+            RoutingTaskType::SimpleChat,
+            "max",
+            TrustMode::ManagedCloud,
+        )) else {
+            continue;
+        };
+        assert_eq!(
+            Some(route.provider.as_str()),
+            model["identity"]["provider"].as_str(),
+            "{model_key}"
+        );
+        checked += 1;
+    }
+    assert!(checked > 5, "only {checked} closed models were served");
+}

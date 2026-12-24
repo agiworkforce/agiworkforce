@@ -18,6 +18,24 @@ const EFFORT_ORDER: readonly Effort[] = [
   'max',
 ];
 
+/**
+ * The level to send for a requested one: the requested level when the model lists it, otherwise the
+ * next one down, otherwise the model's lowest. Undefined when the model takes no level, because a
+ * vendor refuses a request that carries one it does not list.
+ */
+export function effortModelAccepts(
+  modelId: string | null | undefined,
+  requested: Effort | undefined,
+): Effort | undefined {
+  if (!requested) return undefined;
+  const reasoning = getModelReasoning(modelId);
+  if (!reasoning.request?.effortPath && !reasoning.request?.responsesEffortPath) return undefined;
+  const supported = EFFORT_ORDER.filter((level) => reasoning.supportedEfforts?.includes(level));
+  const ceiling = EFFORT_ORDER.indexOf(requested);
+  const within = supported.filter((level) => EFFORT_ORDER.indexOf(level) <= ceiling);
+  return within[within.length - 1] ?? supported[0];
+}
+
 export function isAlwaysOnReasoningModel(reasoning: ModelReasoning): boolean {
   return (
     reasoning.capable &&
@@ -108,6 +126,55 @@ export function describeEffortStop(ladder: EffortLadder, effort: Effort | undefi
   return index < 0
     ? EFFORT_LABEL[effort]
     : `${EFFORT_LABEL[effort]}, ${index + 1} of ${stops.length}`;
+}
+
+export function thinkingOnByDefault(modelId: string | null | undefined): boolean {
+  return getModelReasoning(modelId).chatThinkingDefault === 'on';
+}
+
+/**
+ * The thinking switch's position for a model: what the person picked, otherwise the model's own
+ * start. A picked `none` effort is a picked Off.
+ */
+export function resolveRequestedThinking(
+  modelId: string | null | undefined,
+  picked: boolean | null | undefined,
+  pickedEffort?: string | null,
+): boolean {
+  return requestedThinkingFor(getModelReasoning(modelId), picked, pickedEffort);
+}
+
+export function requestedThinkingFor(
+  reasoning: ModelReasoning,
+  picked: boolean | null | undefined,
+  pickedEffort?: string | null,
+): boolean {
+  if (typeof picked === 'boolean') return picked;
+  return pickedEffort !== 'none' && reasoning.chatThinkingDefault === 'on';
+}
+
+export interface ThinkingRequestFields {
+  thinking_mode?: boolean;
+  thinking?: { type: 'disabled' };
+}
+
+/**
+ * The request fields for the switch. On a model that starts on, `thinking_mode: false` alone means
+ * nobody touched it, which is what released apps have always sent, so a picked Off also carries the
+ * explicit `thinking: disabled`, the only form the server obeys there.
+ */
+export function thinkingRequestFields(params: {
+  modelId: string | null | undefined;
+  picked: boolean | null | undefined;
+  thinkingEnabled: boolean | undefined;
+}): ThinkingRequestFields {
+  if (!thinkingOnByDefault(params.modelId)) {
+    return params.thinkingEnabled === undefined ? {} : { thinking_mode: params.thinkingEnabled };
+  }
+  if (params.thinkingEnabled === false) {
+    return { thinking_mode: false, thinking: { type: 'disabled' } };
+  }
+  return { thinking_mode: params.picked === true };
 }
 
 export interface ThinkingSendPolicy {

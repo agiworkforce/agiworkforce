@@ -458,6 +458,8 @@ describe("the agent's effort in a scheduled run", () => {
   beforeEach(() => {
     mocks.resolveAutoRoute.mockReturnValue(route('anthropic'));
     mocks.loadAgentTurnConfig.mockResolvedValue(agentTurn({}, { effort: 'high' }));
+    // An active paid plan: Free stops at the model's own default effort.
+    mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   });
 
   it('reaches a single-shot completion', async () => {

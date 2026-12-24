@@ -22,21 +22,21 @@
       "toolOutcome": "honoured",
       "toolDetail": null
     },
-    "claude-opus-5-5": {
-      "routeId": "anthropic/claude-opus-5-5",
-      "probedOn": "2026-10-13",
-      "outcome": "no_credential",
-      "ttfbMs": null,
+    "claude-opus-5-6": {
+      "routeId": "anthropic/claude-opus-5-6",
+      "probedOn": "2026-12-24",
+      "outcome": "answered",
+      "ttfbMs": 943,
       "echoedModelId": null,
-      "detail": "no value for ANTHROPIC_API_KEY"
+      "detail": null
     },
-    "claude-sonnet-5-5": {
-      "routeId": "anthropic/claude-sonnet-5-5",
-      "probedOn": "2026-10-13",
-      "outcome": "no_credential",
-      "ttfbMs": null,
+    "claude-sonnet-5-6": {
+      "routeId": "anthropic/claude-sonnet-5-6",
+      "probedOn": "2026-12-24",
+      "outcome": "answered",
+      "ttfbMs": 1304,
       "echoedModelId": null,
-      "detail": "no value for ANTHROPIC_API_KEY"
+      "detail": null
     },
     "deepseek-flash": {
       "routeId": "deepseek/deepseek-flash",
@@ -44,16 +44,6 @@
       "outcome": "answered",
       "ttfbMs": 372,
       "echoedModelId": "deepseek-flash",
-      "detail": null,
-      "toolOutcome": "honoured",
-      "toolDetail": null
-    },
-    "deepseek-v4-pro": {
-      "routeId": "deepseek/deepseek-v4-pro",
-      "probedOn": "2026-09-12",
-      "outcome": "answered",
-      "ttfbMs": 365,
-      "echoedModelId": "deepseek-v4-pro",
       "detail": null,
       "toolOutcome": "honoured",
       "toolDetail": null
@@ -68,25 +58,13 @@
       "toolOutcome": "honoured",
       "toolDetail": null
     },
-    "gemini-4-hydrogen": {
-      "routeId": "google/gemini-4-hydrogen",
-      "probedOn": "2026-11-30",
+    "gemini-helium": {
+      "routeId": "google/gemini-helium",
+      "probedOn": "2026-12-24",
       "outcome": "answered",
-      "ttfbMs": 8385,
+      "ttfbMs": 1786,
       "echoedModelId": null,
-      "detail": null,
-      "toolOutcome": "honoured",
-      "toolDetail": null
-    },
-    "glm-5.3": {
-      "routeId": "zhipu/glm-5.3",
-      "probedOn": "2026-09-12",
-      "outcome": "no_credential",
-      "ttfbMs": null,
-      "echoedModelId": null,
-      "detail": "no value for ZHIPU_API_KEY",
-      "toolOutcome": "skipped",
-      "toolDetail": null
+      "detail": null
     },
     "glm-5.3-flash": {
       "routeId": "zhipu/glm-5.3-flash",
@@ -118,16 +96,6 @@
       "toolOutcome": "honoured",
       "toolDetail": null
     },
-    "gpt-6.2-astra": {
-      "routeId": "openai/gpt-6.2-astra",
-      "probedOn": "2026-11-29",
-      "outcome": "answered",
-      "ttfbMs": 1799,
-      "echoedModelId": null,
-      "detail": null,
-      "toolOutcome": "honoured",
-      "toolDetail": null
-    },
     "gpt-6.2-sol": {
       "routeId": "openai/gpt-6.2-sol",
       "probedOn": "2026-11-28",
@@ -137,6 +105,14 @@
       "detail": null,
       "toolOutcome": "honoured",
       "toolDetail": null
+    },
+    "gpt-6.3-astra": {
+      "routeId": "openai/gpt-6.3-astra",
+      "probedOn": "2026-12-24",
+      "outcome": "answered",
+      "ttfbMs": 1542,
+      "echoedModelId": "gpt-6.3-astra",
+      "detail": null
     },
     "grok-4.7": {
       "routeId": "xai/grok-4.7",
@@ -148,15 +124,13 @@
       "toolOutcome": "honoured",
       "toolDetail": null
     },
-    "kimi-k3": {
-      "routeId": "moonshot/kimi-k3",
-      "probedOn": "2026-09-12",
+    "kimi-k3.1-pro": {
+      "routeId": "open_router/kimi-k3.1-pro",
+      "probedOn": "2026-12-24",
       "outcome": "answered",
-      "ttfbMs": 1519,
-      "echoedModelId": "kimi-k3",
-      "detail": null,
-      "toolOutcome": "honoured",
-      "toolDetail": null
+      "ttfbMs": 784,
+      "echoedModelId": "moonshotai/kimi-k3.1-pro",
+      "detail": null
     },
     "minimax-m3": {
       "routeId": "minimax/minimax-m3",

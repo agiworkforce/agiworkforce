@@ -68,6 +68,20 @@ const MODELS = vi.hoisted(() => [
     description: 'Frontier',
   },
   {
+    id: 'fixture-switch-only',
+    name: 'Switch-Only Fixture',
+    provider: 'Alibaba',
+    providerKey: 'qwen',
+    description: 'Thinks unless told not to',
+  },
+  {
+    id: 'fixture-switch-and-levels',
+    name: 'Switch-And-Levels Fixture',
+    provider: 'DeepSeek',
+    providerKey: 'deepseek',
+    description: 'Thinks unless told not to',
+  },
+  {
     id: 'fixture-standard',
     name: 'Standard Fixture',
     provider: 'Anthropic',
@@ -141,6 +155,22 @@ const REASONING_BY_MODEL = vi.hoisted(
         defaultEffort: 'medium',
         canDisableThinking: true,
       },
+      'fixture-switch-only': {
+        capable: true,
+        control: 'thinking_toggle',
+        request: { api: 'chat', effortPath: null, togglePath: 'enable_thinking' },
+        canDisableThinking: true,
+        chatThinkingDefault: 'on',
+      },
+      'fixture-switch-and-levels': {
+        capable: true,
+        control: 'thinking_toggle',
+        request: { api: 'chat', effortPath: 'reasoning_effort', togglePath: 'thinking.type' },
+        supportedEfforts: ['low', 'high', 'max'],
+        defaultEffort: 'high',
+        canDisableThinking: true,
+        chatThinkingDefault: 'on',
+      },
       'fixture-standard': {
         capable: true,
         control: 'effort_levels',
@@ -162,8 +192,8 @@ const REASONING_BY_MODEL = vi.hoisted(
 
 vi.mock('@agiworkforce/types', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
-  const fastModel = actual.listCanonicalModels().find((model) => model.fastTier);
-  if (!fastModel) throw new Error('The catalogue must declare a fast model');
+  const { modelWithFastTier } = await import('@agiworkforce/types/synthetic-traits');
+  const fastModel = modelWithFastTier();
   return {
     ...actual,
     getModelMetadataById: (id: string) =>
@@ -229,7 +259,10 @@ vi.mock('@/lib/free-trial-config', () => ({
   FREE_TRIAL_MODEL: 'fixture-four-level',
 }));
 
-const thinking = vi.hoisted(() => ({ enabled: true, effort: 'medium' }));
+const thinking = vi.hoisted((): { enabled: boolean | null; effort: string | null } => ({
+  enabled: true,
+  effort: 'medium',
+}));
 const fastState = vi.hoisted(() => ({ on: false }));
 const setFast = vi.hoisted(() => vi.fn());
 vi.mock('@shared/stores/thinking-store', () => ({
@@ -503,6 +536,35 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     expect(screen.getByTestId('switch')).toHaveAttribute('data-checked', 'false');
     expect(effortTrigger()).toHaveTextContent('Off');
     expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+  });
+
+  it('shows the switch on for a model that thinks unless told not to, before anyone picks', () => {
+    sel.id = 'fixture-switch-only';
+    thinking.enabled = null;
+    thinking.effort = null;
+    render(<ComposerFooter />);
+    expect(screen.getByTestId('switch')).toHaveAttribute('data-checked', 'true');
+    expect(effortTrigger()).toHaveTextContent('Thinking');
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Extended thinking is off/u)).not.toBeInTheDocument();
+  });
+
+  it('shows Off on that model once the person turns it off', () => {
+    sel.id = 'fixture-switch-only';
+    thinking.enabled = false;
+    thinking.effort = null;
+    render(<ComposerFooter />);
+    expect(screen.getByTestId('switch')).toHaveAttribute('data-checked', 'false');
+    expect(effortTrigger()).toHaveTextContent('Off');
+  });
+
+  it('starts a model with both a switch and levels on, at its own default level', () => {
+    sel.id = 'fixture-switch-and-levels';
+    thinking.enabled = null;
+    thinking.effort = null;
+    render(<ComposerFooter />);
+    expect(screen.getByTestId('switch')).toHaveAttribute('data-checked', 'true');
+    expect(effortLevel()).toBe(EFFORT_LABEL.high);
   });
 
   it('(a2) Four-Level Secondary Fixture exposes its exact minimal/low/medium/high slider', () => {

@@ -10,6 +10,7 @@ import {
   getModelMetadataById,
   listCanonicalModels,
 } from '@agiworkforce/types';
+import { modelWithFastTier } from '@agiworkforce/types/synthetic-traits';
 import { ComposerFooter } from '../ComposerFooter';
 import { useModelStore } from '@shared/stores/model-store';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
@@ -200,9 +201,7 @@ describe('the model picker offers Auto with Quick as its fast routing', () => {
   });
 
   describe('the Fast mode pill beside the picker', () => {
-    const FAST_TIER_MODEL = listCanonicalModels().find(
-      (model) => getModelMetadataById(model.id)?.fastTier,
-    )!;
+    const FAST_TIER_MODEL = modelWithFastTier();
 
     it.each(['auto', 'speed'] as const)(
       'is absent while the picker choice is Auto, plain or Quick (%s), which route and have no fast tier of their own',

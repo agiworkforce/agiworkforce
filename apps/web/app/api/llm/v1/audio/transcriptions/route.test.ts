@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { getModelMetadataById, getRoutingSlotModel } from '@agiworkforce/types';
 type CsrfModule = typeof import('@/lib/csrf');
@@ -173,9 +173,11 @@ import { getClerkAuthUser } from '@/lib/api-auth';
 const {
   POST,
   audioMimeEssence,
+  audioMinuteCostMicrousd,
   estimateAudioSeconds,
   estimateTranscriptionCostCents,
   estimateTranscriptionCostMicrousd,
+  settleTranscription,
   settleTranscriptionTokens,
 } = await import('./route');
 
@@ -806,6 +808,106 @@ describe('accepted audio containers', () => {
   });
 });
 
+describe('a model billed by the audio minute', () => {
+  const USD_PER_MINUTE = 0.6;
+  const MICROUSD_PER_SECOND = 10_000;
+  const RECORDED_SECONDS = 6;
+  const PACKETS_PER_SECOND = 50;
+  const PER_MINUTE_MODEL = { inputCost: 0, outputCost: 0, audioPerMinuteCost: USD_PER_MINUTE };
+  const audio = { estimatedSeconds: 90, measuredSeconds: 12.5 };
+
+  beforeEach(() => {
+    Object.assign(TRANSCRIPTION_MODEL, {
+      audioPerMinuteCost: USD_PER_MINUTE,
+      transcriptionLanguageField: 'languages',
+    });
+  });
+
+  afterEach(() => {
+    delete TRANSCRIPTION_MODEL.audioPerMinuteCost;
+    delete TRANSCRIPTION_MODEL.transcriptionLanguageField;
+  });
+
+  function recording(): Uint8Array {
+    return webmOpus({ packets: RECORDED_SECONDS * PACKETS_PER_SECOND, packetBytes: 40 });
+  }
+
+  it('prices the length of the recording, rounded up to a microdollar', () => {
+    expect(audioMinuteCostMicrousd(USD_PER_MINUTE, 60)).toBe(600_000);
+    expect(audioMinuteCostMicrousd(0.0001, 0.1)).toBe(1);
+    expect(audioMinuteCostMicrousd(USD_PER_MINUTE, 0)).toBe(0);
+  });
+
+  it('settles on the provider length, then the decoded length, then the size bound', () => {
+    expect(settleTranscription(PER_MINUTE_MODEL, { usage: { seconds: 30 } }, audio)).toEqual({
+      costMicrousd: 30 * MICROUSD_PER_SECOND,
+      source: 'provider_duration',
+      usage: { billedAudioSeconds: 30 },
+    });
+    expect(settleTranscription(PER_MINUTE_MODEL, { text: 'hi' }, audio)).toEqual({
+      costMicrousd: 12.5 * MICROUSD_PER_SECOND,
+      source: 'measured_duration',
+      usage: { billedAudioSeconds: 12.5 },
+    });
+    expect(
+      settleTranscription(PER_MINUTE_MODEL, undefined, { ...audio, measuredSeconds: null }),
+    ).toEqual({
+      costMicrousd: 90 * MICROUSD_PER_SECOND,
+      source: 'estimated_duration',
+      usage: { billedAudioSeconds: 90 },
+    });
+  });
+
+  it('never prices one from a token count', () => {
+    expect(
+      settleTranscription(
+        PER_MINUTE_MODEL,
+        { usage: { input_tokens: 400_000, output_tokens: 100_000 } },
+        audio,
+      ).source,
+    ).toBe('measured_duration');
+  });
+
+  it('reserves the size bound and settles the reported length', async () => {
+    providerReturns({ text: 'hello', usage: { type: 'duration', seconds: RECORDED_SECONDS } });
+    const bytes = recording();
+
+    const response = await POST(transcriptionRequest({}, RECORDER_WEBM_TYPE, bytes));
+
+    expect(response.status).toBe(200);
+    expect(mocks.reserve.mock.calls[0]![0]).toMatchObject({
+      estimatedCostMicrousd: audioMinuteCostMicrousd(
+        USD_PER_MINUTE,
+        estimateAudioSeconds(bytes.length, 'audio/webm'),
+      ),
+    });
+    const settled = mocks.finalize.mock.calls[0]![0];
+    expect(settled).toMatchObject({
+      outcome: 'completed',
+      actualCostMicrousd: RECORDED_SECONDS * MICROUSD_PER_SECOND,
+      usage: { billedAudioSeconds: RECORDED_SECONDS, usageSource: 'provider_duration' },
+    });
+    expect(settled.usage).not.toHaveProperty('inputTokens');
+  });
+
+  it('sends a language hint once, under the name the model takes', async () => {
+    providerReturns({ text: 'bonjour', usage: { type: 'duration', seconds: 1 } });
+    const body = new FormData();
+    body.append('file', new Blob([recording().slice().buffer], { type: 'audio/webm' }), 'a.webm');
+    body.append('language', 'fr');
+    await POST(
+      new NextRequest('http://localhost/api/llm/v1/audio/transcriptions', {
+        method: 'POST',
+        body,
+        headers: { authorization: 'Bearer session-token' },
+      }),
+    );
+    const sent = mocks.fetch.mock.calls[0]![1].body as FormData;
+    expect(sent.getAll('languages[]')).toEqual(['fr']);
+    expect(sent.has('language')).toBe(false);
+  });
+});
+
 describe('transcription cost model', () => {
   it('bounds duration by the lowest plausible byte rate for the container', () => {
     expect(estimateAudioSeconds(0, 'audio/webm')).toBe(1);
@@ -826,12 +928,12 @@ describe('transcription cost model', () => {
       settleTranscriptionTokens({ usage: { input_tokens: 10, output_tokens: 3 } }, 99),
     ).toEqual({ inputTokens: 10, outputTokens: 3, source: 'provider_tokens' });
     expect(settleTranscriptionTokens({ usage: { type: 'duration', seconds: 2 } }, 99)).toEqual({
-      inputTokens: 80,
+      inputTokens: 34,
       outputTokens: 8,
       source: 'provider_duration',
     });
     expect(settleTranscriptionTokens({ text: 'hi' }, 3)).toEqual({
-      inputTokens: 120,
+      inputTokens: 51,
       outputTokens: 12,
       source: 'estimated_duration',
     });

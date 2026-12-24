@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 80,
+    "policyVersion": 81,
     "records": [
       {
         "version": 1,
@@ -739,6 +739,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-21",
         "reason": "chat.system@39 with only the phone's two Settings lines changed: from D-2026-12-04-02 AGI Mobile groups Settings into a short list, so Memory, Personalization, Connectors and Capabilities sit under Customize, Privacy under Data controls, Usage and the plan section under Account, and Help Center in the menu behind the info button. An older build still lists them on Settings itself and the server cannot tell which build is asking, so both lines name the holding row, say an older version lists them on Settings, and say Settings search finds each by name. The pinned chat.system@26 still names them as rows of the Settings home (WEB-CHAT-PROMPT-MOBILE-SETTINGS-GROUPS-01). Every other section renders as chat.system@39, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 81,
+        "artifact": "prompt",
+        "id": "agent.cloud_code_system@2",
+        "channel": "internal",
+        "effectiveOn": "2026-12-22",
+        "reason": "adds three behaviors from the Anthropic prompting guide for its newest Opus generation, fitted to this loop: say the plan with the first tool call (a reply with no tool call ends the turn) and give short updates, shorten slow commands without skipping checks, and finish the requested work instead of stopping over notes or minor side effects. The approval and refusal boundaries are word for word those of version 1. It enters on internal and takes no customer traffic until a canary advance carries a quality signal; agent.cloud_code_system has no eval corpus, so that signal is a sandboxed run of the agent loop on both versions, and the loop has to pass a prompt selection first, because today it resolves only the pinned version"
       }
     ]
   },
@@ -941,11 +949,11 @@
       "reevaluateOnTaskChange": true
     },
     "managedRouteCostGuard": {
-      "note": "Managed traffic is never served by a route whose cost exceeds the credits the turn is charged (the model canonical list price), compared on a reference turn of 3,000 input and 700 output tokens with 80% of the input read from cache. The share follows the audit workloads of 2026-11-28 (83 to 93% cached on warm chat, reasoning and agentic turns). A route may serve above the credit price only when its id is listed in allowAboveCreditPriceRoutes on purpose. Listed on purpose, read 2026-11-29: open_router/deepseek-flash, whose cache read on the pinned baseten/us endpoint is 0.007 against the list's 0.006, about 0.2% over on the reference turn. A regional endpoint that costs more than list because of the region (Vercel US pricing for Fable 5.1, Gemini 3.5 Flash-Lite, Gemini 3.8 Flash and Grok 4.7 at +10%, Together US at 1.25x, Anthropic inference_geo us at +10%, OpenAI US residency at +10%) is a policy-only route: it is never a default route and is not listed here, so its cost is attributed to the contract that asks for it.",
+      "note": "Managed traffic is never served by a route whose cost exceeds the credits the turn is charged (the model canonical list price), compared on a reference turn of 3,000 input and 700 output tokens with 80% of the input read from cache. The share follows the audit workloads of 2026-11-28 (83 to 93% cached on warm chat, reasoning and agentic turns). A route may serve above the credit price only when its id is listed in allowAboveCreditPriceRoutes on purpose. None is listed now. A regional endpoint that costs more than list because of the region (Vercel US pricing for Fable 5.1, Gemini 3.5 Flash-Lite, Gemini 3.8 Flash and Grok 4.7 at +10%, Together US at 1.25x, Anthropic inference_geo us at +10%, OpenAI US residency at +10%) is a policy-only route: it is never a default route and is not listed here, so its cost is attributed to the contract that asks for it.",
       "referenceInputTokens": 3000,
       "referenceOutputTokens": 700,
       "cachedShareOfInput": 0.8,
-      "allowAboveCreditPriceRoutes": ["open_router/deepseek-flash"]
+      "allowAboveCreditPriceRoutes": []
     },
     "residencyAdmission": {
       "note": "Two separate things. (1) Legal exclusion, for every managed route: a route is refused when the operator of its transport or pinned hosts, or the place it processes, is in an excluded jurisdiction. It is judged on operator and processing location, never on who developed the model, and it is pending counsel review. A gateway route is kept from reaching such an operator by its endpoint allow-list (OpenRouter order with fallbacks off). (2) Region pin, only when an account's policy names a region: the route must be documented to run inference there, by its transport's fixed location or its own pin; an undocumented or unpinned route is refused, and zero data retention does not qualify a route. enforcedRegions lists regions governed for every request by default and is empty, so no user is region-gated unless a policy asks. exemptRoutes keeps named routes outside both checks until the owner decides them.",
@@ -962,6 +970,23 @@
           "routeId": "open_router/seedance-2.5",
           "reason": "owner decision pending; only managed video model besides Gemini Omni",
           "decidedOn": "2026-11-29"
+        },
+        {
+          "routeId": "open_router/seedance-2.6",
+          "reason": "Owner decision to offer the newer Seedance beside 2.5: the same operator, route and data path, and the same disclosure on /privacy and /subprocessors.",
+          "decidedOn": "2026-12-23"
+        },
+        {
+          "routeId": "zhipu/glm-5.4",
+          "legalOnly": true,
+          "decidedOn": "2026-12-22",
+          "reason": "Owner decision: a closed model comes from its creator. Z.ai's API terms contract through a Singapore company and process generally in Singapore; they allow training on API content only to improve safety mechanisms and to answer support requests, so the route is not counted as a no-training one. Its group is Chinese."
+        },
+        {
+          "routeId": "qwen/qwen-3.7-plus",
+          "legalOnly": true,
+          "decidedOn": "2026-12-22",
+          "reason": "Owner decision: a closed model comes from its creator. Sent only to the US (Virginia) endpoint with a key from a workspace whose deployment scope is US, where Qwen Cloud keeps storage and inference in the United States; without that key the OpenRouter route to the same US hosts serves it."
         }
       ]
     },
@@ -1230,7 +1255,7 @@
         }
       },
       "escalation_coding": {
-        "modelKey": "family:zhipu/glm"
+        "modelKey": "family:openai/gpt-balanced"
       },
       "coding_balanced": {
         "modelKey": "family:anthropic/claude-sonnet"
@@ -1293,7 +1318,7 @@
         "modelKey": "family:google/gemini-flash-image"
       },
       "video_generation": {
-        "modelKey": "family:google/veo"
+        "unavailable": "Google shut down Veo 3.1 on 2026-10-22; Gemini Omni 1.2 Flash takes the slot once it is probed and certified."
       },
       "embedding_default": {
         "modelKey": "family:google/gemini-embedding"
@@ -1314,7 +1339,7 @@
         "modelKey": "family:google/gemini-flash-lite"
       },
       "voice_speech": {
-        "modelKey": "family:openai/tts-fast"
+        "unavailable": "OpenAI shuts down its last speech endpoint model on 2027-01-06 and names no replacement on that endpoint; read aloud uses the device voice."
       },
       "general_balanced_pro": {
         "providerTask": {
@@ -1344,7 +1369,7 @@
         }
       },
       "video_generation_pro_plus": {
-        "modelKey": "family:google/veo"
+        "unavailable": "Google shut down Veo 3.1 on 2026-10-22; Gemini Omni 1.2 Flash takes the slot once it is probed and certified."
       },
       "advanced_qwen": {
         "modelKey": "family:qwen/qwen-plus"

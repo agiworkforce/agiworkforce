@@ -37,7 +37,7 @@ describe('resolveMediaModelAvailability', () => {
     ).toBe(true);
   });
 
-  it('requires the OpenRouter server credential before advertising its catalog video model', () => {
+  it('requires the OpenRouter server credential before advertising its catalog video models', () => {
     const withoutKey = resolveMediaModelAvailability({
       checkedAt: CHECKED_AT,
       imageStorageConfigured: true,
@@ -60,10 +60,12 @@ describe('resolveMediaModelAvailability', () => {
     const available = withKey.models.filter(
       (model) => model.kind === 'video' && model.provider === 'openrouter',
     );
-    expect(unavailable).toHaveLength(1);
-    expect(unavailable[0]?.state).toBe('provider_not_configured');
-    expect(available).toHaveLength(1);
-    expect(available[0]?.state).toBe('enabled');
+    expect(unavailable.length).toBeGreaterThan(0);
+    expect(new Set(unavailable.map((model) => model.state))).toEqual(
+      new Set(['provider_not_configured']),
+    );
+    expect(available).toHaveLength(unavailable.length);
+    expect(new Set(available.map((model) => model.state))).toEqual(new Set(['enabled']));
   });
 
   it('disables every provider when durable media storage is unavailable', () => {

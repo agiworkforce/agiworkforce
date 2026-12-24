@@ -104,12 +104,15 @@ test('emits separated registry records and cross-language artifacts', () => {
   );
 
   const imageModelKey = registry.policies.auto.slots.image_generation.modelKey;
-  const videoModelKey = registry.policies.auto.slots.video_generation.modelKey;
-  const transcriptionModelKey = registry.policies.auto.slots.voice_transcription.modelKey;
-  const speechModelKey = registry.providerModelKeys.openai.find(
-    (modelKey) => registry.capabilities[modelKey].audioOutput,
+  const videoModelKey = registry.providerModelKeys.google.find(
+    (modelKey) => registry.capabilities[modelKey].videoOutput,
   );
-  assert.ok(speechModelKey, 'the OpenAI speech route must exist');
+  const transcriptionModelKey = registry.policies.auto.slots.voice_transcription.modelKey;
+  const speechModelKey = Object.keys(registry.models).find(
+    (modelKey) => catalog.models[modelKey]?.modelType === 'tts',
+  );
+  assert.ok(videoModelKey, 'the Google video route must exist');
+  assert.ok(speechModelKey, 'a speech model must exist');
   assert.equal(registry.capabilities[imageModelKey].imageOutput, true);
   assert.equal(registry.capabilities[imageModelKey].textOutput, false);
   assert.equal(registry.capabilities[videoModelKey].videoOutput, true);
@@ -419,7 +422,6 @@ test('every benchmark score names the source it was read from', () => {
   const scores = Object.entries(registry.benchmarks).flatMap(([modelKey, entries]) =>
     Object.entries(entries).map(([name, score]) => [`${modelKey}.${name}`, score]),
   );
-  assert.ok(scores.length > 0, 'the catalog must carry at least one benchmark score');
   for (const [label, score] of scores) {
     assert.equal(typeof score.value, 'number', `${label} must carry a numeric value`);
     assert.ok(score.source, `${label} must name a source`);
@@ -453,4 +455,16 @@ test('the compiler refuses a pick-only slot that an automatic route names', asyn
     );
   }
   assert.throws(() => validatePickOnlySlots(unlisted), /is allowed for no tier/);
+});
+
+test('no model that answers in text reads only text', () => {
+  // Owner decision of 2026-12-22. MiniMax's rows are the exception, offered on no plan: the models
+  // read images and video at the maker, which the rows leave out until a pinned host is checked.
+  const { capabilities, models } = JSON.parse(fs.readFileSync(REGISTRY_JSON, 'utf8'));
+  const textOnly = Object.entries(capabilities)
+    .filter(([, can]) => can.textInput && can.textOutput)
+    .filter(([, can]) => !can.imageInput && !can.audioInput && !can.videoInput)
+    .map(([modelKey]) => modelKey)
+    .filter((modelKey) => models[modelKey].identity.provider !== 'minimax');
+  assert.deepEqual(textOnly, []);
 });

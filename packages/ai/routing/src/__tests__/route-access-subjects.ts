@@ -53,6 +53,13 @@ const pinnedToOne = (route: RouteView) =>
   route.downstream.operators.length === 1 &&
   route.downstream.operators[0] !== route.developer;
 
+/** Models Auto can choose, so a policy that allows only the subject still leaves Auto an answer. */
+const autoModels = new Set(
+  Object.values(
+    (modelRegistry.policies.auto.slots as unknown as Record<string, { modelKey?: string }>) ?? {},
+  ).map((slot) => slot.modelKey),
+);
+
 /**
  * A model whose managed explicit pick is served only through a gateway pinned
  * to one third-party operator, so blocking that operator leaves no route.
@@ -60,7 +67,8 @@ const pinnedToOne = (route: RouteView) =>
 export const SOLE_PINNED_ROUTE = find(
   'model served on managed only through one gateway pinned to a third-party operator',
   (id, route) => {
-    if (!isManagedLive(route) || !pinnedToOne(route)) return false;
+    if (!isManagedLive(route) || !pinnedToOne(route) || !autoModels.has(route.modelKey))
+      return false;
     const decision = resolveAutoRoute({
       selection: route.modelKey,
       taskType: 'general',

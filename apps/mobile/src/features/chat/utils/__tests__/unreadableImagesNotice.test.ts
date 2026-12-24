@@ -1,15 +1,27 @@
 import { getModelMetadataById, getModelsForTierAndSurface } from '@agiworkforce/types';
+import { resolveMobileCloudDispatch } from '@/src/features/chat/utils/cloudDispatchRouting';
 import { unreadableImagesNotice } from '@/src/features/chat/utils/unreadableImagesNotice';
 
-const IMAGE = { mimeType: 'image/png' };
+jest.mock('@/src/features/chat/utils/cloudDispatchRouting', () => ({
+  resolveMobileCloudDispatch: jest.fn(),
+}));
 
+const IMAGE = { mimeType: 'image/png' };
+const mockDispatch = resolveMobileCloudDispatch as jest.Mock;
+
+// The catalog offers no chat model that cannot read images, so the first plays the part and the
+// router hands the turn to the second, as it does for any model that lacks what a turn needs.
 function textOnlyCloudModel() {
-  const model = getModelsForTierAndSurface('max', 'mobile/cloud-chat').find(
-    (candidate) => getModelMetadataById(candidate.id)?.capabilities.vision === false,
-  );
-  if (!model) throw new Error('Canonical catalog has no cloud chat model that cannot read images');
+  const [model, other] = getModelsForTierAndSurface('max', 'mobile/cloud-chat');
+  if (!model || !other) throw new Error('Canonical catalog has fewer than two cloud chat models');
+  mockDispatch.mockReturnValue({ status: 'selected', dispatch: 'chat', modelKey: other.id });
   return { id: model.id, name: getModelMetadataById(model.id)?.name ?? model.id };
 }
+
+beforeEach(() => {
+  mockDispatch.mockReset();
+  mockDispatch.mockReturnValue({ status: 'unavailable' });
+});
 
 describe('the hint under a composer holding pictures a model cannot read', () => {
   it('names the model that will answer instead, taken from the same routing the send uses', () => {

@@ -117,4 +117,22 @@ describe('translateAnthropicStream, stop_reason mapping', () => {
     expect(stop).toEqual({ type: 'stop', reason: 'pause_turn' });
     expect(stop).not.toEqual({ type: 'stop', reason: 'end_turn' });
   });
+
+  it('never reports output that missed its schema as a finished answer', async () => {
+    const events: Event[] = [
+      messageStart('msg_schema'),
+      {
+        type: 'message_delta',
+        delta: { stop_reason: 'schema_enforcement_failed', stop_sequence: null },
+        usage: { output_tokens: 4 },
+      } as unknown as Event,
+    ];
+
+    const out = await collect(translateAnthropicStream(fromArray(events)));
+    expect(out.find((c) => c.type === 'stop')).toEqual({
+      type: 'stop',
+      reason: 'error',
+      providerFinishReason: 'schema_enforcement_failed',
+    });
+  });
 });

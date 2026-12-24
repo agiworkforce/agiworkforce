@@ -6,9 +6,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   billingPlanCapabilityPlanLabels,
   billingPlanCapabilityWireTiers,
+  findRoutingSlotModel,
   getBillingPlanPricing,
-  getModelMetadataById,
-  getRoutingSlotModel,
+  getModels,
   getTierPolicy,
   interactionMode,
   PRIVACY_MODE_DISPLAY,
@@ -166,14 +166,15 @@ describe('VideoFeaturePage coded previews', () => {
     expect(chips?.querySelector('.agi-video-choice.agi-app-end')).not.toBeNull();
   });
 
-  it('names the video model the catalog routes to, never a literal', () => {
+  it('names a video model from the catalog, never a literal', () => {
     const { container } = render(<VideoFeaturePage />);
 
-    const model = getModelMetadataById(getRoutingSlotModel('video_generation'));
-    expect(model?.modelType).toBe('video');
-    expect(container.querySelector('figure[data-scene="video-generating"]')?.textContent).toContain(
-      model?.name,
+    const scene = container.querySelector('figure[data-scene="video-generating"]')?.textContent;
+    const routed = findRoutingSlotModel('video_generation');
+    const model = getModels({ modelTypes: ['video'] }).find(
+      ({ id, name }) => (routed === null || id === routed) && scene?.includes(name),
     );
+    expect(model?.modelType).toBe('video');
     expect(SCENE_SOURCE).not.toContain(`'${model?.name}'`);
     expect(SCENE_SOURCE).not.toContain(`'${model?.id}'`);
   });

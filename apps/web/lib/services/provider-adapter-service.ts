@@ -13,6 +13,8 @@ import {
 } from './gateway-routing';
 import {
   createProviderAdapter,
+  QWEN_US_BASE_URL,
+  ZHIPU_INTERNATIONAL_BASE_URL,
   type ProviderAdapterConfigMap,
   type ProviderAdapterId,
 } from '@agiworkforce/providers-factory';
@@ -35,7 +37,9 @@ const SERVER_PROVIDER_CONFIG: Readonly<
   minimax: { envPrefix: 'MINIMAX', adapterId: 'minimax' },
   moonshot: { envPrefix: 'MOONSHOT', adapterId: 'moonshot' },
   zhipu: { envPrefix: 'ZHIPU', adapterId: 'zhipu' },
-  qwen: { envPrefix: 'QWEN', adapterId: 'qwen' },
+  // Its own key and address, never QWEN_API_KEY: that one belongs to the Singapore region the free
+  // quota lane uses, and managed Qwen chat runs in the United States only.
+  qwen: { envPrefix: 'QWEN_US', adapterId: 'qwen' },
   openrouter: { envPrefix: 'OPENROUTER', adapterId: 'open_router' },
   deepseek: { envPrefix: 'DEEPSEEK', adapterId: 'deepseek' },
   xai: { envPrefix: 'XAI', adapterId: 'xai' },
@@ -48,7 +52,6 @@ const SERVER_PROVIDER_CONFIG: Readonly<
 
 const PROVIDER_API_KEY_ENV_KEYS: Readonly<Record<string, readonly string[]>> = {
   google: ['GOOGLE_API_KEY', 'GOOGLE_AI_API_KEY', 'GEMINI_API_KEY'],
-  qwen: ['QWEN_API_KEY', 'DASHSCOPE_API_KEY'],
   nvidia_nim: ['NVIDIA_NIM_API_KEY', 'NVIDIA_API_KEY'],
   workers_ai: ['WORKERS_AI_API_KEY', 'CLOUDFLARE_API_TOKEN'],
   // A static key wins over the OIDC token, matching @ai-sdk/gateway's own
@@ -119,6 +122,13 @@ function resolveServerProviderApiKey(providerId: string): string | undefined {
   return undefined;
 }
 
+/** Providers whose adapter defaults to a region managed traffic must not use. */
+function managedProviderBaseUrl(providerId: string): string | undefined {
+  if (providerId === 'qwen') return QWEN_US_BASE_URL;
+  if (providerId === 'zhipu') return ZHIPU_INTERNATIONAL_BASE_URL;
+  return undefined;
+}
+
 function resolveServerProviderBaseUrl(providerId: string, envPrefix: string): string | undefined {
   const candidateBaseUrl = getOptionalEnv(`${envPrefix}_BASE_URL`);
   if (candidateBaseUrl) {
@@ -136,7 +146,7 @@ function resolveServerProviderBaseUrl(providerId: string, envPrefix: string): st
       'Refusing *_BASE_URL override pointing to a non-allowlisted host (potential SSRF)',
     );
   }
-  return undefined;
+  return managedProviderBaseUrl(providerId);
 }
 
 export interface ServerProviderCredentials {

@@ -60,7 +60,10 @@ requires `qualified` in TypeScript, Rust and `validateRouteSelection`, and BYOK
 is never held by it. `commercialStatus` means commercial terms only. The
 endpoints model vendors run from a country of concern are refused by their
 recorded `operatorJurisdiction` (the legal exclusion) or a qualification hold
-(`qwen`, `legal_pending`), not by a list in the web app.
+(`qwen`, `legal_pending`), not by a list in the web app. A `legalOnly` entry in
+`residencyAdmission.exemptRoutes` lets one named route past both and past nothing else
+(D-2026-12-22-02). A closed-weight model ranks its creator's own route before price;
+an open-weight one is served through OpenRouter (D-2026-12-22-01).
 
 An organisation restricts routes on those same dimensions, never on one
 "provider" or "region" rule. The `inference` block of the workspace controls
@@ -174,6 +177,13 @@ bounded premium for it only when the route's class keeps a cache
 | OpenRouter                                       | Passes `cache_control` to the upstream unchanged                                                                                                                | Markers for routes whose class needs them, with the conversation entry on the last person text; the hour-long lifetime only for Anthropic upstreams. `packages/ai/providers/openrouter/src/cache-control.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Vercel AI Gateway                                | Caches marker-only upstreams only when asked                                                                                                                    | `caching: 'auto'` for routes whose class needs markers, unless the plan refuses caching or the request is single-use. `packages/ai/providers/vercel-gateway/src/provider-options.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
+**Hosts for open-weight models.** OpenRouter is the first route for them (founder, 2026-12-22). Each
+route names its approved hosts cheapest first, with the gateway's fallbacks off. OpenRouter's own
+cheapest-host sort (`:floor`) is not used: it draws from every host, including ones the legal
+exclusion and the subprocessor page rule out, and it spreads a chat over hosts that do not share a
+prompt cache. `pnpm --filter @agiworkforce/model-registry check:gateway-hosts` compares the order with
+today's public prices, at no cost, and lists cheaper hosts that would need approval first.
+
 **What holds on every provider** (their caching pages, read 2026-11-29 and 2026-11-30). Caches
 match by prefix, so anything that changes per request (time, request ids, per-turn guidance) sits
 after the last stable block. Tool definitions are part of the prefix: changing their set, order or
@@ -189,6 +199,14 @@ choice as much as a price one.
 lifetime: Anthropic's 5-minute and 1-hour split, OpenAI's 12-hour writes, the
 cached-token fields of Google, Moonshot, Groq and the Vercel gateway. Each is
 priced at the model's catalog rate for that kind of token.
+
+**Purchase fees and sales tax.** A gateway that sells prepaid credits can keep a share of each purchase,
+and AGI pays sales tax on what it buys, that fee included; no usage report names either. In
+`provider-governance.json`, `creditPurchaseFee` holds a gateway's share and `buyerSalesTax` the one tax
+rate with the providers that charge it (it follows AGI's billing address), and `recordProviderCostEvent` adds them to AGI's cost of every event on that provider, with
+the fee and the tax each kept apart in the row's metadata. Customer charges, the provider's own reported cost, workspace spending limits, free
+promotion credits and the daily charge-against-cost check never include them; the economics report and
+the per-plan daily breaker, which measure what AGI pays, do. Routing does not rank by them.
 
 Known gaps: the Rust Anthropic body sends every breakpoint at the 5-minute
 default (`RUST-ANTHROPIC-CACHE-TTL-PARITY-01`), and no single test checks every

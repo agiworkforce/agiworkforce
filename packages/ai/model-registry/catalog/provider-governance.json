@@ -1,6 +1,13 @@
 {
   "$schema": "../schema/registry.schema.json",
   "schemaVersion": 1,
+  "buyerSalesTax": {
+    "rate": 0.066,
+    "providers": ["openai", "anthropic", "google", "xai", "perplexity", "open_router"],
+    "source": "https://openrouter.ai/settings/credits",
+    "verifiedOn": "2026-12-22",
+    "note": "Follows AGI's billing address, not the provider. OpenRouter's purchase form added exactly this share to the credits and its fee together; for the direct providers it is the share the owner reports paying, not yet read from an invoice. A provider missing from the list is recorded without tax. Update it after a change of billing address, tax exemption or tax ID."
+  },
   "governance": {
     "managed_cloud": {
       "dataRetentionClass": "provider_default",
@@ -113,6 +120,12 @@
         "source": "https://openrouter.ai/docs/guides/privacy/provider-logging",
         "verifiedOn": "2026-11-29",
         "note": "The zdr filter and the data_collection deny policy are per-request settings. The adapter sends them only for a workspace that requires zero data retention and for router models, not on every managed request, so a plain managed request narrows nothing."
+      },
+      "creditPurchaseFee": {
+        "rate": 0.055,
+        "source": "https://openrouter.ai/docs/faq",
+        "verifiedOn": "2026-12-22",
+        "note": "Charged on a card purchase of credits on the Standard plan, never on a request, so no usage report names it. The page also sets a $0.80 minimum, which makes a purchase under about $15 dearer than this rate; Business pays 8% (https://openrouter.ai/pricing, read 2026-12-22)."
       },
       "kind": "gateway"
     },
@@ -271,7 +284,7 @@
         "reasons": ["legal_pending"],
         "reviewedOn": "2026-11-29",
         "source": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-product-terms-of-service",
-        "note": "The contracting entity and parent of Alibaba Cloud Model Studio (international) are not named on the page read, and a Hong Kong region is in its zero-retention scope, which 28 CFR 202.208 counts as China. Held pending counsel, without guessing a country; this replaces the hardcoded web exclusion list that refused these routes until 2026-11-29."
+        "note": "The contracting entity and parent of Alibaba Cloud Model Studio (international) are not named on the page read, and a Hong Kong region is in its zero-retention scope, which 28 CFR 202.208 counts as China. Held pending counsel, without guessing a country; this replaces the hardcoded web exclusion list that refused these routes until 2026-11-29. On 2026-12-22 the owner let one route through, a closed Qwen model on the US endpoint (the legalOnly entry of residencyAdmission.exemptRoutes); the hold stands for every other route."
       }
     },
     "moonshot": {
@@ -316,17 +329,26 @@
       "cacheTokenBillingClass": "unknown"
     },
     "zhipu": {
-      "dataRetentionClass": "unknown",
+      "dataRetentionClass": "conditional",
       "zeroDataRetentionAvailability": "unknown",
       "trainsOnInputs": "unknown",
       "residencyRegions": null,
-      "note": "Checked and could not read: https://open.bigmodel.cn/dev/law (redirects to docs.bigmodel.cn), https://docs.bigmodel.cn/ (index only, no privacy section), https://docs.bigmodel.cn/cn/guide/faq/data-security (404), https://z.ai/privacy-policy (404). Zhipu routes through api.z.ai; its documentation and marketing sites did not yield readable policy content to automated fetch this session.",
+      "source": "https://docs.z.ai/legal-agreement/privacy-policy.md",
+      "verifiedOn": "2026-12-22",
+      "note": "Z.ai's privacy policy and its Data Processing Addendum for API Services (read 2026-12-22): the API's content is not used to train models \"except as necessary to prevent abuse, maintain the safety and security of the Services, improve its safety mechanisms, or address feedback or troubleshooting requests\", so trainsOnInputs stays unknown rather than never; API inputs and outputs are kept only as needed to provide the service, prevent abuse or meet the law, with no fixed period; services run generally from Singapore, and data may pass to group companies elsewhere. The contracting company is JINGSHENG HENGXING TECHNOLOGY PTE. LTD., Singapore. No zero-retention option is stated.",
       "cacheTokenBillingClass": "unknown",
       "operatorJurisdiction": {
         "country": "CN",
         "source": "https://en.wikipedia.org/wiki/Zhipu_AI",
         "verifiedOn": "2026-11-29",
         "note": "Z.AI is a Chinese company, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      },
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["sg"],
+        "source": "https://docs.z.ai/legal-agreement/privacy-policy.md",
+        "verifiedOn": "2026-12-22",
+        "note": "The policy says business user data is generally processed in Singapore; it does not promise that nothing runs elsewhere."
       }
     },
     "zhipu_anthropic": {

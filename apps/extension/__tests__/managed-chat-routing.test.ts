@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getRoutingSlotModel, listChatModels } from '@agiworkforce/types';
 import {
-  CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE,
   NO_ROUTE_MESSAGE,
   resolveChromeManagedChatRoute,
 } from '../src/features/cloud-bridge/managedChatRouting';
@@ -134,64 +133,51 @@ describe('Chrome Managed Cloud routing', () => {
     const ACTION_TEXT =
       'On this page, scroll to the Climate section and tell me the record high temperature.';
 
-    // An account whose models the browser-action route alone cannot use, but another route can.
-    function accountOnlyTheFallbackServes(text: string): {
-      admitted: ReadonlySet<string>;
-      id: string;
-    } {
-      for (const model of listChatModels()) {
-        const admitted = new Set([model.id]);
-        const direct = resolveAutoRoute({
-          selection: 'auto',
-          taskType: 'computer-use',
-          subscriptionTier: 'ultra',
-          trustMode: 'managed_cloud',
-          runtimeProfileId: CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE,
-          admittedModelKeys: admitted,
-        });
-        if (direct.status === 'selected') continue;
-        const chain = resolveChromeManagedChatRoute({
-          selection: 'auto',
-          text,
-          subscriptionTier: 'ultra',
-          history: [],
-          admittedModelKeys: admitted,
-        });
-        if (chain.status === 'selected') return { admitted, id: model.id };
-      }
-      throw new Error('no account in the catalog is served only by the fallback route');
-    }
+    // Accounts with one chat model, not the reserved one, that Auto can run an ordinary turn on.
+    const singleModelAccounts = listChatModels()
+      .map((model) => model.id)
+      .filter(
+        (id) =>
+          id !== getRoutingSlotModel('browser_dom') &&
+          resolveAutoRoute({
+            selection: 'auto',
+            taskType: 'general',
+            subscriptionTier: 'ultra',
+            trustMode: 'managed_cloud',
+            admittedModelKeys: new Set([id]),
+          }).status === 'selected',
+      );
 
     it('still gets a route, from the models the account does have', () => {
-      const { admitted, id } = accountOnlyTheFallbackServes(ACTION_TEXT);
-      expect(id).not.toBe(getRoutingSlotModel('browser_dom'));
-      const decision = resolveChromeManagedChatRoute({
-        selection: 'auto',
-        text: ACTION_TEXT,
-        subscriptionTier: 'ultra',
-        history: [],
-        admittedModelKeys: admitted,
-      });
-      expect(decision.status).toBe('selected');
-      if (decision.status === 'selected') expect(decision.modelKey).toBe(id);
+      expect(singleModelAccounts.length).toBeGreaterThan(0);
+      for (const id of singleModelAccounts) {
+        const decision = resolveChromeManagedChatRoute({
+          selection: 'auto',
+          text: ACTION_TEXT,
+          subscriptionTier: 'ultra',
+          history: [],
+          admittedModelKeys: new Set([id]),
+        });
+        expect(decision.status === 'selected' && decision.modelKey, id).toBe(id);
+      }
     });
 
     it('takes the second turn of a chat that already acted to a model call', () => {
-      const text = 'Now add the phone number 555-0142 and click submit on the form.';
-      const { admitted, id } = accountOnlyTheFallbackServes(text);
-      const decision = resolveChromeManagedChatRoute({
-        selection: 'auto',
-        text,
-        subscriptionTier: 'ultra',
-        history: [
-          { role: 'user', content: 'Fill this form, do not submit.' },
-          { role: 'assistant', content: 'Filled.' },
-        ],
-        currentModelKey: id,
-        previousTaskType: 'agentic',
-        admittedModelKeys: admitted,
-      });
-      expect(decision.status).toBe('selected');
+      for (const id of singleModelAccounts) {
+        const decision = resolveChromeManagedChatRoute({
+          selection: 'auto',
+          text: 'Now add the phone number 555-0142 and click submit on the form.',
+          subscriptionTier: 'ultra',
+          history: [
+            { role: 'user', content: 'Fill this form, do not submit.' },
+            { role: 'assistant', content: 'Filled.' },
+          ],
+          currentModelKey: id,
+          previousTaskType: 'agentic',
+          admittedModelKeys: new Set([id]),
+        });
+        expect(decision.status, id).toBe('selected');
+      }
     });
 
     it.each([false, true])(

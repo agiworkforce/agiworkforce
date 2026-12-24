@@ -87,11 +87,17 @@ function lastRequest(): AutoRoutingRequest {
 /**
  * The endpoints model vendors run themselves from a country of concern are
  * refused by the registry, by their recorded operator jurisdiction (the legal
- * exclusion) or a qualification hold, never by a second list in this app.
+ * exclusion) or a qualification hold, never by a second list in this app. The
+ * routes the owner let past by name (D-2026-12-22-02) are the only ones through.
  */
+const OWNER_EXEMPT: ReadonlySet<string> = new Set(
+  modelRegistry.policies.auto.residencyAdmission.exemptRoutes.map((route) => route.routeId),
+);
+
 function expectVendorOwnTransportsRefused(request: AutoRoutingRequest): void {
   for (const [routeId, route] of Object.entries(modelRegistry.routes)) {
     if (!(NON_US_VENDOR_TRANSPORTS as readonly string[]).includes(route.provider)) continue;
+    if (OWNER_EXEMPT.has(routeId)) continue;
     expect(explainRouteAdmission(routeId, request), routeId).not.toEqual([]);
   }
 }

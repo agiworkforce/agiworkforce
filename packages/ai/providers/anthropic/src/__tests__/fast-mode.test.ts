@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type Anthropic from '@anthropic-ai/sdk';
 import { getModelsForProvider, type StreamChunk } from '@agiworkforce/types';
+import { modelWithFastTier } from '@agiworkforce/types/synthetic-traits';
 
 import {
   ANTHROPIC_FAST_MODE_BETA,
@@ -10,7 +11,7 @@ import {
 import { translateAnthropicStream } from '../stream';
 import { translateChatRequest } from '../translate';
 
-const fastModel = getModelsForProvider('anthropic').find((model) => model.fastTier);
+const fastModel = modelWithFastTier();
 const standardModel = getModelsForProvider('anthropic').find((model) => !model.fastTier);
 
 if (!fastModel || !standardModel) {

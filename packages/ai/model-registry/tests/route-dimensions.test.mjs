@@ -63,6 +63,13 @@ test('commercialStatus no longer carries a qualification hold', () => {
   }
 });
 
+// Routes the owner let past the legal hold by name, and by nothing wider.
+const legallyExempt = new Set(
+  registry.policies.auto.residencyAdmission.exemptRoutes
+    .filter((exemption) => exemption.legalOnly)
+    .map((exemption) => exemption.routeId),
+);
+
 test('a route is qualified no better than any operator it can reach', () => {
   const order = ['qualified', 'restricted', 'unreviewed', 'disabled'];
   for (const [routeId, route] of routes) {
@@ -70,6 +77,12 @@ test('a route is qualified no better than any operator it can reach', () => {
     for (const operator of reached) {
       const held = governance[operator]?.qualification;
       if (!held) continue;
+      if (
+        legallyExempt.has(routeId) &&
+        held.reasons.every((reason) => reason === 'legal_pending')
+      ) {
+        continue;
+      }
       assert.ok(order.indexOf(route.qualification.status) >= order.indexOf(held.status), routeId);
     }
     const own = Object.values(catalogRoutes[route.modelKey]?.additionalRoutes ?? []).find(
@@ -84,14 +97,54 @@ test('the operator Model Studio routes are held pending counsel rather than gues
   assert.equal(governance.qwen.operatorJurisdiction, undefined);
   assert.deepEqual(governance.qwen.qualification.reasons, ['legal_pending']);
   for (const [routeId, route] of routes) {
-    if (route.provider === 'qwen') assert.equal(route.qualification.status, 'disabled', routeId);
+    if (route.provider !== 'qwen' || legallyExempt.has(routeId)) continue;
+    assert.equal(route.qualification.status, 'disabled', routeId);
   }
 });
 
-test('managed Kimi K3 through OpenRouter is pinned to an fp8 endpoint only', () => {
-  const route = registry.routes['open_router/kimi-k3'];
-  assert.deepEqual(route.upstreamPin.endpoints, ['baseten/fp8']);
-  assert.equal(route.quantization, 'fp8');
+test('the legal exemptions are the two closed models the owner sent to their creators', () => {
+  // Owner decision of 2026-12-22: open-weight models through OpenRouter, closed ones from their maker.
+  assert.equal(legallyExempt.size, 2);
+  for (const routeId of legallyExempt) {
+    const route = registry.routes[routeId];
+    assert.ok(route.isDefault, routeId);
+    assert.equal(route.provider, registry.models[route.modelKey].identity.provider, routeId);
+    assert.equal(registry.models[route.modelKey].identity.openWeight, false, routeId);
+    assert.equal(route.qualification.status, 'qualified', routeId);
+  }
+});
+
+test('managed Kimi through OpenRouter is held to one US host at published precision or better', () => {
+  // The cheapest standard endpoint whose operator documents US processing and no API data storage:
+  // https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints, read 2026-12-22.
+  const route = registry.routes['open_router/kimi-k3.1-pro'];
+  assert.deepEqual(route.upstreamPin.endpoints, ['deepinfra/bf16']);
+  assert.equal(route.quantization, 'bf16');
   assert.equal(route.qualification.status, 'qualified');
-  assert.equal(route.dataRetention, 'provider_default');
+});
+
+test('a credit purchase fee is a cited share, recorded only where credits are bought with one', () => {
+  const withFee = Object.entries(governance).filter(([, entry]) => entry.creditPurchaseFee);
+  assert.deepEqual(
+    withFee.map(([providerId]) => providerId),
+    ['open_router'],
+  );
+  for (const [, { creditPurchaseFee: fee }] of withFee) {
+    assert.ok(fee.rate > 0 && fee.rate < 0.5);
+    assert.match(fee.source, /^https:\/\//u);
+    assert.match(fee.verifiedOn, /^\d{4}-\d{2}-\d{2}$/u);
+  }
+});
+
+test('one sales tax rate reaches every provider AGI pays it to, and no other', () => {
+  const taxed = Object.entries(registry.governance).filter(([, entry]) => entry.buyerSalesTaxRate);
+  assert.deepEqual(taxed.map(([providerId]) => providerId).sort(), [
+    'anthropic',
+    'google',
+    'open_router',
+    'openai',
+    'perplexity',
+    'xai',
+  ]);
+  assert.equal(new Set(taxed.map(([, entry]) => entry.buyerSalesTaxRate)).size, 1);
 });

@@ -5,6 +5,7 @@ import {
   WORKSPACE_FEATURES,
   getModelMetadataById,
 } from '@agiworkforce/types';
+import { modelWithFastTier } from '@agiworkforce/types/synthetic-traits';
 import { requireCatalogModel, requireMobileCloudModel } from '@/test-utils/modelFixtures';
 
 const mockFetchUsageSnapshot = jest.fn();
@@ -42,10 +43,7 @@ import {
   activateCloudAccount,
 } from '@/src/features/auth/services/cloudAccountSession';
 
-const FAST_MODEL = requireCatalogModel(
-  (model) => model.provider === 'anthropic' && model.fastTier !== undefined,
-  'Anthropic model with a fast tier',
-);
+const FAST_MODEL = modelWithFastTier();
 const STANDARD_MODEL = requireMobileCloudModel(
   (model) => !getModelMetadataById(model.id)?.fastTier,
   'Mobile Cloud model without a fast tier',

@@ -5,6 +5,7 @@ import type { ProtocolRoute } from '@agiworkforce/types';
 import { modelRegistry } from '@agiworkforce/model-registry';
 import { dispatchProviderForRoute } from '@/lib/services/aggregator-routing';
 type ScanModule0 = typeof import('@agiworkforce/types');
+type ScanModule1 = typeof import('@agiworkforce/providers-factory');
 
 vi.mock('server-only', () => ({}));
 
@@ -47,7 +48,9 @@ const getOptionalEnv = vi.fn<(key: string) => string | undefined>();
 const loggerInfo = vi.fn();
 const loggerWarn = vi.fn();
 
-vi.mock('@agiworkforce/providers-factory', () => ({
+vi.mock('@agiworkforce/providers-factory', async (importOriginal) => ({
+  QWEN_US_BASE_URL: (await importOriginal<ScanModule1>()).QWEN_US_BASE_URL,
+  ZHIPU_INTERNATIONAL_BASE_URL: (await importOriginal<ScanModule1>()).ZHIPU_INTERNATIONAL_BASE_URL,
   createProviderAdapter: (providerId: string, config: unknown) =>
     createProviderAdapter(providerId, config),
 }));
@@ -262,6 +265,43 @@ describe('buildServerProviderAdapter', () => {
     createProviderAdapter.mockClear();
     getOptionalEnv.mockReset();
     loggerInfo.mockClear();
+  });
+
+  it('sends managed Qwen chat to the US region on its own key', () => {
+    getOptionalEnv.mockImplementation((key) =>
+      key === 'QWEN_US_API_KEY' ? 'fixture-us-qwen-key' : undefined,
+    );
+
+    buildServerProviderAdapter('qwen');
+
+    expect(createProviderAdapter).toHaveBeenLastCalledWith(
+      'qwen',
+      expect.objectContaining({
+        apiKey: 'fixture-us-qwen-key',
+        baseUrl: expect.stringMatching(/^https:\/\/us-east-1\./u),
+      }),
+    );
+  });
+
+  it('sends managed GLM chat to the international address, never the mainland one', () => {
+    getOptionalEnv.mockImplementation((key) =>
+      key === 'ZHIPU_API_KEY' ? 'fixture-zhipu-key' : undefined,
+    );
+
+    buildServerProviderAdapter('zhipu');
+
+    expect(createProviderAdapter).toHaveBeenLastCalledWith(
+      'zhipu',
+      expect.objectContaining({ baseUrl: 'https://api.z.ai/api/paas/v4' }),
+    );
+  });
+
+  it('never uses the Singapore free quota key for managed Qwen chat', () => {
+    getOptionalEnv.mockImplementation((key) =>
+      key === 'QWEN_API_KEY' ? 'fixture-singapore-qwen-key' : undefined,
+    );
+
+    expect(() => buildServerProviderAdapter('qwen')).toThrow(/QWEN_US_API_KEY/u);
   });
 
   it('adds request-specific cache policy without allowing the caller to replace managed credentials', () => {

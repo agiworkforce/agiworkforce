@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { getProviderOfferings, listCanonicalModels, type ModelMetadata } from '../model-catalog';
 import {
+  effortModelAccepts,
+  resolveRequestedThinking,
   resolveThinkingSendPolicy,
+  thinkingOnByDefault,
+  thinkingRequestFields,
   showsThinkingSwitch,
   turnRequestsReasoning,
 } from '../reasoning-settings';
@@ -212,5 +216,78 @@ describe('whether a turn requests reasoning', () => {
     expect(turnRequestsReasoning({ modelId: thinkingOffering[0], requestedThinking: false })).toBe(
       true,
     );
+  });
+});
+
+describe('effortModelAccepts', () => {
+  const threeLevels = fixture(
+    (model) =>
+      Boolean(model.reasoning?.request?.effortPath) &&
+      model.reasoning?.supportedEfforts?.join() === 'low,high,max',
+  );
+  const noLevels = fixture(
+    (model) => model.reasoning?.capable === true && !model.reasoning.request?.effortPath,
+  );
+
+  it.each([
+    ['none', 'low'],
+    ['minimal', 'low'],
+    ['low', 'low'],
+    ['medium', 'low'],
+    ['high', 'high'],
+    ['xhigh', 'high'],
+    ['max', 'max'],
+  ] as const)('sends a requested %s as %s, a level the model lists', (requested, expected) => {
+    expect(effortModelAccepts(threeLevels.id, requested)).toBe(expected);
+  });
+
+  it('sends nothing without a request, or for a model that takes no level', () => {
+    expect(effortModelAccepts(threeLevels.id, undefined)).toBeUndefined();
+    expect(effortModelAccepts(noLevels.id, 'high')).toBeUndefined();
+    expect(effortModelAccepts('not-in-the-catalog', 'high')).toBeUndefined();
+  });
+});
+
+describe('a model whose provider thinks unless told not to', () => {
+  const startsOn = listCanonicalModels().filter((model) => thinkingOnByDefault(model.id));
+  const startsOff = fixture(
+    (model) => showsThinkingSwitch(model.reasoning!) && !thinkingOnByDefault(model.id),
+  );
+
+  it('is every model with a plain thinking switch, and each can be turned off', () => {
+    const switched = listCanonicalModels().filter(
+      (model) => model.reasoning?.control === 'thinking_toggle',
+    );
+    expect(startsOn.map((model) => model.id).sort()).toEqual(
+      switched.map((model) => model.id).sort(),
+    );
+    expect(startsOn.length).toBeGreaterThan(0);
+    for (const model of startsOn) expect(model.reasoning?.canDisableThinking).toBe(true);
+  });
+
+  it('shows the switch on until someone turns it off, and leaves other models off', () => {
+    const id = startsOn[0]!.id;
+    expect(resolveRequestedThinking(id, null)).toBe(true);
+    expect(resolveRequestedThinking(id, undefined, 'none')).toBe(false);
+    expect(resolveRequestedThinking(id, false)).toBe(false);
+    expect(resolveRequestedThinking(startsOff.id, null)).toBe(false);
+    expect(resolveRequestedThinking(startsOff.id, true)).toBe(true);
+  });
+
+  it('sends an explicit off only when the person picked it', () => {
+    const modelId = startsOn[0]!.id;
+    expect(thinkingRequestFields({ modelId, picked: false, thinkingEnabled: false })).toEqual({
+      thinking_mode: false,
+      thinking: { type: 'disabled' },
+    });
+    expect(thinkingRequestFields({ modelId, picked: null, thinkingEnabled: true })).toEqual({
+      thinking_mode: false,
+    });
+    expect(thinkingRequestFields({ modelId, picked: true, thinkingEnabled: true })).toEqual({
+      thinking_mode: true,
+    });
+    expect(
+      thinkingRequestFields({ modelId: startsOff.id, picked: null, thinkingEnabled: false }),
+    ).toEqual({ thinking_mode: false });
   });
 });

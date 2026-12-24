@@ -118,16 +118,16 @@ const SUBS: Subprocessor[] = [
   {
     name: 'OpenRouter',
     purpose:
-      'Inference routing on Cloud. A chat request goes through OpenRouter only on a route that names the hosts allowed to serve it, sent with OpenRouter’s fallbacks off and with data collection denied. A route that names no host is refused. For some OpenAI, Anthropic and Google models, the named host is the developer’s own service, so OpenRouter is a failover route to the same model. For DeepSeek, Qwen, GLM and Kimi models, the named hosts are DeepInfra, Baseten, Alibaba Cloud in US East, Wafer and DigitalOcean, and OpenRouter passes your prompt to one of them. Video generation with Seedance is the one exception: its prompt, and any image you supply, goes to OpenRouter on a route that names no host.',
+      'Inference routing on Cloud. A chat request goes through OpenRouter only on a route that names the hosts allowed to serve it, sent with OpenRouter’s fallbacks off and with data collection denied. A route that names no host is refused. For some OpenAI, Anthropic and Google models, the named host is the developer’s own service, so OpenRouter is a failover route to the same model. For DeepSeek, Qwen, GLM and Kimi models, the named hosts are DeepInfra, Baseten, Alibaba Cloud in US East and Wafer, and OpenRouter passes your prompt to one of them. For the Qwen and GLM models whose weights are closed, OpenRouter is the failover route, as the Qwen and Zhipu row says. Video generation with Seedance is the one exception: its prompt, and any image you supply, goes to OpenRouter on a route that names no host.',
     region: 'United States',
     registryProviderIds: ['open_router'],
   },
   {
     name: 'Qwen (Alibaba) and Zhipu',
     purpose:
-      'Inference for Qwen models on Cloud. Our server configuration decides the path, not anything you choose. A Qwen request goes through OpenRouter to Alibaba Cloud’s US East hosts, as that row says. Alibaba Cloud Model Studio’s own service is configured on AGI’s own key, but its route is not qualified for Cloud while its legal review is open, so it receives nothing from Cloud today, and no model on the free models list is served. Zhipu is configured too, but Cloud sends nothing to its own service today, because its operator is in a country on our exclusion list, and GLM models reach you through OpenRouter. Alibaba’s published privacy notice says it never uses your data for model training; we rely on that statement and cannot verify it.',
+      'Inference for Qwen and GLM models on Cloud, in one of two ways. A model whose weights are public, which includes the Qwen model a Free account may pick, goes through OpenRouter to the hosts its row names, and never to these companies’ own services from Cloud, apart from the Alibaba Cloud US East hosts named there. A model whose developer keeps its weights closed goes to that developer’s own service first, and through OpenRouter to a named US host only when that service cannot answer or AGI holds no key for it. For Qwen that service is Qwen Cloud, run by Alibaba Cloud, in its US (Virginia) region, on a workspace set to keep storage and inference in the United States. For GLM it is Z.ai, the service of Zhipu, a Chinese company: Z.ai contracts through a company in Singapore, says it generally processes this data in Singapore, and may pass it to its group companies in other countries. What is sent is your prompt, the conversation it belongs to and any attached content, when you or Auto pick such a model. The reply shows the model that answered. Alibaba’s published privacy notice says it never uses your data for model training. Z.ai’s says it does not train on API content except as needed to prevent abuse, keep its service safe, improve its safety mechanisms or answer a support request. We rely on both statements and cannot verify them. A workspace administrator can block either provider. No model on the free models list is served.',
     region:
-      'Outside the United States, per provider. Singapore for the Alibaba Cloud Model Studio international endpoint',
+      'United States for Qwen. Singapore for Z.ai, whose group companies may process it in other countries',
     registryProviderIds: ['qwen', 'zhipu', 'zhipu_anthropic'],
   },
   {
@@ -229,7 +229,7 @@ const CORRECTIONS = [
   },
   {
     title: 'The OpenRouter entry was wider than the code, found on 29 November 2026',
-    body: 'It said every catalogued chat model could fail over to OpenRouter, and that Qwen and Zhipu went through it only when we held no key of our own. Neither is true now. Cloud refuses an OpenRouter route that does not name the hosts allowed to serve it, and the routes it keeps are held to the developer’s own service or to the hosts the row names. DeepSeek, Moonshot and Zhipu receive nothing from Cloud on their own services today, and the rows above now say so. The entry also left out Seedance video generation, which goes through OpenRouter on a route with no named host; the row now names it.',
+    body: 'It said every catalogued chat model could fail over to OpenRouter, and that Qwen and Zhipu went through it only when we held no key of our own. Neither is true now. Cloud refuses an OpenRouter route that does not name the hosts allowed to serve it, and the routes it keeps are held to the developer’s own service or to the hosts the row names. DeepSeek, Moonshot and Zhipu then received nothing from Cloud on their own services, and the rows were changed to say so. The entry also left out Seedance video generation, which goes through OpenRouter on a route with no named host; the row now names it.',
   },
   {
     title: 'Five inference recipients were missing, found on 21 September 2026',

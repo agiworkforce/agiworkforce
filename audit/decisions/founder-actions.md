@@ -74,8 +74,8 @@ Its undecided calls were answered on 2026-11-28 in
 
 ## [Models] One paid probe before video comes back (decision 1)
 
-- You chose `gemini-omni-1.1-flash` for video; its adapter is merged (`0ed375f365`). The `google/veo`
-  slot in `model-families.json` still names the retired `veo-3.1`, so default video stays off
+- You chose Gemini Omni Flash for video; its adapter is merged. Veo 3.1 left the catalog on 2026-12-22
+  and the video slots are empty, so video stays off
   (`VIDEO-VEO-SLOTS-SHUTDOWN-2026-10-22` in `audit/registers/known-flaws.md`).
 - Action: approve one paid probe (3 s, 720p, text only, about $0.30, local Google key); engineering then
   moves the slot with the probe as its gate evidence. Impact: FEATURE-BLOCKING (video generation).

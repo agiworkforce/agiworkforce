@@ -13,9 +13,10 @@ function tokenPricedVideoModel(): ModelMetadata {
     (model) =>
       model.provider === 'open_router' &&
       model.modelType === 'video' &&
+      isModelLive(model) &&
       model.videoGeneration?.pricing?.unit === 'video_tokens',
   );
-  expect(candidates).toHaveLength(1);
+  expect(candidates.length).toBeGreaterThan(0);
   return candidates[0]!;
 }
 

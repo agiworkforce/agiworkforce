@@ -1,10 +1,40 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
-import { getModelMetadataById, getRoutingSlotModel } from '@agiworkforce/types';
+import type { ModelMetadata } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/managed-usage-request-service');
 
 vi.mock('server-only', () => ({}));
+
+type TypesModule = typeof import('@agiworkforce/types');
+// No model serves speech today, so the serving path is exercised on a stand-in.
+const speech = vi.hoisted(() => ({
+  model: {
+    id: 'test-speech',
+    apiModelId: 'test-speech-api',
+    name: 'Test Speech',
+    provider: 'openai',
+    modelType: 'tts',
+    availability: 'live',
+    inputCost: 0.6,
+    outputCost: 12,
+  },
+  served: true,
+}));
+vi.mock('@agiworkforce/types', async (importOriginal) => {
+  const actual = await importOriginal<TypesModule>();
+  return {
+    ...actual,
+    findRoutingSlotModel: (slot: Parameters<TypesModule['findRoutingSlotModel']>[0]) =>
+      slot === 'voice_speech'
+        ? speech.served
+          ? speech.model.id
+          : null
+        : actual.findRoutingSlotModel(slot),
+    getModelMetadataById: (id: string | null | undefined) =>
+      id === speech.model.id ? speech.model : actual.getModelMetadataById(id),
+  };
+});
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
@@ -184,7 +214,7 @@ type ApiAuthModule = typeof import('@/lib/api-auth');
 type ProviderEndpointsModule = typeof import('@/lib/server/provider-endpoints');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 
-const MODEL = getModelMetadataById(getRoutingSlotModel('voice_speech'))!;
+const MODEL = speech.model as unknown as ModelMetadata;
 const db = { query: vi.fn() };
 const reservation = { db, userId: 'user-1', requestId: 'req-1' };
 
@@ -202,6 +232,7 @@ function request(body: unknown, idempotencyKey: string | null = 'speech-key-0001
 describe('POST /api/voice/speech', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    speech.served = true;
     mocks.getClerkAuthUser.mockResolvedValue({ userId: 'user-1' });
     mocks.requireCsrfToken.mockResolvedValue(null);
     mocks.withRateLimit.mockResolvedValue(null);
@@ -225,6 +256,17 @@ describe('POST /api/voice/speech', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('says speech is unavailable, holding and sending nothing, while no model serves it', async () => {
+    speech.served = false;
+
+    const response = await POST(request({ text: 'Hello' }));
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe('speech_model_unavailable');
+    expect(mocks.reserve).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it('refuses a request without a session', async () => {

@@ -40,6 +40,7 @@ import {
   type FreeModelPromotionLedger,
 } from '@/lib/server/free-model-promotion-ledger';
 import type { FreeModelPromotion } from '@/lib/server/free-model-promotion';
+import { purchaseAddedMicrousdSql } from '@/lib/services/provider-purchase-costs';
 
 const USD = 1_000_000;
 const NOW = Date.parse('2026-10-12T12:00:00Z');
@@ -375,6 +376,7 @@ describe('free model promotion ledger', () => {
     expect([first, cached, refreshed]).toEqual([4_200_000, 4_200_000, 4_200_000]);
     expect(query).toHaveBeenCalledTimes(2);
     expect(query.mock.calls[0]?.[0]).toContain('from public.provider_cost_events');
+    expect(query.mock.calls[0]?.[0]).toContain(`- ${purchaseAddedMicrousdSql('event')}`);
     expect(query.mock.calls[0]?.[1]?.[0]).toBe('anthropic');
   });
 

@@ -778,16 +778,16 @@ describe('where a Free plan chat on the default model is sent', () => {
     expect(defaultRoute?.provider).toBe('openai');
   });
 
-  it('says Cloud sends nothing to Model Studio because the registry holds that transport on every path', () => {
+  it('serves no free models list while the registry holds the Model Studio transport', () => {
     expect(providerTransportQualified('qwen')).toBe(false);
     expect(read('lib/free-quota-authorization.ts')).toContain(
       "if (!providerTransportQualified(offering.provider)) return unavailable('transport_held');",
     );
     const subprocessors = read('app/subprocessors/page.tsx');
     expect(subprocessors).toContain(
-      'A Qwen request goes through OpenRouter to Alibaba Cloud’s US East hosts',
+      'which includes the Qwen model a Free account may pick, goes through OpenRouter',
     );
-    expect(subprocessors).toContain('so it receives nothing from Cloud today, and no model on the');
+    expect(subprocessors).toContain('No model on the free models list is served.');
     expect(subprocessors).not.toContain('A Qwen request goes to Alibaba Cloud Model Studio');
   });
 
@@ -925,7 +925,6 @@ describe('where the pages say OpenRouter carries a Cloud request', () => {
     baseten: 'Baseten',
     alibaba: 'Alibaba Cloud',
     wafer: 'Wafer',
-    digitalocean: 'DigitalOcean',
   };
   const residency = registry.policies.auto.residencyAdmission;
   const exempt = new Set(residency.exemptRoutes.map((route) => route.routeId));
@@ -960,9 +959,26 @@ describe('where the pages say OpenRouter carries a Cloud request', () => {
     }
   });
 
+  it('names no host that serves nothing any more', () => {
+    const named = /the named hosts are (.*?), and OpenRouter passes/u.exec(openRouterRow)?.[1];
+    expect(named).toBeDefined();
+    const serving = new Set(
+      managedOpenRouter.flatMap(([, route]) =>
+        (route.upstreamPin?.endpoints ?? []).map((host) => HOST_OPERATOR[host.split('/')[0]!]),
+      ),
+    );
+    for (const host of named!.split(/, | and /u)) {
+      expect(serving, host).toContain(host.replace(' in US East', ''));
+    }
+  });
+
   it('names each exempt route, because it reaches OpenRouter with no named host', () => {
     expect(exempt.size).toBeGreaterThan(0);
-    for (const routeId of exempt) {
+    const gatewayExempt = [...exempt].filter(
+      (id) => registry.routes[id]?.provider === 'open_router',
+    );
+    expect(gatewayExempt.length).toBeGreaterThan(0);
+    for (const routeId of gatewayExempt) {
       const route = registry.routes[routeId];
       expect(route?.provider).toBe('open_router');
       expect(route?.upstreamPin).toBeUndefined();
@@ -972,7 +988,7 @@ describe('where the pages say OpenRouter carries a Cloud request', () => {
   });
 
   it('says the developers whose operators are excluded get nothing on their own services', () => {
-    for (const provider of ['deepseek', 'moonshot', 'zhipu']) {
+    for (const provider of ['deepseek', 'moonshot']) {
       expect(residency.excludedJurisdictions.countries).toContain(
         registry.governance[provider]?.operatorJurisdiction?.country,
       );
@@ -980,9 +996,20 @@ describe('where the pages say OpenRouter carries a Cloud request', () => {
     expect(subprocessors).toContain(
       'DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today',
     );
-    expect(subprocessors).toContain(
-      'Zhipu is configured too, but Cloud sends nothing to its own service today',
+  });
+
+  it('says where a closed Qwen or GLM model goes, because Cloud sends it to its developer', () => {
+    const direct = residency.exemptRoutes.map((route) => route.routeId.split('/')[0]);
+    expect(direct).toContain('zhipu');
+    expect(direct).toContain('qwen');
+    expect(residency.excludedJurisdictions.countries).toContain(
+      registry.governance['zhipu']?.operatorJurisdiction?.country,
     );
+    expect(subprocessors).toContain('Z.ai, the service of Zhipu, a Chinese company');
+    expect(subprocessors).toContain('in its US (Virginia) region');
+    for (const page of ['app/privacy/page.tsx', 'app/faq/page.tsx']) {
+      expect(prose(page), page).toMatch(/Z\.ai, (the\s+service of )?a Chinese company/u);
+    }
   });
 
   it.each(['app/subprocessors/page.tsx', 'app/privacy/page.tsx', 'app/faq/page.tsx'])(
@@ -1072,9 +1099,9 @@ describe('where the pages say a Free plan chat goes', () => {
       faq: prose('app/faq/page.tsx'),
     };
     for (const [name, text] of Object.entries(pages)) {
-      // The subprocessor list still gives the region that service runs in; no page may say a
-      // chat is sent there.
-      if (name !== 'subprocessors') expect(text, name).not.toMatch(/Singapore/u);
+      // Singapore is where Z.ai runs, never where a Qwen chat is sent.
+      const withoutZai = text.replace(/Chinese\s+company[^]{0,140}?Singapore/gu, '');
+      if (name !== 'subprocessors') expect(withoutZai, name).not.toMatch(/Singapore/u);
       expect(text, name).not.toMatch(/own key (at|to) (its|Alibaba Cloud Model Studio)/u);
       expect(text, name).not.toMatch(/served by Alibaba Cloud Model Studio/u);
       expect(text, name).not.toMatch(/OpenAI or Alibaba/u);

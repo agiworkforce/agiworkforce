@@ -8,6 +8,7 @@ vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: vi.fn(async () => []), execute: vi.fn(async () => 1) }),
 }));
 
+import { getProviderPurchaseRates } from '@agiworkforce/model-registry';
 import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
 
 import {
@@ -62,6 +63,7 @@ describe('recordProviderCostEvent · customer and provider columns', () => {
       {
         ...SEARCH_EVENT,
         providerCostCents: 0,
+        provider: 'e2b',
         providerEstimatedCostMicrousd: 12,
         providerReportedCostMicrousd: 11,
       },
@@ -92,7 +94,9 @@ describe('recordProviderCostEvent · customer and provider columns', () => {
 
     expect(column(db, 'billed_cents')).toBe(SEARCH_EVENT.billedCents);
     expect(column(db, 'provider_cost_cents')).toBe(SEARCH_EVENT.providerCostCents);
-    expect(column(db, 'provider_estimated_cost_microusd')).toBe(10_000);
+    expect(column(db, 'provider_estimated_cost_microusd')).toBe(
+      10_000 * (1 + getProviderPurchaseRates(SEARCH_EVENT.provider).salesTax),
+    );
   });
 
   it('leaves the customer columns null when nobody was charged', async () => {

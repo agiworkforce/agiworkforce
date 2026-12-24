@@ -305,6 +305,33 @@ describe('completions stream fallback (RN null response.body)', () => {
     expect('thinking' in sentBody).toBe(false);
   });
 
+  it('sends a picked off as an explicit off beside thinking_mode', async () => {
+    const { streamChat } = await loadStreamingService();
+    guardedFetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      body: null,
+      text: async () => 'data: [DONE]\n',
+    } as unknown as Response);
+
+    const { callbacks } = makeCallbacks();
+    await streamChat(
+      {
+        model: MODEL_ID,
+        messages: [],
+        stream: true,
+        operationId: '0190a000-0000-7000-8000-000000000002',
+        thinking: { type: 'disabled' },
+      },
+      callbacks,
+    );
+
+    const init = guardedFetchMock.mock.calls[0][1] as RequestInit;
+    const sentBody = JSON.parse(init.body as string);
+    expect(sentBody.thinking_mode).toBe(false);
+    expect(sentBody.thinking).toEqual({ type: 'disabled' });
+  });
+
   it('sends the device time zone so a scheduled chat task defaults to the phone zone', async () => {
     const { streamChat } = await loadStreamingService();
     guardedFetchMock.mockResolvedValue({

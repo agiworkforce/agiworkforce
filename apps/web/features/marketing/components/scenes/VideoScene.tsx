@@ -13,19 +13,26 @@ import {
   X,
 } from 'lucide-react';
 import {
+  findRoutingSlotModel,
   formatCredits,
   getModelMetadataById,
-  getRoutingSlotModel,
+  getModels,
   getVideoAspectOptionsForModel,
   getVideoDurationOptionsForModel,
   getVideoQualityOptionsForModel,
+  isExecutableVideoModel,
+  isModelLive,
 } from '@agiworkforce/types';
 import { estimateVideoCredits } from '@/lib/billing/credit-estimates';
 import { AppSidebar, PreviewRoot, TrafficLights } from '../app-preview/AppPreviews';
 
 type VideoSceneView = 'generating' | 'ready';
 
-const VIDEO_MODEL = getModelMetadataById(getRoutingSlotModel('video_generation'));
+const VIDEO_MODEL =
+  getModelMetadataById(findRoutingSlotModel('video_generation')) ??
+  getModels({ modelTypes: ['video'] }).find(
+    (model) => isExecutableVideoModel(model) && isModelLive(model),
+  );
 const ASPECT_OPTIONS = getVideoAspectOptionsForModel(VIDEO_MODEL?.id);
 const ASPECT = ASPECT_OPTIONS[0];
 const QUALITY_OPTIONS = getVideoQualityOptionsForModel(VIDEO_MODEL?.id, ASPECT?.id);

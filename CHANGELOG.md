@@ -2,9 +2,31 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-21
+Last updated: 2026-12-24
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased, model catalog], 2026-12-24
+
+### Added
+
+- Two more Google chat models on Max, a newer Google image model and a newer video model.
+
+### Changed
+
+- The newest models from Anthropic, OpenAI, Google and Moonshot replace the versions before them, in the model list and in Auto. Chats that used an older one keep their messages, and the app names the newer model to switch to.
+- The balanced Anthropic model now always thinks before it answers, as its maker no longer lets that be turned off. You can still choose how much.
+- Fast mode is not shown while no model offers it. The new version of the one model that had it does not.
+- Read aloud uses your device's own voice. The cloud voice it used is being shut down by its provider in January.
+- Models that their providers have shut down, or that a newer version replaced, are no longer offered through OpenRouter. Chats that used one keep their messages.
+- Every chat model can now read images. The two that read only text have left the model list, and a newer version that reads images takes the place of one of them. Chats that used either keep their messages.
+- Two chat models whose developers keep them closed, one from Alibaba and one from Zhipu, are now answered by those developers' own services. The subprocessors page says where each one runs.
+
+### Fixed
+
+- Prices for voice typing and several open models match what the providers charge today.
+- The thinking switch on Qwen and DeepSeek models shows on, as those models think by default, and turning it off now stops the thinking. The website shows the switch for Qwen models too.
+- The thinking level you pick now applies to every model that has levels. Models from Zhipu, DeepSeek, Moonshot and xAI ignored it and used their own default.
 
 ## [Unreleased, Library project files and terms acceptance], 2026-12-21
 

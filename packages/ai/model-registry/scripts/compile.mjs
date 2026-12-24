@@ -151,6 +151,8 @@ const CANONICAL_ORDER = [
   'tokenizer_drift_warning',
   'imagePerImageCost',
   'sessionPerMinuteCost',
+  'audioPerMinuteCost',
+  'transcriptionLanguageField',
   'imageApi',
   'imageOutputMimeType',
   'imageAspectRatios',
@@ -738,6 +740,7 @@ const GOVERNANCE_FIELDS = [
   'inferenceLocation',
   'operatorJurisdiction',
   'zeroDataRetention',
+  'creditPurchaseFee',
   'source',
   'verifiedOn',
   'note',
@@ -876,6 +879,8 @@ const UNREVIEWED_QUALIFICATION = Object.freeze({
 });
 const STORAGE_LOCATION_FIELDS = ['regions', 'source', 'verifiedOn', 'note'];
 
+const LEGAL_PENDING_REASON = 'legal_pending';
+
 function validateQualification(label, qualification) {
   if (qualification === undefined) return undefined;
   assert.equal(typeof qualification, 'object', `${label} qualification must be an object`);
@@ -939,8 +944,72 @@ function governanceIsEntirelyUnknown(entry) {
   );
 }
 
+const CREDIT_PURCHASE_FEE_FIELDS = ['rate', 'source', 'verifiedOn', 'note'];
+const MAX_CREDIT_PURCHASE_FEE_RATE = 0.5;
+
+function validateCreditPurchaseFee(label, fee) {
+  if (fee === undefined) return;
+  assert.equal(typeof fee, 'object', `${label} creditPurchaseFee must be an object`);
+  const unsupported = Object.keys(fee).filter((key) => !CREDIT_PURCHASE_FEE_FIELDS.includes(key));
+  assert.deepEqual(
+    unsupported,
+    [],
+    `${label} creditPurchaseFee has unsupported keys: ${unsupported.join(', ')}`,
+  );
+  assert.ok(
+    typeof fee.rate === 'number' && fee.rate > 0 && fee.rate <= MAX_CREDIT_PURCHASE_FEE_RATE,
+    `${label} creditPurchaseFee.rate must be a share between 0 and ${MAX_CREDIT_PURCHASE_FEE_RATE}`,
+  );
+  assert.ok(
+    typeof fee.source === 'string' && fee.source.startsWith(HTTPS_URL_PREFIX),
+    `${label} creditPurchaseFee.source must be the https page that states it`,
+  );
+  assert.ok(
+    typeof fee.verifiedOn === 'string' && ISO_DAY_PATTERN.test(fee.verifiedOn),
+    `${label} creditPurchaseFee.verifiedOn must be an ISO day`,
+  );
+}
+
+const BUYER_SALES_TAX_FIELDS = ['rate', 'providers', 'source', 'verifiedOn', 'note'];
+
+/** The one sales tax rate AGI pays, by the providers that charge it. */
+function buyerSalesTaxByProvider(governanceCatalog) {
+  const tax = governanceCatalog.buyerSalesTax;
+  if (tax === undefined) return {};
+  const unsupported = Object.keys(tax).filter((key) => !BUYER_SALES_TAX_FIELDS.includes(key));
+  assert.deepEqual(
+    unsupported,
+    [],
+    `buyerSalesTax has unsupported keys: ${unsupported.join(', ')}`,
+  );
+  assert.ok(
+    typeof tax.rate === 'number' && tax.rate > 0 && tax.rate <= MAX_CREDIT_PURCHASE_FEE_RATE,
+    `buyerSalesTax.rate must be a share between 0 and ${MAX_CREDIT_PURCHASE_FEE_RATE}`,
+  );
+  assert.ok(
+    typeof tax.source === 'string' && tax.source.startsWith(HTTPS_URL_PREFIX),
+    'buyerSalesTax.source must be the https page that shows it',
+  );
+  assert.ok(
+    typeof tax.verifiedOn === 'string' && ISO_DAY_PATTERN.test(tax.verifiedOn),
+    'buyerSalesTax.verifiedOn must be an ISO day',
+  );
+  assert.ok(
+    Array.isArray(tax.providers) && new Set(tax.providers).size === tax.providers.length,
+    'buyerSalesTax.providers must list each provider once',
+  );
+  for (const providerId of tax.providers) {
+    assert.ok(
+      Object.hasOwn(governanceCatalog.governance, providerId),
+      `buyerSalesTax names ${providerId}, which has no governance record`,
+    );
+  }
+  return Object.fromEntries(tax.providers.map((providerId) => [providerId, tax.rate]));
+}
+
 function normalizeProviderGovernance(governanceCatalog) {
   const governance = {};
+  const salesTax = buyerSalesTaxByProvider(governanceCatalog);
   for (const [providerId, entry] of Object.entries(governanceCatalog.governance)) {
     const label = `Provider governance ${providerId}`;
     const unsupported = Object.keys(entry).filter((key) => !GOVERNANCE_FIELDS.includes(key));
@@ -967,6 +1036,7 @@ function normalizeProviderGovernance(governanceCatalog) {
     validateTransportZeroDataRetention(label, entry.zeroDataRetention);
     validateQualification(label, entry.qualification);
     validateStorageLocations(label, entry.storageLocations);
+    validateCreditPurchaseFee(label, entry.creditPurchaseFee);
     assert.ok(
       entry.kind === undefined || GOVERNANCE_KINDS.has(entry.kind),
       `${label} kind ${String(entry.kind)} is not operator or gateway`,
@@ -1029,7 +1099,7 @@ function normalizeProviderGovernance(governanceCatalog) {
         `${label} must carry the calendar day reasoningTokenBillingClass was verified`,
       );
     }
-    governance[providerId] = defined({ ...entry });
+    governance[providerId] = defined({ ...entry, buyerSalesTaxRate: salesTax[providerId] });
   }
   return governance;
 }
@@ -1860,8 +1930,18 @@ function endpointOperator(endpoint, aliases) {
  * qualification is the strictest of the route's own record and those of every
  * operator it can reach.
  */
-function decorateRouteDimensions(routes, models, governance, harnessCatalog, governanceCatalog) {
+function decorateRouteDimensions(
+  routes,
+  models,
+  governance,
+  harnessCatalog,
+  governanceCatalog,
+  exemptRoutes,
+) {
   const aliases = governanceCatalog.endpointOperators ?? {};
+  const legallyExempt = new Set(
+    exemptRoutes.filter((exemption) => exemption.legalOnly).map((exemption) => exemption.routeId),
+  );
   for (const [id, route] of Object.entries(routes)) {
     const transport = governance[route.provider];
     const isGateway = (transport?.kind ?? OPERATOR_KIND) === GATEWAY_KIND;
@@ -1894,9 +1974,13 @@ function decorateRouteDimensions(routes, models, governance, harnessCatalog, gov
       : null;
     route.processingLocations = processingLocations;
     route.storageLocations = storage ? [...storage.regions] : null;
+    // The owner's decision on a named route answers a hold that rests on the legal question alone.
+    const heldOnLegalOnly =
+      legallyExempt.has(id) &&
+      transport?.qualification?.reasons.every((reason) => reason === LEGAL_PENDING_REASON);
     route.qualification = mostRestrictiveQualification([
       route.qualification,
-      transport?.qualification,
+      heldOnLegalOnly ? undefined : transport?.qualification,
       ...reached.map((downstream) => governance[downstream]?.qualification),
     ]);
     assert.ok(route.qualification, `${id} has no qualification`);
@@ -2308,6 +2392,35 @@ export function normalizeContextWindowUnpublished(modelKey, model) {
   return { source: marker.source, verifiedOn: marker.verifiedOn };
 }
 
+const TRANSCRIPTION_LANGUAGE_FIELDS = ['language', 'languages'];
+
+/** A recording is billed by its length or by its tokens, never by both. */
+export function normalizeAudioPerMinuteCost(modelKey, model) {
+  if (model.transcriptionLanguageField !== undefined) {
+    assert.ok(
+      model.modelType === 'stt' &&
+        TRANSCRIPTION_LANGUAGE_FIELDS.includes(model.transcriptionLanguageField),
+      `${modelKey} transcriptionLanguageField belongs to a speech-to-text model and must be one of ${TRANSCRIPTION_LANGUAGE_FIELDS.join(', ')}`,
+    );
+  }
+  const cost = model.audioPerMinuteCost;
+  if (cost === undefined) return undefined;
+  assert.equal(
+    model.modelType,
+    'stt',
+    `${modelKey} declares audioPerMinuteCost but is not a speech-to-text model`,
+  );
+  assert.ok(
+    Number.isFinite(cost) && cost > 0,
+    `${modelKey} audioPerMinuteCost must be a positive price in USD per minute of audio`,
+  );
+  assert.ok(
+    !model.inputCost && !model.outputCost,
+    `${modelKey} declares audioPerMinuteCost and a token rate; keep only the one its provider bills`,
+  );
+  return cost;
+}
+
 function normalizeVideoGeneration(modelKey, video) {
   if (video === undefined) return undefined;
   const label = `${modelKey} videoGeneration`;
@@ -2606,7 +2719,46 @@ function resolveSlotCandidates(slot) {
   });
 }
 
-function resolveAutoPolicy(autoPolicy, catalog) {
+/**
+ * A slot whose model left before a successor was certified serves nothing and
+ * says why. It leaves `slots`, so no reader can mistake it for a served one, and
+ * the plan lists that name it; anything automatic that still names it fails
+ * validation as an unknown slot.
+ */
+export function withdrawUnavailableSlots(autoPolicy) {
+  const unavailableSlots = {};
+  const slots = {};
+  for (const [slotId, slot] of Object.entries(autoPolicy.slots)) {
+    if (slot.unavailable === undefined) {
+      slots[slotId] = slot;
+      continue;
+    }
+    assert.deepEqual(
+      Object.keys(slot),
+      ['unavailable'],
+      `Routing slot ${slotId} is unavailable, so it may declare nothing else`,
+    );
+    assert.ok(
+      typeof slot.unavailable === 'string' && slot.unavailable.trim().length > 0,
+      `Routing slot ${slotId}.unavailable must say why nothing serves it`,
+    );
+    unavailableSlots[slotId] = { reason: slot.unavailable };
+  }
+  return {
+    ...autoPolicy,
+    slots,
+    unavailableSlots,
+    tierAllowedSlots: Object.fromEntries(
+      Object.entries(autoPolicy.tierAllowedSlots).map(([tier, slotIds]) => [
+        tier,
+        slotIds.filter((slotId) => !Object.hasOwn(unavailableSlots, slotId)),
+      ]),
+    ),
+  };
+}
+
+function resolveAutoPolicy(authoredPolicy, catalog) {
+  const autoPolicy = withdrawUnavailableSlots(authoredPolicy);
   return {
     ...autoPolicy,
     slots: Object.fromEntries(
@@ -2798,6 +2950,10 @@ function validateResidencyAdmission(policy, routes, governance) {
     assert.ok(
       typeof exemption.decidedOn === 'string' && ISO_DAY_PATTERN.test(exemption.decidedOn),
       `residencyAdmission exemption ${exemption.routeId} must carry the day it was decided`,
+    );
+    assert.ok(
+      exemption.legalOnly === undefined || exemption.legalOnly === true,
+      `residencyAdmission exemption ${exemption.routeId} legalOnly is true or left out`,
     );
   }
   for (const [routeId, route] of Object.entries(routes)) {
@@ -3576,7 +3732,9 @@ function buildNormalizedRegistry(
             ? 'per_image'
             : model.sessionPerMinuteCost
               ? 'per_session_minute'
-              : 'per_million_tokens',
+              : model.audioPerMinuteCost
+                ? 'per_audio_minute'
+                : 'per_million_tokens',
       inputPerMillion: model.inputCost,
       outputPerMillion: model.outputCost,
       cacheReadPerMillion: model.cached_input,
@@ -3585,6 +3743,7 @@ function buildNormalizedRegistry(
       cacheWrite12hPerMillion: model.cached_write_12h,
       imagePerImage: model.imagePerImageCost,
       sessionPerMinute: model.sessionPerMinuteCost,
+      audioPerMinute: normalizeAudioPerMinuteCost(modelKey, model),
       videoPerSecond: model.videoPerSecondCost,
       videoPerSecondByResolution: model.videoPerSecondCostByResolution,
       videoTokenFormula: videoGeneration?.pricing,
@@ -3649,7 +3808,14 @@ function buildNormalizedRegistry(
     catalog,
   );
   validateAutoPolicy(resolvedAutoPolicy, models, capabilities, harnessCatalog);
-  decorateRouteDimensions(routes, models, governance, harnessCatalog, governanceCatalog);
+  decorateRouteDimensions(
+    routes,
+    models,
+    governance,
+    harnessCatalog,
+    governanceCatalog,
+    routingPolicies.auto.residencyAdmission.exemptRoutes,
+  );
   validateManagedRouteCostGuard(resolvedAutoPolicy.managedRouteCostGuard, routes);
   validateResidencyAdmission(resolvedAutoPolicy.residencyAdmission, routes, governance);
   const autoPolicy = normalizeAutoPolicy(resolvedAutoPolicy);
@@ -3697,7 +3863,7 @@ function buildNormalizedRegistry(
   };
 }
 
-const TYPESCRIPT_REGISTRY_MODULE = `/* This file is generated by @agiworkforce/model-registry. */\nimport registry from './registry.json' with { type: 'json' };\n\nexport const modelRegistry = registry;\nexport type ModelRegistry = typeof modelRegistry;\nexport type ModelKey = keyof ModelRegistry['models'];\nexport type ProviderId = keyof ModelRegistry['providerModelKeys'];\nexport type RouteId = keyof ModelRegistry['routes'];\nexport type HarnessId = keyof ModelRegistry['harnesses'];\nexport type RuntimeProfileId = keyof ModelRegistry['runtimeProfiles'];\n\nexport type RouteCacheClass =\n  | 'provider_implicit_prompt_cache'\n  | 'provider_explicit_prompt_cache'\n  | 'gateway_prompt_cache'\n  | 'gateway_response_cache'\n  | 'no_provider_cache';\n\nexport type RouteCommercialStatus =\n  | 'agi_direct'\n  | 'customer_byok'\n  | 'authorized_marketplace'\n  | 'free_commercial'\n  | 'experimental_only'\n  | 'blocked';\n\nexport type RouteDataRetention =\n  | 'zero_retention'\n  | 'provider_default'\n  | 'conditional'\n  | 'unknown';\n\ninterface RoutePricingRecord {\n  currency: string;\n  unit: string;\n  inputPerMillion?: number;\n  outputPerMillion?: number;\n  cacheReadPerMillion?: number;\n  cacheWritePerMillion?: number;\n  cacheWrite1hPerMillion?: number;\n  cacheWrite12hPerMillion?: number;\n  promoExpiresAt?: string;\n  postPromoPrices?: RoutePostPromoPrices;\n  inputTokenPricingTiers?: readonly RouteInputTokenPricingTier[];\n}\n\nexport interface RoutePostPromoPrices {\n  input?: number;\n  output?: number;\n  cached_input?: number;\n  cached_write?: number;\n  cached_write_1h?: number;\n  cached_write_12h?: number;\n}\n\nexport interface RouteInputTokenPricingTier {\n  thresholdTokens: number;\n  thresholdBoundary?: 'inclusive' | 'exclusive';\n  inputPerMillion: number;\n  outputPerMillion: number;\n  cacheReadPerMillion?: number;\n  cacheWritePerMillion?: number;\n  cacheWrite1hPerMillion?: number;\n  cacheWrite12hPerMillion?: number;\n}\n\nexport interface RouteDiscountRecord {\n  minPercent: number;\n  requestField: string;\n  listPricing: RoutePricingRecord;\n  source: string;\n  verifiedOn: string;\n}\n\ninterface RouteRecord {\n  modelKey: string;\n  provider: string;\n  providerModelId: string;\n  harnessId: string;\n  trustModes: readonly string[];\n  isDefault: boolean;\n  cacheClass: RouteCacheClass;\n  commercialStatus: RouteCommercialStatus;\n  dataRetention: RouteDataRetention;\n  pricing: RoutePricingRecord;\n  discount?: RouteDiscountRecord;\n  upstreamPin?: RouteUpstreamPin;\n  quantization?: RouteQuantization;\n}\n\n/** Where a gateway route is held to run, sent to the gateway with fallbacks off. */\nexport interface RouteUpstreamPin {\n  /** Absent on an endpoints pin whose location is not published. */\n  region?: string;\n  endpoints?: readonly string[];\n  /** Country of the company that operates the pinned endpoints, when the pin names them. */\n  operatorJurisdiction?: string;\n  source: string;\n  verifiedOn: string;\n}\n\nexport type RouteQuantization = ${[...ROUTE_QUANTIZATIONS].map((level) => `'${level}'`).join(' | ')};\n\n/** Harness features an adapter declares when it sends a route pin with fallbacks off. */\nexport const UPSTREAM_REGION_PIN_FEATURE = '${UPSTREAM_REGION_PIN_FEATURE}';\nexport const UPSTREAM_ENDPOINT_PIN_FEATURE = '${UPSTREAM_ENDPOINT_PIN_FEATURE}';\n\nexport function getRouteUpstreamPin(routeId: string): RouteUpstreamPin | null {\n  return routeRecords[routeId]?.upstreamPin ?? null;\n}\n\nexport function getRouteQuantization(routeId: string): RouteQuantization | null {\n  return routeRecords[routeId]?.quantization ?? null;\n}\n\nexport interface RoutePriceSheet {\n  routeId: string;\n  modelKey: string;\n  provider: string;\n  providerModelId: string;\n  harnessId: string;\n  isDefault: boolean;\n  cacheClass: RouteCacheClass;\n  commercialStatus: RouteCommercialStatus;\n  dataRetention: RouteDataRetention;\n  currency: string;\n  unit: string;\n  inputPerMillion: number | null;\n  outputPerMillion: number | null;\n  cacheReadPerMillion: number | null;\n  cacheWritePerMillion: number | null;\n  cacheWrite1hPerMillion: number | null;\n  cacheWrite12hPerMillion: number | null;\n  promoExpiresAt: string | null;\n  postPromoPrices: RoutePostPromoPrices | null;\n  inputTokenPricingTiers: readonly RouteInputTokenPricingTier[];\n  discount: RouteDiscountRecord | null;\n}\n\nconst routeRecords = registry.routes as unknown as Readonly<Record<string, RouteRecord>>;\n\nfunction toPriceSheet(routeId: string, route: RouteRecord): RoutePriceSheet {\n  const { pricing } = route;\n  return {\n    routeId,\n    modelKey: route.modelKey,\n    provider: route.provider,\n    providerModelId: route.providerModelId,\n    harnessId: route.harnessId,\n    isDefault: route.isDefault,\n    cacheClass: route.cacheClass,\n    commercialStatus: route.commercialStatus,\n    dataRetention: route.dataRetention,\n    currency: pricing.currency,\n    unit: pricing.unit,\n    inputPerMillion: pricing.inputPerMillion ?? null,\n    outputPerMillion: pricing.outputPerMillion ?? null,\n    cacheReadPerMillion: pricing.cacheReadPerMillion ?? null,\n    cacheWritePerMillion: pricing.cacheWritePerMillion ?? null,\n    cacheWrite1hPerMillion: pricing.cacheWrite1hPerMillion ?? null,\n    cacheWrite12hPerMillion: pricing.cacheWrite12hPerMillion ?? null,\n    promoExpiresAt: pricing.promoExpiresAt ?? null,\n    postPromoPrices: pricing.postPromoPrices ?? null,\n    inputTokenPricingTiers: pricing.inputTokenPricingTiers ?? [],\n    discount: route.discount ?? null,\n  };\n}\n\nexport function getRoutePricing(routeId: string): RoutePriceSheet | null {\n  const route = routeRecords[routeId];\n  return route ? toPriceSheet(routeId, route) : null;\n}\n\nexport function getRoutePricingForModel(modelKey: string): RoutePriceSheet[] {\n  return Object.entries(routeRecords)\n    .filter(([, route]) => route.modelKey === modelKey)\n    .map(([routeId, route]) => toPriceSheet(routeId, route));\n}\n\nexport type CacheTokenBillingClass = 'additional_to_input' | 'included_in_input' | 'unknown';\n\nexport type ProviderTrainingPolicy = 'never' | 'opt_in' | 'opt_out' | 'varies_by_route' | 'unknown';\n\nexport type InferenceLocationScope = 'fixed' | 'route_pin' | 'undocumented';\n\nexport interface InferenceLocation {\n  scope: InferenceLocationScope;\n  regions?: readonly string[];\n  source: string;\n  verifiedOn: string;\n  note?: string;\n}\n\nexport type TransportZeroDataRetentionMode =\n  | 'default'\n  | 'per_request_sent'\n  | 'per_request_unsent'\n  | 'none'\n  | 'unknown';\n\nexport interface TransportOperatorJurisdiction {\n  country: string;\n  source: string;\n  verifiedOn: string;\n  note?: string;\n}\n\nexport type TransportQualificationStatus = 'qualified' | 'restricted' | 'unreviewed' | 'disabled';\n\nexport interface TransportQualification {\n  status: TransportQualificationStatus;\n  reasons: readonly string[];\n  reviewedOn: string | null;\n  source: string | null;\n  note?: string;\n}\n\nexport interface TransportZeroDataRetention {\n  mode: TransportZeroDataRetentionMode;\n  source: string;\n  verifiedOn: string;\n  note?: string;\n}\n\ninterface ProviderGovernanceRecord {\n  cacheTokenBillingClass?: CacheTokenBillingClass;\n  reasoningTokenBillingClass?: ReasoningTokenBillingClass;\n  trainsOnInputs?: ProviderTrainingPolicy;\n  inferenceLocation?: InferenceLocation;\n  operatorJurisdiction?: TransportOperatorJurisdiction;\n  zeroDataRetention?: TransportZeroDataRetention;\n  qualification?: TransportQualification;\n}\n\nconst governanceRecords = registry.governance as unknown as Readonly<\n  Record<string, ProviderGovernanceRecord>\n>;\n\nexport function getProviderCacheTokenBillingClass(providerId: string): CacheTokenBillingClass {\n  return governanceRecords[providerId]?.cacheTokenBillingClass ?? 'unknown';\n}\n\n/** Where a transport runs inference, or null when no source has been read for it. */\nexport function getProviderInferenceLocation(providerId: string): InferenceLocation | null {\n  return governanceRecords[providerId]?.inferenceLocation ?? null;\n}\n\nexport function getProviderTrainingPolicy(providerId: string): ProviderTrainingPolicy {\n  return governanceRecords[providerId]?.trainsOnInputs ?? 'unknown';\n}\n\nexport function providerKeepsInputsOutOfTraining(providerId: string): boolean {\n  const policy = getProviderTrainingPolicy(providerId);\n  return policy === 'never' || policy === 'opt_in';\n}\n\n/** A transport's own qualification for managed traffic, or null when the catalog records none. */\nexport function getProviderQualification(providerId: string): TransportQualification | null {\n  return governanceRecords[providerId]?.qualification ?? null;\n}\n\n/**\n * Whether managed traffic may be sent to a transport at all. Every path that dials a\n * provider on AGI's key outside route admission must ask this, so a held transport is\n * held everywhere, not only where routing reads the route's copy of the hold.\n */\nexport function providerTransportQualified(providerId: string): boolean {\n  const qualification = getProviderQualification(providerId);\n  return qualification === null || qualification.status === 'qualified';\n}\n\nexport type ReasoningTokenBillingClass = 'included_in_output' | 'additional_to_output';\n\nexport const DEFAULT_REASONING_TOKEN_BILLING_CLASS: ReasoningTokenBillingClass = 'included_in_output';\n\nexport function getProviderReasoningTokenBillingClass(\n  providerId: string,\n): ReasoningTokenBillingClass {\n  return (\n    governanceRecords[providerId]?.reasoningTokenBillingClass ?? DEFAULT_REASONING_TOKEN_BILLING_CLASS\n  );\n}\n\nexport const LIFECYCLE_STAGES = ${JSON.stringify(LIFECYCLE_STAGES)} as const;\n\nexport type LifecycleStage = (typeof LIFECYCLE_STAGES)[number];\n\nexport function lifecycleStageAtOrAfter(stage: string | null | undefined, floor: LifecycleStage): boolean {\n  const index = LIFECYCLE_STAGES.indexOf(stage as LifecycleStage);\n  return index >= 0 && index >= LIFECYCLE_STAGES.indexOf(floor);\n}\n\nexport type DeveloperId = keyof ModelRegistry['developers'];\n\ninterface DeveloperRecord {\n  label: string;\n  jurisdiction: string | null;\n}\n\nconst developerRecords = registry.developers as unknown as Readonly<Record<string, DeveloperRecord>>;\n\nexport function getDeveloperLabel(developerId: string): string | null {\n  return developerRecords[developerId]?.label ?? null;\n}\n\nexport function getDeveloperJurisdiction(developerId: string): string | null {\n  return developerRecords[developerId]?.jurisdiction ?? null;\n}\n\nexport function listDevelopers(): readonly { id: string; label: string }[] {\n  return Object.entries(developerRecords).map(([id, record]) => ({ id, label: record.label }));\n}\n\nexport type ComputePricingUnit = 'usd_per_vcpu_second';\n\nexport interface ProviderComputePricing {\n  unit: ComputePricingUnit;\n  ratePerUnit: number;\n  ramRatePerGibSecond?: number;\n}\n\nconst computePricingRecords = registry.computePricing as unknown as Readonly<\n  Record<string, ProviderComputePricing>\n>;\n\nexport function getProviderComputePricing(providerId: string): ProviderComputePricing | null {\n  return computePricingRecords[providerId] ?? null;\n}\nexport type HarnessProtocol =\n  | 'openai_chat'\n  | 'openai_responses'\n  | 'anthropic_messages'\n  | 'gemini_native'\n  | 'provider_native';\n\nexport type HarnessHostPolicy = 'allowlist_only' | 'registry_declared';\n\nexport const REQUEST_PARAMETERS = ${JSON.stringify(REQUEST_PARAMETERS)} as const;\n\nexport type RequestParameter = (typeof REQUEST_PARAMETERS)[number];\n\ninterface HarnessRecord {\n  provider: string;\n  apiFamily: string;\n  adapter: string;\n  trustModes: readonly string[];\n  protocol: HarnessProtocol;\n  hostPolicy: HarnessHostPolicy;\n  baseUrl?: string;\n  apiKeyEnv?: string;\n  gatewayId?: string;\n  requestParameters?: readonly RequestParameter[];\n  mediaInput?: HarnessMediaInput;\n  responseFormats?: readonly HarnessResponseFormat[];\n  features?: Readonly<Record<string, HarnessFeatureRecord>>;\n}\n\nexport type HarnessResponseFormat = ${RESPONSE_FORMATS.map((format) => `'${format}'`).join(' | ')};\n\ninterface HarnessFeatureRecord {\n  providerSupport: string;\n  implementation: string;\n}\n\nexport interface HarnessMediaInput {\n  maxImagesPerRequest?: number;\n  documentMediaTypes?: readonly string[];\n  maxDocumentPagesPerRequest?: number;\n}\n\nexport interface ProtocolHarness {\n  harnessId: string;\n  provider: string;\n  apiFamily: string;\n  protocol: Exclude<HarnessProtocol, 'provider_native'>;\n  baseUrl: string;\n  apiKeyEnv: string;\n  hostPolicy: HarnessHostPolicy;\n  trustModes: readonly string[];\n}\n\nexport interface ProtocolRoute extends ProtocolHarness {\n  routeId: string;\n  modelKey: string;\n  providerModelId: string;\n  cacheClass: RouteCacheClass;\n  commercialStatus: RouteCommercialStatus;\n}\n\nconst PROVIDER_NATIVE_PROTOCOL = 'provider_native' satisfies HarnessProtocol;\nconst REGISTRY_DECLARED_HOST_POLICY = 'registry_declared' satisfies HarnessHostPolicy;\n\nconst harnessRecords = registry.harnesses as unknown as Readonly<Record<string, HarnessRecord>>;\n\nexport function getHarnessRequestParameters(harnessId: string): readonly RequestParameter[] {\n  return harnessRecords[harnessId]?.requestParameters ?? [];\n}\n\nexport function getHarnessMediaInput(harnessId: string): HarnessMediaInput {\n  return harnessRecords[harnessId]?.mediaInput ?? {};\n}\n\nexport function getHarnessResponseFormats(harnessId: string): readonly HarnessResponseFormat[] {\n  return harnessRecords[harnessId]?.responseFormats ?? [];\n}\n\nexport function harnessFeatureImplemented(harnessId: string, feature: string): boolean {\n  const record = harnessRecords[harnessId]?.features?.[feature];\n  return (\n    record?.implementation === 'implemented' &&\n    (record.providerSupport === 'native' || record.providerSupport === 'compatible')\n  );\n}\n\nfunction toProtocolHarness(harnessId: string, harness: HarnessRecord): ProtocolHarness | null {\n  const { protocol, baseUrl, apiKeyEnv } = harness;\n  if (protocol === PROVIDER_NATIVE_PROTOCOL || !baseUrl || !apiKeyEnv) return null;\n  return {\n    harnessId,\n    provider: harness.provider,\n    apiFamily: harness.apiFamily,\n    protocol,\n    baseUrl,\n    apiKeyEnv,\n    hostPolicy: harness.hostPolicy,\n    trustModes: harness.trustModes,\n  };\n}\n\nexport function getProtocolHarness(harnessId: string): ProtocolHarness | null {\n  const harness = harnessRecords[harnessId];\n  return harness ? toProtocolHarness(harnessId, harness) : null;\n}\n\nexport function listProtocolRoutes(): ProtocolRoute[] {\n  return Object.entries(routeRecords).flatMap(([routeId, route]) => {\n    const harness = getProtocolHarness(route.harnessId);\n    if (!harness) return [];\n    return [\n      {\n        ...harness,\n        routeId,\n        modelKey: route.modelKey,\n        provider: route.provider,\n        providerModelId: route.providerModelId,\n        cacheClass: route.cacheClass,\n        commercialStatus: route.commercialStatus,\n        trustModes: route.trustModes,\n      },\n    ];\n  });\n}\n\nexport type GatewayProtocol =\n  | 'openai_chat_completions'\n  | 'anthropic_messages';\n\nexport interface GatewayRecord {\n  id: string;\n  displayName: string;\n  protocol: GatewayProtocol;\n  baseUrlEnv: string;\n  apiKeyEnv: string;\n  extraHeaderEnvs?: Readonly<Record<string, string>>;\n  host: string;\n  governanceReviewedOn?: string;\n  discount?: GatewayDiscountPolicy;\n}\n\nexport interface GatewayDiscountPolicy {\n  requestField: string;\n  minPercent: number;\n  source: string;\n  verifiedOn: string;\n}\n\nexport interface GatewayHarness {\n  harnessId: string;\n  provider: string;\n  apiFamily: string;\n  protocol: Exclude<HarnessProtocol, 'provider_native'>;\n  hostPolicy: HarnessHostPolicy;\n  trustModes: readonly string[];\n  gateway: GatewayRecord;\n}\n\nexport interface GatewayRoute extends GatewayHarness {\n  routeId: string;\n  modelKey: string;\n  providerModelId: string;\n  cacheClass: RouteCacheClass;\n  commercialStatus: RouteCommercialStatus;\n}\n\nconst gatewayRecords = registry.gateways as unknown as Readonly<Record<string, GatewayRecord>>;\n\nexport function getGatewayDefinition(gatewayId: string): GatewayRecord | null {\n  return gatewayRecords[gatewayId] ?? null;\n}\n\nexport function getGatewayHarness(harnessId: string): GatewayHarness | null {\n  const harness = harnessRecords[harnessId];\n  if (!harness || harness.protocol === PROVIDER_NATIVE_PROTOCOL || !harness.gatewayId) return null;\n  const gateway = gatewayRecords[harness.gatewayId];\n  if (!gateway) return null;\n  return {\n    harnessId,\n    provider: harness.provider,\n    apiFamily: harness.apiFamily,\n    protocol: harness.protocol,\n    hostPolicy: harness.hostPolicy,\n    trustModes: harness.trustModes,\n    gateway,\n  };\n}\n\nexport function listGatewayRoutes(): GatewayRoute[] {\n  return Object.entries(routeRecords).flatMap(([routeId, route]) => {\n    const harness = getGatewayHarness(route.harnessId);\n    if (!harness) return [];\n    return [\n      {\n        ...harness,\n        routeId,\n        modelKey: route.modelKey,\n        provider: route.provider,\n        providerModelId: route.providerModelId,\n        cacheClass: route.cacheClass,\n        commercialStatus: route.commercialStatus,\n        trustModes: route.trustModes,\n      },\n    ];\n  });\n}\n\nexport const GATEWAY_BACKED_HARNESS_IDS: readonly string[] = Object.entries(harnessRecords)\n  .filter(([, harness]) => harness.gatewayId !== undefined)\n  .map(([harnessId]) => harnessId);\n\nexport const REGISTRY_HARNESS_IDS: readonly string[] = Object.keys(harnessRecords);\n\nexport const REGISTRY_DECLARED_PROVIDER_HOSTS: readonly string[] = [\n  ...new Set([\n    ...Object.values(harnessRecords)\n      .filter((harness) => harness.hostPolicy === REGISTRY_DECLARED_HOST_POLICY && harness.baseUrl)\n      .map((harness) => new URL(harness.baseUrl as string).hostname.toLowerCase()),\n    ...Object.values(harnessRecords)\n      .filter((harness) => harness.hostPolicy === REGISTRY_DECLARED_HOST_POLICY && harness.gatewayId)\n      .flatMap((harness) => {\n        const gateway = gatewayRecords[harness.gatewayId as string];\n        return gateway?.governanceReviewedOn ? [gateway.host.toLowerCase()] : [];\n      }),\n  ]),\n];\n\nexport type EndpointHostMatch = 'host' | 'hostSuffix' | 'domain' | 'baseUrl';\n\nexport interface EndpointHostRule {\n  match: EndpointHostMatch;\n  pattern: string;\n  endpointClass: string;\n  longTtlPromptCache: boolean;\n  hostPattern?: string;\n}\n\ninterface EndpointHostRecords {\n  rules: readonly EndpointHostRule[];\n  localHosts: readonly string[];\n  localHostSuffixes: readonly string[];\n}\n\nconst endpointHostRecords = registry.endpointHosts as unknown as EndpointHostRecords;\n\nexport const REGISTRY_ENDPOINT_HOST_RULES: readonly EndpointHostRule[] = endpointHostRecords.rules;\n\nexport const REGISTRY_LOCAL_ENDPOINT_HOSTS: readonly string[] = endpointHostRecords.localHosts;\n\nexport const REGISTRY_LOCAL_ENDPOINT_HOST_SUFFIXES: readonly string[] =\n  endpointHostRecords.localHostSuffixes;\n\nexport const INTRINSIC_CAPABILITY_NAMES = ${JSON.stringify(INTRINSIC_CAPABILITY_NAMES)} as const;\n\nexport const ROUTE_DEPENDENT_CAPABILITY_NAMES = ${JSON.stringify(ROUTE_DEPENDENT_CAPABILITY_NAMES)} as const;\n\nexport type IntrinsicCapabilityName = (typeof INTRINSIC_CAPABILITY_NAMES)[number];\n\nexport type RouteDependentCapabilityName = (typeof ROUTE_DEPENDENT_CAPABILITY_NAMES)[number];\n\nexport type ModelCapabilityName = IntrinsicCapabilityName | RouteDependentCapabilityName;\n\nexport type ModelCapabilityValue = boolean | null;\n\nexport type NormalizedModelCapabilities = Readonly<Record<ModelCapabilityName, ModelCapabilityValue>>;\n\nexport interface RetiredModelRecord {\n  id: string;\n  metadataPreserved: boolean;\n  displayName?: string;\n  provider?: string;\n  developer?: string;\n  modelType?: string;\n  contextWindow?: number | null;\n  capabilities?: Readonly<Record<string, boolean>>;\n  released?: string | null;\n  retiredOn?: string;\n  replacedBy?: string | null;\n  metadataSource?: string;\n}\n\nconst retiredModelRecords = registry.retiredModels as unknown as Readonly<\n  Record<string, RetiredModelRecord>\n>;\n\n/**\n * What a retired model was, for rows that still name it.\n * A retired model is gone from the live catalog on purpose, so a conversation\n * that used one has only the id left on the row. This is the only place its name and\n * capabilities survive.\n */\nexport function getRetiredModelRecord(modelKey: string): RetiredModelRecord | null {\n  return retiredModelRecords[modelKey] ?? null;\n}\n\nexport function isRetiredModelKey(modelKey: string): boolean {\n  return retiredModelRecords[modelKey] !== undefined;\n}\n\nexport function listRetiredModels(): readonly RetiredModelRecord[] {\n  return Object.values(retiredModelRecords);\n}\n\nexport default registry;\n`;
+const TYPESCRIPT_REGISTRY_MODULE = `/* This file is generated by @agiworkforce/model-registry. */\nimport registry from './registry.json' with { type: 'json' };\n\nexport const modelRegistry = registry;\nexport type ModelRegistry = typeof modelRegistry;\nexport type ModelKey = keyof ModelRegistry['models'];\nexport type ProviderId = keyof ModelRegistry['providerModelKeys'];\nexport type RouteId = keyof ModelRegistry['routes'];\nexport type HarnessId = keyof ModelRegistry['harnesses'];\nexport type RuntimeProfileId = keyof ModelRegistry['runtimeProfiles'];\n\nexport type RouteCacheClass =\n  | 'provider_implicit_prompt_cache'\n  | 'provider_explicit_prompt_cache'\n  | 'gateway_prompt_cache'\n  | 'gateway_response_cache'\n  | 'no_provider_cache';\n\nexport type RouteCommercialStatus =\n  | 'agi_direct'\n  | 'customer_byok'\n  | 'authorized_marketplace'\n  | 'free_commercial'\n  | 'experimental_only'\n  | 'blocked';\n\nexport type RouteDataRetention =\n  | 'zero_retention'\n  | 'provider_default'\n  | 'conditional'\n  | 'unknown';\n\ninterface RoutePricingRecord {\n  currency: string;\n  unit: string;\n  inputPerMillion?: number;\n  outputPerMillion?: number;\n  cacheReadPerMillion?: number;\n  cacheWritePerMillion?: number;\n  cacheWrite1hPerMillion?: number;\n  cacheWrite12hPerMillion?: number;\n  promoExpiresAt?: string;\n  postPromoPrices?: RoutePostPromoPrices;\n  inputTokenPricingTiers?: readonly RouteInputTokenPricingTier[];\n}\n\nexport interface RoutePostPromoPrices {\n  input?: number;\n  output?: number;\n  cached_input?: number;\n  cached_write?: number;\n  cached_write_1h?: number;\n  cached_write_12h?: number;\n}\n\nexport interface RouteInputTokenPricingTier {\n  thresholdTokens: number;\n  thresholdBoundary?: 'inclusive' | 'exclusive';\n  inputPerMillion: number;\n  outputPerMillion: number;\n  cacheReadPerMillion?: number;\n  cacheWritePerMillion?: number;\n  cacheWrite1hPerMillion?: number;\n  cacheWrite12hPerMillion?: number;\n}\n\nexport interface RouteDiscountRecord {\n  minPercent: number;\n  requestField: string;\n  listPricing: RoutePricingRecord;\n  source: string;\n  verifiedOn: string;\n}\n\ninterface RouteRecord {\n  modelKey: string;\n  provider: string;\n  providerModelId: string;\n  harnessId: string;\n  trustModes: readonly string[];\n  isDefault: boolean;\n  cacheClass: RouteCacheClass;\n  commercialStatus: RouteCommercialStatus;\n  dataRetention: RouteDataRetention;\n  pricing: RoutePricingRecord;\n  discount?: RouteDiscountRecord;\n  upstreamPin?: RouteUpstreamPin;\n  quantization?: RouteQuantization;\n}\n\n/** Where a gateway route is held to run, sent to the gateway with fallbacks off. */\nexport interface RouteUpstreamPin {\n  /** Absent on an endpoints pin whose location is not published. */\n  region?: string;\n  endpoints?: readonly string[];\n  /** Country of the company that operates the pinned endpoints, when the pin names them. */\n  operatorJurisdiction?: string;\n  source: string;\n  verifiedOn: string;\n}\n\nexport type RouteQuantization = ${[...ROUTE_QUANTIZATIONS].map((level) => `'${level}'`).join(' | ')};\n\n/** Harness features an adapter declares when it sends a route pin with fallbacks off. */\nexport const UPSTREAM_REGION_PIN_FEATURE = '${UPSTREAM_REGION_PIN_FEATURE}';\nexport const UPSTREAM_ENDPOINT_PIN_FEATURE = '${UPSTREAM_ENDPOINT_PIN_FEATURE}';\n\nexport function getRouteUpstreamPin(routeId: string): RouteUpstreamPin | null {\n  return routeRecords[routeId]?.upstreamPin ?? null;\n}\n\nexport function getRouteQuantization(routeId: string): RouteQuantization | null {\n  return routeRecords[routeId]?.quantization ?? null;\n}\n\nexport interface RoutePriceSheet {\n  routeId: string;\n  modelKey: string;\n  provider: string;\n  providerModelId: string;\n  harnessId: string;\n  isDefault: boolean;\n  cacheClass: RouteCacheClass;\n  commercialStatus: RouteCommercialStatus;\n  dataRetention: RouteDataRetention;\n  currency: string;\n  unit: string;\n  inputPerMillion: number | null;\n  outputPerMillion: number | null;\n  cacheReadPerMillion: number | null;\n  cacheWritePerMillion: number | null;\n  cacheWrite1hPerMillion: number | null;\n  cacheWrite12hPerMillion: number | null;\n  promoExpiresAt: string | null;\n  postPromoPrices: RoutePostPromoPrices | null;\n  inputTokenPricingTiers: readonly RouteInputTokenPricingTier[];\n  discount: RouteDiscountRecord | null;\n}\n\nconst routeRecords = registry.routes as unknown as Readonly<Record<string, RouteRecord>>;\n\nfunction toPriceSheet(routeId: string, route: RouteRecord): RoutePriceSheet {\n  const { pricing } = route;\n  return {\n    routeId,\n    modelKey: route.modelKey,\n    provider: route.provider,\n    providerModelId: route.providerModelId,\n    harnessId: route.harnessId,\n    isDefault: route.isDefault,\n    cacheClass: route.cacheClass,\n    commercialStatus: route.commercialStatus,\n    dataRetention: route.dataRetention,\n    currency: pricing.currency,\n    unit: pricing.unit,\n    inputPerMillion: pricing.inputPerMillion ?? null,\n    outputPerMillion: pricing.outputPerMillion ?? null,\n    cacheReadPerMillion: pricing.cacheReadPerMillion ?? null,\n    cacheWritePerMillion: pricing.cacheWritePerMillion ?? null,\n    cacheWrite1hPerMillion: pricing.cacheWrite1hPerMillion ?? null,\n    cacheWrite12hPerMillion: pricing.cacheWrite12hPerMillion ?? null,\n    promoExpiresAt: pricing.promoExpiresAt ?? null,\n    postPromoPrices: pricing.postPromoPrices ?? null,\n    inputTokenPricingTiers: pricing.inputTokenPricingTiers ?? [],\n    discount: route.discount ?? null,\n  };\n}\n\nexport function getRoutePricing(routeId: string): RoutePriceSheet | null {\n  const route = routeRecords[routeId];\n  return route ? toPriceSheet(routeId, route) : null;\n}\n\nexport function getRoutePricingForModel(modelKey: string): RoutePriceSheet[] {\n  return Object.entries(routeRecords)\n    .filter(([, route]) => route.modelKey === modelKey)\n    .map(([routeId, route]) => toPriceSheet(routeId, route));\n}\n\nexport type CacheTokenBillingClass = 'additional_to_input' | 'included_in_input' | 'unknown';\n\nexport type ProviderTrainingPolicy = 'never' | 'opt_in' | 'opt_out' | 'varies_by_route' | 'unknown';\n\nexport type InferenceLocationScope = 'fixed' | 'route_pin' | 'undocumented';\n\nexport interface InferenceLocation {\n  scope: InferenceLocationScope;\n  regions?: readonly string[];\n  source: string;\n  verifiedOn: string;\n  note?: string;\n}\n\nexport type TransportZeroDataRetentionMode =\n  | 'default'\n  | 'per_request_sent'\n  | 'per_request_unsent'\n  | 'none'\n  | 'unknown';\n\nexport interface TransportOperatorJurisdiction {\n  country: string;\n  source: string;\n  verifiedOn: string;\n  note?: string;\n}\n\nexport type TransportQualificationStatus = 'qualified' | 'restricted' | 'unreviewed' | 'disabled';\n\nexport interface TransportQualification {\n  status: TransportQualificationStatus;\n  reasons: readonly string[];\n  reviewedOn: string | null;\n  source: string | null;\n  note?: string;\n}\n\nexport interface TransportZeroDataRetention {\n  mode: TransportZeroDataRetentionMode;\n  source: string;\n  verifiedOn: string;\n  note?: string;\n}\n\ninterface ProviderGovernanceRecord {\n  cacheTokenBillingClass?: CacheTokenBillingClass;\n  reasoningTokenBillingClass?: ReasoningTokenBillingClass;\n  trainsOnInputs?: ProviderTrainingPolicy;\n  inferenceLocation?: InferenceLocation;\n  operatorJurisdiction?: TransportOperatorJurisdiction;\n  zeroDataRetention?: TransportZeroDataRetention;\n  qualification?: TransportQualification;\n  creditPurchaseFee?: { rate: number };\n  buyerSalesTaxRate?: number;\n}\n\nconst governanceRecords = registry.governance as unknown as Readonly<\n  Record<string, ProviderGovernanceRecord>\n>;\n\nexport function getProviderCacheTokenBillingClass(providerId: string): CacheTokenBillingClass {\n  return governanceRecords[providerId]?.cacheTokenBillingClass ?? 'unknown';\n}\n\n/** Where a transport runs inference, or null when no source has been read for it. */\nexport function getProviderInferenceLocation(providerId: string): InferenceLocation | null {\n  return governanceRecords[providerId]?.inferenceLocation ?? null;\n}\n\nexport function getProviderTrainingPolicy(providerId: string): ProviderTrainingPolicy {\n  return governanceRecords[providerId]?.trainsOnInputs ?? 'unknown';\n}\n\nexport function providerKeepsInputsOutOfTraining(providerId: string): boolean {\n  const policy = getProviderTrainingPolicy(providerId);\n  return policy === 'never' || policy === 'opt_in';\n}\n\n/**\n * What paying a provider adds to its prices, as shares: the fee on prepaid credits, and the sales tax AGI pays on\n * the price and that fee together. Both are 0 where nothing is added. AGI's cost, never a customer's.\n */\nexport function getProviderPurchaseRates(providerId: string): { fee: number; salesTax: number } {\n  const record = governanceRecords[providerId];\n  return { fee: record?.creditPurchaseFee?.rate ?? 0, salesTax: record?.buyerSalesTaxRate ?? 0 };\n}\n\n/** A transport's own qualification for managed traffic, or null when the catalog records none. */\nexport function getProviderQualification(providerId: string): TransportQualification | null {\n  return governanceRecords[providerId]?.qualification ?? null;\n}\n\n/**\n * Whether managed traffic may be sent to a transport at all. Every path that dials a\n * provider on AGI's key outside route admission must ask this, so a held transport is\n * held everywhere, not only where routing reads the route's copy of the hold.\n */\nexport function providerTransportQualified(providerId: string): boolean {\n  const qualification = getProviderQualification(providerId);\n  return qualification === null || qualification.status === 'qualified';\n}\n\nexport type ReasoningTokenBillingClass = 'included_in_output' | 'additional_to_output';\n\nexport const DEFAULT_REASONING_TOKEN_BILLING_CLASS: ReasoningTokenBillingClass = 'included_in_output';\n\nexport function getProviderReasoningTokenBillingClass(\n  providerId: string,\n): ReasoningTokenBillingClass {\n  return (\n    governanceRecords[providerId]?.reasoningTokenBillingClass ?? DEFAULT_REASONING_TOKEN_BILLING_CLASS\n  );\n}\n\nexport const LIFECYCLE_STAGES = ${JSON.stringify(LIFECYCLE_STAGES)} as const;\n\nexport type LifecycleStage = (typeof LIFECYCLE_STAGES)[number];\n\nexport function lifecycleStageAtOrAfter(stage: string | null | undefined, floor: LifecycleStage): boolean {\n  const index = LIFECYCLE_STAGES.indexOf(stage as LifecycleStage);\n  return index >= 0 && index >= LIFECYCLE_STAGES.indexOf(floor);\n}\n\nexport type DeveloperId = keyof ModelRegistry['developers'];\n\ninterface DeveloperRecord {\n  label: string;\n  jurisdiction: string | null;\n}\n\nconst developerRecords = registry.developers as unknown as Readonly<Record<string, DeveloperRecord>>;\n\nexport function getDeveloperLabel(developerId: string): string | null {\n  return developerRecords[developerId]?.label ?? null;\n}\n\nexport function getDeveloperJurisdiction(developerId: string): string | null {\n  return developerRecords[developerId]?.jurisdiction ?? null;\n}\n\nexport function listDevelopers(): readonly { id: string; label: string }[] {\n  return Object.entries(developerRecords).map(([id, record]) => ({ id, label: record.label }));\n}\n\nexport type ComputePricingUnit = 'usd_per_vcpu_second';\n\nexport interface ProviderComputePricing {\n  unit: ComputePricingUnit;\n  ratePerUnit: number;\n  ramRatePerGibSecond?: number;\n}\n\nconst computePricingRecords = registry.computePricing as unknown as Readonly<\n  Record<string, ProviderComputePricing>\n>;\n\nexport function getProviderComputePricing(providerId: string): ProviderComputePricing | null {\n  return computePricingRecords[providerId] ?? null;\n}\nexport type HarnessProtocol =\n  | 'openai_chat'\n  | 'openai_responses'\n  | 'anthropic_messages'\n  | 'gemini_native'\n  | 'provider_native';\n\nexport type HarnessHostPolicy = 'allowlist_only' | 'registry_declared';\n\nexport const REQUEST_PARAMETERS = ${JSON.stringify(REQUEST_PARAMETERS)} as const;\n\nexport type RequestParameter = (typeof REQUEST_PARAMETERS)[number];\n\ninterface HarnessRecord {\n  provider: string;\n  apiFamily: string;\n  adapter: string;\n  trustModes: readonly string[];\n  protocol: HarnessProtocol;\n  hostPolicy: HarnessHostPolicy;\n  baseUrl?: string;\n  apiKeyEnv?: string;\n  gatewayId?: string;\n  requestParameters?: readonly RequestParameter[];\n  mediaInput?: HarnessMediaInput;\n  responseFormats?: readonly HarnessResponseFormat[];\n  features?: Readonly<Record<string, HarnessFeatureRecord>>;\n}\n\nexport type HarnessResponseFormat = ${RESPONSE_FORMATS.map((format) => `'${format}'`).join(' | ')};\n\ninterface HarnessFeatureRecord {\n  providerSupport: string;\n  implementation: string;\n}\n\nexport interface HarnessMediaInput {\n  maxImagesPerRequest?: number;\n  documentMediaTypes?: readonly string[];\n  maxDocumentPagesPerRequest?: number;\n}\n\nexport interface ProtocolHarness {\n  harnessId: string;\n  provider: string;\n  apiFamily: string;\n  protocol: Exclude<HarnessProtocol, 'provider_native'>;\n  baseUrl: string;\n  apiKeyEnv: string;\n  hostPolicy: HarnessHostPolicy;\n  trustModes: readonly string[];\n}\n\nexport interface ProtocolRoute extends ProtocolHarness {\n  routeId: string;\n  modelKey: string;\n  providerModelId: string;\n  cacheClass: RouteCacheClass;\n  commercialStatus: RouteCommercialStatus;\n}\n\nconst PROVIDER_NATIVE_PROTOCOL = 'provider_native' satisfies HarnessProtocol;\nconst REGISTRY_DECLARED_HOST_POLICY = 'registry_declared' satisfies HarnessHostPolicy;\n\nconst harnessRecords = registry.harnesses as unknown as Readonly<Record<string, HarnessRecord>>;\n\nexport function getHarnessRequestParameters(harnessId: string): readonly RequestParameter[] {\n  return harnessRecords[harnessId]?.requestParameters ?? [];\n}\n\nexport function getHarnessMediaInput(harnessId: string): HarnessMediaInput {\n  return harnessRecords[harnessId]?.mediaInput ?? {};\n}\n\nexport function getHarnessResponseFormats(harnessId: string): readonly HarnessResponseFormat[] {\n  return harnessRecords[harnessId]?.responseFormats ?? [];\n}\n\nexport function harnessFeatureImplemented(harnessId: string, feature: string): boolean {\n  const record = harnessRecords[harnessId]?.features?.[feature];\n  return (\n    record?.implementation === 'implemented' &&\n    (record.providerSupport === 'native' || record.providerSupport === 'compatible')\n  );\n}\n\nfunction toProtocolHarness(harnessId: string, harness: HarnessRecord): ProtocolHarness | null {\n  const { protocol, baseUrl, apiKeyEnv } = harness;\n  if (protocol === PROVIDER_NATIVE_PROTOCOL || !baseUrl || !apiKeyEnv) return null;\n  return {\n    harnessId,\n    provider: harness.provider,\n    apiFamily: harness.apiFamily,\n    protocol,\n    baseUrl,\n    apiKeyEnv,\n    hostPolicy: harness.hostPolicy,\n    trustModes: harness.trustModes,\n  };\n}\n\nexport function getProtocolHarness(harnessId: string): ProtocolHarness | null {\n  const harness = harnessRecords[harnessId];\n  return harness ? toProtocolHarness(harnessId, harness) : null;\n}\n\nexport function listProtocolRoutes(): ProtocolRoute[] {\n  return Object.entries(routeRecords).flatMap(([routeId, route]) => {\n    const harness = getProtocolHarness(route.harnessId);\n    if (!harness) return [];\n    return [\n      {\n        ...harness,\n        routeId,\n        modelKey: route.modelKey,\n        provider: route.provider,\n        providerModelId: route.providerModelId,\n        cacheClass: route.cacheClass,\n        commercialStatus: route.commercialStatus,\n        trustModes: route.trustModes,\n      },\n    ];\n  });\n}\n\nexport type GatewayProtocol =\n  | 'openai_chat_completions'\n  | 'anthropic_messages';\n\nexport interface GatewayRecord {\n  id: string;\n  displayName: string;\n  protocol: GatewayProtocol;\n  baseUrlEnv: string;\n  apiKeyEnv: string;\n  extraHeaderEnvs?: Readonly<Record<string, string>>;\n  host: string;\n  governanceReviewedOn?: string;\n  discount?: GatewayDiscountPolicy;\n}\n\nexport interface GatewayDiscountPolicy {\n  requestField: string;\n  minPercent: number;\n  source: string;\n  verifiedOn: string;\n}\n\nexport interface GatewayHarness {\n  harnessId: string;\n  provider: string;\n  apiFamily: string;\n  protocol: Exclude<HarnessProtocol, 'provider_native'>;\n  hostPolicy: HarnessHostPolicy;\n  trustModes: readonly string[];\n  gateway: GatewayRecord;\n}\n\nexport interface GatewayRoute extends GatewayHarness {\n  routeId: string;\n  modelKey: string;\n  providerModelId: string;\n  cacheClass: RouteCacheClass;\n  commercialStatus: RouteCommercialStatus;\n}\n\nconst gatewayRecords = registry.gateways as unknown as Readonly<Record<string, GatewayRecord>>;\n\nexport function getGatewayDefinition(gatewayId: string): GatewayRecord | null {\n  return gatewayRecords[gatewayId] ?? null;\n}\n\nexport function getGatewayHarness(harnessId: string): GatewayHarness | null {\n  const harness = harnessRecords[harnessId];\n  if (!harness || harness.protocol === PROVIDER_NATIVE_PROTOCOL || !harness.gatewayId) return null;\n  const gateway = gatewayRecords[harness.gatewayId];\n  if (!gateway) return null;\n  return {\n    harnessId,\n    provider: harness.provider,\n    apiFamily: harness.apiFamily,\n    protocol: harness.protocol,\n    hostPolicy: harness.hostPolicy,\n    trustModes: harness.trustModes,\n    gateway,\n  };\n}\n\nexport function listGatewayRoutes(): GatewayRoute[] {\n  return Object.entries(routeRecords).flatMap(([routeId, route]) => {\n    const harness = getGatewayHarness(route.harnessId);\n    if (!harness) return [];\n    return [\n      {\n        ...harness,\n        routeId,\n        modelKey: route.modelKey,\n        provider: route.provider,\n        providerModelId: route.providerModelId,\n        cacheClass: route.cacheClass,\n        commercialStatus: route.commercialStatus,\n        trustModes: route.trustModes,\n      },\n    ];\n  });\n}\n\nexport const GATEWAY_BACKED_HARNESS_IDS: readonly string[] = Object.entries(harnessRecords)\n  .filter(([, harness]) => harness.gatewayId !== undefined)\n  .map(([harnessId]) => harnessId);\n\nexport const REGISTRY_HARNESS_IDS: readonly string[] = Object.keys(harnessRecords);\n\nexport const REGISTRY_DECLARED_PROVIDER_HOSTS: readonly string[] = [\n  ...new Set([\n    ...Object.values(harnessRecords)\n      .filter((harness) => harness.hostPolicy === REGISTRY_DECLARED_HOST_POLICY && harness.baseUrl)\n      .map((harness) => new URL(harness.baseUrl as string).hostname.toLowerCase()),\n    ...Object.values(harnessRecords)\n      .filter((harness) => harness.hostPolicy === REGISTRY_DECLARED_HOST_POLICY && harness.gatewayId)\n      .flatMap((harness) => {\n        const gateway = gatewayRecords[harness.gatewayId as string];\n        return gateway?.governanceReviewedOn ? [gateway.host.toLowerCase()] : [];\n      }),\n  ]),\n];\n\nexport type EndpointHostMatch = 'host' | 'hostSuffix' | 'domain' | 'baseUrl';\n\nexport interface EndpointHostRule {\n  match: EndpointHostMatch;\n  pattern: string;\n  endpointClass: string;\n  longTtlPromptCache: boolean;\n  hostPattern?: string;\n}\n\ninterface EndpointHostRecords {\n  rules: readonly EndpointHostRule[];\n  localHosts: readonly string[];\n  localHostSuffixes: readonly string[];\n}\n\nconst endpointHostRecords = registry.endpointHosts as unknown as EndpointHostRecords;\n\nexport const REGISTRY_ENDPOINT_HOST_RULES: readonly EndpointHostRule[] = endpointHostRecords.rules;\n\nexport const REGISTRY_LOCAL_ENDPOINT_HOSTS: readonly string[] = endpointHostRecords.localHosts;\n\nexport const REGISTRY_LOCAL_ENDPOINT_HOST_SUFFIXES: readonly string[] =\n  endpointHostRecords.localHostSuffixes;\n\nexport const INTRINSIC_CAPABILITY_NAMES = ${JSON.stringify(INTRINSIC_CAPABILITY_NAMES)} as const;\n\nexport const ROUTE_DEPENDENT_CAPABILITY_NAMES = ${JSON.stringify(ROUTE_DEPENDENT_CAPABILITY_NAMES)} as const;\n\nexport type IntrinsicCapabilityName = (typeof INTRINSIC_CAPABILITY_NAMES)[number];\n\nexport type RouteDependentCapabilityName = (typeof ROUTE_DEPENDENT_CAPABILITY_NAMES)[number];\n\nexport type ModelCapabilityName = IntrinsicCapabilityName | RouteDependentCapabilityName;\n\nexport type ModelCapabilityValue = boolean | null;\n\nexport type NormalizedModelCapabilities = Readonly<Record<ModelCapabilityName, ModelCapabilityValue>>;\n\nexport interface RetiredModelRecord {\n  id: string;\n  metadataPreserved: boolean;\n  displayName?: string;\n  provider?: string;\n  developer?: string;\n  modelType?: string;\n  contextWindow?: number | null;\n  capabilities?: Readonly<Record<string, boolean>>;\n  released?: string | null;\n  retiredOn?: string;\n  replacedBy?: string | null;\n  metadataSource?: string;\n}\n\nconst retiredModelRecords = registry.retiredModels as unknown as Readonly<\n  Record<string, RetiredModelRecord>\n>;\n\n/**\n * What a retired model was, for rows that still name it.\n * A retired model is gone from the live catalog on purpose, so a conversation\n * that used one has only the id left on the row. This is the only place its name and\n * capabilities survive.\n */\nexport function getRetiredModelRecord(modelKey: string): RetiredModelRecord | null {\n  return retiredModelRecords[modelKey] ?? null;\n}\n\nexport function isRetiredModelKey(modelKey: string): boolean {\n  return retiredModelRecords[modelKey] !== undefined;\n}\n\nexport function listRetiredModels(): readonly RetiredModelRecord[] {\n  return Object.values(retiredModelRecords);\n}\n\nexport default registry;\n`;
 const RUST_REGISTRY_MODULE_SOURCE = `// This file is generated by @agiworkforce/model-registry.\npub const MODEL_REGISTRY_JSON: &str = include_str!("model_registry.json");\n`;
 
 function yamlSingleQuoted(value) {

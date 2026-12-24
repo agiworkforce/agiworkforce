@@ -89,6 +89,27 @@ async function createWithEndpointPoolRetry<T>(create: () => Promise<T>): Promise
   }
 }
 
+/**
+ * OpenRouter turns `reasoning.effort` into each vendor's own field
+ * (https://openrouter.ai/docs/guides/best-practices/reasoning-tokens). Its model names are not
+ * catalog IDs, so the caller resolves the level with `effortModelAccepts` while it knows the model.
+ */
+export function applyOpenRouterReasoning(
+  params: object,
+  req: Pick<ChatRequest, 'model' | 'effort' | 'thinking'>,
+): void {
+  const wire = params as Record<string, unknown>;
+  // OpenRouter serves some Claude models with reasoning mandatory, where turning it off is refused.
+  if (req.thinking?.type === 'disabled' && !req.model.startsWith('anthropic/')) {
+    delete wire['reasoning_effort'];
+    wire['reasoning'] = { enabled: false };
+    return;
+  }
+  if (!req.effort) return;
+  delete wire['reasoning_effort'];
+  wire['reasoning'] = { effort: req.effort };
+}
+
 export function createOpenRouterAdapter(config: OpenRouterAdapterConfig = {}): ProviderAdapter {
   const { url: baseUrl } = resolveValidatedBaseUrl(config.baseUrl, OPENROUTER_DEFAULT_BASE_URL, {
     allowedHosts: [
@@ -166,6 +187,8 @@ export function createOpenRouterAdapter(config: OpenRouterAdapterConfig = {}): P
           req.zeroDataRetentionOnly,
           config.requiredProviderRouting,
         );
+
+        applyOpenRouterReasoning(params, req);
 
         params.stream_options = { include_usage: true };
 

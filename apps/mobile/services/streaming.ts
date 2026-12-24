@@ -605,7 +605,8 @@ interface InitialStreamRequest {
     metadata?: Record<string, unknown>;
     parent_id?: string | null;
   };
-  thinking?: boolean;
+  /** False is a switch nobody touched; a picked off on a model that starts on is the object. */
+  thinking?: boolean | { type: 'disabled' };
   effort?: Effort | 'none' | 'minimal';
   web_search?: boolean;
   web_fetch?: boolean;
@@ -707,7 +708,11 @@ async function attemptStream(
           const { thinking, ...restBody } = requestBody;
           return {
             ...restBody,
-            ...(typeof thinking === 'boolean' ? { thinking_mode: thinking } : {}),
+            ...(typeof thinking === 'boolean'
+              ? { thinking_mode: thinking }
+              : thinking
+                ? { thinking_mode: false, thinking }
+                : {}),
           };
         })()
       : requestBody;
