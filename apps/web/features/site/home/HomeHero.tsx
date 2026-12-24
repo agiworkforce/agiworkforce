@@ -27,16 +27,16 @@ export function HomeHero({
   tour: readonly string[];
 }) {
   return (
-    <section className={styles.hero} aria-labelledby="home-title">
-      <div className={`s-wrap ${styles.heroHead}`}>
-        <h1 id="home-title" className={`s-hero ${styles.title}`}>
+    <section className={styles['hero']} aria-labelledby="home-title">
+      <div className={`s-wrap ${styles['heroHead']}`}>
+        <h1 id="home-title" className={`s-hero ${styles['title']}`}>
           {title.map((line, index) => (
             <span key={line} className="s-arrive-line" style={order(index)}>
               {line}{' '}
             </span>
           ))}
         </h1>
-        <p className={`s-lead s-arrive ${styles.heroLead}`} style={order(3)}>
+        <p className={`s-lead s-arrive ${styles['heroLead']}`} style={order(3)}>
           {lead}
         </p>
         <div className="s-actions s-arrive" style={order(4)}>
@@ -47,12 +47,12 @@ export function HomeHero({
             {plans.label}
           </Action>
         </div>
-        <p className={`s-arrive ${styles.heroNote}`} style={order(5)}>
+        <p className={`s-arrive ${styles['heroNote']}`} style={order(5)}>
           {note}
         </p>
       </div>
       <div className="s-wrap">
-        <div className={styles.heroStage}>
+        <div className={styles['heroStage']}>
           <Window shared>
             <LiveWindow
               groups={groups}

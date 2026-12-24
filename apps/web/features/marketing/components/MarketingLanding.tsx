@@ -232,8 +232,8 @@ export function MarketingLanding() {
   return (
     <SitePage>
       <HomeHero
-        title={['Stop switching AI apps', 'The model changes, your work stays']}
-        lead={`${COMPANY_SITE_NAME} is one AI workspace for GPT, Claude, Gemini and more. Chat, research, write and code with the model you pick, or let Auto pick, and keep every project in one place.`}
+        title={['Stop switching AI apps', 'Your models, chats and projects in one place']}
+        lead={`${COMPANY_SITE_NAME} is one AI workspace for GPT, Claude, Gemini and more. Chat, research, write and code with the model you pick, or let Auto pick one for each request.`}
         note={`Free to start in your browser. ${surfaceAvailabilitySummary()}`}
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The question and answer are an example; the models are the real list.`}
         start={{ href: WEB_ENTRY_HREF, label: 'Try it free' }}
@@ -295,7 +295,7 @@ export function MarketingLanding() {
 
       <section className="s-coal s-chapter" aria-labelledby="home-models">
         <div className="s-wrap">
-          <div className={styles.modelsHead}>
+          <div className={styles['modelsHead']}>
             <h2 className="s-h2" id="home-models">
               Pick a model yourself or let Auto pick one for each request
             </h2>
@@ -313,7 +313,7 @@ export function MarketingLanding() {
       </section>
 
       <section className="s-wrap s-chapter" aria-labelledby="home-apps">
-        <div className={styles.appsHead}>
+        <div className={styles['appsHead']}>
           <Reveal as="h2" className="s-h1" id="home-apps">
             One account in the browser, the terminal and your editor
           </Reveal>
@@ -450,8 +450,8 @@ export function MarketingLanding() {
       </section>
 
       <section className="s-chapter" aria-labelledby="home-routes">
-        <div className={`s-wrap ${styles.routes}`}>
-          <div className={styles.routesHead}>
+        <div className={`s-wrap ${styles['routes']}`}>
+          <div className={styles['routesHead']}>
             <h2 className="s-h1" id="home-routes">
               Choose where your work runs. <span className="s-tone">Every session says which.</span>
             </h2>
@@ -495,7 +495,7 @@ export function MarketingLanding() {
       <section className="s-mist s-chapter s-on-squares" aria-labelledby="home-control">
         <Squares />
         <div className="s-wrap">
-          <div className={boxes.head}>
+          <div className={boxes['head']}>
             <h2 className="s-h1" id="home-control">
               You decide what it may do without asking
             </h2>
@@ -504,7 +504,7 @@ export function MarketingLanding() {
               that accept edits or run automatically can skip individual prompts, and Shift+Tab
               changes the mode.
             </p>
-            <div className={boxes.links}>
+            <div className={boxes['links']}>
               <Link href="/features/tools" className="s-link">
                 See tool permissions
               </Link>
@@ -513,7 +513,7 @@ export function MarketingLanding() {
               </Link>
             </div>
           </div>
-          <div className={`s-boxes ${boxes.boxes}`}>
+          <div className={`s-boxes ${boxes['boxes']}`}>
             <CodeBox
               name={PRODUCT_NAMES.code}
               href="/agi-code"

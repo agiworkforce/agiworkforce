@@ -12,10 +12,10 @@ export function ModelRibbon({
   makers: readonly { id: string; name: string }[];
 }) {
   return (
-    <section className={styles.ribbon} aria-label={label}>
-      <p className={styles.label}>{label}</p>
-      <div className={styles.paper}>
-        <div className={styles.pull}>
+    <section className={styles['ribbon']} aria-label={label}>
+      <p className={styles['label']}>{label}</p>
+      <div className={styles['paper']}>
+        <div className={styles['pull']}>
           {COPIES.map((copy) => (
             <ul key={copy} role="list" aria-hidden={copy > 0 || undefined}>
               {makers.map((maker) => (

@@ -26,31 +26,31 @@ export function HomePlans({
   note: string;
 }) {
   return (
-    <section className={`s-wrap ${styles.plansSection}`} aria-labelledby="home-plans">
-      <div className={styles.plansHead}>
+    <section className={`s-wrap ${styles['plansSection']}`} aria-labelledby="home-plans">
+      <div className={styles['plansHead']}>
         <h2 className="s-h1" id="home-plans">
           {title}
         </h2>
         <p className="s-copy">{lead}</p>
       </div>
-      <ul className={`s-boxes ${styles.plans}`} role="list">
+      <ul className={`s-boxes ${styles['plans']}`} role="list">
         {plans.map((plan, index) => (
           <Reveal as="li" key={plan.name} order={index}>
-            <Link href="/pricing" className={styles.plan}>
-              <span className={styles.planName}>{plan.name}</span>
-              <span className={styles.price}>
-                {plan.price} <span className={styles.per}>{plan.per}</span>
+            <Link href="/pricing" className={styles['plan']}>
+              <span className={styles['planName']}>{plan.name}</span>
+              <span className={styles['price']}>
+                {plan.price} <span className={styles['per']}>{plan.per}</span>
               </span>
-              <span className={styles.planSummary}>{plan.summary}</span>
+              <span className={styles['planSummary']}>{plan.summary}</span>
             </Link>
           </Reveal>
         ))}
       </ul>
-      <div className={styles.plansFoot}>
+      <div className={styles['plansFoot']}>
         <p className="s-small">{note}</p>
-        <div className={styles.links}>
+        <div className={styles['links']}>
           {links.map((link) => (
-            <Link key={link.href} href={link.href} className={styles.more}>
+            <Link key={link.href} href={link.href} className={styles['more']}>
               {link.label}
               <Arrow />
             </Link>
@@ -76,17 +76,17 @@ export function HomeQuestions({
   more: { href: string; label: string };
 }) {
   return (
-    <section className={`s-wrap ${styles.questions}`} aria-labelledby="home-questions">
-      <div className={styles.questionsHead}>
+    <section className={`s-wrap ${styles['questions']}`} aria-labelledby="home-questions">
+      <div className={styles['questionsHead']}>
         <h2 className="s-h2" id="home-questions">
           {title}
         </h2>
-        <Link href={more.href} className={styles.more}>
+        <Link href={more.href} className={styles['more']}>
           {more.label}
           <Arrow />
         </Link>
       </div>
-      <div className={styles.asked}>
+      <div className={styles['asked']}>
         {questions.map((entry, index) => (
           <Fold key={entry.question} title={entry.question} open={index === 0}>
             <p>{entry.answer}</p>
@@ -105,12 +105,12 @@ export function HomeReleases({
   releases: readonly { date: string; title: string; body: string; href: string }[];
 }) {
   return (
-    <section className={`s-wrap ${styles.releases}`} aria-labelledby="home-releases">
-      <div className={styles.releasesHead}>
+    <section className={`s-wrap ${styles['releases']}`} aria-labelledby="home-releases">
+      <div className={styles['releasesHead']}>
         <h2 className="s-h3" id="home-releases">
           {title}
         </h2>
-        <Link href="/release-notes" className={styles.more}>
+        <Link href="/release-notes" className={styles['more']}>
           All release notes
           <Arrow />
         </Link>
@@ -118,12 +118,12 @@ export function HomeReleases({
       <ul role="list">
         {releases.map((release) => (
           <li key={release.href}>
-            <Link href={release.href} className={styles.release}>
+            <Link href={release.href} className={styles['release']}>
               <time className="s-mono" dateTime={release.date}>
                 {release.date}
               </time>
-              <span className={styles.releaseTitle}>{release.title}</span>
-              <span className={styles.releaseBody}>{release.body}</span>
+              <span className={styles['releaseTitle']}>{release.title}</span>
+              <span className={styles['releaseBody']}>{release.body}</span>
             </Link>
           </li>
         ))}

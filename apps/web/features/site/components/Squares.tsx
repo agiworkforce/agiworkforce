@@ -93,7 +93,7 @@ export function Squares({ className }: { className?: string }) {
   }, []);
 
   return (
-    <div className={[styles.squares, className].filter(Boolean).join(' ')} aria-hidden="true">
+    <div className={[styles['squares'], className].filter(Boolean).join(' ')} aria-hidden="true">
       <canvas ref={canvas} />
     </div>
   );

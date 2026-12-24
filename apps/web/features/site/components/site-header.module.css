@@ -286,3 +286,10 @@
     display: inline-flex;
   }
 }
+
+/* On the narrowest phones the theme moves out of the bar; the menu still has it. */
+@media (max-width: 359px) {
+  .icon:not(.menu) {
+    display: none;
+  }
+}

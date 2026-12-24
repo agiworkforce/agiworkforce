@@ -49,7 +49,7 @@ export function SurfaceStage({ surfaces, label }: { surfaces: readonly Surface[]
   };
 
   return (
-    <div className={styles.surfaces}>
+    <div className={styles['surfaces']}>
       <div className="s-seg" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
         {surfaces.map((surface, index) => (
           <button
@@ -67,7 +67,7 @@ export function SurfaceStage({ surfaces, label }: { surfaces: readonly Surface[]
             onClick={() => choose(index)}
           >
             {surface.short}
-            {surface.released ? null : <span className={styles.soon}>{surface.status}</span>}
+            {surface.released ? null : <span className={styles['soon']}>{surface.status}</span>}
           </button>
         ))}
       </div>
@@ -78,42 +78,42 @@ export function SurfaceStage({ surfaces, label }: { surfaces: readonly Surface[]
           id={`${id}-panel-${surface.id}`}
           aria-labelledby={`${id}-tab-${surface.id}`}
           hidden={index !== active}
-          className={styles.panel}
+          className={styles['panel']}
         >
-          <div className={styles.stage} data-shape={surface.shape}>
+          <div className={styles['stage']} data-shape={surface.shape}>
             {index === active ? (
               <ViewTransition name="surface-window" share="surface-window" default="none">
-                <div className={styles.shape}>
+                <div className={styles['shape']}>
                   <Window kind={surface.shape === 'phone' ? 'phone' : 'window'}>
                     {surface.scene}
                   </Window>
                 </div>
               </ViewTransition>
             ) : (
-              <div className={styles.shape}>
+              <div className={styles['shape']}>
                 <Window kind={surface.shape === 'phone' ? 'phone' : 'window'}>
                   {surface.scene}
                 </Window>
               </div>
             )}
           </div>
-          <div className={styles.text}>
+          <div className={styles['text']}>
             <div>
               <h3 className="s-h3">{surface.tagline}</h3>
               <p>{surface.body}</p>
             </div>
-            <ul role="list" className={styles.capabilities}>
+            <ul role="list" className={styles['capabilities']}>
               {surface.capabilities.map((capability) => (
                 <li key={capability}>{capability}</li>
               ))}
             </ul>
-            <div className={styles.where}>
+            <div className={styles['where']}>
               <p>
                 {surface.platforms}
                 <br />
                 {surface.status}
               </p>
-              <Link href={surface.href} className={styles.more}>
+              <Link href={surface.href} className={styles['more']}>
                 {surface.name}
                 <Arrow />
               </Link>

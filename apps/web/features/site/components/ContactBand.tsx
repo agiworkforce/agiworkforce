@@ -8,12 +8,12 @@ export function ContactBand() {
   return (
     <UnlessEmbedded>
       <section
-        className={`s-coal ${styles.band}`}
+        className={`s-coal ${styles['band']}`}
         data-site="part"
         aria-labelledby="site-contact-title"
       >
-        <div className={`s-wrap ${styles.inner}`}>
-          <div className={styles.words}>
+        <div className={`s-wrap ${styles['inner']}`}>
+          <div className={styles['words']}>
             <h2 className="s-h1" id="site-contact-title">
               One AI workspace for your whole company
             </h2>
@@ -23,7 +23,7 @@ export function ContactBand() {
             </p>
             <ContactField action="Contact sales" />
           </div>
-          <div className={styles.figure} aria-hidden="true">
+          <div className={styles['figure']} aria-hidden="true">
             <AgiMark />
           </div>
         </div>

@@ -63,15 +63,15 @@ export function ContactField({ action }: { action: string }) {
 
   if (step === 'sent') {
     return (
-      <p className={styles.sent} role="status">
+      <p className={styles['sent']} role="status">
         Thank you. A person will write to <strong>{email.trim()}</strong>.
       </p>
     );
   }
 
   return (
-    <form onSubmit={submit} noValidate className={styles.form} aria-busy={step === 'sending'}>
-      <div className={styles.pill} data-problem={problem ? '' : undefined}>
+    <form onSubmit={submit} noValidate className={styles['form']} aria-busy={step === 'sending'}>
+      <div className={styles['pill']} data-problem={problem ? '' : undefined}>
         <label htmlFor={`${id}-email`} className="sr-only">
           Email address
         </label>
@@ -98,14 +98,14 @@ export function ContactField({ action }: { action: string }) {
           {step === 'sending' ? 'Sending' : action}
         </button>
       </div>
-      <p id={`${id}-problem`} role="alert" className={styles.problem}>
+      <p id={`${id}-problem`} role="alert" className={styles['problem']}>
         {problem}
       </p>
-      <div className={styles.terms} data-open={started || undefined} inert={!started}>
+      <div className={styles['terms']} data-open={started || undefined} inert={!started}>
         <fieldset ref={consent} disabled={step === 'sending'}>
           <legend className="sr-only">What you are agreeing to</legend>
           {PURPOSES.map((purpose) => (
-            <label key={purpose.id} className={styles.agree}>
+            <label key={purpose.id} className={styles['agree']}>
               <input
                 type="checkbox"
                 name={`consent-${purpose.id}`}
@@ -123,7 +123,7 @@ export function ContactField({ action }: { action: string }) {
               </span>
             </label>
           ))}
-          <details className={styles.covers}>
+          <details className={styles['covers']}>
             <summary>What this covers</summary>
             {PURPOSES.map((purpose) => (
               <p key={purpose.id}>{purpose.description}</p>

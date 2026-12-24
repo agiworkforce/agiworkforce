@@ -192,6 +192,7 @@
 /* ---- buttons ---- */
 
 [data-site] .s-btn {
+  white-space: nowrap;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -371,8 +372,14 @@
     background-color var(--s-move) linear;
 }
 
-[data-site] .s-copyline code {
+/* A command wraps between its words, never inside a flag; only a word wider than the line breaks. */
+[data-site] .s-copyline code > span {
+  display: inline-block;
+  max-inline-size: 100%;
   overflow-wrap: anywhere;
+}
+
+[data-site] .s-copyline code {
   font: 460 var(--s-t-small) / 1.5 var(--s-code);
 }
 

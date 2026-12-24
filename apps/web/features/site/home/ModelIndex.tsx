@@ -32,9 +32,9 @@ export function ModelIndex({
   if (!model) return null;
 
   return (
-    <div className={styles.index} style={{ '--share': model.contextShare } as CSSProperties}>
+    <div className={styles['index']} style={{ '--share': model.contextShare } as CSSProperties}>
       <div
-        className={styles.names}
+        className={styles['names']}
         role="radiogroup"
         aria-label="Choose a model to see its limits and prices"
         onPointerLeave={() => setNear(null)}
@@ -42,7 +42,7 @@ export function ModelIndex({
         {models.map((entry) => (
           <label
             key={entry.id}
-            className={styles.name}
+            className={styles['name']}
             data-on={entry.id === model.id || undefined}
             onPointerEnter={(event) => {
               if (event.pointerType === 'mouse') setNear(entry.id);
@@ -58,20 +58,20 @@ export function ModelIndex({
                 setNear(null);
               }}
             />
-            <CompanyMark company={entry.developerId} className={styles.mark} />
+            <CompanyMark company={entry.developerId} className={styles['mark']} />
             {entry.name}
           </label>
         ))}
       </div>
-      <dl className={styles.facts} aria-live="polite">
-        <div className={styles.who}>
+      <dl className={styles['facts']} aria-live="polite">
+        <div className={styles['who']}>
           <dt>{model.developer}</dt>
           <dd key={model.id}>{model.name}</dd>
         </div>
         <div>
           <dt>Context window</dt>
           <dd key={`${model.id}-c`}>{model.context}</dd>
-          <span className={styles.meter} aria-hidden="true" />
+          <span className={styles['meter']} aria-hidden="true" />
         </div>
         <div>
           <dt>Per 1M tokens in, out</dt>
@@ -81,7 +81,7 @@ export function ModelIndex({
         </div>
         <div>
           <dt>Reads {model.reads}</dt>
-          <dd className={styles.plans} key={`${model.id}-l`}>
+          <dd className={styles['plans']} key={`${model.id}-l`}>
             {model.plans}
           </dd>
         </div>

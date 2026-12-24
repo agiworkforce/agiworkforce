@@ -116,10 +116,10 @@ export function LiveWindow({
   };
 
   const picker = (
-    <div className={styles.picker} data-menu={menu}>
+    <div className={styles['picker']} data-menu={menu}>
       <button
         type="button"
-        className={styles.chip}
+        className={styles['chip']}
         aria-expanded={menu !== 'closed'}
         aria-controls={`${name}-menu`}
         aria-label={`Model: ${model.name}`}
@@ -131,9 +131,9 @@ export function LiveWindow({
         <CompanyMark
           key={model.developerId}
           company={model.developerId}
-          className={styles.chipMark}
+          className={styles['chipMark']}
         />
-        <span className={styles.chipName} key={model.id}>
+        <span className={styles['chipName']} key={model.id}>
           {model.name}
         </span>
         <ChevronDown className="agi-app-icon agi-app-icon--sm" aria-hidden="true" />
@@ -145,19 +145,19 @@ export function LiveWindow({
     <div
       id={`${name}-menu`}
       ref={list}
-      className={styles.menu}
+      className={styles['menu']}
       data-menu={menu}
       data-answered={answered || undefined}
       role="radiogroup"
       aria-label="Model"
     >
       {groups.map((group) => (
-        <div key={group.id} className={styles.menuGroup}>
-          <p className={styles.menuLabel}>{group.label}</p>
+        <div key={group.id} className={styles['menuGroup']}>
+          <p className={styles['menuLabel']}>{group.label}</p>
           {group.models.map((entry) => (
             <label
               key={entry.id}
-              className={styles.row}
+              className={styles['row']}
               data-selected={entry.id === model.id || undefined}
             >
               <input
@@ -167,11 +167,11 @@ export function LiveWindow({
                 checked={entry.id === model.id}
                 onChange={() => pick(entry.id)}
               />
-              <CompanyMark company={entry.developerId} className={styles.rowMark} />
-              <span className={styles.rowName}>{entry.name}</span>
-              <span className={styles.rowBy}>{entry.developer}</span>
-              <span className={styles.rowContext}>{entry.context}</span>
-              <Check className={styles.tick} aria-hidden="true" />
+              <CompanyMark company={entry.developerId} className={styles['rowMark']} />
+              <span className={styles['rowName']}>{entry.name}</span>
+              <span className={styles['rowBy']}>{entry.developer}</span>
+              <span className={styles['rowContext']}>{entry.context}</span>
+              <Check className={styles['tick']} aria-hidden="true" />
             </label>
           ))}
         </div>
@@ -181,11 +181,11 @@ export function LiveWindow({
 
   const composer = (
     <ViewTransition name="home-composer" share="home-composer" default="none">
-      <div className={`agi-app-composer ${styles.composer}`}>
+      <div className={`agi-app-composer ${styles['composer']}`}>
         {answered ? (
           <span className="agi-app-placeholder">Ask a follow-up</span>
         ) : (
-          <span className={`agi-app-draft ${styles.typed}`}>{question}</span>
+          <span className={`agi-app-draft ${styles['typed']}`}>{question}</span>
         )}
         <div className="agi-app-composer-row">
           <div className="agi-app-composer-modes" aria-hidden="true">
@@ -197,7 +197,7 @@ export function LiveWindow({
               Style
             </span>
             {picker}
-            <Mic className={`agi-app-icon agi-app-icon--lg ${styles.mic}`} aria-hidden="true" />
+            <Mic className={`agi-app-icon agi-app-icon--lg ${styles['mic']}`} aria-hidden="true" />
             {answered ? (
               <span className="agi-app-send" aria-hidden="true">
                 <AudioLines className="agi-app-icon" />
@@ -205,7 +205,7 @@ export function LiveWindow({
             ) : (
               <button
                 type="button"
-                className={styles.send}
+                className={styles['send']}
                 aria-label="Show the example answer"
                 onClick={() => answer(true)}
               >
@@ -219,31 +219,31 @@ export function LiveWindow({
   );
 
   return (
-    <div className={styles.live}>
-      <PreviewRoot kind="web" label={label} className={styles.frame} operable>
+    <div className={styles['live']}>
+      <PreviewRoot kind="web" label={label} className={styles['frame']} operable>
         <div className="agi-app-chrome" aria-hidden="true">
           <TrafficLights />
           <span className="agi-app-url">agiworkforce.com/chat</span>
         </div>
         <div className="agi-app-shell">
-          <div className={styles.side} aria-hidden="true">
+          <div className={styles['side']} aria-hidden="true">
             <AppSidebar chats={WEB_CHATS} sessionActive={answered} />
           </div>
-          <div className={`agi-app-main ${styles.main}`} data-answered={answered || undefined}>
+          <div className={`agi-app-main ${styles['main']}`} data-answered={answered || undefined}>
             {answered ? (
-              <div className={styles.thread}>
+              <div className={styles['thread']}>
                 <WebThread />
-                <div className={styles.receipt} aria-live="polite">
+                <div className={styles['receipt']} aria-live="polite">
                   Sent on <strong>Auto</strong>. In the app, every answer names the model that wrote
                   it.
-                  <button type="button" className={styles.again} onClick={() => answer(false)}>
+                  <button type="button" className={styles['again']} onClick={() => answer(false)}>
                     <RotateCcw aria-hidden="true" />
                     Ask again
                   </button>
                 </div>
               </div>
             ) : (
-              <div className={styles.greeting} aria-hidden="true">
+              <div className={styles['greeting']} aria-hidden="true">
                 <NewChatGreeting />
               </div>
             )}
@@ -252,9 +252,9 @@ export function LiveWindow({
         </div>
       </PreviewRoot>
       {menuPanel}
-      <div className={styles.facts} data-hidden={answered || undefined} aria-live="polite">
-        <p key={model.id} className={styles.factsName}>
-          <CompanyMark company={model.developerId} size={20} className={styles.factsMark} />
+      <div className={styles['facts']} data-hidden={answered || undefined} aria-live="polite">
+        <p key={model.id} className={styles['factsName']}>
+          <CompanyMark company={model.developerId} size={20} className={styles['factsMark']} />
           {model.name}
           <span>{model.id === AUTO_ID ? 'Picks a model for each request' : model.developer}</span>
         </p>

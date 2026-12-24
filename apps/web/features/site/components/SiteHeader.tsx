@@ -36,18 +36,18 @@ export function SiteHeader({
   }, []);
 
   return (
-    <header ref={header} className={styles.header} data-site="part">
-      <div className={`s-wrap ${styles.bar}`}>
-        <Link href="/" className={styles.home} aria-label={PRODUCT_BRAND}>
+    <header ref={header} className={styles['header']} data-site="part">
+      <div className={`s-wrap ${styles['bar']}`}>
+        <Link href="/" className={styles['home']} aria-label={PRODUCT_BRAND}>
           <AgiMark />
         </Link>
         {minimal ? null : <SiteNav />}
-        <div className={styles.end}>
+        <div className={styles['end']}>
           {minimal ? null : <SiteFind />}
-          <ThemeSwitch className={styles.icon} />
+          <ThemeSwitch className={styles['icon']} />
           {minimal ? null : (
             <>
-              <Link href={CONTACT_SALES_HREF} className={`${styles.link} ${styles.quiet}`}>
+              <Link href={CONTACT_SALES_HREF} className={`${styles['link']} ${styles['quiet']}`}>
                 Contact sales
               </Link>
               {signedIn ? (
@@ -56,7 +56,7 @@ export function SiteHeader({
                 </Action>
               ) : (
                 <>
-                  <Link href={SIGN_IN_HREF} className={`${styles.link} ${styles.quiet}`}>
+                  <Link href={SIGN_IN_HREF} className={`${styles['link']} ${styles['quiet']}`}>
                     Sign in
                   </Link>
                   <Action href={WEB_ENTRY_HREF} kind="dark" size="small">

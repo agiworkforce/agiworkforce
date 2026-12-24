@@ -38,6 +38,30 @@ test('a reference no stylesheet or script defines is reported', () => {
   assert.match(runGuard(), MISSING);
 });
 
+test('a module may read a token its own folder declares, and no other', () => {
+  const part = '.part {\n  color: var(--tone);\n}\n';
+  const whole = '.whole {\n  --tone: red;\n}\n';
+  const unknown = /part\.module\.css:2 references --tone/;
+  assert.doesNotMatch(
+    runGuard({
+      files: {
+        'apps/web/ui/card/part.module.css': part,
+        'apps/web/ui/card/card.module.css': whole,
+      },
+    }),
+    unknown,
+  );
+  assert.match(
+    runGuard({
+      files: {
+        'apps/web/ui/card/part.module.css': part,
+        'apps/web/ui/list/list.module.css': whole,
+      },
+    }),
+    unknown,
+  );
+});
+
 test('a commented-out setProperty does not define a token (AUDIT-CSS-COMMENTED-RUNTIME-TOKEN-01)', () => {
   for (const source of [
     "// document.documentElement.style.setProperty('--ghost', 'red');\nexport {};\n",

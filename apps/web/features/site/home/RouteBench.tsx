@@ -23,8 +23,8 @@ export function RouteBench({ routes, legend }: { routes: readonly RouteChoice[];
   if (!route) return null;
 
   return (
-    <div className={styles.bench}>
-      <div className={styles.choices}>
+    <div className={styles['bench']}>
+      <div className={styles['choices']}>
         <fieldset className="s-seg">
           <legend className="sr-only">{legend}</legend>
           {routes.map((entry) => (
@@ -40,18 +40,18 @@ export function RouteBench({ routes, legend }: { routes: readonly RouteChoice[];
             </label>
           ))}
         </fieldset>
-        <p key={route.id} className={styles.line} aria-live="polite">
+        <p key={route.id} className={styles['line']} aria-live="polite">
           {route.line}
         </p>
       </div>
-      <div className={styles.terminal}>
+      <div className={styles['terminal']}>
         {routes.map((entry) => (
           <div key={entry.id} data-on={entry.id === route.id || undefined}>
             <Window>{entry.scene}</Window>
           </div>
         ))}
       </div>
-      <dl className={styles.receipt} aria-live="polite">
+      <dl className={styles['receipt']} aria-live="polite">
         {route.receipt.map((row, index) => (
           <div key={row.label}>
             <dt>{row.label}</dt>
@@ -61,7 +61,7 @@ export function RouteBench({ routes, legend }: { routes: readonly RouteChoice[];
           </div>
         ))}
       </dl>
-      <Link href={route.action.href} className={styles.more}>
+      <Link href={route.action.href} className={styles['more']}>
         {route.action.label}
         <Arrow />
       </Link>

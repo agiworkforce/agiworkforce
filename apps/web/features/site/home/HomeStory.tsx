@@ -30,7 +30,7 @@ export function HomeStory({
 }) {
   return (
     <section
-      className={styles.story}
+      className={styles['story']}
       aria-labelledby="home-uses"
       style={
         {
@@ -39,7 +39,7 @@ export function HomeStory({
         } as CSSProperties
       }
     >
-      <div className={`s-wrap ${styles.head}`}>
+      <div className={`s-wrap ${styles['head']}`}>
         <Reveal as="h2" className="s-h1" id="home-uses">
           {title}
         </Reveal>
@@ -47,30 +47,30 @@ export function HomeStory({
           {lead}
         </Reveal>
       </div>
-      <div className={styles.body}>
-        <ol className={`s-wrap ${styles.stage}`} role="list">
+      <div className={styles['body']}>
+        <ol className={`s-wrap ${styles['stage']}`} role="list">
           {steps.map((step, index) => (
             <li
               key={step.href}
-              className={styles.step}
+              className={styles['step']}
               style={{ '--at': index, '--line': timeline(index) } as CSSProperties}
             >
-              <div className={styles.caption}>
-                <span className={styles.progress} aria-hidden="true" />
+              <div className={styles['caption']}>
+                <span className={styles['progress']} aria-hidden="true" />
                 <h3 className="s-h3">{step.title}</h3>
                 <p className="s-small">{step.body}</p>
-                <Link href={step.href} className={styles.more}>
+                <Link href={step.href} className={styles['more']}>
                   {step.more}
                   <Arrow />
                 </Link>
               </div>
-              <div className={styles.frame}>
+              <div className={styles['frame']}>
                 <Window>{step.scene}</Window>
               </div>
             </li>
           ))}
         </ol>
-        <div className={styles.track} aria-hidden="true">
+        <div className={styles['track']} aria-hidden="true">
           {steps.map((step, index) => (
             <i
               key={step.href}

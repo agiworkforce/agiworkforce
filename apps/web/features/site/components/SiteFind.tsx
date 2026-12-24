@@ -70,21 +70,21 @@ export function SiteFind() {
 
   return (
     <>
-      <button type="button" className={styles.trigger} onClick={open} aria-haspopup="dialog">
+      <button type="button" className={styles['trigger']} onClick={open} aria-haspopup="dialog">
         <Search aria-hidden="true" />
-        <span className={styles.triggerWord}>Search</span>
+        <span className={styles['triggerWord']}>Search</span>
         <kbd aria-hidden="true">⌘K</kbd>
       </button>
       <dialog
         ref={dialog}
-        className={styles.dialog}
+        className={styles['dialog']}
         aria-label="Search this site"
         onClick={(event) => {
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}
       >
-        <div className={styles.sheet}>
-          <label className={styles.field}>
+        <div className={styles['sheet']}>
+          <label className={styles['field']}>
             <Search aria-hidden="true" />
             <input
               autoFocus
@@ -106,18 +106,22 @@ export function SiteFind() {
               }}
               onKeyDown={onInputKey}
             />
-            <button type="button" className={styles.close} onClick={() => dialog.current?.close()}>
+            <button
+              type="button"
+              className={styles['close']}
+              onClick={() => dialog.current?.close()}
+            >
               Esc<span className="sr-only">, close search</span>
             </button>
           </label>
-          <ul id={`${id}-list`} className={styles.list} role="listbox" aria-label="Results">
+          <ul id={`${id}-list`} className={styles['list']} role="listbox" aria-label="Results">
             {options.map((option, index) => (
               <li
                 key={option.href}
                 id={`${id}-${index}`}
                 role="option"
                 aria-selected={index === current}
-                className={styles.option}
+                className={styles['option']}
                 data-ask={option.page ? undefined : ''}
                 ref={(node) => {
                   if (node && index === current) node.scrollIntoView({ block: 'nearest' });
@@ -127,15 +131,15 @@ export function SiteFind() {
               >
                 {option.page ? (
                   <>
-                    <span className={styles.label}>{option.page.label}</span>
-                    <span className={styles.summary}>{option.page.summary}</span>
-                    <span className={styles.section}>{option.page.section}</span>
+                    <span className={styles['label']}>{option.page.label}</span>
+                    <span className={styles['summary']}>{option.page.summary}</span>
+                    <span className={styles['section']}>{option.page.section}</span>
                   </>
                 ) : (
                   <>
-                    <span className={styles.label}>Ask in chat</span>
-                    <span className={styles.summary}>{asked}</span>
-                    <ArrowUpRight className={styles.go} aria-hidden="true" />
+                    <span className={styles['label']}>Ask in chat</span>
+                    <span className={styles['summary']}>{asked}</span>
+                    <ArrowUpRight className={styles['go']} aria-hidden="true" />
                   </>
                 )}
               </li>
@@ -150,7 +154,7 @@ export function SiteFind() {
           >
             {options[current]?.page?.label ?? 'Ask in chat'}
           </Link>
-          <p className={styles.hint} aria-hidden="true">
+          <p className={styles['hint']} aria-hidden="true">
             <CornerDownLeft /> opens the highlighted line
           </p>
         </div>

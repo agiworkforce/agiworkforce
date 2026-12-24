@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
 const CONFIRM_MS = 1600;
@@ -37,7 +37,14 @@ export function CopyLine({ command, label }: { command: string; label?: string }
       aria-label={`${label ?? 'Copy command'}: ${command}`}
       onClick={copy}
     >
-      <code>{command}</code>
+      <code>
+        {command.split(' ').map((word, index) => (
+          <Fragment key={index}>
+            {index > 0 ? ' ' : null}
+            <span>{word}</span>
+          </Fragment>
+        ))}
+      </code>
       <span className="s-copyline-state">
         <Icon aria-hidden="true" key={String(copied)} />
         <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>

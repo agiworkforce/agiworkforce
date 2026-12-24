@@ -125,10 +125,31 @@
 }
 
 .foot {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  display: flex;
+  align-items: center;
   gap: 0.75rem;
   padding: 1rem var(--s-gutter) max(1rem, env(safe-area-inset-bottom));
   border-block-start: 1px solid var(--s-line);
+}
+
+.foot > :global(.s-btn) {
+  flex: 1;
+}
+
+.theme {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-control);
+  background: none;
+  color: var(--s-text);
+  cursor: pointer;
+}
+
+.theme svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
 }

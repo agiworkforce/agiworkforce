@@ -39,19 +39,19 @@ function Group({
   onNavigate: () => void;
 }) {
   return (
-    <div className={styles.group}>
-      <ul className={styles.items} role="list" data-count={group.items.length}>
+    <div className={styles['group']}>
+      <ul className={styles['items']} role="list" data-count={group.items.length}>
         {group.items.map((item, order) => (
           <li key={item.href} style={{ '--s-i': order } as CSSProperties}>
             <Link
               href={item.href}
-              className={styles.item}
+              className={styles['item']}
               aria-current={isCurrent(pathname, item.href) ? 'page' : undefined}
               onClick={onNavigate}
             >
-              <span className={styles.itemName}>{item.label}</span>
+              <span className={styles['itemName']}>{item.label}</span>
               {item.description ? (
-                <span className={styles.itemNote}>{item.description}</span>
+                <span className={styles['itemNote']}>{item.description}</span>
               ) : null}
             </Link>
           </li>
@@ -60,7 +60,7 @@ function Group({
       {group.footer ? (
         <Link
           href={group.footer.href}
-          className={styles.all}
+          className={styles['all']}
           aria-current={pathname === group.footer.href ? 'page' : undefined}
           onClick={onNavigate}
         >
@@ -134,7 +134,7 @@ export function SiteNav() {
 
   return (
     <nav
-      className={styles.nav}
+      className={styles['nav']}
       aria-label="Primary"
       onKeyDown={onKeyDown}
       onBlur={onBlur}
@@ -148,7 +148,7 @@ export function SiteNav() {
             triggers.current[index] = node;
           }}
           type="button"
-          className={styles.link}
+          className={styles['link']}
           data-current={currentNavGroup(pathname) === group.label || undefined}
           aria-expanded={openIndex === index}
           aria-controls={`${baseId}-${index}`}
@@ -160,15 +160,15 @@ export function SiteNav() {
       ))}
       <Link
         href="/pricing"
-        className={styles.link}
+        className={styles['link']}
         aria-current={isCurrent(pathname, '/pricing') ? 'page' : undefined}
         onMouseEnter={closeSoon}
       >
         Pricing
       </Link>
-      <div className={styles.drop} onMouseEnter={keepOpen}>
+      <div className={styles['drop']} onMouseEnter={keepOpen}>
         <div
-          className={styles.panel}
+          className={styles['panel']}
           data-open={openIndex !== null || undefined}
           style={{ '--panel-height': `${height}px` } as CSSProperties}
         >
@@ -179,7 +179,7 @@ export function SiteNav() {
               ref={(node) => {
                 groups.current[index] = node;
               }}
-              className={styles.sheet}
+              className={styles['sheet']}
               data-from={openIndex === index ? (from ?? undefined) : undefined}
               hidden={openIndex !== index}
             >
