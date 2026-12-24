@@ -52,6 +52,7 @@
   --s-ink: var(--s-on-coal);
   --s-text: var(--s-on-coal-soft);
   --s-soft: var(--s-on-coal-soft);
+  --s-tone: var(--c-medium-grey);
   --s-link: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
   --s-mark: color-mix(in srgb, var(--c-blue) 72%, var(--c-white));
   --s-solid: var(--c-white);
@@ -108,6 +109,11 @@
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.014em;
+}
+
+/* The second half of a heading that says a little more, one tone down. */
+[data-site] .s-tone {
+  color: var(--s-tone);
 }
 
 [data-site] .s-lead {

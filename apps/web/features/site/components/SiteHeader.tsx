@@ -11,6 +11,7 @@ import {
 } from '@/features/marketing/components/system/nav';
 import { AgiMark } from '@shared/components/agi/AgiMark';
 import { Action } from './Action';
+import { SiteFind } from './SiteFind';
 import { SiteMenu } from './SiteMenu';
 import { SiteNav } from './SiteNav';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -42,6 +43,7 @@ export function SiteHeader({
         </Link>
         {minimal ? null : <SiteNav />}
         <div className={styles.end}>
+          {minimal ? null : <SiteFind />}
           <ThemeSwitch className={styles.icon} />
           {minimal ? null : (
             <>

@@ -22,6 +22,7 @@
   --s-field: color-mix(in srgb, var(--c-dark-grey) 35%, var(--c-medium-grey));
   --s-ink: var(--c-near-black);
   --s-text: var(--c-dark-grey);
+  --s-tone: color-mix(in srgb, var(--c-medium-grey) 45%, var(--c-dark-grey));
   --s-soft: var(--c-dark-grey);
   --s-quiet: var(--c-medium-grey);
 
@@ -97,6 +98,7 @@
   --s-field: color-mix(in srgb, var(--c-medium-grey) 62%, var(--c-dark-grey));
   --s-ink: var(--c-off-white);
   --s-text: color-mix(in srgb, var(--c-medium-grey) 30%, var(--c-light-grey));
+  --s-tone: var(--c-medium-grey);
   --s-soft: color-mix(in srgb, var(--c-medium-grey) 78%, var(--c-light-grey));
 
   --s-link: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));

@@ -114,6 +114,17 @@
   pointer-events: auto;
 }
 
+.panel::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -1px 0 auto;
+  block-size: 1px;
+  background: var(--s-line-strong);
+  transform: translate3d(0, var(--panel-height, 0px), 0);
+  transition: transform 420ms var(--s-out);
+}
+
 .sheet {
   position: absolute;
   inset-block-start: 0;

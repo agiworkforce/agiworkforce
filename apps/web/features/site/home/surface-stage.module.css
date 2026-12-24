@@ -6,8 +6,8 @@
 .tabs {
   display: flex;
   gap: 0 clamp(1.25rem, 0.5rem + 2vw, 2.75rem);
-  margin-inline: calc(-1 * var(--s-gutter));
-  padding-inline: var(--s-gutter);
+  margin: -6px calc(-1 * var(--s-gutter));
+  padding: 6px var(--s-gutter);
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
