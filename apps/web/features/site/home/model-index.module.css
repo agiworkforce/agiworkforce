@@ -8,16 +8,31 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.08em 0.5em;
-  font: 600 clamp(1.875rem, 1rem + 3.9vw, 4.75rem) / 1.08 var(--s-display);
-  font-stretch: 104%;
+  font: 600 clamp(1.5rem, 1rem + 2.1vw, 3rem) / 1.2 var(--s-display);
   letter-spacing: -0.042em;
 }
 
 .name {
   position: relative;
+  display: inline-flex;
+  align-items: center;
   color: color-mix(in srgb, var(--c-medium-grey) 58%, var(--c-near-black));
   cursor: pointer;
   transition: color 260ms linear;
+}
+
+.mark {
+  --mark-size: 0.62em;
+  inline-size: 0.62em;
+  block-size: 0.62em;
+  margin-inline-end: 0.22em;
+  flex: none;
+  opacity: 0.62;
+  transition: opacity 260ms linear;
+}
+
+.name[data-on] .mark {
+  opacity: 1;
 }
 
 .name input {
@@ -42,7 +57,7 @@
 }
 
 .name:has(input:focus-visible) {
-  outline: 2px solid var(--s-blue-text);
+  outline: 2px solid var(--s-mark);
   outline-offset: 4px;
   border-radius: var(--s-r-small);
 }

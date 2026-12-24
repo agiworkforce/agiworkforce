@@ -2,7 +2,8 @@
  * The public site's foundation. Seven colours, by their exact values: white, off-white, light grey,
  * medium grey, dark grey, near-black and blue. Everything else is a mix of two of them.
  * Medium grey is too light for small text on white, so there it is for icons and large figures;
- * on near-black it carries secondary text.
+ * on near-black it carries secondary text. Words use these colours and no others, with blue kept
+ * for links. Full colour belongs to logos, product windows and pictures.
  */
 [data-site] {
   --c-white: #ffffff;
@@ -26,7 +27,8 @@
 
   --s-blue: var(--c-blue);
   --s-blue-press: color-mix(in srgb, var(--c-blue) 82%, var(--c-near-black));
-  --s-blue-text: var(--c-blue);
+  --s-link: var(--c-blue);
+  --s-mark: var(--c-blue);
   --s-blue-wash: color-mix(in srgb, var(--c-blue) 7%, var(--c-white));
   --s-blue-line: color-mix(in srgb, var(--c-blue) 30%, var(--c-white));
   --s-on-blue: var(--c-white);
@@ -44,6 +46,8 @@
   --s-on-coal-soft: color-mix(in srgb, var(--c-medium-grey) 60%, var(--c-light-grey));
   --s-on-coal-blue: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
 
+  /* A lit top edge and a short shadow: enough for a button to feel like one. */
+  --s-press-edge: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(17 24 39 / 0.22);
   --s-lift-window:
     0 1px 2px rgb(17 24 39 / 0.05), 0 16px 32px -16px rgb(17 24 39 / 0.14),
     0 56px 112px -56px rgb(17 24 39 / 0.34);
@@ -53,21 +57,21 @@
   --s-body: var(--font-mona), system-ui, sans-serif;
   --s-code: var(--font-geist-mono), ui-monospace, monospace;
 
-  --s-t-hero: clamp(2.75rem, 1.45rem + 5.6vw, 6.25rem);
-  --s-t-1: clamp(2.25rem, 1.35rem + 3.7vw, 4.5rem);
-  --s-t-2: clamp(1.75rem, 1.28rem + 1.95vw, 2.875rem);
-  --s-t-3: clamp(1.25rem, 1.12rem + 0.55vw, 1.5625rem);
-  --s-t-lead: clamp(1.125rem, 1.03rem + 0.42vw, 1.375rem);
-  --s-t-body: 1.0625rem;
+  --s-t-hero: clamp(2.375rem, 1.5rem + 3.1vw, 4.125rem);
+  --s-t-1: clamp(1.875rem, 1.35rem + 1.75vw, 2.875rem);
+  --s-t-2: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
+  --s-t-3: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --s-t-lead: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --s-t-body: 1rem;
   --s-t-small: 0.9375rem;
-  --s-t-tiny: 0.875rem;
+  --s-t-tiny: 0.8125rem;
 
   --s-gutter: clamp(1.25rem, 0.5rem + 3.4vw, 3.5rem);
-  --s-measure: 40rem;
-  --s-wide: 82.5rem;
-  --s-full: 100rem;
-  --s-chapter: clamp(5rem, 3rem + 8vw, 11rem);
-  --s-beat: clamp(2.5rem, 1.8rem + 2.8vw, 4.75rem);
+  --s-measure: 38rem;
+  --s-wide: 74rem;
+  --s-full: 84rem;
+  --s-chapter: clamp(4.5rem, 3.2rem + 4.6vw, 8rem);
+  --s-beat: clamp(2rem, 1.6rem + 1.6vw, 3.25rem);
 
   --s-r-small: 6px;
   --s-r-control: 10px;
@@ -80,7 +84,7 @@
   --s-out: cubic-bezier(0.16, 1, 0.3, 1);
   --s-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --s-header: 4.25rem;
+  --s-header: 4rem;
 }
 
 [data-theme='dark'] [data-site],
@@ -95,7 +99,8 @@
   --s-text: color-mix(in srgb, var(--c-medium-grey) 30%, var(--c-light-grey));
   --s-soft: color-mix(in srgb, var(--c-medium-grey) 78%, var(--c-light-grey));
 
-  --s-blue-text: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
+  --s-link: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
+  --s-mark: color-mix(in srgb, var(--c-blue) 72%, var(--c-white));
   --s-blue-wash: color-mix(in srgb, var(--c-blue) 20%, var(--c-near-black));
   --s-blue-line: color-mix(in srgb, var(--c-blue) 60%, var(--c-near-black));
 

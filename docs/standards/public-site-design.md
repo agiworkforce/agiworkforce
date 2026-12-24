@@ -32,12 +32,16 @@ shared class start with `[data-site]`.
 
 **Colour.** Seven colours: white `#FFFFFF`, off-white `#F8FAFC`, light grey `#E5E7EB`, medium grey
 `#9CA3AF`, dark grey `#374151`, near-black `#111827`, blue `#2563EB`. Anything else is a mix of two
-of them. Blue is what is live: the primary action, links, the current choice, focus. It is never a
-wash, a gradient or a heading. Medium grey is too light for small text on white; there it is for
-icons and large figures. `.s-coal` is the near-black band, and remaps the tokens inside it.
+of them. Words use these colours and no others: near-black headings, dark grey text, blue links.
+Blue is also the main button, the mark on a current choice, and focus. Full colour is welcome where
+something real carries it: company logos, the product inside its window, pictures. The page does not
+fill itself with blue gradients, glows or drawn backdrops. Medium grey is too light for small text on white; there it is for icons.
+`.s-coal` is the near-black band, and remaps the tokens inside it.
 
-**Type.** Mona Sans, with its width axis (75 to 125) as the voice of a page. Geist appears only
-inside product windows. Geist Mono is for code, commands and dates.
+**Type.** Mona Sans at normal width, 600 for headings, set tight. The scale is moderate, because the
+product is the loud part: about 66px for the first heading, 46px for a chapter, 34px and 19px below
+it, 16px and 15px for text. Use the `--s-t-*` tokens; nothing on a page is larger than the first
+heading. Geist appears only inside product windows. Geist Mono is for code, commands and dates.
 
 **Windows.** The coded product previews (`app-preview/`, `scenes/`) are the main visual asset. They
 are shown at the width of the page, whole, in `Window`: never cropped, tilted, covered by text or

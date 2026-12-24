@@ -19,13 +19,14 @@ import {
   WEB_CHATS,
   WebThread,
 } from '@/features/marketing/components/app-preview/AppPreviews';
-import { AgiMark } from '@shared/components/agi/AgiMark';
+import { CompanyMark } from '@/features/site/components/CompanyMark';
 import styles from './live-window.module.css';
 
 export interface LiveModel {
   id: string;
   name: string;
   developer: string;
+  developerId: string;
   context: string;
   price: string;
   plans: string;
@@ -57,15 +58,12 @@ export function LiveWindow({
   tour,
   question,
   label,
-  slate,
 }: {
   groups: readonly LiveModelGroup[];
   /** Models the window steps through once on arrival, ending on the last. */
   tour: readonly string[];
   question: string;
   label: string;
-  /** What the window is and where the product stands, said once beneath it. */
-  slate: string;
 }) {
   const name = useId();
   const models = groups.flatMap((group) => group.models);
@@ -129,44 +127,54 @@ export function LiveWindow({
           setMenu(menu === 'closed' ? 'open' : 'closed');
         }}
       >
-        <AgiMark className="agi-app-mark agi-app-mark--sm" />
+        <CompanyMark
+          key={model.developerId}
+          company={model.developerId}
+          className={styles.chipMark}
+        />
         <span className={styles.chipName} key={model.id}>
           {model.name}
         </span>
         <ChevronDown className="agi-app-icon agi-app-icon--sm" aria-hidden="true" />
       </button>
-      <div
-        id={`${name}-menu`}
-        ref={list}
-        className={styles.menu}
-        role="radiogroup"
-        aria-label="Model"
-      >
-        {groups.map((group) => (
-          <div key={group.id} className={styles.menuGroup}>
-            <p className={styles.menuLabel}>{group.label}</p>
-            {group.models.map((entry) => (
-              <label
-                key={entry.id}
-                className={styles.row}
-                data-selected={entry.id === model.id || undefined}
-              >
-                <input
-                  type="radio"
-                  name={name}
-                  value={entry.id}
-                  checked={entry.id === model.id}
-                  onChange={() => pick(entry.id)}
-                />
-                <span className={styles.rowName}>{entry.name}</span>
-                <span className={styles.rowBy}>{entry.developer}</span>
-                <span className={styles.rowContext}>{entry.context}</span>
-                <Check className={styles.tick} aria-hidden="true" />
-              </label>
-            ))}
-          </div>
-        ))}
-      </div>
+    </div>
+  );
+
+  const menuPanel = (
+    <div
+      id={`${name}-menu`}
+      ref={list}
+      className={styles.menu}
+      data-menu={menu}
+      data-answered={answered || undefined}
+      role="radiogroup"
+      aria-label="Model"
+    >
+      {groups.map((group) => (
+        <div key={group.id} className={styles.menuGroup}>
+          <p className={styles.menuLabel}>{group.label}</p>
+          {group.models.map((entry) => (
+            <label
+              key={entry.id}
+              className={styles.row}
+              data-selected={entry.id === model.id || undefined}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={entry.id}
+                checked={entry.id === model.id}
+                onChange={() => pick(entry.id)}
+              />
+              <CompanyMark company={entry.developerId} className={styles.rowMark} />
+              <span className={styles.rowName}>{entry.name}</span>
+              <span className={styles.rowBy}>{entry.developer}</span>
+              <span className={styles.rowContext}>{entry.context}</span>
+              <Check className={styles.tick} aria-hidden="true" />
+            </label>
+          ))}
+        </div>
+      ))}
     </div>
   );
 
@@ -210,7 +218,7 @@ export function LiveWindow({
   );
 
   return (
-    <>
+    <div className={styles.live}>
       <PreviewRoot kind="web" label={label} className={styles.frame} operable>
         <div className="agi-app-chrome" aria-hidden="true">
           <TrafficLights />
@@ -242,14 +250,30 @@ export function LiveWindow({
           </div>
         </div>
       </PreviewRoot>
-      <p className={styles.slate} aria-live="polite">
-        <span>{slate}</span>
-        <span key={model.id} className={styles.slateFact}>
-          {model.id === AUTO_ID
-            ? 'Auto reads each request and picks the model.'
-            : `${model.name}: ${model.context} context, ${model.price} per 1M tokens in and out, on ${model.plans}.`}
-        </span>
-      </p>
-    </>
+      {menuPanel}
+      <div className={styles.facts} data-hidden={answered || undefined} aria-live="polite">
+        <p key={model.id} className={styles.factsName}>
+          <CompanyMark company={model.developerId} size={20} className={styles.factsMark} />
+          {model.name}
+          <span>{model.id === AUTO_ID ? 'Picks a model for each request' : model.developer}</span>
+        </p>
+        {model.id === AUTO_ID ? null : (
+          <dl key={`${model.id}-facts`}>
+            <div>
+              <dt>Context</dt>
+              <dd>{model.context}</dd>
+            </div>
+            <div>
+              <dt>Per 1M tokens</dt>
+              <dd>{model.price}</dd>
+            </div>
+            <div>
+              <dt>Included in</dt>
+              <dd>{model.plans}</dd>
+            </div>
+          </dl>
+        )}
+      </div>
+    </div>
   );
 }

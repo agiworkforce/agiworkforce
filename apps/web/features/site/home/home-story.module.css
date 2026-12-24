@@ -37,7 +37,7 @@
   align-items: center;
   gap: 0.5rem;
   min-block-size: 2.75rem;
-  color: var(--s-blue-text);
+  color: var(--s-link);
   font-size: var(--s-t-small);
   font-weight: 560;
   text-decoration: none;

@@ -36,6 +36,7 @@ import {
   type HomeQuestion,
 } from '@/features/site/home/HomeSections';
 import { HomeStory } from '@/features/site/home/HomeStory';
+import { OWN_MARK } from '@/features/site/components/CompanyMark';
 import { AUTO_ID, type LiveModelGroup } from '@/features/site/home/LiveWindow';
 import { ModelIndex, type IndexedModel } from '@/features/site/home/ModelIndex';
 import { RouteBench } from '@/features/site/home/RouteBench';
@@ -82,6 +83,7 @@ const MODEL_MENU: readonly LiveModelGroup[] = [
         id: AUTO_ID,
         name: 'Auto',
         developer: 'Picks for you',
+        developerId: OWN_MARK,
         context: '',
         price: '',
         plans: '',
@@ -95,6 +97,7 @@ const MODEL_MENU: readonly LiveModelGroup[] = [
       id: model.id,
       name: model.name,
       developer: model.developer,
+      developerId: model.developerId,
       context: contextLabel(model.contextWindow),
       price: `${usd(model.price.inputCost)} / ${usd(model.price.outputCost)}`,
       plans: group.plans,
@@ -111,6 +114,7 @@ const INDEX: readonly IndexedModel[] = CATALOG.map(({ group, model }) => ({
   id: model.id,
   name: model.name,
   developer: model.developer,
+  developerId: model.developerId,
   context: `${contextLabel(model.contextWindow)} tokens`,
   contextShare: model.contextWindow / WIDEST,
   input: usd(model.price.inputCost),

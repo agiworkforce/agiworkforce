@@ -71,7 +71,7 @@
   inset-inline: 0.875rem;
   inset-block-end: 0.5rem;
   block-size: 1.5px;
-  background: var(--s-blue-text);
+  background: var(--s-mark);
   transform: scaleX(0);
   transform-origin: 0 50%;
   transition: transform var(--s-move) var(--s-out);
@@ -185,7 +185,7 @@
 }
 
 .item[aria-current='page'] .itemName {
-  color: var(--s-blue-text);
+  color: var(--s-link);
 }
 
 .all {
@@ -193,7 +193,7 @@
   align-items: center;
   gap: 0.5rem;
   min-block-size: 2.75rem;
-  color: var(--s-blue-text);
+  color: var(--s-link);
   font-weight: 560;
   text-decoration: none;
   white-space: nowrap;

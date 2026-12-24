@@ -3,7 +3,7 @@
   align-items: center;
   gap: 0.5rem;
   min-block-size: 2.75rem;
-  color: var(--s-blue-text);
+  color: var(--s-link);
   font-weight: 560;
   text-decoration: none;
 }
@@ -46,8 +46,7 @@
 
 .price {
   color: var(--s-ink);
-  font: 600 clamp(2rem, 1.2rem + 3vw, 4.25rem) / 1 var(--s-display);
-  font-stretch: 100%;
+  font: 600 clamp(1.75rem, 1.4rem + 1.4vw, 2.75rem) / 1 var(--s-display);
   letter-spacing: -0.05em;
   transition: color var(--s-move) linear;
 }
@@ -155,10 +154,9 @@
 
 .askTitle {
   font-size: var(--s-t-hero);
-  font-weight: 620;
-  font-stretch: 110%;
-  line-height: 0.96;
-  letter-spacing: -0.046em;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.05em;
 }
 
 .askField {
@@ -189,8 +187,8 @@
   outline: 0;
   background: none;
   color: var(--s-ink);
-  font: 460 clamp(1.25rem, 1rem + 1.1vw, 1.875rem) / 1.35 var(--s-body);
-  letter-spacing: -0.02em;
+  font: 440 1.125rem/1.5 var(--s-body);
+  letter-spacing: -0.008em;
   resize: none;
   field-sizing: content;
   max-block-size: 16rem;
@@ -249,7 +247,7 @@
 
 @media (hover: hover) {
   .plan:hover .price {
-    color: var(--s-blue-text);
+    color: var(--s-ink);
   }
 
   .release:hover {
@@ -257,7 +255,7 @@
   }
 
   .release:hover .releaseTitle {
-    color: var(--s-blue-text);
+    color: var(--s-link);
   }
 
   .askField button:hover {

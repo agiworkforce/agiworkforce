@@ -1,12 +1,14 @@
 'use client';
 
 import { useId, useState, type CSSProperties } from 'react';
+import { CompanyMark } from '@/features/site/components/CompanyMark';
 import styles from './model-index.module.css';
 
 export interface IndexedModel {
   id: string;
   name: string;
   developer: string;
+  developerId: string;
   context: string;
   contextShare: number;
   input: string;
@@ -56,6 +58,7 @@ export function ModelIndex({
                 setNear(null);
               }}
             />
+            <CompanyMark company={entry.developerId} className={styles.mark} />
             {entry.name}
           </label>
         ))}

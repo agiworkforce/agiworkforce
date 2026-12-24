@@ -90,7 +90,7 @@
 }
 
 .name[aria-current='page'] {
-  color: var(--s-blue-text);
+  color: var(--s-link);
 }
 
 .plus {
@@ -120,7 +120,7 @@
 }
 
 .sub[aria-current='page'] {
-  color: var(--s-blue-text);
+  color: var(--s-link);
   font-weight: 560;
 }
 

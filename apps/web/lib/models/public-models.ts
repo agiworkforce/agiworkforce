@@ -25,6 +25,8 @@ export interface PublicModel {
   readonly id: string;
   readonly name: string;
   readonly developer: string;
+  /** The developer's key, for its mark. */
+  readonly developerId: string;
   readonly summary: string;
   readonly contextWindow: number;
   readonly inputs: readonly string[];
@@ -78,6 +80,7 @@ function publicModel(id: string, asOf: Date): PublicModel[] {
       id,
       name: model.name,
       developer: getDeveloperLabel(model.developer ?? model.provider),
+      developerId: model.developer ?? model.provider,
       summary: model.description ?? '',
       contextWindow: model.contextWindow,
       inputs: (model.inputModalities ?? ['text']).flatMap((input) => INPUT_LABELS[input] ?? []),
