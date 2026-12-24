@@ -254,7 +254,7 @@
   display: flex;
   border: 1px solid var(--chat-border-strong);
   background: var(--chat-bg);
-  box-shadow: 0 calc(var(--u) * 24) calc(var(--u) * 64) var(--agi-shadow);
+  box-shadow: var(--agi-shadow-lift);
   font-size: calc(var(--u) * 14);
   overflow: hidden;
 }

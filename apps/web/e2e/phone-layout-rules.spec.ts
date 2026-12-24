@@ -65,13 +65,15 @@ const SCREENS = [
 ] as const;
 
 const PUBLIC_SCREENS = [
+  '/compare',
+  '/ai-models',
+  '/teams',
+  '/release-notes',
   '/',
   '/about',
   '/agent-permissions',
   '/agi-code',
-  '/business',
   '/byok',
-  '/changelog',
   '/chrome-extension',
   '/cli',
   '/contact',

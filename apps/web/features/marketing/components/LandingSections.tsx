@@ -1,17 +1,14 @@
-import Link from 'next/link';
+import { Ledger, LinkRows, TitledSection } from './system';
 
 export interface FeatureItem {
   title: string;
   body: string;
-  meta?: string;
-  href?: string;
 }
 
 export interface RouteItem {
   title: string;
   body: string;
   href: string;
-  meta?: string;
 }
 
 export interface LedgerRow {
@@ -19,93 +16,42 @@ export interface LedgerRow {
   v: string;
 }
 
-export function FeatureGrid({
-  eyebrow,
-  title,
-  items,
-}: {
-  eyebrow?: string;
-  title: string;
-  items: FeatureItem[];
-}) {
-  return (
-    <section className="agi-section">
-      {eyebrow ? <p className="agi-section-eyebrow">{eyebrow}</p> : null}
-      <h2 className="agi-section-h2">{title}</h2>
-      <div className="agi-signal-grid">
-        {items.map((item) => {
-          const content = (
-            <>
-              {item.meta ? <p className="agi-signal-meta">{item.meta}</p> : null}
-              <h3 className="agi-signal-title">{item.title}</h3>
-              <p className="agi-signal-body">{item.body}</p>
-            </>
-          );
-
-          return item.href ? (
-            <Link key={item.title} href={item.href} className="agi-signal-card agi-signal-link">
-              {content}
-            </Link>
-          ) : (
-            <article key={item.title} className="agi-signal-card">
-              {content}
-            </article>
-          );
-        })}
-      </div>
-    </section>
-  );
+function headingId(title: string): string {
+  return `agi-${title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')}-title`;
 }
 
-export function LedgerSection({
-  eyebrow,
-  title,
-  rows,
-}: {
-  eyebrow?: string;
-  title: string;
-  rows: LedgerRow[];
-}) {
+export function FeatureGrid({ title, items }: { title: string; items: readonly FeatureItem[] }) {
   return (
-    <section className="agi-section">
-      {eyebrow ? <p className="agi-section-eyebrow">{eyebrow}</p> : null}
-      <h2 className="agi-section-h2">{title}</h2>
-      <table className="agi-ledger">
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.k}>
-              <td>{row.k}</td>
-              <td>{row.v}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
-export function RouteMap({
-  eyebrow,
-  title,
-  routes,
-}: {
-  eyebrow?: string;
-  title: string;
-  routes: RouteItem[];
-}) {
-  return (
-    <section className="agi-section">
-      {eyebrow ? <p className="agi-section-eyebrow">{eyebrow}</p> : null}
-      <h2 className="agi-section-h2">{title}</h2>
-      <div className="agi-route-grid">
-        {routes.map((route) => (
-          <Link key={route.title} href={route.href} className="agi-route-card">
-            {route.meta ? <span className="agi-route-meta">{route.meta}</span> : null}
-            <span className="agi-route-title">{route.title}</span>
-            <span className="agi-route-body">{route.body}</span>
-          </Link>
+    <TitledSection id={headingId(title)} title={title}>
+      <div className="agi-ds-grid-2">
+        {items.map((item) => (
+          <article className="agi-ds-card" key={item.title}>
+            <h3 className="agi-ds-h3">{item.title}</h3>
+            <p className="agi-ds-prose" data-size="sm">
+              {item.body}
+            </p>
+          </article>
         ))}
       </div>
-    </section>
+    </TitledSection>
+  );
+}
+
+export function LedgerSection({ title, rows }: { title: string; rows: readonly LedgerRow[] }) {
+  return (
+    <TitledSection id={headingId(title)} title={title}>
+      <Ledger caption={title} rows={rows.map((row) => ({ label: row.k, value: row.v }))} />
+    </TitledSection>
+  );
+}
+
+export function RouteMap({ title, routes }: { title: string; routes: readonly RouteItem[] }) {
+  return (
+    <TitledSection id={headingId(title)} title={title}>
+      <LinkRows rows={routes} />
+    </TitledSection>
   );
 }

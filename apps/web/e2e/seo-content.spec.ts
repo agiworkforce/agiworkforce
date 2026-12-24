@@ -36,30 +36,17 @@ const routes = [
 test.describe('public branding and ribbon motion', () => {
   test('keeps visible branding symbolic and search identity named', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle(/AGIWORKFORCE/);
+    await expect(page).toHaveTitle(/AGI Workforce/);
     const home = page.locator('.agi-ds-header-row > .agi-ds-wordmark');
     await expect(home).toHaveAttribute('aria-label', 'AGIWORKFORCE');
     await expect(home).toHaveText('');
     await expect(home.locator('img')).toHaveCount(1);
-    await expect(page.locator('.agi-fl-hero-brand')).toHaveCount(0);
     await expect(page.locator('.agi-fl-hero-brand-mark')).toHaveAttribute('alt', 'AGIWORKFORCE');
     await expect(page.locator('.agi-ds-footer-wordmark')).toHaveText('');
-    await expect(page.getByText('The AI application suite', { exact: true })).toHaveCount(0);
-    await expect(page.locator('.agi-fl-hero-lede')).toHaveCount(0);
-    await expect(page.locator('.agi-fl-hero .agi-fl-announce')).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'Product facts', exact: true })).toHaveCount(0);
-    await expect(page.getByText('models in the catalogue', { exact: true })).toHaveCount(0);
-    const surfaces = page.getByRole('heading', { name: 'The six surfaces', exact: true });
-    const routing = page.getByRole('heading', {
-      name: 'Pick a model yourself or let Auto pick one for each request',
-      exact: true,
-    });
-    const order = await surfaces.evaluate((element) => {
-      const section = element.closest('section');
-      return section?.nextElementSibling?.querySelector('h2')?.textContent;
-    });
-    await expect(routing).toHaveCount(1);
-    expect(order).toBe('Pick a model yourself or let Auto pick one for each request');
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toHaveText('One AI workspace for GPT, Claude, Gemini and more');
+    await expect(title).toBeInViewport();
+    await expect(page.locator('.agi-home-lede')).toContainText('AGI Workforce is where you chat');
     await page.goto('/pricing');
     await expect(page.locator('main')).not.toContainText(
       /Managed Cloud|Managed usage|Managed sandboxes/,
@@ -77,9 +64,6 @@ test.describe('public branding and ribbon motion', () => {
     await expect(symbol).toHaveAttribute('data-motion', 'ready');
     await expect(symbol.locator('.agi-mark-shine')).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
-    await page.locator('.agi-fl-hero-brand-wrap').evaluate(async (element) => {
-      await Promise.all(element.getAnimations().map((animation) => animation.finished));
-    });
     const originalBounds = await symbol.boundingBox();
     const sample = () =>
       mesh.evaluate(
@@ -280,10 +264,10 @@ test.describe('public buying guidance', () => {
             );
           }
           if (route === '/web') {
-            await expect(page.locator('.agi-fl-hero')).toContainText(
-              'Model access and research tools depend',
+            await expect(page.locator('.agi-ds-pagehead')).toContainText(
+              'Chat with models from OpenAI, Anthropic, Google and more in one tab',
             );
-            await expect(page.locator('.agi-fl-hero')).toContainText('public alpha');
+            await expect(page.locator('main')).toContainText('public alpha');
             const question = page.locator('figure[data-scene="research-ask"]');
             const measurement = await question.evaluate((frame) => {
               const composer = frame.querySelector('.agi-app-composer');
@@ -431,16 +415,12 @@ test.describe('public buying guidance', () => {
                 teamTop: team.top,
                 teamBottom: team.bottom,
                 enterpriseTop: enterprise.top,
-                titleCenter: title.left + title.width / 2,
-                toggleCenter: toggle.left + toggle.width / 2,
-                viewport: innerWidth,
+                titleLeft: title.left,
+                toggleLeft: toggle.left,
               };
             });
             expect(
-              Math.abs(audienceLayout.titleCenter - audienceLayout.viewport / 2),
-            ).toBeLessThanOrEqual(1);
-            expect(
-              Math.abs(audienceLayout.toggleCenter - audienceLayout.viewport / 2),
+              Math.abs(audienceLayout.titleLeft - audienceLayout.toggleLeft),
             ).toBeLessThanOrEqual(1);
             if (width >= 1024)
               expect(
@@ -455,14 +435,16 @@ test.describe('public buying guidance', () => {
             await team.screenshot({ path: testInfo.outputPath('team-plan.png') });
           }
           if (route === '/') {
-            await expect(page.locator('.agi-fl-hero .agi-fl-lede')).toHaveCount(0);
-            await expect(page.locator('.agi-fl-hero .agi-fl-announce')).toHaveCount(0);
             const mark = await page.locator('.agi-fl-hero-brand-mark').boundingBox();
-            const copy = await page.locator('.agi-fl-hero-copy').boundingBox();
+            const head = await page.locator('.agi-home-hero-head').boundingBox();
             expect(mark).not.toBeNull();
-            expect(copy).not.toBeNull();
-            expect(mark!.width).toBeGreaterThanOrEqual(128);
-            expect(Math.abs(mark!.x + mark!.width / 2 - copy!.x - copy!.width / 2)).toBeLessThan(1);
+            expect(head).not.toBeNull();
+            expect(mark!.width).toBeGreaterThanOrEqual(64);
+            expect(mark!.x + mark!.width).toBeLessThanOrEqual(head!.x + head!.width + 1);
+            await page.getByRole('radio').last().check({ force: true });
+            await expect(page.locator('.agi-bench-name')).toHaveText(
+              (await page.locator('.agi-bench-option').last().textContent()) ?? '',
+            );
           }
           await page.evaluate(() => scrollTo(0, 0));
           await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });

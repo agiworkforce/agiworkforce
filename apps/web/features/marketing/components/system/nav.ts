@@ -234,3 +234,19 @@ export const FOOTER_LEGAL = [
   { href: '/accessibility', label: 'Accessibility' },
   { href: '/sitemap-page', label: 'Sitemap' },
 ] as const;
+
+/** The one header group a path belongs to: the group holding its longest matching address. */
+export function currentNavGroup(pathname: string): string | null {
+  let best: { label: string; length: number } | null = null;
+  for (const group of NAV_GROUPS) {
+    const hrefs = [
+      ...group.items.map((item) => item.href),
+      ...(group.footer ? [group.footer.href] : []),
+    ];
+    for (const href of hrefs) {
+      if (pathname !== href && !pathname.startsWith(`${href}/`)) continue;
+      if (!best || href.length > best.length) best = { label: group.label, length: href.length };
+    }
+  }
+  return best?.label ?? null;
+}

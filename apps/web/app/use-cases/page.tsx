@@ -104,7 +104,7 @@ export default function UseCasesPage() {
           </div>
         </div>
 
-        <section className="agi-lp-close" aria-labelledby={IDS.cost}>
+        <section className="agi-lp-close agi-ds-slab" aria-labelledby={IDS.cost}>
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.cost}>

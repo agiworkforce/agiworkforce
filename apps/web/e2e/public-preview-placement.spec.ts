@@ -13,8 +13,8 @@ type Device =
   | 'closeup'
   | 'step'
   | 'step-wide';
-type Fade = 'every-width' | 'above-900' | 'never';
-type Owner = { labelledBy: string } | { group: string } | { link: string };
+type Fade = 'above-900' | 'never';
+type Owner = { labelledBy: string } | { link: string };
 type Caller = {
   owner: Owner;
   label: string;
@@ -44,7 +44,6 @@ const SETTLE_TIMEOUT_MS = 5000;
 
 const WEB = `Authored example of the ${PRODUCT_NAMES.chat} interface`;
 const DESKTOP = `Authored example of the ${PRODUCT_NAMES.desktop} app window`;
-const CHROME = 'Authored example of the AGI side panel in Chrome';
 const EDITOR = `Authored example of ${PRODUCT_NAMES.code} for VS Code`;
 const TERMINAL = `Authored example of the ${PRODUCT_NAMES.cli} in a terminal`;
 const PHONE = `Authored example of the ${PRODUCT_NAMES.mobile} chat screen`;
@@ -92,35 +91,12 @@ const card = (link: string, label: string, device: Device = 'web'): Caller => ({
   device,
   fade: 'never',
 });
-const deck = (label: string, device: Device): Caller => ({
-  owner: { group: 'The six surfaces' },
-  label,
-  device,
-  fade: 'every-width',
-});
-
 const PLACEMENTS: Record<string, readonly Caller[]> = {
+  // The other five apps wait behind their tabs; home-surface-explorer.spec.ts opens each one.
   '/': [
-    deck(DESKTOP, 'desktop'),
-    deck(WEB, 'web'),
-    deck(TERMINAL, 'terminal'),
-    deck(CHROME, 'chrome'),
-    deck(EDITOR, 'editor'),
-    deck(PHONE, 'phone'),
-    {
-      owner: { labelledBy: 'agi-fl-dev-title-for-developers' },
-      label: TERMINAL,
-      device: 'terminal',
-      fade: 'every-width',
-    },
-    {
-      owner: { labelledBy: 'agi-fl-dev-title-for-developers' },
-      label: EDITOR,
-      device: 'editor',
-      fade: 'every-width',
-      shownHeightShare: 0.64,
-    },
-    section('agi-fl-dev-title-approvals', FILE_EDIT),
+    section('agi-home-apps-title', WEB),
+    section('agi-home-code-title', TERMINAL, 'terminal'),
+    section('agi-home-approvals-title', FILE_EDIT),
   ],
   '/web': [
     hero('agi-web-title', ARTIFACT),
@@ -151,7 +127,7 @@ const PLACEMENTS: Record<string, readonly Caller[]> = {
       owner: { labelledBy: 'agi-mobile-local-title' },
       label: PHONE,
       device: 'phone',
-      fade: 'every-width',
+      fade: 'never',
       count: 3,
     },
   ],
@@ -196,27 +172,10 @@ const PLACEMENTS: Record<string, readonly Caller[]> = {
     section('agi-enterprise-audit-title', CONSOLE),
   ],
   '/teams': [hero('agi-teams-title', CONSOLE)],
-  '/solutions': [
-    hero('agi-solutions-title', WEB),
-    card('/agi-code', EDITOR, 'editor'),
-    card('/agi-work', APPROVAL),
-    card('/business', CONSOLE),
-    card('/use-cases', PROJECT),
-  ],
   '/agi-work': [hero('agi-work-hero-title', WORK_RUN)],
   '/agi-code': [
-    {
-      owner: { labelledBy: 'agi-fl-surfaces-title' },
-      label: TERMINAL,
-      device: 'terminal',
-      fade: 'every-width',
-    },
-    {
-      owner: { labelledBy: 'agi-fl-surfaces-title' },
-      label: EDITOR,
-      device: 'editor',
-      fade: 'every-width',
-    },
+    section('agi-surfaces-title', TERMINAL, 'terminal'),
+    section('agi-surfaces-title', EDITOR, 'editor'),
     section('agi-fl-dev-title-local-first', TERMINAL, 'terminal'),
   ],
   '/use-cases': [
@@ -236,7 +195,6 @@ const PROFILES = [
 
 function ownerOf(page: Page, owner: Owner): Locator {
   const main = page.getByRole('main');
-  if ('group' in owner) return main.getByRole('group', { name: owner.group, exact: true });
   if ('link' in owner) return main.locator(`a[href="${owner.link}"]`);
   return main.locator(`[aria-labelledby="${owner.labelledBy}"]`);
 }
@@ -299,9 +257,7 @@ for (const profile of PROFILES) {
             .filter({ visible: true });
           await expect(figures, where).toHaveCount(caller.count ?? 1);
           const [designWidth, designHeight] = DESIGN_SIZE[caller.device];
-          const fades =
-            caller.fade === 'every-width' ||
-            (caller.fade === 'above-900' && profile.width > HERO_FADE_ABOVE_PX);
+          const fades = caller.fade === 'above-900' && profile.width > HERO_FADE_ABOVE_PX;
           for (const figure of await figures.all()) {
             await expect(async () => {
               const preview = await readPreview(figure);
@@ -341,13 +297,15 @@ for (const profile of PROFILES) {
       });
     }
 
-    test('/chrome-extension shows the captured native side panel inside its hero', async ({
+    test('/chrome-extension shows the captured native side panel under its hero', async ({
       page,
     }) => {
       await page.addInitScript((theme) => localStorage.setItem('theme', theme), profile.theme);
       expect((await page.goto('/chrome-extension'))?.status()).toBe(200);
-      const hero = page.getByRole('main').locator('[aria-labelledby="agi-fl-chrome-hero-title"]');
-      const capture = hero.getByRole('figure');
+      const capture = page
+        .getByRole('main')
+        .getByRole('figure')
+        .filter({ has: page.locator('figcaption', { hasText: 'Chrome window' }) });
       await expect(capture).toHaveCount(1);
       await expect(capture.locator('figcaption')).toContainText('Chrome window');
       const image = capture.getByRole('img');

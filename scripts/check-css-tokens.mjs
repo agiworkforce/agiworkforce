@@ -348,9 +348,9 @@ function checkDesignTokenLadderOwnership() {
     '--radius-3xl': 'var(--corner-hero)',
   };
   const expectedMarketing = {
-    '--agi-radius-control': 'var(--corner-compact)',
-    '--agi-radius-frame': 'var(--corner-field)',
-    '--agi-radius-window': 'var(--corner-menu)',
+    '--agi-radius-control': 'var(--corner-field)',
+    '--agi-radius-frame': 'var(--corner-surface)',
+    '--agi-radius-window': 'var(--corner-surface)',
     '--agi-radius-pill': 'var(--corner-pill)',
     '--agi-dur-fast': 'var(--duration-quick)',
     '--agi-dur-base': 'var(--duration-moved)',

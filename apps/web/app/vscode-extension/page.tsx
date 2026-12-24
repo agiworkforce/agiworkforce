@@ -3,6 +3,7 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { Ledger, TitledSection } from '@/features/marketing/components/system';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { DevBand, FinalCta, TrustTriptych } from '@/features/marketing/components/SurfaceSections';
 import { ProductFrame } from '@/features/marketing/components/ProductFrame';
@@ -37,7 +38,7 @@ export default function VscodeExtensionPage() {
   return (
     <div data-design="agi">
       <Header />
-      <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
+      <main id="main-content" tabIndex={-1} className="agi-surface">
         <PageHero
           id="agi-vscode-hero-title"
           eyebrow={`${EDITOR_NAME} · ${SURFACE_STATUS.vscode}`}
@@ -50,7 +51,7 @@ export default function VscodeExtensionPage() {
             </div>
           }
         >
-          <div className="agi-fl-cta-row">
+          <div className="agi-ds-btn-row">
             <Link href={vscodeCta.href} className="agi-fl-cta agi-fl-cta--primary">
               {vscodeCta.label}
             </Link>
@@ -104,27 +105,19 @@ export default function VscodeExtensionPage() {
           ]}
         />
 
-        <section className="agi-fl-section" aria-labelledby="agi-vscode-slash-title">
-          <h2 id="agi-vscode-slash-title" className="agi-fl-h2">
-            Six commands in the @agi chat.
-          </h2>
-          <p className="agi-fl-section-lede">
-            Type / in the @agi chat to act on your selection: explain it, fix it, test it, document
-            it, or switch the model behind the conversation.
-          </p>
-          <div className="agi-terminal">
-            <div className="agi-terminal-bar">@agi · VS Code chat</div>
-            <pre className="agi-terminal-pre">
-              {SLASH.map((s, i) => (
-                <span key={s.cmd}>
-                  {i > 0 ? '\n' : null}
-                  <span className="agi-terminal-prompt">{s.cmd.padEnd(11, ' ')}</span>
-                  {s.desc}
-                </span>
-              ))}
-            </pre>
-          </div>
-        </section>
+        <TitledSection
+          id="agi-vscode-slash-title"
+          title="Six commands in the @agi chat."
+          lede="Type / in the @agi chat to act on your selection: explain it, fix it, test it, document it, or switch the model behind the conversation."
+        >
+          <Ledger
+            caption="Slash commands"
+            rows={SLASH.map((command) => ({
+              label: <code>{command.cmd}</code>,
+              value: command.desc,
+            }))}
+          />
+        </TitledSection>
 
         <DevBand
           id={DEV_BAND_TITLE_ID}
@@ -137,7 +130,6 @@ export default function VscodeExtensionPage() {
         />
 
         <FinalCta
-          eyebrow={SURFACE_STATUS.vscode}
           title="Bring @agi into your editor."
           body="Install the preview from the Visual Studio Marketplace. Open AGI Code from the Activity Bar. If the CLI is missing, run Install AGI CLI from the Command Palette."
           ctas={[
@@ -145,7 +137,7 @@ export default function VscodeExtensionPage() {
             { href: '/cli', label: 'See the CLI' },
             { label: 'Discuss Enterprise access', waitlist: true },
           ]}
-          stamp="VS Code · VSIX distribution"
+          note={`${SURFACE_STATUS.vscode}. VS Code, VSIX distribution.`}
         />
       </main>
       <MarketingFooter />

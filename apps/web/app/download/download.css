@@ -6,7 +6,6 @@ body:has([data-design='agi'][data-public-reference].agi-dl) {
   gap: var(--space-2);
   min-block-size: 44px;
   padding-inline: 20px;
-  border-radius: var(--corner-pill);
   font-size: var(--public-text-control);
   white-space: nowrap;
 }
@@ -186,9 +185,7 @@ body:has([data-design='agi'][data-public-reference].agi-dl) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--corner-pill);
-  background: var(--public-surface-elevated);
+  padding: 4px 0;
   font-size: var(--public-text-meta);
   font-weight: 500;
   line-height: 1.4;
@@ -238,9 +235,7 @@ body:has([data-design='agi'][data-public-reference].agi-dl) {
 }
 
 [data-design='agi'].agi-dl .agi-dl-notify .agi-ds-input {
-  border-radius: var(--corner-pill);
-  padding-inline: 18px;
-  background: var(--public-surface-subtle);
+  background: var(--public-surface-page);
   font-size: var(--public-text-control);
 }
 

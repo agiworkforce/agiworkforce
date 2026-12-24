@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { routeIsServed } from './route-availability';
 
 const STAGES = [
-  { route: '/', anchor: '.agi-fl-hero' },
+  { route: '/', anchor: '.agi-home-hero' },
   { route: '/dev/landing-preview', anchor: '.agi-home-receipt' },
 ] as const;
 

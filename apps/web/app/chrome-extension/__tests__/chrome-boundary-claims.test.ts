@@ -60,12 +60,9 @@ function copyBlock(name: string): string {
 }
 
 function architectureLede(): string {
-  const section =
-    /<section[^>]*aria-labelledby="agi-fl-chrome-arch-title">([\s\S]*?)<\/section>/u.exec(
-      chromeSource(),
-    );
-  expect(section, 'architecture section not found').not.toBeNull();
-  const lede = /className="agi-fl-section-lede">([\s\S]*?)<\/p>/u.exec(section![1]!);
+  const lede = /id="agi-fl-chrome-arch-title"\s+title="[^"]*"\s+lede="([^"]*)"/u.exec(
+    chromeSource(),
+  );
   expect(lede, 'architecture introduction not found').not.toBeNull();
   return lede![1]!.replace(/\s+/gu, ' ');
 }

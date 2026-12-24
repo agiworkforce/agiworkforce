@@ -529,7 +529,7 @@ describe('surface pages take their status label from the registry', () => {
     const vscode = collapsed('app/vscode-extension/page.tsx');
     expect(vscode).toContain('const EDITOR_NAME = `${PRODUCT_NAMES.code} for VS Code`;');
     expect(vscode).toContain('eyebrow={`${EDITOR_NAME} · ${SURFACE_STATUS.vscode}`}');
-    expect(vscode).toContain('eyebrow={SURFACE_STATUS.vscode}');
+    expect(vscode).toContain('note={`${SURFACE_STATUS.vscode}. VS Code, VSIX distribution.`}');
     expect(vscode).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
   });
 
@@ -537,12 +537,10 @@ describe('surface pages take their status label from the registry', () => {
     const chrome = collapsed('app/chrome-extension/page.tsx');
     expect(chrome).toContain("const chromeCta = surfaceCta('chrome');");
     expect(chrome).toMatch(
-      /<h1 id="agi-fl-chrome-hero-title" className=[^>]*\bagi-fl-h1\b[^>]*> \{PRODUCT_COPYRIGHT_NAME\} for Chrome <\/h1>/u,
+      /<PageHero id="agi-fl-chrome-hero-title"[^>]*? title=\{`\$\{PRODUCT_COPYRIGHT_NAME\} for Chrome`\}/u,
     );
-    expect(chrome.match(/href=\{chromeCta\.href\}/gu)).toHaveLength(1);
-    expect(chrome).toMatch(
-      /<Link href=\{chromeCta\.href\} className="agi-fl-cta agi-fl-cta--primary"> \{chromeCta\.label\}/u,
-    );
+    expect(chrome.match(/href: chromeCta\.href/gu)).toHaveLength(1);
+    expect(chrome).toContain('ctas={[ { href: chromeCta.href, label: chromeCta.label },');
     expect(chrome).not.toMatch(/See Desktop|Get Started|NOTIFY_CTA|Coming soon/u);
   });
 
@@ -552,15 +550,15 @@ describe('surface pages take their status label from the registry', () => {
     expect(chrome).toMatch(
       /const INSTALL_STEPS = \[[^\]]*Install the extension[^\]]*Open the side panel[^\]]*Pin it for later/u,
     );
-    const install = chrome.indexOf('aria-labelledby="agi-fl-chrome-install-title"');
+    const install = chrome.indexOf('id="agi-fl-chrome-install-title"');
     expect(install).toBeGreaterThan(0);
-    expect(install).toBeLessThan(chrome.indexOf('aria-labelledby="agi-fl-chrome-arch-title"'));
+    expect(install).toBeLessThan(chrome.indexOf('id="agi-fl-chrome-arch-title"'));
   });
 
   it('heads no closing section with the launch-date label beside a registry status', () => {
     const mobile = collapsed('app/mobile/page.tsx');
     expect(mobile).toContain('eyebrow={`${PRODUCT_NAMES.mobile} · ${SURFACE_STATUS.mobile}`}');
-    expect(mobile).toContain('eyebrow={SURFACE_STATUS.mobile}');
+    expect(mobile).toContain('note={`${SURFACE_STATUS.mobile}. iPhone and Android,');
 
     for (const file of ['app/mobile/page.tsx', 'app/agi-code/page.tsx', 'app/cli/page.tsx']) {
       expect(collapsed(file), file).not.toMatch(/eyebrow=\{LAUNCH\.publicLabel\}/u);
@@ -845,12 +843,12 @@ describe('/about, the colophon names every face the page is set in', () => {
   it('sets the company pages in the body face, headings included', () => {
     const globals = readFileSync(join(WEB_ROOT, 'app', 'globals.css'), 'utf8');
     expect(globals).toMatch(/--agi-font: var\(--font-geist-sans\)/u);
+    expect(globals).toMatch(/--agi-font-display: var\(--agi-font\);/u);
     const company = readFileSync(
       join(WEB_ROOT, 'features', 'marketing', 'components', 'pages', 'company', 'company.css'),
       'utf8',
     );
-    expect(company).toMatch(/--agi-font-display: var\(--agi-font\);/u);
-    expect(company).not.toMatch(/--agi-font-mono|--font-newsreader|--font-jetbrains/u);
+    expect(company).not.toMatch(/--agi-font|--font-/u);
     expect(collapsed('app/about/page.tsx')).toContain('className="agi-ds-page agi-co"');
   });
 

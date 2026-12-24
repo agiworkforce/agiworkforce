@@ -24,7 +24,6 @@ test.beforeEach(async ({ page }) => {
 /** The buyer's path: what it is, what it costs, and whether it survives review. */
 const ENTERPRISE_ROUTES = [
   '/enterprise',
-  '/business',
   '/teams',
   '/pricing',
   '/trust',
@@ -43,7 +42,7 @@ const ENTERPRISE_ROUTES = [
   '/refund-policy',
   '/contact-sales',
   '/customers',
-  '/solutions',
+  '/use-cases',
   '/download',
 ] as const;
 

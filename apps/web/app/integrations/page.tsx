@@ -159,7 +159,10 @@ export default function IntegrationsPage() {
           </div>
         </section>
 
-        <section className="agi-lp-close" aria-labelledby="agi-integrations-close-title">
+        <section
+          className="agi-lp-close agi-ds-slab"
+          aria-labelledby="agi-integrations-close-title"
+        >
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-ds-h2" id="agi-integrations-close-title">

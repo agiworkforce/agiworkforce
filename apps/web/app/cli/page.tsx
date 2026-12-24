@@ -2,6 +2,7 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { Ledger, TitledSection } from '@/features/marketing/components/system';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { ProductFrame } from '@/features/marketing/components/ProductFrame';
 import { FeatureGrid } from '@/features/marketing/components/LandingSections';
@@ -83,7 +84,7 @@ function CliPageContent() {
   return (
     <div data-design="agi">
       <Header />
-      <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
+      <main id="main-content" tabIndex={-1} className="agi-surface">
         <PageHero
           id="agi-fl-cli-hero-title"
           eyebrow={
@@ -100,7 +101,7 @@ function CliPageContent() {
             </div>
           }
         >
-          <div className="agi-fl-cta-row">
+          <div className="agi-ds-btn-row">
             <Link href="/download#cli-downloads" className="agi-fl-cta agi-fl-cta--primary">
               Check availability
             </Link>
@@ -112,25 +113,19 @@ function CliPageContent() {
 
         <FeatureGrid title="A full agent runtime." items={FEATURES} />
 
-        <section className="agi-fl-section" aria-labelledby="agi-fl-cli-subcommands-title">
-          <h2 id="agi-fl-cli-subcommands-title" className="agi-fl-h2">
-            One binary with {SUBCOMMANDS.length} core subcommands.
-          </h2>
-          <p className="agi-fl-section-lede">
-            Every subcommand below ships in the agi binary. Some have short aliases, such as e for
-            exec and a for apply.
-          </p>
-          <table className="agi-ledger">
-            <tbody>
-              {SUBCOMMANDS.map((s) => (
-                <tr key={s.cmd}>
-                  <td className="agi-ledger-command">{s.cmd}</td>
-                  <td>{s.desc}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+        <TitledSection
+          id="agi-fl-cli-subcommands-title"
+          title={`One binary with ${SUBCOMMANDS.length} core subcommands.`}
+          lede="Every subcommand below ships in the agi binary. Some have short aliases, such as e for exec and a for apply."
+        >
+          <Ledger
+            caption="Subcommands"
+            rows={SUBCOMMANDS.map((subcommand) => ({
+              label: <code>{subcommand.cmd}</code>,
+              value: subcommand.desc,
+            }))}
+          />
+        </TitledSection>
 
         <DevBand
           id="agi-fl-dev-title-sandbox"
@@ -182,25 +177,29 @@ function CliPageContent() {
           ]}
         />
 
-        <section className="agi-fl-section" aria-labelledby="agi-fl-cli-install-title">
-          <p className="agi-fl-eyebrow">
-            <CliReleaseStatus />
-          </p>
-          <h2 id="agi-fl-cli-install-title" className="agi-fl-h2">
-            Every install is verified.
-          </h2>
-          <p className="agi-fl-section-lede">
-            The agi binary is built for macOS, Linux, and Windows. Its installer checks each
-            release&rsquo;s signature and checksum before it installs anything, and the download
-            page shows which platforms a signed release covers.
-          </p>
-          <CliInstallCommand />
-          <div className="agi-fl-cta-row">
-            <Link href="/download#cli-downloads" className="agi-fl-cta agi-fl-cta--secondary">
-              Check availability
-            </Link>
+        <TitledSection
+          id="agi-fl-cli-install-title"
+          title="Every install is verified."
+          lede={
+            <>
+              The agi binary is built for macOS, Linux, and Windows. Its installer checks each
+              release&rsquo;s signature and checksum before it installs anything, and the download
+              page shows which platforms a signed release covers.
+            </>
+          }
+        >
+          <div>
+            <p className="agi-ds-pagehead-label">
+              <CliReleaseStatus />
+            </p>
+            <CliInstallCommand />
+            <div className="agi-ds-actions">
+              <Link href="/download#cli-downloads" className="agi-fl-cta agi-fl-cta--secondary">
+                Check availability
+              </Link>
+            </div>
           </div>
-        </section>
+        </TitledSection>
 
         <FinalCta
           title="An agent for your terminal."

@@ -45,7 +45,6 @@ const PAGES = [
   { route: '/press', layout: 'company', label: 'Press' },
   { route: '/partners', layout: 'company', label: 'Partners' },
   { route: '/trust', layout: 'company', label: 'Trust' },
-  { route: '/community', layout: 'company', label: 'Community' },
   { route: '/waitlist', layout: 'company', label: LANE_NAMES.cloud },
 ] as const;
 

@@ -10,7 +10,7 @@ import { PUBLIC_PAGES } from '@/lib/seo/public-pages';
 import { SITE_URL } from '@/lib/seo/site';
 import { SURFACE_STATUS } from '@/lib/surface-status';
 
-import { FOOTER_COLUMNS, NAV_GROUPS } from './nav';
+import { FOOTER_COLUMNS, NAV_GROUPS, currentNavGroup } from './nav';
 
 const MAX_LINKS_PER_COLUMN = 7;
 const FEATURES_INDEX = '/features';
@@ -123,7 +123,9 @@ describe('nav, the release archive', () => {
 
   it('is where the home page sends a reader for every release', () => {
     const home = readFileSync(resolve(__dirname, '../MarketingLanding.tsx'), 'utf8');
-    expect(home).toContain(`more={{ href: '${RELEASE_ARCHIVE}', label: 'All release notes' }}`);
+    expect(home).toMatch(
+      new RegExp(`<Link href="${RELEASE_ARCHIVE}"[^>]*>\\s*All release notes\\s*</Link>`),
+    );
     expect(home).not.toContain(`'${RELEASE_ARCHIVE_ALIAS}'`);
   });
 
@@ -234,5 +236,17 @@ describe('nav, header descriptions', () => {
       expect(description, href).toContain(`in the CLI, ${SURFACE_STATUS.cli.toLowerCase()}`);
       expect(description, href).not.toMatch(/works offline|no markup/i);
     }
+  });
+});
+
+describe('the header marks one current group', () => {
+  it('prefers the group that lists the page over one that lists its parent', () => {
+    expect(currentNavGroup('/ai-models')).toBe('Products');
+    expect(currentNavGroup('/ai-models/cost-calculator')).toBe('Resources');
+  });
+
+  it('marks nothing on a page no group lists', () => {
+    expect(currentNavGroup('/pricing')).toBeNull();
+    expect(currentNavGroup('/ai-modelsx')).toBeNull();
   });
 });

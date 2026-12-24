@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { PROVIDERS_IN_ORDER } from '@agiworkforce/types';
 import { ProviderMark, hasProviderMark } from '@agiworkforce/ui';
 import { DrawOnView } from './motion/DrawOnView';
+import { Container } from './system';
 import { providerLabel } from './landing/landing-content';
 import './route-flow.css';
 
@@ -59,97 +60,98 @@ function Hub({ x, y }: { x: number; y: number }) {
 }
 
 export function RouteFlow({
-  eyebrow,
   title,
   lede,
   more,
 }: {
-  eyebrow?: string;
   title: string;
   lede: string;
-  more?: { href: string; label: string };
+  more: { href: string; label: string };
 }) {
   return (
-    <section className="agi-fl-section agi-route-section" aria-labelledby="agi-route-title">
-      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
-      <h2 id="agi-route-title" className="agi-fl-h2">
-        {title}
-      </h2>
-      <p className="agi-fl-section-lede">{lede}</p>
-      {more ? (
-        <p className="agi-fl-section-more">
-          <Link href={more.href} className="agi-fl-latest-more">
-            {more.label} →
-          </Link>
-        </p>
-      ) : null}
-
-      <DrawOnView>
-        <div
-          className="agi-route"
-          role="img"
-          aria-label="Providers route through AGI to six surfaces"
-        >
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            className="agi-route-svg agi-route-svg--fan"
-            aria-hidden="true"
-          >
-            {PROVIDERS.map((provider, i) => (
-              <path
-                key={`in-${provider.id}`}
-                d={inPath(laneY(i, PROVIDERS.length))}
-                className="agi-route-path"
-                pathLength={1}
-              />
-            ))}
-            {SURFACES.map((surface, i) => (
-              <path
-                key={`out-${surface}`}
-                d={outPath(laneY(i, SURFACES.length))}
-                className="agi-route-path"
-                pathLength={1}
-              />
-            ))}
-            <Hub x={HUB_X} y={HUB_Y} />
-          </svg>
-
-          <ul className="agi-route-col agi-route-col--in" aria-hidden="true">
-            {PROVIDERS.map((provider, i) => (
-              <li
-                key={provider.id}
-                className="agi-route-node"
-                style={{ top: lanePosition(i, PROVIDERS.length) }}
-              >
-                <ProviderMark providerKey={provider.id} size={MARK_SIZE} />
-                {provider.name}
-              </li>
-            ))}
-          </ul>
-
-          <svg
-            viewBox={`0 0 ${STACK_W} ${STACK_H}`}
-            className="agi-route-svg agi-route-svg--stack"
-            aria-hidden="true"
-          >
-            <path d={STACK_IN} className="agi-route-path" pathLength={1} />
-            <path d={STACK_OUT} className="agi-route-path" pathLength={1} />
-            <Hub x={STACK_X} y={STACK_Y} />
-          </svg>
-
-          <ul className="agi-route-col agi-route-col--out" aria-hidden="true">
-            {SURFACES.map((surface, i) => (
-              <li
-                key={surface}
-                className="agi-route-node"
-                style={{ top: lanePosition(i, SURFACES.length) }}
-              >
-                {surface}
-              </li>
-            ))}
-          </ul>
+    <section className="agi-home-router agi-ds-slab" aria-labelledby="agi-route-title">
+      <Container>
+        <div className="agi-home-router-head">
+          <h2 id="agi-route-title" className="agi-ds-h2">
+            {title}
+          </h2>
+          <div>
+            <p className="agi-ds-prose">{lede}</p>
+            <p>
+              <Link href={more.href} className="agi-ds-link">
+                {more.label}
+              </Link>
+            </p>
+          </div>
         </div>
-      </DrawOnView>
+
+        <DrawOnView>
+          <div
+            className="agi-route"
+            role="img"
+            aria-label="Providers route through AGI to six surfaces"
+          >
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              className="agi-route-svg agi-route-svg--fan"
+              aria-hidden="true"
+            >
+              {PROVIDERS.map((provider, i) => (
+                <path
+                  key={`in-${provider.id}`}
+                  d={inPath(laneY(i, PROVIDERS.length))}
+                  className="agi-route-path"
+                  pathLength={1}
+                />
+              ))}
+              {SURFACES.map((surface, i) => (
+                <path
+                  key={`out-${surface}`}
+                  d={outPath(laneY(i, SURFACES.length))}
+                  className="agi-route-path"
+                  pathLength={1}
+                />
+              ))}
+              <Hub x={HUB_X} y={HUB_Y} />
+            </svg>
+
+            <ul className="agi-route-col agi-route-col--in" aria-hidden="true">
+              {PROVIDERS.map((provider, i) => (
+                <li
+                  key={provider.id}
+                  className="agi-route-node"
+                  style={{ top: lanePosition(i, PROVIDERS.length) }}
+                >
+                  <ProviderMark providerKey={provider.id} size={MARK_SIZE} />
+                  {provider.name}
+                </li>
+              ))}
+            </ul>
+
+            <svg
+              viewBox={`0 0 ${STACK_W} ${STACK_H}`}
+              className="agi-route-svg agi-route-svg--stack"
+              aria-hidden="true"
+            >
+              <path d={STACK_IN} className="agi-route-path" pathLength={1} />
+              <path d={STACK_OUT} className="agi-route-path" pathLength={1} />
+              <Hub x={STACK_X} y={STACK_Y} />
+            </svg>
+
+            <ul className="agi-route-col agi-route-col--out" aria-hidden="true">
+              {SURFACES.map((surface, i) => (
+                <li
+                  key={surface}
+                  className="agi-route-node"
+                  style={{ top: lanePosition(i, SURFACES.length) }}
+                >
+                  {surface}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </DrawOnView>
+      </Container>
     </section>
   );
 }

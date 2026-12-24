@@ -44,7 +44,9 @@ test('a cited answer still shows its sources after a reload', async ({ page }) =
   const composer = page.getByLabel(COMPOSER_LABEL);
   await expect(composer).toBeVisible({ timeout: LOAD_TIMEOUT_MS });
   await composer.click();
-  await composer.fill('Search the web for the current Anthropic model lineup and cite your sources.');
+  await composer.fill(
+    'Search the web for the current Anthropic model lineup and cite your sources.',
+  );
   await composer.press('Enter');
 
   // Web search asks first now, so approve it before the turn can cite anything.

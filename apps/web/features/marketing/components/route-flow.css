@@ -1,6 +1,6 @@
 [data-design='agi'] .agi-route {
   position: relative;
-  margin-block-start: var(--space-7);
+  margin-block-start: clamp(2.5rem, 6vw, 5rem);
 }
 
 [data-design='agi'] .agi-route-svg {
@@ -15,17 +15,17 @@
 
 [data-design='agi'] .agi-route-path {
   fill: none;
-  stroke: var(--chat-border-strong);
+  stroke: var(--agi-rule-strong);
   stroke-width: 1;
 }
 
 [data-design='agi'] .agi-route-hub-halo {
-  fill: var(--chat-surface-hover);
+  fill: var(--agi-ground-3);
 }
 
 [data-design='agi'] .agi-route-hub-core {
-  fill: var(--chat-bg);
-  stroke: var(--chat-border-strong);
+  fill: var(--agi-ground);
+  stroke: var(--agi-rule-strong);
 }
 
 [data-design='agi'] .agi-route-col {
@@ -52,13 +52,13 @@
   gap: var(--space-2);
   max-inline-size: 100%;
   padding: var(--space-1) var(--space-3);
-  border: var(--stroke-hairline) solid var(--chat-border-strong);
-  border-radius: var(--corner-pill);
-  background: var(--chat-bg);
+  border: var(--stroke-hairline) solid var(--agi-rule-strong);
+  border-radius: var(--corner-control);
+  background: var(--agi-ground);
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.4;
-  color: var(--chat-text-primary);
+  color: var(--agi-ink);
   white-space: nowrap;
   transform: translateY(-50%);
 }

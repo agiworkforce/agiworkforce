@@ -332,7 +332,7 @@ export default async function PluginDetailPage({ params }: Props) {
           </section>
         ) : null}
 
-        <section className="agi-lp-close" aria-labelledby="agi-plugin-connectors-title">
+        <section className="agi-lp-close agi-ds-slab" aria-labelledby="agi-plugin-connectors-title">
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-ds-h2" id="agi-plugin-connectors-title">

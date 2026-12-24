@@ -124,7 +124,7 @@
   max-width: var(--agi-reading-width);
   padding: var(--space-5);
   border: var(--stroke-hairline) solid var(--chat-border-strong);
-  border-radius: var(--corner-panel);
+  border-radius: var(--corner-surface);
   font-family: var(--agi-font);
   font-size: var(--agi-text-md);
   line-height: var(--agi-leading-body);
@@ -593,7 +593,7 @@ body > [data-state]:has(+ .dx-nav-drawer) {
 .dx-prose blockquote {
   padding: var(--space-4) var(--dx-gap-block);
   border: var(--stroke-hairline) solid var(--chat-border);
-  border-radius: var(--corner-panel);
+  border-radius: var(--corner-surface);
   background: var(--chat-input-bg);
   color: var(--chat-text-secondary);
 }
@@ -621,7 +621,7 @@ body > [data-state]:has(+ .dx-nav-drawer) {
   overflow-x: auto;
   padding: var(--space-4) var(--dx-gap-block);
   border: var(--stroke-hairline) solid var(--chat-border);
-  border-radius: var(--corner-panel);
+  border-radius: var(--corner-surface);
   background: var(--chat-code-bg);
   font-family: var(--dx-font-code);
   font-size: var(--dx-text-code);
@@ -641,7 +641,7 @@ body > [data-state]:has(+ .dx-nav-drawer) {
   margin: var(--dx-gap-block) 0 0;
   overflow: hidden;
   border: var(--stroke-hairline) solid var(--chat-border);
-  border-radius: var(--corner-panel);
+  border-radius: var(--corner-surface);
   background: var(--chat-input-bg);
 }
 
@@ -943,7 +943,7 @@ body > [data-state]:has(+ .dx-nav-drawer) {
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5);
   border: var(--stroke-hairline) solid var(--chat-border);
-  border-radius: var(--corner-panel);
+  border-radius: var(--corner-surface);
   text-decoration: none;
 }
 
@@ -988,7 +988,7 @@ body > [data-state]:has(+ .dx-nav-drawer) {
 .dx-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-6) var(--space-5);
   margin-top: var(--dx-gap-block);
 }
 
@@ -1000,15 +1000,20 @@ body > [data-state]:has(+ .dx-nav-drawer) {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--dx-gap-block) var(--space-5);
-  border: var(--stroke-hairline) solid var(--chat-border);
-  border-radius: var(--corner-panel);
+  padding: var(--space-4) 0 0;
+  border-block-start: var(--stroke-hairline) solid var(--agi-rule-strong);
   text-decoration: none;
+  transition: border-color var(--agi-dur-fast) var(--agi-ease-out);
 }
 
 .dx-card:hover {
-  border-color: var(--chat-border-strong);
-  background: var(--chat-input-bg);
+  border-color: var(--agi-ink);
+}
+
+.dx-card:hover .dx-card-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
 }
 
 .dx-card-title {

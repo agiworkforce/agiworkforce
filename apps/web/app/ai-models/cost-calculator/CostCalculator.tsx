@@ -1,7 +1,6 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { Input, Label } from '@agiworkforce/ui';
 
 import { DataTable } from '@/features/marketing/components/system/DataTable';
 import { monthlyApiCost, type ApiWorkload } from '@/lib/models/api-cost';
@@ -122,38 +121,40 @@ export function CostCalculator({ models }: { models: readonly CalculatorModel[] 
   }, [draft, models]);
 
   return (
-    <div className="agi-ds-stack" data-gap="loose">
-      <div className="agi-ds-btn-row" role="group" aria-label="Start from an example">
-        {EXAMPLES.map((example) => (
-          <button
-            type="button"
-            key={example.label}
-            className="agi-ds-btn"
-            data-variant="secondary"
-            onClick={() => setDraft(draftOf(example.workload))}
-          >
-            {example.label}
-          </button>
-        ))}
-      </div>
-      <div className="agi-ds-grid-2">
+    <div className="agi-ds-calculator" data-wide="">
+      <div className="agi-ds-calculator-inputs">
+        <div className="agi-ds-btn-row" role="group" aria-label="Start from an example">
+          {EXAMPLES.map((example) => (
+            <button
+              type="button"
+              key={example.label}
+              className="agi-ds-btn"
+              data-variant="secondary"
+              onClick={() => setDraft(draftOf(example.workload))}
+            >
+              {example.label}
+            </button>
+          ))}
+        </div>
         {FIELDS.map((field) => {
           const id = `${baseId}-${field.key}`;
           return (
-            <div key={field.key} className="agi-ds-stack" data-gap="tight">
-              <Label htmlFor={id}>{field.label}</Label>
-              <Input
+            <div key={field.key} className="agi-ds-field">
+              <label htmlFor={id} className="agi-ds-field-label">
+                {field.label}
+              </label>
+              <input
                 id={id}
                 inputMode="numeric"
                 autoComplete="off"
-                className="h-11 text-base"
+                className="agi-ds-input"
                 value={draft[field.key]}
                 aria-describedby={`${id}-hint`}
                 onChange={(event) =>
                   setDraft((current) => ({ ...current, [field.key]: event.target.value }))
                 }
               />
-              <p id={`${id}-hint`} className="agi-ds-prose" data-size="sm">
+              <p id={`${id}-hint`} className="agi-ds-hint">
                 {field.hint}
               </p>
             </div>

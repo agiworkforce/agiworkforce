@@ -38,8 +38,8 @@ describe('ContactSalesPage hero', () => {
     expect(
       within(hero()).getByRole('link', { name: 'See what Enterprise includes' }),
     ).toHaveAttribute('href', '/enterprise');
-    expect(within(hero()).getByRole('heading', { level: 1 })).toHaveClass('sr-only');
-    expect(hero().querySelector('.agi-ds-pagehead-lede')).toBeNull();
+    expect(within(hero()).getByRole('heading', { level: 1 })).not.toHaveClass('sr-only');
+    expect(hero().querySelector('.agi-ds-pagehead-lede')).not.toBeEmptyDOMElement();
   });
 
   it('keeps the closing Reach us button', () => {

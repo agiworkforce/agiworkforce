@@ -198,7 +198,7 @@ export default function ProjectsFeaturePage() {
           </Stack>
         </Section>
 
-        <section className="agi-lp-close" aria-labelledby={IDS.close}>
+        <section className="agi-lp-close agi-ds-slab" aria-labelledby={IDS.close}>
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>

@@ -35,7 +35,7 @@ import {
 const CLOSE_ICON_SIZE = 16;
 const COOKIE_ICON_SIZE = 20;
 const PROMPT_DELAY_MS = 1000;
-const ACTION_CLASS = 'h-11 rounded-full px-5 text-base';
+const ACTION_CLASS = 'h-11 rounded-md px-4 text-sm font-medium';
 
 export const CookieConsent = () => {
   const reducedMotion = useReducedMotion();
@@ -151,7 +151,7 @@ export const CookieConsent = () => {
           role="status"
           className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-notification)] flex justify-center p-3 sm:justify-end sm:p-6"
         >
-          <div className="pointer-events-auto flex w-full max-w-[32rem] flex-wrap items-center gap-3 rounded-3xl border border-border bg-card p-4 text-base text-card-foreground shadow-e3">
+          <div className="pointer-events-auto flex w-full max-w-[32rem] flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-4 text-base text-card-foreground shadow-e3">
             <p className="min-w-0 flex-1 leading-6">
               Your cookie choice applies to this page but could not be saved on this device.
             </p>
@@ -180,7 +180,7 @@ export const CookieConsent = () => {
           >
             <div
               data-cookie-card
-              className="pointer-events-auto relative mx-auto w-full max-w-screen-xl rounded-3xl border border-border bg-card text-card-foreground shadow-e3 short:flex short:max-w-none short:items-center short:rounded-2xl"
+              className="pointer-events-auto relative mx-auto w-full max-w-[75rem] rounded-lg border border-border bg-card text-card-foreground shadow-e2 short:flex short:max-w-none short:items-center"
             >
               <div className="flex flex-col gap-3 p-4 sm:gap-4 sm:p-5 lg:flex-row lg:items-center lg:gap-8 lg:pe-16 short:flex-1 short:flex-row short:items-center short:gap-4 short:px-4 short:py-2">
                 <div className="min-w-0 flex-1">
@@ -238,7 +238,7 @@ export const CookieConsent = () => {
               <button
                 type="button"
                 onClick={() => savePreferences(NECESSARY_ONLY_PREFERENCES)}
-                className="absolute end-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:end-3 sm:top-2 lg:top-1/2 lg:-translate-y-1/2 short:hidden"
+                className="absolute end-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:end-3 sm:top-2 lg:top-1/2 lg:-translate-y-1/2 short:hidden"
                 aria-label="Close and reject non-essential cookies"
               >
                 <X size={CLOSE_ICON_SIZE} aria-hidden="true" />

@@ -148,7 +148,7 @@ export default function ByokPage() {
           </div>
         </section>
 
-        <section className="agi-lp-close" aria-labelledby="agi-byok-close-title">
+        <section className="agi-lp-close agi-ds-slab" aria-labelledby="agi-byok-close-title">
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-ds-h2" id="agi-byok-close-title">

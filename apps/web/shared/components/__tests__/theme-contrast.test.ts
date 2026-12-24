@@ -958,11 +958,35 @@ describe('the marketing design-system palette clears AA in both themes', () => {
       });
     }
 
+    for (const name of GROUNDS) {
+      it(`${theme}: --agi-choice reads as text on ${name} (>= 4.5:1)`, () => {
+        expect(
+          contrastRatio(colorToken(block, '--agi-choice'), colorToken(block, name)),
+        ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
+      });
+    }
+
     it(`${theme}: the legacy neutral ramp holds no second set of values`, () => {
       expect(token(block, '--agi-bg')).toBe('var(--agi-ground)');
       expect(token(block, '--agi-bg-2')).toBe('var(--agi-ground-2)');
       expect(token(block, '--agi-bg-3')).toBe('var(--agi-ground-3)');
     });
+  }
+
+  for (const ground of ['--agi-slab', '--agi-slab-2', '--agi-slab-3'] as const) {
+    for (const text of [
+      '--agi-slab-ink',
+      '--agi-slab-ink-2',
+      '--agi-slab-ink-3',
+      '--agi-slab-choice',
+    ] as const) {
+      it(`the black band: ${text} on ${ground} >= 4.5:1 in both themes`, () => {
+        expect(
+          contrastRatio(colorToken(BASE, text), colorToken(BASE, ground)),
+        ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
+        expect(THEMES.light).not.toContain(`${text}:`);
+      });
+    }
   }
 
   it('light: public pages sit on white, with neutral near-white panels', () => {

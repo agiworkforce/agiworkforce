@@ -30,17 +30,20 @@ afterEach(() => {
   sheet.remove();
 });
 
-function restingBackgroundSize(element: Element): string | null {
+/** The underline a link carries before anyone points at it, from the rules that match it at rest. */
+function restingUnderline(element: Element): string | null {
   let value: string | null = null;
   for (const rule of Array.from(sheet.sheet?.cssRules ?? [])) {
-    if (!(rule instanceof CSSStyleRule) || !rule.style.backgroundSize) continue;
+    if (!(rule instanceof CSSStyleRule)) continue;
+    const declared = /text-decoration(?:-line)?:\s*([^;]+);/u.exec(rule.cssText)?.[1];
+    if (!declared || /:hover|:focus|:active/u.test(rule.selectorText)) continue;
     let matches = false;
     try {
       matches = element.matches(rule.selectorText);
     } catch {
       matches = false;
     }
-    if (matches) value = rule.style.backgroundSize;
+    if (matches) value = declared;
   }
   return value;
 }
@@ -62,9 +65,9 @@ describe('marketing links in running text', () => {
       </div>,
     );
 
-    expect(restingBackgroundSize(screen.getByRole('link', { name: 'the feed' }))).toBe('100% 1px');
-    expect(restingBackgroundSize(screen.getByRole('link', { name: 'Release notes' }))).not.toBe(
-      '100% 1px',
+    expect(restingUnderline(screen.getByRole('link', { name: 'the feed' }))).toMatch(/underline/u);
+    expect(restingUnderline(screen.getByRole('link', { name: 'Release notes' }))).toMatch(
+      /underline/u,
     );
   });
 
@@ -90,22 +93,22 @@ describe('marketing links in running text', () => {
     );
 
     expect(
-      restingBackgroundSize(screen.getByRole('link', { name: 'Subscribe with the Atom feed' })),
-    ).toBe('100% 1px');
+      restingUnderline(screen.getByRole('link', { name: 'Subscribe with the Atom feed' })),
+    ).toMatch(/underline/u);
   });
 
   it('underlines the links in a version history row at rest, where they follow the summary text', async () => {
     render(await PolicyHistoryPage({ params: Promise.resolve({ policy: 'terms' }) }));
 
-    expect(restingBackgroundSize(screen.getByRole('link', { name: 'Current version' }))).toBe(
-      '100% 1px',
+    expect(restingUnderline(screen.getByRole('link', { name: 'Current version' }))).toMatch(
+      /underline/u,
     );
     for (const link of screen.getAllByRole('link', { name: 'Read this version' })) {
-      expect(restingBackgroundSize(link)).toBe('100% 1px');
+      expect(restingUnderline(link)).toMatch(/underline/u);
     }
   });
 
-  it('leaves a ledger headline link that stands on its own line to underline on hover', () => {
+  it('underlines a ledger headline link that stands on its own line as well', () => {
     render(
       <div data-design="agi">
         <Ledger
@@ -127,8 +130,8 @@ describe('marketing links in running text', () => {
       </div>,
     );
 
-    expect(
-      restingBackgroundSize(screen.getByRole('link', { name: 'A release headline' })),
-    ).not.toBe('100% 1px');
+    expect(restingUnderline(screen.getByRole('link', { name: 'A release headline' }))).toMatch(
+      /underline/u,
+    );
   });
 });

@@ -191,7 +191,11 @@ export default async function PluginsPage() {
           </Stack>
         </Section>
 
-        <section className="agi-lp-close" id="install" aria-labelledby="agi-plugins-cta-title">
+        <section
+          className="agi-lp-close agi-ds-slab"
+          id="install"
+          aria-labelledby="agi-plugins-cta-title"
+        >
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-ds-h2" id="agi-plugins-cta-title">

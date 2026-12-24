@@ -12,7 +12,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import type { NavGroupDefinition } from './nav';
+import { currentNavGroup, type NavGroupDefinition } from './nav';
 
 const CLOSE_DELAY_MS = 140;
 
@@ -20,9 +20,7 @@ export function NavGroup({ group }: { group: NavGroupDefinition }) {
   const [openState, setOpenState] = useState<'hover' | 'activated' | null>(null);
   const open = openState !== null;
   const pathname = usePathname() ?? '';
-  const current =
-    group.items.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)) ||
-    pathname === group.footer?.href;
+  const current = currentNavGroup(pathname) === group.label;
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<number | null>(null);

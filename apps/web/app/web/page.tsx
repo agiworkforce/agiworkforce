@@ -5,7 +5,13 @@ import { PRODUCT_NAMES, billingPlanCapabilityPlanLabels } from '@agiworkforce/ty
 import { Header } from '@shared/components/layout/Header';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Bento, Prose, Section, Stack } from '@/features/marketing/components/system';
+import {
+  Bento,
+  Prose,
+  Section,
+  Stack,
+  TitledSection,
+} from '@/features/marketing/components/system';
 import { FinalCta } from '@/features/marketing/components/SurfaceSections';
 import {
   AgentRunWindow,
@@ -78,7 +84,7 @@ export default function WebSurfacePage() {
   return (
     <div data-design="agi" data-public-reference="web">
       <Header />
-      <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
+      <main id="main-content" tabIndex={-1} className="agi-surface">
         <PageHero
           id={IDS.hero}
           eyebrow={`${PRODUCT_NAMES.chat} · ${SURFACE_STATUS.web}`}
@@ -91,10 +97,10 @@ export default function WebSurfacePage() {
           visual={<ArtifactScenePreview example="checklist" />}
         />
 
-        <section className="agi-fl-web-section" aria-labelledby={IDS.proof}>
-          <div className="agi-fl-web-proof">
-            <div className="agi-fl-web-proof-notes">
-              <h2 id={IDS.proof} className="agi-fl-web-h2">
+        <Section labelledBy={IDS.proof} rule>
+          <div className="agi-ds-band">
+            <div className="agi-ds-band-copy">
+              <h2 id={IDS.proof} className="agi-ds-h2">
                 From a request to a page you can share
               </h2>
               <ol className="agi-fl-web-notes">
@@ -108,35 +114,34 @@ export default function WebSurfacePage() {
                 ))}
               </ol>
             </div>
-            <div className="agi-fl-web-proof-visual">
+            <div className="agi-ds-band-visual">
               <WebProofPreview />
-              <p className="agi-fl-web-caption">Illustrative example</p>
+              <p className="agi-ds-note">Illustrative example</p>
             </div>
           </div>
-        </section>
+        </Section>
 
-        <section className="agi-fl-web-section" aria-labelledby={IDS.steps}>
-          <h2 id={IDS.steps} className="agi-fl-web-h2">
-            Ask, approve the plan, read the report
-          </h2>
-          <ol className="agi-fl-web-steps">
-            {RESEARCH_STEPS.map((step, index) => (
-              <li key={step.title} className="agi-fl-web-step">
-                <span className="agi-fl-web-step-title">
-                  <span className="agi-fl-web-num" aria-hidden="true">
-                    {index + 1}
+        <TitledSection id={IDS.steps} title="Ask, approve the plan, read the report" wide>
+          <div className="agi-ds-full">
+            <ol className="agi-fl-web-steps">
+              {RESEARCH_STEPS.map((step, index) => (
+                <li key={step.title} className="agi-fl-web-step">
+                  <span className="agi-fl-web-step-title">
+                    <span className="agi-fl-web-num" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    {step.title}
                   </span>
-                  {step.title}
-                </span>
-                {step.visual}
-                <p className="agi-fl-web-step-body">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="agi-fl-web-caption">
-            Illustrative example. Deep Research is included on {RESEARCH_PLANS} plans.
-          </p>
-        </section>
+                  {step.visual}
+                  <p className="agi-fl-web-step-body">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="agi-ds-note">
+              Illustrative example. Deep Research is included on {RESEARCH_PLANS} plans.
+            </p>
+          </div>
+        </TitledSection>
 
         <Section id="inside" labelledBy={IDS.inside} rule ground="2">
           <Stack gap="loose">
@@ -203,7 +208,7 @@ export default function WebSurfacePage() {
             { href: DESKTOP_CTA.href, label: DESKTOP_CTA.label },
             { href: '/pricing', label: 'See pricing' },
           ]}
-          stamp={SURFACE_STATUS.web}
+          note={`${SURFACE_STATUS.web}.`}
         />
       </main>
       <MarketingFooter />

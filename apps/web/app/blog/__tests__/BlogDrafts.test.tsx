@@ -107,7 +107,7 @@ describe('blog drafts in a production build', () => {
     const html = await renderArticle(fixture.published.slug);
     expect(html).toContain(fixture.published.title);
     expect(html).toContain('Fixture approved article body.');
-    expect(html).toContain('"@type":"Article"');
+    expect(html).toContain('"@type":"BlogPosting"');
   });
 
   it('keeps a draft out of the XML sitemap', () => {

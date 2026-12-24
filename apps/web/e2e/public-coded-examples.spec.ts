@@ -41,7 +41,7 @@ const routes = [
     transcripts: ['Two commands quoted from the scenarios on this page'],
   },
   {
-    path: '/features/plugins',
+    path: '/plugins',
     code: [],
     transcripts: [`A plugin install in the ${PRODUCT_NAMES.cli}`],
   },

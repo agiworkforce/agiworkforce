@@ -1,17 +1,20 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { AgiMark } from '@shared/components/agi/AgiMark';
-import { ProductFrame, type ProductFrameImage, type ProductFrameVariant } from './ProductFrame';
-import { Reveal } from './Reveal';
+import { ProductFrame, type ProductFrameVariant } from './ProductFrame';
 import { WaitlistTrigger } from './WaitlistModal';
+import { Band, ClosingBand, Columns, LinkRows, TitledSection } from './system';
 
-export interface FlagshipCta {
+/** Sections the app pages share. Each is an arrangement of the system's own parts. */
+
+export interface SurfaceCta {
   href?: string;
   label: string;
   waitlist?: boolean;
 }
 
-function CtaButton({ cta, kind }: { cta: FlagshipCta; kind: 'primary' | 'secondary' | 'ghost' }) {
+type CtaKind = 'primary' | 'secondary' | 'ghost';
+
+function CtaButton({ cta, kind }: { cta: SurfaceCta; kind: CtaKind }) {
   const className = `agi-fl-cta agi-fl-cta--${kind}`;
   if (cta.waitlist) {
     return <WaitlistTrigger label={cta.label} className={className} source="website" />;
@@ -23,374 +26,178 @@ function CtaButton({ cta, kind }: { cta: FlagshipCta; kind: 'primary' | 'seconda
   );
 }
 
-export function FlagshipHero({
-  eyebrow,
-  brand,
-  titleLines,
-  em,
-  ctas,
-  ctas2,
-  frame,
-  visual,
-}: {
-  eyebrow?: string;
-  brand?: string;
-  titleLines?: string[];
-  em?: string;
-  ctas: FlagshipCta[];
-  ctas2?: FlagshipCta[];
-  frame?: ProductFrameImage;
-  visual?: ReactNode;
-}) {
-  const hasVisual = !!(visual || frame);
-  const hasTitle = !!(brand || eyebrow || (titleLines && titleLines.length > 0));
-
-  return (
-    <section className="agi-fl-hero" aria-labelledby={hasTitle ? 'agi-fl-hero-title' : undefined}>
-      <div className={hasVisual ? 'agi-fl-hero-split' : undefined}>
-        <div className={hasVisual ? 'agi-fl-hero-copy' : undefined}>
-          {brand ? (
-            <div className="agi-fl-hero-brand-wrap">
-              <AgiMark spinning className="agi-fl-hero-brand-mark" ariaLabel={brand} />
-              <div className="agi-fl-hero-brand-text">
-                <h1 id="agi-fl-hero-title" className="sr-only">
-                  {brand}
-                </h1>
-                {eyebrow ? (
-                  <p className="agi-fl-h1--single agi-fl-hero-brand-sub">{eyebrow}</p>
-                ) : null}
-              </div>
-            </div>
-          ) : titleLines && titleLines.length > 0 ? (
-            eyebrow ? (
-              <p className="agi-fl-eyebrow">{eyebrow}</p>
-            ) : null
-          ) : eyebrow ? (
-            <p id="agi-fl-hero-title" className="agi-fl-h1--single">
-              {eyebrow}
-            </p>
-          ) : null}
-          {titleLines && titleLines.length > 0 && (
-            <h1 id={brand ? undefined : 'agi-fl-hero-title'} className="sr-only">
-              {titleLines.map((line, index) => {
-                if (em && line.includes(em)) {
-                  const [before, after] = line.split(em);
-                  return (
-                    <span key={line} className="agi-fl-h1-line">
-                      {index > 0 ? ' ' : null}
-                      {before}
-                      <em className="agi-fl-h1-em">{em}</em>
-                      {after}
-                    </span>
-                  );
-                }
-                return (
-                  <span key={line} className="agi-fl-h1-line">
-                    {index > 0 ? ' ' : null}
-                    {line}
-                  </span>
-                );
-              })}
-            </h1>
-          )}
-          <div className="agi-fl-cta-row">
-            {ctas.map((cta, i) => (
-              <CtaButton
-                key={cta.label}
-                cta={cta}
-                kind={i === 0 ? 'primary' : i === 1 ? 'secondary' : 'ghost'}
-              />
-            ))}
-          </div>
-          {ctas2 && ctas2.length > 0 && (
-            <div className="agi-fl-cta-row agi-fl-cta-row--sm">
-              {ctas2.map((cta) => (
-                <CtaButton key={cta.label} cta={cta} kind="ghost" />
-              ))}
-            </div>
-          )}
-        </div>
-
-        {visual ? (
-          <div className="agi-fl-hero-visual agi-fl-hero-frame--main">{visual}</div>
-        ) : frame ? (
-          <div className="agi-fl-hero-console">
-            <ProductFrame
-              variant="web"
-              title="AGI"
-              image={frame}
-              className="agi-fl-hero-frame agi-fl-hero-frame--main"
-            />
-          </div>
-        ) : (
-          <div className="agi-fl-hero-spacer" aria-hidden="true" />
-        )}
-      </div>
-    </section>
-  );
-}
-
-export interface StatBandItem {
-  value: string;
-  label: string;
-}
-
-export function StatBand({ items }: { items: StatBandItem[] }) {
-  return (
-    <section className="agi-fl-statband" aria-label="AGI at a glance">
-      {items.map((item, i) => (
-        <Reveal key={item.label} delay={i * 60} className="agi-fl-stat">
-          <span className="agi-fl-stat-value">{item.value}</span>
-          <span className="agi-fl-stat-label">{item.label}</span>
-        </Reveal>
-      ))}
-    </section>
-  );
+function Ctas({ ctas, first }: { ctas: readonly SurfaceCta[]; first: CtaKind }) {
+  const kinds: readonly CtaKind[] =
+    first === 'primary' ? ['primary', 'secondary', 'ghost'] : ['secondary', 'ghost'];
+  return ctas.map((cta, index) => (
+    <CtaButton key={cta.label} cta={cta} kind={kinds[Math.min(index, kinds.length - 1)]!} />
+  ));
 }
 
 export interface SurfaceIndexItem {
-  index: string;
   name: string;
   tagline: string;
   body: string;
-  capabilities: string[];
+  capabilities: readonly string[];
   platforms: string;
   status: string;
-  href: string;
-  frame?: {
-    variant: ProductFrameVariant;
-    title: string;
-    badge?: string;
-    image?: ProductFrameImage;
-  };
+  href?: string;
+  frame?: { variant: ProductFrameVariant; title: string };
   visual?: ReactNode;
 }
 
+/** One app a row, its picture beside it, the sides alternating down the page. */
 export function SurfaceIndex({
-  eyebrow,
+  id = 'agi-surfaces-title',
   title,
   lede,
   items,
 }: {
-  eyebrow?: string;
+  id?: string;
   title: string;
   lede: string;
-  items: SurfaceIndexItem[];
+  items: readonly SurfaceIndexItem[];
 }) {
   return (
-    <section className="agi-fl-section" aria-labelledby="agi-fl-surfaces-title">
-      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
-      <h2 id="agi-fl-surfaces-title" className="agi-fl-h2">
-        {title}
-      </h2>
-      <p className="agi-fl-section-lede">{lede}</p>
-
-      <ol className="agi-fl-surface-list">
-        {items.map((item) => (
-          <Reveal
-            as="li"
-            key={item.index}
-            className={
-              item.frame || item.visual
-                ? 'agi-fl-surface-row'
-                : 'agi-fl-surface-row agi-fl-surface-row--text'
-            }
+    <TitledSection id={id} title={title} lede={lede} wide>
+      <ul className="agi-ds-surfaces">
+        {items.map((item, index) => (
+          <li
+            className="agi-ds-band"
+            data-flip={index % 2 === 1 ? 'true' : undefined}
+            key={item.name}
           >
-            <div className="agi-fl-surface-copy">
-              <h3 className="agi-fl-surface-name">
-                <Link href={item.href} className="agi-fl-surface-link">
-                  {item.name}
-                </Link>
+            <div className="agi-ds-surface-copy">
+              <h3 className="agi-ds-column-title">
+                {item.href ? <Link href={item.href}>{item.name}</Link> : item.name}
               </h3>
-              <p className="agi-fl-surface-tagline">{item.tagline}</p>
-              <p className="agi-fl-surface-body">{item.body}</p>
-              <ul className="agi-fl-surface-caps">
-                {item.capabilities.map((cap) => (
-                  <li key={cap}>{cap}</li>
+              <p className="agi-ds-surface-tagline">{item.tagline}</p>
+              <p className="agi-ds-column-body">{item.body}</p>
+              <ul className="agi-ds-points">
+                {item.capabilities.map((capability) => (
+                  <li key={capability}>{capability}</li>
                 ))}
               </ul>
-              <p className="agi-fl-surface-meta">
-                <span>{item.platforms}</span>
-                <span className="agi-fl-surface-status">{item.status}</span>
+              <p className="agi-ds-surface-meta">
+                {item.platforms}. {item.status}.
               </p>
             </div>
-            {item.visual ? (
-              <div className="agi-fl-surface-visual">{item.visual}</div>
-            ) : item.frame ? (
-              <div className="agi-fl-surface-visual">
-                <ProductFrame
-                  variant={item.frame.variant}
-                  title={item.frame.title}
-                  badge={item.frame.badge}
-                  image={item.frame.image}
-                />
-              </div>
-            ) : null}
-          </Reveal>
+            <div className="agi-ds-band-visual" data-nosnippet="">
+              {item.visual ??
+                (item.frame ? (
+                  <ProductFrame variant={item.frame.variant} title={item.frame.title} />
+                ) : null)}
+            </div>
+          </li>
         ))}
-      </ol>
-    </section>
+      </ul>
+    </TitledSection>
   );
 }
 
 export interface TrustModeCard {
   mode: string;
-  glyph?: string;
   title: string;
   body: string;
-  points: string[];
-  cta: FlagshipCta;
+  points: readonly string[];
+  cta: SurfaceCta;
 }
 
 export function TrustTriptych({
-  eyebrow,
   title,
   lede,
   cards,
 }: {
-  eyebrow?: string;
   title: string;
   lede: string;
-  cards: TrustModeCard[];
+  cards: readonly TrustModeCard[];
 }) {
   return (
-    <section className="agi-fl-section" aria-labelledby="agi-fl-trust-title">
-      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
-      <h2 id="agi-fl-trust-title" className="agi-fl-h2">
-        {title}
-      </h2>
-      <p className="agi-fl-section-lede">{lede}</p>
-      <div className="agi-fl-trust-grid">
-        {cards.map((card, i) => (
-          <Reveal key={card.mode} delay={i * 80} className="agi-fl-trust-card">
-            <p className="agi-fl-trust-mode">{card.mode}</p>
-            <h3 className="agi-fl-trust-title">{card.title}</h3>
-            <p className="agi-fl-trust-body">{card.body}</p>
-            <ul className="agi-fl-trust-points">
-              {card.points.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-            <CtaButton cta={card.cta} kind={card.cta.waitlist ? 'primary' : 'ghost'} />
-          </Reveal>
-        ))}
-      </div>
-    </section>
+    <TitledSection id="agi-fl-trust-title" title={title} lede={lede}>
+      <Columns
+        columns={cards.map((card) => ({
+          label: card.mode,
+          title: card.title,
+          body: card.body,
+          points: card.points,
+          action: card.cta.waitlist ? (
+            <CtaButton cta={card.cta} kind="secondary" />
+          ) : (
+            <Link href={card.cta.href ?? '/'} className="agi-ds-link">
+              {card.cta.label}
+            </Link>
+          ),
+        }))}
+      />
+    </TitledSection>
   );
 }
 
 export interface CapabilityItem {
-  meta?: string;
   title: string;
   body: string;
   href: string;
 }
 
 export function CapabilityGrid({
-  eyebrow,
   title,
   items,
 }: {
-  eyebrow?: string;
   title: string;
-  items: CapabilityItem[];
+  items: readonly CapabilityItem[];
 }) {
   return (
-    <section className="agi-fl-section" aria-labelledby="agi-fl-cap-title">
-      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
-      <h2 id="agi-fl-cap-title" className="agi-fl-h2">
-        {title}
-      </h2>
-      <div className="agi-fl-cap-grid">
-        {items.map((item, i) => (
-          <Reveal key={item.title} delay={(i % 3) * 60} className="agi-fl-cap-cardwrap">
-            <Link href={item.href} className="agi-fl-cap-card">
-              {item.meta ? <span className="agi-fl-cap-meta">{item.meta}</span> : null}
-              <span className="agi-fl-cap-title">{item.title}</span>
-              <span className="agi-fl-cap-body">{item.body}</span>
-              <span className="agi-fl-cap-arrow" aria-hidden="true">
-                →
-              </span>
-            </Link>
-          </Reveal>
-        ))}
-      </div>
-    </section>
+    <TitledSection id="agi-fl-cap-title" title={title}>
+      <LinkRows rows={items} />
+    </TitledSection>
   );
 }
 
 export function DevBand({
   id,
-  eyebrow,
   title,
   body,
   ctas,
   visual,
+  flip,
 }: {
-  id?: string;
-  eyebrow?: string;
+  id: string;
   title: string;
   body: string;
-  ctas: FlagshipCta[];
+  ctas: readonly SurfaceCta[];
   visual?: ReactNode;
+  flip?: boolean;
 }) {
-  const titleId =
-    id ??
-    `agi-fl-dev-title-${(eyebrow || title)
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '')}`;
   return (
-    <section className="agi-fl-devband" aria-labelledby={titleId}>
-      <div className="agi-fl-devband-copy">
-        {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
-        <h2 id={titleId} className="agi-fl-h2">
-          {title}
-        </h2>
-        <p className="agi-fl-section-lede">{body}</p>
-        <div className="agi-fl-cta-row">
-          {ctas.map((cta, i) => (
-            <CtaButton key={cta.label} cta={cta} kind={i === 0 ? 'secondary' : 'ghost'} />
-          ))}
-        </div>
-      </div>
-      <Reveal className="agi-fl-devband-term">
-        {visual ?? <ProductFrame variant="terminal" title="agi · zsh" />}
-      </Reveal>
-    </section>
+    <Band
+      id={id}
+      title={title}
+      body={body}
+      flip={flip}
+      actions={<Ctas ctas={ctas} first="secondary" />}
+      visual={visual ?? <ProductFrame variant="terminal" title="agi · zsh" />}
+    />
   );
 }
 
 export function FinalCta({
-  eyebrow,
   title,
   body,
   ctas,
-  stamp,
+  note,
 }: {
-  eyebrow?: string;
   title: string;
   body: string;
-  ctas: FlagshipCta[];
-  stamp?: string;
+  ctas: readonly SurfaceCta[];
+  note?: string;
 }) {
   return (
-    <section className="agi-fl-final" aria-labelledby="agi-fl-final-title">
-      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
-      <h2 id="agi-fl-final-title" className="agi-fl-final-title">
-        {title}
-      </h2>
-      <p className="agi-fl-section-lede agi-fl-final-lede">{body}</p>
-      <div className="agi-fl-cta-row agi-fl-final-ctas">
-        {ctas.map((cta, i) => (
-          <CtaButton
-            key={cta.label}
-            cta={cta}
-            kind={i === 0 ? 'primary' : i === 1 ? 'secondary' : 'ghost'}
-          />
-        ))}
-      </div>
-      {stamp ? <p className="agi-fl-final-stamp">{stamp}</p> : null}
-    </section>
+    <ClosingBand
+      id="agi-fl-final-title"
+      title={title}
+      body={body}
+      actions={<Ctas ctas={ctas} first="primary" />}
+      note={note}
+    />
   );
 }

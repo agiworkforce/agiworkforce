@@ -26,7 +26,7 @@ export default function AgiCodePage() {
   return (
     <div data-design="agi">
       <Header />
-      <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
+      <main id="main-content" tabIndex={-1} className="agi-surface">
         <PageHero
           id="agi-code-hero-title"
           eyebrow={PRODUCT_NAMES.code}
@@ -43,7 +43,6 @@ export default function AgiCodePage() {
           lede="Work in the terminal or inside your editor with the same agent and the same permission model. You can always see where your work runs."
           items={[
             {
-              index: '01',
               name: 'CLI',
               tagline: 'An agent in your terminal.',
               body: 'The agi binary is a Rust-native developer agent: sessions you can resume and fork, code review, and sandboxed execution. Works offline with local models.',
@@ -60,7 +59,6 @@ export default function AgiCodePage() {
               frame: { variant: 'terminal', title: 'agi · zsh' },
             },
             {
-              index: '02',
               name: 'Code for VS Code',
               tagline: 'IDE-native assistance.',
               body: 'Chat with @agi inside your editor with workspace-scoped context. Review diffs before they land, run slash commands like /explain and /tests, and hand off to other surfaces explicitly.',
@@ -74,7 +72,7 @@ export default function AgiCodePage() {
               platforms: 'VS Code',
               status: SURFACE_STATUS.vscode,
               href: '/vscode-extension',
-              frame: { variant: 'editor', title: 'AGI · VS Code', badge: '@agi' },
+              frame: { variant: 'editor', title: 'AGI · VS Code' },
             },
           ]}
         />

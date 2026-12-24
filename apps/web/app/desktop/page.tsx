@@ -32,7 +32,7 @@ export default function DesktopPage() {
   return (
     <div data-design="agi">
       <Header />
-      <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
+      <main id="main-content" tabIndex={-1} className="agi-surface">
         <PageHero
           id="agi-fl-desktop-hero-title"
           eyebrow={`${PRODUCT_NAMES.desktop} · ${SURFACE_STATUS.desktop}`}
@@ -45,7 +45,7 @@ export default function DesktopPage() {
             </div>
           }
         >
-          <div className="agi-fl-cta-row">
+          <div className="agi-ds-btn-row">
             <Link href="#desktop-downloads" className="agi-fl-cta agi-fl-cta--primary">
               Check installer availability
             </Link>
@@ -175,7 +175,7 @@ export default function DesktopPage() {
             { href: WEB_ENTRY_HREF, label: 'Use Chat' },
             { label: 'Discuss Enterprise access', waitlist: true },
           ]}
-          stamp="macOS · verification required before download"
+          note="macOS. Verification required before download."
         />
       </main>
       <MarketingFooter />

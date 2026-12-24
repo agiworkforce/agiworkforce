@@ -80,7 +80,7 @@ const SEARCH_INPUT_ID = 'agi-mcp-directory-search';
 const CATEGORY_SELECT_ID = 'agi-mcp-directory-category';
 
 const PILL_CLASS =
-  'inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm text-foreground pointer-coarse:min-h-11 aria-[current=page]:border-foreground aria-[current=page]:font-medium';
+  'inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm text-foreground pointer-coarse:min-h-11 aria-[current=page]:border-foreground aria-[current=page]:font-medium';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -360,7 +360,10 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
           </Stack>
         </Section>
 
-        <section className="agi-lp-close" aria-labelledby="agi-mcp-directory-close-title">
+        <section
+          className="agi-lp-close agi-ds-slab"
+          aria-labelledby="agi-mcp-directory-close-title"
+        >
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-ds-h2" id="agi-mcp-directory-close-title">

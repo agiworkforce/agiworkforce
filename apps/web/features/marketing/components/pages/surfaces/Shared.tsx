@@ -42,17 +42,19 @@ export function PageHero({
       <h1 className="agi-ds-pagehead-title" id={id}>
         {title}
       </h1>
-      <Prose className="agi-ds-pagehead-lede">{lede}</Prose>
-      {children}
-      {ctas.length > 0 ? (
-        <ButtonRow>
-          {ctas.map((cta) => (
-            <Button href={cta.href} variant={cta.variant} key={cta.href}>
-              {cta.label}
-            </Button>
-          ))}
-        </ButtonRow>
-      ) : null}
+      <div className="agi-ds-pagehead-body">
+        <Prose className="agi-ds-pagehead-lede">{lede}</Prose>
+        {children}
+        {ctas.length > 0 ? (
+          <ButtonRow>
+            {ctas.map((cta) => (
+              <Button href={cta.href} variant={cta.variant} key={cta.href}>
+                {cta.label}
+              </Button>
+            ))}
+          </ButtonRow>
+        ) : null}
+      </div>
     </div>
   );
 

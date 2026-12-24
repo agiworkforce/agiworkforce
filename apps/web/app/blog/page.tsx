@@ -2,7 +2,7 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Ledger, Prose, Section, Stack } from '@/features/marketing/components/system';
+import { LinkRows, Prose, Section, Stack } from '@/features/marketing/components/system';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { BLOG_POSTS } from '@/lib/blog-posts';
@@ -41,16 +41,13 @@ export default function BlogPage() {
               <h2 className="agi-ds-h2" id="agi-blog-engineering-title">
                 Engineering
               </h2>
-              {engineering.map((article) => (
-                <Stack key={article.slug}>
-                  <h3 className="agi-ds-h3">
-                    <Link href={blogArticlePath(article)} className="agi-ds-link">
-                      {article.title}
-                    </Link>
-                  </h3>
-                  <Prose>{article.summary}</Prose>
-                </Stack>
-              ))}
+              <LinkRows
+                rows={engineering.map((article) => ({
+                  href: blogArticlePath(article),
+                  title: article.title,
+                  body: article.summary,
+                }))}
+              />
             </Stack>
           </Section>
         ) : null}
@@ -60,16 +57,13 @@ export default function BlogPage() {
             <h2 className="agi-ds-h2" id="agi-blog-guides-title">
               Buying guides
             </h2>
-            {BLOG_POSTS.map((post) => (
-              <Stack key={post.path}>
-                <h3 className="agi-ds-h3">
-                  <Link href={post.path} className="agi-ds-link">
-                    {post.title}
-                  </Link>
-                </h3>
-                <Prose>{post.summary}</Prose>
-              </Stack>
-            ))}
+            <LinkRows
+              rows={BLOG_POSTS.map((post) => ({
+                href: post.path,
+                title: post.title,
+                body: post.summary,
+              }))}
+            />
           </Stack>
         </Section>
 
@@ -78,15 +72,12 @@ export default function BlogPage() {
             <h2 className="agi-ds-h2" id="agi-blog-announcements-title">
               The latest announcements.
             </h2>
-            <Ledger
-              caption="Latest announcements"
+            <LinkRows
               rows={LATEST_ANNOUNCEMENTS.map((release) => ({
-                label: release.date,
-                value: (
-                  <Link href={releasePath(release)} className="agi-ds-link">
-                    {release.headline}
-                  </Link>
-                ),
+                href: releasePath(release),
+                title: release.headline,
+                body: release.body[0] ?? '',
+                meta: release.date,
               }))}
             />
             <Prose>

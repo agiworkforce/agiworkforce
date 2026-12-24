@@ -29,7 +29,6 @@ const FOCUSABLE_MAIN_ROUTES = [
   '/chrome-extension',
   '/vscode-extension',
   '/pricing',
-  '/business',
   '/agi-code',
   '/docs/byok-env',
   '/api-docs',

@@ -103,7 +103,7 @@ for (const width of [320, 390]) {
       '/features',
       '/features/tools',
       '/enterprise',
-      '/solutions',
+      '/use-cases',
       '/api-docs',
       '/byok',
       '/teams',

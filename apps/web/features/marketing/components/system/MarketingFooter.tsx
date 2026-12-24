@@ -18,7 +18,12 @@ const columnHeadingId = (title: string) =>
 export function MarketingFooter({ condensed = false }: { condensed?: boolean } = {}) {
   return (
     <footer
-      className={['agi-ds-footer', 'agi-footer-responsive', condensed && 'agi-ds-footer--condensed']
+      className={[
+        'agi-ds-footer',
+        'agi-footer-responsive',
+        'agi-ds-slab',
+        condensed && 'agi-ds-footer--condensed',
+      ]
         .filter(Boolean)
         .join(' ')}
     >

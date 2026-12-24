@@ -179,11 +179,6 @@
   --shadow-halo-focus: 0 0 0 4px rgba(33, 128, 141, 0.15);
 
   /* Animations */
-  --animate-hero-1: hero-fade-up var(--duration-reveal) var(--curve-reveal) 0.05s both;
-  --animate-hero-2: hero-fade-up var(--duration-reveal) var(--curve-reveal) 0.2s both;
-  --animate-hero-3: hero-fade-up var(--duration-reveal) var(--curve-reveal) 0.35s both;
-  --animate-hero-4: hero-fade-up var(--duration-reveal) var(--curve-reveal) 0.5s both;
-  --animate-hero-5: hero-fade-up var(--duration-reveal) var(--curve-reveal) 0.65s both;
   --animate-accordion-down: accordion-down var(--duration-quick) var(--curve-standard);
   --animate-accordion-up: accordion-up var(--duration-quick) var(--curve-exit);
   --animate-fade-in: fade-in var(--duration-quick) var(--curve-standard);
@@ -271,17 +266,6 @@
   color: var(--agi-ink) !important;
   text-decoration: underline !important;
   text-underline-offset: 3px !important;
-}
-
-@keyframes hero-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 @keyframes accordion-down {
@@ -384,12 +368,6 @@
 } /* =====================================================
    Editorial primitive kit, operator-broadsheet c4/11
    ===================================================== */
-
-@keyframes caret-blink {
-  50% {
-    opacity: 0;
-  }
-}
 
 /* Base layer styles */
 @layer base {
@@ -1328,8 +1306,8 @@ html[data-contrast='more'] *:focus-visible {
 
 [data-design='agi'] {
   --agi-ground: #000000;
-  --agi-ground-2: #000000;
-  --agi-ground-3: #212121;
+  --agi-ground-2: #0c0c0d;
+  --agi-ground-3: #1c1c1e;
   --agi-bg: var(--agi-ground);
   --agi-bg-2: var(--agi-ground-2);
   --agi-bg-3: var(--agi-ground-3);
@@ -1343,9 +1321,27 @@ html[data-contrast='more'] *:focus-visible {
   --agi-mark-tone-2: #006fc5;
   --agi-mark-tone-3: #00adfb;
   --agi-ink-faint: #9ca1ab;
-  --agi-rule: rgba(255, 255, 255, 0.09);
-  --agi-rule-strong: rgba(255, 255, 255, 0.17);
+  --agi-rule: rgba(255, 255, 255, 0.13);
+  --agi-rule-strong: rgba(255, 255, 255, 0.24);
   --agi-frame: rgba(255, 255, 255, 0.16);
+
+  /* The one colour in the interface. It marks the current choice (the selected
+   * model, tab or page) and keyboard focus, never decoration. */
+  --agi-choice: #6f9dff;
+  --agi-choice-soft: rgba(111, 157, 255, 0.16);
+
+  /* A band that stays black in both themes: the footer, closing sections and
+   * the model router. system.css maps the working tokens onto these. */
+  --agi-slab: #000000;
+  --agi-slab-2: #0f0f10;
+  --agi-slab-3: #1c1c1e;
+  --agi-slab-ink: #ffffff;
+  --agi-slab-ink-2: #c2c5cb;
+  --agi-slab-ink-3: #9ca1ab;
+  --agi-slab-rule: rgba(255, 255, 255, 0.15);
+  --agi-slab-rule-strong: rgba(255, 255, 255, 0.28);
+  --agi-slab-choice: #6f9dff;
+  --agi-slab-choice-soft: rgba(111, 157, 255, 0.18);
 
   --agi-accent: #ffffff;
   --agi-accent-hover: #edeef0;
@@ -1389,19 +1385,21 @@ html[data-contrast='more'] *:focus-visible {
   --agi-terminal-ink: #dddfe3;
   --agi-terminal-dim: #a3a3a3;
   --agi-phone: #000;
-  --agi-shadow-lift: 0 40px 100px -50px rgba(0, 0, 0, 0.9);
+  --agi-shadow-lift: 0 24px 60px -36px rgba(0, 0, 0, 0.9);
 
   --agi-text-xs: 0.875rem;
-  --agi-text-sm: 0.875rem;
+  --agi-text-sm: 0.9375rem;
   --agi-text-label: 0.9375rem;
-  --agi-text-md: 1rem;
-  --agi-text-lg: 1.25rem;
-  --agi-text-xl: 1.75rem;
-  --agi-text-2xl: 2.5rem;
-  --agi-text-3xl: 4rem;
-  --agi-leading-display: 1.1;
+  --agi-text-md: 1.0625rem;
+  --agi-text-lg: 1.1875rem;
+  --agi-text-xl: clamp(1.625rem, 1.32rem + 1.3vw, 2.375rem);
+  --agi-text-2xl: clamp(2.25rem, 1.55rem + 3vw, 4rem);
+  --agi-text-3xl: clamp(2.5rem, 1.35rem + 4.9vw, 5.25rem);
+  --agi-leading-display: 1.05;
+  --agi-leading-heading: 1.14;
   --agi-leading-body: 1.6;
-  --agi-tracking-display: -0.02em;
+  --agi-tracking-display: -0.035em;
+  --agi-tracking-heading: -0.025em;
   --agi-tracking-label: 0.08em;
 
   --agi-space-1: 0.5rem;
@@ -1412,19 +1410,20 @@ html[data-contrast='more'] *:focus-visible {
   --agi-space-6: 3rem;
   --agi-space-7: 4rem;
   --agi-space-8: 5rem;
-  --agi-gutter: 1.5rem;
+  --agi-gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --agi-index-gap: clamp(2rem, 5vw, 5rem);
   --agi-container: 80rem;
   --agi-display-1: clamp(2.75rem, 1rem + 4.2vw, 5.5rem);
   --agi-display-2: clamp(2rem, 1.2rem + 2.4vw, 3.6rem);
   --agi-display-3: clamp(1.5rem, 1.2rem + 1vw, 2.1rem);
-  --agi-section-y-xs: 2rem;
-  --agi-section-y-sm: 2.5rem;
-  --agi-section-y-md: 4rem;
-  --agi-section-y-lg: 5rem;
+  --agi-section-y-xs: 2.5rem;
+  --agi-section-y-sm: 3.5rem;
+  --agi-section-y-md: 6rem;
+  --agi-section-y-lg: 7.5rem;
 
-  --agi-radius-control: var(--corner-compact);
-  --agi-radius-frame: var(--corner-field);
-  --agi-radius-window: var(--corner-menu);
+  --agi-radius-control: var(--corner-field);
+  --agi-radius-frame: var(--corner-surface);
+  --agi-radius-window: var(--corner-surface);
   --agi-radius-pill: var(--corner-pill);
 
   --agi-shadow-none: none;
@@ -1489,8 +1488,10 @@ html[data-contrast='more'] *:focus-visible {
   --agi-ink-3: #5d636f;
   --agi-ink-quiet: #5d636f;
   --agi-ink-faint: #5d636f;
-  --agi-rule: rgba(16, 18, 22, 0.1);
-  --agi-rule-strong: rgba(16, 18, 22, 0.17);
+  --agi-rule: rgba(16, 18, 22, 0.12);
+  --agi-rule-strong: rgba(16, 18, 22, 0.24);
+  --agi-choice: #0039f0;
+  --agi-choice-soft: rgba(0, 57, 240, 0.08);
   --agi-frame: rgba(15, 23, 42, 0.14);
 
   --agi-accent: #101216;
@@ -1517,7 +1518,7 @@ html[data-contrast='more'] *:focus-visible {
   --agi-error: #c23a2c;
   --agi-success: #1f6b43;
   --agi-shadow: rgba(16, 18, 22, 0.14);
-  --agi-shadow-lift: 0 30px 80px -40px rgba(15, 23, 42, 0.35);
+  --agi-shadow-lift: 0 24px 56px -40px rgba(15, 23, 42, 0.32);
   --agi-shadow-window: none;
   --agi-header-sheen: rgba(16, 18, 22, 0.03);
   --agi-code-bg: rgba(16, 18, 22, 0.05);
@@ -1908,61 +1909,76 @@ html[data-contrast='more'] *:focus-visible {
  * definition. Everything else in the system stays in system.css.
  * ────────────────────────────────────────────────────────────────────── */
 
-[data-design='agi'] .agi-ds-btn {
+[data-design='agi'] :is(.agi-ds-btn, .agi-fl-cta) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--agi-space-1);
-  min-height: 40px;
-  padding-inline: var(--agi-space-3);
+  min-height: 44px;
+  padding: 0.5rem 1.125rem;
   border: 1px solid transparent;
   border-radius: var(--agi-radius-control);
   font-family: var(--agi-font);
   font-size: var(--agi-text-sm);
   font-weight: 500;
-  line-height: 1;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
   transition:
-    background-color var(--agi-dur-hover) var(--agi-ease-expo),
-    border-color var(--agi-dur-hover) var(--agi-ease-expo),
-    color var(--agi-dur-hover) var(--agi-ease-expo);
+    background-color var(--agi-dur-hover) var(--agi-ease-out),
+    border-color var(--agi-dur-hover) var(--agi-ease-out),
+    color var(--agi-dur-hover) var(--agi-ease-out),
+    transform var(--agi-dur-fast) var(--agi-ease-out);
 }
 
-@media (max-width: 359px) {
-  [data-design='agi'] .agi-ds-btn {
-    padding-inline: var(--agi-space-2);
-  }
+[data-design='agi'] :is(.agi-ds-btn, .agi-fl-cta):active {
+  transform: translateY(1px);
 }
 
-[data-design='agi'] .agi-ds-btn[data-variant='primary'] {
+[data-design='agi'] :is(.agi-ds-btn[data-variant='primary'], .agi-fl-cta--primary) {
   background: var(--agi-ink);
   color: var(--agi-ground);
 }
 
-[data-design='agi'] .agi-ds-btn[data-variant='primary']:hover {
+[data-design='agi'] :is(.agi-ds-btn[data-variant='primary'], .agi-fl-cta--primary):hover {
   background: var(--agi-ink-2);
 }
 
-[data-design='agi'] .agi-ds-btn[data-variant='secondary'] {
+[data-design='agi'] :is(.agi-ds-btn[data-variant='secondary'], .agi-fl-cta--secondary) {
   background: transparent;
   border-color: var(--agi-rule-strong);
   color: var(--agi-ink);
 }
 
-[data-design='agi'] .agi-ds-btn[data-variant='secondary']:hover {
+[data-design='agi'] :is(.agi-ds-btn[data-variant='secondary'], .agi-fl-cta--secondary):hover {
   border-color: var(--agi-ink);
+  background: var(--agi-surface-wash);
 }
 
-[data-design='agi'] .agi-ds-btn:focus-visible {
-  outline: 2px solid var(--agi-accent-text);
+/* The third action beside two buttons is a link, so it never competes. */
+[data-design='agi'] .agi-fl-cta--ghost {
+  padding-inline: 0.5rem;
+  color: var(--agi-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--agi-rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+[data-design='agi'] .agi-fl-cta--ghost:hover {
+  text-decoration-color: currentColor;
+}
+
+[data-design='agi'] :is(.agi-ds-btn, .agi-fl-cta):focus-visible {
+  outline: 2px solid var(--agi-choice);
   outline-offset: 2px;
 }
 
-@media (pointer: coarse), (max-width: 767px) {
-  [data-design='agi'] .agi-ds-btn {
-    min-height: 44px;
-  }
+[data-design='agi'] .agi-ds-btn:is(:disabled, [aria-disabled='true']) {
+  cursor: not-allowed;
+  transform: none;
 }
 
 [data-design='agi'] .agi-ds-code-input {

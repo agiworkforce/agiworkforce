@@ -121,8 +121,25 @@ const ROUTES_WITHOUT_A_LOADING_BOUNDARY: Record<string, string> = {
   'share/schedules/[token]':
     'answers a revoked link with a real 404, which a streamed loading boundary turns into a 200',
   'shared-artifact/[token]': 'fetches the published artifact with nothing shown while it resolves',
-  'features/plugins':
-    'force-dynamic and fetches the directory with nothing shown while it resolves',
+  'compare/[slug]':
+    'prerendered through generateStaticParams with dynamicParams off, so nothing resolves at request time',
+  connectors:
+    'sits above detail pages that answer an unknown server with a real 404, which a streamed loading boundary turns into a 200',
+  'connectors/mcp-directory':
+    'sits above detail pages that answer an unknown server with a real 404, which a streamed loading boundary turns into a 200',
+  'connectors/mcp-directory/[...id]':
+    'answers an unknown server with a real 404, which a streamed loading boundary turns into a 200',
+  docs: 'renders the in-memory docs index and sits above pages that answer an unknown address with a real 404',
+  'docs/[...slug]':
+    'answers an unknown page with a real 404, which a streamed loading boundary turns into a 200',
+  'gallery/[templateId]':
+    'answers an unknown example with a real 404, which a streamed loading boundary turns into a 200',
+  plugins:
+    'sits above detail pages that answer an unknown plugin with a real 404, which a streamed loading boundary turns into a 200',
+  'plugins/[id]':
+    'answers an unknown plugin with a real 404, which a streamed loading boundary turns into a 200',
+  'release-notes/[slug]':
+    'answers an unknown release with a real 404, which a streamed loading boundary turns into a 200',
   help: 'renders the in-memory help index and awaits only its own searchParams',
   'help/[slug]':
     'answers an unknown article with a real 404, which a streamed loading boundary turns into a 200',

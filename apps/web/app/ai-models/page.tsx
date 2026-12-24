@@ -72,6 +72,7 @@ export default function AiModelsPage() {
               <DataTable
                 caption={`${group.label}: developer, context window, inputs and API price`}
                 rowHeading="Model"
+                fixed
                 columns={COLUMNS}
                 rows={group.models.map((model) => ({
                   id: model.id,

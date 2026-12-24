@@ -17,9 +17,10 @@ test.describe('/release-notes', () => {
     await expect(page.getByRole('heading', { name: 'Forthcoming.' })).toBeVisible();
   });
 
-  test('/changelog serves the same ledger', async ({ page }) => {
+  test('/changelog sends a reader to the ledger', async ({ page }) => {
     const response = await page.goto('/changelog');
     expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(/\/release-notes$/u);
     await expect(page.getByRole('list', { name: 'Releases' })).toBeVisible();
   });
 });

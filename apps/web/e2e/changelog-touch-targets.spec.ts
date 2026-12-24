@@ -7,11 +7,11 @@ const HIT_STEP_PX = 0.5;
 const LEDGERS = ['Releases', 'Policy changes'];
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`/changelog ledger links on a touch screen, ${colorScheme} theme`, () => {
+  test.describe(`/release-notes ledger links on a touch screen, ${colorScheme} theme`, () => {
     test.use({ viewport: PHONE, hasTouch: true, isMobile: true, colorScheme });
 
     test('each link takes a 44px tap and draws its underline under its words', async ({ page }) => {
-      const response = await page.goto('/changelog');
+      const response = await page.goto('/release-notes');
       expect(response?.status()).toBe(200);
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
 

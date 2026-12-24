@@ -50,27 +50,29 @@ export default function ComparePage() {
             <h2 className="agi-ds-h2" id="agi-compare-table-title">
               Five AI apps side by side
             </h2>
-            {COMPARISON_CRITERIA.map((criterion) => (
-              <Stack gap="tight" key={criterion.id}>
-                <h3 className="agi-ds-h3">{criterion.label}</h3>
-                <DataTable
-                  caption={`${criterion.label}, by product`}
-                  rowHeading="Product"
-                  columns={[{ key: 'answer', label: criterion.label }]}
-                  rows={PRODUCTS.map(({ id, product, href }) => ({
-                    id,
-                    heading: href ? (
-                      <Link href={href} className="agi-ds-link">
-                        {product.name}
-                      </Link>
-                    ) : (
-                      product.name
-                    ),
-                    cells: { answer: product.facts[criterion.id] },
-                  }))}
-                />
-              </Stack>
-            ))}
+            <DataTable
+              caption="Five AI apps, question by question"
+              rowHeading="Question"
+              columns={PRODUCTS.map(({ id, product, href }) => ({
+                key: id,
+                name: product.name,
+                label: href ? (
+                  <Link href={href} className="agi-ds-link">
+                    {product.name}
+                  </Link>
+                ) : (
+                  product.name
+                ),
+              }))}
+              rows={COMPARISON_CRITERIA.map((criterion) => ({
+                id: criterion.id,
+                heading: criterion.label,
+                cells: Object.fromEntries(
+                  PRODUCTS.map(({ id, product }) => [id, product.facts[criterion.id]]),
+                ),
+              }))}
+              fixed
+            />
           </Stack>
         </Section>
 

@@ -6,10 +6,11 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   CapabilityGrid,
   FinalCta,
+  SurfaceIndex,
   TrustTriptych,
+  type SurfaceIndexItem,
 } from '@/features/marketing/components/SurfaceSections';
 import { ProductFrame } from '@/features/marketing/components/ProductFrame';
-import { Reveal } from '@/features/marketing/components/Reveal';
 import { WaitlistTrigger } from '@/features/marketing/components/WaitlistModal';
 import { LAUNCH, NOTIFY_CTA, SURFACE_STATUS } from '../../lib/marketing-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
@@ -21,7 +22,7 @@ export const metadata = buildMetadata({
   path: '/mobile',
 });
 
-const LOCAL_STORIES = [
+const LOCAL_STORIES: readonly SurfaceIndexItem[] = [
   {
     name: 'Chat that runs on the phone',
     tagline: 'Local Mode is the planned default.',
@@ -34,7 +35,7 @@ const LOCAL_STORIES = [
     ],
     platforms: 'iPhone · Android',
     status: 'Planned: Local by default',
-    frame: { title: 'Mobile', badge: 'Local' },
+    visual: <ProductFrame variant="phone" title="Mobile" badge="Local" />,
   },
   {
     name: 'Your data stays on the phone',
@@ -48,7 +49,7 @@ const LOCAL_STORIES = [
     ],
     platforms: 'iPhone · Android',
     status: 'Planned: on-device by default',
-    frame: { title: 'Mobile', badge: 'On-device' },
+    visual: <ProductFrame variant="phone" title="Mobile" badge="On-device" />,
   },
   {
     name: 'A complete workspace on the phone',
@@ -62,15 +63,15 @@ const LOCAL_STORIES = [
     ],
     platforms: 'iPhone · Android',
     status: 'Planned Local + Cloud',
-    frame: { title: 'Mobile', badge: 'Local' },
+    visual: <ProductFrame variant="phone" title="Mobile" badge="Local" />,
   },
-] as const;
+];
 
 export default function MobilePage() {
   return (
     <div data-design="agi">
       <Header />
-      <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
+      <main id="main-content" tabIndex={-1} className="agi-surface">
         <PageHero
           id="agi-mobile-hero-title"
           eyebrow={`${PRODUCT_NAMES.mobile} · ${SURFACE_STATUS.mobile}`}
@@ -83,7 +84,7 @@ export default function MobilePage() {
             </div>
           }
         >
-          <div className="agi-fl-cta-row">
+          <div className="agi-ds-btn-row">
             <Link href={NOTIFY_CTA.href} className="agi-fl-cta agi-fl-cta--primary">
               {NOTIFY_CTA.label}
             </Link>
@@ -95,43 +96,12 @@ export default function MobilePage() {
           </div>
         </PageHero>
 
-        <section className="agi-fl-section" aria-labelledby="agi-mobile-local-title">
-          <h2 id="agi-mobile-local-title" className="agi-fl-h2">
-            The planned app runs on the phone.
-          </h2>
-          <p className="agi-fl-section-lede">
-            The planned runtime keeps inference, memory, and your workspace on the device. Managed
-            cloud is designed as an explicit continuation, not the default route.
-          </p>
-
-          <ul className="agi-fl-surface-list">
-            {LOCAL_STORIES.map((story) => (
-              <Reveal as="li" key={story.name} className="agi-fl-surface-row">
-                <div className="agi-fl-surface-copy">
-                  <h3 className="agi-fl-surface-name">{story.name}</h3>
-                  <p className="agi-fl-surface-tagline">{story.tagline}</p>
-                  <p className="agi-fl-surface-body">{story.body}</p>
-                  <ul className="agi-fl-surface-caps">
-                    {story.capabilities.map((cap) => (
-                      <li key={cap}>{cap}</li>
-                    ))}
-                  </ul>
-                  <p className="agi-fl-surface-meta">
-                    <span>{story.platforms}</span>
-                    <span className="agi-fl-surface-status">{story.status}</span>
-                  </p>
-                </div>
-                <div className="agi-fl-surface-visual">
-                  <ProductFrame
-                    variant="phone"
-                    title={story.frame.title}
-                    badge={story.frame.badge}
-                  />
-                </div>
-              </Reveal>
-            ))}
-          </ul>
-        </section>
+        <SurfaceIndex
+          id="agi-mobile-local-title"
+          title="The planned app runs on the phone."
+          lede="The planned runtime keeps inference, memory, and your workspace on the device. Managed cloud is designed as an explicit continuation, not the default route."
+          items={LOCAL_STORIES}
+        />
 
         <TrustTriptych
           title="Two modes with a hard line between them."
@@ -213,11 +183,10 @@ export default function MobilePage() {
         />
 
         <FinalCta
-          eyebrow={SURFACE_STATUS.mobile}
           title="Get notified when Mobile ships."
           body="Mobile is not published. The planned iPhone and Android app uses Local Mode by default and offers an explicit cloud continuation."
           ctas={[NOTIFY_CTA, { label: 'Discuss Enterprise access', waitlist: true }]}
-          stamp={`iPhone & Android · ${LAUNCH.shortLabel}`}
+          note={`${SURFACE_STATUS.mobile}. iPhone and Android, ${LAUNCH.shortLabel}.`}
         />
       </main>
       <MarketingFooter />
