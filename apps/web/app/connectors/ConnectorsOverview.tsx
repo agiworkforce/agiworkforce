@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { connectorsAvailabilityNote } from '@agiworkforce/types';
 import { ApprovalScenePreview } from '@/features/marketing/components/app-preview/ScenePreviews';
 import { CONNECTED_APPS } from '@/features/site/components/AppMark';
 import { Reveal } from '@/features/site/components/Reveal';
@@ -65,7 +64,6 @@ export function ConnectorsOverview({
             {names.length > 0 ? 'Apps you can connect today' : 'Connectors released so far'}
           </h2>
           <OfferedApps names={names.length > 0 ? names : CONNECTED_APPS.map((app) => app.name)} />
-          <p className="s-small">{connectorsAvailabilityNote()}</p>
         </section>
       </div>
 
