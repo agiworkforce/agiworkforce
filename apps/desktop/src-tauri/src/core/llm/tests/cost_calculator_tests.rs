@@ -469,7 +469,10 @@ mod tests {
     fn test_moonshot_catalog_cost() {
         let calc = CostCalculator::new();
         let model = catalog_model(Provider::Moonshot, |entry| {
-            entry.input_cost == 3.0 && entry.output_cost == 15.0
+            entry.input_cost > 0.0
+                && entry.output_cost > 0.0
+                && entry.input_token_pricing_tiers.is_empty()
+                && entry.long_context.is_none()
         });
         let cost = calc.calculate(
             Provider::Moonshot,
@@ -478,10 +481,10 @@ mod tests {
             1_000_000,
             super::priced_on(),
         );
+        let expected = model.input_cost + model.output_cost;
         assert!(
-            (cost - 18.0).abs() < 1e-9,
-            "Expected $18.00 for the selected Moonshot model, got ${}",
-            cost
+            (cost - expected).abs() < 1e-9,
+            "Expected ${expected} for the selected Moonshot model, got ${cost}"
         );
     }
 

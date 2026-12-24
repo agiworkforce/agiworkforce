@@ -1077,7 +1077,7 @@
       "label": "Moonshot AI",
       "sseDelimiter": "\n\n",
       "tokenMultiplier": { "prompt": 1, "completion": 1 },
-      "defaultPricing": { "inputPerMillion": 3, "outputPerMillion": 15 },
+      "defaultPricing": { "inputPerMillion": 2, "outputPerMillion": 10 },
       "modelPrefixes": ["kimi", "moonshot"],
       "aliases": ["moonshot", "kimi"],
       "taskRouting": {},
