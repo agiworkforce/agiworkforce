@@ -1303,6 +1303,11 @@
           "date": "2026-12-21",
           "digest": "fcb2e069e020ef23",
           "note": "Same-date correction of the unpublished version written on 2026-12-19, made the same day; it carries that version's date and moves with it. Substantive. The DPDP data principal rights row, one of the twenty-three the review had found to hold, still called consent withdrawal self-serve at /privacy/requests for everyone; that is so for consent held against an account, while consent given without one is withdrawn by a request on the form there (apps/web/app/privacy/requests/ConsentCentre.tsx and RightsRequestForm.tsx), as the consent row already said. The row now says so with an as-of date of 2026-12-19, its proof in apps/web/app/trust/posture-claims.test.ts asserts it, and the page's 2026-12-19 change record now counts twenty-two rows unchanged and eight corrected. The DPDP data residency row gains a second proof over every published policy page. The public summary on the first entry for this date was revised the same day to match."
+        },
+        {
+          "date": "2026-12-21",
+          "digest": "64a465146a65268d",
+          "note": "Editorial, recorded 2026-12-24. The change record's entries now say how long ago each was made, with the exact date in each time element, so the date strings left the prose. No claim or control status changes, so the date does not move."
         }
       ]
     },

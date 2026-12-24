@@ -167,7 +167,12 @@ export default function AboutPage() {
                 },
                 {
                   label: 'Model catalog',
-                  value: `${CATALOG_SCOPES.catalogueEntries.text} · ${CATALOG_SCOPES.providerRecords.text}, as of ${CATALOG_AS_OF}`,
+                  value: (
+                    <>
+                      {CATALOG_SCOPES.catalogueEntries.text} · {CATALOG_SCOPES.providerRecords.text}
+                      , updated <RelativeDate date={CATALOG_AS_OF} inline />
+                    </>
+                  ),
                 },
                 {
                   label: 'Trust modes',
