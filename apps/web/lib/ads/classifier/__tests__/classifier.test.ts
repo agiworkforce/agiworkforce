@@ -11,6 +11,8 @@ import {
 import { modelRegistry, providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
 import routingPolicies from '@agiworkforce/model-registry/routing-policies.json';
 import { translateChatRequest } from '@agiworkforce/providers-anthropic';
+import { detectOpenAICompletionsCompat } from '@agiworkforce/provider-protocol';
+import { translateChatRequestToResponses } from '@agiworkforce/providers-openai';
 import type { AutoRoutingRequest } from '@agiworkforce/routing';
 import {
   getModelFamilySlot,
@@ -125,9 +127,10 @@ vi.mock('@/lib/logger', async (importOriginal) => {
 });
 
 const {
-  adsClassifierProvider,
+  adsClassifierProviders,
   ADS_CLASSIFIER_HARD_INPUT_CHARS,
   ADS_CLASSIFIER_ROUTING_SLOT,
+  ADS_CLASSIFIER_ROUTING_SLOTS,
   ADS_CLASSIFIER_PROMPT_ID,
   capClassifierField,
   classifierTurnMessage,
@@ -229,9 +232,46 @@ describe('modelAdClassifier', () => {
     expect(translated['tools']).toBeUndefined();
   });
 
-  it('names the provider the slot’s model is made by, from the registry', () => {
-    expect(adsClassifierProvider()).toBe(CLASSIFIER_PROVIDER);
+  it('sends a request the real OpenAI translation keeps structured and without thinking', async () => {
+    const model = getRoutingSlotModel('free_workhorse');
+    const servedProvider = String(getModelMetadataById(model)?.provider);
+    expect(servedProvider).toBe('openai');
+
+    await modelAdClassifier({ ...INPUT, servedProvider }, new AbortController().signal);
+    const { defaults: compat } = detectOpenAICompletionsCompat({ provider: 'openai', id: model });
+    const translated = translateChatRequestToResponses(lastRequest(), {
+      compat,
+    }) as unknown as Record<string, unknown>;
+
+    expect(translated['reasoning']).toMatchObject({ effort: 'none' });
+    expect(translated['temperature']).toBe(0);
+    expect(translated['max_output_tokens']).toBe(lastRequest().maxOutputTokens);
+    expect(translated['text']).toMatchObject({ format: { type: 'json_schema', strict: true } });
+    expect(translated['tools']).toBeUndefined();
+    expect(JSON.stringify(translated)).not.toContain(USER_ID);
   });
+
+  it('checks the answers of every provider Free’s own chat slots default to', () => {
+    const freeAutoProvider = getModelMetadataById(getRoutingSlotModel('free_workhorse'))?.provider;
+
+    expect(adsClassifierProviders()).toEqual(new Set([CLASSIFIER_PROVIDER, freeAutoProvider]));
+  });
+
+  it.each(ADS_CLASSIFIER_ROUTING_SLOTS.map((slot) => [slot, getRoutingSlotModel(slot)] as const))(
+    'reads an answer with the provider that served it (%s)',
+    async (slot, model) => {
+      const provider = String(getModelMetadataById(model)?.provider);
+      await expect(
+        modelAdClassifier({ ...INPUT, servedProvider: provider }, new AbortController().signal),
+      ).resolves.toEqual(VALID);
+
+      expect(buildServerProviderAdapter).toHaveBeenCalledExactlyOnceWith(provider);
+      expect(recordSettledProviderCost).toHaveBeenCalledWith(
+        expect.objectContaining({ provider, model }),
+      );
+      expect(state.routing.at(-1)).toMatchObject({ preferSlots: [slot] });
+    },
+  );
 
   it.each([
     ['another provider', 'another-provider'],

@@ -486,6 +486,35 @@ export class LLMCostCalculator {
     return multiplier;
   }
 
+  /**
+   * The most one call can cost when its whole prompt may be written to the
+   * provider's prompt cache. A write costs more than plain input, so a budget
+   * that lets a call cache must hold this rather than the plain price. Only the
+   * leading `prefixTokens` (system text and tools) are ever written at a long
+   * lifetime; the conversation after them is written at the short one.
+   */
+  static calculateCacheWriteCeilingMicrousd(
+    provider: string,
+    model: string,
+    usage: Pick<TokenUsage, 'promptTokens' | 'completionTokens' | 'totalTokens'>,
+    prefixTokens: number,
+    now: Date = new Date(),
+  ): number {
+    const plainMicrousd = this.calculateCostMicrousd(provider, model, usage, now);
+    const pricing = this.getPricing(provider, model, now, usage.promptTokens);
+    const { write5m, write1h, write12h } = resolveCacheRates(pricing);
+    const shortPremium = Math.max(0, write5m - pricing.inputCostPer1MTokens);
+    const longPremium = Math.max(0, Math.max(write1h, write12h) - write5m);
+    // Dollars per million tokens and microUSD per token are the same number.
+    return (
+      plainMicrousd +
+      ceilUnits(
+        shortPremium * usage.promptTokens +
+          longPremium * Math.min(prefixTokens, usage.promptTokens),
+      )
+    );
+  }
+
   static getCacheWriteCostPerMtok(
     provider: string,
     model: string,
