@@ -1,0 +1,303 @@
+/*
+ * Boxes, chips and segmented controls. A box is a surface one step off the ground it lies on, with a
+ * real piece of the interface inside that fades into the floor, and a short name with an arrow.
+ */
+
+:where([data-site]) .s-boxes {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-site] .s-box {
+  --s-box-inset: 1.5rem;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: clip;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+  color: var(--s-text);
+  transition: box-shadow var(--s-move) linear;
+}
+
+[data-site] .s-box-show {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  overflow: clip;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 6rem), transparent);
+}
+
+[data-site] .s-box-show[data-whole] {
+  mask-image: none;
+}
+
+[data-site] .s-box-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1.25rem;
+  padding: 1.25rem var(--s-box-inset) var(--s-box-inset);
+  color: var(--s-tone);
+  font-size: 1rem;
+  letter-spacing: -0.012em;
+  line-height: 1.5;
+}
+
+/* The name and its sentence are read as one line of text in two tones. */
+[data-site] .s-box-words :is(h2, h3, p) {
+  display: inline;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+[data-site] .s-box-words > div {
+  text-wrap: pretty;
+}
+
+[data-site] .s-box-name {
+  color: var(--s-ink);
+  font-weight: 580;
+}
+
+[data-site] .s-box-go {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-key);
+  color: var(--s-ink);
+  transition: background-color var(--s-quick) linear;
+}
+
+/* The whole box is the link's target; its name carries the focus ring. */
+[data-site] a.s-box-name {
+  text-decoration: none;
+}
+
+[data-site] a.s-box-name::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+}
+
+[data-site] .s-box:has(a.s-box-name:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: 3px;
+}
+
+[data-site] .s-box a.s-box-name:focus-visible {
+  outline: 0;
+}
+
+@media (max-width: 699px) {
+  [data-site] .s-box {
+    --s-box-inset: 1.25rem;
+  }
+}
+
+/* Boxes that belong together can share one frame and be divided by hairlines. */
+[data-site] .s-boxes[data-joined] {
+  gap: 1px;
+  overflow: clip;
+  border-radius: var(--s-r-box);
+  background: var(--s-line);
+  box-shadow: var(--s-lift-card);
+}
+
+[data-site] .s-boxes[data-joined] .s-box {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---- logo tiles: a key for each company ---- */
+
+[data-site] .s-tile {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--tile, 3.5rem);
+  block-size: var(--tile, 3.5rem);
+  border-radius: 24%;
+  background: var(--s-card);
+  box-shadow:
+    var(--s-lift-key),
+    0 10px 18px -10px rgb(17 24 39 / 0.18);
+}
+
+[data-site] .s-tile svg {
+  inline-size: 46%;
+  block-size: 46%;
+}
+
+/* ---- chips ---- */
+
+:where([data-site]) .s-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-site] .s-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-block-size: 1.875rem;
+  padding: 0 0.6875rem;
+  border-radius: 8px;
+  background: var(--s-chip);
+  color: var(--s-ink);
+  font: 520 0.8125rem/1 var(--s-body);
+  letter-spacing: -0.004em;
+  white-space: nowrap;
+}
+
+[data-site] .s-chip[data-raised] {
+  background: var(--s-card);
+  box-shadow: var(--s-lift-key);
+}
+
+[data-site] .s-chip svg {
+  flex: none;
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
+}
+
+[data-theme='dark'] .s-app-mark[data-dim] path,
+.s-coal .s-app-mark[data-dim] path {
+  fill: var(--s-ink);
+}
+
+/* ---- segmented control ---- */
+
+[data-site] .s-seg {
+  position: relative;
+  display: inline-flex;
+  max-inline-size: 100%;
+  padding: 0.25rem;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 12px;
+  background: var(--s-chip);
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+[data-site] .s-seg-item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.25rem;
+  padding: 0 0.9375rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--s-soft);
+  font: 520 var(--s-t-small) / 1 var(--s-body);
+  letter-spacing: -0.008em;
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: center;
+  transition: color var(--s-quick) linear;
+}
+
+[data-site] .s-seg-item > input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+[data-site] .s-seg-item svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+[data-site] .s-seg-item:is([aria-selected='true'], [aria-pressed='true'], :has(> input:checked)) {
+  background: var(--s-card);
+  box-shadow: var(--s-lift-key);
+  color: var(--s-ink);
+}
+
+[data-site] .s-seg-item:is(:focus-visible, :has(> input:focus-visible)) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: -2px;
+}
+
+/* Where the browser can anchor to the chosen item, one key slides between them. */
+@supports (anchor-name: --a) and (anchor-scope: --a) {
+  [data-site] .s-seg {
+    anchor-scope: --seg-on;
+  }
+
+  [data-site] .s-seg-item:is([aria-selected='true'], [aria-pressed='true'], :has(> input:checked)) {
+    background: transparent;
+    box-shadow: none;
+    anchor-name: --seg-on;
+  }
+
+  [data-site] .s-seg::before {
+    content: '';
+    position: absolute;
+    position-anchor: --seg-on;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border-radius: 9px;
+    background: var(--s-card);
+    box-shadow: var(--s-lift-key);
+    transition: inset 340ms var(--s-out);
+  }
+}
+
+@media (hover: hover) {
+  [data-site] .s-box:has(a.s-box-name:hover) {
+    box-shadow: var(--s-lift-card-near);
+  }
+
+  [data-site] .s-box:has(a.s-box-name:hover) .s-box-go {
+    background: var(--s-chip);
+  }
+
+  [data-site] .s-box:has(a.s-box-name:hover) .s-arrow > svg:first-child {
+    transform: translateX(115%);
+  }
+
+  [data-site] .s-box:has(a.s-box-name:hover) .s-arrow > svg:last-child {
+    transform: none;
+  }
+
+  [data-site] .s-seg-item:hover {
+    color: var(--s-ink);
+  }
+}
+
+@media (pointer: coarse) {
+  [data-site] .s-seg-item {
+    min-block-size: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-site] .s-seg::before {
+    transition: none;
+  }
+}

@@ -4,69 +4,15 @@
 }
 
 .choices {
-  display: grid;
-  gap: 0 2.5rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem 1.25rem;
 }
 
-.choice {
-  position: relative;
-  display: grid;
-  gap: 0.25rem;
-  padding-block: 1.125rem;
-  border-block-start: 1px solid var(--s-line);
-  cursor: pointer;
-}
-
-.choice::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: -1px;
-  block-size: 2px;
-  background: var(--s-mark);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 480ms var(--s-out);
-}
-
-.choice:has(input:checked)::before {
-  transform: none;
-}
-
-.choice input {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.choice:has(input:focus-visible) {
-  outline: 2px solid var(--s-mark);
-  outline-offset: 4px;
-  border-radius: var(--s-r-small);
-}
-
-.choiceName {
-  color: var(--s-ink);
-  font: 580 var(--s-t-3) / 1.2 var(--s-display);
-  letter-spacing: -0.024em;
-  transition: color var(--s-quick) linear;
-}
-
-.choice:has(input:checked) .choiceName {
-  color: var(--s-ink);
-}
-
-.choiceLine {
+.line {
   font-size: var(--s-t-small);
-  line-height: 1.45;
+  animation: value 420ms var(--s-out) both;
 }
 
 .terminal {
@@ -136,10 +82,6 @@
 }
 
 @media (min-width: 800px) {
-  .choices {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .receipt > div {
     grid-template-columns: 15rem minmax(0, 1fr);
     align-items: baseline;

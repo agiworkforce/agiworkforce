@@ -24,22 +24,26 @@ export function RouteBench({ routes, legend }: { routes: readonly RouteChoice[];
 
   return (
     <div className={styles.bench}>
-      <fieldset className={styles.choices}>
-        <legend className="sr-only">{legend}</legend>
-        {routes.map((entry) => (
-          <label key={entry.id} className={styles.choice}>
-            <input
-              type="radio"
-              name={name}
-              value={entry.id}
-              checked={entry.id === route.id}
-              onChange={() => setChosen(entry.id)}
-            />
-            <span className={styles.choiceName}>{entry.name}</span>
-            <span className={styles.choiceLine}>{entry.line}</span>
-          </label>
-        ))}
-      </fieldset>
+      <div className={styles.choices}>
+        <fieldset className="s-seg">
+          <legend className="sr-only">{legend}</legend>
+          {routes.map((entry) => (
+            <label key={entry.id} className="s-seg-item">
+              <input
+                type="radio"
+                name={name}
+                value={entry.id}
+                checked={entry.id === route.id}
+                onChange={() => setChosen(entry.id)}
+              />
+              {entry.name}
+            </label>
+          ))}
+        </fieldset>
+        <p key={route.id} className={styles.line} aria-live="polite">
+          {route.line}
+        </p>
+      </div>
       <div className={styles.terminal}>
         {routes.map((entry) => (
           <div key={entry.id} data-on={entry.id === route.id || undefined}>

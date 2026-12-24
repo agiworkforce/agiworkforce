@@ -22,6 +22,10 @@
   --s-field: color-mix(in srgb, var(--c-dark-grey) 35%, var(--c-medium-grey));
   --s-ink: var(--c-near-black);
   --s-text: var(--c-dark-grey);
+  --s-diff-in: rgb(40 200 64 / 0.13);
+  --s-diff-out: rgb(255 95 87 / 0.13);
+  --s-card: var(--c-white);
+  --s-chip: color-mix(in srgb, var(--c-light-grey) 62%, var(--c-white));
   --s-tone: color-mix(in srgb, var(--c-medium-grey) 45%, var(--c-dark-grey));
   --s-soft: var(--c-dark-grey);
   --s-quiet: var(--c-medium-grey);
@@ -53,6 +57,18 @@
     0 1px 2px rgb(17 24 39 / 0.05), 0 16px 32px -16px rgb(17 24 39 / 0.14),
     0 56px 112px -56px rgb(17 24 39 / 0.34);
   --s-lift-panel: 0 1px 2px rgb(17 24 39 / 0.05), 0 24px 48px -24px rgb(17 24 39 / 0.22);
+  /* A white card: a hairline ring and a wide, soft shadow far beneath it. */
+  --s-lift-card:
+    0 0 0 1px rgb(17 24 39 / 0.055), 0 1px 1px rgb(17 24 39 / 0.03),
+    0 22px 36px -14px rgb(17 24 39 / 0.09);
+  --s-lift-card-near:
+    0 0 0 1px rgb(17 24 39 / 0.09), 0 2px 3px rgb(17 24 39 / 0.04),
+    0 30px 48px -16px rgb(17 24 39 / 0.16);
+  --s-lift-key: 0 0 0 1px rgb(17 24 39 / 0.05), 0 1px 3px rgb(17 24 39 / 0.12);
+  /* The three window lights, in the colours a Mac gives them. */
+  --s-light-close: #ff5f57;
+  --s-light-minimise: #febc2e;
+  --s-light-zoom: #28c840;
 
   --s-display: var(--font-mona), system-ui, sans-serif;
   --s-body: var(--font-mona), system-ui, sans-serif;
@@ -77,6 +93,7 @@
   --s-r-small: 6px;
   --s-r-control: 10px;
   --s-r-window: 14px;
+  --s-r-box: 18px;
 
   --s-quick: 140ms;
   --s-move: 280ms;
@@ -98,6 +115,8 @@
   --s-field: color-mix(in srgb, var(--c-medium-grey) 62%, var(--c-dark-grey));
   --s-ink: var(--c-off-white);
   --s-text: color-mix(in srgb, var(--c-medium-grey) 30%, var(--c-light-grey));
+  --s-card: color-mix(in srgb, var(--c-dark-grey) 34%, var(--c-near-black));
+  --s-chip: color-mix(in srgb, var(--c-dark-grey) 62%, var(--c-near-black));
   --s-tone: var(--c-medium-grey);
   --s-soft: color-mix(in srgb, var(--c-medium-grey) 78%, var(--c-light-grey));
 
@@ -116,4 +135,11 @@
 
   --s-lift-window: 0 0 0 1px rgb(255 255 255 / 0.05), 0 56px 112px -48px rgb(0 0 0 / 0.85);
   --s-lift-panel: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.7);
+  --s-lift-card:
+    inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 24px 40px -18px rgb(0 0 0 / 0.6);
+  --s-lift-card-near:
+    inset 0 0 0 1px rgb(255 255 255 / 0.13), inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 32px 52px -18px rgb(0 0 0 / 0.75);
+  --s-lift-key: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 3px rgb(0 0 0 / 0.5);
 }

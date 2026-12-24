@@ -27,20 +27,21 @@ export function HomePlans({
   note: string;
 }) {
   return (
-    <section className="s-wrap s-chapter" aria-labelledby="home-plans">
+    <section className={`s-wrap ${styles.plansSection}`} aria-labelledby="home-plans">
       <div className={styles.plansHead}>
         <h2 className="s-h1" id="home-plans">
           {title}
         </h2>
         <p className="s-copy">{lead}</p>
       </div>
-      <ul className={styles.plans} role="list">
+      <ul className={`s-boxes ${styles.plans}`} role="list">
         {plans.map((plan, index) => (
           <Reveal as="li" key={plan.name} order={index}>
             <Link href="/pricing" className={styles.plan}>
               <span className={styles.planName}>{plan.name}</span>
-              <span className={styles.price}>{plan.price}</span>
-              <span className={styles.per}>{plan.per}</span>
+              <span className={styles.price}>
+                {plan.price} <span className={styles.per}>{plan.per}</span>
+              </span>
               <span className={styles.planSummary}>{plan.summary}</span>
             </Link>
           </Reveal>

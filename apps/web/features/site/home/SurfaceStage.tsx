@@ -50,7 +50,7 @@ export function SurfaceStage({ surfaces, label }: { surfaces: readonly Surface[]
 
   return (
     <div className={styles.surfaces}>
-      <div className={styles.tabs} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+      <div className="s-seg" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
         {surfaces.map((surface, index) => (
           <button
             key={surface.id}
@@ -63,7 +63,7 @@ export function SurfaceStage({ surfaces, label }: { surfaces: readonly Surface[]
             aria-controls={`${id}-panel-${surface.id}`}
             aria-selected={index === active}
             tabIndex={index === active ? 0 : -1}
-            className={styles.tab}
+            className="s-seg-item"
             onClick={() => choose(index)}
           >
             {surface.short}

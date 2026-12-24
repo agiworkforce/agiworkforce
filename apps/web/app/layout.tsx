@@ -12,6 +12,7 @@ import './globals.css';
 import '@/features/marketing/components/legacy-pages.css';
 import '@/features/site/styles/tokens.css';
 import '@/features/site/styles/base.css';
+import '@/features/site/styles/surfaces.css';
 import '@/features/site/styles/motion.css';
 import Providers from './Providers';
 import { AnalyticsConsentGate } from '@shared/components/AnalyticsConsentGate';

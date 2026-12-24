@@ -26,6 +26,7 @@ import { ROUTES } from '@/features/marketing/components/landing/landing-content'
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
+import { ApiBox, AppsBox, CodeBox, ServersBox } from '@/features/site/home/HomeBoxes';
 import { HomeHero } from '@/features/site/home/HomeHero';
 import {
   HomeAsk,
@@ -41,6 +42,7 @@ import { AUTO_ID, type LiveModelGroup } from '@/features/site/home/LiveWindow';
 import { ModelIndex, type IndexedModel } from '@/features/site/home/ModelIndex';
 import { RouteBench } from '@/features/site/home/RouteBench';
 import { SurfaceStage } from '@/features/site/home/SurfaceStage';
+import boxes from '@/features/site/home/home-boxes.module.css';
 import styles from '@/features/site/home/home.module.css';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
@@ -442,15 +444,15 @@ export function MarketingLanding() {
         />
       </section>
 
-      <section className="s-mist s-chapter" aria-labelledby="home-routes">
+      <section className="s-chapter" aria-labelledby="home-routes">
         <div className={`s-wrap ${styles.routes}`}>
           <div className={styles.routesHead}>
             <h2 className="s-h1" id="home-routes">
-              Choose where your work runs
+              Choose where your work runs. <span className="s-tone">Every session says which.</span>
             </h2>
             <p className="s-lead">
-              Every session runs in one of three ways, and it says which. Local work stays on your
-              computer until you choose to move it.
+              There are three ways, and you pick one per session. Local work stays on your computer
+              until you choose to move it.
             </p>
           </div>
           <RouteBench
@@ -485,53 +487,49 @@ export function MarketingLanding() {
         </div>
       </section>
 
-      <section className={`s-wrap ${styles.control}`} aria-label="Control and connections">
-        <div className={styles.controlLead}>
-          <h2 className="s-h1">You decide what it may do without asking</h2>
-          <p className="s-lead">
-            Choose whether file edits and shell commands need your approval. In the CLI, modes that
-            accept edits or run automatically can skip individual prompts, and Shift+Tab changes the
-            mode.
-          </p>
-          <div className={styles.controlLinks}>
-            <Link href="/features/tools" className="s-link">
-              See tool permissions
-            </Link>
-            <Link href="/security" className="s-link">
-              Read the security model
-            </Link>
+      <section className="s-mist s-chapter" aria-labelledby="home-control">
+        <div className="s-wrap">
+          <div className={boxes.head}>
+            <h2 className="s-h1" id="home-control">
+              You decide what it may do without asking
+            </h2>
+            <p className="s-lead">
+              Choose whether file edits and shell commands need your approval. In the CLI, modes
+              that accept edits or run automatically can skip individual prompts, and Shift+Tab
+              changes the mode.
+            </p>
+            <div className={boxes.links}>
+              <Link href="/features/tools" className="s-link">
+                See tool permissions
+              </Link>
+              <Link href="/security" className="s-link">
+                Read the security model
+              </Link>
+            </div>
+          </div>
+          <div className={`s-boxes ${boxes.boxes}`}>
+            <CodeBox
+              name={PRODUCT_NAMES.code}
+              href="/agi-code"
+              words="In the terminal and in VS Code, it reads your repository, edits files, runs tests in a sandbox and shows the diff before anything lands. Sessions resume and fork, and the CLI can run offline on local models."
+            />
+            <AppsBox
+              name="Integrations"
+              href="/integrations"
+              words={`MCP servers and OAuth apps, behind explicit permissions.${CONNECTORS_NOTE}`}
+            />
+            <ServersBox
+              name="MCP server directory"
+              href="/connectors/mcp-directory"
+              words="Search remote MCP servers and see who publishes them and which tools they add."
+            />
+            <ApiBox
+              name="API"
+              href="/api-docs"
+              words="OpenAI-compatible endpoints for your own apps and scripts."
+            />
           </div>
         </div>
-        <ul className={styles.controlRows} role="list">
-          <li>
-            <h3 className="s-h3">
-              <Link href="/agi-code">{PRODUCT_NAMES.code} runs in the terminal and in VS Code</Link>
-            </h3>
-            <p>
-              A coding agent that reads your repository, edits files, runs tests in a sandbox and
-              shows the diff before anything lands. Sessions resume and fork, and the CLI can run
-              offline on local models.
-            </p>
-          </li>
-          <li>
-            <h3 className="s-h3">
-              <Link href="/integrations">Integrations</Link>
-            </h3>
-            <p>MCP servers and OAuth apps, behind explicit permissions.{CONNECTORS_NOTE}</p>
-          </li>
-          <li>
-            <h3 className="s-h3">
-              <Link href="/connectors/mcp-directory">MCP server directory</Link>
-            </h3>
-            <p>Search remote MCP servers and see who publishes them and which tools they add.</p>
-          </li>
-          <li>
-            <h3 className="s-h3">
-              <Link href="/api-docs">API</Link>
-            </h3>
-            <p>OpenAI-compatible endpoints for your own apps and scripts.</p>
-          </li>
-        </ul>
       </section>
 
       <HomePlans

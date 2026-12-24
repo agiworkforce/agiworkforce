@@ -49,6 +49,28 @@ set as a thumbnail beside a paragraph. On a phone `window.css` lays the interfac
 phone's width. One window on a page may be `shared`, which is what turns it into the next page's.
 No authored answer sits beside the name of a real model: example answers run on Auto.
 
+## Boxes, chips and controls
+
+The founder chose this language from Framer, Shaders, Linear, Morphic, Layer9 and the white parts of
+Droxy. It lives in `styles/surfaces.css` and `components/Box.tsx`.
+
+- **A box shows, then names.** Its body is a real piece of the interface at reading size that fades
+  into the floor. Under it, one line in two tones: the name in ink with a full stop, then one quieter
+  sentence, and a small round arrow in the corner. The whole box is the link.
+- **The surface is one step off the ground**: white on off-white, with a hairline ring and a wide,
+  soft shadow; near-black a shade lighter than its band, with a lit top edge. No borders in colour, no
+  icons in tinted squares, no gradients.
+- **A group is composed.** Boxes in one group have different widths, because their contents do.
+  Things that belong together share one frame divided by hairlines (`data-joined`).
+- **Chips** are 30px, softly tinted, without an outline; the chosen or movable one is raised white.
+  A logo sits at the start in its own colour.
+- **Choices** of two to six are a segmented control (`.s-seg`), with one key that slides.
+- **Windows** carry the three lights in Apple's colours. Logo tiles (`.s-tile`) look like keys.
+- A chapter heading may have two tones: the statement, then what it means, in `.s-tone`.
+
+Boxes are for a small set of peers. Facts to compare stay in tables, steps stay in sequence, and the
+large window stays the main object of the page.
+
 ## Motion
 
 Every movement answers something: a page arriving, a part coming into view, a choice, a change.

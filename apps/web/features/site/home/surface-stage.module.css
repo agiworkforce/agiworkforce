@@ -1,55 +1,10 @@
 .surfaces {
   display: grid;
+  justify-items: start;
   gap: clamp(1.75rem, 1.2rem + 1.8vw, 3rem);
 }
 
-.tabs {
-  display: flex;
-  gap: 0 clamp(1.25rem, 0.5rem + 2vw, 2.75rem);
-  margin: -6px calc(-1 * var(--s-gutter));
-  padding: 6px var(--s-gutter);
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.tab {
-  position: relative;
-  flex: none;
-  min-block-size: 3.25rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: color-mix(in srgb, var(--c-medium-grey) 45%, var(--s-text));
-  font: 580 var(--s-t-3) / 1.2 var(--s-display);
-  letter-spacing: -0.024em;
-  cursor: pointer;
-  scroll-snap-align: center;
-  transition: color var(--s-move) linear;
-}
-
-.tab::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0.375rem;
-  block-size: 2px;
-  background: var(--s-mark);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 420ms var(--s-out);
-}
-
-.tab[aria-selected='true'] {
-  color: var(--s-ink);
-}
-
-.tab[aria-selected='true']::after {
-  transform: none;
-}
-
 .soon {
-  margin-inline-start: 0.5rem;
   color: var(--s-soft);
   font: 460 var(--s-t-tiny) / 1 var(--s-body);
   letter-spacing: 0;
@@ -57,6 +12,7 @@
 
 .panel:not([hidden]) {
   display: grid;
+  inline-size: 100%;
   gap: clamp(1.75rem, 1.2rem + 1.8vw, 3rem);
 }
 
@@ -109,12 +65,6 @@
   color: var(--s-link);
   font-weight: 560;
   text-decoration: none;
-}
-
-@media (hover: hover) {
-  .tab:hover {
-    color: var(--s-ink);
-  }
 }
 
 @media (min-width: 900px) {

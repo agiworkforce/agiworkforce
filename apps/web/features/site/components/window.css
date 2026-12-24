@@ -94,3 +94,16 @@
     display: none;
   }
 }
+
+/* The three window lights, in the colours a Mac gives them. */
+[data-site] .s-window .agi-app-lights i:nth-child(1) {
+  background: var(--s-light-close);
+}
+
+[data-site] .s-window .agi-app-lights i:nth-child(2) {
+  background: var(--s-light-minimise);
+}
+
+[data-site] .s-window .agi-app-lights i:nth-child(3) {
+  background: var(--s-light-zoom);
+}
