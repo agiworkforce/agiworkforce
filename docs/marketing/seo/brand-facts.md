@@ -38,10 +38,8 @@ Short description, for a directory or a profile:
 | Features per plan          | `BILLING_PLAN_CAPABILITY_TIERS`; use `billingPlanCapabilityPlanLabels`                                           |
 | Whether checkout is open   | Set at run time. Use `PAID_UPGRADE_ACCESS_NOTE`; never say a plan can or cannot be bought today                  |
 
-**Open conflict.** The founder's brief of 2026-12-24 lists Free, Premium, Max and Ultra with Team
-Standard and Team Premium, and calls Basic outdated. The catalog still sells a Basic plan and
-`/pricing` still shows it. New copy leaves Basic out and never says the list of plans is complete.
-Withdrawing Basic is a billing decision (`WITHDRAWN_BILLING_PLANS`), not a copy change.
+The individual plans are Free, Basic, Premium, Max and Ultra; teams buy Standard and Premium seats.
+The founder confirmed Basic on 2026-12-24. A list of plans names all of them or says it is partial.
 
 ## Where it runs
 

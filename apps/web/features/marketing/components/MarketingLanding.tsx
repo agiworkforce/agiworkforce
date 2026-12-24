@@ -77,7 +77,7 @@ const BENCH_START =
   BENCH_GROUPS[0]?.models[0]?.id ??
   '';
 
-const { free, premium, max, ultra, team, team_premium: teamPremium } = BILLING_PLAN_PRICING;
+const { free, basic, premium, max, ultra, team, team_premium: teamPremium } = BILLING_PLAN_PRICING;
 
 const PLANS: readonly HomePlan[] = [
   {
@@ -86,9 +86,14 @@ const PLANS: readonly HomePlan[] = [
     summary: 'Everyday models, projects, memory, web search and file uploads. No card needed.',
   },
   {
+    name: basic.label,
+    price: `$${basic.monthlyPriceUsd} a month`,
+    summary: `More use than ${free.label}, more models, deep research and image generation.`,
+  },
+  {
     name: premium.label,
     price: `$${premium.monthlyPriceUsd} a month`,
-    summary: 'Stronger models, deep research, images, multi-step tasks and API access.',
+    summary: `Stronger models, multi-step tasks, API access and more use than ${basic.label}.`,
   },
   {
     name: max.label,

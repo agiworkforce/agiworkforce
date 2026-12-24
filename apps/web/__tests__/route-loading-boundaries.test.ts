@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PUBLIC_PAGES } from '@/lib/seo/public-pages';
 
 const APP_DIR = path.join(__dirname, '..', 'app');
 
@@ -31,11 +32,25 @@ function suspendsOnNavigation(pagePath: string): boolean {
  */
 const REAL_404_SEGMENTS: ReadonlySet<string> = new Set(['connectors', 'docs', 'help', 'plugins']);
 
+/**
+ * A loading boundary also sends the page's text as a hidden block that a script swaps in, which a
+ * crawler that runs no scripts never sees. So an indexable page has none, except where the page
+ * waits on live checks and a reader would otherwise be left with nothing.
+ */
+const PUBLIC_PAGES_WITH_BOUNDARY: ReadonlySet<string> = new Set(['status']);
+
+const PUBLIC_SEGMENTS: ReadonlySet<string> = new Set([
+  'apps',
+  ...PUBLIC_PAGES.map((page) => page.path.slice(1)).filter(
+    (segment) => segment && !PUBLIC_PAGES_WITH_BOUNDARY.has(segment),
+  ),
+]);
+
 function topLevelSegments(): string[] {
   return readdirSync(APP_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith('_') && entry.name !== 'api')
     .map((entry) => entry.name)
-    .filter((segment) => !REAL_404_SEGMENTS.has(segment));
+    .filter((segment) => !REAL_404_SEGMENTS.has(segment) && !PUBLIC_SEGMENTS.has(segment));
 }
 
 describe('route loading boundaries', () => {
@@ -56,6 +71,19 @@ describe('route loading boundaries', () => {
     );
 
     expect(withBoundary).toEqual([]);
+  });
+
+  it('keeps every indexable page free of a boundary that would hide its text', () => {
+    const hidden = [...PUBLIC_SEGMENTS].filter((segment) =>
+      segment
+        .split('/')
+        .some((_, index, parts) =>
+          existsSync(path.join(APP_DIR, ...parts.slice(0, index + 1), 'loading.tsx')),
+        ),
+    );
+
+    expect(PUBLIC_SEGMENTS.size).toBeGreaterThan(50);
+    expect(hidden).toEqual([]);
   });
 
   it('routes the shared boundary through the Spinner primitive, not a bare spinning div', () => {

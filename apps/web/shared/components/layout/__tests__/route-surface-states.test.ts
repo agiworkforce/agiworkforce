@@ -96,12 +96,21 @@ const declaresTitle = (segment: Segment) =>
       ),
   );
 
+const INDEXABLE_PAGE =
+  'an indexable page, whose text a loading boundary would send as a hidden block that needs a script';
+
 /**
  * Routes whose server work is awaited but which paint no loading boundary of
  * their own. Each entry says why that is the right answer; a route joining
  * them unlisted fails, which is the point of holding the list here.
  */
 const ROUTES_WITHOUT_A_LOADING_BOUNDARY: Record<string, string> = {
+  apps: INDEXABLE_PAGE,
+  'privacy/requests': INDEXABLE_PAGE,
+  recover: 'awaits only its own searchParams, so there is no request to wait on',
+  'refund-policy': INDEXABLE_PAGE,
+  skills: INDEXABLE_PAGE,
+  support: INDEXABLE_PAGE,
   'blog/[slug]':
     'answers a draft or unknown article with a real 404, which a streamed loading boundary turns into a 200',
   'auth/desktop': 'awaits only its own searchParams, so there is no request to wait on',

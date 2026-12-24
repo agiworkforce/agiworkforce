@@ -422,7 +422,7 @@
   border-top: 1px solid var(--agi-rule);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 640px) and (max-width: 1179px) {
   [data-design='agi'] .agi-home-plans {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -439,15 +439,19 @@
   [data-design='agi'] .agi-home-plans li:nth-child(odd) {
     padding-inline-end: var(--agi-space-4);
   }
+
+  [data-design='agi'] .agi-home-plans li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1180px) {
   [data-design='agi'] .agi-home-plans {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   [data-design='agi'] .agi-home-plans li {
-    padding: var(--agi-space-3) var(--agi-space-4) var(--agi-space-5);
+    padding: var(--agi-space-3) var(--agi-space-3) var(--agi-space-5);
   }
 
   [data-design='agi'] .agi-home-plans li + li {

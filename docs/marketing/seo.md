@@ -41,9 +41,10 @@ enforces, the page architecture and the work that comes next. Dated observations
    `/`, so a page that skips it declares itself a copy of the home page.
 4. **The heading is text.** Every public page has one visible H1 and its answer under it, in the
    served HTML. Mock-ups of the product carry `data-nosnippet`.
-5. **An unknown address is a 404.** A `loading.tsx` above a page sends 200 before the page can say
-   not found, so documentation, help, connector and plugin routes have none
-   (`__tests__/route-loading-boundaries.test.ts`).
+5. **Nothing streams ahead of a public page.** A `loading.tsx` or an identity boundary above a page
+   sends 200 before the page can say not found, and sends the text as a hidden block that needs a
+   script. An indexable page has neither (`identityMayStreamAhead`,
+   `__tests__/route-loading-boundaries.test.ts`); `/status` alone keeps one, for its live checks.
 6. **robots.txt** blocks the signed-in product and the sign-in flow behind its entry pages at
    segment boundaries, so `/openapi.json` stays open. Sign-in entry pages stay crawlable and carry
    noindex, because a crawler reads noindex only on a page it may fetch.
@@ -87,18 +88,16 @@ the other product does better.
 
 ## Backlog
 
-| P   | Work                                                                                            | Owner     | Waits for                                                       |
-| --- | ----------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------- |
-| P1  | Release these changes, then refetch robots.txt, sitemap.xml and five pages                      | Founder   | Deployment                                                      |
-| P1  | Search Console and Bing Webmaster Tools on a company account; submit the sitemap                | Founder   | Account access                                                  |
-| P1  | Correct the directory listings that name unreleased apps                                        | Founder   | Sending the drafts                                              |
-| P2  | Rename or retire the plan still sold as Basic, so pricing matches the plan names we want to use | Founder   | A pricing decision; the catalog still sells it                  |
-| P2  | A guide to paying with a plan or an API key                                                     | Marketing | Founder approval of the post (D-2026-12-02-20)                  |
-| P2  | Plugin and MCP detail pages in the sitemap                                                      | Web       | A cached list that does not read the database per request       |
-| P2  | A 404 status, not a 200 with noindex, for an unknown plugin, connector or gallery item          | Web       | The identity provider's Suspense boundary moving below the page |
-| P3  | A share image per page                                                                          | Design    | Design                                                          |
-| P3  | Comparisons with Poe, Perplexity and Gemini                                                     | Marketing | Facts verified on their official pages                          |
-| P3  | Addresses per language                                                                          | Web       | A decision to ship translated public pages                      |
+| P   | Work                                                                             | Owner     | Waits for                                                 |
+| --- | -------------------------------------------------------------------------------- | --------- | --------------------------------------------------------- |
+| P1  | Release these changes, then refetch robots.txt, sitemap.xml and five pages       | Founder   | Deployment                                                |
+| P1  | Search Console and Bing Webmaster Tools on a company account; submit the sitemap | Founder   | Account access                                            |
+| P1  | Correct the directory listings that name unreleased apps                         | Founder   | Sending the drafts                                        |
+| P2  | A guide to paying with a plan or an API key                                      | Marketing | Founder approval of the post (D-2026-12-02-20)            |
+| P2  | Plugin and MCP detail pages in the sitemap                                       | Web       | A cached list that does not read the database per request |
+| P3  | A share image per page                                                           | Design    | Design                                                    |
+| P3  | Comparisons with Poe, Perplexity and Gemini                                      | Marketing | Facts verified on their official pages                    |
+| P3  | Addresses per language                                                           | Web       | A decision to ship translated public pages                |
 
 Not planned: pages per city or country, pages per keyword variant, a page per model without text of
 its own, and any bought or exchanged link.

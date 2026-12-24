@@ -35,6 +35,19 @@ export function renderedRoutePath(segments: readonly string[]): string {
   return `/${segments.filter((segment) => !isRouteGroup(segment)).join('/')}`;
 }
 
+/**
+ * A public page answers with its own status and puts its text in the first HTML, so the identity
+ * provider may not stream ahead of it. The signed-in app and the sign-in flow may.
+ */
+export function identityMayStreamAhead(
+  pathname: string,
+  renderedSegments: readonly string[],
+): boolean {
+  return [pathname, renderedRoutePath(renderedSegments)].some(
+    (path) => isProductPath(path) || isAuthPath(path),
+  );
+}
+
 export function routeNeedsBrowserIdentity(
   pathname: string,
   renderedSegments: readonly string[],

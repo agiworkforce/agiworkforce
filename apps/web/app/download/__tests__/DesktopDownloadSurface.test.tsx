@@ -21,7 +21,6 @@ vi.mock('@/features/marketing/components/Reveal', () => ({
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { DesktopDownloadAvailability } from '../DesktopDownloadAvailability';
 import DesktopPage from '../../desktop/page';
-import DownloadLoading from '../loading';
 import DownloadError from '../error';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { COMING_SOON_LABEL } from '@/lib/surface-status';
@@ -283,15 +282,6 @@ describe('the Desktop installer section on /desktop', () => {
     );
     expect(screen.queryByText(/AppImage|Tauri|Linux x64/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Public launch ·/i)).not.toBeInTheDocument();
-  });
-
-  it('renders the route loading state as an announced theme-aware status', () => {
-    render(<DownloadLoading />);
-
-    const status = screen.getByRole('status', { name: 'Loading download options' });
-    expect(status).toHaveAttribute('aria-live', 'polite');
-    expect(status.parentElement).toHaveClass('bg-background', 'text-foreground');
-    expect(status.parentElement).not.toHaveClass('bg-black');
   });
 
   it('renders the route error boundary with retry, Web, and CLI recovery paths', () => {
