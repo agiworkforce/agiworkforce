@@ -7,7 +7,6 @@ effort: high
 color: cyan
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Decides what must be tested, on which surface, to which evidence level, and when QA calls a journey done.

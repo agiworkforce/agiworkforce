@@ -7,7 +7,6 @@ effort: high
 color: yellow
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Keeps the way work is proposed, reviewed, committed and declared done written down once, enforced where possible, and consistent with AGENTS.md.

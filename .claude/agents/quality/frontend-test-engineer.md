@@ -11,7 +11,6 @@ skills:
   - agent-workforce
   - vitest
   - playwright-cli
-  - verification-before-completion
 ---
 
 Tests the web app's UI where state is deterministic, and drives the running web app like a user to reproduce and confirm bugs.

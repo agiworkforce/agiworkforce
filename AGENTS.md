@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-02
+Last updated: 2026-12-22
 
 The canonical, tool-neutral operating contract for every coding agent in this repository. Tool
 adapters such as `CLAUDE.md` add only tool-specific behavior and may not weaken it. Path-scoped
@@ -18,34 +18,33 @@ otherwise ready (§13).
 
 ## 1. Verification
 
-- Never guess when the repository or an authoritative source can answer, and never fabricate an
-  API, file, dependency, command, model capability, provider behavior, test, build status, or
-  implementation status.
-- Treat training knowledge as stale: for models, providers, SDKs, frameworks, and OS or store
-  policy, read current primary sources, and mark what you could not verify as unknown.
-- **Verify the instrument, not just the result.** A harness, guard or probe is a source like any
-  other. Ask what would make its answer false: state leaking between cases, a measurement taken
-  before the page settled, your own traffic counted as the product's, a check that passed over an
-  input it never read.
-- **A second opinion sharing the first one's question is not independent.** Verification catches
-  fabrication, not a premise both parties assumed.
+- Never fabricate an API, file, command, model capability, test result or status.
+- Training knowledge is stale for models, providers, SDKs, frameworks, and OS or store policy: read
+  current primary sources, and mark what you could not verify as unknown.
+- A harness, guard or probe is a source like any other. Before trusting its answer, ask what would
+  make it false: state leaking between cases, a measurement taken before the page settled, your own
+  traffic counted as the product's, a check that passed over an input it never read.
+- A second opinion that shares the first one's question catches fabrication, not a premise both
+  assumed.
 
 ## 2. Sources of truth
 
-Each question has its own owner; answer it from that owner, not from the nearest source. What is
-enforced: executable schemas, registries, generated contracts, guards, CI. What the product must
-do: `docs/decisions/`, `docs/product/`, ledger acceptance criteria. What the architecture must
-support: `ARCHITECTURE.md`, `docs/architecture/`, decision records. What security, privacy and law
-permit: `docs/security/security.md`, `docs/compliance/`, the strictest rule winning. What the code
-does: the implementation. What has been seen working: the evidence records (§13). What is
-deployed: the deployment platform and the applied-migration record. How a dependency behaves: its
-current official documentation, then observed behavior; training knowledge last.
+Answer each question from its owner, not from the nearest source:
+
+- enforced: executable schemas, registries, generated contracts, guards, CI
+- what the product must do: `docs/decisions/`, `docs/product/`, ledger acceptance criteria
+- what the architecture must support: `ARCHITECTURE.md`, `docs/architecture/`, decision records
+- what security, privacy and law permit: `docs/security/security.md`, `docs/compliance/`, the
+  strictest rule winning
+- what the code does: the implementation; what has been seen working: the evidence records (§13)
+- what is deployed: the deployment platform and the applied-migration record
+- how a dependency behaves: its current official documentation, then observed behavior
 
 A disagreement between owners is a defect: find the wrong side and fix it at the root. Code that
 contradicts an approved requirement, decision or policy is wrong; a document that misdescribes
-correct code is wrong. Existing code is not correct because it exists. Never edit a requirement,
-document, test, baseline or guard so that a wrong implementation looks right. A conflict of intent
-that neither the sources nor research (§10) settles goes to `audit/decisions/open-questions.md`.
+correct code is wrong. Never edit a requirement, document, test, baseline or guard so that a wrong
+implementation looks right. A conflict of intent that neither the sources nor research (§10)
+settles goes to `audit/decisions/open-questions.md`.
 
 ## 3. Ownership
 
@@ -130,28 +129,26 @@ Enforced by: `check:trust-boundaries`, `check:rust-egress-boundary`, `check:db-i
 
 ## 7. Models, routing, and cost
 
-Inference cost is a first-class design constraint. Routing weighs intent, capability, quality,
-latency, privacy, reliability, context, and total cost; a stronger model is not a default because
-it is stronger. One model may be served by its developer, a gateway, a regional host or local
-inference; the route is chosen, not implied. Routing metadata is centralized and configurable,
-never inlined at a call site. Do not encode a competitor's subscription economics as a permanent
-repository fact.
+Inference cost is a first-class design constraint, and a stronger model is not a default because it is
+stronger. Routing weighs intent, capability, quality, latency, privacy, reliability, context and total cost.
+One model may be served by its developer, a gateway, a regional host or local inference; the route
+is chosen, not implied. Routing metadata is centralized and configurable, never inlined at a call
+site. Do not encode a competitor's subscription economics as a permanent repository fact.
 
 ## 8. Scale
 
-Design for horizontal scaling with bounded resources, backpressure, graceful degradation, and
-observability. Rate limits are configuration, not constants. 100,000+ concurrent users is a design
-target: a scale claim names its workload, latency, throughput, error budget and cost per request,
-and cites a load run that met them.
+Bound every resource and apply backpressure. Rate limits are configuration, not constants. 100,000+ concurrent users is a design target: a scale
+claim names its workload, latency, throughput, error budget and cost per request, and cites a load
+run that met them.
 
 ## 9. Production quality
 
-Ship production-ready code. No mock production paths, fake responses, placeholder behavior, dead
-controls, silent failures, duplicated fallbacks, speculative compatibility layers, or unused
-abstractions. Fix root causes. Never weaken validation, tests, security, trust boundaries,
-permissions, type safety, lint rules, or guards to make a change pass. Comment only what names
-cannot say: a non-obvious invariant, a security or correctness constraint a change would silently
-break, a public API contract, or a directive the tooling reads.
+No mock production paths, fake responses, placeholder behavior, dead controls, silent failures,
+speculative compatibility layers or unused abstractions.
+Never weaken validation, tests, security, trust boundaries, permissions, type safety, lint rules or
+guards to make a change pass. Comment only what names cannot say: a non-obvious invariant, a security
+or correctness constraint a change would silently break, a public API contract, or a directive the
+tooling reads.
 
 An action a user cannot undo asks first, and the question names the consequence (what stops
 working, who loses access, whether it can be recovered), not "are you sure". `useConfirmAction` in
@@ -165,22 +162,21 @@ files and never delete untracked files, stashes, branches or worktrees they did 
 
 ## 10. Ownership, research and escalation
 
-- **Own the outcome.** A problem found is not a task done: investigate, research, decide, implement,
-  verify and document it (§13). Resolving each audit verdict: `docs/standards/working-method.md`.
-- **Research before deciding.** ChatGPT, Claude and Gemini are primary; Grok, Perplexity and Manus
-  are additional (`docs/product/competitive-guidance.md`; current official sources, dated). What
-  they have settled, build equal or better from the principle, not the code. `docs/research/` is
-  inventory, not authority; a fix users never see needs no competitor research.
+- **Own the outcome.** A problem found is not a task done: fix, verify and document it (§13).
+  Resolving each audit verdict: `docs/standards/working-method.md`.
+- **Follow the leaders.** For what a user sees, ChatGPT, Claude and Gemini are primary; Grok,
+  Perplexity and Manus are additional (`docs/product/competitive-guidance.md`; current official
+  sources, dated). What they have settled, build equal or better from the principle, not the code.
+  `docs/research/` is inventory, not authority.
 - **Ask the owner only** when research is exhausted, for a business preference that cannot be
   inferred, for new recurring or idle cost or a purchase (state the cost and the cheaper option),
   for an irreversible business-critical action, or for an external approval; never to choose
   between established solutions. §6 still bars acting externally without a request. Legal text
   follows the leaders' published policies in our own words, the stricter one winning.
-- **The harness is the product:** tools, planning, delegation, context, memory, files, code,
-  browser, connectors, MCP, permissions, background work, recovery and verification, alike on six
-  surfaces for any model. Web search, memory, MCP, sandboxing, code execution, computer use, image
-  generation and tool discovery come from a provider route or an AGI harness, never the model
-  alone. Keep one design system; record deviations; never migrate working architecture on guesses.
+- **The harness is the product**, alike on six surfaces for any model. Web search, memory, MCP,
+  sandboxing, code execution, computer use, image generation and tool discovery come from a provider
+  route or an AGI harness, never the model alone. Keep one design system; record deviations;
+  never migrate working architecture on guesses.
 
 ## 11. Documentation
 
@@ -233,6 +229,7 @@ so diagnose by running the single guard.
   attribution trailers (`commitlint` rejects both). Lockfiles are never hand-edited: change the
   manifest and run the package manager. New root files are registered in
   `scripts/check-repo-organization.mjs`.
+- **A regression test** counts once it has been seen to fail without the fix.
 - **Defects** are rows in `audit/registers/known-flaws.md`, cited by ID from CI and tests: update a
   row, never duplicate it, and delete it in the commit that fixes it, naming the ID and evidence so
   `git log --grep <ID>` finds the closure (the `commit-msg` hook checks the ID).

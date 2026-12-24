@@ -9,7 +9,6 @@ experimental:
   cacheTtl: 1h
 skills:
   - agent-workforce
-  - verification-before-completion
   - eas-app-stores
 ---
 

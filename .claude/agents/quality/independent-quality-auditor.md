@@ -7,7 +7,6 @@ effort: high
 color: cyan
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Checks finished work against what was asked, from first principles, and never takes the builder's word for it.

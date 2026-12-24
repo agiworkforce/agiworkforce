@@ -7,7 +7,6 @@ effort: high
 color: red
 skills:
   - agent-workforce
-  - verification-before-completion
 ---
 
 Owns what the product does with personal data after it is collected: how little it keeps, how long, who consented, and how a user exports or erases it, and fixes the code that decides it.
