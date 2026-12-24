@@ -29,18 +29,14 @@ import { Squares } from '@/features/site/components/Squares';
 import { SitePage } from '@/features/site/components/SitePage';
 import { ApiBox, AppsBox, CodeBox, ServersBox } from '@/features/site/home/HomeBoxes';
 import { HomeHero } from '@/features/site/home/HomeHero';
-import {
-  HomePlans,
-  HomeQuestions,
-  HomeReleases,
-  type HomePlan,
-  type HomeQuestion,
-} from '@/features/site/home/HomeSections';
+import { HomeQuestions, HomeReleases, type HomeQuestion } from '@/features/site/home/HomeSections';
 import { HomeStory } from '@/features/site/home/HomeStory';
 import { OWN_MARK } from '@/features/site/components/CompanyMark';
 import { AUTO_ID, type LiveModelGroup } from '@/features/site/home/LiveWindow';
 import { ModelIndex, type IndexedModel } from '@/features/site/home/ModelIndex';
 import { ModelRibbon } from '@/features/site/home/ModelRibbon';
+import { HomePlans } from '@/features/site/home/HomePlans';
+import { HOME_PLANS } from '@/features/site/home/plan-cards';
 import { RouteBench } from '@/features/site/home/RouteBench';
 import { SurfaceStage } from '@/features/site/home/SurfaceStage';
 import boxes from '@/features/site/home/home-boxes.module.css';
@@ -128,40 +124,7 @@ const INDEX: readonly IndexedModel[] = CATALOG.map(({ group, model }) => ({
   plans: group.plans,
 }));
 
-const { free, basic, premium, max, ultra, team, team_premium: teamPremium } = BILLING_PLAN_PRICING;
-
-const PLANS: readonly HomePlan[] = [
-  {
-    name: free.label,
-    price: `$${free.monthlyPriceUsd}`,
-    per: 'no card needed',
-    summary: 'Everyday models, projects, memory, web search and file uploads.',
-  },
-  {
-    name: basic.label,
-    price: `$${basic.monthlyPriceUsd}`,
-    per: 'a month',
-    summary: `More use than ${free.label}, more models, deep research and image generation.`,
-  },
-  {
-    name: premium.label,
-    price: `$${premium.monthlyPriceUsd}`,
-    per: 'a month',
-    summary: `Stronger models, multi-step tasks, API access and more use than ${basic.label}.`,
-  },
-  {
-    name: max.label,
-    price: `$${max.monthlyPriceUsd}`,
-    per: 'a month',
-    summary: `Flagship models and more use than ${premium.label}.`,
-  },
-  {
-    name: ultra.label,
-    price: `$${ultra.monthlyPriceUsd}`,
-    per: 'a month',
-    summary: 'The highest limits, no session limit, and video generation.',
-  },
-];
+const { free, team, team_premium: teamPremium } = BILLING_PLAN_PRICING;
 
 const receiptFor = (lane: number) =>
   ROUTES.rows.map((row) => ({ label: row.label, value: row.values[lane] ?? '' }));
@@ -541,7 +504,7 @@ export function MarketingLanding() {
       <HomePlans
         title="Plans"
         lead={`Start free. Paid plans add stronger models and more features. Teams pay per seat: $${team.monthlyPriceUsd} for a Standard seat and $${teamPremium.monthlyPriceUsd} for a Premium seat a month, from ${MIN_PURCHASABLE_SEATS} seats.`}
-        plans={PLANS}
+        plans={HOME_PLANS}
         note={PAID_UPGRADE_ACCESS_NOTE}
         links={[
           { href: '/pricing', label: 'Compare every plan' },

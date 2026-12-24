@@ -5,62 +5,6 @@ import { Fold } from '@/features/site/components/Fold';
 import { Reveal } from '@/features/site/components/Reveal';
 import styles from './home-sections.module.css';
 
-export interface HomePlan {
-  name: string;
-  price: string;
-  per: string;
-  summary: string;
-}
-
-export function HomePlans({
-  title,
-  lead,
-  plans,
-  links,
-  note,
-}: {
-  title: string;
-  lead: string;
-  plans: readonly HomePlan[];
-  links: readonly { href: string; label: string }[];
-  note: string;
-}) {
-  return (
-    <section className={`s-wrap ${styles['plansSection']}`} aria-labelledby="home-plans">
-      <div className={styles['plansHead']}>
-        <h2 className="s-h1" id="home-plans">
-          {title}
-        </h2>
-        <p className="s-copy">{lead}</p>
-      </div>
-      <ul className={`s-boxes ${styles['plans']}`} role="list">
-        {plans.map((plan, index) => (
-          <Reveal as="li" key={plan.name} order={index}>
-            <Link href="/pricing" className={styles['plan']}>
-              <span className={styles['planName']}>{plan.name}</span>
-              <span className={styles['price']}>
-                {plan.price} <span className={styles['per']}>{plan.per}</span>
-              </span>
-              <span className={styles['planSummary']}>{plan.summary}</span>
-            </Link>
-          </Reveal>
-        ))}
-      </ul>
-      <div className={styles['plansFoot']}>
-        <p className="s-small">{note}</p>
-        <div className={styles['links']}>
-          {links.map((link) => (
-            <Link key={link.href} href={link.href} className={styles['more']}>
-              {link.label}
-              <Arrow />
-            </Link>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export interface HomeQuestion {
   question: string;
   answer: ReactNode;
