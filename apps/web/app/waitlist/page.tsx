@@ -1,17 +1,8 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Eyebrow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  WEB_ENTRY_HREF,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { LinkGrid } from '@/features/marketing/components/pages/features/Shared';
+import { SitePage } from '@/features/site/components/SitePage';
+import { ContractList, OpenWays } from '@/features/site/apps/lists/ListSections';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { PublicWaitlistForm } from '@/features/marketing/components/PublicWaitlistForm';
 import {
   BYOK_SURFACES,
@@ -21,8 +12,7 @@ import {
   isReleased,
 } from '@/lib/marketing-constants';
 import { joinSurfaceNames } from '@/lib/surface-status';
-import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
-import '@/features/marketing/components/pages/company/company.css';
+import { BILLING_PLAN_PRICING, ENTERPRISE_SSO_COMING_SOON_LABEL } from '@agiworkforce/types';
 
 const BYOK_RELEASE_SURFACES = [
   { id: 'cli', label: SURFACE_NAMES.cli },
@@ -96,69 +86,58 @@ const WHILE_YOU_WAIT = [
 
 export default function WaitlistPage() {
   return (
-    <div data-design="agi" className="agi-ds-page agi-co">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-waitlist-title"
-          eyebrow="Cloud"
-          title={`${ENTERPRISE_PLAN} access, by contract.`}
-          lede={
-            <>
-              This list is for <strong>contract-scoped {ENTERPRISE_PLAN} access</strong>. SSO, SCIM,
-              audit export, and retention controls are built in for entitled workspaces; leave your
-              email to discuss contracts, custom governance, and additional capabilities beyond
-              self-serve {TEAM_PLAN}. You do not need this list to use AGI. The {FREE_PLAN} plan on
-              Cloud is open by default:{' '}
-              <Link href="/get-started" className="agi-ds-link">
+    <SitePage contact={false}>
+      <ContractList
+        id="agi-waitlist-title"
+        title={`${ENTERPRISE_PLAN} access, by contract.`}
+        letter={
+          <>
+            <p className="s-lead">
+              This list is for <strong>contract-scoped {ENTERPRISE_PLAN} access</strong>. SCIM,
+              audit export, and retention controls are built in for entitled workspaces, and single
+              sign-on is {ENTERPRISE_SSO_COMING_SOON_LABEL}; leave your email to discuss contracts,
+              custom governance, and additional capabilities beyond self-serve {TEAM_PLAN}.
+            </p>
+            <p>
+              You do not need this list to use AGI. The {FREE_PLAN} plan on Cloud is open by
+              default:{' '}
+              <Link href="/get-started" className="s-link">
                 sign in and start
               </Link>
               , no waitlist. Paid upgrades start from{' '}
-              <Link href="/pricing" className="agi-ds-link">
+              <Link href="/pricing" className="s-link">
                 pricing
               </Link>
               ; if they are not open to your account yet, you can join the upgrade waitlist there or
               enter an access code. If you want builds before they ship instead,{' '}
-              <Link href="/beta" className="agi-ds-link">
+              <Link href="/beta" className="s-link">
                 apply to the beta programme
               </Link>
               .
-            </>
-          }
-          ctas={[]}
-          visual={
-            <Stack gap="base">
-              <Eyebrow>{HERO_STATUS_CAPTION}</Eyebrow>
-              <Ledger rows={HERO_STATUS_ROWS} caption={HERO_STATUS_CAPTION} />
-            </Stack>
-          }
-        />
+            </p>
+          </>
+        }
+        form={
+          <PublicWaitlistForm source="website" ctaLabel={`Discuss ${ENTERPRISE_PLAN} access`} />
+        }
+        after={
+          <>
+            To come off the list, record a withdrawal at{' '}
+            <Link href="/privacy/requests" className="s-link">
+              /privacy/requests
+            </Link>
+            . It needs no account.
+          </>
+        }
+      />
 
-        <Section id="join" size="sm">
-          <Stack gap="tight">
-            <PublicWaitlistForm source="website" ctaLabel={`Discuss ${ENTERPRISE_PLAN} access`} />
-            <Prose size="sm">
-              To come off the list, record a withdrawal at{' '}
-              <Link href="/privacy/requests" className="agi-ds-link">
-                /privacy/requests
-              </Link>
-              . It needs no account.
-            </Prose>
-          </Stack>
-        </Section>
-
-        <Section id="meanwhile" labelledBy="agi-waitlist-meanwhile-title" rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-waitlist-meanwhile-title">
-                Available routes and release status.
-              </h2>
-            </div>
-            <LinkGrid items={WHILE_YOU_WAIT} />
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <OpenWays
+        id="agi-waitlist-meanwhile-title"
+        title="Available routes and release status."
+        caption={HERO_STATUS_CAPTION}
+        standing={HERO_STATUS_ROWS}
+        ways={WHILE_YOU_WAIT}
+      />
+    </SitePage>
   );
 }

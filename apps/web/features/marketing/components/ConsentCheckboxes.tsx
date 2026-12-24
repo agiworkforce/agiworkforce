@@ -6,16 +6,33 @@ import { useId } from 'react';
 import { CANONICAL_POLICY_ROUTES, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import type { ConsentDecision, ConsentPurpose } from '@/lib/consent-purposes';
 
+/** How each part looks. A page brings its own; the enterprise dialog uses these. */
+const DIALOG_CLASSES = {
+  fieldset: 'agi-ds-fieldset',
+  legend: 'agi-ds-fieldset-legend',
+  item: 'agi-ds-consent-item',
+  label: 'agi-ds-consent-item-label',
+  box: 'agi-ds-checkbox',
+  optionality: 'agi-ds-consent-optionality',
+  description: 'agi-ds-consent-item-description',
+  notice: 'agi-ds-consent-notice',
+  link: 'agi-ds-link',
+} as const;
+
+export type ConsentClasses = Partial<Record<keyof typeof DIALOG_CLASSES, string | undefined>>;
+
 export function ConsentCheckboxes({
   purposes,
   value,
   onChange,
   disabled = false,
+  classes = DIALOG_CLASSES,
 }: {
   purposes: readonly ConsentPurpose[];
   value: readonly string[];
   onChange: (next: string[]) => void;
   disabled?: boolean;
+  classes?: ConsentClasses;
 }) {
   const groupId = useId();
 
@@ -25,14 +42,14 @@ export function ConsentCheckboxes({
   };
 
   return (
-    <fieldset className="agi-ds-fieldset" aria-describedby={`${groupId}-notice`}>
-      <legend className="agi-ds-fieldset-legend">What you are agreeing to</legend>
+    <fieldset className={classes.fieldset} aria-describedby={`${groupId}-notice`}>
+      <legend className={classes.legend}>What you are agreeing to</legend>
 
       {purposes.map((purpose) => {
         const inputId = `${groupId}-${purpose.id}`;
         return (
-          <div key={purpose.id} className="agi-ds-consent-item">
-            <label htmlFor={inputId} className="agi-ds-consent-item-label">
+          <div key={purpose.id} className={classes.item}>
+            <label htmlFor={inputId} className={classes.label}>
               {/* `.agi-ds-checkbox` is a 16x16 box with no hit-area
                   expansion, under the 24x24 target minimum. The wrapping
                   `<label>` already extends the click target sideways across
@@ -49,28 +66,28 @@ export function ConsentCheckboxes({
                   checked={value.includes(purpose.id)}
                   disabled={disabled}
                   onChange={(event) => toggle(purpose.id, event.target.checked)}
-                  className="agi-ds-checkbox"
+                  className={classes.box}
                 />
               </span>
               <span>
                 {purpose.label}{' '}
-                <span className="agi-ds-consent-optionality">
+                <span className={classes.optionality}>
                   {purpose.necessaryForRequest ? '(required for this request)' : '(optional)'}
                 </span>
               </span>
             </label>
-            <p className="agi-ds-consent-item-description">{purpose.description}</p>
+            <p className={classes.description}>{purpose.description}</p>
           </div>
         );
       })}
 
-      <p id={`${groupId}-notice`} className="agi-ds-consent-notice">
+      <p id={`${groupId}-notice`} className={classes.notice}>
         Read what we collect and why in the{' '}
         <Link
           href={CANONICAL_POLICY_ROUTES.privacy}
           target="_blank"
           rel="noopener noreferrer"
-          className="agi-ds-link"
+          className={classes.link}
         >
           privacy notice
         </Link>{' '}
@@ -79,7 +96,7 @@ export function ConsentCheckboxes({
           href="/privacy/india"
           target="_blank"
           rel="noopener noreferrer"
-          className="agi-ds-link"
+          className={classes.link}
         >
           /privacy/india
         </Link>
@@ -88,7 +105,7 @@ export function ConsentCheckboxes({
           href="/privacy/requests"
           target="_blank"
           rel="noopener noreferrer"
-          className="agi-ds-link"
+          className={classes.link}
         >
           /privacy/requests
         </Link>{' '}

@@ -1,11 +1,16 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/system';
-import { DesktopWindow, WebWindow } from '@/features/marketing/components/DeviceMockups';
+import { SitePage } from '@/features/site/components/SitePage';
+import {
+  ChromeAppPreview,
+  DesktopAppPreview,
+  EditorAppPreview,
+  PhoneAppPreview,
+  TerminalAppPreview,
+  WebAppPreview,
+} from '@/features/marketing/components/app-preview/AppPreviews';
 import { DownloadSurfaces } from './DownloadSurfaces';
 import { ScrollToHashTarget } from './ScrollToHashTarget';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import './download.css';
 
 export const metadata = buildMetadata({
   title: 'Download the apps',
@@ -15,16 +20,18 @@ export const metadata = buildMetadata({
 
 export default function DownloadPage() {
   return (
-    <div data-design="agi" data-public-reference="download" className="agi-dl">
-      <Header />
-      <main id="main-content" tabIndex={-1}>
-        <DownloadSurfaces
-          webPreview={<WebWindow view="new-chat" />}
-          desktopPreview={<DesktopWindow view="new-chat" />}
-        />
-      </main>
-      <MarketingFooter />
+    <SitePage>
+      <DownloadSurfaces
+        windows={{
+          web: <WebAppPreview view="new-chat" />,
+          desktop: <DesktopAppPreview view="new-chat" />,
+          cli: <TerminalAppPreview />,
+          mobile: <PhoneAppPreview />,
+          vscode: <EditorAppPreview />,
+          chrome: <ChromeAppPreview />,
+        }}
+      />
       <ScrollToHashTarget />
-    </div>
+    </SitePage>
   );
 }

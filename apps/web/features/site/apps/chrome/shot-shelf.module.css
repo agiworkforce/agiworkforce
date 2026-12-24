@@ -1,0 +1,77 @@
+.shelf {
+  --slide: min(86vw, 62.5rem);
+  --edge: max(var(--s-gutter), (100% - var(--s-wide)) / 2);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--slide);
+  gap: 1.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0 var(--edge) 1.5rem;
+  scroll-padding-inline: var(--edge);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+[data-site] .shelf:focus-visible {
+  outline-offset: -4px;
+}
+
+.shelf li {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  min-inline-size: 0;
+  scroll-snap-align: start;
+  transition: opacity var(--s-move) linear;
+}
+
+.shelf li:not([data-on]) {
+  opacity: 0.45;
+}
+
+.shelf figure {
+  overflow: clip;
+  border-radius: var(--s-r-window);
+  box-shadow:
+    0 0 0 1px var(--s-line-strong),
+    var(--s-lift-window);
+}
+
+.shelf img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.shelf li > div {
+  display: grid;
+  gap: 0.5rem 3rem;
+}
+
+@media (min-width: 900px) {
+  .shelf li > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  }
+}
+
+/* A phone shows the side of the screen the panel is on, at a size that can be read. */
+@media (max-width: 699px) {
+  .shelf li:not([data-on]) {
+    opacity: 1;
+  }
+
+  .shelf img {
+    block-size: calc(var(--slide) * 1.5);
+    object-fit: cover;
+    object-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf li {
+    transition: none;
+  }
+}

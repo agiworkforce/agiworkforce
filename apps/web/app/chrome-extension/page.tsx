@@ -1,14 +1,17 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
 import Link from 'next/link';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { FactGrid, PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { Container, Ledger, TitledSection } from '@/features/marketing/components/system';
+import { SitePage } from '@/features/site/components/SitePage';
+import {
+  ChromeAccess,
+  ChromeData,
+  ChromeHelp,
+  ChromeHero,
+  ChromeInstall,
+  ChromeRoad,
+} from '@/features/site/apps/chrome/ChromeSections';
+import { ShotShelf } from '@/features/site/apps/chrome/ShotShelf';
 import { SURFACE_STATUS, isReleased, surfaceCta } from '@/lib/surface-status';
-import { ChromeSidePanelPreview } from './ChromeSidePanelPreview';
-import { FeatureRow } from './FeatureRow';
-import styles from './chrome-extension.module.css';
 import approvalShot from './assets/approval.png';
 import chatAnswerShot from './assets/chat-answer.png';
 import pageSummaryShot from './assets/page-summary.png';
@@ -54,6 +57,11 @@ const ACCESS_NOTES = [
     meta: 'Asks first',
     title: 'Some sites always ask',
     body: 'Banks, health sites, identity and password sites and local addresses ask before AGI works on them, and you can block any site.',
+  },
+  {
+    meta: 'Also listed',
+    title: 'The other lines Chrome may show',
+    body: `The page debugger is how AGI clicks, types and takes screenshots during computer use. Downloads covers files you ask for, notifications tell you how a task is going, tab groups keep its tabs together, and native applications is the link to ${PRODUCT_NAMES.desktop}.`,
   },
   {
     meta: 'Never',
@@ -181,112 +189,73 @@ const BOUNDARY_LEDGER = [
 
 export default function ChromeExtensionPage() {
   return (
-    <div data-design="agi">
-      <Header />
-      <main id="main-content" tabIndex={-1} className="agi-surface">
-        <PageHero
-          id="agi-fl-chrome-hero-title"
-          eyebrow={`${extensionName} · ${SURFACE_STATUS.chrome}`}
-          title={`${PRODUCT_COPYRIGHT_NAME} for Chrome`}
-          lede="Ask about the tab you’re on from Chrome’s side panel, with the model you choose. It reads a page only when you ask, and you can block any site."
-          ctas={[
-            { href: chromeCta.href, label: chromeCta.label },
-            {
-              href: '#agi-fl-chrome-boundary-title',
-              label: 'Where your data goes',
-              variant: 'secondary',
-            },
-          ]}
+    <SitePage>
+      <ChromeHero
+        id="agi-fl-chrome-hero-title"
+        eyebrow={`${extensionName} · ${SURFACE_STATUS.chrome}`}
+        title={`${PRODUCT_COPYRIGHT_NAME} for Chrome`}
+        lede="Ask about the tab you’re on from Chrome’s side panel, with the model you choose. It reads a page only when you ask, and you can block any site."
+        ctas={[
+          { href: chromeCta.href, label: chromeCta.label },
+          { href: '#agi-fl-chrome-boundary-title', label: 'Where your data goes' },
+        ]}
+        windowLabel={`Chrome with a travel policy open and the ${extensionName} side panel beside it`}
+        slate="An example page. Ask the panel about it, or close it from the toolbar."
+      />
+
+      <ChromeHelp
+        id="agi-fl-chrome-caps-title"
+        title="Help on the page you’re reading"
+        lede="Every screen below is the extension itself, at Chrome’s standard window size."
+        alsoTitle="Also in the extension"
+        also={ALSO}
+      >
+        <ShotShelf label="Screens of the extension" shots={SHOWN} />
+      </ChromeHelp>
+
+      {isReleased('chrome') && (
+        <ChromeInstall
+          id="agi-fl-chrome-install-title"
+          title="Get started in Chrome"
+          name={extensionName}
+          install={chromeCta.label}
+          steps={INSTALL_STEPS}
         />
-        <Container>
-          <ChromeSidePanelPreview />
-        </Container>
+      )}
 
-        <TitledSection
-          id="agi-fl-chrome-caps-title"
-          title="Help on the page you’re reading"
-          lede="Every screen below is the extension itself, at Chrome’s standard window size."
-          wide
-        >
-          <div className={styles['rows']}>
-            {SHOWN.map((item, index) => (
-              <FeatureRow key={item.title} item={item} flipped={index % 2 === 1} />
-            ))}
-          </div>
-          <div className={styles['also']}>
-            <h3 className={styles['alsoTitle']}>Also in the extension</h3>
-            <ul className={styles['alsoList']}>
-              {ALSO.map((item) => (
-                <li key={item.title} className={styles['alsoItem']}>
-                  <p className={styles['alsoName']}>{item.title}</p>
-                  <p className={styles['alsoBody']}>{item.body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </TitledSection>
+      <ChromeAccess
+        id="agi-fl-chrome-access-title"
+        title="Why Chrome says it can read every website"
+        lede="When you add the extension, Chrome shows a warning that it can read and change your data on all websites. AGI asks for that so the side panel can work on any page you open. Having the access is not the same as using it."
+        notes={ACCESS_NOTES}
+      />
 
-        {isReleased('chrome') && (
-          <TitledSection id="agi-fl-chrome-install-title" title="Get started in Chrome">
-            <ol className="agi-ds-steps">
-              {INSTALL_STEPS.map((step) => (
-                <li key={step.title}>
-                  <h3 className="agi-ds-h3">{step.title}</h3>
-                  <p className="agi-ds-prose">{step.body}</p>
-                </li>
-              ))}
-            </ol>
-          </TitledSection>
-        )}
+      <ChromeRoad
+        id="agi-fl-chrome-arch-title"
+        title="The browser asks. Cloud answers."
+        lede="The extension never runs a model and never stores provider keys. It reads what you point at, sends it to Cloud under your account, and brings the answer back into the panel. Browser control, called computer use, uses the same road and adds the screenshots it takes of your tab."
+        steps={ARCHITECTURE_STEPS}
+      />
 
-        <TitledSection
-          id="agi-fl-chrome-access-title"
-          title="Why Chrome says it can read every website"
-          lede="When you add the extension, Chrome shows a warning that it can read and change your data on all websites. AGI asks for that so the side panel can work on any page you open. Having the access is not the same as using it."
-        >
-          <FactGrid items={ACCESS_NOTES} />
-        </TitledSection>
-
-        <TitledSection
-          id="agi-fl-chrome-arch-title"
-          title="The browser asks. Cloud answers."
-          lede="The extension never runs a model and never stores provider keys. It reads what you point at, sends it to Cloud under your account, and brings the answer back into the panel. Browser control, called computer use, uses the same road and adds the screenshots it takes of your tab."
-        >
-          <ol className="agi-ds-steps">
-            {ARCHITECTURE_STEPS.map((step) => (
-              <li key={step.title}>
-                <h3 className="agi-ds-h3">{step.title}</h3>
-                <p className="agi-ds-prose">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-        </TitledSection>
-
-        <TitledSection
-          id="agi-fl-chrome-boundary-title"
-          title="Where your data goes"
-          lede={
-            <>
-              The panel always works through Cloud. Chat answers come back from Cloud under your
-              account. Each computer-use step sends the conversation and its screenshots directly
-              from the extension to the Cloud gateway, along with any console messages and request
-              records it reads. You start each session yourself. What AGI asks before it acts, and
-              the risk that screenshots carry, are written out at{' '}
-              <Link href="/agent-permissions" className="agi-ds-link">
-                /agent-permissions
-              </Link>
-              . Those chats mirror to your account until you turn mirroring off in the extension
-              options.
-            </>
-          }
-        >
-          <Ledger
-            caption="Where your data goes"
-            rows={BOUNDARY_LEDGER.map((row) => ({ label: row.k, value: row.v }))}
-          />
-        </TitledSection>
-      </main>
-      <MarketingFooter />
-    </div>
+      <ChromeData
+        id="agi-fl-chrome-boundary-title"
+        title="Where your data goes"
+        lede={
+          <>
+            The panel always works through Cloud. Chat answers come back from Cloud under your
+            account. Each computer-use step sends the conversation and its screenshots directly from
+            the extension to the Cloud gateway, along with any console messages and request records
+            it reads. You start each session yourself. What AGI asks before it acts, and the risk
+            that screenshots carry, are written out at{' '}
+            <Link href="/agent-permissions" className="s-link">
+              /agent-permissions
+            </Link>
+            . Those chats mirror to your account until you turn mirroring off in the extension
+            options.
+          </>
+        }
+        rows={BOUNDARY_LEDGER}
+      />
+    </SitePage>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
+import { Check } from 'lucide-react';
 import { joinPublicWaitlist } from '@/lib/services/waitlistServiceClient';
 import {
   consentPurposesForWaitlistSource,
@@ -13,6 +14,17 @@ import {
   missingRequiredConsents,
   toConsentDecisions,
 } from './ConsentCheckboxes';
+import styles from './public-waitlist-form.module.css';
+
+const CONSENT_CLASSES = {
+  fieldset: styles['agreement'],
+  legend: styles['legend'],
+  item: styles['item'],
+  box: styles['box'],
+  optionality: styles['optional'],
+  description: styles['description'],
+  notice: styles['notice'],
+};
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -88,14 +100,15 @@ export function PublicWaitlistForm({
 
   if (state === 'success') {
     return (
-      <p className="agi-ds-form-success" role="status">
+      <p className={styles['done']} role="status">
+        <Check aria-hidden="true" />
         {successMessage}
       </p>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="agi-ds-form-row">
+    <form onSubmit={handleSubmit} noValidate className={styles['form']}>
       <label htmlFor={emailId} className="sr-only">
         Email address
       </label>
@@ -111,8 +124,7 @@ export function PublicWaitlistForm({
         disabled={state === 'submitting'}
         aria-invalid={state === 'error'}
         aria-describedby={state === 'error' && errorMsg ? errorId : undefined}
-        className="agi-ds-input"
-        style={{ flex: '1 1 240px' }}
+        className="s-input"
         onChange={(e) => {
           setEmail(e.target.value);
           if (state === 'error') {
@@ -123,6 +135,7 @@ export function PublicWaitlistForm({
       />
       <ConsentCheckboxes
         purposes={purposes}
+        classes={CONSENT_CLASSES}
         value={consented}
         disabled={state === 'submitting'}
         onChange={(next) => {
@@ -133,16 +146,11 @@ export function PublicWaitlistForm({
           }
         }}
       />
-      <button
-        type="submit"
-        className="agi-ds-btn"
-        data-variant="primary"
-        disabled={state === 'submitting'}
-      >
+      <button type="submit" className="s-btn" disabled={state === 'submitting'}>
         {state === 'submitting' ? WAITLIST_SUBMITTING_LABEL : ctaLabel}
       </button>
       {state === 'error' && errorMsg ? (
-        <p id={errorId} role="alert" aria-live="polite" className="agi-ds-form-error">
+        <p id={errorId} role="alert" aria-live="polite" className="s-error">
           {errorMsg}
         </p>
       ) : null}

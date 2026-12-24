@@ -1,13 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  Breadcrumb,
-  Button,
-  ButtonRow,
-  Eyebrow,
-  Prose,
-  Stack,
-  type BreadcrumbItem,
-} from '../../system';
+import { Button, ButtonRow, Eyebrow, Prose, Stack } from '../../system';
 
 export interface PageCta {
   href: string;
@@ -17,7 +9,6 @@ export interface PageCta {
 
 export function PageHero({
   id,
-  crumbs,
   eyebrow,
   title,
   lede,
@@ -26,8 +17,6 @@ export function PageHero({
   children,
 }: {
   id: string;
-  /** The pages above this one. The page itself comes last, without an address. */
-  crumbs?: readonly BreadcrumbItem[];
   eyebrow?: ReactNode;
   title: string;
   lede: ReactNode;
@@ -37,7 +26,6 @@ export function PageHero({
 }) {
   const copy = (
     <div className="agi-ds-pagehead-copy">
-      {crumbs ? <Breadcrumb items={crumbs} /> : null}
       {eyebrow ? <p className="agi-ds-pagehead-label">{eyebrow}</p> : null}
       <h1 className="agi-ds-pagehead-title" id={id}>
         {title}

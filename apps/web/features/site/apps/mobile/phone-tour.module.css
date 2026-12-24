@@ -1,0 +1,333 @@
+.tour {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.words {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+}
+
+/* ---- the phone ---- */
+
+.phone {
+  position: relative;
+  inline-size: min(100%, 22rem);
+  margin-inline: auto;
+}
+
+/* A phone has an edge of its own, which a window does not. */
+[data-site] .phone :global(.agi-app-window) {
+  border: 0;
+  box-shadow:
+    0 0 0 0.5rem var(--c-near-black),
+    0 0 0 0.5625rem var(--c-medium-grey),
+    0 3.5rem 5rem -2rem rgb(17 24 39 / 0.38);
+}
+
+[data-theme='dark'] .phone :global(.agi-app-window) {
+  box-shadow:
+    0 0 0 0.5rem var(--c-black-card),
+    0 0 0 0.5625rem var(--c-black-line-strong);
+}
+
+[data-site] .phone :global(.agi-app-drawer) {
+  animation: drawer 420ms var(--s-out);
+}
+
+@keyframes drawer {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+[data-site] .phone :global(.agi-app-phone-scrim),
+.question {
+  animation: dim 240ms linear;
+}
+
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+}
+
+.question {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.42);
+}
+
+.question > div {
+  display: grid;
+  inline-size: calc(var(--u) * 300);
+  overflow: clip;
+  border-radius: calc(var(--u) * 26);
+  background: var(--chat-input-bg);
+  text-align: center;
+  animation: question 320ms var(--s-out);
+}
+
+@keyframes question {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+.question b {
+  padding: calc(var(--u) * 22) calc(var(--u) * 20) calc(var(--u) * 6);
+  font-size: calc(var(--u) * 17);
+  font-weight: 600;
+}
+
+[data-site] .question p {
+  padding: 0 calc(var(--u) * 20) calc(var(--u) * 20);
+  font-size: calc(var(--u) * 14);
+  line-height: 1.4;
+}
+
+.question div > span {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-block-start: 1px solid var(--chat-border-strong);
+}
+
+.question div > span > span {
+  display: grid;
+  place-items: center;
+  block-size: calc(var(--u) * 52);
+  color: var(--s-link);
+  font-weight: 500;
+}
+
+.question div > span > span + span {
+  border-inline-start: 1px solid var(--chat-border-strong);
+}
+
+/* The places a finger would press, laid over the drawing in its own measure of 390 by 844. */
+.phone > :is(button, fieldset, .answers) {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.phone :is(button, label) {
+  cursor: pointer;
+}
+
+.phone :is(button, label):is(:focus-visible, :has(:focus-visible)) {
+  outline: 3px solid var(--s-mark);
+  outline-offset: 0;
+}
+
+.menu {
+  inset: 7.2% auto auto 3%;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 50%;
+}
+
+.phone > .menu {
+  border-radius: 50%;
+}
+
+.phone > .mode {
+  display: flex;
+  justify-content: center;
+  inset: 44% 0 auto;
+  min-inline-size: 0;
+  inline-size: 68%;
+  margin-inline: auto;
+}
+
+.mode label {
+  position: relative;
+  flex: 1;
+  min-block-size: 3rem;
+  border-radius: 999px;
+}
+
+.mode input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.phone > .scrim {
+  inset: 0 0 0 77%;
+  border-radius: 0 3rem 3rem 0;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.phone > .answers {
+  inset: 54.6% 11.6% auto;
+}
+
+.answers button {
+  min-block-size: 3rem;
+  border: 0;
+  background: transparent;
+}
+
+/* ---- the stories beside it ---- */
+
+.stories {
+  align-self: center;
+}
+
+.stories > p {
+  margin-block-start: 0.5rem;
+}
+
+.list {
+  margin-block-start: 1.5rem;
+  border-block-start: 1px solid var(--s-line-strong);
+  interpolate-size: allow-keywords;
+}
+
+.list details {
+  border-block-end: 1px solid var(--s-line-strong);
+}
+
+.list details::details-content {
+  block-size: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    block-size 380ms var(--s-out),
+    opacity 240ms linear,
+    content-visibility 380ms allow-discrete;
+}
+
+.list details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+.list summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-block-size: 3.5rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.list summary::-webkit-details-marker {
+  display: none;
+}
+
+.list summary h3 {
+  color: var(--s-soft);
+  font-size: 1rem;
+  font-weight: 580;
+  letter-spacing: -0.014em;
+  transition: color var(--s-quick) linear;
+}
+
+.list details[open] h3 {
+  color: var(--s-ink);
+}
+
+.list summary svg {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  color: var(--s-quiet);
+  transition: transform 360ms var(--s-out);
+}
+
+.list details[open] summary svg {
+  color: var(--s-link);
+  transform: rotate(45deg);
+}
+
+.list details > div {
+  display: grid;
+  justify-items: start;
+  gap: 0.875rem;
+  padding-block-end: 1.375rem;
+  font-size: var(--s-t-small);
+  line-height: 1.55;
+}
+
+.list details b {
+  color: var(--s-ink);
+  font-weight: 560;
+}
+
+.list ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  padding-inline-start: 1rem;
+  background: linear-gradient(var(--s-soft), var(--s-soft)) 0 0.75em / 0.4375rem 1px no-repeat;
+}
+
+@media (hover: hover) {
+  .list summary:hover h3 {
+    color: var(--s-ink);
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1099px) {
+  .tour {
+    grid-template-columns: 20rem minmax(0, 1fr);
+    column-gap: 3rem;
+  }
+
+  .words {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1100px) {
+  .tour {
+    grid-template-columns: minmax(0, 1fr) 22rem minmax(0, 1fr);
+    gap: 4rem;
+  }
+
+  .words {
+    align-self: center;
+  }
+}
+
+@media (max-width: 699px) {
+  .phone {
+    inline-size: calc(100% - 1.25rem);
+    max-inline-size: 22rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-site] .phone :is(:global(.agi-app-drawer), :global(.agi-app-phone-scrim)),
+  .question,
+  .question > div {
+    animation: none;
+  }
+
+  .list details::details-content {
+    transition: none;
+  }
+}

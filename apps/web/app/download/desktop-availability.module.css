@@ -1,0 +1,146 @@
+.title {
+  max-inline-size: 15em;
+}
+
+.intro {
+  display: grid;
+  gap: 1rem 4rem;
+  margin-block-end: var(--s-beat);
+}
+
+@media (min-width: 900px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+}
+
+.intro p + p {
+  margin-block-start: 1rem;
+}
+
+.platforms {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+.platform {
+  display: grid;
+  gap: 0.5rem 2rem;
+  padding: 1.5rem clamp(1.25rem, 3vw, 2rem);
+}
+
+.platform + .platform {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.name {
+  color: var(--s-ink);
+  font-weight: 600;
+}
+
+@media (min-width: 700px) {
+  .platform {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+}
+
+.state strong {
+  color: var(--s-ink);
+  font-weight: 600;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--s-link);
+  font-size: var(--s-t-small);
+  font-weight: 540;
+  text-decoration: none;
+}
+
+.ready {
+  display: grid;
+  gap: 1rem;
+}
+
+.waiting {
+  color: var(--s-soft);
+}
+
+.after {
+  display: grid;
+  gap: 2.5rem 4rem;
+  margin-block-start: var(--s-beat);
+}
+
+@media (min-width: 900px) {
+  .after {
+    grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
+  }
+}
+
+.after h3 {
+  margin-block-end: 0.75rem;
+}
+
+.sums {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--s-t-small);
+}
+
+.sums span {
+  display: block;
+  color: var(--s-ink);
+  font-weight: 540;
+}
+
+.sums code {
+  overflow-wrap: anywhere;
+  font: 440 var(--s-t-tiny) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.steps {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font-size: var(--s-t-small);
+  line-height: 1.55;
+}
+
+.steps li::marker {
+  color: var(--s-soft);
+  font-weight: 560;
+}
+
+@media (hover: hover) {
+  .links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}

@@ -3,7 +3,8 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-const MARKETING_ROOT = resolve(__dirname, '..', '..');
+const FEATURES = resolve(__dirname, '..', '..', '..');
+const ROOTS = [join(FEATURES, 'marketing'), join(FEATURES, 'site')];
 const TABLIST_MARKER = 'role="tablist"';
 const KEYBOARD_MARKERS = ['onKeyDown', 'useTablistKeyboard'];
 
@@ -18,7 +19,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('marketing tablist keyboard contract', () => {
-  const tablistFiles = sourceFiles(MARKETING_ROOT).filter((file) =>
+  const tablistFiles = ROOTS.flatMap(sourceFiles).filter((file) =>
     readFileSync(file, 'utf8').includes(TABLIST_MARKER),
   );
 
@@ -26,7 +27,7 @@ describe('marketing tablist keyboard contract', () => {
     expect(tablistFiles.length).toBeGreaterThanOrEqual(2);
   });
 
-  it.each(tablistFiles.map((file) => [file.slice(MARKETING_ROOT.length + 1), file]))(
+  it.each(tablistFiles.map((file) => [file.slice(FEATURES.length + 1), file]))(
     '%s wires keyboard navigation on its tablist',
     (_name, file) => {
       const source = readFileSync(file as string, 'utf8');

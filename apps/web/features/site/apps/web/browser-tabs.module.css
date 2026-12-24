@@ -1,0 +1,276 @@
+.browser {
+  --tab-h: 2.5rem;
+  overflow: clip;
+  border-radius: var(--s-r-window);
+  background: var(--s-paper);
+  box-shadow:
+    0 0 0 1px var(--s-line-strong),
+    var(--s-lift-window);
+}
+
+.strip {
+  display: flex;
+  align-items: end;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem 0;
+  background: var(--s-cloud);
+}
+
+.lights {
+  display: flex;
+  flex: none;
+  align-self: center;
+  gap: 0.5rem;
+  padding: 0 1rem 0.5rem 0.375rem;
+}
+
+.lights i {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 50%;
+}
+
+.lights i:nth-child(1) {
+  background: var(--s-light-close);
+}
+
+.lights i:nth-child(2) {
+  background: var(--s-light-minimise);
+}
+
+.lights i:nth-child(3) {
+  background: var(--s-light-zoom);
+}
+
+.tabs {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 10.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: 10.5rem;
+  min-inline-size: 2.75rem;
+  min-block-size: var(--tab-h);
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: var(--s-soft);
+  font: 500 var(--s-t-tiny) / 1 var(--s-body);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--s-quick) linear;
+}
+
+/* The hairline between two resting tabs, gone beside the open one. */
+.tab::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.75rem;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: var(--s-line-strong);
+}
+
+.tab:is(:first-child, [aria-selected='true'])::before,
+.tab[aria-selected='true'] + .tab::before {
+  opacity: 0;
+}
+
+.tab svg {
+  flex: none;
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
+}
+
+.tab span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--s-paper);
+  color: var(--s-ink);
+}
+
+.tab[aria-selected='true'] svg {
+  color: var(--s-mark);
+}
+
+[data-site] .tab:focus-visible {
+  outline-offset: -3px;
+}
+
+.new {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: var(--tab-h);
+  color: var(--s-soft);
+}
+
+.new svg {
+  inline-size: 1.0625rem;
+  block-size: 1.0625rem;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.5rem 1rem;
+  border-block-end: 1px solid var(--s-line);
+  background: var(--s-paper);
+  color: var(--s-line-strong);
+}
+
+.bar > svg {
+  flex: none;
+  inline-size: 1.0625rem;
+  block-size: 1.0625rem;
+}
+
+.bar > svg[data-on] {
+  color: var(--s-soft);
+}
+
+.address {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  min-block-size: 2rem;
+  padding-inline: 0.875rem;
+  border-radius: 999px;
+  background: var(--s-cloud);
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  white-space: nowrap;
+}
+
+.address svg {
+  flex: none;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+/* The browser around the app is this one, so the window inside gives up its own. */
+[data-site] .pane :global(.agi-app-window) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-site] .pane :global(.agi-app-chrome) {
+  display: none;
+}
+
+.pane:not([hidden]) {
+  animation: open 320ms var(--s-out);
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) {
+  .tab:hover,
+  .new:hover {
+    color: var(--s-ink);
+  }
+}
+
+/* A crowded browser keeps the open tab's name and only the icons of the others. */
+@media (max-width: 799px) {
+  .browser {
+    --tab-h: 2.75rem;
+  }
+
+  .strip {
+    padding-inline: 0.25rem;
+  }
+
+  .lights {
+    display: none;
+  }
+
+  .tabs {
+    flex: 1;
+  }
+
+  .tab {
+    flex: none;
+    justify-content: center;
+    inline-size: 2.75rem;
+    padding: 0;
+  }
+
+  .tab span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+
+  .tab[aria-selected='true'] {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-inline: 0.5rem;
+  }
+
+  .tab[aria-selected='true'] span {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    clip-path: none;
+  }
+
+  .new {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .tab {
+    inline-size: 2.375rem;
+    min-inline-size: 2.375rem;
+  }
+
+  .new {
+    inline-size: 2.375rem;
+  }
+
+  .bar > svg:nth-child(2) {
+    display: none;
+  }
+
+  /* No room for a name beside six icons, so the open tab is told by its shape and colour. */
+  .tab[aria-selected='true'] span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+
+  .address {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane:not([hidden]) {
+    animation: none;
+  }
+}

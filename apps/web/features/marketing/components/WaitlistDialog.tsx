@@ -12,6 +12,7 @@ import {
 } from './ConsentCheckboxes';
 import { ENTERPRISE_ENQUIRY_SUBMIT_LABEL, WAITLIST_SUBMITTING_LABEL } from './PublicWaitlistForm';
 import type { WaitlistModalSource } from './WaitlistModal';
+import './system/system.css';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CLOSE_LABEL = 'Close Enterprise enquiry dialog';

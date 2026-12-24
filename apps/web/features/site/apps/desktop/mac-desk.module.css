@@ -1,0 +1,382 @@
+.desk {
+  position: relative;
+}
+
+/* The screen itself: the paper every main window stands on, under a menu bar. */
+.menubar,
+.window {
+  background: url('/site/paper-grain.svg') 0 0 / 220px;
+}
+
+.desk::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 3.75rem;
+  border-radius: 18px;
+  background:
+    url('/site/paper-grain.svg') 0 0 / 220px,
+    linear-gradient(160deg, var(--s-sheet-from), var(--s-sheet-to) 90%);
+  box-shadow:
+    0 0 0 1px rgb(17 24 39 / 0.07),
+    0 40px 90px -44px rgb(17 24 39 / 0.3);
+}
+
+.menubar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1.375rem;
+  min-block-size: 2.25rem;
+  padding: 0 0.875rem 0 1.25rem;
+  border-radius: 18px 18px 0 0;
+  background: color-mix(in srgb, var(--s-card) 78%, transparent);
+  color: var(--s-ink);
+  font-size: var(--s-t-tiny);
+  line-height: 1;
+}
+
+.app {
+  font-weight: 640;
+}
+
+.menus {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-inline-start: auto;
+}
+
+.tray {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 1.625rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tray::after {
+  content: '';
+  position: absolute;
+  inset: -0.625rem -0.375rem;
+}
+
+.tray[aria-expanded='true'] {
+  background: rgb(127 127 127 / 0.28);
+}
+
+.system {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.system svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.menu {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-end: 5.5rem;
+  inline-size: 16rem;
+  padding: 0.3125rem;
+  border-radius: 10px;
+  background: var(--s-card);
+  box-shadow:
+    0 0 0 1px var(--s-line-strong),
+    var(--s-lift-panel);
+  transform-origin: 80% 0;
+}
+
+.menu:not([hidden]) {
+  animation: menu-in 160ms var(--s-out);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.menu :is(button, div > span) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: 1.75rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--s-ink);
+  font: 480 var(--s-t-tiny) / 1 var(--s-body);
+  text-align: start;
+}
+
+.menu button {
+  cursor: pointer;
+}
+
+.menu div > span {
+  color: var(--s-soft);
+}
+
+.menu hr {
+  block-size: 1px;
+  margin: 0.3125rem 0.625rem;
+  border: 0;
+  background: var(--s-line);
+}
+
+.menu kbd {
+  color: var(--s-soft);
+  font: 480 var(--s-t-tiny) / 1 var(--s-body);
+  letter-spacing: 0.06em;
+}
+
+/* ---- the app's window ---- */
+
+.window {
+  padding: clamp(1rem, 3.4vw, 3rem) clamp(0.75rem, 6vw, 5.5rem) clamp(1.5rem, 4.4vw, 4rem);
+  border-radius: 0 0 18px 18px;
+}
+
+.window > * {
+  transition: opacity var(--s-move) linear;
+}
+
+.window[data-behind] > * {
+  opacity: 0.72;
+}
+
+.view {
+  animation: view-in 240ms linear;
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0.4;
+  }
+}
+
+/* ---- Quick Ask, on top of whatever is open ---- */
+
+.ask {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 21%;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 0.75rem;
+  inline-size: min(30rem, calc(100% - 2rem));
+  min-block-size: 21rem;
+  margin-inline: auto;
+  padding: 1rem;
+  border-radius: 16px;
+  background: var(--s-card);
+  box-shadow:
+    0 0 0 1px var(--s-line-strong),
+    var(--s-lift-window);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.ask[hidden] {
+  display: none;
+}
+
+.ask[data-open] {
+  animation: ask-in 260ms var(--s-out);
+}
+
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+}
+
+.ask > p {
+  margin-block-end: 2.5rem;
+  color: var(--s-ink);
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+}
+
+.ask form {
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+  inline-size: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--s-field);
+  border-radius: 20px;
+}
+
+.ask form:focus-within {
+  border-color: var(--s-mark);
+}
+
+.ask textarea {
+  inline-size: 100%;
+  padding: 0.25rem 0.375rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--s-ink);
+  font:
+    400 1rem / 1.5 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+  resize: none;
+}
+
+[data-site] .ask textarea:focus-visible {
+  outline: 0;
+}
+
+.ask textarea::placeholder {
+  color: var(--s-soft);
+}
+
+.ask form button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.25rem;
+  padding: 0 0.75rem 0 0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--s-blue);
+  color: var(--s-on-blue);
+  font:
+    540 0.875rem / 1 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.ask form button svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+/* ---- under the screen ---- */
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-block-size: 3.75rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+}
+
+.hint button {
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--s-link);
+  font: 560 var(--s-t-small) / 1 var(--s-body);
+  cursor: pointer;
+}
+
+.keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.75rem;
+  min-block-size: 1.625rem;
+  padding-inline: 0.4375rem;
+  border-radius: 6px;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-key);
+  color: var(--s-ink);
+  font: 520 0.8125rem / 1 var(--s-body);
+}
+
+@media (hover: hover) {
+  .menu button:hover {
+    background: var(--s-blue);
+    color: var(--s-on-blue);
+  }
+
+  .menu button:hover kbd {
+    color: inherit;
+  }
+
+  .tray:hover {
+    background: rgb(127 127 127 / 0.18);
+  }
+
+  .hint button:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .ask form button:hover {
+    background: var(--s-blue-press);
+  }
+}
+
+@media (pointer: coarse) {
+  .menu button {
+    min-block-size: 2.75rem;
+  }
+
+  .ask form button {
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (hover: none) {
+  .keys {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .menus {
+    display: none;
+  }
+
+  .menu {
+    inset-inline-end: 0.5rem;
+  }
+
+  .ask {
+    inset-block-start: 14%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu:not([hidden]),
+  .ask[data-open],
+  .view {
+    animation: none;
+  }
+}

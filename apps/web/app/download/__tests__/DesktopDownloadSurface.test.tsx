@@ -269,7 +269,9 @@ describe('the Desktop installer section on /desktop', () => {
       name: `Checking ${PRODUCT_NAMES.desktop} downloads`,
     });
     expect(status).toHaveAttribute('aria-live', 'polite');
-    expect(status.closest('.agi-ds-ledger')).not.toBeNull();
+    expect(
+      screen.getByRole('list', { name: `${PRODUCT_NAMES.desktop} platforms` }),
+    ).toContainElement(status);
     expect(status).not.toHaveClass('bg-black', 'text-white');
   });
 

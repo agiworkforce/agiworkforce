@@ -1,0 +1,145 @@
+.local,
+.rows,
+.drawer,
+.settings {
+  margin: 0;
+  padding: 1.5rem var(--s-box-inset, 1.5rem) 0.5rem;
+  list-style: none;
+  color: var(--s-ink);
+  font-size: 1rem;
+}
+
+.local svg,
+.rows svg,
+.drawer svg,
+.settings svg {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.local {
+  display: grid;
+  justify-items: center;
+  gap: 1.75rem;
+}
+
+.mode {
+  display: inline-flex;
+  color: var(--s-soft);
+}
+
+.mode span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.5rem 1.375rem;
+  border-radius: 999px;
+}
+
+.mode span[data-on] {
+  background: var(--s-card);
+  box-shadow: var(--s-lift-key);
+  color: var(--s-ink);
+}
+
+.composer {
+  display: grid;
+  gap: 1.125rem;
+  inline-size: 100%;
+  padding: 1.125rem 0.875rem 0.75rem 1.125rem;
+  border: 1px solid var(--s-line-strong);
+  border-radius: 1.5rem;
+  color: var(--s-soft);
+}
+
+.composer > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.composer b {
+  color: var(--s-ink);
+  font-weight: 540;
+}
+
+.composer svg:nth-last-child(2) {
+  margin-inline-start: auto;
+}
+
+.composer i {
+  display: grid;
+  place-items: center;
+  inline-size: 2.375rem;
+  block-size: 2.375rem;
+  border-radius: 0.75rem;
+  background: var(--s-chip);
+  color: var(--s-ink);
+}
+
+.rows li,
+.settings li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-block-size: 3.75rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.rows li:last-child,
+.settings li:last-child {
+  border: 0;
+}
+
+.rows span {
+  color: var(--s-soft);
+  font-size: 0.8125rem;
+}
+
+.rows b {
+  display: block;
+  color: var(--s-ink);
+  font-size: 1rem;
+  font-weight: 540;
+}
+
+.rows span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.settings li {
+  min-block-size: 3.125rem;
+}
+
+.settings svg {
+  color: var(--s-quiet);
+}
+
+.drawer {
+  display: grid;
+  gap: 0.125rem;
+  padding-inline: calc(var(--s-box-inset, 1.5rem) - 0.75rem);
+}
+
+.drawer li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.875rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.75rem;
+  white-space: nowrap;
+}
+
+.drawer li[data-on] {
+  background: var(--s-chip);
+}
+
+.drawer svg {
+  color: var(--s-soft);
+}
