@@ -28,7 +28,7 @@ export function SideIndex({
   }, [sections]);
 
   return (
-    <nav className={styles.index} aria-label="Contents">
+    <nav className={styles['index']} aria-label="Contents">
       <ol>
         {sections.map((section) => (
           <li key={section.id}>

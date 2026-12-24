@@ -40,10 +40,10 @@ export function ClaimLedger({ groups }: { groups: readonly ClaimGroup[] }) {
   const opened = words.length > 0 && shown.size < OPEN_BELOW;
 
   return (
-    <div className={styles.ledger}>
-      <div className={styles.tools}>
-        <div className={styles.bar} role="search" aria-label="Find a claim">
-          <label className={styles.find} htmlFor={field}>
+    <div className={styles['ledger']}>
+      <div className={styles['tools']}>
+        <div className={styles['bar']} role="search" aria-label="Find a claim">
+          <label className={styles['find']} htmlFor={field}>
             <Search size={18} aria-hidden="true" />
             <span className="sr-only">Find a claim</span>
             <input
@@ -54,7 +54,11 @@ export function ClaimLedger({ groups }: { groups: readonly ClaimGroup[] }) {
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
-          <div className={`s-seg ${styles.kinds}`} role="group" aria-label="Show claims that are">
+          <div
+            className={`s-seg ${styles['kinds']}`}
+            role="group"
+            aria-label="Show claims that are"
+          >
             {KINDS.map((option) => (
               <button
                 key={option.id}
@@ -64,20 +68,20 @@ export function ClaimLedger({ groups }: { groups: readonly ClaimGroup[] }) {
                 onClick={() => setKind(option.id)}
               >
                 {option.id === 'all' ? null : (
-                  <i className={styles.mark} data-kind={option.id} aria-hidden="true" />
+                  <i className={styles['mark']} data-kind={option.id} aria-hidden="true" />
                 )}
                 {option.label}
               </button>
             ))}
           </div>
-          <p className={styles.count} role="status">
+          <p className={styles['count']} role="status">
             {shown.size === total ? `${total} claims` : `${shown.size} of ${total} claims`}
           </p>
         </div>
       </div>
 
       {shown.size === 0 ? (
-        <p className={styles.none}>
+        <p className={styles['none']}>
           No claim on this page mentions that.{' '}
           <button
             type="button"
@@ -98,11 +102,11 @@ export function ClaimLedger({ groups }: { groups: readonly ClaimGroup[] }) {
           <section
             key={group.id}
             id={group.id}
-            className={styles.group}
+            className={styles['group']}
             aria-labelledby={group.titleId}
             hidden={rest === 0}
           >
-            <div className={styles.head}>
+            <div className={styles['head']}>
               <h2 className="s-h2" id={group.titleId}>
                 {group.title}
               </h2>
@@ -113,10 +117,10 @@ export function ClaimLedger({ groups }: { groups: readonly ClaimGroup[] }) {
                 <li key={claim.id} id={claim.id} hidden={!shown.has(claim)}>
                   <details open={opened || undefined}>
                     <summary>
-                      <i className={styles.mark} data-kind={claim.kind} aria-hidden="true" />
+                      <i className={styles['mark']} data-kind={claim.kind} aria-hidden="true" />
                       <strong>{claim.label}</strong>
-                      <span className={styles.state}>{claim.state}</span>
-                      <span className={styles.date}>
+                      <span className={styles['state']}>{claim.state}</span>
+                      <span className={styles['date']}>
                         {claim.checked ? (
                           <time dateTime={claim.checked}>{claim.checked}</time>
                         ) : (

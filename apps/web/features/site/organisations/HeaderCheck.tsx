@@ -45,8 +45,8 @@ export function HeaderCheck() {
   const nonces = check.status === 'read' ? [nonceOf(check.first), nonceOf(check.second)] : [];
 
   return (
-    <div className={styles.check}>
-      <div className={styles.bar}>
+    <div className={styles['check']}>
+      <div className={styles['bar']}>
         <button type="button" className="s-btn" disabled={check.status === 'running'} onClick={run}>
           {check.status === 'read' || check.status === 'failed'
             ? 'Run it again'

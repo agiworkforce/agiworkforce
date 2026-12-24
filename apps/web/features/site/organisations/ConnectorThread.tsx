@@ -25,10 +25,10 @@ export function ConnectorThread() {
   return (
     <>
       <p className="agi-app-user">File the export bug in {APP}, high priority.</p>
-      <div className={`agi-app-reply ${styles.reply}`}>
+      <div className={`agi-app-reply ${styles['reply']}`}>
         <div className="agi-scene-tool">
           <div className="agi-scene-tool-bar">
-            <span className={styles.logo}>
+            <span className={styles['logo']}>
               <AppMark mark={siLinear} />
             </span>
             <span className="agi-scene-tool-name">{APP}: search issues</span>
@@ -38,7 +38,7 @@ export function ConnectorThread() {
         <p>There is no issue for it yet. I will create one once you approve the step below.</p>
         <div className="agi-scene-tool">
           <div className="agi-scene-tool-bar">
-            <span className={styles.logo}>
+            <span className={styles['logo']}>
               <AppMark mark={siLinear} />
             </span>
             <span className="agi-scene-tool-name">{APP}: create issue</span>
@@ -58,7 +58,7 @@ export function ConnectorThread() {
           </div>
           <div className="agi-scene-tool-body">
             {choice === null ? (
-              <div className={`agi-scene-tool-banner ${styles.banner}`}>
+              <div className={`agi-scene-tool-banner ${styles['banner']}`}>
                 <AlertCircle className="agi-scene-icon" aria-hidden="true" />
                 <span>This tool requires approval before execution.</span>
                 <span className="agi-scene-tool-actions">
@@ -66,7 +66,7 @@ export function ConnectorThread() {
                     <button
                       key={option}
                       type="button"
-                      className={`agi-scene-btn ${styles.press}`}
+                      className={`agi-scene-btn ${styles['press']}`}
                       data-size="xs"
                       data-ink={index === 0 || undefined}
                       onClick={() => setChoice(option)}
@@ -82,16 +82,16 @@ export function ConnectorThread() {
             ) : null}
             <div>
               <span className="agi-scene-tool-label">Request</span>
-              <pre className={`agi-scene-tool-request ${styles.request}`}>
+              <pre className={`agi-scene-tool-request ${styles['request']}`}>
                 {JSON.stringify(REQUEST, null, 2)}
               </pre>
             </div>
           </div>
         </div>
         {choice === null ? null : (
-          <p className={styles.ending} key={choice}>
+          <p className={styles['ending']} key={choice}>
             {ENDINGS[choice]}{' '}
-            <button type="button" className={styles.again} onClick={() => setChoice(null)}>
+            <button type="button" className={styles['again']} onClick={() => setChoice(null)}>
               Ask me again
             </button>
           </p>

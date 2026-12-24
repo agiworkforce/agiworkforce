@@ -133,7 +133,7 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
 
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.hero}`} aria-labelledby="agi-mcp-directory-title">
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-mcp-directory-title">
         <h1 className="s-hero" id="agi-mcp-directory-title">
           MCP server directory
         </h1>
@@ -157,10 +157,10 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
 
       <section
         id="results"
-        className={`s-wrap ${styles.results}`}
+        className={`s-wrap ${styles['results']}`}
         aria-labelledby="agi-mcp-directory-list-title"
       >
-        <div className={styles.head}>
+        <div className={styles['head']}>
           <h2 className="s-h2" id="agi-mcp-directory-list-title" tabIndex={-1}>
             Browse the directory.
           </h2>
@@ -182,10 +182,10 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
           method="get"
           role="search"
           aria-label="Search connectors"
-          className={styles.search}
+          className={styles['search']}
         >
           {community ? <input type="hidden" name={VIEW_PARAM} value={COMMUNITY_VIEW} /> : null}
-          <div className={styles.query}>
+          <div className={styles['query']}>
             <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
               Search connectors
             </label>
@@ -199,7 +199,7 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
               enterKeyHint="search"
             />
           </div>
-          <div className={styles.pick}>
+          <div className={styles['pick']}>
             <label htmlFor={CATEGORY_SELECT_ID} className="sr-only">
               Category
             </label>
@@ -222,11 +222,11 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
           </button>
         </form>
 
-        <nav aria-label="Categories" className={styles.categories}>
+        <nav aria-label="Categories" className={styles['categories']}>
           <Link
             href={href(searchText, '', community)}
             aria-current={category ? undefined : 'page'}
-            className={`s-chip ${styles.category}`}
+            className={`s-chip ${styles['category']}`}
           >
             {ALL_CATEGORIES_LABEL}
           </Link>
@@ -235,14 +235,14 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
               key={name}
               href={href(searchText, name, community)}
               aria-current={category === name ? 'page' : undefined}
-              className={`s-chip ${styles.category}`}
+              className={`s-chip ${styles['category']}`}
             >
               {name}
             </Link>
           ))}
         </nav>
 
-        <div className={styles.notes}>
+        <div className={styles['notes']}>
           {filtered ? (
             <p>
               {activeFilterSummary(searchText, category)}{' '}
@@ -276,7 +276,7 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
         {CONNECTORS_RELEASED ? (
           <Link
             href={signedIn ? CUSTOM_CONNECTOR_FORM_HREF : cta.href}
-            className={styles.custom}
+            className={styles['custom']}
             data-testid="mcp-directory-custom-row"
           >
             <span className="s-tile" aria-hidden="true">
@@ -290,27 +290,31 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
         ) : null}
 
         {page.length === 0 ? (
-          <p className={styles.empty}>
+          <p className={styles['empty']}>
             {view.bootstrapComplete
               ? 'No indexed connector matches that search yet.'
               : 'The directory is still being indexed, so this search may be incomplete. Try again shortly.'}
           </p>
         ) : featuredOnPage.length > 0 ? (
           <>
-            <p id={FEATURED_LABEL_ID} className={styles.group}>
+            <p id={FEATURED_LABEL_ID} className={styles['group']}>
               {FEATURED_LABEL}
             </p>
-            <ul aria-labelledby={FEATURED_LABEL_ID} className={styles.list} role="list">
+            <ul aria-labelledby={FEATURED_LABEL_ID} className={styles['list']} role="list">
               {featuredOnPage.map((record) => (
                 <DirectoryRecordCard key={record.id} record={record} />
               ))}
             </ul>
             {restOnPage.length > 0 ? (
               <>
-                <p id={ALL_CONNECTORS_LABEL_ID} className={styles.group}>
+                <p id={ALL_CONNECTORS_LABEL_ID} className={styles['group']}>
                   {ALL_CONNECTORS_LABEL}
                 </p>
-                <ul aria-labelledby={ALL_CONNECTORS_LABEL_ID} className={styles.list} role="list">
+                <ul
+                  aria-labelledby={ALL_CONNECTORS_LABEL_ID}
+                  className={styles['list']}
+                  role="list"
+                >
                   {restOnPage.map((record) => (
                     <DirectoryRecordCard key={record.id} record={record} />
                   ))}
@@ -319,7 +323,7 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
             ) : null}
           </>
         ) : (
-          <ul className={styles.list} role="list">
+          <ul className={styles['list']} role="list">
             {restOnPage.map((record) => (
               <DirectoryRecordCard key={record.id} record={record} />
             ))}
@@ -327,14 +331,17 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
         )}
 
         {truncated ? (
-          <p className={styles.limit}>
+          <p className={styles['limit']}>
             Showing the first {page.length.toLocaleString()} of {total}. Search or choose a category
             to narrow the list.
           </p>
         ) : null}
       </section>
 
-      <section className={`s-wrap ${styles.close}`} aria-labelledby="agi-mcp-directory-close-title">
+      <section
+        className={`s-wrap ${styles['close']}`}
+        aria-labelledby="agi-mcp-directory-close-title"
+      >
         <h2 className="s-h2" id="agi-mcp-directory-close-title">
           Bring your own tools.
         </h2>
@@ -342,7 +349,7 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
           <p>
             {BADGE_NOTE} {CUSTOM_CONNECTOR_NOTE}
           </p>
-          <p className={styles.closeLinks}>
+          <p className={styles['closeLinks']}>
             <Link href={cta.href} className="s-link">
               {cta.label}
             </Link>

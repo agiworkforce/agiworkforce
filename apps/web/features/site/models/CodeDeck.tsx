@@ -23,7 +23,7 @@ export function CodeDeck({ label, sheets }: { label: string; sheets: readonly Co
   });
 
   return (
-    <div className={styles.deck}>
+    <div className={styles['deck']}>
       <div className="s-seg" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
         {sheets.map((sheet, index) => (
           <button
@@ -41,7 +41,7 @@ export function CodeDeck({ label, sheets }: { label: string; sheets: readonly Co
           </button>
         ))}
       </div>
-      <div className={styles.sheets}>
+      <div className={styles['sheets']}>
         {sheets.map((sheet, index) => (
           <div
             key={sheet.label}

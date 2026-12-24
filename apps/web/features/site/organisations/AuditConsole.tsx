@@ -26,7 +26,7 @@ function Filter({
   onChange: (next: string) => void;
 }) {
   return (
-    <span className={`agi-scene-picker ${styles.pick}`}>
+    <span className={`agi-scene-picker ${styles['pick']}`}>
       {value || every}
       <ChevronDown className="agi-app-icon agi-app-icon--sm agi-app-quiet" aria-hidden="true" />
       <select aria-label={every} value={value} onChange={(event) => onChange(event.target.value)}>
@@ -48,7 +48,7 @@ export function AuditBody({ exportHref }: { exportHref: string }) {
   );
 
   return (
-    <div className={`agi-scene-sheet ${styles.working}`}>
+    <div className={`agi-scene-sheet ${styles['working']}`}>
       <div className="agi-scene-sheet-head" data-split="true">
         <span>
           <span className="agi-scene-sheet-heading">
@@ -60,7 +60,7 @@ export function AuditBody({ exportHref }: { exportHref: string }) {
             edited or removed, including by an owner. Exporting is itself recorded here.
           </span>
         </span>
-        <a className={`agi-scene-picker ${styles.press}`} data-export="true" href={exportHref}>
+        <a className={`agi-scene-picker ${styles['press']}`} data-export="true" href={exportHref}>
           <Download className="agi-app-icon agi-app-icon--sm" aria-hidden="true" />
           Export JSONL
         </a>
@@ -69,7 +69,7 @@ export function AuditBody({ exportHref }: { exportHref: string }) {
         <Filter every="All actions" value={action} options={ACTIONS} onChange={setAction} />
         <Filter every="All outcomes" value={outcome} options={OUTCOMES} onChange={setOutcome} />
       </div>
-      <div className={`agi-scene-audit ${styles.audit}`}>
+      <div className={`agi-scene-audit ${styles['audit']}`}>
         {COLUMNS.map((column) => (
           <span key={column} className="agi-scene-audit-th">
             {column}

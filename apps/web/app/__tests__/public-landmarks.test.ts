@@ -8,12 +8,19 @@ const webRoot = process.cwd();
 const SOURCE_ROOTS = ['app', 'features', 'shared'];
 const SITE_CHROME = new Set(['Header', 'MarketingHeader', 'MarketingFooter']);
 const NATIVE_CHROME = new Set(['header', 'footer']);
+/**
+ * `SitePage` renders the header, the one main with the skip target, and the footer around a page's
+ * content; `Paper` is the document layout that wraps it.
+ */
+const SITE_FRAMES = new Set(['SitePage', 'Paper']);
+const SITE_FRAME_FILE = 'features/site/components/SitePage.tsx';
 const SKIP_TARGET = 'main-content';
 
 type JsxTag = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
 
 interface LandmarkReport {
   rendersSiteChrome: boolean;
+  usesSiteFrame: boolean;
   problems: string[];
 }
 
@@ -60,10 +67,12 @@ function landmarkReport(fileName: string, source: string): LandmarkReport {
   const lineOf = (node: ts.Node) =>
     sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
   const mains: JsxTag[] = [];
+  const frames: JsxTag[] = [];
   let rendersSiteChrome = false;
 
   const collect = (node: ts.Node): void => {
     if (isJsxTag(node)) {
+      if (SITE_FRAMES.has(node.tagName.getText())) frames.push(node);
       if (SITE_CHROME.has(node.tagName.getText())) rendersSiteChrome = true;
       if (isMainLandmark(node)) mains.push(node);
     }
@@ -90,11 +99,30 @@ function landmarkReport(fileName: string, source: string): LandmarkReport {
     };
     for (const child of main.parent.children) nested(child);
   }
-  return { rendersSiteChrome, problems };
+
+  for (const frame of frames) {
+    if (!ts.isJsxOpeningElement(frame)) continue;
+    const framed = (node: ts.Node): void => {
+      if (isJsxTag(node)) {
+        const name = node.tagName.getText();
+        if (isMainLandmark(node) || SITE_CHROME.has(name)) {
+          problems.push(
+            `${fileName}:${lineOf(node)} <${name}> inside <${frame.tagName.getText()}>`,
+          );
+        }
+      }
+      ts.forEachChild(node, framed);
+    };
+    for (const child of frame.parent.children) framed(child);
+  }
+  return { rendersSiteChrome, usesSiteFrame: frames.length > 0, problems };
 }
 
 const UNTARGETED_MAIN_ALLOWLIST: Record<string, string> = {
   'app/dev/token-probe/page.tsx': 'development-only probe, not reachable in production',
+  'app/dev/agi-code/AgiCodeHarness.tsx': 'development-only page, not reachable in production',
+  'app/dev/agi-code-prompts/PromptsHarness.tsx':
+    'development-only page, not reachable in production',
   'features/admin/pages/OperatorDashboardPage.tsx':
     'signed-in founder console, no marketing chrome',
   'features/admin/pages/DirectorySyncAdminPage.tsx': 'signed-in admin console, no marketing chrome',
@@ -235,10 +263,20 @@ describe('public pages keep the site chrome outside the main landmark', () => {
       return { name, ...landmarkReport(name, readFileSync(file, 'utf8')) };
     },
   );
-  const chromeFiles = scanned.filter((file) => file.rendersSiteChrome);
+  const chromeFiles = scanned.filter((file) => file.rendersSiteChrome || file.usesSiteFrame);
 
-  it('reads every file that renders the site header or footer', () => {
+  it('reads every file that renders the site header or footer, itself or through the frame', () => {
     expect(chromeFiles.length).toBeGreaterThanOrEqual(100);
+  });
+
+  it('gives the frame one main the skip link can reach, with the chrome outside it', () => {
+    const source = readFileSync(resolve(webRoot, SITE_FRAME_FILE), 'utf8');
+    expect(landmarkReport(SITE_FRAME_FILE, source)).toEqual({
+      rendersSiteChrome: true,
+      usesSiteFrame: false,
+      problems: [],
+    });
+    expect(source.match(/<main\b/g)).toHaveLength(1);
   });
 
   it('gives each of those files a main the skip link can reach, with the chrome outside it', () => {
@@ -267,6 +305,7 @@ describe('public pages keep the site chrome outside the main landmark', () => {
     const source = page('      <main className="p-6"><h1>Title</h1></main>');
     expect(landmarkReport('fixture.tsx', source)).toEqual({
       rendersSiteChrome: false,
+      usesSiteFrame: false,
       problems: ['fixture.tsx:4 main lacks id="main-content"'],
     });
   });
@@ -274,8 +313,16 @@ describe('public pages keep the site chrome outside the main landmark', () => {
   it('accepts a page with the header before main and the footer after it', () => {
     expect(landmarkReport('fixture.tsx', WELL_FORMED)).toEqual({
       rendersSiteChrome: true,
+      usesSiteFrame: false,
       problems: [],
     });
+  });
+
+  it('reports a second main or header inside the frame', () => {
+    const source = page('      <SitePage>\n        <main id="main-content" />\n      </SitePage>');
+    expect(landmarkReport('fixture.tsx', source).problems).toEqual([
+      'fixture.tsx:5 <main> inside <SitePage>',
+    ]);
   });
 
   it.each(MALFORMED)('reports $name', ({ source, expected }) => {

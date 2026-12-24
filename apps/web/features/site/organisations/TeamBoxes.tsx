@@ -24,9 +24,9 @@ interface BoxWords {
 
 export function ProjectBox({ name, words, href }: BoxWords) {
   return (
-    <Box name={name} words={words} href={href} className={styles.project}>
-      <div className={styles.panel}>
-        <p className={styles.title}>
+    <Box name={name} words={words} href={href} className={styles['project']}>
+      <div className={styles['panel']}>
+        <p className={styles['title']}>
           Investor deck <span>People with access</span>
         </p>
         <ul>
@@ -46,9 +46,9 @@ export function ProjectBox({ name, words, href }: BoxWords) {
 
 export function ResearchBox({ name, words, href }: BoxWords) {
   return (
-    <Box name={name} words={words} href={href} className={styles.research}>
-      <div className={styles.report}>
-        <p className={styles.title}>{RESEARCH_STEPS_REPORT.title}</p>
+    <Box name={name} words={words} href={href} className={styles['research']}>
+      <div className={styles['report']}>
+        <p className={styles['title']}>{RESEARCH_STEPS_REPORT.title}</p>
         <p>{RESEARCH_STEPS_REPORT.summary}</p>
         <ul>
           {RESEARCH_STEPS_REPORT.findings.map(([finding, source]) => (
@@ -69,8 +69,8 @@ export function PolicyBox({
   providers,
 }: BoxWords & { providers: readonly PolicyProvider[] }) {
   return (
-    <Box name={name} words={words} href={href} className={styles.policy}>
-      <ul className={styles.providers}>
+    <Box name={name} words={words} href={href} className={styles['policy']}>
+      <ul className={styles['providers']}>
         {providers.map((provider) => (
           <li key={provider.id}>
             <CompanyMark company={provider.id} size={20} />
@@ -88,8 +88,8 @@ export function PolicyBox({
 
 export function ConnectorsBox({ name, words, href }: BoxWords) {
   return (
-    <Box name={name} words={words} href={href} className={styles.connectors} whole>
-      <ul className={styles.apps}>
+    <Box name={name} words={words} href={href} className={styles['connectors']} whole>
+      <ul className={styles['apps']}>
         {CONNECTED_APPS.map((app) => (
           <li key={app.id} className="s-chip" data-raised="">
             <AppMark mark={app.mark} />
@@ -108,15 +108,15 @@ export function OwnKeysBox({
   runtimes,
 }: BoxWords & { runtimes: readonly string[] }) {
   return (
-    <Box name={name} words={words} href={href} className={styles.keys}>
-      <div className={styles.terminal}>
+    <Box name={name} words={words} href={href} className={styles['keys']}>
+      <div className={styles['terminal']}>
         <p>
           <b>$</b> agi login anthropic
         </p>
         <p>
           <b>$</b> agi --provider ollama --model &lt;model&gt;
         </p>
-        <p className={styles.quiet}># or {runtimes[1]}, on the same computer</p>
+        <p className={styles['quiet']}># or {runtimes[1]}, on the same computer</p>
         <p>
           <b>$</b> agi models scan
         </p>

@@ -400,7 +400,7 @@ export const PROJECT_SCENE_DRAFT = {
 } as const;
 const PROJECT = PROJECT_SCENE_DRAFT;
 const PROJECT_SIDEBAR_CHATS = ['Deck outline', 'Market size notes', 'Speaker notes'];
-const PROJECT_TABS = ['Chats', 'Artifacts', 'Work', 'Sources', 'Scheduled'];
+const PROJECT_TABS = ['Chats', 'Artifacts', 'Tasks', 'Sources', 'Scheduled'];
 const PROJECT_CHATS = [
   ['Deck outline', 'Yesterday'],
   ['Market size notes', 'Mon'],

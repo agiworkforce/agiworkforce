@@ -17,13 +17,13 @@ export function DirectoryRecordCard({ record }: { record: DirectoryRecord }) {
   const description = record.description.trim();
 
   return (
-    <li className={styles.record}>
+    <li className={styles['record']}>
       {icon ? (
         <DirectoryCardIcon src={icon} monogram={record.monogram} />
       ) : (
         <DirectoryMonogram>{record.monogram}</DirectoryMonogram>
       )}
-      <div className={styles.what}>
+      <div className={styles['what']}>
         <h3 className="line-clamp-2" title={record.name}>
           <Link href={directoryRecordPath(record.id)} prefetch={false}>
             {record.name}
@@ -31,10 +31,10 @@ export function DirectoryRecordCard({ record }: { record: DirectoryRecord }) {
         </h3>
         {description ? <p className="line-clamp-2">{description}</p> : null}
       </div>
-      <div className={styles.meta}>
-        <span className={styles.publisher}>{record.publisher}</span>
+      <div className={styles['meta']}>
+        <span className={styles['publisher']}>{record.publisher}</span>
         <span className="s-chip">{BADGE_LABELS[record.badge]}</span>
-        <span className={styles.tools}>{tools}</span>
+        <span className={styles['tools']}>{tools}</span>
       </div>
     </li>
   );

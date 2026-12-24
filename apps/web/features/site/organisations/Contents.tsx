@@ -7,7 +7,7 @@ export function Contents({
   sections: readonly { readonly label: string; readonly id: string }[];
 }) {
   return (
-    <nav className={styles.contents} aria-label="Contents">
+    <nav className={styles['contents']} aria-label="Contents">
       <ol>
         {sections.map((section) => (
           <li key={section.id}>

@@ -119,11 +119,11 @@ const HERO_CTAS = [
 export default function IntegrationsPage() {
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.hero}`} aria-labelledby="agi-integrations-title">
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-integrations-title">
         <h1 className="s-hero" id="agi-integrations-title">
           Connect AI to your apps and tools
         </h1>
-        <div className={styles.heroWords}>
+        <div className={styles['heroWords']}>
           <p className="s-lead">
             Sign in to an app from the chat, mount an MCP server in the command line, or work from
             the page or editor you are in. Each connection asks for its own permission.
@@ -139,10 +139,10 @@ export default function IntegrationsPage() {
       </section>
 
       <section
-        className={`s-wrap ${styles.plug}`}
+        className={`s-wrap ${styles['plug']}`}
         aria-labelledby="agi-integrations-patterns-title"
       >
-        <div className={styles.plugHead}>
+        <div className={styles['plugHead']}>
           <h2 className="s-h2" id="agi-integrations-patterns-title">
             How the pieces connect. <span className="s-tone">Pick one and copy the command.</span>
           </h2>
@@ -157,8 +157,8 @@ export default function IntegrationsPage() {
       </section>
 
       <section className="s-mist s-chapter" aria-labelledby="agi-integrations-bridge-title">
-        <div className={`s-wrap ${styles.bridge}`}>
-          <div className={styles.bridgeHead}>
+        <div className={`s-wrap ${styles['bridge']}`}>
+          <div className={styles['bridgeHead']}>
             <h2 className="s-h1" id="agi-integrations-bridge-title">
               The page you are on, handed to Desktop
             </h2>
@@ -173,7 +173,7 @@ export default function IntegrationsPage() {
             </Window>
             <Slate>{BRIDGE_SURFACE_STATES}</Slate>
           </Reveal>
-          <ol className={styles.road} role="list" aria-label="How Chrome reaches Desktop">
+          <ol className={styles['road']} role="list" aria-label="How Chrome reaches Desktop">
             <li>
               <strong>{PRODUCT_NAMES.extension}</strong>
               <span className="s-small">Reads the page when you ask, and answers from Cloud.</span>
@@ -191,10 +191,10 @@ export default function IntegrationsPage() {
       </section>
 
       <section
-        className={`s-wrap s-chapter ${styles.inventory}`}
+        className={`s-wrap s-chapter ${styles['inventory']}`}
         aria-labelledby="agi-integrations-wired-title"
       >
-        <div className={styles.bridgeHead}>
+        <div className={styles['bridgeHead']}>
           <h2 className="s-h1" id="agi-integrations-wired-title">
             What connects today.{' '}
             <span className="s-tone">One connection at a time, each one visible.</span>
@@ -221,7 +221,7 @@ export default function IntegrationsPage() {
             {INVENTORY.map((row) => (
               <tr key={row.name}>
                 <th scope="row">{row.name}</th>
-                <td className={styles.by}>{row.by}</td>
+                <td className={styles['by']}>{row.by}</td>
                 <td>{row.detail}</td>
               </tr>
             ))}

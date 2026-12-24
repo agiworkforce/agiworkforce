@@ -2,7 +2,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Arrow } from '@/features/site/components/Action';
 import { Fold } from '@/features/site/components/Fold';
-import { Reveal } from '@/features/site/components/Reveal';
 import styles from './home-sections.module.css';
 
 export interface HomeQuestion {

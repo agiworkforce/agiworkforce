@@ -14,7 +14,7 @@ export interface SeatKind {
 
 function Digits({ value }: { value: string }) {
   return (
-    <span className={styles.digits}>
+    <span className={styles['digits']}>
       {[...value].map((digit, index) => (
         <span key={`${value.length - index}${digit}`}>{digit}</span>
       ))}
@@ -56,20 +56,20 @@ export function SeatOrder({
     });
 
   return (
-    <section className={styles.order} aria-label={caption}>
+    <section className={styles['order']} aria-label={caption}>
       {kinds.map((kind, index) => {
         const count = counts[index] ?? 0;
         const others = seats - count;
         return (
-          <div className={styles.kind} key={kind.id}>
+          <div className={styles['kind']} key={kind.id}>
             <div>
-              <h2 className={styles.kindName}>
+              <h2 className={styles['kindName']}>
                 <label htmlFor={`${field}${kind.id}`}>{kind.name} seat</label>
               </h2>
               <p>{kind.includes}</p>
-              <p className={styles.price}>${kind.price} per seat, per month</p>
+              <p className={styles['price']}>${kind.price} per seat, per month</p>
             </div>
-            <div className={styles.stepper}>
+            <div className={styles['stepper']}>
               <button
                 type="button"
                 aria-label={`One ${kind.name} seat fewer`}
@@ -99,10 +99,10 @@ export function SeatOrder({
           </div>
         );
       })}
-      <output className={styles.total} htmlFor={kinds.map((kind) => field + kind.id).join(' ')}>
+      <output className={styles['total']} htmlFor={kinds.map((kind) => field + kind.id).join(' ')}>
         <span>{seats} seats a month</span>
         <strong>
-          <span className={styles.spoken}>${total.toLocaleString('en-US')}</span>
+          <span className={styles['spoken']}>${total.toLocaleString('en-US')}</span>
           <span aria-hidden="true">
             <Digits value={`$${total.toLocaleString('en-US')}`} />
           </span>

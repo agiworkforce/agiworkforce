@@ -25,7 +25,7 @@ export function RelatedPages({
   children: ReactNode;
 }) {
   return (
-    <section id="related" className={`s-wrap ${styles.related}`} aria-labelledby={titleId}>
+    <section id="related" className={`s-wrap ${styles['related']}`} aria-labelledby={titleId}>
       <h2 className="s-h2" id={titleId}>
         {title}
       </h2>

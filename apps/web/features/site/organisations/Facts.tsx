@@ -25,7 +25,12 @@ export function Facts({
   dense?: boolean;
 }) {
   return (
-    <ul className={styles.facts} role="list" aria-label={caption} data-dense={dense || undefined}>
+    <ul
+      className={styles['facts']}
+      role="list"
+      aria-label={caption}
+      data-dense={dense || undefined}
+    >
       {rows.map((row) => (
         <li key={row.label}>
           <strong>{row.label}</strong>
@@ -45,13 +50,13 @@ export function ClaimRows({
   rows: readonly { label: string; value: string }[];
 }) {
   return (
-    <ul className={styles.claims} role="list" aria-label={caption}>
+    <ul className={styles['claims']} role="list" aria-label={caption}>
       {rows.map((row) => {
         const { state, detail } = splitClaim(row.value);
         return (
           <li key={row.label}>
             <strong>{row.label}</strong>
-            <span className={styles.state}>{state}. </span>
+            <span className={styles['state']}>{state}. </span>
             <span>{detail}</span>
           </li>
         );

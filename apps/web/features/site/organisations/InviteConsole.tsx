@@ -51,12 +51,12 @@ export function MembersBody() {
 
   return (
     <>
-      <div className={`agi-scene-sheet ${styles.working}`}>
+      <div className={`agi-scene-sheet ${styles['working']}`}>
         <div className="agi-scene-sheet-head">
           <span className="agi-scene-sheet-title">Invite teammate</span>
           <span className="agi-scene-sheet-note">Invitations expire after 7 days.</span>
         </div>
-        <form className={`agi-scene-invite ${seats.invite}`} onSubmit={submit}>
+        <form className={`agi-scene-invite ${seats['invite']}`} onSubmit={submit}>
           <label className="agi-scene-invite-field" data-grow="true">
             Email address
             <input
@@ -71,7 +71,7 @@ export function MembersBody() {
           </label>
           <span className="agi-scene-invite-field">
             Role
-            <span className={`agi-scene-picker ${styles.pick}`} data-wide="true">
+            <span className={`agi-scene-picker ${styles['pick']}`} data-wide="true">
               {role} role
               <ChevronDown className="agi-app-icon agi-app-icon--sm" aria-hidden="true" />
               <select
@@ -89,7 +89,7 @@ export function MembersBody() {
           </span>
           <button
             type="submit"
-            className={`agi-scene-btn ${styles.press}`}
+            className={`agi-scene-btn ${styles['press']}`}
             data-ink="true"
             data-size="control"
             disabled={full}
@@ -99,7 +99,7 @@ export function MembersBody() {
           </button>
         </form>
       </div>
-      <div className={`agi-scene-sheet ${styles.working}`}>
+      <div className={`agi-scene-sheet ${styles['working']}`}>
         <div className="agi-scene-sheet-head">
           <span className="agi-scene-sheet-title">Invitations</span>
           <span className="agi-scene-sheet-note">
@@ -107,10 +107,10 @@ export function MembersBody() {
           </span>
         </div>
         {invited.length === 0 ? (
-          <p className={seats.quietly}>No pending invitations.</p>
+          <p className={seats['quietly']}>No pending invitations.</p>
         ) : (
           invited.map((invitation) => (
-            <div key={invitation.email} className={`agi-scene-member ${styles.arrives}`}>
+            <div key={invitation.email} className={`agi-scene-member ${styles['arrives']}`}>
               <span className="agi-scene-member-id">
                 <span className="agi-scene-member-name">{invitation.email}</span>
                 <span className="agi-scene-member-email">
@@ -119,7 +119,7 @@ export function MembersBody() {
               </span>
               <button
                 type="button"
-                className={`agi-scene-btn ${styles.press} ${seats.revoke}`}
+                className={`agi-scene-btn ${styles['press']} ${seats['revoke']}`}
                 data-size="sm"
                 aria-label={`Revoke invitation for ${invitation.email}`}
                 onClick={() => revoke(invitation.email)}
@@ -185,11 +185,11 @@ export function SeatStage({ heading, window: scene }: { heading: ReactNode; wind
         revoke: (email) => setInvited((current) => current.filter((item) => item.email !== email)),
       }}
     >
-      <div className={seats.taken}>
-        <div className={seats.takenHead}>
+      <div className={seats['taken']}>
+        <div className={seats['takenHead']}>
           {heading}
-          <div className={seats.tally}>
-            <span className={seats.places} aria-hidden="true">
+          <div className={seats['tally']}>
+            <span className={seats['places']} aria-hidden="true">
               {MEMBERS.map((member) => (
                 <i key={member.email} />
               ))}
@@ -202,8 +202,8 @@ export function SeatStage({ heading, window: scene }: { heading: ReactNode; wind
             </p>
           </div>
         </div>
-        <div className={seats.window}>
-          <div className={`${styles.console} ${seats.stage}`}>{scene}</div>
+        <div className={seats['window']}>
+          <div className={`${styles['console']} ${seats['stage']}`}>{scene}</div>
           <Slate>
             An example workspace that works on this page only. Nothing you type is sent.
           </Slate>

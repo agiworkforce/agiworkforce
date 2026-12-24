@@ -51,11 +51,11 @@ export const metadata = buildMetadata({
 export default function AiModelsPage() {
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.head}`} aria-labelledby="ai-models-title">
+      <section className={`s-wrap ${styles['head']}`} aria-labelledby="ai-models-title">
         <h1 className="s-hero" id="ai-models-title">
           The AI models you can use
         </h1>
-        <div className={styles.lead}>
+        <div className={styles['lead']}>
           <p className="s-lead">
             {COMPANY_SITE_NAME} includes {MODEL_COUNT} chat models from {DEVELOPERS.length}{' '}
             developers. Pick one for each chat, or leave the choice on Auto. Every reply names the
@@ -70,7 +70,7 @@ export default function AiModelsPage() {
             </Action>
           </div>
         </div>
-        <ul className={`s-chips ${styles.developers}`} aria-label="Developers">
+        <ul className={`s-chips ${styles['developers']}`} aria-label="Developers">
           {DEVELOPERS.map((developer) => (
             <li key={developer.id} className="s-chip">
               <CompanyMark company={developer.id} />
@@ -85,7 +85,7 @@ export default function AiModelsPage() {
       </div>
 
       <section className="s-mist" id="reading" aria-labelledby="ai-models-reading">
-        <div className={`s-wrap ${styles.reading}`}>
+        <div className={`s-wrap ${styles['reading']}`}>
           <h2 className="s-h3" id="ai-models-reading">
             How to read this list
           </h2>

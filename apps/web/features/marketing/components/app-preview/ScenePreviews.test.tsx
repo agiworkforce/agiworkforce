@@ -351,7 +351,7 @@ describe('project page with its settings dialog', () => {
     expect(texts(container, '.agi-scene-tabs span')).toEqual([
       'Chats',
       'Artifacts',
-      'Work',
+      'Tasks',
       'Sources',
       'Scheduled',
     ]);
@@ -397,7 +397,7 @@ describe('project page with its settings dialog', () => {
       "const TAB_ORDER: readonly Tab[] = ['chats', 'artifacts', 'work', 'sources', 'scheduled'];",
       "chats: 'Chats',",
       "artifacts: 'Artifacts',",
-      "work: 'Work',",
+      "work: 'Tasks',",
       "sources: 'Sources',",
       "scheduled: 'Scheduled',",
       "if (diffDays === 1) return 'Yesterday';",
@@ -2415,7 +2415,7 @@ describe('the /web close-up and research steps are scaled pictures of the produc
       "studyPlaceholder ?? (threadAgent ? `Message ${threadAgent.name}` : t(isEmptyChat ? 'chat:placeholderEmpty' : 'chat:placeholder'))",
     ]);
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
-      '<GreetingBanner\n                      showWorkspace\n                      agiWork={composerToggles?.workMode === AGI_WORK_MODE}',
+      '<GreetingBanner showWorkspace />',
     ]);
     expectSource('packages/ui/unified-chat/src/components/BrandedGreeting.tsx', [
       "fontFamily: 'var(--chat-font-greeting)',",

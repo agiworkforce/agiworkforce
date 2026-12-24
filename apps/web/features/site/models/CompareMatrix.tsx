@@ -38,8 +38,8 @@ export function CompareMatrix({
   const apps = [ours, ...against];
 
   return (
-    <div className={styles.matrix}>
-      <div className={styles.choice}>
+    <div className={styles['matrix']}>
+      <div className={styles['choice']}>
         <fieldset className="s-seg">
           <legend className="sr-only">{ours.name} beside</legend>
           {[{ id: EVERY_APP, name: 'Every app', company: null }, ...others].map((app) => (
@@ -57,7 +57,7 @@ export function CompareMatrix({
           ))}
         </fieldset>
       </div>
-      <table className={styles.table} aria-labelledby={labelledBy} data-apps={apps.length}>
+      <table className={styles['table']} aria-labelledby={labelledBy} data-apps={apps.length}>
         <thead>
           <tr>
             <td />
@@ -75,11 +75,11 @@ export function CompareMatrix({
               <th scope="row">{question.label}</th>
               {apps.map((app) => (
                 <td key={app.id}>
-                  <span className={styles.who} aria-hidden="true">
+                  <span className={styles['who']} aria-hidden="true">
                     <CompanyMark company={app.company} size={16} />
                     {app.name}
                   </span>
-                  <span className={styles.fact}>{app.facts[question.id]}</span>
+                  <span className={styles['fact']}>{app.facts[question.id]}</span>
                 </td>
               ))}
             </tr>
@@ -91,7 +91,7 @@ export function CompareMatrix({
             {apps.map((app) => (
               <td key={app.id}>
                 {app.href ? (
-                  <Link href={app.href} className={styles.more}>
+                  <Link href={app.href} className={styles['more']}>
                     <span>
                       <span className="sr-only">{ours.name} and </span>
                       {app.name}

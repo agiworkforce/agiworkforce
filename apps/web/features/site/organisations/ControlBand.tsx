@@ -19,7 +19,7 @@ export function ControlBand({
     <div
       role="region"
       aria-labelledby={id}
-      className={`${GROUNDS[ground]} ${styles.band}`}
+      className={`${GROUNDS[ground]} ${styles['band']}`}
       data-control={control}
       data-ground={ground}
     >

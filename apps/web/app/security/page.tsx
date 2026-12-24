@@ -483,11 +483,11 @@ const REPORT = [
 export default function SecurityPage() {
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.hero}`} aria-labelledby="agi-security-title">
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-security-title">
         <h1 className="s-hero" id="agi-security-title">
           Three boundaries, three different answers.
         </h1>
-        <div className={styles.heroWords}>
+        <div className={styles['heroWords']}>
           <p>
             Written for someone doing a security review, not for a buyer. Where the data sits, what
             encrypts it, who can reach it, what gets logged, and what happens when you delete:
@@ -502,7 +502,11 @@ export default function SecurityPage() {
             </Action>
           </div>
         </div>
-        <section id="review" className={styles.review} aria-labelledby="agi-security-review-title">
+        <section
+          id="review"
+          className={styles['review']}
+          aria-labelledby="agi-security-review-title"
+        >
           <h2 className="s-h3" id="agi-security-review-title">
             Last updated {LAST_UPDATED}.
           </h2>
@@ -550,9 +554,9 @@ export default function SecurityPage() {
         />
       </div>
 
-      <div className={`s-wrap ${styles.reference}`}>
+      <div className={`s-wrap ${styles['reference']}`}>
         <SideIndex sections={SECTIONS} />
-        <div className={styles.parts}>
+        <div className={styles['parts']}>
           <SecurityPart
             id="transit"
             titleId="agi-security-transit-title"
@@ -649,7 +653,7 @@ export default function SecurityPage() {
 
       <section id="not-done" className="s-coal s-chapter" aria-labelledby="agi-security-gaps-title">
         <div className="s-wrap">
-          <div className={styles.gapsHead}>
+          <div className={styles['gapsHead']}>
             <h2 className="s-h1" id="agi-security-gaps-title">
               What we have not done.
             </h2>
@@ -658,7 +662,7 @@ export default function SecurityPage() {
               admission we can. The list as it stands:
             </p>
           </div>
-          <dl className={styles.gaps} aria-label="What we have not done">
+          <dl className={styles['gaps']} aria-label="What we have not done">
             {NOT_DONE.map((gap) => (
               <div key={gap.label}>
                 <dt>{gap.label}</dt>
@@ -669,7 +673,7 @@ export default function SecurityPage() {
         </div>
       </section>
 
-      <section id="related" className={styles.next} aria-labelledby="agi-security-more-title">
+      <section id="related" className={styles['next']} aria-labelledby="agi-security-more-title">
         <div className="s-wrap">
           <h2 className="s-h3" id="agi-security-more-title">
             The rest of the trust surface.

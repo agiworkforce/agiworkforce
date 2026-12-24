@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import {
   CONNECTORS_COMING_SOON_DETAIL,
   CONNECTORS_COMING_SOON_MESSAGE,
-  PRODUCT_NAMES,
   PRIVACY_MODE_DISPLAY,
 } from '@agiworkforce/types';
 
@@ -242,12 +241,11 @@ describe('/agi-work, the plan', () => {
     expect(source).not.toMatch(/switch Chat to Work|segmented control|mode of the composer/iu);
   });
 
-  it('sends Start a task through sign-in back to /agi-work, not to plain chat', () => {
-    expect(read('app/chat/page.tsx')).toMatch(/requestedPath === AGI_WORK_PATH/u);
+  it('starts in the ordinary chat, because chat decides by itself what runs as a task', () => {
+    expect(read('app/chat/page.tsx')).not.toMatch(/AGI_WORK_PATH/u);
     const source = collapsed(AGI_WORK);
-    expect(source).toContain("const TASK_ENTRY_HREF = '/login?redirectTo=%2Fagi-work';");
-    expect(source).toContain("{ href: TASK_ENTRY_HREF, label: 'Start a task' }");
-    expect(source).not.toMatch(/href(?:=|: )["']\/chat["']/u);
+    expect(source).toContain("{ href: WEB_ENTRY_HREF, label: 'Try chat' }");
+    expect(source).not.toMatch(/Start a task|href(?:=|: )["']\/chat["']/u);
   });
 });
 

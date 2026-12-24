@@ -10,7 +10,7 @@ interface DirectoryCardIconProps {
 
 export function DirectoryMonogram({ children }: { readonly children: string }) {
   return (
-    <span className={`s-tile ${styles.icon}`} aria-hidden>
+    <span className={`s-tile ${styles['icon']}`} aria-hidden>
       {children}
     </span>
   );
@@ -30,7 +30,7 @@ export function DirectoryCardIcon({ src, monogram }: DirectoryCardIconProps) {
   }
 
   return (
-    <span className={`s-tile ${styles.icon}`}>
+    <span className={`s-tile ${styles['icon']}`}>
       <img
         ref={imageRef}
         src={src}

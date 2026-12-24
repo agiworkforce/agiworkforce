@@ -155,13 +155,13 @@ export function CostCalculator({
       style={{ '--share': highest > 0 ? cost / highest : 0 } as CSSProperties}
     >
       <th scope="row">
-        <CompanyMark company={model.developerId} size={18} className={styles.mark} />
+        <CompanyMark company={model.developerId} size={18} className={styles['mark']} />
         <span>
-          {model.name} <span className={styles.developer}>{model.developer}</span>
+          {model.name} <span className={styles['developer']}>{model.developer}</span>
         </span>
       </th>
-      <td className={styles.bar} aria-hidden="true" />
-      <td className={styles.cost}>{money(cost)}</td>
+      <td className={styles['bar']} aria-hidden="true" />
+      <td className={styles['cost']}>{money(cost)}</td>
     </tr>
   );
 
@@ -170,9 +170,13 @@ export function CostCalculator({
   );
 
   return (
-    <div className={styles.calculator}>
-      <form className={styles.inputs} onSubmit={(event) => event.preventDefault()}>
-        <div className={`s-seg ${styles.examples}`} role="group" aria-label="Start from an example">
+    <div className={styles['calculator']}>
+      <form className={styles['inputs']} onSubmit={(event) => event.preventDefault()}>
+        <div
+          className={`s-seg ${styles['examples']}`}
+          role="group"
+          aria-label="Start from an example"
+        >
           {EXAMPLES.map((entry) => (
             <button
               type="button"
@@ -188,7 +192,7 @@ export function CostCalculator({
         {FIELDS.map((field) => {
           const id = `${baseId}-${field.key}`;
           return (
-            <div key={field.key} className={styles.field}>
+            <div key={field.key} className={styles['field']}>
               <label htmlFor={id}>{field.label}</label>
               <input
                 id={id}
@@ -209,18 +213,18 @@ export function CostCalculator({
         })}
       </form>
 
-      <div className={styles.result}>
-        <p className={styles.answer} aria-live="polite">
+      <div className={styles['result']}>
+        <p className={styles['answer']} aria-live="polite">
           {lowest ? (
             <>
-              <span className={styles.answerCost}>{money(lowest.cost)}</span>
+              <span className={styles['answerCost']}>{money(lowest.cost)}</span>
               <span>a month at the lowest, with {lowest.model.name}</span>
             </>
           ) : (
             <span>No model here takes a prompt that long.</span>
           )}
         </p>
-        <table className={styles.table}>
+        <table className={styles['table']}>
           <caption className="sr-only">Estimated monthly API cost by model, lowest first</caption>
           <thead className="sr-only">
             <tr>
@@ -234,27 +238,27 @@ export function CostCalculator({
             <tr
               key={PLAN_ROW}
               data-row={PLAN_ROW}
-              className={styles.plan}
+              className={styles['plan']}
               style={{ '--share': plan.monthlyUsd / highest } as CSSProperties}
             >
               <th scope="row">
                 <span>
-                  {plan.label} plan <span className={styles.developer}>fixed price</span>
+                  {plan.label} plan <span className={styles['developer']}>fixed price</span>
                 </span>
               </th>
-              <td className={styles.bar} aria-hidden="true" />
-              <td className={styles.cost}>{money(plan.monthlyUsd)}</td>
+              <td className={styles['bar']} aria-hidden="true" />
+              <td className={styles['cost']}>{money(plan.monthlyUsd)}</td>
             </tr>
             {ranked.slice(under).map(modelRow)}
             {tooLong.map(({ model }) => (
               <tr key={model.id} data-row={model.id} data-too-long="">
                 <th scope="row">
-                  <CompanyMark company={model.developerId} size={18} className={styles.mark} />
+                  <CompanyMark company={model.developerId} size={18} className={styles['mark']} />
                   <span>
-                    {model.name} <span className={styles.developer}>{model.developer}</span>
+                    {model.name} <span className={styles['developer']}>{model.developer}</span>
                   </span>
                 </th>
-                <td colSpan={2} className={styles.cost}>
+                <td colSpan={2} className={styles['cost']}>
                   Prompt is too long for this model
                 </td>
               </tr>

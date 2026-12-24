@@ -35,8 +35,8 @@ export default function CostCalculatorPage() {
   return (
     <SitePage>
       <section id="calculator" aria-labelledby="calculator-title">
-        <div className={`s-wrap ${styles.instrument}`}>
-          <div className={styles.head}>
+        <div className={`s-wrap ${styles['instrument']}`}>
+          <div className={styles['head']}>
             <h1 className="s-h1" id="calculator-title">
               LLM API cost calculator
             </h1>
@@ -55,7 +55,7 @@ export default function CostCalculatorPage() {
       </section>
 
       <section
-        className={`s-wrap s-chapter ${styles.method}`}
+        className={`s-wrap s-chapter ${styles['method']}`}
         id="method"
         aria-labelledby="calculator-method"
       >
@@ -87,7 +87,7 @@ export default function CostCalculatorPage() {
       </section>
 
       <section className="s-wrap" id="plan-or-key" aria-labelledby="calculator-plan">
-        <div className={styles.choice}>
+        <div className={styles['choice']}>
           <h2 className="s-h2" id="calculator-plan">
             A plan or your own API key?
           </h2>

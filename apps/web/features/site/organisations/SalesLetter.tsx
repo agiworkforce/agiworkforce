@@ -27,7 +27,7 @@ function Choices({
   onChange: (next: readonly string[]) => void;
 }) {
   return (
-    <div className={styles.choices} role="group" aria-label={legend}>
+    <div className={styles['choices']} role="group" aria-label={legend}>
       {options.map((option) => (
         <label key={option}>
           <input
@@ -84,11 +84,11 @@ export function SalesLetter({
   const Icon = copied === 'yes' ? Check : Copy;
 
   return (
-    <div className={styles.desk}>
-      <form className={styles.questions} onSubmit={(event) => event.preventDefault()}>
-        <div className={styles.part}>
+    <div className={styles['desk']}>
+      <form className={styles['questions']} onSubmit={(event) => event.preventDefault()}>
+        <div className={styles['part']}>
           <h3 className="s-h3">{team.title}</h3>
-          <div className={styles.pair}>
+          <div className={styles['pair']}>
             <label className="s-field">
               <span className="s-label">Team size</span>
               <input
@@ -114,7 +114,7 @@ export function SalesLetter({
             onChange={(next) => change({ surfaces: next })}
           />
         </div>
-        <div className={styles.part}>
+        <div className={styles['part']}>
           <h3 className="s-h3">{control.title}</h3>
           <Choices
             legend={control.title}
@@ -124,9 +124,9 @@ export function SalesLetter({
           />
           <p className="s-small">{control.note}</p>
         </div>
-        <div className={styles.part}>
+        <div className={styles['part']}>
           <h3 className="s-h3">{live.title}</h3>
-          <div className={styles.pair}>
+          <div className={styles['pair']}>
             <label className="s-field">
               <span className="s-label">Live by</span>
               <input
@@ -147,8 +147,8 @@ export function SalesLetter({
         </div>
       </form>
 
-      <section className={styles.letter} aria-label="Your email so far">
-        <div className={styles.sheet}>
+      <section className={styles['letter']} aria-label="Your email so far">
+        <div className={styles['sheet']}>
           <dl>
             <div>
               <dt>To</dt>
@@ -186,7 +186,7 @@ export function SalesLetter({
               </span>
             </button>
           </div>
-          <p className={styles.small}>Nothing is sent from this page.</p>
+          <p className={styles['small']}>Nothing is sent from this page.</p>
         </div>
       </section>
     </div>

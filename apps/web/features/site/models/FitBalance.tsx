@@ -32,9 +32,9 @@ export function FitBalance({ sides }: { sides: readonly [FitSide, FitSide] }) {
     });
 
   return (
-    <div className={styles.balance} style={{ '--lean': (right - left) / most } as CSSProperties}>
+    <div className={styles['balance']} style={{ '--lean': (right - left) / most } as CSSProperties}>
       {sides.map((side) => (
-        <fieldset key={side.id} className={styles.side}>
+        <fieldset key={side.id} className={styles['side']}>
           <legend>
             <CompanyMark company={side.company} size={20} />
             <h3 className="s-h3">Pick {side.name} when</h3>
@@ -42,14 +42,14 @@ export function FitBalance({ sides }: { sides: readonly [FitSide, FitSide] }) {
           {side.reasons.map((reason) => {
             const key = `${side.id} ${reason}`;
             return (
-              <label key={reason} className={styles.reason}>
+              <label key={reason} className={styles['reason']}>
                 <input
                   type="checkbox"
                   name={name}
                   checked={ticked.has(key)}
                   onChange={() => toggle(key)}
                 />
-                <span className={styles.box} aria-hidden="true">
+                <span className={styles['box']} aria-hidden="true">
                   <Check strokeWidth={3} />
                 </span>
                 {reason}
@@ -58,12 +58,12 @@ export function FitBalance({ sides }: { sides: readonly [FitSide, FitSide] }) {
           })}
         </fieldset>
       ))}
-      <p className={styles.verdict} aria-live="polite">
+      <p className={styles['verdict']} aria-live="polite">
         {ticked.size === 0
           ? 'Tick what is true for you.'
           : `You ticked ${left} of ${sides[0].reasons.length} for ${sides[0].name} and ${right} of ${sides[1].reasons.length} for ${sides[1].name}.`}
       </p>
-      <span className={styles.beam} aria-hidden="true" />
+      <span className={styles['beam']} aria-hidden="true" />
     </div>
   );
 }

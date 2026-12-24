@@ -6,7 +6,7 @@ const MARKS = new Map(CONNECTED_APPS.map((app) => [app.name, app.mark]));
 /** One key per app, each with its own logo. An app without an official mark gets its initial. */
 export function OfferedApps({ names }: { names: readonly string[] }) {
   return (
-    <ul className={styles.apps} role="list">
+    <ul className={styles['apps']} role="list">
       {names.map((name) => {
         const mark = MARKS.get(name);
         return (

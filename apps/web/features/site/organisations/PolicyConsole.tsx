@@ -102,7 +102,7 @@ function Choice({
         <span className="agi-scene-rule-title">{title}</span>
         <span className="agi-scene-sheet-note">{note}</span>
       </span>
-      <span className={`agi-scene-picker ${styles.pick}`}>
+      <span className={`agi-scene-picker ${styles['pick']}`}>
         {options.find(([option]) => option === value)?.[1]}
         <ChevronDown className="agi-app-icon agi-app-icon--sm agi-app-quiet" aria-hidden="true" />
         <select aria-label={title} value={value} onChange={(event) => onChange(event.target.value)}>
@@ -123,7 +123,7 @@ export function PolicyBody() {
   const [cloud, ...rest] = POLICY_SWITCHES;
   const rule = (item: (typeof POLICY_SWITCHES)[number] | undefined) =>
     item ? (
-      <label key={item.id} className={`agi-scene-rule ${styles.rule}`}>
+      <label key={item.id} className={`agi-scene-rule ${styles['rule']}`}>
         <span>
           <span className="agi-scene-rule-title">{item.title}</span>
           <span className="agi-scene-sheet-note">{policy[item.id] ? item.on : item.off}</span>
@@ -142,7 +142,7 @@ export function PolicyBody() {
     ) : null;
 
   return (
-    <div className={`agi-scene-sheet ${styles.working} ${styles.sheet}`}>
+    <div className={`agi-scene-sheet ${styles['working']} ${styles['sheet']}`}>
       <div className="agi-scene-sheet-head">
         <span className="agi-scene-sheet-heading">
           <ShieldCheck className="agi-scene-icon" aria-hidden="true" />
@@ -190,10 +190,10 @@ export function PolicyBench({
     <PolicyContext
       value={{ policy, change: (next) => setPolicy((current) => ({ ...current, ...next })) }}
     >
-      <div className={layout.bench}>
-        <div className={layout.words}>
+      <div className={layout['bench']}>
+        <div className={layout['words']}>
           {children}
-          <dl className={layout.effects} aria-live="polite">
+          <dl className={layout['effects']} aria-live="polite">
             {rows.map(([subject, state]) => (
               <div key={subject}>
                 <dt>{subject}</dt>
@@ -206,7 +206,7 @@ export function PolicyBench({
             <Arrow />
           </a>
         </div>
-        <div className={`${styles.console} ${layout.window}`}>{scene}</div>
+        <div className={`${styles['console']} ${layout['window']}`}>{scene}</div>
       </div>
     </PolicyContext>
   );

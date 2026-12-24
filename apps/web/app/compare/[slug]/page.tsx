@@ -21,7 +21,6 @@ import {
 import { reviewedLabel } from '@/lib/comparisons/reviewed-label';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { SURFACE_STATUS } from '@/lib/surface-status';
-import { PageLink } from '@shared/components/layout/EmbeddedPage';
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -49,13 +48,13 @@ export default async function ComparisonPage({ params }: PageProps) {
 
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.head}`} aria-labelledby="versus-title">
+      <section className={`s-wrap ${styles['head']}`} aria-labelledby="versus-title">
         <h1 className="s-hero" id="versus-title">
           {comparison.heading}
         </h1>
-        <div className={styles.halves}>
+        <div className={styles['halves']}>
           <p className="s-lead">{comparison.answer}</p>
-          <div className={styles.aside}>
+          <div className={styles['aside']}>
             <p className="s-small">
               Written by the makers of {COMPANY_SITE_NAME}. Facts about {product.name} were read on
               its own pages on{' '}
@@ -77,18 +76,18 @@ export default async function ComparisonPage({ params }: PageProps) {
         <h2 className="sr-only" id="versus-table-title">
           {COMPANY_SITE_NAME} and {product.name} side by side
         </h2>
-        <table className={styles.table} aria-labelledby="versus-table-title">
+        <table className={styles['table']} aria-labelledby="versus-table-title">
           <thead>
             <tr>
               <th scope="col">
-                <span className={styles.app}>
+                <span className={styles['app']}>
                   <CompanyMark company={OWN_MARK} size={24} />
                   {COMPANY_SITE_NAME}
                 </span>
               </th>
               <td />
               <th scope="col">
-                <span className={styles.app}>
+                <span className={styles['app']}>
                   <CompanyMark company={product.maker} size={24} />
                   {product.name}
                 </span>
@@ -107,7 +106,7 @@ export default async function ComparisonPage({ params }: PageProps) {
         </table>
       </section>
 
-      <div className={`s-wrap ${styles.window}`}>
+      <div className={`s-wrap ${styles['window']}`}>
         <Window shared>
           <WebAppPreview />
         </Window>
@@ -119,7 +118,7 @@ export default async function ComparisonPage({ params }: PageProps) {
 
       <section className="s-mist" id="fit" aria-labelledby="versus-fit-title">
         <div className="s-wrap s-chapter">
-          <h2 className={`s-h1 ${styles.fitHead}`} id="versus-fit-title">
+          <h2 className={`s-h1 ${styles['fitHead']}`} id="versus-fit-title">
             Which one fits you
           </h2>
           <FitBalance
@@ -142,7 +141,7 @@ export default async function ComparisonPage({ params }: PageProps) {
       </section>
 
       <section
-        className={`s-wrap ${styles.questions}`}
+        className={`s-wrap ${styles['questions']}`}
         id="questions"
         aria-labelledby="versus-questions-title"
       >
@@ -150,7 +149,7 @@ export default async function ComparisonPage({ params }: PageProps) {
           <h2 className="s-h2" id="versus-questions-title">
             Questions people ask before switching
           </h2>
-          <p className={styles.asideNote}>
+          <p className={styles['asideNote']}>
             To test the money side with your own numbers, use the{' '}
             <Link href="/ai-models/cost-calculator" className="s-link">
               LLM API cost calculator
@@ -169,7 +168,7 @@ export default async function ComparisonPage({ params }: PageProps) {
       </section>
 
       <section className="s-wrap" id="sources" aria-labelledby="versus-sources-title">
-        <div className={styles.sources}>
+        <div className={styles['sources']}>
           <h2 className="s-h2" id="versus-sources-title">
             Sources
           </h2>
@@ -197,7 +196,7 @@ export default async function ComparisonPage({ params }: PageProps) {
               ))}
             </ul>
           </div>
-          <p className={styles.foot}>
+          <p className={styles['foot']}>
             Other comparisons:{' '}
             {others.map((entry, index) => (
               <span key={entry.slug}>

@@ -33,9 +33,9 @@ const TIMES = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 2 });
 
 function Price({ value, against }: { value: number; against: number | undefined }) {
   return (
-    <span className={styles.price}>
+    <span className={styles['price']}>
       {against ? (
-        <span className={styles.times} key={against}>
+        <span className={styles['times']} key={against}>
           {TIMES.format(value / against)}x
         </span>
       ) : null}
@@ -56,9 +56,9 @@ export function ModelTable({ groups }: { groups: readonly ListedGroup[] }) {
   const highest = Math.max(...models.map((model) => model.output));
 
   return (
-    <div className={styles.index} data-measuring={against ? '' : undefined}>
-      <div className={styles.bar}>
-        <p className={styles.status} aria-live="polite" id={`${id}-how`}>
+    <div className={styles['index']} data-measuring={against ? '' : undefined}>
+      <div className={styles['bar']}>
+        <p className={styles['status']} aria-live="polite" id={`${id}-how`}>
           {against ? (
             <>
               Prices against <strong>{against.name}</strong>
@@ -72,7 +72,7 @@ export function ModelTable({ groups }: { groups: readonly ListedGroup[] }) {
             </button>
           ) : null}
         </p>
-        <div className={styles.columns} aria-hidden="true">
+        <div className={styles['columns']} aria-hidden="true">
           <span>Model</span>
           <span>Context window</span>
           <span>Reads</span>
@@ -85,17 +85,17 @@ export function ModelTable({ groups }: { groups: readonly ListedGroup[] }) {
         <section
           key={group.id}
           id={group.id}
-          className={styles.group}
+          className={styles['group']}
           aria-labelledby={`models-${group.id}`}
         >
-          <div className={styles.tier}>
+          <div className={styles['tier']}>
             <h2 className="s-h3" id={`models-${group.id}`}>
               {group.label}
             </h2>
             <p>{group.summary}</p>
-            <p className={styles.plans}>{group.plans}</p>
+            <p className={styles['plans']}>{group.plans}</p>
           </div>
-          <table className={styles.table}>
+          <table className={styles['table']}>
             <caption className="sr-only">
               {group.label}: developer, context window, inputs and API price
             </caption>
@@ -116,7 +116,7 @@ export function ModelTable({ groups }: { groups: readonly ListedGroup[] }) {
                   style={{ '--share': model.output / highest } as CSSProperties}
                 >
                   <th scope="row">
-                    <CompanyMark company={model.developerId} size={20} className={styles.mark} />
+                    <CompanyMark company={model.developerId} size={20} className={styles['mark']} />
                     <span>
                       <button
                         type="button"
@@ -126,23 +126,23 @@ export function ModelTable({ groups }: { groups: readonly ListedGroup[] }) {
                       >
                         {model.name}
                       </button>
-                      <span className={styles.developer}>
+                      <span className={styles['developer']}>
                         {model.developer}
                         {model.openWeight ? ', open weights' : ''}
                       </span>
                     </span>
                   </th>
-                  <td className={styles.context}>
-                    <span className={styles.unit}>Context </span>
+                  <td className={styles['context']}>
+                    <span className={styles['unit']}>Context </span>
                     {model.context}
                   </td>
-                  <td className={styles.reads}>{model.reads}</td>
-                  <td className={styles.money}>
-                    <span className={styles.unit}>Input </span>
+                  <td className={styles['reads']}>{model.reads}</td>
+                  <td className={styles['money']}>
+                    <span className={styles['unit']}>Input </span>
                     <Price value={model.input} against={against?.input} />
                   </td>
-                  <td className={styles.money}>
-                    <span className={styles.unit}>Output </span>
+                  <td className={styles['money']}>
+                    <span className={styles['unit']}>Output </span>
                     <Price value={model.output} against={against?.output} />
                   </td>
                 </tr>

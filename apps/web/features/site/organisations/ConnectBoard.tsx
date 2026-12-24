@@ -50,8 +50,8 @@ export function ConnectBoard({
       : connection.command;
 
   return (
-    <div className={styles.board}>
-      <fieldset className={styles.sockets}>
+    <div className={styles['board']}>
+      <fieldset className={styles['sockets']}>
         <legend className="sr-only">{legend}</legend>
         {connections.map((item) => (
           <label key={item.id}>
@@ -75,14 +75,14 @@ export function ConnectBoard({
           </label>
         ))}
       </fieldset>
-      <div className={styles.run}>
-        <p className={styles.wire} aria-live="polite">
+      <div className={styles['run']}>
+        <p className={styles['wire']} aria-live="polite">
           <strong>{connection.name}</strong>
           <span key={connection.id}>{connection.wire}</span>
           <strong>{target}</strong>
         </p>
         {connection.kind === 'server' ? (
-          <div className={styles.server}>
+          <div className={styles['server']}>
             <label className="s-field">
               <span className="s-label">Name</span>
               <input

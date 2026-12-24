@@ -1283,6 +1283,13 @@ html[data-contrast='more'] *:focus-visible {
 }
 /* A universal positive duration activates transition-property: all on otherwise
    static elements. Reduced motion must keep these state changes immediate. */
+/* The cookie notice stands at the foot of a website page. In the app that is where people type and
+   answer the agent, so there it stands under the title bar. */
+body:not(:has([data-site='page'])) [data-cookie-banner] {
+  inset-block: calc(var(--chat-window-title-strip) + 0.75rem) auto;
+  padding-block: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

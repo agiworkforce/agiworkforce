@@ -1,16 +1,7 @@
 import './work-scene-preview.css';
 import Image from 'next/image';
 import type { CSSProperties, ReactNode } from 'react';
-import {
-  AlertCircle,
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  Mic,
-  Palette,
-  Play,
-  Plus,
-} from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronRight, Play } from 'lucide-react';
 import {
   detectFileDiff,
   getToolDisplayLabel,
@@ -24,15 +15,12 @@ import {
   READ_FILE_TOOL,
   WRITE_FILE_TOOL,
 } from '@/lib/e2b/execution-tools';
-import { AgiMark } from '@/shared/components/agi/AgiMark';
 import {
   AppComposer,
   AppSidebar,
-  ComposerStop,
   PREVIEW_GEOMETRY,
   PreviewRoot,
   TrafficLights,
-  WEB_COMPOSER_PLACEHOLDER,
 } from './AppPreviews';
 
 const WORK_SCENE_CLASS = 'agi-work';
@@ -70,36 +58,6 @@ function WorkShell({
         </div>
       </div>
     </PreviewRoot>
-  );
-}
-
-function WorkComposer() {
-  return (
-    <div className="agi-work-composer">
-      <div className="agi-app-composer">
-        <span className="agi-app-placeholder">{WEB_COMPOSER_PLACEHOLDER.turnActive}</span>
-        <div className="agi-app-composer-row">
-          <Plus className="agi-app-icon agi-app-icon--lg" />
-          <span className="agi-app-style agi-app-end">
-            <Palette className="agi-app-icon" />
-            Style
-          </span>
-          <span className="agi-app-model">
-            <AgiMark className="agi-app-mark agi-app-mark--sm" />
-            Auto
-            <ChevronDown className="agi-app-icon agi-app-icon--sm" />
-          </span>
-          <Mic className="agi-app-icon agi-app-icon--lg" />
-          <ComposerStop />
-        </div>
-      </div>
-      <div className="agi-work-bar">
-        <span>
-          <Folder className="agi-app-icon" />
-          Project
-        </span>
-      </div>
-    </div>
   );
 }
 
@@ -148,7 +106,7 @@ export function AgentRunScenePreview({ className }: { className?: string }) {
       label={`Authored example of a multi-step task in ${PRODUCT_NAMES.chat}`}
       className={className}
       chats={RUN_SIDEBAR_CHATS}
-      composer={<WorkComposer />}
+      composer={<AppComposer turnActive />}
     >
       <p className="agi-app-user">{RUN_TASK}</p>
       <div className="agi-app-reply">

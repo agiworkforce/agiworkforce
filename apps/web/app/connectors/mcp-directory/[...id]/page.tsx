@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
@@ -122,8 +121,8 @@ export default async function ConnectorDetailPage({ params }: PageProps) {
 
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.recordHero}`} aria-labelledby="agi-connector-title">
-        <div className={styles.recordName}>
+      <section className={`s-wrap ${styles['recordHero']}`} aria-labelledby="agi-connector-title">
+        <div className={styles['recordName']}>
           {icon ? (
             <DirectoryCardIcon src={icon} monogram={record.monogram} />
           ) : (
@@ -144,8 +143,8 @@ export default async function ConnectorDetailPage({ params }: PageProps) {
         </div>
       </section>
 
-      <div className={`s-wrap ${styles.sheet}`}>
-        <section className={styles.about} aria-labelledby="agi-connector-record-title">
+      <div className={`s-wrap ${styles['sheet']}`}>
+        <section className={styles['about']} aria-labelledby="agi-connector-record-title">
           <h2 id="agi-connector-record-title" className="s-h2">
             About this connector.
           </h2>
@@ -155,8 +154,8 @@ export default async function ConnectorDetailPage({ params }: PageProps) {
           <p>Reading this page connects nothing. {CONNECT_STEPS}</p>
         </section>
         <Facts caption="The record" rows={rows} dense />
-        <section className={styles.toolsPart} aria-labelledby="agi-connector-tools-title">
-          <div className={styles.about}>
+        <section className={styles['toolsPart']} aria-labelledby="agi-connector-tools-title">
+          <div className={styles['about']}>
             <h2 id="agi-connector-tools-title" className="s-h2">
               Listed tools.
             </h2>
@@ -173,7 +172,7 @@ export default async function ConnectorDetailPage({ params }: PageProps) {
           {record.toolNames.length === 0 ? null : (
             <ul className="s-chips" role="list" aria-label="Listed tools">
               {record.toolNames.map((name, index) => (
-                <li key={`${index}:${name}`} className={`s-chip ${styles.tool}`}>
+                <li key={`${index}:${name}`} className={`s-chip ${styles['tool']}`}>
                   <code>{name}</code>
                 </li>
               ))}

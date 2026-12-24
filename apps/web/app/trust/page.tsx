@@ -483,11 +483,11 @@ export default function TrustPage() {
   const [headers, ...checks] = VERIFY;
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.hero}`} aria-labelledby="agi-trust-title">
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-trust-title">
         <h1 className="s-hero" id="agi-trust-title">
           Claims with dates, and the ones we cannot make.
         </h1>
-        <div className={styles.heroWords}>
+        <div className={styles['heroWords']}>
           <p className="s-lead">
             Every row says what is true today and what artifact would prove it. We hold no SOC 2
             report, ISO 27001 certificate or third-party penetration test, and say so here.
@@ -501,7 +501,7 @@ export default function TrustPage() {
             </Action>
           </div>
         </div>
-        <section id="review" className={styles.review} aria-labelledby="agi-trust-review-title">
+        <section id="review" className={styles['review']} aria-labelledby="agi-trust-review-title">
           <h2 className="s-h3" id="agi-trust-review-title">
             Last updated {LAST_UPDATED}. Next review {NEXT_REVIEW}.
           </h2>
@@ -545,11 +545,11 @@ export default function TrustPage() {
 
       <section
         id="verify"
-        className={`s-mist s-chapter ${styles.verify}`}
+        className={`s-mist s-chapter ${styles['verify']}`}
         aria-labelledby="agi-trust-verify-title"
       >
-        <div className={`s-wrap ${styles.verifyGrid}`}>
-          <div className={styles.verifyHead}>
+        <div className={`s-wrap ${styles['verifyGrid']}`}>
+          <div className={styles['verifyHead']}>
             <h2 className="s-h1" id="agi-trust-verify-title">
               Checks you can run yourself.
             </h2>
@@ -558,10 +558,10 @@ export default function TrustPage() {
               tables above, please tell us.
             </p>
           </div>
-          <div className={styles.first}>
+          <div className={styles['first']}>
             <div>
-              <h3 className="s-h3">{headers.title}</h3>
-              <p className="s-small">{headers.body}</p>
+              <h3 className="s-h3">{headers?.title}</h3>
+              <p className="s-small">{headers?.body}</p>
             </div>
             <HeaderCheck />
           </div>
@@ -574,10 +574,10 @@ export default function TrustPage() {
 
       <section
         id="evidence"
-        className={`s-wrap s-chapter ${styles.evidence}`}
+        className={`s-wrap s-chapter ${styles['evidence']}`}
         aria-labelledby="agi-trust-evidence-title"
       >
-        <div className={styles.evidenceHead}>
+        <div className={styles['evidenceHead']}>
           <h2 className="s-h2" id="agi-trust-evidence-title">
             The documents behind the rows.
           </h2>
@@ -593,22 +593,22 @@ export default function TrustPage() {
 
       <section
         id="changes"
-        className={`s-wrap ${styles.changes}`}
+        className={`s-wrap ${styles['changes']}`}
         aria-labelledby="agi-trust-changes-title"
       >
         <h2 className="s-h2" id="agi-trust-changes-title">
           When this page last moved.
         </h2>
         <div>
-          <article className={styles.change}>
+          <article className={styles['change']}>
             <time>{latest.label}</time>
             <p>{latest.value}</p>
           </article>
-          <details className={styles.earlier}>
+          <details className={styles['earlier']}>
             <summary>Every earlier change, back to {earlier[earlier.length - 1]?.label}</summary>
             <ol>
               {earlier.map((change, index) => (
-                <li className={styles.change} key={index}>
+                <li className={styles['change']} key={index}>
                   <time>{change.label}</time>
                   <p>{change.value}</p>
                 </li>

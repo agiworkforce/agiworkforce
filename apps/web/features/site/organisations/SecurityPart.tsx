@@ -15,7 +15,7 @@ export function SecurityPart({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={styles.part} aria-labelledby={titleId}>
+    <section id={id} className={styles['part']} aria-labelledby={titleId}>
       <h2 className="s-h2" id={titleId}>
         {title}.{tone ? <span className="s-tone"> {tone}</span> : null}
       </h2>

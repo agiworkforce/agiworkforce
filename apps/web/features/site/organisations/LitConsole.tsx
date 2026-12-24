@@ -31,13 +31,17 @@ export function LitConsole({
   }, [seen, decisions]);
 
   return (
-    <div className={list.stage}>
-      <div ref={ref} className={`${styles.console} ${styles.lit}`} data-lit={lit ?? undefined}>
+    <div className={list['stage']}>
+      <div
+        ref={ref}
+        className={`${styles['console']} ${styles['lit']}`}
+        data-lit={lit ?? undefined}
+      >
         {scene}
       </div>
-      <div className={list.under}>
-        <div className={list.words}>{children}</div>
-        <ul className={list.decisions} role="list" aria-label={label}>
+      <div className={list['under']}>
+        <div className={list['words']}>{children}</div>
+        <ul className={list['decisions']} role="list" aria-label={label}>
           {decisions.map((decision) => (
             <li key={decision.id}>
               <button

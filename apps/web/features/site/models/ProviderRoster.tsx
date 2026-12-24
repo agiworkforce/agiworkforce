@@ -39,16 +39,16 @@ export function ProviderRoster({
   open?: string;
 }) {
   return (
-    <ul className={styles.roster} role="list" aria-label={label}>
+    <ul className={styles['roster']} role="list" aria-label={label}>
       {providers.map((provider) => (
         <li key={provider.id} data-kind={provider.kind}>
           <details name={group} open={provider.id === open}>
             <summary>
               <CompanyMark company={provider.id} size={24} />
-              <span className={styles.name} data-part="name">
+              <span className={styles['name']} data-part="name">
                 {provider.label}
               </span>
-              <span className={styles.facts}>
+              <span className={styles['facts']}>
                 <span data-part="kind">{KIND_LABEL[provider.kind]}</span>
                 <span data-part="count">
                   {provider.models.length > 0
@@ -58,9 +58,9 @@ export function ProviderRoster({
               </span>
               <Plus aria-hidden="true" strokeWidth={1.5} />
             </summary>
-            <div className={styles.open}>
+            <div className={styles['open']}>
               <CopyLine command={provider.command} />
-              <dl className={styles.use}>
+              <dl className={styles['use']}>
                 <div>
                   <dt>Billing</dt>
                   <dd data-part="billing">{provider.billing}</dd>
@@ -84,7 +84,7 @@ export function ProviderRoster({
               </dl>
               {provider.models.length > 0 ? (
                 <div
-                  className={styles.models}
+                  className={styles['models']}
                   {...(provider.models.length > NAMES_PER_SCROLL
                     ? {
                         role: 'region',

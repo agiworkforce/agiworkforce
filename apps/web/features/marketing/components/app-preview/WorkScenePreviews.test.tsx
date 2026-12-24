@@ -139,7 +139,7 @@ describe('the work stylesheet keeps to the web app palette and to scale', () => 
     const selectors = Array.from(css.matchAll(/^([^\s@{}][^{}]*)\{/gmu), (match) =>
       (match[1] ?? '').trim(),
     );
-    expect(selectors.length).toBeGreaterThan(40);
+    expect(selectors.length).toBeGreaterThan(35);
     for (const selector of selectors.flatMap((group) => group.split(/,(?![^(]*\))/u)))
       expect(selector.trim()).toMatch(
         /^:is\(\[data-design='agi'\], \[data-site\]\)\s+\.agi-(?:work|app)-?/u,
@@ -272,14 +272,12 @@ describe('Work run in the thread', () => {
     product.unmount();
   });
 
-  it('holds the composer in Work with Stop in the send slot', () => {
-    const composer = container.querySelector('.agi-work-composer') as HTMLElement;
-    expect(composer.querySelector('.agi-app-seg')).toBeNull();
+  it('keeps the ordinary chat composer, with Stop in the send slot', () => {
+    const composer = container.querySelector('.agi-app-composer') as HTMLElement;
+    expect(container.querySelector('.agi-app-seg')).toBeNull();
+    expect(container.querySelector('.agi-work-bar')).toBeNull();
     expect(text(composer, '.agi-app-placeholder')).toBe('Follow up');
     expect(composer.querySelector('.agi-app-send.agi-app-stop svg')).not.toBeNull();
-    // Revision 3: the footer keeps the project picker; files and connectors live under +.
-    expect(texts(composer, '.agi-work-bar > span')).toEqual(['Project']);
-    expect(composer.querySelectorAll('.agi-work-bar svg')).toHaveLength(1);
   });
 
   it('the run spine and the composer still ship what the scene shows', () => {
@@ -306,20 +304,11 @@ describe('Work run in the thread', () => {
     ]);
     expectSource('apps/web/features/chat/components/Composer/ChatComposerNew.tsx', [
       "const TURN_ACTIVE_PLACEHOLDER = 'Follow up';",
-      "project: 'Project',",
-      "files: 'Files',",
-      "plugins: 'Connectors',",
       "const sendButtonMode = isTurnActive ? 'stop' : 'send';",
-      "const agiWorkActive = canUseAgiWork && workMode === 'agiwork';",
-      'const workScopeBarVisible = agiWorkActive;',
-      '<Folder className={WORK_BAR_GLYPH_CLASS} />',
     ]);
     expectSource('apps/web/features/chat/components/Composer/SendButton.tsx', [
       '<Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />',
       'rounded-full bg-foreground text-background',
-    ]);
-    expectSource('apps/web/features/chat/lib/agi-work.ts', [
-      'export const AGI_WORK_LABEL = PRODUCT_NAMES.work;',
     ]);
   });
 });
@@ -357,7 +346,6 @@ describe('file edit waiting for approval', () => {
     expect(container.querySelector('.agi-work-run-head')?.firstElementChild).toHaveClass(
       'agi-work-run-summary',
     );
-    expect(container.querySelector('.agi-work-composer')).toBeNull();
     expect(container.querySelector('.agi-app-seg')).toBeNull();
   });
 

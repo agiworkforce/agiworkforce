@@ -40,8 +40,8 @@ const CONTROLS = [
 export default function ContactSalesPage() {
   return (
     <SitePage contact={false}>
-      <section className={`s-wrap ${styles.hero}`} aria-labelledby="agi-contact-sales-title">
-        <div className={styles.words}>
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-contact-sales-title">
+        <div className={styles['words']}>
           <h1 className="s-hero" id="agi-contact-sales-title">
             Talk to sales.
           </h1>
@@ -53,7 +53,7 @@ export default function ContactSalesPage() {
             with what you&rsquo;re trying to do, how big your team is, and what your security review
             needs.
           </p>
-          <div className={styles.field}>
+          <div className={styles['field']}>
             <h2 className="s-h3">Or leave your email and a person will write back</h2>
             <ContactField action="Contact sales" />
           </div>
@@ -66,7 +66,7 @@ export default function ContactSalesPage() {
             </Action>
           </div>
         </div>
-        <div className={styles.routes}>
+        <div className={styles['routes']}>
           <h2 className="s-h3">{AUDIENCE_ROUTES_CAPTION}</h2>
           <Facts caption={AUDIENCE_ROUTES_CAPTION} rows={AUDIENCE_ROUTES} dense />
         </div>
@@ -74,7 +74,7 @@ export default function ContactSalesPage() {
 
       <section
         id="what-to-include"
-        className={`s-wrap ${styles.include}`}
+        className={`s-wrap ${styles['include']}`}
         aria-labelledby="agi-contact-sales-include-title"
       >
         <h2 className="s-h1" id="agi-contact-sales-include-title">
@@ -111,7 +111,7 @@ export default function ContactSalesPage() {
 
       <section
         id="reach-us"
-        className={`s-wrap ${styles.reach}`}
+        className={`s-wrap ${styles['reach']}`}
         aria-labelledby="agi-contact-sales-reach-title"
       >
         <h2 className="s-h2" id="agi-contact-sales-reach-title">

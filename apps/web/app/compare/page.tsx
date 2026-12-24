@@ -36,8 +36,8 @@ const SHOWN_CRITERIA = COMPARISON_CRITERIA.slice(0, 4);
 
 function ComparisonPiece({ product }: { product: ComparisonProduct }) {
   return (
-    <div className={styles.piece}>
-      <div className={styles.pair}>
+    <div className={styles['piece']}>
+      <div className={styles['pair']}>
         <span className="s-chip" data-raised="">
           <CompanyMark company={OWN_MARK} />
           {OUR_PRODUCT.name}
@@ -48,10 +48,10 @@ function ComparisonPiece({ product }: { product: ComparisonProduct }) {
         </span>
       </div>
       {SHOWN_CRITERIA.map((criterion) => (
-        <div key={criterion.id} className={styles.pair}>
-          <p className={styles.asked}>{criterion.label}</p>
-          <p className={styles.answered}>{OUR_PRODUCT.facts[criterion.id]}</p>
-          <p className={styles.answered}>{product.facts[criterion.id]}</p>
+        <div key={criterion.id} className={styles['pair']}>
+          <p className={styles['asked']}>{criterion.label}</p>
+          <p className={styles['answered']}>{OUR_PRODUCT.facts[criterion.id]}</p>
+          <p className={styles['answered']}>{product.facts[criterion.id]}</p>
         </div>
       ))}
     </div>
@@ -61,7 +61,7 @@ function ComparisonPiece({ product }: { product: ComparisonProduct }) {
 export default function ComparePage() {
   return (
     <SitePage>
-      <section className={`s-wrap ${styles.head}`} aria-labelledby="compare-title">
+      <section className={`s-wrap ${styles['head']}`} aria-labelledby="compare-title">
         <h1 className="s-hero" id="compare-title">
           Compare AI apps on models, price and control
         </h1>
@@ -100,10 +100,10 @@ export default function ComparePage() {
 
       <section className="s-mist" id="which" aria-labelledby="compare-which-title">
         <div className="s-wrap s-chapter">
-          <h2 className={`s-h1 ${styles.sectionHead}`} id="compare-which-title">
+          <h2 className={`s-h1 ${styles['sectionHead']}`} id="compare-which-title">
             Which kind of app fits
           </h2>
-          <div className={`s-boxes ${styles.kinds}`}>
+          <div className={`s-boxes ${styles['kinds']}`}>
             {COMPARISONS.map((comparison) => (
               <Box
                 key={comparison.slug}
@@ -119,7 +119,7 @@ export default function ComparePage() {
       </section>
 
       <section className="s-wrap" id="method" aria-labelledby="compare-method-title">
-        <div className={`s-chapter ${styles.method}`}>
+        <div className={`s-chapter ${styles['method']}`}>
           <h2 className="s-h2" id="compare-method-title">
             How we compare, and why to double-check us
           </h2>

@@ -47,8 +47,8 @@ export function ConnectorsOverview({
 }) {
   return (
     <SitePage>
-      <div className={`s-wrap ${styles.hero}`}>
-        <section className={styles.words} aria-labelledby="agi-signed-out-title">
+      <div className={`s-wrap ${styles['hero']}`}>
+        <section className={styles['words']} aria-labelledby="agi-signed-out-title">
           <h1 className="s-hero" id="agi-signed-out-title">
             {heading}
           </h1>
@@ -57,7 +57,7 @@ export function ConnectorsOverview({
         </section>
         <section
           id="available"
-          className={styles.available}
+          className={styles['available']}
           aria-labelledby="agi-connectors-available"
         >
           <h2 className="s-h3" id="agi-connectors-available">
@@ -72,7 +72,7 @@ export function ConnectorsOverview({
           <h2 className="s-h1" id="agi-connectors-how">
             What a connected app can do. <span className="s-tone">Only after you connect it.</span>
           </h2>
-          <ol className={styles.steps} role="list">
+          <ol className={styles['steps']} role="list">
             {STEPS.map((step) => (
               <li key={step.label} data-now={'now' in step || undefined}>
                 <h3 className="s-h3">{step.label}</h3>
@@ -81,7 +81,7 @@ export function ConnectorsOverview({
             ))}
           </ol>
           <Reveal>
-            <Window shared className={thread.window}>
+            <Window shared className={thread['window']}>
               <ApprovalScenePreview>
                 <ConnectorThread />
               </ApprovalScenePreview>
@@ -94,8 +94,8 @@ export function ConnectorsOverview({
       </section>
 
       <section id="more" className="s-chapter" aria-labelledby="agi-connectors-more">
-        <div className={`s-wrap ${styles.more}`}>
-          <div className={styles.moreWords}>
+        <div className={`s-wrap ${styles['more']}`}>
+          <div className={styles['moreWords']}>
             <h2 className="s-h2" id="agi-connectors-more">
               If your app is not listed
             </h2>
@@ -116,7 +116,7 @@ export function ConnectorsOverview({
               explains every approval setting.
             </p>
           </div>
-          <form className={styles.search} action="/connectors/mcp-directory" role="search">
+          <form className={styles['search']} action="/connectors/mcp-directory" role="search">
             <label className="s-label" htmlFor="connectors-find">
               Search the directory
             </label>

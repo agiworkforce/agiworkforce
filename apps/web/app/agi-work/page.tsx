@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { billingPlanCapabilityPlanLabels, PRODUCT_NAMES } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { SitePage } from '@/features/site/components/SitePage';
 import { AgiWork } from '@/features/site/features/AgiWork';
 import { SURFACE_STATUS } from '@/lib/marketing-constants';
@@ -12,7 +13,6 @@ export const metadata = buildMetadata({
   path: '/agi-work',
 });
 
-const TASK_ENTRY_HREF = '/login?redirectTo=%2Fagi-work';
 const TASK_PLANS = billingPlanCapabilityPlanLabels('agi_work');
 
 const IDS = {
@@ -55,7 +55,7 @@ export default function AgiWorkPage() {
           value: 'Compare three planning tools for a small team in a one-page report.',
         }}
         actions={[
-          { href: TASK_ENTRY_HREF, label: 'Start a task' },
+          { href: WEB_ENTRY_HREF, label: 'Try chat' },
           { href: '/pricing', label: 'See which plans include it' },
         ]}
         how={{ title: 'How a task runs', steps: STEPS }}

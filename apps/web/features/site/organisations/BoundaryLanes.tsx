@@ -9,12 +9,12 @@ export interface Lane {
   body: string;
 }
 
-const LANES = /^Local: (?<local>.*?) BYOK: (?<byok>.*?) Cloud: (?<cloud>.*)$/su;
+const LANES = /^Local: ([\s\S]*?) BYOK: ([\s\S]*?) Cloud: ([\s\S]*)$/u;
 
 /** Reads "Local: … BYOK: … Cloud: …" into its three answers. */
 export function readLanes(value: string): readonly string[] {
-  const found = LANES.exec(value)?.groups;
-  return found ? [found['local'] ?? '', found['byok'] ?? '', found['cloud'] ?? ''] : [value];
+  const [, ...lanes] = LANES.exec(value) ?? [];
+  return lanes.length > 0 ? lanes : [value];
 }
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -40,9 +40,9 @@ export function BoundaryLanes({
   const on = (index: number) => (index === chosen ? true : undefined);
 
   return (
-    <div className={styles.lanes} data-live={live || undefined}>
-      <div className={styles.head}>
-        <div className={styles.bar} role="group" aria-label="Mark the answers for">
+    <div className={styles['lanes']} data-live={live || undefined}>
+      <div className={styles['head']}>
+        <div className={styles['bar']} role="group" aria-label="Mark the answers for">
           {lanes.map((lane, index) => (
             <button
               key={lane.meta}
@@ -58,12 +58,12 @@ export function BoundaryLanes({
 
       <section
         id="boundaries"
-        className={styles.modes}
+        className={styles['modes']}
         aria-labelledby="agi-security-boundaries-title"
       >
-        <div className={styles.side}>{modes}</div>
+        <div className={styles['side']}>{modes}</div>
         {lanes.map((lane, index) => (
-          <div key={lane.meta} className={styles.cell} data-on={on(index)}>
+          <div key={lane.meta} className={styles['cell']} data-on={on(index)}>
             <h3 className="s-h3">
               <span className="s-tone">{lane.meta}. </span>
               {lane.title}
@@ -74,8 +74,8 @@ export function BoundaryLanes({
       </section>
 
       <section id="data" aria-labelledby="agi-security-data-title">
-        <div className={styles.dataHead}>{data}</div>
-        <table className={styles.matrix}>
+        <div className={styles['dataHead']}>{data}</div>
+        <table className={styles['matrix']}>
           <caption className="sr-only">Where data lives</caption>
           <thead className="sr-only">
             <tr>
@@ -90,13 +90,13 @@ export function BoundaryLanes({
           <tbody>
             {rows.map((row) => (
               <tr key={row.label}>
-                <th scope="row" className={styles.side}>
+                <th scope="row" className={styles['side']}>
                   {row.label}
                 </th>
                 {readLanes(row.value).map((answer, index) => (
                   <td
                     key={lanes[index]?.meta}
-                    className={styles.cell}
+                    className={styles['cell']}
                     data-on={on(index)}
                     data-lane={lanes[index]?.meta}
                   >

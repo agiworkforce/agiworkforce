@@ -47,7 +47,7 @@ export function ExportReader({
   };
 
   return (
-    <figure className={styles.reader} aria-label={caption}>
+    <figure className={styles['reader']} aria-label={caption}>
       <table>
         <caption>{caption}</caption>
         <tbody>
@@ -63,8 +63,8 @@ export function ExportReader({
           ))}
         </tbody>
       </table>
-      <div className={styles.file}>
-        <p className={styles.name}>
+      <div className={styles['file']}>
+        <p className={styles['name']}>
           <span>{filename}</span>
           <button type="button" className="s-btn" data-kind="line" data-size="small" onClick={save}>
             <Download size={16} aria-hidden="true" />
@@ -79,7 +79,7 @@ export function ExportReader({
           ))}
         </ol>
       </div>
-      <div className={styles.query}>
+      <div className={styles['query']}>
         <CopyLine command={query} label="Copy the query" />
         <pre>{answer.join('\n')}</pre>
       </div>
