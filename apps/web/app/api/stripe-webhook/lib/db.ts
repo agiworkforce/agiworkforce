@@ -52,6 +52,7 @@ import {
 } from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
 import { lockStripeCustomer } from './stripe-customer-lock';
+import { alertRemovedPlanCharge } from '@/lib/services/billing-removed-plan-alert';
 import { stripeIdOf } from './stripe-ref';
 import { UnprocessableStripeEventError } from './unprocessable-event';
 import { subscriptionAccessRank } from '@/lib/services/subscription-access-policy';
@@ -911,6 +912,15 @@ export async function upsertSubscriptionFromSession(
     stripeCustomerId,
     checkoutPaymentMethodId,
   );
+
+  // Only a price of a plan removed from the product resolves to Free.
+  if (isFreeBillingPlanTier(planTier)) {
+    await alertRemovedPlanCharge({
+      stripeSubscriptionId: stripeSubId,
+      stripePriceId,
+      userId: resolvedUserId,
+    });
+  }
 }
 
 /**
@@ -1549,6 +1559,18 @@ export async function updateSubscriptionFromStripeSubscription(
           `Cannot create subscription ${stripeSubId}: no user_id found`,
         );
       }
+    }
+
+    // Only a price of a plan removed from the product resolves to Free.
+    if (
+      isFreeBillingPlanTier(planTier) &&
+      !ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(subscription.status)
+    ) {
+      await alertRemovedPlanCharge({
+        stripeSubscriptionId: stripeSubId,
+        stripePriceId,
+        userId: resolvedUserId,
+      });
     }
   }
 }

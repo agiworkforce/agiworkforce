@@ -22,11 +22,12 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
 
 vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
   ...(await importOriginal<PriceTierMappingModule>()),
-  isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
+  isPriceIdRegistered: (priceId: string | null | undefined) =>
+    priceId === 'price_current' || priceId === 'price_removed_plan',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_current' ? 'premium' : null,
+    priceId === 'price_current' ? 'premium' : priceId === 'price_removed_plan' ? 'free' : null,
   isValidPlanTier: (tier: string | null | undefined) =>
-    !!tier && ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
+    !!tier && ['free', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
   getTierMapping: () => ({ price_current: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
@@ -40,6 +41,9 @@ const subscriptionServiceMocks = vi.hoisted(() => ({
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: subscriptionServiceMocks,
 }));
+
+const alertRemovedPlanCharge = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('@/lib/services/billing-removed-plan-alert', () => ({ alertRemovedPlanCharge }));
 
 vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
   ...(await importOriginal<CreditServiceModule>()),
@@ -567,6 +571,77 @@ describe('renewals on a Price the deployment no longer registers', () => {
     await expect(
       updateSubscriptionFromStripeSubscription(db, {} as Stripe, legacyRenewal),
     ).rejects.toThrow(/unregistered Stripe Price/i);
+  });
+});
+
+describe('a subscription still charged at the price of a plan that was removed', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  function removedPlanSubscription(status: string): Stripe.Subscription {
+    return {
+      id: 'sub_removed',
+      customer: 'cus_123',
+      status,
+      cancel_at_period_end: false,
+      canceled_at: null,
+      metadata: {},
+      items: { data: [{ price: { id: 'price_removed_plan' } }] },
+      current_period_start: NOW,
+      current_period_end: NOW + 30 * 24 * 60 * 60,
+    } as unknown as Stripe.Subscription;
+  }
+
+  function storedBasicRow() {
+    return makeDb((sql) => {
+      if (sql.includes('select plan_tier from subscriptions')) return [{ plan_tier: 'basic' }];
+      if (sql.includes('select id, user_id, plan_tier')) {
+        return [
+          {
+            id: 'row_1',
+            user_id: 'user_123',
+            plan_tier: 'basic',
+            status: 'active',
+            current_period_start: new Date((NOW - 60) * 1000).toISOString(),
+          },
+        ];
+      }
+      if (sql.includes('update subscriptions set')) return [{ id: 'row_1' }];
+      return [];
+    });
+  }
+
+  it('gives the account Free, keeps the Stripe ids and tells an operator', async () => {
+    const { db, calls } = storedBasicRow();
+
+    await expect(
+      updateSubscriptionFromStripeSubscription(db, {} as Stripe, removedPlanSubscription('active')),
+    ).resolves.toBeUndefined();
+
+    const update = calls.find((call) => call.sql.includes('update subscriptions set'))!;
+    expect(update.params).toContain('free');
+    expect(update.params).not.toContain('basic');
+    expect(update.params).toContain('price_removed_plan');
+    expect(update.params).toContain('sub_removed');
+    for (const grant of Object.values(subscriptionServiceMocks)) {
+      for (const call of grant.mock.calls) expect(call).not.toContain('premium');
+    }
+    expect(alertRemovedPlanCharge).toHaveBeenCalledExactlyOnceWith({
+      stripeSubscriptionId: 'sub_removed',
+      stripePriceId: 'price_removed_plan',
+      userId: 'user_123',
+    });
+  });
+
+  it('raises nothing once the subscription has ended, because nothing is charged any more', async () => {
+    const { db } = storedBasicRow();
+
+    await updateSubscriptionFromStripeSubscription(
+      db,
+      {} as Stripe,
+      removedPlanSubscription('canceled'),
+    );
+
+    expect(alertRemovedPlanCharge).not.toHaveBeenCalled();
   });
 });
 

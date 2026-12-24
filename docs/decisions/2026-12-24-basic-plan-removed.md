@@ -22,6 +22,10 @@ Last updated: 2026-12-24
   - The web rule stays: 12 months, 6 in Japan, with a reminder 30 days before.
   - The smallest purchase is $10, and $10 buys $4 of AI use at provider cost. A subscription stays the
     better value for someone who uses AGI every week: Premium's $20 carries $10 of use every month.
+    Larger packs save at most 10 percent, and auto reload 5 percent more, so credits never become
+    the cheaper way to buy the same use.
+  - A new buyer holds at most $50 of credits until a payment has settled for 7 days, which limits what
+    a stolen card can take. With credits switched on, a Free turn past the allowance uses them.
 
 ## Why
 
@@ -45,9 +49,9 @@ Last updated: 2026-12-24
 - The `agi_basic_monthly` price in Stripe is archived by the founder or with their approval. No store
   product was released.
 - Free now stands next to Premium with the same monthly usage, 2,000 credits. Free's allowance must
-  drop before checkout opens on 2027-01-01 (D-2026-12-02-05). It becomes 400 credits a month, $2 of
-  AI use, with the weekly and five-hour limits lowered in proportion, so Premium gives five times
-  Free.
+  drop before checkout opens on 2027-01-01 (D-2026-12-02-05). It becomes 400 credits a month, 100 a
+  week and 50 a day, a fifth of Premium in every window, so "five times Free" is true whichever limit
+  a person meets. A month that began before 2027-01-01 keeps its 2,000.
 - The two figures above were proposed to the founder and set on 2026-12-24 under "take full ownership
   dont worry about any permissions everything is granted". Each is one setting. They take effect with
   the release, and the founder sees them before it.

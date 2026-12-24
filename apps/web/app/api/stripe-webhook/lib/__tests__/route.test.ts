@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 import { STRIPE_API_VERSION } from '@/lib/stripe-config';
@@ -34,7 +34,7 @@ vi.mock('@/lib/price-tier-mapping', () => ({
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
     priceId === 'price_pro' ? 'premium' : null,
   isValidPlanTier: (tier: string | null | undefined) =>
-    !!tier && ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
+    !!tier && ['free', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
   getTierMapping: () => ({ price_pro: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
@@ -191,8 +191,15 @@ function checkoutCompleted(overrides: {
   });
 }
 
+let POST: typeof import('../../route').POST;
+
+// Loading the route loads the whole billing graph. That has its own limit, so the
+// first test is not charged for it.
+beforeAll(async () => {
+  ({ POST } = await import('../../route'));
+}, 60_000);
+
 async function deliver(body: string, signedAtSeconds?: number) {
-  const { POST } = await import('../../route');
   return POST(
     new NextRequest('http://localhost/api/stripe-webhook', {
       method: 'POST',
@@ -402,7 +409,6 @@ describe('a completed checkout provisions the entitlement it paid for', () => {
   });
 
   it('rejects a payload whose body was edited after signing', async () => {
-    const { POST } = await import('../../route');
     const signed = checkoutCompleted({});
     const tampered = signed.replace('"price_pro"', '"price_unknown"');
 

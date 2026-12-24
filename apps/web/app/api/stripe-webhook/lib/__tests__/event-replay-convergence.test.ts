@@ -32,7 +32,7 @@ vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
     priceId === 'price_pro' ? 'premium' : null,
   isValidPlanTier: (tier: string | null | undefined) =>
-    !!tier && ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
+    !!tier && ['free', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
   getTierMapping: () => ({ price_pro: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
