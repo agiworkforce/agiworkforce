@@ -1,0 +1,145 @@
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+}
+
+.crumbs li {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+}
+
+.crumbs li + li::before {
+  content: '/';
+  padding-inline: 0.625rem;
+  color: var(--s-quiet);
+}
+
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--s-quick) linear;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  color: var(--s-link);
+  font-size: var(--s-t-small);
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .crumbs a:hover {
+    color: var(--s-link);
+  }
+}
+
+.piece {
+  --u: calc(var(--piece-scale, 1) * 1px);
+  --app-content-w: 4000;
+  --agi-app-text-body: calc(var(--u) * 14);
+  --agi-scene-text-meta: calc(var(--u) * 13);
+  --agi-scene-text-reading: calc(var(--u) * 16);
+  --agi-scene-text-heading: calc(var(--u) * 22);
+  --agi-image-text-xs: calc(var(--u) * 12);
+  --agi-video-text-xs: calc(var(--u) * 12);
+  --agi-video-text-compact: calc(var(--u) * 13);
+  --agi-video-text-sm: calc(var(--u) * 14);
+  --agi-voice-text-sm: calc(var(--u) * 14);
+  --agi-voice-text-base: calc(var(--u) * 16);
+  min-inline-size: 0;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: calc(var(--u) * 14);
+  line-height: 1.3;
+  color: var(--chat-text-primary);
+}
+
+.piece button,
+.piece input,
+.piece textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.face {
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+  overflow: hidden;
+}
+
+/* A message a visitor can really send: the composer, on the page. */
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.625rem 0.625rem 0.625rem 1.375rem;
+  border: 1px solid var(--s-field);
+  border-radius: 1.75rem;
+  background: var(--s-paper);
+  box-shadow: var(--s-lift-panel);
+  transition: border-color var(--s-quick) linear;
+}
+
+.ask:focus-within {
+  border-color: var(--s-mark);
+}
+
+.ask textarea {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding-block: 0.625rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--s-ink);
+  font: 440 var(--s-t-lead) / 1.5 var(--s-body);
+  resize: none;
+  field-sizing: content;
+}
+
+.ask button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: end;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--s-blue);
+  box-shadow: var(--s-press-edge);
+  color: var(--s-on-blue);
+  cursor: pointer;
+  transition:
+    background-color var(--s-quick) linear,
+    transform var(--s-move) var(--s-out);
+}
+
+.ask button:active {
+  transform: scale(0.94);
+}
+
+.ask button svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+@media (hover: hover) {
+  .ask button:hover {
+    background: var(--s-blue-press);
+  }
+}

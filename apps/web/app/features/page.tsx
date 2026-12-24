@@ -1,34 +1,14 @@
-import Link from 'next/link';
-import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  CtaPanel,
-  Prose,
-  ScrollFeatures,
-  Section,
-  Stack,
-  WEB_ENTRY_HREF,
-  type ScrollFeature,
-} from '@/features/marketing/components/system';
-import { WebWindow } from '@/features/marketing/components/DeviceMockups';
-import { BYOK_SURFACES, CLI_AVAILABILITY_NOTE, surfaceCta } from '@/lib/marketing-constants';
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
   billingPlanCapabilityPlanLabels,
   connectorsAvailabilityNote,
   connectorsReleased,
 } from '@agiworkforce/types';
-import {
-  AgentRunWindow,
-  ArtifactsWindow,
-  MemoryWindow,
-  ProjectWindow,
-  ResearchWindow,
-} from '@/features/marketing/components/FeatureScenes';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
+import { SitePage } from '@/features/site/components/SitePage';
+import { Hub, type HubEntry } from '@/features/site/features/Hub';
+import { BYOK_SURFACES, CLI_AVAILABILITY_NOTE, surfaceCta } from '@/lib/marketing-constants';
+import { buildMetadata } from '@/lib/seo/metadata';
 
 const CONNECTORS_RELEASED = connectorsReleased();
 const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${connectorsAvailabilityNote()}`;
@@ -41,6 +21,7 @@ export const metadata = buildMetadata({
 });
 
 const CLI_CTA = surfaceCta('cli');
+const CLI_NOTE = CLI_AVAILABILITY_NOTE ? ` ${CLI_AVAILABILITY_NOTE}` : '';
 const RESEARCH_PLANS = billingPlanCapabilityPlanLabels('deep_research');
 const IMAGE_PLANS = billingPlanCapabilityPlanLabels('image_generation');
 const VIDEO_PLANS = billingPlanCapabilityPlanLabels('video_generation');
@@ -53,239 +34,175 @@ const IDS = {
   close: 'agi-features-close-title',
 } as const;
 
-const FEATURES: readonly ScrollFeature[] = [
+const FEATURES: readonly HubEntry[] = [
   {
     id: 'feature-ai-chat',
-    eyebrow: 'AI chat',
-    title: 'One composer, the models on your plan, and a reply that shows its work.',
-    body: 'Attachments, dictation, web search and slash commands go in; the tools it called, the sources it read and the model that answered come back with the answer.',
-    points: [
-      'Auto picks the model per message, or you pin one',
-      'Search, code and files as tool rows you can open',
-    ],
+    name: 'AI chat',
+    body: 'One composer, the models on your plan, and a reply that shows its work. Auto picks the model per message, or you pin one.',
     href: '/features/ai-chat',
-    linkLabel: 'Learn more about AI chat',
-    visual: <WebWindow />,
   },
   {
     id: 'feature-artifacts',
-    eyebrow: 'Artifacts',
-    title: 'Substantial output leaves the message stream.',
-    body: 'Documents, code and diagrams open in a versioned panel beside the chat, with the render on one tab and the source on the other.',
-    points: ['Every version kept, any version restored', 'Copy, download, or open in the Library'],
+    name: 'Artifacts',
+    body: 'Documents, code and diagrams open in a versioned panel beside the chat. Any version can be restored, copied or downloaded.',
     href: '/features/artifacts',
-    linkLabel: 'Learn more about artifacts',
-    visual: <ArtifactsWindow />,
   },
   {
     id: 'feature-projects',
-    eyebrow: 'Projects',
-    title: 'Project instructions, with selected reference material.',
-    body: 'Chats in a project can use its saved instructions and selected passages from knowledge files and earlier project chats, within access and context limits.',
-    points: ['Saved instructions for a project', 'References selected for the question'],
+    name: 'Projects',
+    body: 'Saved instructions, with passages from knowledge files and earlier project chats selected for the question.',
     href: '/features/projects',
-    linkLabel: 'Learn more about projects',
-    visual: <ProjectWindow />,
   },
   {
     id: 'feature-memory',
-    eyebrow: 'Memory',
-    title: 'Every fact AGI keeps is a sentence you can read.',
-    body: 'Short sentences written by you, a finished chat or an import, with the source beside each one and the whole list under your control.',
-    points: ['Search, rewrite or delete any line', 'A temporary chat never writes to the list'],
+    name: 'Memory',
+    body: 'Every fact AGI keeps is a sentence you can read, rewrite or delete. A temporary chat never writes to the list.',
     href: '/features/memory',
-    linkLabel: 'Learn more about memory',
-    visual: <MemoryWindow />,
   },
   {
     id: 'feature-deep-research',
-    eyebrow: 'Deep research',
-    title: 'A plan you approve, then a report with numbered sources.',
-    body: 'The run writes out an editable plan and waits for you to start it, then returns a report in which the model is asked to cite factual claims with numbered sources.',
-    points: [
-      'Plan approved before web gathering starts',
-      'Sources chosen, and sites ruled out, before it runs',
-      `Included on ${RESEARCH_PLANS} plans; web search is on every plan`,
-    ],
+    name: 'Deep research',
+    body: `A plan you approve, then a report with numbered sources. Included on ${RESEARCH_PLANS} plans; web search is on every plan.`,
     href: '/features/deep-research',
-    linkLabel: 'Learn more about deep research',
-    visual: <ResearchWindow />,
   },
   {
     id: 'feature-agents',
-    eyebrow: 'Agents',
-    title: 'Delegated work that stops to ask.',
-    body: `A tool call that needs permission stops at an approval you answer. Agent files, subagents, hooks and the OS sandbox belong to the agi CLI. ${CLI_AVAILABILITY_NOTE} In the browser, the agent mode is ${BILLING_PLAN_CAPABILITY_LABELS.agi_work}.`,
-    points: ['Allow once, always, or deny per tool', 'In the CLI, commands run in an OS sandbox'],
+    name: 'Agents',
+    body: `Delegated work that stops to ask: allow once, always, or deny per tool. Agent files, subagents, hooks and the OS sandbox belong to the agi CLI.${CLI_NOTE} In the browser, the agent mode is ${BILLING_PLAN_CAPABILITY_LABELS.agi_work}.`,
     href: '/features/agents',
-    linkLabel: 'Learn more about agents',
-    visual: <AgentRunWindow />,
   },
 ];
 
-const MEDIA = [
+const MEDIA: readonly HubEntry[] = [
   {
-    title: 'Image generation',
+    id: 'images',
+    name: 'Image generation',
     body: `Describe a picture in chat, choose its shape and style, then revise the result. Included on ${IMAGE_PLANS} plans.`,
     href: '/features/images',
-    linkLabel: 'Learn more about image generation',
   },
   {
-    title: 'Video generation',
+    id: 'video',
+    name: 'Video generation',
     body: `Describe a short video, follow its progress while it renders, then play or download it. Included on ${VIDEO_PLANS} plans.`,
     href: '/features/video',
-    linkLabel: 'Learn more about video generation',
   },
   {
-    title: 'Voice',
-    body: 'Hold a spoken conversation that is added to the chat, or dictate a message into the composer.',
+    id: 'voice',
+    name: 'Voice',
+    body: 'Hold a spoken conversation that is added to the chat, or dictate a message.',
     href: '/features/voice',
-    linkLabel: 'Learn more about voice',
   },
-] as const;
+];
 
-const EXTEND = [
+const EXTEND: readonly HubEntry[] = [
   {
-    title: CONNECTORS_RELEASED ? 'Tools and connectors' : 'Tools',
+    id: 'tools',
+    name: CONNECTORS_RELEASED ? 'Tools and connectors' : 'Tools',
     body: `MCP servers and OAuth apps, added one explicit permission at a time, with a default of asking first.${CONNECTORS_NOTE}`,
     href: '/features/tools',
-    linkLabel: CONNECTORS_RELEASED
-      ? 'Learn more about tools and connectors'
-      : 'Learn more about tools',
   },
   {
-    title: 'Plugins',
+    id: 'plugins',
+    name: 'Plugins',
     body: 'Commands, agents, skills, hooks, and MCP wiring bundled into one install, gated behind a SHA-256 you pin yourself.',
     href: '/plugins',
-    linkLabel: 'Learn more about plugins',
   },
   {
-    title: 'Skills',
+    id: 'skills',
+    name: 'Skills',
     body: 'A directory of reusable instruction sets to start a workspace from.',
     href: '/skills',
-    linkLabel: 'Learn more about skills',
   },
   {
-    title: 'Integrations',
+    id: 'integrations',
+    name: 'Integrations',
     body: `MCP plugins, the native messaging bridge, and BYOK provider keys in the CLI. ${BYOK_SURFACES.availability}`,
     href: '/integrations',
-    linkLabel: 'Learn more about integrations',
   },
-] as const;
+];
+
+const EXAMPLE_SKILLS = ['code-review', 'copy-editing', 'data-analysis', 'interview-prep'] as const;
 
 export default function FeaturesPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id={IDS.hero}
-          title="Everything the workspace does"
-          lede="Chat is the center. Research, projects, memory, files, images, voice and multi-step tasks all open from the same composer."
-          ctas={[]}
-          visual={<WebWindow />}
-        >
-          <ButtonRow>
-            <Button href={WEB_ENTRY_HREF}>Try chat</Button>
-            <Button href={CLI_CTA.href} variant="secondary">
-              {CLI_CTA.label}
-            </Button>
-          </ButtonRow>
-        </PageHero>
-
-        <Section id="loop" labelledBy={IDS.loop} rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id={IDS.loop}>
-                Chat, and the things a chat opens into.
-              </h2>
-              <Prose>
-                These features open from the same composer on a cloud account. Local and BYOK are
-                CLI routes.
-              </Prose>
-            </Stack>
-            <ScrollFeatures features={FEATURES} label="What a chat opens into" />
-          </Stack>
-        </Section>
-
-        <Section id="media" labelledBy={IDS.media} rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id={IDS.media}>
-                Create and speak from the same composer.
-              </h2>
-            </div>
-            <div className="agi-ds-grid-2">
-              {MEDIA.map((item) => (
-                <div className="agi-ds-card" key={item.title}>
-                  <h3 className="agi-ds-h3">{item.title}</h3>
-                  <Prose size="sm">{item.body}</Prose>
-                  <Link href={item.href} className="agi-ds-link">
-                    {item.linkLabel}
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </Stack>
-        </Section>
-
-        <Section id="extend" labelledBy={IDS.extend} rule ground="2">
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id={IDS.extend}>
-                Bring your own tools in.
-              </h2>
-            </div>
-            <div className="agi-ds-grid-2">
-              {EXTEND.map((item) => (
-                <div className="agi-ds-card" key={item.title}>
-                  <h3 className="agi-ds-h3">{item.title}</h3>
-                  <Prose size="sm">{item.body}</Prose>
-                  <Link href={item.href} className="agi-ds-link">
-                    {item.linkLabel}
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </Stack>
-        </Section>
-
-        <Section id="close" labelledBy={IDS.close} rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id={IDS.close}>
-                Pick where the request runs, then use all of this.
-              </h2>
-            </div>
-            <CtaPanel
-              label="Ways to start"
-              cards={[
-                {
-                  title: 'Start on your own',
-                  body: 'Chat is free to try in the browser. Local and BYOK need no account at all.',
-                  points: [
-                    'Every admitted model behind one selector',
-                    'Projects, memory, artifacts and web search from the first day',
-                    'Every reply names the model that answered it',
-                  ],
-                  cta: { href: WEB_ENTRY_HREF, label: 'Try chat' },
-                },
-                {
-                  title: 'Bring your team',
-                  body: 'Seats, roles and a console that decides where work is allowed to run.',
-                  points: [
-                    'SSO and directory provisioning on the enterprise contract',
-                    'Audit export you can read line by line',
-                    'Local and BYOK keep data on your hardware or your contract',
-                  ],
-                  cta: { href: '/contact-sales', label: 'Contact sales' },
-                },
-              ]}
-            />
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+    <SitePage>
+      <Hub
+        ids={IDS}
+        title={['Everything', 'the workspace does']}
+        lead="Chat is the center. Research, projects, memory, files, images, voice and multi-step tasks all open from the same composer."
+        actions={[
+          { href: WEB_ENTRY_HREF, label: 'Try chat' },
+          { href: CLI_CTA.href, label: CLI_CTA.label },
+        ]}
+        start={{
+          label: 'What to start with',
+          field: 'Your first message',
+          starters: [
+            {
+              id: 'chat',
+              label: 'Ask',
+              prompt: 'Compare the EU AI Act duties for providers versus deployers.',
+            },
+            {
+              id: 'research',
+              label: 'Research',
+              prompt: 'What is the official guidance on staff password length? Cite the sources.',
+            },
+            {
+              id: 'page',
+              label: 'Make a page',
+              prompt: 'Make a launch checklist page I can share with the team.',
+            },
+            {
+              id: 'image',
+              label: 'Make an image',
+              prompt: '/image A paper boat on a calm lake, flat digital illustration, clean shapes',
+            },
+            {
+              id: 'task',
+              label: 'Run a task',
+              prompt: 'Compare three planning tools for a small team in a one-page report.',
+            },
+          ],
+        }}
+        loop={{
+          title: 'Chat, and the things a chat opens into.',
+          body: 'These features open from the same composer on a cloud account. Local and BYOK are CLI routes.',
+          entries: FEATURES,
+        }}
+        media={{ title: 'Create and speak from the same composer.', entries: MEDIA }}
+        extend={{
+          title: 'Bring your own tools in.',
+          entries: EXTEND,
+          skills: EXAMPLE_SKILLS,
+        }}
+        close={{
+          title: 'Pick where the request runs, then use all of this.',
+          label: 'Ways to start',
+          ways: [
+            {
+              title: 'Start on your own',
+              body: 'Chat is free to try in the browser. Local and BYOK need no account at all.',
+              points: [
+                'Every admitted model behind one selector',
+                'Projects, memory, artifacts and web search from the first day',
+                'Every reply names the model that answered it',
+              ],
+              action: { href: WEB_ENTRY_HREF, label: 'Try chat' },
+            },
+            {
+              title: 'Bring your team',
+              body: 'Seats, roles and a console that decides where work is allowed to run.',
+              points: [
+                'SSO and directory provisioning on the enterprise contract',
+                'Audit export you can read line by line',
+                'Local and BYOK keep data on your hardware or your contract',
+              ],
+              action: { href: '/contact-sales', label: 'Contact sales' },
+            },
+          ],
+        }}
+      />
+    </SitePage>
   );
 }

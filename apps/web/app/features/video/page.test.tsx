@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -15,8 +16,10 @@ import {
 } from '@agiworkforce/types';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
+vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => <div /> }));
+vi.mock('react', async (load) => ({
+  ...(await load<typeof import('react')>()),
+  ViewTransition: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 import VideoFeaturePage from './page';
@@ -110,7 +113,7 @@ describe('VideoFeaturePage', () => {
           ];
     });
     const bounds = Array.from(
-      container.querySelectorAll('.agi-lp-factline-list li'),
+      container.querySelectorAll('ul[aria-labelledby="agi-features-video-bounds-title"] li'),
       (item) => item.textContent ?? '',
     );
     expect(bounds.filter((fact) => fact.includes('per calendar month'))).toEqual(allowances);
@@ -148,13 +151,14 @@ describe('VideoFeaturePage', () => {
 });
 
 describe('VideoFeaturePage coded previews', () => {
-  it('shows the generating state in the hero and the finished state beside the copy', () => {
+  it('shows the chat that is left generating and the same chat with its finished video', () => {
     const { container } = render(<VideoFeaturePage />);
 
     const generating = container.querySelector('figure[data-scene="video-generating"]');
     const ready = container.querySelector('figure[data-scene="video-ready"]');
-    expect(generating?.closest('.agi-ds-pagehead')).not.toBeNull();
-    expect(ready?.closest('.agi-lp-moment')).not.toBeNull();
+    const left = 'section[aria-labelledby="agi-features-video-wait-title"]';
+    expect(generating?.closest(left)).not.toBeNull();
+    expect(ready?.closest(left)).not.toBeNull();
     expect(generating?.textContent ?? '').toContain('Creating your video');
     expect(generating?.textContent ?? '').toContain('Stop generating');
     expect(ready?.textContent ?? '').toContain('Your video is ready.');

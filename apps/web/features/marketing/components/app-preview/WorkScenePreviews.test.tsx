@@ -140,8 +140,10 @@ describe('the work stylesheet keeps to the web app palette and to scale', () => 
       (match[1] ?? '').trim(),
     );
     expect(selectors.length).toBeGreaterThan(40);
-    for (const selector of selectors.flatMap((group) => group.split(',')))
-      expect(selector.trim()).toMatch(/^\[data-design='agi'\] \.agi-(?:work|app)-?/u);
+    for (const selector of selectors.flatMap((group) => group.split(/,(?![^(]*\))/u)))
+      expect(selector.trim()).toMatch(
+        /^:is\(\[data-design='agi'\], \[data-site\]\)\s+\.agi-(?:work|app)-?/u,
+      );
   });
 
   it('styles every class the scenes draw and draws every class it styles', () => {

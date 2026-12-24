@@ -18,15 +18,6 @@ import {
 } from '@/lib/marketing-constants';
 import { surfaceAvailabilitySummary } from '@/lib/surface-status';
 
-export interface UseCaseVisual {
-  light: string;
-  dark: string;
-  alt: string;
-  width: number;
-  height: number;
-  caption?: readonly string[];
-}
-
 export interface UseCaseContent {
   slug: string;
   metaTitle: string;
@@ -37,7 +28,6 @@ export interface UseCaseContent {
   title: string;
   lede: string;
   ctas: readonly PageCta[];
-  visual?: UseCaseVisual;
   factsTitle: string;
   facts: readonly FactItem[];
   ledgerTitle: string;
@@ -82,14 +72,6 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     title: 'Build with a coding agent and keep AI spend in your hands',
     lede: 'Run the coding agent in your terminal, in VS Code or in CI. Give it your own provider key or a local model, and pay the provider directly. Use chat on the web for the work around the code.',
     ctas: [surfaceCta('cli'), { href: '/pricing', label: 'See pricing', variant: 'secondary' }],
-    visual: {
-      light: '/product/usage-light.png',
-      dark: '/product/usage-dark.png',
-      alt: 'The account usage screen, showing spend against the plan window',
-      width: 1128,
-      height: 716,
-      caption: ['Account', 'Usage'],
-    },
     factsTitle: 'Why it fits a small team',
     facts: [
       {
@@ -137,14 +119,6 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     title: 'Research an account and walk in with a brief',
     lede: 'Ask for the public record on a company and get an answer with its sources. Keep the notes, files and drafts for an account in one project, and pick the model that writes the way you do.',
     ctas: [{ href: WEB_ENTRY_HREF, label: 'Try chat' }, BYOK_EXPLAINER_CTA],
-    visual: {
-      light: '/product/hero-thread-light.png',
-      dark: '/product/hero-thread-dark.png',
-      alt: 'A working AGI chat thread in the browser',
-      width: 2392,
-      height: 1244,
-      caption: ['Web', 'No install'],
-    },
     factsTitle: 'From account research to a proposal draft',
     facts: [
       {
@@ -200,14 +174,6 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
       { href: '/contact-sales', label: 'Contact sales' },
       { href: '/cli', label: 'See the CLI', variant: 'secondary' },
     ],
-    visual: {
-      light: '/product/agents-tool-approvals-light.png',
-      dark: '/product/agents-tool-approvals-dark.png',
-      alt: 'The tool approvals setting in AGI, with "Ask before every action" selected',
-      width: 1132,
-      height: 584,
-      caption: ['Settings', 'Tool approvals'],
-    },
     factsTitle: 'From a ticket to a resolution',
     facts: [
       {
@@ -262,14 +228,6 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     title: 'Do client work with the right model for each step',
     lede: 'Keep each engagement in its own project with its files and instructions. Research with sources, draft the deliverable, and change models as the work moves from reading to writing without losing the thread.',
     ctas: [{ href: '/contact-sales', label: 'Contact sales' }, BYOK_EXPLAINER_CTA],
-    visual: {
-      light: '/product/deep-research-report-light.png',
-      dark: '/product/deep-research-report-dark.png',
-      alt: 'A finished AGI deep research report with numbered inline citations and a sources list',
-      width: 2392,
-      height: 1402,
-      caption: ['Deep research', 'Report'],
-    },
     factsTitle: 'From research to reporting',
     facts: [
       {

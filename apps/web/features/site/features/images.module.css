@@ -1,0 +1,354 @@
+.hero {
+  padding-block: clamp(1rem, 0.5rem + 1.6vw, 2rem) var(--s-chapter);
+}
+
+.hung {
+  overflow: clip;
+  margin-block: 0.75rem 0;
+  border-radius: var(--s-r-window);
+}
+
+.hung svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.placard {
+  display: grid;
+  gap: 1.5rem 4rem;
+  padding-block-start: clamp(1.75rem, 1.2rem + 1.8vw, 3rem);
+}
+
+.placard h1 {
+  max-inline-size: 9em;
+}
+
+.placard > div {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hung svg [data-part='boat'] {
+    animation: float-in 2400ms var(--s-out) 200ms both;
+  }
+
+  .hung svg [data-part='light'] {
+    animation: rise-up 2000ms var(--s-out) 200ms both;
+  }
+
+  .canvas[data-from='describe'] [data-part='birds'] {
+    animation: rise-up 900ms var(--s-out) 240ms both;
+  }
+
+  .canvas[data-from='area'] [data-part='light'] {
+    animation: redraw 900ms var(--s-out) 620ms both;
+  }
+
+  .canvas[data-from='area'] .mask {
+    animation: select 1500ms linear both;
+  }
+}
+
+@keyframes float-in {
+  from {
+    transform: translate3d(-190px, 0, 0);
+  }
+}
+
+@keyframes rise-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 60px, 0);
+  }
+}
+
+@keyframes redraw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes select {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---- the easel ---- */
+
+.reviseHead {
+  display: grid;
+  gap: 1rem 4rem;
+}
+
+.bench {
+  display: grid;
+  gap: var(--s-beat);
+  padding-block-start: var(--s-beat);
+}
+
+.easel {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1rem;
+  min-block-size: min(32rem, 118vw);
+}
+
+.canvas {
+  position: relative;
+  border-radius: var(--s-r-window);
+  box-shadow: var(--s-lift-window);
+  overflow: clip;
+}
+
+.canvas svg {
+  display: block;
+  inline-size: min(
+    calc(100vw - 2 * var(--s-gutter)),
+    62rem,
+    calc(min(28rem, 104vw) * var(--w) / var(--h))
+  );
+  aspect-ratio: var(--w) / var(--h);
+}
+
+.mask {
+  position: absolute;
+  inset-block-start: 9%;
+  inset-inline-end: 16%;
+  inline-size: 20%;
+  aspect-ratio: 1;
+  border: 2px dashed var(--c-white);
+  border-radius: 50%;
+  background: rgb(37 99 235 / 0.28);
+  opacity: 0;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--s-line);
+  border-radius: 99rem;
+  background: var(--s-paper);
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.stepper button:disabled {
+  color: var(--s-quiet);
+  cursor: default;
+}
+
+.stepper svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.stepper span {
+  min-inline-size: 3.25rem;
+  text-align: center;
+}
+
+.ways {
+  display: grid;
+  gap: 2.25rem 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ways li {
+  display: grid;
+  gap: 0.375rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.ways button {
+  margin-block-end: 0.75rem;
+}
+
+/* ---- the prompt ---- */
+
+.createHead {
+  display: grid;
+  gap: 1rem;
+  padding-block-end: var(--s-beat);
+}
+
+.createHead h2 {
+  max-inline-size: 14em;
+}
+
+.prompt {
+  display: grid;
+  gap: 1rem;
+  padding-block-start: 1rem;
+}
+
+.prompt fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+[data-site] .prompt fieldset label {
+  position: relative;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: var(--s-r-control);
+  font-size: var(--s-t-small);
+  cursor: pointer;
+}
+
+.prompt fieldset input {
+  position: absolute;
+  opacity: 0;
+}
+
+[data-site] .prompt label:has(:checked) {
+  background: var(--s-card);
+  box-shadow:
+    inset 0 0 0 1.5px var(--s-mark),
+    var(--s-lift-key);
+}
+
+.prompt label:has(:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: 2px;
+}
+
+.ledger {
+  display: grid;
+  gap: 0 4rem;
+  margin: 0;
+  padding: var(--s-beat) 0 0;
+  list-style: none;
+}
+
+.ledger li {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  align-content: start;
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.foot {
+  display: grid;
+  gap: var(--s-beat) 5rem;
+  padding-block: 0 var(--s-chapter);
+}
+
+.foot > div {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  justify-items: start;
+}
+
+@media (hover: hover) {
+  .stepper button:not(:disabled):hover {
+    color: var(--s-link);
+  }
+}
+
+@media (max-width: 699px) {
+  /* The picture stays in sight while the ways to change it go by underneath. */
+  .easel {
+    position: sticky;
+    inset-block-start: var(--s-header);
+    z-index: 2;
+    min-block-size: 0;
+    margin-inline: calc(-1 * var(--s-gutter));
+    padding: 1rem var(--s-gutter);
+    background: var(--s-mist);
+    box-shadow: 0 calc(-1 * var(--s-header)) 0 var(--s-mist);
+  }
+
+  /* Room for the strip that hides what has gone by, so at rest it covers nothing. */
+  .bench {
+    padding-block-start: var(--s-header);
+  }
+
+  .hung {
+    inline-size: 100%;
+    border-radius: 0;
+  }
+
+  .hung svg {
+    inline-size: 170%;
+    margin-inline-start: -35%;
+  }
+}
+
+@media (min-width: 700px) {
+  .ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ledger li {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1000px) {
+  .placard,
+  .reviseHead {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .reviseHead {
+    align-items: end;
+  }
+
+  .ways {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ledger,
+  .foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+::view-transition-group(revised-picture) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+::view-transition-old(revised-picture),
+::view-transition-new(revised-picture) {
+  block-size: 100%;
+  overflow: clip;
+  object-fit: cover;
+  animation-duration: 420ms;
+}

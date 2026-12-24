@@ -879,10 +879,15 @@ export function PhoneAppPreview({
   className,
   label = `Authored example of the ${PRODUCT_NAMES.mobile} chat screen`,
   drawerOpen = false,
+  mode = 'local',
+  children,
 }: {
   className?: string;
   label?: string;
   drawerOpen?: boolean;
+  mode?: 'local' | 'cloud';
+  /** Something the app shows over the screen, such as a question. */
+  children?: ReactNode;
 }) {
   return (
     <PreviewRoot kind="phone" label={label} className={className}>
@@ -904,11 +909,11 @@ export function PhoneAppPreview({
       </div>
       <div className="agi-app-phone-body">
         <span className="agi-app-phone-mode">
-          <span data-on="true">
+          <span data-on={mode === 'local' ? 'true' : undefined}>
             <Cpu className="agi-app-icon" />
             Local
           </span>
-          <span>
+          <span data-on={mode === 'cloud' ? 'true' : undefined}>
             <Cloud className="agi-app-icon" />
             Cloud
           </span>
@@ -931,6 +936,7 @@ export function PhoneAppPreview({
         </div>
       </div>
       {drawerOpen ? <PhoneDrawer /> : null}
+      {children}
     </PreviewRoot>
   );
 }

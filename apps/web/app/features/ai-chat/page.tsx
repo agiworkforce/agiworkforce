@@ -6,20 +6,9 @@ import {
   PRODUCT_NAMES,
 } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { WebWindow } from '@/features/marketing/components/DeviceMockups';
-import { ComposerWindow } from '@/features/marketing/components/FeatureScenes';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  WEB_ENTRY_HREF,
-} from '@/features/marketing/components/system';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
+import { SitePage } from '@/features/site/components/SitePage';
+import { AiChat } from '@/features/site/features/AiChat';
 import { SURFACE_STATUS } from '@/lib/marketing-constants';
 
 export const metadata = buildMetadata({
@@ -68,126 +57,81 @@ const AROUND_THE_CHAT = [
 
 export default function AiChatFeaturePage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id={IDS.hero}
-          crumbs={[{ label: 'Features', href: '/features' }, { label: 'AI chat' }]}
-          title="What you can do in a chat"
-          lede="Attach files, dictate, search the web and switch models. The reply shows the tools it used, its reasoning and its sources."
-          ctas={[]}
-          visual={<WebWindow />}
-        >
-          <ButtonRow>
-            <Button href={WEB_ENTRY_HREF}>Open {PRODUCT_NAMES.chat}</Button>
-            <Button href="/desktop" variant="secondary">
-              See Desktop
-            </Button>
-          </ButtonRow>
-        </PageHero>
-
-        <section className="agi-lp-section" aria-labelledby={IDS.moment}>
-          <div className="agi-ds-container">
-            <div className="agi-lp-heading">
-              <h2 className="agi-lp-h2" id={IDS.moment}>
-                The composer takes more than text.
-              </h2>
-            </div>
-            <div className="agi-lp-moments">
-              <article className="agi-lp-moment">
-                <div className="agi-lp-moment-copy">
-                  <h3 className="agi-lp-moment-title">Attach, dictate, or search</h3>
-                  <p className="agi-lp-moment-body">
-                    Drag files and images straight into the composer; each becomes a preview you can
-                    inspect or remove before sending. The voice button transcribes speech into
-                    editable text. Search-capable models reach the live web on their own when an
-                    answer should not come from model memory alone. The composer states whether
-                    search is on for the model you picked. The footer names the model in use. Which
-                    models you can pick depends on your plan: the {BILLING_PLAN_PRICING.free.label}{' '}
-                    plan includes the everyday models, and the pricing page lists what each plan
-                    adds.
-                  </p>
-                </div>
-                <ComposerWindow />
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <Section id="slash-commands" labelledBy={IDS.commands} rule ground="2">
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id={IDS.commands}>
-                Typing a slash opens the command menu.
-              </h2>
-              <Prose>
-                The menu lists the built-in commands, the custom commands you saved in Settings, and
-                every skill installed on this surface.
-              </Prose>
-            </Stack>
-            <Ledger
-              caption="Slash commands"
-              rows={[
-                { label: '/search', value: 'Search the web.' },
-                { label: '/think', value: 'Extended reasoning.' },
-                {
-                  label: '/image',
-                  value: 'Generate an image. Listed when an image model is available to you.',
-                },
-                {
-                  label: '/code',
-                  value:
-                    'Run code in a sandbox. Listed when the selected model supports code execution.',
-                },
-              ]}
-            />
-          </Stack>
-        </Section>
-
-        <Section id="around-the-chat" labelledBy={IDS.links} rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id={IDS.links}>
-                The chat opens into the rest of the workspace.
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {AROUND_THE_CHAT.map((item) => (
-                <div key={item.title} className="agi-ds-card">
-                  <h3 className="agi-ds-h3">{item.title}</h3>
-                  <Prose size="sm">{item.body}</Prose>
-                  <Link href={item.href} className="agi-ds-link">
-                    {item.linkLabel}
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </Stack>
-        </Section>
-
-        <section className="agi-lp-close agi-ds-slab" aria-labelledby={IDS.close}>
-          <div className="agi-ds-container">
-            <div className="agi-lp-close-inner">
-              <h2 className="agi-lp-h2" id={IDS.close}>
-                Send the first message and see what comes back.
-              </h2>
-              <p className="agi-lp-lede">
-                Chat runs in the browser with the command menu, the model footer, and the artifacts
-                panel. Desktop carries the same chat in a macOS app, and Desktop is{' '}
-                {SURFACE_STATUS.desktop.toLowerCase()}.
-              </p>
-              <ButtonRow>
-                <Button href={WEB_ENTRY_HREF}>Open {PRODUCT_NAMES.chat}</Button>
-                <Button href="/desktop" variant="secondary">
-                  See Desktop
-                </Button>
-              </ButtonRow>
-            </div>
-          </div>
-        </section>
-      </main>
-      <MarketingFooter />
-    </div>
+    <SitePage>
+      <AiChat
+        ids={IDS}
+        crumbs={[{ label: 'Features', href: '/features' }, { label: 'AI chat' }]}
+        title="What you can do in a chat"
+        lead="Attach files, dictate, search the web and switch models. The reply shows the tools it used, its reasoning and its sources."
+        slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The question and answer are an example.`}
+        start={{ href: WEB_ENTRY_HREF, label: `Open ${PRODUCT_NAMES.chat}` }}
+        desktop={{ href: '/desktop', label: 'See Desktop' }}
+        anatomy={{
+          title: 'The composer takes more than text.',
+          label: `Authored example of a message with two files in the ${PRODUCT_NAMES.chat} composer`,
+          notes: [
+            {
+              part: 'attach',
+              title: 'Attach',
+              body: 'Drag files and images straight into the composer; each becomes a preview you can inspect or remove before sending.',
+            },
+            {
+              part: 'search',
+              title: 'Search',
+              body: 'Search-capable models reach the live web on their own when an answer should not come from model memory alone. The composer states whether search is on for the model you picked.',
+            },
+            {
+              part: 'model',
+              title: 'Pick a model',
+              body: `The footer names the model in use. Which models you can pick depends on your plan: the ${BILLING_PLAN_PRICING.free.label} plan includes the everyday models, and the pricing page lists what each plan adds.`,
+            },
+            {
+              part: 'dictate',
+              title: 'Dictate',
+              body: 'The voice button transcribes speech into editable text.',
+            },
+          ],
+        }}
+        commands={{
+          title: 'Typing a slash opens the command menu.',
+          body: 'The menu lists the built-in commands, the custom commands you saved in Settings, and every skill installed on this surface.',
+          label: 'Slash commands',
+          field: 'Your message',
+          send: 'Send in a chat',
+          items: [
+            { command: '/search', example: '/search latest AI news', body: 'Search the web.' },
+            {
+              command: '/think',
+              example: '/think solve this problem step by step',
+              body: 'Extended reasoning.',
+            },
+            {
+              command: '/image',
+              example: '/image a futuristic city at dusk',
+              body: 'Generate an image. Listed when an image model is available to you.',
+            },
+            {
+              command: '/code',
+              example: '/code chart the first 20 prime numbers',
+              body: 'Run code in a sandbox. Listed when the selected model supports code execution.',
+            },
+          ],
+        }}
+        around={{
+          title: 'The chat opens into the rest of the workspace.',
+          items: AROUND_THE_CHAT,
+        }}
+        close={
+          <>
+            Chat runs in the browser with the command menu, the model footer, and the artifacts
+            panel. Desktop carries the same chat in a macOS app, and{' '}
+            <Link href="/desktop" className="s-link">
+              Desktop
+            </Link>{' '}
+            is {SURFACE_STATUS.desktop.toLowerCase()}.
+          </>
+        }
+      />
+    </SitePage>
   );
 }

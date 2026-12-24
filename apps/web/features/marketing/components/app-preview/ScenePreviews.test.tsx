@@ -259,8 +259,10 @@ describe('the scene stylesheet keeps to the web app palette and to scale', () =>
       (match[1] ?? '').trim(),
     );
     expect(selectors.length).toBeGreaterThan(100);
-    for (const selector of selectors.flatMap((group) => group.split(',')))
-      expect(selector.trim()).toMatch(/^\[data-design='agi'\] \.agi-(?:scene|app)-/u);
+    for (const selector of selectors.flatMap((group) => group.split(/,(?![^(]*\))/u)))
+      expect(selector.trim()).toMatch(
+        /^:is\(\[data-design='agi'\], \[data-site\]\)\s+\.agi-(?:scene|app)-/u,
+      );
     const classes = new Set(Array.from(css.matchAll(/\.(agi-[a-z0-9-]+)/gu), (m) => m[1] ?? ''));
     const borrowed = [...classes].filter((name) => !name.startsWith('agi-scene-'));
     const shared = readSource('apps/web/features/marketing/components/app-preview/AppPreviews.tsx');

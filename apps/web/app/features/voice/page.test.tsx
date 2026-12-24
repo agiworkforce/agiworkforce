@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -13,8 +14,10 @@ import {
 import { LIVE_VOICES } from '@agiworkforce/types/live-voices';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
+vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => <div /> }));
+vi.mock('react', async (load) => ({
+  ...(await load<typeof import('react')>()),
+  ViewTransition: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 import { VOICE_SCENE_COPY } from '@/features/marketing/components/scenes/VoiceScene';
@@ -81,13 +84,15 @@ describe('VoiceFeaturePage sections', () => {
   it('opens with a visible heading, one line, two buttons and the preview', () => {
     const { container } = render(<VoiceFeaturePage />);
 
-    const hero = container.querySelector('section.agi-ds-pagehead');
+    const hero = container.querySelector('section[aria-labelledby="agi-features-voice-title"]');
     expect(hero?.querySelector('h1')).not.toHaveClass('sr-only');
-    expect(hero?.querySelectorAll('.agi-ds-pagehead-lede')).toHaveLength(1);
-    expect(hero?.querySelectorAll('a.agi-ds-btn')).toHaveLength(2);
+    expect(hero?.querySelectorAll('.s-lead')).toHaveLength(1);
+    expect(hero?.querySelectorAll('a.s-btn')).toHaveLength(2);
     expect(hero?.querySelector('figure.agi-dev.agi-app[data-scene="voice-session"]')).toBeTruthy();
     expect(
-      container.querySelector('.agi-lp-moment figure[data-scene="voice-dictation"]'),
+      container.querySelector(
+        'section[aria-labelledby="agi-features-voice-dictation-title"] figure[data-scene="voice-dictation"]',
+      ),
     ).toBeTruthy();
   });
 

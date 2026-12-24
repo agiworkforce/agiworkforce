@@ -11,7 +11,7 @@ const memoryRoute = readFileSync(resolve(FEATURES_DIR, '..', 'api', 'memory', 'r
 const hrefs = [...pageSource.matchAll(/^\s{4}href: '(\/features\/[a-z-]+)',$/gm)].flatMap((m) =>
   m[1] ? [m[1]] : [],
 );
-const labels = [...pageSource.matchAll(/linkLabel: '([^']+)'/g)].flatMap((m) =>
+const names = [...pageSource.matchAll(/^\s{4}name: '([^']+)',$/gm)].flatMap((m) =>
   m[1] ? [m[1]] : [],
 );
 
@@ -25,9 +25,9 @@ describe('/features page', () => {
     }
   });
 
-  it('gives every story link a distinct label', () => {
-    expect(labels.slice(0, 6)).toHaveLength(6);
-    expect(new Set(labels).size).toBe(labels.length);
+  it('gives every link a distinct name', () => {
+    expect(names.slice(0, 6)).toHaveLength(6);
+    expect(new Set(names).size).toBe(names.length);
     expect(pageSource).not.toMatch(/^\s*Read more\s*$/m);
     expect(pageSource).not.toMatch(/^\s*Learn more\s*$/m);
   });
@@ -63,6 +63,19 @@ describe('/features page', () => {
     expect(pageSource).toContain("billingPlanCapabilityPlanLabels('video_generation')");
     expect(pageSource).toContain('Included on ${IMAGE_PLANS} plans.');
     expect(pageSource).toContain('Included on ${VIDEO_PLANS} plans.');
+  });
+});
+
+describe('/features example skills', () => {
+  it('names only skills the product catalog ships', () => {
+    const lock = JSON.parse(
+      readFileSync(resolve(FEATURES_DIR, '../../../../skills-lock.json'), 'utf8'),
+    ) as { skills: Record<string, { audience?: string }> };
+    const listed = /const EXAMPLE_SKILLS = \[([^\]]+)\]/u.exec(pageSource)?.[1] ?? '';
+    const skills = [...listed.matchAll(/'([a-z-]+)'/gu)].flatMap((m) => (m[1] ? [m[1]] : []));
+
+    expect(skills.length).toBeGreaterThan(0);
+    for (const skill of skills) expect(lock.skills[skill]?.audience, skill).toBe('product');
   });
 });
 

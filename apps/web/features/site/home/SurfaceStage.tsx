@@ -23,7 +23,7 @@ export interface Surface {
   capabilities: readonly string[];
   platforms: string;
   status: string;
-  released: boolean;
+  usable: boolean;
   href: string;
   shape: 'window' | 'terminal' | 'phone';
   scene: ReactNode;
@@ -67,7 +67,7 @@ export function SurfaceStage({ surfaces, label }: { surfaces: readonly Surface[]
             onClick={() => choose(index)}
           >
             {surface.short}
-            {surface.released ? null : <span className={styles['soon']}>{surface.status}</span>}
+            {surface.usable ? null : <span className={styles['soon']}>{surface.status}</span>}
           </button>
         ))}
       </div>

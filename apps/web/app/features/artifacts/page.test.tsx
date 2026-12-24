@@ -1,9 +1,12 @@
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
+vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => <div /> }));
+vi.mock('react', async (load) => ({
+  ...(await load<typeof import('react')>()),
+  ViewTransition: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 import ArtifactsFeaturePage from './page';
@@ -30,14 +33,14 @@ describe('ArtifactsFeaturePage capability claims', () => {
   it('does not describe managed publishing as unshipped', () => {
     render(<ArtifactsFeaturePage />);
 
-    const publishRow = screen.getByText('Publish').parentElement;
+    const publishRow = screen.getByText('Publish').closest('details');
     expect(publishRow?.textContent ?? '').not.toMatch(UNSHIPPED_LANGUAGE);
   });
 
   it('describes the publish path that actually ships: a public link plus revocation', () => {
     render(<ArtifactsFeaturePage />);
 
-    const publishRow = screen.getByText('Publish').parentElement?.textContent ?? '';
+    const publishRow = screen.getByText('Publish').closest('details')?.textContent ?? '';
     expect(publishRow).toMatch(/public links? open for anyone with the link/i);
     expect(publishRow).toMatch(/unpublish/i);
   });

@@ -47,6 +47,19 @@ const VIDEO_PROMPT = 'A paper boat drifting down a rain gutter, slow push-in.';
 const VIDEO_ELAPSED = '42s';
 const VIDEO_PROGRESS = '38%';
 
+/** What the example asks for, in the words the composer shows, for pages that lift it out. */
+export const VIDEO_SCENE_CHOICES = {
+  prompt: VIDEO_PROMPT,
+  seconds: DURATION ?? null,
+  shape: [ASPECT?.id, QUALITY?.label, DURATION === undefined ? undefined : `${DURATION}s`].filter(
+    (choice): choice is string => Boolean(choice),
+  ),
+  estimate:
+    ESTIMATE === null
+      ? null
+      : `About ${formatCredits(ESTIMATE, { maximumFractionDigits: ESTIMATE < 10 ? 1 : 0 })}`,
+} as const;
+
 const SCENE_LABELS: Record<VideoSceneView, string> = {
   generating: 'Authored example of a video being generated in a chat',
   ready: 'Authored example of a finished video in a chat',

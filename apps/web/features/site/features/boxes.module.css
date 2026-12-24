@@ -1,0 +1,497 @@
+.chat {
+  padding: 1.75rem var(--s-box-inset) 0;
+}
+
+[data-site] .chat :global(.agi-app-thread) {
+  overflow: visible;
+  mask-image: none;
+}
+
+/* ---- a page, standing on the floor of its box ---- */
+
+.document {
+  display: grid;
+  margin: 1.5rem var(--s-box-inset) 0;
+  border: 1px solid var(--chat-border-strong);
+  border-block-end: 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  overflow: clip;
+}
+
+.documentBar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid var(--chat-border);
+  background: var(--chat-sidebar-bg);
+  font-size: 0.8125rem;
+}
+
+.documentBar span {
+  display: grid;
+  place-items: center;
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+  border-radius: 0.375rem;
+  color: var(--chat-text-muted);
+}
+
+.documentBar span[data-on] {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+}
+
+.documentBar svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.documentBar b {
+  padding-inline-start: 0.5rem;
+  font-weight: 600;
+}
+
+.documentBar i {
+  margin-inline-start: auto;
+  color: var(--chat-text-muted);
+  font-style: normal;
+}
+
+.sheet {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.5rem 1.75rem 3rem;
+  background: var(--c-white);
+  color: var(--c-dark-grey);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.sheet strong {
+  color: var(--c-near-black);
+  font-size: 1.5rem;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.sheet div {
+  display: grid;
+  gap: 0.25rem;
+  padding-block-start: 0.375rem;
+}
+
+.sheet div b {
+  color: var(--c-near-black);
+  font-size: 1rem;
+}
+
+.sheet div span {
+  display: list-item;
+  margin-inline-start: 1.125rem;
+  list-style: disc;
+}
+
+/* ---- a project's three kinds of thing ---- */
+
+.project {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1.75rem var(--s-box-inset) 0;
+  font-size: 0.875rem;
+}
+
+.project > b {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.project > p {
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--s-chip);
+  line-height: 1.5;
+}
+
+.project > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.project ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-block: 0.6875rem;
+  border-block-start: 1px solid var(--s-line);
+  font-weight: 500;
+}
+
+.project li svg {
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
+  color: var(--chat-text-muted);
+}
+
+/* ---- sentences ---- */
+
+.facts {
+  margin: 0;
+  padding: 1.25rem var(--s-box-inset) 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.facts li {
+  padding-block: 0.875rem;
+}
+
+.facts li + li {
+  border-block-start: 1px solid var(--s-line);
+}
+
+/* ---- research ---- */
+
+.plan,
+.report {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  padding: 1.75rem var(--s-box-inset) 0;
+}
+
+.plan p,
+.report p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 560;
+}
+
+.report p {
+  color: var(--chat-text-secondary);
+  font-weight: 400;
+}
+
+.plan p svg,
+.report p svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.plan ol,
+.report ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.plan li {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.plan li svg {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-block-start: 0.0625rem;
+  padding: 0.1875rem;
+  border-radius: 50%;
+  background: var(--s-blue);
+  color: var(--s-on-blue);
+  stroke-width: 3.5;
+}
+
+.report strong {
+  font-size: 1.375rem;
+  font-weight: 640;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.report li {
+  padding-inline-start: 1rem;
+  text-indent: -1rem;
+}
+
+.report li::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.3125rem;
+  block-size: 0.3125rem;
+  margin-inline-end: 0.6875rem;
+  border-radius: 50%;
+  background: currentcolor;
+  vertical-align: 0.15em;
+}
+
+.report a {
+  color: var(--s-link);
+  font-weight: 560;
+}
+
+/* ---- a file ---- */
+
+.code {
+  margin: 0;
+  padding: 1.75rem var(--s-box-inset) 0;
+  color: var(--s-ink);
+  font: 400 0.8125rem/1.85 var(--s-code);
+  overflow: clip;
+}
+
+.code b {
+  color: var(--s-mark);
+  font-weight: 500;
+}
+
+.code i {
+  color: var(--s-soft);
+  font-style: normal;
+}
+
+/* ---- pictures fill their box to its edges ---- */
+
+.picture,
+.film {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+
+.picture > svg,
+.film > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.picture span {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline: 1rem auto;
+  max-inline-size: calc(100% - 2rem);
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.875rem;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-key);
+  color: var(--s-ink);
+  font:
+    450 0.8125rem/1.4 var(--font-geist-sans),
+    sans-serif;
+}
+
+.film > span {
+  position: absolute;
+  inset: auto 1rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--c-white);
+}
+
+.film > span svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: currentcolor;
+}
+
+.film i {
+  position: relative;
+  flex: 1;
+  block-size: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.32);
+}
+
+.film i::after {
+  content: '';
+  position: absolute;
+  inset: 0 68% 0 0;
+  border-radius: inherit;
+  background: var(--c-white);
+}
+
+.voice {
+  display: grid;
+  align-content: center;
+  gap: 1.5rem;
+  block-size: 100%;
+  padding: 1.5rem var(--s-box-inset);
+}
+
+.voice > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 6rem;
+}
+
+.voice i {
+  flex: none;
+  inline-size: 3px;
+  block-size: 100%;
+  border-radius: 99rem;
+  background: var(--s-ink);
+  transform: scaleY(var(--level));
+}
+
+.voice i:nth-child(n + 30) {
+  background: var(--s-line-strong);
+}
+
+.voice p {
+  color: var(--s-ink);
+  font:
+    500 1.0625rem/1.35 var(--font-geist-sans),
+    sans-serif;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* ---- what comes from outside ---- */
+
+.permissions,
+.skills {
+  margin: 0;
+  padding: 1.25rem var(--s-box-inset) 0;
+  list-style: none;
+}
+
+.permissions li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+  color: var(--s-ink);
+  font: 450 0.8125rem/1.4 var(--s-code);
+}
+
+.permissions li + li,
+.skills li + li {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.permissions li > span:nth-child(2) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answers {
+  display: flex;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: 0.625rem;
+  background: var(--s-chip);
+}
+
+.answers i {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.4375rem;
+  color: var(--s-soft);
+  font: 520 0.75rem/1 var(--s-body);
+  white-space: nowrap;
+}
+
+.answers i[data-on] {
+  background: var(--s-card);
+  box-shadow: var(--s-lift-key);
+  color: var(--s-ink);
+}
+
+.answers svg {
+  inline-size: 0.8125rem;
+  block-size: 0.8125rem;
+}
+
+.apps {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  align-content: center;
+  justify-content: start;
+  gap: 0.875rem;
+  block-size: 100%;
+  margin: 0;
+  padding: 1.75rem var(--s-box-inset) 0.75rem;
+  list-style: none;
+}
+
+.plugin {
+  display: grid;
+  gap: 1.25rem;
+  align-content: center;
+  block-size: 100%;
+  padding: 1.75rem var(--s-box-inset) 0.75rem;
+}
+
+.plugin pre {
+  margin: 0;
+  color: var(--s-ink);
+  font: 450 0.8125rem/1.8 var(--s-code);
+  white-space: pre-wrap;
+}
+
+.plugin pre i {
+  color: var(--s-soft);
+  font-style: normal;
+}
+
+.plugin pre b {
+  color: var(--s-mark);
+  font-weight: 500;
+}
+
+.skills li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  color: var(--s-ink);
+  font-size: 0.9375rem;
+  font-weight: 520;
+}
+
+.skills code {
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 0.4375rem;
+  background: var(--s-chip);
+  font: 560 0.875rem/1 var(--s-code);
+}
+
+@media (max-width: 699px) {
+  .apps {
+    gap: 0.625rem;
+  }
+
+  .apps li {
+    --tile: 3rem;
+  }
+
+  .answers i:not([data-on]) {
+    display: none;
+  }
+}

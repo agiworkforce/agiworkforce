@@ -1,0 +1,243 @@
+.hero {
+  padding-block: clamp(2rem, 1.2rem + 3vw, 4.5rem) clamp(2.5rem, 1.8rem + 3vw, 5rem);
+}
+
+.heroHead {
+  display: grid;
+  gap: 1.5rem 4rem;
+  padding-block-end: var(--s-beat);
+}
+
+[data-site] .title {
+  display: grid;
+  gap: 0.07em;
+  font-size: clamp(3.25rem, 1.9rem + 5.6vw, 6.5rem);
+  font-weight: 620;
+  line-height: 0.98;
+  letter-spacing: -0.058em;
+}
+
+.title > span + span {
+  font-size: 0.46em;
+  font-weight: 560;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+
+.heroHead > div {
+  display: grid;
+  gap: 1.5rem;
+  align-content: end;
+}
+
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  justify-items: start;
+}
+
+.start > form {
+  inline-size: 100%;
+}
+
+.start fieldset {
+  min-inline-size: 0;
+  margin: 0;
+}
+
+/* ---- the group: twelve columns, and no two rows cut alike ---- */
+
+.loop {
+  padding-block-start: var(--s-chapter);
+}
+
+.head {
+  display: grid;
+  gap: 1rem 4rem;
+  padding-block-end: var(--s-beat);
+}
+
+.cell {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+  scroll-margin-block-start: calc(var(--s-header) + 1rem);
+}
+
+.media {
+  padding-block: var(--s-chapter);
+}
+
+.media h2,
+.extendTitle {
+  padding-block-end: var(--s-beat);
+}
+
+.extendBoxes .cell {
+  background: var(--s-card);
+}
+
+/* ---- two ways to start ---- */
+
+.close {
+  display: grid;
+  gap: var(--s-beat);
+  padding-block-end: var(--s-chapter);
+}
+
+.close h2 {
+  max-inline-size: 13em;
+}
+
+.ways {
+  display: grid;
+  gap: 2.5rem 5rem;
+}
+
+.ways > div {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.ways ul {
+  inline-size: 100%;
+  padding-block-end: 0.5rem;
+}
+
+.ways li {
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--s-line);
+  color: var(--s-ink);
+}
+
+.ways li svg {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-block-start: 0.25rem;
+  color: var(--s-mark);
+}
+
+@media (max-width: 899px) {
+  [data-site] .cell :global(.s-box-show) {
+    flex: none;
+    min-block-size: 15rem;
+    max-block-size: 21rem;
+  }
+
+  [data-site] .mediaBoxes > :not(:last-child) :global(.s-box-show) {
+    block-size: 19rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .heroHead,
+  .head {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .head {
+    align-items: end;
+  }
+
+  .loopBoxes,
+  .mediaBoxes,
+  .extendBoxes {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .loopBoxes > :first-child {
+    grid-column: span 7;
+  }
+
+  .loopBoxes > :nth-child(2) {
+    grid-column: span 5;
+  }
+
+  .loopBoxes > :nth-child(3) {
+    grid-column: span 5;
+  }
+
+  .loopBoxes > :nth-child(4) {
+    grid-column: span 3;
+  }
+
+  .loopBoxes > :nth-child(5) {
+    grid-column: span 4;
+  }
+
+  .mediaBoxes {
+    grid-template-rows: 28rem;
+  }
+
+  .mediaBoxes > :first-child {
+    grid-column: span 4;
+  }
+
+  .mediaBoxes > :nth-child(2) {
+    grid-column: span 5;
+  }
+
+  .mediaBoxes > :last-child {
+    grid-column: span 3;
+  }
+
+  .extendBoxes {
+    grid-template-rows: 23rem 23rem;
+  }
+
+  .extendBoxes > :is(:first-child, :last-child) {
+    grid-column: span 7;
+  }
+
+  .extendBoxes > :is(:nth-child(2), :nth-child(3)) {
+    grid-column: span 5;
+  }
+
+  .ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .loopBoxes > :nth-child(6) {
+    grid-column: 1 / -1;
+  }
+
+  /* The last of the six lies down: its piece beside its words, across the whole group. */
+  .loopBoxes > :nth-child(6) :global(.s-box) {
+    flex-direction: row-reverse;
+    align-items: stretch;
+  }
+
+  .loopBoxes > :nth-child(6) :global(.s-box-words) {
+    flex: 0 0 42%;
+  }
+
+  .loopBoxes {
+    grid-template-rows: 32rem 27rem 19rem;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1099px) {
+  .loopBoxes {
+    grid-template-rows: 30rem 27rem 27rem 19rem;
+  }
+
+  .loopBoxes > :nth-child(3) {
+    grid-column: span 7;
+  }
+
+  .loopBoxes > :nth-child(4) {
+    grid-column: span 5;
+  }
+
+  .loopBoxes > :nth-child(5) {
+    grid-column: 1 / -1;
+  }
+}
