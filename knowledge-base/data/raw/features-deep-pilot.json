@@ -3337,7 +3337,7 @@
             "access_and_usage": {
               "account": "Signed-in AGI account. Mobile also needs Cloud unlocked (apps/mobile/app/(app)/schedules/index.tsx:181-189).",
               "permissions": "Browsing needs none beyond the page. Saving is gated by the workspace 'schedules' feature policy (apps/web/app/api/schedules/route.ts:114).",
-              "subscription": "Gallery shown only when the plan allows scheduled tasks: local-only, own-key and Free are 0; Basic 3; Premium 5; Max 15; Ultra 25; Team 10; Team Premium 15; Enterprise unlimited (packages/contracts/types/src/billing-catalog.ts:572-723, 816).",
+              "subscription": "Gallery shown only when the plan allows scheduled tasks: local-only, own-key and Free are 0; Premium 5; Max 15; Ultra 25; Team 10; Team Premium 15; Enterprise unlimited (packages/contracts/types/src/billing-catalog.ts:572-723, 816).",
               "limits_and_metering": "No limit on opening templates. Saving counts against the plan's scheduled task limit (apps/web/lib/services/schedule-service.ts:877).",
               "flags": "Mobile FEATURES.schedules is true (apps/mobile/lib/v1FeatureFlags.ts:14).",
               "model_compatibility": "Not applicable until save; save validates the model (F063-03).",
@@ -3399,7 +3399,7 @@
                 {
                   "name": "Template only seeds a draft",
                   "steps": [
-                    "Sign in on a Basic account with no routines",
+                    "Sign in on a Premium account with no routines",
                     "Open /chat/schedules",
                     "Click 'Weekly review'",
                     "Watch the network panel",
@@ -3413,7 +3413,7 @@
                     "Sign in on a Free account",
                     "Open /chat/schedules"
                   ],
-                  "expected": "Text says Scheduled tasks are available on Basic and higher plans, button 'Upgrade plan', no template grid"
+                  "expected": "Text says Scheduled tasks are available on Premium and higher plans, button 'Upgrade plan', no template grid"
                 },
                 {
                   "name": "Mobile briefing loses recent chats",
@@ -3684,7 +3684,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "POST with name, prompt, recurrence and timezone on a Basic account returns 201 and the row lists with a next run",
+                "POST with name, prompt, recurrence and timezone on a Premium account returns 201 and the row lists with a next run",
                 "A 501-character name returns a validation error and saves nothing",
                 "Two parallel creates on a plan with one slot left save exactly one",
                 "A Free account gets 403 with code schedules_not_in_plan and an upgrade link",
@@ -3895,7 +3895,7 @@
             "access_and_usage": {
               "account": "Signed-in AGI account on every app (apps/cli/src/schedules.rs:57-62; apps/extension-vscode/src/features/schedules/scheduleClient.ts:21-26).",
               "permissions": "Workspace 'schedules' policy on create (route.ts:114); owner must be an allowed account to run unattended (schedule-service.ts:1341 claim SQL).",
-              "subscription": "Plan limit on scheduled tasks: local-only 0, own-key 0, Free 0, Basic 3, Premium 5, Max 15, Ultra 25, Team 10, Team Premium 15, Enterprise unlimited (billing-catalog.ts:572-723). A lapsed paid plan is held to the Free allowance (apps/web/__tests__/api/schedules.test.ts:135).",
+              "subscription": "Plan limit on scheduled tasks: local-only 0, own-key 0, Free 0, Premium 5, Max 15, Ultra 25, Team 10, Team Premium 15, Enterprise unlimited (billing-catalog.ts:572-723). A lapsed paid plan is held to the Free allowance (apps/web/__tests__/api/schedules.test.ts:135).",
               "limits_and_metering": "Limit counted per user across workspaces (schedule-service.ts:868-900). Rate limits via withRateLimit (route.ts:99). Per-routine credit cap is F063-03/F063-06 scope.",
               "flags": "Mobile FEATURES.schedules (v1FeatureFlags.ts:14).",
               "model_compatibility": "Model must be Auto or a catalog model eligible for the plan (schedule-service.ts:559-577).",
@@ -3995,7 +3995,7 @@
                 {
                   "name": "Create and read back",
                   "steps": [
-                    "Sign in on Basic",
+                    "Sign in on Premium",
                     "POST /api/schedules with name, prompt, recurrence daily, timeOfDay 09:00, timezone",
                     "GET /api/schedules"
                   ],
@@ -4004,7 +4004,7 @@
                 {
                   "name": "Quota race",
                   "steps": [
-                    "On Basic with 2 routines send two parallel creates"
+                    "On Premium one routine below the limit send two parallel creates"
                   ],
                   "expected": "One 201, one 403 schedule_limit_reached"
                 },
@@ -4018,7 +4018,7 @@
                 {
                   "name": "Chat answer to routine",
                   "steps": [
-                    "On web, finish a chat answer on Basic",
+                    "On web, finish a chat answer on Premium",
                     "Open its menu and choose 'Run this on a schedule'"
                   ],
                   "expected": "Scheduled page opens with the form filled; no routine until Save"
@@ -4134,7 +4134,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:644 maxScheduledTasks 3"
               },
               {
@@ -4582,7 +4582,7 @@
                 {
                   "name": "Ineligible model",
                   "steps": [
-                    "On Basic POST a model only higher plans list"
+                    "On Premium POST a model only higher plans list"
                   ],
                   "expected": "Validation error 'Model is not available for Managed Cloud schedules on the current plan'"
                 },
@@ -5936,8 +5936,8 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
-                "evidence": "A routine is required, and Basic is the first plan with 3 (billing-catalog.ts:644)"
+                "to": "plan:premium",
+                "evidence": "A routine is required, and Premium is the first plan with any (billing-catalog.ts:644)"
               },
               {
                 "rel": "configured_by",
@@ -6303,7 +6303,7 @@
             "access_and_usage": {
               "account": "Signed-in AGI account; VS Code and CLI use account tokens; Chrome signs in through Clerk (schedulesSection.ts:340).",
               "permissions": "Routine owner only (object-level owner predicate, schedule-service.ts:1531); CSRF for browser; workspace access policy at execution through evaluateManagedComputeAccess 'schedules' (executor:889-911); approval of a paused step by the owner.",
-              "subscription": "Plan limit counts routines, not runs. Execution needs the plan to still allow scheduled runs; otherwise the run is cancelled with a message. Basic and up (billing-catalog.ts:644-723).",
+              "subscription": "Plan limit counts routines, not runs. Execution needs the plan to still allow scheduled runs; otherwise the run is cancelled with a message. Premium and up (billing-catalog.ts:644-723).",
               "limits_and_metering": "Idempotency key 8-128 characters; 40 s wait; maxDuration 60 s; sweep handles up to 50 runs per sweep; per-routine credit cap up to 1,000,000 credits and Maximum Runs up to 1,000,000 (schedule-service.ts:731-745; schedules.ts:12); usage reserved per run.",
               "flags": "Mobile FEATURES.schedules true.",
               "model_compatibility": "As F063-03.",
@@ -6711,7 +6711,7 @@
                 "A price entry is checkoutReady only when the Stripe price exists, its amount equals the catalog amount and its tax behaviour matches the currency (apps/web/lib/server/localized-pricing-service.ts:121-130).",
                 "The annual toggle shows only when the yearly Team price is checkoutReady (apps/web/features/billing/lib/localized-pricing.ts:119-128; page.tsx:377-380).",
                 "The saving percent is computed as round((1 - yearly/12/monthly) x 100) from catalog prices (page.tsx:151-154).",
-                "Individual plans always use monthly: selectedInterval returns monthly unless the plan is per seat (page.tsx:446-448). Docs agree: Basic, Premium, Max and Ultra are billed monthly only, Team monthly or yearly (doc: docs/product/definition.md:313).",
+                "Individual plans always use monthly: selectedInterval returns monthly unless the plan is per seat (page.tsx:446-448). Docs agree: Premium, Max and Ultra are billed monthly only, Team monthly or yearly (doc: docs/product/definition.md:313).",
                 "While account state is unknown the plan button reads 'Checking account…' and is disabled (page.tsx:494-500).",
                 "Signed-out click sends the user to sign-in with return to /pricing or to the Team anchor with seats kept (page.tsx:602-607).",
                 "Desktop (Electron) shows this same page (doc: AGENTS.md section 5).",
@@ -6727,7 +6727,7 @@
                 "Web upgrades are gated by a waitlist or access code for accounts without a paid plan, so the plan button reads 'Join the <plan> waitlist' (apps/web/app/pricing/page.tsx:594-598; doc: docs/product/commercial.md:56-72)."
               ],
               "not_available": [
-                "Yearly billing for Basic, Premium, Max and Ultra on every app (doc: docs/product/definition.md:313).",
+                "Yearly billing for Premium, Max and Ultra on every app (doc: docs/product/definition.md:313).",
                 "A comparison screen inside CLI and Chrome."
               ]
             },
@@ -6746,7 +6746,7 @@
                   "source": "doc: AGENTS.md section 4"
                 },
                 {
-                  "statement": "Only Team is sold yearly; Basic, Premium, Max and Ultra are monthly only.",
+                  "statement": "Only Team is sold yearly; Premium, Max and Ultra are monthly only.",
                   "source": "doc: docs/product/definition.md:313"
                 },
                 {
@@ -7887,7 +7887,7 @@
             "purpose": {
               "what_it_does": "Previews and applies an upgrade of a live Stripe subscription, with proration lines, tax, an optional promotion code, and a confirmation.",
               "why_it_exists": "Upgrades must explain proration: credit for unused time, the charge today, and when renewal happens (S83.05), and users can enter a promotion code when buying (S83.07). Charging a saved card needs explicit assent.",
-              "who_uses_it": "Paying web and Desktop users on Basic, Premium or Max moving up, and Team owners adding seats or moving from an individual plan to Team.",
+              "who_uses_it": "Paying web and Desktop users on Premium or Max moving up, and Team owners adding seats or moving from an individual plan to Team.",
               "problems_solved": [
                 "Surprise charges: the dialog shows what will be taken today.",
                 "Stale prices: the token expires after 10 minutes and must match user, plan, interval, seats and code.",
@@ -8283,8 +8283,8 @@
                 {
                   "name": "Prorated upgrade",
                   "steps": [
-                    "Sign in with an active Basic plan on a test Stripe account.",
-                    "Open /upgrade/pro.",
+                    "Sign in with an active Premium plan on a test Stripe account.",
+                    "Open /upgrade/max.",
                     "Read the order details, tick the agreement, click Subscribe."
                   ],
                   "expected": "Credit and charge lines match Stripe's invoice; plan becomes the higher tier after the webhook."

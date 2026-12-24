@@ -212,7 +212,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | None found for reading the public pages. A ticket needs an account (support/page.tsx:107-110). |
 | Permissions | none found in the code |
-| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:premium, plan:max, plan:ultra have none (support-content.ts:15-40). |
+| Subscription | Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:premium, plan:max, plan:ultra have none (support-content.ts:15-40). |
 | Limits and metering | none found for the pages. Sample calls use the gateway limits described in F105-08. |
 | Feature flags | none found in the code |
 | Model compatibility | Docs state the gateway speaks the OpenAI chat format and lists which parameters are passed or ignored (page.tsx:297-308). |

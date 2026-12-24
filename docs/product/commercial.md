@@ -45,7 +45,7 @@ numbers live in `packages/contracts/types/src/managed-usage-limits.ts` and
   Auto stays on the everyday class (D-2026-12-01-04).
 - Free has no images and no deep research, and a daily count of uploads and web
   searches (D-2026-12-01-05).
-- Free stays more generous than Basic until 2027-01-01, so upgrade copy sells
+- Free stays at least as generous as Premium until 2027-01-01, so upgrade copy sells
   models and features, not more usage (D-2026-12-02-05).
 - Free's usage screen shows only Upgrade where a plan can be bought or its
   waitlist joined (R-05, D-2026-12-02-06). One build differs today. Mobile v1

@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F002-07 Pricing, plans and usage explanations
 
-The public /pricing page on the web app lists Free, Basic, Premium, Max and Ultra for individuals and Team (per seat) plus Enterprise for businesses, with a comparison table and usage notes. A signed-in visitor can start Stripe checkout, but new paid purchases are gated behind an upgrade waitlist or access code until the operator opens upgrades.
+The public /pricing page on the web app lists Free, Premium, Max and Ultra for individuals and Team (per seat) plus Enterprise for businesses, with a comparison table and usage notes. A signed-in visitor can start Stripe checkout, but new paid purchases are gated behind an upgrade waitlist or access code until the operator opens upgrades.
 
 Area: [2. Public website and acquisition screens](README.md). Requirement items: [S2.22](../../10-requirements/capabilities/002-public-website-and-acquisition-screens.md#s222), [S2.23](../../10-requirements/capabilities/002-public-website-and-acquisition-screens.md#s223), [S2.25](../../10-requirements/capabilities/002-public-website-and-acquisition-screens.md#s225), [S2.26](../../10-requirements/capabilities/002-public-website-and-acquisition-screens.md#s226).
 
@@ -74,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Title and a two-button group: the individual audience button and the business audience button (Team and Enterprise) (page.tsx:1006-1031).
-- Individual cards: Free, Basic, Premium, Max, Ultra, each with price per month, body text, one action button and a feature list; Ultra carries an asterisk footnote about the missing five-hour cap (page.tsx:880-960).
+- Individual cards: Free, Premium, Max, Ultra, each with price per month, body text, one action button and a feature list; Ultra carries an asterisk footnote about the missing five-hour cap (page.tsx:880-960).
 - Free card button is a link to sign-in or home (page.tsx:926-929).
 - Team band: Monthly / Annual toggle (shown only when yearly checkout is ready), Standard and Premium seat rows, seat count number input, Premium seat count input, running total, Team button, 'Contact sales' link (page.tsx:1048-1206).
 - Enterprise card: Custom price and Contact sales link to /contact-sales (page.tsx:1213-1226).
@@ -113,7 +113,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Basic $8, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157).
+- All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157).
 - Individual plans are sold monthly only; only Team has a yearly option, and the toggle appears only when yearly checkout is ready (page.tsx:1051; apps/web/features/billing/lib/localized-pricing.ts:119). Checkout rejects a yearly interval for a plan that does not sell it (apps/web/lib/validations/checkout.ts:30-36).
 - Localized prices come from GET /api/pricing/localized using the trusted country header, cached 300 seconds (apps/web/app/api/pricing/localized/route.ts:9-20).
 - Comparison table cells are computed from catalog functions (canUseBillingPlanCapability, getBillingPlanProductLimits, canAccessModelForSubscriptionTier) and show 'coming soon' for unreleased capabilities (page.tsx:140-215, 745-868).
@@ -272,7 +272,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Seat picker shows 5; total equals 4 Standard plus 1 Premium for the interval; Premium input is capped at the seat count.
 - **Table matches catalog**
   1. Open the individual view.
-  2. Compare every row for Basic and Ultra with billing-catalog limits and the server's enforced limits.
+  2. Compare every row for Premium and Ultra with billing-catalog limits and the server's enforced limits.
   - Expected: Each cell agrees; any mismatch is a defect (this check has not been run).
 - **Region without a price**
   1. Request from a country without a price entry.

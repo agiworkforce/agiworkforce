@@ -153,7 +153,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. POST with name, prompt, recurrence and timezone on a Basic account returns 201 and the row lists with a next run
+1. POST with name, prompt, recurrence and timezone on a Premium account returns 201 and the row lists with a next run
 2. A 501-character name returns a validation error and saves nothing
 3. Two parallel creates on a plan with one slot left save exactly one
 4. A Free account gets 403 with code schedules_not_in_plan and an upgrade link
@@ -226,7 +226,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in AGI account on every app (apps/cli/src/schedules.rs:57-62; apps/extension-vscode/src/features/schedules/scheduleClient.ts:21-26). |
 | Permissions | Workspace 'schedules' policy on create (route.ts:114); owner must be an allowed account to run unattended (schedule-service.ts:1341 claim SQL). |
-| Subscription | Plan limit on scheduled tasks: local-only 0, own-key 0, Free 0, Basic 3, Premium 5, Max 15, Ultra 25, Team 10, Team Premium 15, Enterprise unlimited (billing-catalog.ts:572-723). A lapsed paid plan is held to the Free allowance (apps/web/__tests__/api/schedules.test.ts:135). |
+| Subscription | Plan limit on scheduled tasks: local-only 0, own-key 0, Free 0, Premium 5, Max 15, Ultra 25, Team 10, Team Premium 15, Enterprise unlimited (billing-catalog.ts:572-723). A lapsed paid plan is held to the Free allowance (apps/web/__tests__/api/schedules.test.ts:135). |
 | Limits and metering | Limit counted per user across workspaces (schedule-service.ts:868-900). Rate limits via withRateLimit (route.ts:99). Per-routine credit cap is F063-03/F063-06 scope. |
 | Feature flags | Mobile FEATURES.schedules (v1FeatureFlags.ts:14). |
 | Model compatibility | Model must be Auto or a catalog model eligible for the plan (schedule-service.ts:559-577). |
@@ -267,18 +267,18 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Create and read back**
-  1. Sign in on Basic
+  1. Sign in on Premium
   2. POST /api/schedules with name, prompt, recurrence daily, timeOfDay 09:00, timezone
   3. GET /api/schedules
   - Expected: 201 then the schedule appears with nextExecutionAt in the future
 - **Quota race**
-  1. On Basic with 2 routines send two parallel creates
+  1. On Premium one routine below the limit send two parallel creates
   - Expected: One 201, one 403 schedule_limit_reached
 - **Free refusal**
   1. Sign in on Free and POST a valid body
   - Expected: 403 with code schedules_not_in_plan; no row saved
 - **Chat answer to routine**
-  1. On web, finish a chat answer on Basic
+  1. On web, finish a chat answer on Premium
   2. Open its menu and choose 'Run this on a schedule'
   - Expected: Scheduled page opens with the form filled; no routine until Save
 - **CLI create refused in Local**

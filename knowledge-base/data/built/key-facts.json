@@ -89,7 +89,7 @@
  },
  {
   "page": "SYS-model-catalog-and-routing",
-  "fact": "tierMaximumProfiles and tierAllowedSlots each have six keys (free, basic, pro, max, enterprise, byok); max_15x, team and team_premium rely on normalizeTier. Free's allowed slots are free_workhorse, free_workhorse_fast, fast_anthropic, fast_qwen.",
+  "fact": "tierMaximumProfiles and tierAllowedSlots each have six keys (free, pro, max, enterprise, byok); max_15x, team and team_premium rely on normalizeTier. Free's allowed slots are free_workhorse, free_workhorse_fast, fast_anthropic, fast_qwen.",
   "basis": "code",
   "evidence": [
    "packages/ai/model-registry/catalog/routing-policies.json auto.tierMaximumProfiles, auto.tierAllowedSlots",
@@ -167,7 +167,7 @@
  },
  {
   "page": "SYS-model-catalog-and-routing",
-  "fact": "Plan display names: Local Mode, Local Mode + BYOK, Free, Basic, Premium (id pro), Max, Ultra (id max_15x), Team, Team Premium, Enterprise.",
+  "fact": "Plan display names: Local Mode, Local Mode + BYOK, Free, Premium (id pro), Max, Ultra (id max_15x), Team, Team Premium, Enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:166-230"
@@ -1034,7 +1034,7 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Code plan tiers are free, basic, premium, max, ultra, team, team_premium, enterprise (plus local-only and byok at zero price); each id is the label it is sold under. PAID_TIERS means basic and above; PREMIUM_AND_ABOVE_TIERS means premium, max, ultra, team, team_premium, enterprise.",
+  "fact": "Code plan tiers are free, premium, max, ultra, team, team_premium, enterprise (plus local-only and byok at zero price); each id is the label it is sold under. PAID_TIERS means premium, max, ultra, team, team_premium, enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:5-16",
@@ -1043,7 +1043,7 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Plan capabilities: chat, tools, projects, memory, skills, connectors and sync are in every tier from free; remote control, deep research and image generation are PAID_TIERS; AGI Work, managed API, developer surfaces, Slack app and artifact connectors are PREMIUM_AND_ABOVE_TIERS; video only ultra and enterprise.",
+  "fact": "Plan capabilities: chat, tools, projects, memory, skills, connectors and sync are in every tier from free; remote control, deep research and image generation are PAID_TIERS; AGI Work, managed API, developer surfaces, Slack app and artifact connectors are PAID_TIERS; video only ultra and enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:343-364"
@@ -1051,7 +1051,7 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Which plan capability a Cloud chat needs depends on the calling app: web, mobile, desktop and Chrome need managed_chat (all tiers from free); CLI and VS Code need developer_surfaces (PREMIUM_AND_ABOVE_TIERS); the open API needs managed_api. A token bound to no app gets none. So a Free or Basic account gets Cloud chat on four apps and not on CLI or VS Code: not one uniform subscription check.",
+  "fact": "Which plan capability a Cloud chat needs depends on the calling app: web, mobile, desktop and Chrome need managed_chat (all tiers from free); CLI and VS Code need developer_surfaces (PAID_TIERS); the open API needs managed_api. A token bound to no app gets none. So a Free account gets Cloud chat on four apps and not on CLI or VS Code: not one uniform subscription check.",
   "basis": "code",
   "evidence": [
    "apps/web/lib/free-chat-surface-policy.ts:42-52",
@@ -1061,7 +1061,7 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "Plan limits by tier: Free has 5 projects, 5 uploads per day, 1 custom MCP server, 25 connector tools, 2 sandboxes, 0 scheduled tasks and no coding-agent budget; Basic has 0 scheduled tasks and 5 sandboxes; Premium has 10 scheduled tasks and 10 sandboxes. local-only and byok tiers have 0 sandboxes and 0 scheduled tasks.",
+  "fact": "Plan limits by tier: Free has 5 projects, 5 uploads per day, 1 custom MCP server, 25 connector tools, 2 sandboxes, 0 scheduled tasks and no coding-agent budget; Premium has 10 scheduled tasks and 10 sandboxes. local-only and byok tiers have 0 sandboxes and 0 scheduled tasks.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:811-909"
@@ -1069,7 +1069,7 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "AGI Code (cloud coding) is included when a plan has both a sandbox allowance and a daily coding-agent budget above zero, which starts at Basic. This differs from the PREMIUM_AND_ABOVE_TIERS rule for CLI and VS Code Cloud models.",
+  "fact": "AGI Code (cloud coding) is included when a plan has both a sandbox allowance and a daily coding-agent budget above zero, which starts at Premium. This differs from the PAID_TIERS rule for CLI and VS Code Cloud models.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:1237-1239 (planIncludesAgiCode)",
@@ -1115,7 +1115,7 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "The CLI discovers local models on loopback addresses (Ollama and LM Studio defaults) and never gates local or own-key models by plan; it hides every managed model from Free, Basic and own-key accounts.",
+  "fact": "The CLI discovers local models on loopback addresses (Ollama and LM Studio defaults) and never gates local or own-key models by plan; it hides every managed model from Free and own-key accounts.",
   "basis": "code",
   "evidence": [
    "apps/cli/src/local_models.rs:5-6",
@@ -1155,7 +1155,7 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Plan tiers are local-only, byok, free, basic, premium, max, ultra, team, team_premium, enterprise; stored keys written before the rename (pro, max_15x) are read as premium and ultra.",
+  "fact": "Plan tiers are local-only, byok, free, premium, max, ultra, team, team_premium, enterprise; stored keys written before the rename (pro, max_15x) are read as premium and ultra.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:6-16",
@@ -1218,7 +1218,7 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Monthly USD prices: Basic 7, Premium 20, Max 100, Ultra 200, Team 25 per seat, Team Premium 125 per seat; Enterprise is contract priced.",
+  "fact": "Monthly USD prices: Premium 20, Max 100, Ultra 200, Team 25 per seat, Team Premium 125 per seat; Enterprise is contract priced.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:166-231"
@@ -1244,7 +1244,7 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Per-plan credit windows (5-hour / weekly / monthly): Free 200/1,500/2,000; Basic 10/100/400; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra none/5,000/20,000; Team 50/500/2,000 per seat; Team Premium 250/2,500/10,000 per seat.",
+  "fact": "Per-plan credit windows (5-hour / weekly / monthly): Free 200/1,500/2,000; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra none/5,000/20,000; Team 50/500/2,000 per seat; Team Premium 250/2,500/10,000 per seat.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/managed-usage-limits.ts:31-85"
@@ -1261,7 +1261,7 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Flagship-model usage is capped at 30% of the weekly allowance on Premium, Max, Ultra and per-seat team plans; Basic and Free have no flagship cap.",
+  "fact": "Flagship-model usage is capped at 30% of the weekly allowance on Premium, Max, Ultra and per-seat team plans; Free has no flagship cap.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/managed-usage-limits.ts:27",
@@ -1313,7 +1313,7 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Capabilities by tier: connectors on every cloud plan, Free included; Remote Control, Deep Research and images from Basic; AGI Work, managed API, developer surfaces, Slack app and artifact connectors from Premium; video only Ultra and Enterprise; team admin on team plans and Enterprise.",
+  "fact": "Capabilities by tier: connectors on every cloud plan, Free included; Remote Control, Deep Research and images from Premium; AGI Work, managed API, developer surfaces, Slack app and artifact connectors from Premium; video only Ultra and Enterprise; team admin on team plans and Enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:315-364"
@@ -2122,7 +2122,7 @@
  },
  {
   "page": "SYS-data-model-and-migrations",
-  "fact": "Plan tier ids and labels: free, basic, pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise, plus local-only and byok. In the database, subscriptions.plan_tier was last widened in 0074 and has no team_premium; team_premium is a seat type on Team.",
+  "fact": "Plan tier ids and labels: free, pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise, plus local-only and byok. In the database, subscriptions.plan_tier was last widened in 0074 and has no team_premium; team_premium is a seat type on Team.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:5-15,191-206",
@@ -2768,7 +2768,7 @@
  },
  {
   "page": "SYS-agents-tools-and-automation",
-  "fact": "Sandbox limits by plan: Free 2 sandboxes and 60 minutes; Basic 5; Premium 10; Max, Ultra and Enterprise 20; paid runs up to 24 hours; Local and BYOK 0.",
+  "fact": "Sandbox limits by plan: Free 2 sandboxes and 60 minutes; Premium 10; Max, Ultra and Enterprise 20; paid runs up to 24 hours; Local and BYOK 0.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:473-476",
@@ -2815,7 +2815,7 @@
  },
  {
   "page": "SYS-agents-tools-and-automation",
-  "fact": "Scheduled task caps by plan: Free, Local and BYOK 0; Basic 3; Premium 5; Max 15; Ultra 25; Team 10; Enterprise custom. Create is refused above the cap.",
+  "fact": "Scheduled task caps by plan: Free, Local and BYOK 0; Premium 5; Max 15; Ultra 25; Team 10; Enterprise custom. Create is refused above the cap.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:584-721",
@@ -2863,7 +2863,7 @@
  },
  {
   "page": "SYS-agents-tools-and-automation",
-  "fact": "Cloud Code agent classifies each shell command as safe, requires approval, or denied (sudo, curl, wget, git push, hard reset, credential files); Basic and up include it.",
+  "fact": "Cloud Code agent classifies each shell command as safe, requires approval, or denied (sudo, curl, wget, git push, hard reset, credential files); Premium and up include it.",
   "basis": "code",
   "evidence": [
    "apps/web/lib/services/cloud-code-agent-tools.ts:74-190",
@@ -3703,7 +3703,7 @@
  },
  {
   "page": "SYS-voice-and-media",
-  "fact": "Image generation on the managed route needs a subscription and the image_generation capability: pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise. Free and Basic get 403 plan_upgrade_required.",
+  "fact": "Image generation on the managed route needs a subscription and the image_generation capability: pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise. Free get 403 plan_upgrade_required.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:356",
@@ -5117,7 +5117,7 @@
  },
  {
   "page": "SURF-web",
-  "fact": "Web chat is managed Cloud only for all signed-in tiers including free; managed_chat capability is granted to free, basic, premium, max, ultra, team, team_premium and enterprise.",
+  "fact": "Web chat is managed Cloud only for all signed-in tiers including free; managed_chat capability is granted to free, premium, max, ultra, team, team_premium and enterprise.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:315-324",
@@ -5822,7 +5822,7 @@
  },
  {
   "page": "SURF-cli",
-  "fact": "Managed Cloud in the CLI requires the developer_surfaces capability, granted to Premium (`pro`), Max (`max`), Ultra (`max_15x`), Team (`team`), Team Premium (`team_premium`) and Enterprise (`enterprise`); Free and Basic fail closed.",
+  "fact": "Managed Cloud in the CLI requires the developer_surfaces capability, granted to Premium (`pro`), Max (`max`), Ultra (`max_15x`), Team (`team`), Team Premium (`team_premium`) and Enterprise (`enterprise`); Free fail closed.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:341,359",
@@ -6053,7 +6053,7 @@
  },
  {
   "page": "SURF-vscode",
-  "fact": "Managed models in the editor need a plan with the developer_surfaces capability: Premium (`pro`), Max (`max`), Ultra (`max_15x`), Team (`team`), Team Premium (`team_premium`), Enterprise (`enterprise`). Free and Basic are blocked.",
+  "fact": "Managed models in the editor need a plan with the developer_surfaces capability: Premium (`pro`), Max (`max`), Ultra (`max_15x`), Team (`team`), Team Premium (`team_premium`), Enterprise (`enterprise`). Free are blocked.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:181-227,341,359",
@@ -7927,7 +7927,7 @@
  },
  {
   "page": "ENG-troubleshooting",
-  "fact": "Free allowance sits above Basic in several windows. This is an open owner decision.",
+  "fact": "Free allowance sits above Premium in the 5-hour and weekly windows. This is an open owner decision.",
   "basis": "requirement",
   "evidence": [
    "audit/registers/known-flaws.md (PLAN-PAID-ALLOWANCES-BELOW-FREE-01)",
@@ -8389,7 +8389,7 @@
  },
  {
   "page": "REF-glossary",
-  "fact": "Ten tiers exist: local-only, byok, free, basic, premium, max, ultra, team, team_premium, enterprise. normalizeBillingPlanTier turns an absent or unrecognized key into free, for input nothing is granted on; requireBillingPlanTier, used for account decisions, throws on an unrecognized key.",
+  "fact": "Ten tiers exist: local-only, byok, free, premium, max, ultra, team, team_premium, enterprise. normalizeBillingPlanTier turns an absent or unrecognized key into free, for input nothing is granted on; requireBillingPlanTier, used for account decisions, throws on an unrecognized key.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:6-16",
@@ -8562,7 +8562,7 @@
  },
  {
   "page": "REF-glossary",
-  "fact": "Free managed monthly credits (2000) exceed Basic's (400) in the allowance table.",
+  "fact": "Free and Premium hold the same managed monthly credits (2000) in the allowance table.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/managed-usage-limits.ts:31-50"
@@ -8595,7 +8595,7 @@
  },
  {
   "page": "REF-product-requirements-sources",
-  "fact": "Plan IDs are local-only, byok, free, basic, pro, max, max_15x, team, team_premium, enterprise; public labels differ (Premium is `pro`, Ultra is `max_15x`).",
+  "fact": "Plan IDs are local-only, byok, free, pro, max, max_15x, team, team_premium, enterprise; public labels differ (Premium is `pro`, Ultra is `max_15x`).",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:167-231"
@@ -8603,7 +8603,7 @@
  },
  {
   "page": "REF-product-requirements-sources",
-  "fact": "Individual plans are named Basic, Premium (`pro`, $20), Max (`max`, $100) and Ultra (`max_15x`, $200); the names Pro, Max 5x and Max 20x are retired.",
+  "fact": "Individual plans are named Premium (`pro`, $20), Max (`max`, $100) and Ultra (`max_15x`, $200); the names Pro, Max 5x and Max 20x are retired.",
   "basis": "code",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:192-207"

@@ -50,3 +50,8 @@ subscription", and, after seeing the drawn screens, "Build AGI Code".
   it; its notice stays with the code and in the app. A person's ChatGPT plan therefore waits for
   OpenAI's answer to the interest form, because the route without a waitlist is for open-source apps
   (`docs/research/subscription-agents-in-agi-code-2026-12-24.md`).
+- **D-2026-12-24-09 People read "Your key", not "BYOK".** The founder: "yes change BYOK to Your Key
+  that's great". It is the label on every surface, in every language, in sentence case, beside Cloud and
+  Local. "BYOK" stays where it is the subject: the `/byok` page and its search metadata, the one FAQ
+  answer that explains it, and legal documents, where it is a defined term until their next revision.
+  Code identifiers, routes, environment variables and stored values do not change.

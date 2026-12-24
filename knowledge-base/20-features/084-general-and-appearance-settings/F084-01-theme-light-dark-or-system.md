@@ -224,7 +224,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Not needed for the device choice on any app. Web and Mobile Cloud mode need a sign-in for the account copy (CloudSettingsSync.tsx:192-201). |
 | Permissions | none found in the code. The account write passes the CSRF check and the signed-in user's database scope (apps/web/app/api/settings/preferences/route.ts imports requireCsrfToken and getUserScopedDb). |
-| Subscription | No plan limit seen. No entitlement check in AppearanceSection.tsx or appearance/index.tsx. Not governed by plan:free, plan:basic, plan:pro or plan:max. |
+| Subscription | No plan limit seen. No entitlement check in AppearanceSection.tsx or appearance/index.tsx. Not governed by plan:free, plan:pro or plan:max. |
 | Limits and metering | The settings endpoint is rate limited under the 'settings-activity' and 'settings-org-patch' limits (apps/web/app/api/settings/preferences/route.ts:136, 180). Nothing is metered as usage. |
 | Feature flags | none found in the code for the theme itself. |
 | Model compatibility | Not related to any model. |

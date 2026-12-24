@@ -320,7 +320,7 @@
             "access_and_usage": {
               "account": "Directory route reads no session (apps/web/app/api/connectors/directory/route.ts:115-157). Connected state needs a signed-in account (apps/web/app/api/connectors/route.ts:233-245). Mobile needs Clerk sign-in (index.tsx:519).",
               "permissions": "None for browsing. Workspace connector policy applies at connect time, not at browse (F055-03).",
-              "subscription": "Connectors capability is on every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); own-key (byok) and local-only plans get the plan lock. Capability handshake removes canUseConnectors when the tier lacks it (buildTierLayerGrant, apps/web/lib/services/capability-handshake-service.ts:110).",
+              "subscription": "Connectors capability is on every cloud tier, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); own-key (byok) and local-only plans get the plan lock. Capability handshake removes canUseConnectors when the tier lacks it (buildTierLayerGrant, apps/web/lib/services/capability-handshake-service.ts:110).",
               "limits_and_metering": "Directory route uses rate-limit bucket chat-conversation (route.ts:116). No usage metering found for browsing.",
               "flags": "CONNECTOR_RELEASE_STATE = coming_soon and the selective release list (connector-release.ts:14, 16-34); mobile FEATURES.connectors; kill-switch capability canUseConnectors (connectorSwitchOpen, apps/web/lib/connectors/connector-capability.ts:37-48).",
               "model_compatibility": "none found in the code; browsing is independent of the chat model.",
@@ -537,7 +537,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS) lists basic among tiers with connectors; also plan:free, plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"
               },
               {
@@ -3694,7 +3694,7 @@
             "access_and_usage": {
               "account": "Signed-in account required on every path. CLI account commands refuse Local and own-key modes (apps/cli/src/lib.rs:2617 and 7378).",
               "permissions": "Rows are scoped to the user through getUserScopedDb; CSRF and workspace access gate apply (route.ts:880-897). An admin-shared organization connector is a separate path not read here.",
-              "subscription": "The connectors capability is on every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); own-key and local-only plans lack it. The DELETE handler reads no plan or release check (route.ts:880-897).",
+              "subscription": "The connectors capability is on every cloud plan, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); own-key and local-only plans lack it. The DELETE handler reads no plan or release check (route.ts:880-897).",
               "limits_and_metering": "Rate limit bucket on the DELETE route (route.ts:886-887). No usage metering for disconnect found.",
               "flags": "Global connector release state is coming_soon with a selective list of released ids (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34); the web connect path and tools are gated, disconnect is not.",
               "model_compatibility": "none found in the code",
@@ -3952,7 +3952,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:premium",
-                "evidence": "connectors capability list CLOUD_CHAT_TIERS at packages/contracts/types/src/billing-catalog.ts:315-324, 351; same for plan:free, plan:basic, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"
+                "evidence": "connectors capability list CLOUD_CHAT_TIERS at packages/contracts/types/src/billing-catalog.ts:315-324, 351; same for plan:free, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"
               },
               {
                 "rel": "tested_by",
@@ -4320,7 +4320,7 @@
             "access_and_usage": {
               "account": "Signed-in account required. Rows are per user. Mobile needs Cloud mode.",
               "permissions": "Workspace policy can forbid autonomous approvals; workspace Deny beats user Allow in the CLI; lockdown denies all connector tools.",
-              "subscription": "Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. The permissions routes read no plan check [inferred from route.ts:42-131].",
+              "subscription": "Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. The permissions routes read no plan check [inferred from route.ts:42-131].",
               "limits_and_metering": "Rate limit bucket chat-conversation on the permission routes; a maximum number of tools per write (CONNECTOR_TOOL_PERMISSIONS_MAX_TOOLS_PER_WRITE). No usage metering found.",
               "flags": "Connector release state coming_soon with a selective list of released ids; kill switch canUseConnectors withholds connector tools (connectorSwitchOpen, apps/web/lib/connectors/connector-capability.ts:37-48).",
               "model_compatibility": "Applied only when the selected model supports tool calls (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:84-99).",
@@ -4589,7 +4589,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:premium",
-                "evidence": "billing-catalog.ts:315-324, 351 connectors tiers (CLOUD_CHAT_TIERS); also plan:free, plan:basic, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"
+                "evidence": "billing-catalog.ts:315-324, 351 connectors tiers (CLOUD_CHAT_TIERS); also plan:free, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"
               },
               {
                 "rel": "tested_by",
@@ -4860,7 +4860,7 @@
             "access_and_usage": {
               "account": "Signed-in account required; GitHub link needs a verified ownership step.",
               "permissions": "Limited by what the linking GitHub person can see, and by the Google scope ceiling.",
-              "subscription": "Repository listing for Code needs a plan that includes managed Code sessions (apps/web/app/api/github/repositories/route.ts:37-38 message). Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
+              "subscription": "Repository listing for Code needs a plan that includes managed Code sessions (apps/web/app/api/github/repositories/route.ts:37-38 message). Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
               "limits_and_metering": "Catalogue capped at 500 repositories, 20 pages of 100; cached 60 seconds (repositories/route.ts:25-30).",
               "flags": "Connector release state coming_soon; GitHub install availability depends on deployment configuration (isGitHubInstallationLinkingAvailable).",
               "model_compatibility": "none found in the code",
@@ -5062,7 +5062,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:premium",
-                "evidence": "billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS); also plan:free, plan:basic, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"
+                "evidence": "billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS); also plan:free, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"
               },
               {
                 "rel": "tested_by",
@@ -5393,7 +5393,7 @@
             "access_and_usage": {
               "account": "Signed-in account required; start route also checks workspace access and connector policy (oauth/start/route.ts:255-270).",
               "permissions": "Organization connector policy can block with policy_blocked (route.ts:268-272).",
-              "subscription": "Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
+              "subscription": "Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
               "limits_and_metering": "Authorization TTL for sensitive connectors (start/route.ts:354). No metering of cards found.",
               "flags": "coming_soon release state with a selective list of released ids; kill switch canUseConnectors (connectorSwitchOpen, apps/web/lib/connectors/connector-capability.ts:37-48).",
               "model_compatibility": "Only models that can call tools reach connector tools at all.",
@@ -5643,7 +5643,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:premium",
-                "evidence": "billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS); also plan:free, plan:basic, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"
+                "evidence": "billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS); also plan:free, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"
               },
               {
                 "rel": "tested_by",
@@ -6368,7 +6368,7 @@
             "access_and_usage": {
               "account": "Signed-in account.",
               "permissions": "Per-user rows; organization sharing is admin controlled.",
-              "subscription": "Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
+              "subscription": "Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
               "limits_and_metering": "none found in the code for these items.",
               "flags": "coming_soon release state with a selective list of released ids (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34).",
               "model_compatibility": "none found in the code",
@@ -6639,7 +6639,7 @@
               ],
               "prerequisites": [
                 "Signed in with an AGI account. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:849-861)",
-                "A cloud plan: the 'connectors' capability is granted to free, basic, premium, max, ultra, team, team_premium and enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:315-324, 351)",
+                "A cloud plan: the 'connectors' capability is granted to free, premium, max, ultra, team, team_premium and enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:315-324, 351)",
                 "Cloud mode (our managed service). Own-key and Local sessions are not offered account connectors. [code] (apps/cli/src/claude_parity.rs:2786-2795, availability(); apps/mobile/src/features/settings/cloud-connectors/index.tsx:438, 524)",
                 "The connector must be released. Gmail is in the released list today; Outlook is not. [code] (packages/contracts/types/src/connector-release.ts:14, 22-40)",
                 "The operator must have added the gmail (or outlook) entry and client id and secret to the deployment. [doc: docs/runbooks/connector-oauth-apps.md]"
@@ -6978,7 +6978,7 @@
             "access_and_usage": {
               "account": "Signed-in AGI account required. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:849-861)",
               "permissions": "Google scopes gmail.readonly, gmail.compose, gmail.send (Outlook: Mail.Read, Mail.Send). Re-consent is required when a grant lacks gmail.compose. [code] (connector-scopes.ts:41, 63-67; apps/web/lib/connectors/__tests__/oauth-scope-allowlist.test.ts:67)",
-              "subscription": "'connectors' capability for free, basic, premium, max, ultra, team, team_premium and enterprise; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351)",
+              "subscription": "'connectors' capability for free, premium, max, ultra, team, team_premium and enterprise; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351)",
               "limits_and_metering": "Connector tool count has a plan ceiling; mail size limits are 5 attachments and 10 MB to read, 5 attachments and 20 MB to attach, 20 recipients, 100000 body characters. [code] (user-connector-tools.ts:2642; gmail-actions.ts:37-47) No separate metering for mail actions found: none found in the code.",
               "flags": "Release state 'coming_soon', kill switch canUseConnectors, workspace connector policy, per-chat disabled connector ids, mobile FEATURES.connectors. [code] (connector-capability.ts:33-48; apps/mobile/lib/v1FeatureFlags.ts:18)",
               "model_compatibility": "Needs a model with tool support and a no-training provider for Google data. [code] (route.ts:792-793; google-user-data.ts:41-49)",
@@ -7244,7 +7244,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:332-351 lists basic among tiers with connectors; same for plan:pro, plan:max, plan:team, plan:enterprise"
               },
               {
@@ -8228,7 +8228,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:332-351; also pro, max, team, enterprise"
               },
               {
@@ -9176,7 +9176,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:332-351; also pro and above"
               },
               {
@@ -9692,7 +9692,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:332-351; also pro and above"
               },
               {
@@ -9829,7 +9829,7 @@
                 "A generic remote-MCP client builds a tool catalog per connected vendor and runs calls with the person's own token (apps/web/lib/user-connector-tools.ts:2638-2809).",
                 "Approval gating exists: tool metadata, per-tool allow/ask/deny, session grants and a lock-down mode (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts, connector-tool-permissions.ts).",
                 "Hosted MCP endpoints are pinned for Linear, Jira, Asana, Monday, ClickUp, Airtable, Todoist, HubSpot, Intercom (apps/web/lib/connectors/mcp-endpoints.ts:11,41,47,78,90,115,145,151).",
-                "Per-plan tool count limits are enforced when the catalog is built (user-connector-tools.ts:188-192; billing-catalog.ts:860, 878, 898, 801, 919, 940 (maxConnectorTools: Free, Basic, Premium, Max, Ultra, Team)).",
+                "Per-plan tool count limits are enforced when the catalog is built (user-connector-tools.ts:188-192; billing-catalog.ts:860, 878, 898, 801, 919, 940 (maxConnectorTools: Free, Premium, Max, Ultra, Team)).",
                 "Released and connectable in principle today: Jira, Linear, Monday, ClickUp, Airtable, Todoist (connector-release.ts:22-40).",
                 "Jira directory entry names getJiraIssue, createJiraIssue, searchJiraIssuesUsingJql; Asana names search_tasks, get_task, create_tasks, update_tasks; HubSpot names search_crm_objects, manage_crm_objects, query_crm_data (apps/web/lib/connectors/directory/sources/first-party.json entries jira, asana, hubspot). Linear, Monday and ClickUp list no tool names, so their tools are known only after connecting (first-party.json)."
               ],
@@ -10125,7 +10125,7 @@
             "access_and_usage": {
               "account": "A signed-in AGI account. Mobile also needs Cloud mode (cloud-connectors/index.tsx:524). The CLI refuses connectors when the account tier lacks the capability (apps/cli/src/lib.rs:7377-7381).",
               "permissions": "Per-tool allow, ask or deny; critical tools ask every time; organization connector policy can block members (user-connector-tools.ts:2692-2701); lock-down mode denies tools (connector-tool-permissions.ts, readLockdown).",
-              "subscription": "Connectors capability is for plans free, basic, premium, max, ultra, team, team_premium and enterprise (billing-catalog.ts:315-324, 351). Local-only and byok are not listed.",
+              "subscription": "Connectors capability is for plans free, premium, max, ultra, team, team_premium and enterprise (billing-catalog.ts:315-324, 351). Local-only and byok are not listed.",
               "limits_and_metering": "Tool count per plan: free 25, basic 50, premium 150, max 300, ultra 500, team 150 (billing-catalog.ts:860, 878, 898, 801, 919, 940); a fallback of 32 when the plan has no product limits (user-connector-tools.ts:144, :188-192). Connector-specific usage metering: none found in the code read; the turn is metered as a normal Cloud turn [inferred].",
               "flags": "CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS (connector-release.ts:14-40); operator kill switch for canUseConnectors (connector-capability.ts:27-37); request field connector_tools_enabled can switch connectors off for a turn (route.ts:795).",
               "model_compatibility": "Needs a model whose capability tools is true; otherwise no connector tools are offered (route.ts:788-791).",
@@ -10337,7 +10337,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "packages/contracts/types/src/billing-catalog.ts:351 lists connectors for every cloud tier, Free included; free has 25 tools at :860 and basic 50 at :878."
               },
               {
@@ -11487,7 +11487,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:351,:643."
               },
               {
@@ -12134,7 +12134,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:351."
               },
               {
@@ -12521,7 +12521,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:351 (connectors capability for every cloud tier, Free included)."
               },
               {
@@ -19732,7 +19732,7 @@
             "access_and_usage": {
               "account": "Cloud add needs a signed-in account and a confirmed email (apps/web/lib/services/connector-policy-gate.ts:132-135). CLI and VS Code add need no account in the code read.",
               "permissions": "Workspace policy allowCustomConnectors and host rules can refuse (apps/web/lib/services/connector-policy-gate.ts:196-212; apps/web/app/api/connectors/custom/route.ts:96-117). VS Code asks for confirmation and names what runs with the user's permissions (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:604-625).",
-              "subscription": "Custom servers per plan from the catalog: Free 1, Basic 5, Premium 25, Max unlimited, Ultra unlimited, Team 25, Enterprise set by contract; connector tools a turn: Free 25, Basic 50, Premium 150, Max 300, Ultra 500, Team 150 (packages/contracts/types/src/billing-catalog.ts:792-963 (limits blocks), labels in BILLING_PLAN_PRICING from :165).",
+              "subscription": "Custom servers per plan from the catalog: Free 1, Premium 25, Max unlimited, Ultra unlimited, Team 25, Enterprise set by contract; connector tools a turn: Free 25, Premium 150, Max 300, Ultra 500, Team 150 (packages/contracts/types/src/billing-catalog.ts:792-963 (limits blocks), labels in BILLING_PLAN_PRICING from :165).",
               "limits_and_metering": "Route rate limit bucket 'chat-conversation'; connection timeout 30 seconds; name 200 chars; token 4096 chars; OAuth secret 4096 chars (apps/web/lib/connectors/custom-connector-creation.ts:26-30). A database function assert_user_resource_limit('custom_connectors') is checked at insert (apps/web/app/api/connectors/custom/route.test.ts:222).",
               "flags": "Release state coming_soon; canUseConnectors kill switch (packages/contracts/types/src/connector-release.ts:14; apps/web/lib/connectors/connector-capability.ts:34-45).",
               "model_compatibility": "none found in the code.",
@@ -19959,7 +19959,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "packages/contracts/types/src/billing-catalog.ts:638 (5 servers, 50 tools)"
               },
               {
@@ -46285,7 +46285,7 @@
                 "Cloud mode on Mobile (the screen shows a Cloud gate otherwise) (apps/mobile/app/(app)/schedules/index.tsx:181).",
                 "CLI: not in Local or own-key mode; the client refuses with a NotManaged error (apps/cli/src/schedules.rs:230-234).",
                 "Resuming needs the routine not to be completed, expired, over its run limit, over its credit cap, or without a next occurrence (apps/web/lib/services/schedule-service.ts:1244-1273).",
-                "Free plan on the internal Tauri desktop: resuming is blocked with 'Upgrade to Basic or higher before resuming unattended runs.' (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:696)."
+                "Free plan on the internal Tauri desktop: resuming is blocked with 'Upgrade to Premium or higher before resuming unattended runs.' (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:696)."
               ],
               "screens_and_controls": [
                 "Web card switch (Pause/Resume), pencil Edit, More menu, Delete Schedule? dialog with 'Cancel' and 'Delete Schedule' (SchedulesPage.tsx:1402-1425).",
@@ -63946,7 +63946,7 @@
             "access_and_usage": {
               "account": "Folder sessions on Desktop: no account is needed to use an on-device model [inferred]; the account route needs sign-in. Whether the CLI app-server requires sign-in before a local model runs was not established. Cloud sandbox: signed-in account required (apps/web/app/api/code/sessions/[sessionId]/changes/route.ts:31 uses getUserScopedDb).",
               "permissions": "Desktop: per-folder grant for the agent (apps/desktop/electron/runtime/agentAccess.ts:23). Reads of a running session need filesystem.read or the agent grant (apps/desktop/electron/runtime/dispatcher.ts:985-1000). CLI: workspace policy can deny or ask for any tool (apps/cli/src/features/exec/tools/mod.rs:592).",
-              "subscription": "Cloud models in a folder session need the developer_surfaces capability: plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise (packages/contracts/types/src/billing-catalog.ts:359). The cloud sandbox needs a plan with sandboxes and a code daily budget: plan:basic, plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise; not plan:free, plan:byok or plan:local-only (packages/contracts/types/src/billing-catalog.ts:594, 611, 628, 839).",
+              "subscription": "Cloud models in a folder session need the developer_surfaces capability: plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise (packages/contracts/types/src/billing-catalog.ts:359). The cloud sandbox needs a plan with sandboxes and a code daily budget: plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise; not plan:free, plan:byok or plan:local-only (packages/contracts/types/src/billing-catalog.ts:594, 611, 628, 839).",
               "limits_and_metering": "Phone-started sessions are limited to 10 starts per 10 minutes and 8 running at once (packages/platform/utils/src/remoteControl/codeRemoteController.ts:44-46). Sandbox count and daily code budget come from plan limits (packages/contracts/types/src/billing-catalog.ts:801-841). Metering for folder sessions on the account route is done by the gateway; details not read.",
               "flags": "AGI_E2B_EXECUTION and E2B_API_KEY switch the cloud sandbox on (apps/web/lib/e2b/gate.ts:6-7). The managed-compute private beta gate is separate (apps/web/lib/e2b/gate.ts:34-36).",
               "model_compatibility": "Any model the CLI lists as reachable. A model the plan excludes is flagged plan_excludes_model with an upgrade action (apps/web/features/code/local-code.ts:621-622, 745-749).",
@@ -65189,7 +65189,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "Cloud code budget starts at basic (packages/contracts/types/src/billing-catalog.ts:645)."
               },
               {
@@ -66297,7 +66297,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "AGI Code needs a code budget, first at basic (packages/contracts/types/src/billing-catalog.ts:645, 839)."
               },
               {
@@ -75397,7 +75397,7 @@
                 "The composer returns to Chat if the account loses the Work capability (ChatComposerNew.tsx:1226-1228)."
               ],
               "incomplete": [
-                "The draft said Work needs 'a paid plan'. The code needs the Premium tier or higher; Basic is a paid plan but does not get Work (billing-catalog.ts:333-341,354).",
+                "The draft said Work needs 'a paid plan'. The code needs the Premium tier or higher, the first paid plan (billing-catalog.ts:333-341,354).",
                 "Send failure paths were not traced end to end; the page has a chat error state and a turn failure notice (WebChatPage.tsx:6857-6862) but each cause was not followed."
               ],
               "disconnected_or_disabled": [
@@ -75434,7 +75434,7 @@
               "acceptance_criteria": [
                 "On a Free account the Chat | Work toggle is not shown.",
                 "On a Premium or higher account the toggle shows 'Chat' and 'Work' and switching to Work changes the placeholder and shows the approval control.",
-                "A direct POST of work_mode 'agiwork' for a Basic account returns 403 with code agi_work_plan_required.",
+                "A direct POST of work_mode 'agiwork' for a Free account returns 403 with code agi_work_plan_required.",
                 "Opening /chat saves no conversation until the first send; after send the address is /chat/<id>.",
                 "Offline, pressing send shows the offline notice and the draft is kept.",
                 "Opening /agi-work while signed in shows the chat page with Work selected."
@@ -75444,7 +75444,7 @@
               ],
               "proposed": [
                 "[proposed] Show a short reason on the page when Work is hidden (for example 'Work needs Premium'), instead of hiding the toggle without explanation, so a free user can learn why.",
-                "[proposed] Add one test that checks the composer hides Work for Basic as well as Free."
+                "[proposed] Add one test that checks the composer hides Work for Free."
               ]
             },
             "implementation_map": [
@@ -75626,7 +75626,7 @@
             "access_and_usage": {
               "account": "Signed in with accepted terms and adult eligibility (apps/web/app/chat/layout.tsx:56-58). Signed-out guests may use limited guest chat, never Work (layout.tsx:41-52).",
               "permissions": "Per-tool approval in Work (interaction-modes.json:76-77 approvalBehavior). Workspace administrators can switch Work off for a workspace (apps/web/lib/support/agent/corpus.generated.json:224).",
-              "subscription": "Work needs plan tier pro (shown as Premium) or higher: Premium, Max, Ultra, Team, Team Premium, Enterprise (billing-catalog.ts:341,354). Free, Basic, Local-only and Local + BYOK do not get it.",
+              "subscription": "Work needs plan tier pro (shown as Premium) or higher: Premium, Max, Ultra, Team, Team Premium, Enterprise (billing-catalog.ts:341,354). Free, Local-only and Local + BYOK do not get it.",
               "limits_and_metering": "Usage accounting key is chat, billing key agi_work (interaction-modes.json:75-77). Tool-loop turns hold a 24-hour usage lease, others 15 minutes (request-processor.ts:1525-1535).",
               "flags": "Kill switch capability canUseAgiWork (kill-switches.ts:31,40); server check at request-processor.ts:5217-5219.",
               "model_compatibility": "Needs streaming, tools and agentic abilities (interaction-modes.json:61-62). Removed from the handshake if no catalog model is agentic (capability-handshake-service.ts:101).",
@@ -75727,9 +75727,9 @@
                   "expected": "Work is selected, approval control shows, tool steps stream, the address becomes /chat/<id>."
                 },
                 {
-                  "name": "Server refuses Work on Basic",
+                  "name": "Server refuses Work on Free",
                   "steps": [
-                    "Using a Basic account, POST to the chat endpoint with work_mode agiwork."
+                    "Using a Free account, POST to the chat endpoint with work_mode agiwork."
                   ],
                   "expected": "HTTP 403, code agi_work_plan_required."
                 },
@@ -75760,7 +75760,7 @@
             "gaps": [
               {
                 "gap": "No visible reason when Work is hidden.",
-                "affects": "Free, Basic and trial users on web",
+                "affects": "Free and trial users on web",
                 "evidence": "ChatComposerNew.tsx:6171 renders the toggle only when canUseAgiWork",
                 "work_needed": "Decide whether to show a locked toggle with an upgrade hint."
               },
@@ -85516,7 +85516,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:332-352 PAID_TIERS starts with basic"
               },
               {
@@ -96327,7 +96327,7 @@
             "access_and_usage": {
               "account": "Local and own-key models need no AGI account. Managed models need sign-in (apps/cli/src/cloud/client.rs:375-379).",
               "permissions": "Rule edits go through the permission store; open-ended allow rules are refused; managed policy can pin the mode; bypass is never read from saved settings (apps/cli/src/repl/registry.rs:875-880, apps/cli/src/permissions.rs:356-368, apps/cli/src/cli_options.rs:29-45).",
-              "subscription": "For Cloud models the CLI requires a tier of Pro or higher; Free, Basic and Byok tiers are refused for Cloud models in the CLI; flagship additions need Max, Max15x, TeamPremium or Enterprise (apps/cli/src/model_catalog.rs:938-970). Plan names are as in the code (UserTier, apps/cli/src/tier_cache.rs:184-198).",
+              "subscription": "For Cloud models the CLI requires a tier of Pro or higher; Free and Byok tiers are refused for Cloud models in the CLI; flagship additions need Max, Max15x, TeamPremium or Enterprise (apps/cli/src/model_catalog.rs:938-970). Plan names are as in the code (UserTier, apps/cli/src/tier_cache.rs:184-198).",
               "limits_and_metering": "Usage of Cloud models is metered by the server (see F072-05). None found for switching or effort.",
               "flags": "--model, --provider, --auto, --mode, --permission-mode, --allowedTools, --disallowedTools, --max-budget-usd (apps/cli/src/lib.rs:366-402, 467-478, 8188-8195).",
               "model_compatibility": "Effort applies only where the route supports it; otherwise a note is added (apps/cli/src/models/streaming.rs:668-675, apps/cli/src/claude_parity.rs:1711). Some models reject a configured temperature and a notice is shown at startup (apps/cli/src/tui/tui_app.rs:7068-7078).",
@@ -103996,7 +103996,7 @@
             "access_and_usage": {
               "account": "Explain and attach work through the chat, so sign-in depends on the chosen route. Suggest Terminal Command needs a Cloud account token (apps/extension-vscode/src/utils/api.ts, chatCompletion; exact check not traced). Continue in Terminal needs no sign-in in the extension code opened.",
               "permissions": "Workspace Trust is required for explain and run (outboundContentGuard.ts:15; terminalProvider.ts:136). Credential-file content is refused only for editor documents, not for terminal text.",
-              "subscription": "Managed-cloud developer access needs Premium or higher; Free and Basic do not include managed-cloud VS Code access, while Local and own key stay available (doc: docs/product/definition.md:378-382). The per-command plan check for this feature was not found.",
+              "subscription": "Managed-cloud developer access needs Premium or higher; Free do not include managed-cloud VS Code access, while Local and own key stay available (doc: docs/product/definition.md:378-382). The per-command plan check for this feature was not found.",
               "limits_and_metering": "Output cap of 8,000 characters at capture and 20,000 at attach (ide-runtime terminal.ts:4; promptReferences.ts:8). Usage metering follows the chat turn; not traced.",
               "flags": "none found in the code for this feature.",
               "model_compatibility": "Explain and attach: any chat model. Suggest Terminal Command: Cloud models only.",
@@ -119977,7 +119977,7 @@
             "access_and_usage": {
               "account": "Cloud capability needs a signed-in account. CLI usage and plan need an AGI credential, otherwise the session runs local or BYOK (apps/cli/src/usage_summary.rs:343-356). Mobile refresh needs an account epoch (Capabilities.tsx:39-45).",
               "permissions": "Owner or admin changes workspace policy; others read only (WorkspacePolicySection.tsx:314-319). Server refuses non-admin team changes (team/route.ts:139).",
-              "subscription": "Plan tier decides model roster and gated features. CLI maps Free, Basic and own-key to the 'free' bucket, Pro and Team to 'pro', Max tiers to 'max' (tier_cache.rs:244-251). US-only needs an eligible plan (UsOnlyRoutingPanel.tsx:24-33).",
+              "subscription": "Plan tier decides model roster and gated features. CLI maps Free and own-key to the 'free' bucket, Pro and Team to 'pro', Max tiers to 'max' (tier_cache.rs:244-251). US-only needs an eligible plan (UsOnlyRoutingPanel.tsx:24-33).",
               "limits_and_metering": "none found in the code for the gate itself; allowance is covered in F078-04.",
               "flags": "Server feature_flags in /api/me; remote capability switches are named 'capability.<snake_case>' and read by mobile (apps/mobile/src/lib/Capabilities.tsx:36, 47-49, 81-86). Rollout rings also appear in feature_flags (apps/web/app/api/me/route.ts:278-283).",
               "model_compatibility": "Model entitlement uses the registry minimum tier per model (request-processor.ts:5335). Auto aliases are admitted by plan (model-plan-admission.ts:25-31).",
@@ -125191,7 +125191,7 @@
             ],
             "unknowns": [
               "Whether the Electron Desktop app adds any routing of its own beyond the hosted web app; only the web path and the Cloud-only dispatcher comment were read.",
-              "How public plan names (Premium, Max, Ultra in the owner's notes) map to the code tier names free, basic, pro, max, enterprise.",
+              "How public plan names (Premium, Max, Ultra in the owner's notes) map to the code tier names free, pro, max, enterprise.",
               "Deployed values of the AGI_ROUTING_* switches.",
               "What the user-facing notice says when Auto moves models; only the phrase table was read.",
               "How VS Code's developer session host performs Auto on the server side; only the sending side was read.",
@@ -130491,12 +130491,12 @@
               "Plan lineup",
               "Versioned plan catalog (S81.01)",
               "Free/Basic/Pro/Max 5x/Max 20x planning structure (area name)",
-              "Stored ids: free, basic, pro (shown as Premium), max (shown as Max), max_15x (shown as Ultra), team, team_premium, enterprise",
+              "Stored ids: free, pro (shown as Premium), max (shown as Max), max_15x (shown as Ultra), team, team_premium, enterprise",
               "Brief names 'Pro', 'Max 5x', 'Max 15x', 'Max 20x' for the stored ids pro, max, max_15x"
             ],
             "summary": "One shared list in packages/contracts/types defines every AGI plan: its stored id, public label, price, seat rule and which feature it adds. Web pricing, checkout, mobile, CLI and VS Code read it. Each paid subscription records the catalog version it was sold under so a later change does not silently rewrite it.",
             "purpose": {
-              "what_it_does": "Defines the plan lineup (Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise, plus the no-charge Local and own-key tiers) with label, monthly price in USD and INR, yearly price for seat plans, and whether a plan is per seat or contract priced (packages/contracts/types/src/billing-catalog.ts:166). A second file adds a catalog version number, a sellability class and withdrawal rules (packages/contracts/types/src/billing-plan-catalog.ts:18,39,69). Checkout, the Stripe webhook and entitlement resolution use it.",
+              "what_it_does": "Defines the plan lineup (Free, Premium, Max, Ultra, Team, Team Premium, Enterprise, plus the no-charge Local and own-key tiers) with label, monthly price in USD and INR, yearly price for seat plans, and whether a plan is per seat or contract priced (packages/contracts/types/src/billing-catalog.ts:166). A second file adds a catalog version number, a sellability class and withdrawal rules (packages/contracts/types/src/billing-plan-catalog.ts:18,39,69). Checkout, the Stripe webhook and entitlement resolution use it.",
               "why_it_exists": "So that price, label and plan rules are written once and every app and server check agrees. The version number lets a later price or allowance change reach new buyers while existing buyers keep what they bought (doc: docs/product/commercial.md, section 'Grandfathered Plans And Catalog Versions').",
               "who_uses_it": "Every signed-in person who views plans or pays; the web checkout and Stripe webhook; engineers who add or reprice a plan; testers checking that pricing copy matches the catalog.",
               "problems_solved": [
@@ -130509,7 +130509,7 @@
                 "A visitor compares plan columns on the web pricing page and sees each price and label",
                 "A buyer starts checkout for Premium; the session metadata carries the current catalog version and the webhook stores it on the subscription",
                 "A CLI user runs the plans command and sees every plan label with its credits and added features",
-                "An old row with the tier spelling 'hobby' is read as Basic"
+                "An old row with the tier spelling 'basic' is read as Free"
               ]
             },
             "user_experience": {
@@ -130529,7 +130529,7 @@
                 "Mobile reads the plan only when chat is set to Cloud (apps/mobile/src/features/billing/store.ts:73)"
               ],
               "screens_and_controls": [
-                "Web: plan cards for Free, Basic, Premium, Max, Ultra with price, one-line body and feature list; Business tab shows Team (seat count box, Standard and Premium seats, Monthly/Annual toggle) and Enterprise ('Contact sales') (apps/web/app/pricing/page.tsx:716,1070)",
+                "Web: plan cards for Free, Premium, Max, Ultra with price, one-line body and feature list; Business tab shows Team (seat count box, Standard and Premium seats, Monthly/Annual toggle) and Enterprise ('Contact sales') (apps/web/app/pricing/page.tsx:716,1070)",
                 "Web comparison table groups: usage, models, research, projects, tools, admin (apps/web/app/pricing/page.tsx:793)",
                 "Mobile plans screen: one card per plan with usage line, context line and 'Includes' or 'Adds over <current plan>' list; no prices (apps/mobile/src/features/settings/plans/index.tsx:77,150)",
                 "CLI: text rows 'Plan (your plan): credits ...' and 'Includes:' or 'Adds over <plan>:' (apps/cli/src/plans.rs:198)",
@@ -130555,10 +130555,10 @@
             },
             "current_implementation": {
               "working": [
-                "Catalog defines 10 tiers with labels and prices: Free $0; Basic $7; Premium $20; Max $100; Ultra $200 (INR 399/1999/9999/19999); Team $25 per seat monthly or $240 yearly; Team Premium $125 monthly or $1200 yearly; Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-232)",
+                "Catalog defines 9 tiers with labels and prices: Free $0; Premium $20; Max $100; Ultra $200 (INR 1999/9999/19999); Team $25 per seat monthly or $240 yearly; Team Premium $125 monthly or $1200 yearly; Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-232)",
                 "Individual plans have a monthly price only; only seat plans have a yearly price (billing-catalog.ts:166-232; doc: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-27-01)",
                 "Catalog version is 4 (packages/contracts/types/src/billing-plan-catalog.ts:18). Checkout puts it in session metadata (apps/web/app/api/checkout/route.ts:463); the webhook stores it at purchase and keeps it on renewal while the price is unchanged (apps/web/app/api/stripe-webhook/lib/db.ts:811,1117,1348); column added by migration 0300 (apps/web/db/neon/0300_plan_catalog_version.sql:26)",
-                "Unknown or old tier spellings: hobby reads as Basic, pro_plus as Max, anything else as Free for display and entitlement (billing-catalog.ts:1029-1043)",
+                "Unknown or old tier spellings: basic reads as Free, any other unknown key is refused (billing-catalog.ts:1029-1043)",
                 "A buyer asking for a withdrawn plan is sent to its successor; a contract-only plan is refused self-serve (billing-plan-catalog.ts:94; apps/web/app/api/checkout/route.ts:220-226)",
                 "Yearly Premium was withdrawn on 2026-09-27 and is grandfathered with a notice (billing-plan-catalog.ts:43,56)",
                 "Web pricing, upgrade chooser, mobile plans, CLI plans and VS Code compare all read the shared catalog (apps/web/features/billing/lib/plan-card-copy.ts:37; apps/mobile/src/features/settings/plans/index.tsx:3; apps/cli/src/plans.rs:15; apps/extension-vscode/src/features/account-auth/planComparison.ts:2)"
@@ -130587,7 +130587,7 @@
                   "source": "S81.01 (brief)"
                 },
                 {
-                  "statement": "Free, Basic, Pro, Max 5x and Max 15x each have a defined, priced bundle shown on pricing and in-app and enforced from the catalog.",
+                  "statement": "Free, Pro, Max 5x and Max 15x each have a defined, priced bundle shown on pricing and in-app and enforced from the catalog.",
                   "source": "S81.02 to S81.06 (brief)"
                 },
                 {
@@ -130615,7 +130615,7 @@
                 "Every price and label on web pricing, the upgrade chooser, mobile plans, CLI plans and VS Code compare equals the catalog value for that plan id",
                 "A new Premium purchase writes subscriptions.plan_catalog_version equal to the catalog version at checkout",
                 "A renewal on the same Stripe price keeps the stored version; a renewal on a different price writes the current version",
-                "A subscription row with tier spelling 'hobby' is shown and gated as Basic; an unknown spelling is shown as Free",
+                "A subscription row with tier spelling 'basic' is shown and gated as Free; an unknown spelling is refused",
                 "A checkout request for Enterprise is refused with the message that it is no longer sold self-serve",
                 "Individual plan cards show no yearly price or Annual toggle; only Team shows one"
               ],
@@ -130838,7 +130838,7 @@
             "access_and_usage": {
               "account": "Viewing the web pricing page needs no account. A current-plan marker and any purchase need a signed-in account. Mobile, CLI, VS Code and Chrome show the held plan only after sign-in.",
               "permissions": "Buying a plan changes the account's own subscription. Team seat purchase needs the buyer to become the workspace owner. Admin-only pricing edits: none found in the code; the catalog is a source file.",
-              "subscription": "Not applicable to reading the catalog. Self-serve paid tiers: Basic, Premium, Max, Ultra, Team (billing-catalog.ts:23). Enterprise is contract only.",
+              "subscription": "Not applicable to reading the catalog. Self-serve paid tiers: Premium, Max, Ultra, Team (billing-catalog.ts:23). Enterprise is contract only.",
               "limits_and_metering": "The catalog holds no metering itself; allowances are in managed-usage-limits.ts (see F081-02) and product limits in billing-catalog.ts (see F081-03). Seat count must be between 2 and 999,999 (billing-catalog.ts:157-158).",
               "flags": "STRIPE_CHECKOUT_ENABLED and NEXT_PUBLIC_CHECKOUT_ENABLED (checkout on/off); AGI_BILLING_WAITLIST_OPEN (forces paid upgrades open); MOBILE_IAP_ENABLED (server side of mobile store sales); mobile FEATURES.billing and storePurchases.json nativePurchases. Production values unknown.",
               "model_compatibility": "None found in the code for the catalog itself; the catalog is model agnostic.",
@@ -130947,7 +130947,7 @@
                     "Read each individual card price and label",
                     "Compare with run of the CLI plans command and VS Code Compare Plans"
                   ],
-                  "expected": "Labels read Free, Basic, Premium, Max, Ultra; web prices equal the catalog ($7, $20, $100, $200); CLI and VS Code list the same labels in the same order"
+                  "expected": "Labels read Free, Premium, Max, Ultra; web prices equal the catalog ($20, $100, $200); CLI and VS Code list the same labels in the same order"
                 },
                 {
                   "name": "Catalog version stamped",
@@ -130963,7 +130963,7 @@
                     "Set a test subscription plan_tier to hobby",
                     "Open the account endpoint and the pricing page"
                   ],
-                  "expected": "Plan shows as Basic with Basic limits"
+                  "expected": "Plan shows as Free with Free limits"
                 },
                 {
                   "name": "Mobile with store purchases off",
@@ -131159,7 +131159,7 @@
                 "Flagship-class models using the whole weekly budget"
               ],
               "use_cases": [
-                "Read '5x more usage than Basic' under Premium on the pricing page",
+                "Read '5x more usage than Premium' under Max on the pricing page",
                 "Open Settings > Usage on web to see used and remaining credits per window",
                 "Run the CLI usage command to see 5-hour, weekly, monthly and flagship weekly lines",
                 "Hit the flagship weekly cap and be told to choose a standard model, wait or upgrade"
@@ -131203,8 +131203,8 @@
             },
             "current_implementation": {
               "working": [
-                "Allowance table (credits: 5-hour / week / month): Free 200/1,500/2,000; Basic 10/100/400; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra no cap/5,000/20,000; Team equals Premium per seat; Team Premium equals Max per seat; Enterprise unlimited (managed-usage-limits.ts:31-87)",
-                "Comparison copy is computed from the table: Premium '5x more usage than Basic', Max '5x more usage than Premium', Ultra '10x more weekly usage than Premium', Team 'Same usage as Premium for every seat' (managed-usage-limits.ts:158-215; test managed-usage-limits.test.ts:98-120)",
+                "Allowance table (credits: 5-hour / week / month): Free 200/1,500/2,000; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra no cap/5,000/20,000; Team equals Premium per seat; Team Premium equals Max per seat; Enterprise unlimited (managed-usage-limits.ts:31-87)",
+                "Comparison copy is computed from the table: Max '5x more usage than Premium', Ultra '10x more weekly usage than Premium', Team 'Same usage as Premium for every seat' (managed-usage-limits.ts:158-215; test managed-usage-limits.test.ts:98-120)",
                 "A multiplier is shown only if it is a whole number that holds window by window; otherwise nothing or only the windows that qualify (managed-usage-limits.ts:179-196)",
                 "Server computes the three windows and the flagship weekly cap (30% of the weekly allowance) and passes them to the reservation (managed-usage-policy.ts:117-135; managed-usage-request-service.ts:794-798)",
                 "Refusal codes and messages for 5-hour, weekly and flagship windows, each with the reset time (managed-usage-request-service.ts:442-460,473-500)",
@@ -131220,7 +131220,7 @@
                 "Mobile shows the 'x more usage' line only when store purchases are on; otherwise it prints nothing for paid plans (apps/mobile/src/features/settings/plans/index.tsx:62-68)"
               ],
               "not_available": [
-                "No multiplier is shown for Free or Basic (no baseline) and none for Enterprise (managed-usage-limits.ts:158-166; test managed-usage-limits.test.ts:110-124)",
+                "No multiplier is shown for Free (no baseline) and none for Enterprise (managed-usage-limits.ts:158-166; test managed-usage-limits.test.ts:110-124)",
                 "Web Usage hides all meters on Free and shows only an Upgrade button (UsageSection.tsx:1224-1330)"
               ]
             },
@@ -131252,12 +131252,12 @@
                 }
               ],
               "acceptance_criteria": [
-                "Premium card shows '5x more usage than Basic'; Max shows '5x more usage than Premium'; Ultra shows '10x more weekly usage than Premium' and 'No session limit'",
+                "Max shows '5x more usage than Premium'; Ultra shows '10x more weekly usage than Premium' and 'No session limit'",
                 "Team shows 'Same usage as Premium for every seat'; Team Premium seat shows 5x the usage of a Standard seat",
                 "Spending past the 5-hour allowance on Premium returns HTTP 429 with code rolling_five_hour_limit_reached and a reset time",
                 "Ultra is never refused with rolling_five_hour_limit_reached",
                 "Spending flagship-class usage past 30% of the weekly allowance returns flagship_weekly_limit_reached with a standard-model suggestion",
-                "Free and Basic show no multiplier line",
+                "Free show no multiplier line",
                 "Web Usage on Free shows an Upgrade button and no meters"
               ],
               "inferred": [
@@ -131527,7 +131527,7 @@
                     "Open /pricing individual tab",
                     "Read the usage line on Premium, Max and Ultra"
                   ],
-                  "expected": "5x more usage than Basic; 5x more usage than Premium; 10x more weekly usage than Premium plus 'No session limit'"
+                  "expected": "5x more usage than Premium; 10x more weekly usage than Premium plus 'No session limit'"
                 },
                 {
                   "name": "5-hour refusal",
@@ -131580,9 +131580,9 @@
               },
               {
                 "gap": "Flagship weekly cap is enforced for every plan with a weekly budget but displayed only for Premium and up",
-                "affects": "Free and Basic users if they can reach a flagship-class route; Premium users",
+                "affects": "Free users if they can reach a flagship-class route; Premium users",
                 "evidence": "apps/web/lib/server/managed-usage-policy.ts:117-119; packages/contracts/types/src/managed-usage-limits.ts:254-262",
-                "work_needed": "Establish whether Free and Basic can ever route to flagship-class models; align code and display"
+                "work_needed": "Establish whether Free can ever route to flagship-class models; align code and display"
               },
               {
                 "gap": "Free plan shows credit numbers in the CLI and a hidden meter on web",
@@ -131591,7 +131591,7 @@
                 "work_needed": "Owner decision on what Free usage screens show, then align apps"
               },
               {
-                "gap": "Free credit numbers are larger than Basic in every window by design, so there is no multiplier from Free to Basic",
+                "gap": "Free credit numbers are not below Premium in any window until the paid allowances are set, so there is no multiplier from Free to Premium",
                 "affects": "Pricing comprehension",
                 "evidence": "packages/contracts/types/src/__tests__/managed-usage-limits.test.ts:120-124",
                 "work_needed": "Make sure pricing copy says Free runs on everyday models and sells paid plans on models and features, not more usage (D-2026-12-01-04, D-2026-12-02-05; mobile does: plans/index.tsx:65)"
@@ -131687,7 +131687,7 @@
               }
             ],
             "unknowns": [
-              "Whether Free and Basic can reach flagship-class routes",
+              "Whether Free can reach flagship-class routes",
               "What the free_pool alternative does after a paid-plan refusal",
               "Name of the table that stores per-request reservations",
               "Real INR and store ratios in production",
@@ -131719,7 +131719,7 @@
               "use_cases": [
                 "Add knowledge files to a project until the storage limit message appears",
                 "Attach a file bigger than 25 MiB to a chat message",
-                "Start a second answer while the first runs on Free or Basic",
+                "Start a second answer while the first runs on Free",
                 "Open the model picker on Free and see manual choice and higher effort locked"
               ]
             },
@@ -131763,14 +131763,14 @@
             },
             "current_implementation": {
               "working": [
-                "Limits table (billing-catalog.ts:580-740): projects Free 5, all paid unlimited; knowledge storage Free 500 MiB, Basic 4 GiB, Premium 20 GiB, Max 50 GiB, Ultra 100 GiB, Team 25 GiB, Team Premium computed from price, Enterprise custom; answers at once Free 1, Basic 1, Premium 3, Max 5, Ultra 10, Team 3, Team Premium 5; daily uploads Free 5, others unlimited",
+                "Limits table (billing-catalog.ts:580-740): projects Free 5, all paid unlimited; knowledge storage Free 500 MiB, Premium 20 GiB, Max 50 GiB, Ultra 100 GiB, Team 25 GiB, Team Premium computed from price, Enterprise custom; answers at once Free 1, Premium 3, Max 5, Ultra 10, Team 3, Team Premium 5; daily uploads Free 5, others unlimited",
                 "Inline attachment limit is 25 MiB and 20 files per message on every plan (packages/contracts/types/src/attachment-policy.json:2; billing-catalog.ts:545-546)",
-                "Large chat file limit 500 MiB per file for paid plans only; daily large-file bytes Basic 2 GiB, Premium 10 GiB, Max 25 GiB, Ultra 50 GiB (billing-catalog.ts:550-570,625-680)",
+                "Large chat file limit 500 MiB per file for paid plans only; daily large-file bytes Premium 10 GiB, Max 25 GiB, Ultra 50 GiB (billing-catalog.ts:550-570,625-680)",
                 "Storage enforced on chat attachment completion, project knowledge files and large-file seal (apps/web/lib/server/chat-attachment-completion.ts:388; apps/web/lib/server/project-knowledge-files.ts:268; apps/web/lib/server/chat-file-intake/seal.ts:342)",
                 "Project count enforced on create (apps/web/app/api/projects/route.ts:163)",
                 "Concurrency enforced with a Redis sorted set, a 360 second age-out and release when the stream ends (apps/web/lib/rate-limit.ts:1306,1366-1440; apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.ts:109-163)",
                 "Server publishes plan-specific attachment limits in the account response (apps/web/lib/server/attachment-allowance.ts:88-100; apps/web/app/api/me/route.ts:345); mobile stores them (apps/mobile/src/features/billing/store.ts:105)",
-                "Manual model choice is off for Free only; Basic, Premium and Team share the paid policy; Max, Ultra and Team Premium map to the Max policy (model-catalog.ts:1693-1714,1245-1247)",
+                "Manual model choice is off for Free only; Premium and Team share the paid policy; Max, Ultra and Team Premium map to the Max policy (model-catalog.ts:1693-1714,1245-1247)",
                 "Reasoning effort above a model's default is cut off for plans without manual selection, in the UI chips and again on the server (model-catalog.ts:2618-2650; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1826-1840)",
                 "Chrome applies the same effort split (apps/extension/src/features/cloud-bridge/managedModelPicker.ts:337)"
               ],
@@ -131820,13 +131820,13 @@
                 }
               ],
               "acceptance_criteria": [
-                "Free: creating a sixth project is refused with the project-limit message; Basic and above are not refused",
+                "Free: creating a sixth project is refused with the project-limit message; Premium and above are not refused",
                 "Free: adding files past 500 MiB total is refused with the storage message naming the plan",
                 "A 26 MiB file on a plan without large-file readiness is refused with 413 and code attachment_over_plan_limit or chat_attachment_needs_project",
                 "A sixth upload in a UTC day on Free is refused with daily_upload_limit_reached",
-                "On Free and Basic, a second simultaneous Cloud answer returns 429 concurrent_turn_limit_reached; on Premium the fourth does",
+                "On Free, a second simultaneous Cloud answer returns 429 concurrent_turn_limit_reached; on Premium the fourth does",
                 "On Free, manual model choice is locked and effort chips above default are marked gated; sending a higher effort is clamped by the server",
-                "Pricing row 'Chats at once' shows 1, 1, 3, 5, 10 for Free, Basic, Premium, Max, Ultra"
+                "Pricing row 'Chats at once' shows 1, 1, 3, 5, 10 for Free, Premium, Max, Ultra"
               ],
               "inferred": [
                 "Because the plan context value is derived from allowed models, a per-request plan clamp is not needed for correctness; the model's own window is the limit [inferred from model-catalog.ts:3077-3090]",
@@ -132133,7 +132133,7 @@
                     "On a Free test account create five projects",
                     "Create a sixth"
                   ],
-                  "expected": "Sixth is refused with 'Your Free plan includes 5 project folders...'; on Basic it succeeds"
+                  "expected": "Sixth is refused with 'Your Free plan includes 5 project folders...'; on Premium it succeeds"
                 },
                 {
                   "name": "Storage limit",
@@ -132156,7 +132156,7 @@
                     "On Free upload one file of 30 MiB",
                     "Upload six small files in one UTC day"
                   ],
-                  "expected": "First is refused (size or needs project); sixth small file refused with daily_upload_limit_reached; Basic has no daily count"
+                  "expected": "First is refused (size or needs project); sixth small file refused with daily_upload_limit_reached; Premium has a daily count of 100"
                 },
                 {
                   "name": "Effort gating on Free",
@@ -132195,7 +132195,7 @@
                 "work_needed": "Relabel as the largest model window or add a real plan clamp"
               },
               {
-                "gap": "Draft expectation that Basic gets 3 answers at once is wrong: Basic is 1; Premium 3; Max 5; Ultra 10",
+                "gap": "Answers at once by plan: Free is 1; Premium 3; Max 5; Ultra 10",
                 "affects": "Docs and testers",
                 "evidence": "packages/contracts/types/src/billing-catalog.ts:590-680",
                 "work_needed": "Use the catalog values in docs"
@@ -132347,7 +132347,7 @@
               "use_cases": [
                 "A Free user asks for Remote Control and is told which plans include it",
                 "A Premium user creates an API key and calls the Cloud API",
-                "A Basic user signs in to the CLI with Cloud and is refused with 'Cloud in the CLI and VS Code' needing Premium or higher",
+                "A Free user signs in to the CLI with Cloud and is refused with 'Cloud in the CLI and VS Code' needing Premium or higher",
                 "The same account shows the same plan on web, mobile and CLI"
               ]
             },
@@ -132378,7 +132378,7 @@
                 "After upgrade the account endpoint returns the new plan and the same feature opens on every app"
               ],
               "feedback_and_outputs": [
-                "Message 'Your plan does not include Remote Control. Upgrade to Basic, Premium, Max, Ultra, Team, or Enterprise to use it.' from billingPlanCapabilityUpgradeMessage (billing-catalog.ts:468-477; the string is asserted in packages/contracts/types/src/__tests__/billing-catalog.test.ts:284-286)",
+                "Message 'Your plan does not include Remote Control. Upgrade to Premium, Max, Ultra, Team, or Enterprise to use it.' from billingPlanCapabilityUpgradeMessage (billing-catalog.ts:468-477; the string is asserted in packages/contracts/types/src/__tests__/billing-catalog.test.ts:284-286)",
                 "'Managed API access requires Premium or higher.' (request-surface.ts:62-66)",
                 "'Managed Cloud chat is not available on this plan.' (request-surface.ts:68-70)",
                 "Card flag kind plan_capability shows no reset time (billing-catalog.ts:869-875,913-921)"
@@ -132389,7 +132389,7 @@
             },
             "current_implementation": {
               "working": [
-                "Capability table: chat, tools, projects, memory, skills, connectors and sync on every Cloud plan, Free included; Remote Control, Deep Research and image generation on Basic and above; AGI Work, Cloud API access, Cloud in CLI and VS Code, Slack app, connected apps in published apps on Premium and above; video generation only Ultra and Enterprise; team admin on Team, Team Premium, Enterprise; SSO, SCIM and admin controls on Enterprise only (billing-catalog.ts:346-363)",
+                "Capability table: chat, tools, projects, memory, skills, connectors and sync on every Cloud plan, Free included; Remote Control, Deep Research and image generation on Premium and above; AGI Work, Cloud API access, Cloud in CLI and VS Code, Slack app, connected apps in published apps on Premium and above; video generation only Ultra and Enterprise; team admin on Team, Team Premium, Enterprise; SSO, SCIM and admin controls on Enterprise only (billing-catalog.ts:346-363)",
                 "Chat surface gate: web, mobile, desktop and Chrome need managed_chat; CLI and VS Code need developer_surfaces; an API key needs managed_api; an unbound token is refused (free-chat-surface-policy.ts:97-122; request-surface.ts:38-80)",
                 "Surface is decided from signed token claims, not from a header the caller sets (request-surface.ts:20-36; free-chat-surface-policy.ts:60-95)",
                 "Server gates found: video generation route, image generation, Remote Control gate, connector capability, API keys, Slack, team admin, SSO and SCIM access, capability handshake (apps/web/app/api/media/video/generate/route.ts:46; apps/web/lib/feature-flags/remote-control-gate.ts:8; apps/web/lib/connectors/connector-capability.ts:5; apps/web/app/api/settings/api-keys/route.ts:23; apps/web/lib/services/capability-handshake-service.ts:51)",
@@ -132440,11 +132440,11 @@
                 }
               ],
               "acceptance_criteria": [
-                "Free: a released connector connects and its tools are offered, up to 25 a turn; Remote Control is locked and the message names Basic, Premium, Max, Ultra, Team or Enterprise",
-                "Basic: Deep Research, image generation and Cloud API access are locked; Premium unlocks them",
+                "Free: a released connector connects and its tools are offered, up to 25 a turn; Remote Control is locked and the message names Premium, Max, Ultra, Team or Enterprise",
+                "Premium unlocks them",
                 "A video generation request on Premium is refused; Ultra succeeds",
-                "A CLI Cloud request on Basic returns 403 developer_surface_plan_required; on Premium it passes",
-                "An API key request on Basic returns 403 managed_api_plan_required",
+                "A CLI Cloud request on Free returns 403 developer_surface_plan_required; on Premium it passes",
+                "An API key request on Free returns 403 managed_api_plan_required",
                 "A token with no bound surface is refused with managed_cloud_surface_unknown",
                 "After upgrade, web, mobile, CLI, VS Code and Chrome all report the new plan after their next refresh"
               ],
@@ -132741,9 +132741,9 @@
                   "expected": "A released connector offers Connect and an unreleased one says Coming soon; no plan message is shown"
                 },
                 {
-                  "name": "API key on Basic",
+                  "name": "API key on Free",
                   "steps": [
-                    "Create an API key on a Basic test account if allowed",
+                    "Create an API key on a Free test account if allowed",
                     "Call the chat endpoint with it"
                   ],
                   "expected": "403 managed_api_plan_required with the Premium requirement"
@@ -132751,7 +132751,7 @@
                 {
                   "name": "Developer surface",
                   "steps": [
-                    "Sign in to the CLI with a Basic account in Cloud mode and run a Cloud turn"
+                    "Sign in to the CLI with a Free account in Cloud mode and run a Cloud turn"
                   ],
                   "expected": "403 developer_surface_plan_required naming the plans that include Cloud in the CLI and VS Code"
                 },
@@ -133507,7 +133507,7 @@
                 "Mobile in-app purchase and the Android downgrade-at-renewal mode are built but off (apps/mobile/src/features/settings/cloud-billing/index.tsx:244-249)"
               ],
               "not_available": [
-                "Yearly billing for Basic, Premium, Max and Ultra (doc: docs/decisions/2026-09-27-founder-decisions.md)",
+                "Yearly billing for Premium, Max and Ultra (doc: docs/decisions/2026-09-27-founder-decisions.md)",
                 "A grace period for self-serve plans (BillingPlanNotices.tsx:152)"
               ]
             },
@@ -133769,7 +133769,7 @@
             "access_and_usage": {
               "account": "Signed-in account. Changes are made by the subscription's billing owner; a subscription billed through another channel is blocked with a message to use that channel (apps/web/app/api/upgrade/route.ts:97-106).",
               "permissions": "The person who owns the Stripe subscription. Team seat changes need the workspace owner.",
-              "subscription": "Upgrade and downgrade apply to Basic, Premium, Max and Ultra (the individual ladder); Team and Enterprise follow seat and sales paths (billing-catalog.ts:32; apps/web/app/pricing/page.tsx:458-480).",
+              "subscription": "Upgrade and downgrade apply to Premium, Max and Ultra (the individual ladder); Team and Enterprise follow seat and sales paths (billing-catalog.ts:32; apps/web/app/pricing/page.tsx:458-480).",
               "limits_and_metering": "Seat count 2 to 999,999 (billing-catalog.ts:157-158). Previews are signed and time bound (apps/web/lib/server/stripe-upgrade-preview-token.ts, test file exists).",
               "flags": "STRIPE_CHECKOUT_ENABLED, NEXT_PUBLIC_CHECKOUT_ENABLED, AGI_BILLING_WAITLIST_OPEN, the run-time billing upgrade gate, MOBILE_IAP_ENABLED, mobile FEATURES.billing and storePurchases.json nativePurchases. Production values unknown.",
               "model_compatibility": "None found in the code for billing; a lapsed plan reduces model access by moving to Free.",
@@ -144925,7 +144925,7 @@
             "access_and_usage": {
               "account": "Not needed for the device choice on any app. Web and Mobile Cloud mode need a sign-in for the account copy (CloudSettingsSync.tsx:192-201).",
               "permissions": "none found in the code. The account write passes the CSRF check and the signed-in user's database scope (apps/web/app/api/settings/preferences/route.ts imports requireCsrfToken and getUserScopedDb).",
-              "subscription": "No plan limit seen. No entitlement check in AppearanceSection.tsx or appearance/index.tsx. Not governed by plan:free, plan:basic, plan:pro or plan:max.",
+              "subscription": "No plan limit seen. No entitlement check in AppearanceSection.tsx or appearance/index.tsx. Not governed by plan:free, plan:pro or plan:max.",
               "limits_and_metering": "The settings endpoint is rate limited under the 'settings-activity' and 'settings-org-patch' limits (apps/web/app/api/settings/preferences/route.ts:136, 180). Nothing is metered as usage.",
               "flags": "none found in the code for the theme itself.",
               "model_compatibility": "Not related to any model.",
@@ -147438,7 +147438,7 @@
             "access_and_usage": {
               "account": "Web needs a sign-in to save the model and the mode in the account. The effort and the Mobile settings need none.",
               "permissions": "none found in the code beyond the signed-in user's own settings row.",
-              "subscription": "Yes. Models above the plan are locked with an upgrade link (GeneralSection.tsx:361-430; plan keys basic, pro, max in UpgradePlan at line 351). Free plan gets only models in FREE_TRIAL_MODELS (default-model-preference.ts:47-50) and a possible promotion model (use-new-chat-default-model.ts:16, 45-48). Effort levels above the plan cap are disabled and clamped by the server. Work mode needs a plan with the AGI Work capability (ChatComposerNew.tsx:1062-1066; GeneralSection.tsx:586-587). Applies to plan:free, plan:basic, plan:pro and plan:max.",
+              "subscription": "Yes. Models above the plan are locked with an upgrade link (GeneralSection.tsx:361-430; plan keys basic, pro, max in UpgradePlan at line 351). Free plan gets only models in FREE_TRIAL_MODELS (default-model-preference.ts:47-50) and a possible promotion model (use-new-chat-default-model.ts:16, 45-48). Effort levels above the plan cap are disabled and clamped by the server. Work mode needs a plan with the AGI Work capability (ChatComposerNew.tsx:1062-1066; GeneralSection.tsx:586-587). Applies to plan:free, plan:pro and plan:max.",
               "limits_and_metering": "Higher effort draws the usage allowance faster; the screen says so for paid plans (GeneralSection.tsx:492-497). The settings endpoint is rate limited.",
               "flags": "none found in the code for these rows.",
               "model_compatibility": "Effort levels shown depend on the selected model's reasoning options (getModelReasoning, GeneralSection.tsx:472-476). Mobile hides the slider when the model has no steps (general/index.tsx:156).",
@@ -155162,7 +155162,7 @@
       "tokens": 404471,
       "toolCalls": 128,
       "durationMs": 1176555,
-      "resultPreview": "{\"features\":[{\"id\":\"F081-01\",\"aliases\":[\"Plan catalog\",\"Billing catalog\",\"BILLING_PLAN_PRICING\",\"Plan lineup\",\"Versioned plan catalog (S81.01)\",\"Free/Basic/Pro/Max 5x/Max 20x planning structure (area name)\",\"Stored ids: free, basic, pro (shown as Premium), max (shown as Max), max_15x (shown as Ultra), team, team_premium, enterprise\",\"Brief names 'Pro', 'Max 5x', 'Max 15x', 'Max 20x' for the stored…"
+      "resultPreview": "{\"features\":[{\"id\":\"F081-01\",\"aliases\":[\"Plan catalog\",\"Billing catalog\",\"BILLING_PLAN_PRICING\",\"Plan lineup\",\"Versioned plan catalog (S81.01)\",\"Free/Basic/Pro/Max 5x/Max 20x planning structure (area name)\",\"Stored ids: free, pro (shown as Premium), max (shown as Max), max_15x (shown as Ultra), team, team_premium, enterprise\",\"Brief names 'Pro', 'Max 5x', 'Max 15x', 'Max 20x' for the stored…"
     },
     {
       "type": "workflow_agent",

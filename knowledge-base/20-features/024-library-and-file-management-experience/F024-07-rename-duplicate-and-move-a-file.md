@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Not available on web, desktop, mobile, CLI, VS Code or Chrome. The row menu on web lists Download, Add to chat, Open chat, Remix, Add to project, Share link and Delete only (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1775-1879).
+- Not available on web, desktop, mobile, CLI, VS Code or Chrome. The row menu on web lists Download, Add to chat, Add to Work, Open chat, Remix, Add to project, Share link and Delete only (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1775-1879).
 - Mobile action menu lists Add to chat, Remix, Open chat, Share, Report and Delete (apps/mobile/src/features/library/index.tsx:623-655).
 
 **Before you start**

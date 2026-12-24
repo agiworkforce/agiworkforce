@@ -38,8 +38,8 @@ Short description, for a directory or a profile:
 | Features per plan          | `BILLING_PLAN_CAPABILITY_TIERS`; use `billingPlanCapabilityPlanLabels`                                           |
 | Whether checkout is open   | Set at run time. Use `PAID_UPGRADE_ACCESS_NOTE`; never say a plan can or cannot be bought today                  |
 
-The individual plans are Free, Basic, Premium, Max and Ultra; teams buy Standard and Premium seats.
-The founder confirmed Basic on 2026-12-24. A list of plans names all of them or says it is partial.
+The individual plans are Free, Premium, Max and Ultra; teams buy Standard and Premium seats.
+The founder removed Basic on 2026-12-24 (D-2026-12-24-05). A list of plans names all of them or says it is partial.
 
 ## Where it runs
 

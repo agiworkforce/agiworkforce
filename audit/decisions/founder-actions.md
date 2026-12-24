@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-20
+Last updated: 2026-12-24
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -23,6 +23,32 @@ of the UI gap campaign. Each `DEF-` or `REF-` id below is a campaign row still
 waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
+
+## [Billing] The removed Basic plan: Stripe and the stores (2026-12-24)
+
+The code no longer has a Basic plan (D-2026-12-24-05). It reads an account left on Basic as
+Free. Only you can finish the outside part.
+
+**Exact action**
+
+1. In Stripe, in test mode and then in live mode, look for an active subscription on a price of the
+   Basic product (lookup key `agi_basic_monthly`, and the older $7 and rupee prices listed in
+   `docs/runbooks/billing-catalog-migration.md`). None was active on 2026-11-28.
+2. If there is one, cancel it, refund it and tell the person. Until then Stripe keeps charging it and
+   the account has Free. The first event on such a subscription also sends one alert to the billing
+   incident mailbox.
+3. Archive the Basic prices: `pnpm billing:stripe-sync --dry-run --archive-retired`, review, then run
+   it without `--dry-run`. It leaves a price that a live subscription uses.
+4. Take `subscription_basic_monthly` out of `MOBILE_IAP_APPLE_PRODUCT_IDS_JSON` and
+   `MOBILE_IAP_GOOGLE_PRODUCT_IDS_JSON` in Vercel, if it is there, and do not create an AGI Basic
+   product in App Store Connect or Play Console.
+5. Approve migration `0487_invite_plan_defaults_to_free.sql` with the next production migration run.
+   An invite that names no plan then gives Free, and so does an unused invite for Basic.
+
+**Where** Stripe Dashboard, Vercel Production environment, App Store Connect, Play Console.
+**How to verify completion** The dry run plans nothing for Basic, and no subscription uses a Basic
+price in live mode.
+**Impact** NON-BLOCKING while checkout is closed; do it before checkout opens.
 
 ## [Trust] Two facts the 2026-12-19 /trust review could not settle (2026-12-19)
 
@@ -453,6 +479,29 @@ agent token. This entry is the configuration half of
 **Checked 2026-12-12** (read-only `gh api`). The four protected environments each show two protection rules; `macos-release` does not exist; repository secrets list only the two `TAURI_SIGNING_PRIVATE_KEY` names; the rulesets are `main-protection` and `release-tags`. The probe was not re-run.
 **Status** PARTLY DONE; FOUNDER ACTION REQUIRED (steps 3 to 6 and the next entry); the completion probe stays red until `public-repos` and the desktop tag conflict are settled
 
+## [Release] Make the source repository private (no date set, 2026-12-24)
+
+**Why founder assistance is required**
+Only you can change the visibility, the spending limit, Cloudflare and your own Mac. You approved this on
+2026-12-24 on the condition that it costs nothing (D-2026-12-24-08). Everything is prepared and switched off.
+
+**Exact action** Follow `docs/runbooks/private-repository.md`. In short:
+
+1. Any time: create the Cloudflare bucket, its address and its one token, add two secrets and two variables on
+   GitHub, and run **Publish Downloads** for `v-cli-0.0.1`. Then ask for the address to be switched.
+2. Any time: run `bash scripts/ci-mac-runner.sh check` and `prepare` on the Mac Studio, and say how many checks it
+   reports.
+3. **Decide before the first release after the switch:** GitHub Team at $4 a month, or Free. On Free, GitHub ignores
+   the protected release and deploy keys in a private repository, so signed releases stop. Recommended: Team, from the
+   month of the first such release.
+4. The switch itself: spending limit at zero, disconnect Git in Vercel if it is connected, make the repository private,
+   `bash scripts/ci-mac-runner.sh connect`, then the repository variable `AGI_RUNNERS` with the value `own`.
+
+**Where** Cloudflare, GitHub organization and repository settings, Vercel, your Mac.
+**How to verify completion** A private browser window gets 404 for the repository, a pull request goes green with every
+Linux job on your Mac, and the desktop download starts from `downloads.agiworkforce.com`.
+**Impact** NON-BLOCKING.
+
 ## [Release] Re-bind what trusts the old repository path (repository moved on 2026-12-03)
 
 **Why founder assistance is required**
@@ -490,7 +539,8 @@ are in accounts only you can open, and one of them already rejects the new repos
    export would make equal to a small allowlisted tree, deleting everything else. That name is now this repository. The
    export is off (repository variable `AGI_PUBLIC_EXPORT` is unset and `pendingOwnerApproval` is not empty); keep it off
    until you pick another name for the front repository or decide the source repository is the public front, then say
-   which and engineering changes the target.
+   which and engineering changes the target. Once the source repository is private it cannot be the front. Downloads do
+   not depend on this choice.
 8. **Check on the next signaling deploy; no action unless it fails.** `deploy-signaling-server.yml` names the image after
    the repository, so the next push creates `ghcr.io/agiworkforce/agiworkforce/signaling-server`; the old package under
    your user stays and is no longer pruned. Fly builds remotely and does not read it.
@@ -712,7 +762,7 @@ Dashboard.
 
 1. Decide go-live timing.
 2. On the CLI's live restricted key enable Products:Write and Features:Write.
-3. Create the live Team, Basic and Ultra products and prices to match
+3. Create the live Team and Ultra products and prices to match
    `packages/contracts/types/src/billing-catalog.ts`; archive the five active
    live prices that contradict it; revoke the temporary write permission.
 4. Repoint every Vercel `STRIPE_PRICE_*` variable in the same change as the
@@ -1802,7 +1852,7 @@ the work could continue, it says "taken, reversible". The steps that gate the Ap
 are under "[Mobile] First store release: the steps only you can take" above.
 
 1. **Paid allowances against Free.** Free now allows 200 credits per five hours, 1,500 a week and
-   2,000 a month, above Basic in every window and above Premium and Team per week and per five hours
+   2,000 a month, above Premium and Team per week and per five hours and equal to them per month
    (`PLAN-PAID-ALLOWANCES-BELOW-FREE-01` in `audit/registers/known-flaws.md`). Set the paid
    allowances before sales open on 2027-01-01.
 2. **The Local wellbeing instruction** (taken, reversible). It was removed from Local Mode because

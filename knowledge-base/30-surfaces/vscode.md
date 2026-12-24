@@ -9,7 +9,7 @@ revision: "aaedd36ae5"
 ---
 # vscode app
 
-AGI Code is a chat and agent panel inside VS Code. It starts the AGI CLI's local app-server per workspace. It supports Local, own-key and Cloud, with Cloud models available on Premium (`premium`) or higher plans; Free and Basic get Local and own-key only (open question 18 asks whether that stays). Preview 0.0.1 was published to the Visual Studio Marketplace by hand and its listing and VSIX download answered on 2026-11-30; which version the Marketplace serves today is unknown. The source manifest is 0.0.2 and unpublished. On 2026-12-13 the VS Code readiness effort drove the extension through the real VS Code 1.150 UI on a local stack (Clerk and Stripe test instances) and packaged three local VSIX builds (b1, b2, b3); b2 and b3 passed the acceptance stages listed below. That work is in the working tree on top of commit `7945579fb1` and was not committed when this page was written. Nothing from it is deployed.
+AGI Code is a chat and agent panel inside VS Code. It starts the AGI CLI's local app-server per workspace. It supports Local, own-key and Cloud, with Cloud models available on Premium (`premium`) or higher plans; Free get Local and own-key only (open question 18 asks whether that stays). Preview 0.0.1 was published to the Visual Studio Marketplace by hand and its listing and VSIX download answered on 2026-11-30; which version the Marketplace serves today is unknown. The source manifest is 0.0.2 and unpublished. On 2026-12-13 the VS Code readiness effort drove the extension through the real VS Code 1.150 UI on a local stack (Clerk and Stripe test instances) and packaged three local VSIX builds (b1, b2, b3); b2 and b3 passed the acceptance stages listed below. That work is in the working tree on top of commit `7945579fb1` and was not committed when this page was written. Nothing from it is deployed.
 
 ## Status at a glance
 
@@ -133,11 +133,11 @@ The code names the three trust modes `local`, `byok` and `managed` (Managed Clou
 | --- | --- | --- | --- |
 | Local | Yes, through the CLI app-server (Ollama, LM Studio). | Anyone, no AGI account needed. | Implemented; not run on 0.0.2 (no local runtime on the test machine). |
 | Own key (BYOK) | Yes | Anyone with a provider key. | Keys are held and used by the CLI. Seen on a pre-rename 0.0.2 build with a Free account (S15.28, partial). Not re-run on 2026-12-13. |
-| Cloud (Managed Cloud) | Yes, on plans with `developer_surfaces`. | Premium (`premium`) and above; Free and Basic are blocked from managed models. | Seen working 2026-12-13 on Premium, Max, Ultra and Team accounts (dev bundle, b2, b3). [code] (`packages/contracts/types/src/billing-catalog.ts`; `src/features/model-picker/modelConstants.ts`) |
+| Cloud (Managed Cloud) | Yes, on plans with `developer_surfaces`. | Premium (`premium`) and above; Free are blocked from managed models. | Seen working 2026-12-13 on Premium, Max, Ultra and Team accounts (dev bundle, b2, b3). [code] (`packages/contracts/types/src/billing-catalog.ts`; `src/features/model-picker/modelConstants.ts`) |
 
 The harness catalog marks `vscode/local-chat` and `vscode/byok-chat` as `unwired` and `vscode/managed-chat` as `implemented`; the unwired flags lag the implementation (known flaw `VSCODE-LOCAL-CHAT-PROFILE-UNREQUESTED-01`). [code] (`packages/ai/model-registry/catalog/harnesses.json`)
 
-**Own key after signing in to Free or Basic.** A plan gate alone would refuse every non-local model on a plan without `developer_surfaces`, which took the own key away on sign-in to Free. The sidebar and **AGI Code: Select Model** now also read the CLI's per-model verdict (`hostModels` from the local model listing): on a plan without managed editor models, a model the CLI reports reachable on the user's key or a local runtime is offered under "Your providers" and sent. Auto stays off Free. A model the CLI could only send to managed cloud is still refused with the upgrade path, and the picker names Premium or above as the unlock. Paid plans keep the plan gate, because the CLI sends an in-plan model to managed cloud before the user's key. The sidebar picker lists models without the active thread's route, because a sidebar turn on another provider starts a new session; **AGI Code: Select Model** still applies the route (known flaw `VSCODE-SELECT-MODEL-ROUTE-LOCK-01`). [code] (`modelConstants.ts` `hostRunnableOffPlan`, `managedModelUnlockText`; `ChatStateManager.ts`; `src/__tests__/chatStateManager.test.ts`)
+**Own key after signing in to Free.** A plan gate alone would refuse every non-local model on a plan without `developer_surfaces`, which took the own key away on sign-in to Free. The sidebar and **AGI Code: Select Model** now also read the CLI's per-model verdict (`hostModels` from the local model listing): on a plan without managed editor models, a model the CLI reports reachable on the user's key or a local runtime is offered under "Your providers" and sent. Auto stays off Free. A model the CLI could only send to managed cloud is still refused with the upgrade path, and the picker names Premium or above as the unlock. Paid plans keep the plan gate, because the CLI sends an in-plan model to managed cloud before the user's key. The sidebar picker lists models without the active thread's route, because a sidebar turn on another provider starts a new session; **AGI Code: Select Model** still applies the route (known flaw `VSCODE-SELECT-MODEL-ROUTE-LOCK-01`). [code] (`modelConstants.ts` `hostRunnableOffPlan`, `managedModelUnlockText`; `ChatStateManager.ts`; `src/__tests__/chatStateManager.test.ts`)
 
 **Unresolved tier.** With no known tier the extension treats the account as `byok`. [code] (`src/integrations/tierResolver.ts`)
 
@@ -275,7 +275,7 @@ Founder steps: create the Microsoft Entra publish identity with a federated cred
 
 **Recorded differences** (`audit/ledger/feature-surface-map.json`): VS Code turns are labelled `cli` (code-sessions, vscode cell); coding surfaces have no skill defaults (skills, cli cell); desktop Restore code does not name skipped files (code-sessions, desktop cell).
 
-**Plan gate difference.** Managed models in the editor need Premium or higher (`developer_surfaces`), while Basic includes managed chat on web. [code]
+**Plan gate difference.** Managed models in the editor need Premium or higher (`developer_surfaces`), while Free includes managed chat on web. [code]
 
 ## Gaps
 
@@ -283,7 +283,7 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 
 | Gap | Basis |
 | --- | --- |
-| Free and Basic cannot use Cloud models in the editor (open question 18); no Free behaviour of the current tree was driven. | [code] `billing-catalog.ts`; no Free account locally |
+| Free cannot use Cloud models in the editor (open question 18); no Free behaviour of the current tree was driven. | [code] `billing-catalog.ts`; no Free account locally |
 | New registration from the VS Code sign-in could not complete locally (Turnstile, Clerk user cap). | Record S3.02 (blocked) |
 | VS Code turns are labelled `cli` at the server (CLI-SURFACE-LABEL-VSCODE-01). | [executed] 2026-12-13 |
 | Coding surfaces sync every catalog skill (SKILLS-CODING-SURFACE-DEFAULTS-01). | [executed] 2026-12-13 |

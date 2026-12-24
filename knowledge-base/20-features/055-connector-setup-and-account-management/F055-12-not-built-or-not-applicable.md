@@ -184,7 +184,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | Per-user rows; organization sharing is admin controlled. |
-| Subscription | Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. |
+| Subscription | Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. |
 | Limits and metering | none found in the code for these items. |
 | Feature flags | coming_soon release state with a selective list of released ids (SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34). |
 | Model compatibility | none found in the code |

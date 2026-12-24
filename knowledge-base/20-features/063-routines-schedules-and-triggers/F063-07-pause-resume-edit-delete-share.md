@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Cloud mode on Mobile (the screen shows a Cloud gate otherwise) (apps/mobile/app/(app)/schedules/index.tsx:181).
 - CLI: not in Local or own-key mode; the client refuses with a NotManaged error (apps/cli/src/schedules.rs:230-234).
 - Resuming needs the routine not to be completed, expired, over its run limit, over its credit cap, or without a next occurrence (apps/web/lib/services/schedule-service.ts:1244-1273).
-- Free plan on the internal Tauri desktop: resuming is blocked with 'Upgrade to Basic or higher before resuming unattended runs.' (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:696).
+- Free plan on the internal Tauri desktop: resuming is blocked with 'Upgrade to Premium or higher before resuming unattended runs.' (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:696).
 
 **Screens and controls**
 

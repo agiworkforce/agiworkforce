@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: /tasks page titled 'Tasks'; row buttons 'Pause', 'Keep working', 'Resume', 'Stop'; detail panel section 'Message the agent' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:546,788,792,809,826; TaskSteerSection.tsx:66).
+- Web: /tasks page titled 'Work history'; row buttons 'Pause', 'Keep working', 'Resume', 'Stop'; detail panel section 'Message the agent' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:546,788,792,809,826; TaskSteerSection.tsx:66).
 - Desktop (public Electron app): shows the hosted web app, so the same page (doc: AGENTS.md section 5; apps/desktop/electron/main.ts:1328 loads an entry URL).
 - Desktop (Tauri build): Tasks panel, only when the privacy mode is not local and the user is signed in; same shared page (apps/desktop/src/features/v3/DesktopShellV3.tsx:790; apps/desktop/src/features/tasks/DesktopTasks.tsx:44).
 - Mobile: Tasks screen, task detail sheet: 'Message the agent' section with 'Send to the agent', buttons 'Pause this task', 'Resume this task', 'Stop this task' (apps/mobile/src/features/tasks/components/CloudRunSteerSection.tsx:75,133; CloudRunDetailSheet.tsx:588-645).

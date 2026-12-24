@@ -304,7 +304,7 @@ characters (`settings-definitions.ts:122`).
 | Column                                              | Constraint                                                |
 | --------------------------------------------------- | --------------------------------------------------------- |
 | `user_id` or `group_id`                             | exactly one                                               |
-| `plan_tier`                                         | `basic`, `premium`, `max` or `ultra`                      |
+| `plan_tier`                                         | `premium`, `max` or `ultra`                               |
 | `starts_at`, `expires_at`                           | `expires_at` not null and later than `starts_at`          |
 | `source`                                            | `staff`, `tester_group`, `test_account` or `compensation` |
 | `reason`, `granted_by`, `revoked_*`, `operation_id` |                                                           |
@@ -599,7 +599,7 @@ and within 5 minutes at most. The CLI's 300 s tier cache bounds only what the CL
 5. **Operations and operation-id minting on `lib/jobs`** (backend-services), before any write that
    uses them. Automations follow.
 6. **Resolver in shadow mode** (backend-services). Strict flag read, held sets capped by age, layer 2
-   inside, parity on the seeded Free, Basic, Premium, Max, Ultra, Team, Enterprise and test
+   inside, parity on the seeded Free, Premium, Max, Ultra, Team, Enterprise and test
    accounts. Divergence is logged and latency measured.
 7. **Complimentary plans** (web-api-billing). On paid accounts first. Unpaid accounts follow once
    `wallet-and-resets.md` section 4.4's `period` cycle for complimentary plans ships. Test-account

@@ -16,9 +16,7 @@ revision: "f51d16e747"
 ---
 # F060-01 Start a task from a goal
 
-Lets a signed-in person on a paid plan ask for a task in words in any chat, and get a tool-using Cloud agent run instead of a plain chat turn.
-
-**Changed on 2026-12-24 (D-2026-12-24-01, `docs/decisions/2026-12-13-chat-and-work-are-one.md`).** No app offers a choice of a task any more: the Chat | Work toggle, the "Run as task" row and chip, the scope fields, the palette and Tasks page "start" buttons, the mobile New task sheet, the Library "Add to Work" and artifact "Start Work" entries and the `/agi-work` preselection are gone. Every Cloud message carries `work_mode: 'auto'` and the server decides (`apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts`; the request in words is read in every shipped language by `packages/ai/routing/src/work-task-requests.ts`). Running a past task again from Tasks still loads its goal and limits. Where the sections below describe a control that chooses Work, they describe the app before that date.
+Lets a signed-in person on a paid plan describe a goal, optional constraints and a wanted deliverable, then start an AGI Work run (a tool-using Cloud agent run) instead of a plain chat turn. Found in the web and desktop composer Work mode, the mobile New task sheet and the Chrome side panel toggle. CLI and VS Code do not start it.
 
 Area: [60. Agentic work product](README.md). Requirement items: [S60.01](../../10-requirements/capabilities/060-agentic-work-product.md#s6001), [S60.03](../../10-requirements/capabilities/060-agentic-work-product.md#s6003), [S60.04](../../10-requirements/capabilities/060-agentic-work-product.md#s6004).
 

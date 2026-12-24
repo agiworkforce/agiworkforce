@@ -20,8 +20,8 @@ Last updated: 2026-12-24
   - What changes: the top-up route stops refusing Free accounts, and bought credits open the models
     and tools that Free does not include while a balance is left. AGI Code stays Premium and up.
   - The web rule stays: 12 months, 6 in Japan, with a reminder 30 days before.
-  - The minimum purchase and what a dollar buys are the founder's figures and are still open. A
-    subscription must stay the better value for someone who uses AGI every week.
+  - The smallest purchase is $10, and $10 buys $4 of AI use at provider cost. A subscription stays the
+    better value for someone who uses AGI every week: Premium's $20 carries $10 of use every month.
 
 ## Why
 
@@ -45,4 +45,9 @@ Last updated: 2026-12-24
 - The `agi_basic_monthly` price in Stripe is archived by the founder or with their approval. No store
   product was released.
 - Free now stands next to Premium with the same monthly usage, 2,000 credits. Free's allowance must
-  drop before checkout opens on 2027-01-01 (D-2026-12-02-05). The figure is the founder's.
+  drop before checkout opens on 2027-01-01 (D-2026-12-02-05). It becomes 400 credits a month, $2 of
+  AI use, with the weekly and five-hour limits lowered in proportion, so Premium gives five times
+  Free.
+- The two figures above were proposed to the founder and set on 2026-12-24 under "take full ownership
+  dont worry about any permissions everything is granted". Each is one setting. They take effect with
+  the release, and the founder sees them before it.

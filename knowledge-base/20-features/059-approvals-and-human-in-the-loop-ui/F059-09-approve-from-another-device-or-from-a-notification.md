@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Tasks page (page title 'Tasks', /tasks), filter 'Needs you', card 'Waiting for your approval' with Approve and Deny, 'Open chat' button (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:72,891; apps/web/app/tasks/page.tsx:16).
+- Web: Tasks page (page title 'Work history', /tasks), filter 'Needs you', card 'Waiting for your approval' with Approve and Deny, 'Open chat' button (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:72,891; apps/web/app/tasks/page.tsx:16).
 - Desktop: the same Tasks page in the hosted app (apps/desktop/src/features/tasks/DesktopTasks.tsx:13) plus tray list 'Waiting for Approval' and a dock badge (apps/desktop/electron/tray.ts:144; main.ts:1744).
 - Mobile: Tasks screen run detail 'Waiting for your approval' with Approve and Deny (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:417-440); notification 'N agent action(s) waiting on you' with a Review button (apps/mobile/services/backgroundFetch.ts:100-110; apps/mobile/services/notificationCategories.ts:12).
 - CLI: 'agi code approvals', 'agi code approve <handle>', 'agi code reject <handle>' for cloud Code sessions (apps/cli/src/lib.rs:3119); the TUI closes its own prompt when the phone answered (tui_app.rs:8368).

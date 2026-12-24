@@ -4586,7 +4586,7 @@
  {
   "from": "SYS-memory-projects-and-context",
   "rel": "governed_by_subscription",
-  "to": "plan:basic",
+  "to": "plan:premium",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts (unlimited projects, 4 GiB knowledge storage)"
   ],
@@ -5300,7 +5300,7 @@
  {
   "from": "api:POST /api/pair/initiate",
   "rel": "governed_by_subscription",
-  "to": "plan:basic",
+  "to": "plan:premium",
   "evidence": [
    "packages/contracts/types/src/billing-catalog.ts:352",
    "apps/web/lib/feature-flags/remote-control-gate.ts:68"
@@ -7857,7 +7857,7 @@
  {
   "from": "mode:cloud",
   "rel": "blocked_by",
-  "to": "plan:basic",
+  "to": "plan:premium",
   "evidence": [
    "apps/cli/src/model_catalog.rs:933-945"
   ],

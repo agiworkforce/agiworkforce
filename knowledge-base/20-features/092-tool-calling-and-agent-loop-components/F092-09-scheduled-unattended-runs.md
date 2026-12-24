@@ -68,7 +68,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- A plan with a non-zero scheduled task limit; otherwise the page shows 'Scheduled tasks are available on Basic and higher plans.' (SchedulesPage.tsx:306, 1076).
+- A plan with a non-zero scheduled task limit; otherwise the page shows 'Scheduled tasks are available on Premium and higher plans.' (SchedulesPage.tsx:306, 1076).
 - Managed compute access for schedules must allow the run (apps/web/lib/services/scheduled-agent-executor.ts:915-935).
 
 **Screens and controls**

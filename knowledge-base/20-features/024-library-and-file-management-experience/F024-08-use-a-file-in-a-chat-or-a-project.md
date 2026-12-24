@@ -2,7 +2,7 @@
 id: "F024-08"
 type: "feature"
 title: "Use a file in a chat or a project"
-aliases: ["Add to chat", "Add to project", "Ask about this file", "Open chat", "Attach to chat", "Add to Project", "Open originating conversation", "S24.27", "S24.28", "S24.29"]
+aliases: ["Add to chat", "Add to Work", "Add to project", "Ask about this file", "Open chat", "Attach to chat", "Add to Project", "Open originating conversation", "S24.27", "S24.28", "S24.29"]
 area: "24 Library and file-management experience"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "missing", vscode: "missing", chrome: "missing"}
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Library, a file's 'Actions for <file name>' menu: 'Add to chat', 'Open chat', 'Add to project' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1800-1853); the file viewer has an 'Ask about this file' box (LibraryView.tsx:1349-1350).
+- Web: Library, a file's 'Actions for <file name>' menu: 'Add to chat', 'Add to Work', 'Open chat', 'Add to project' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1800-1853); the file viewer has an 'Ask about this file' box (LibraryView.tsx:1349-1350).
 - Public Desktop: same hosted web page [inferred from AGENTS.md section 5: the public Desktop shows the hosted web app].
 - Mobile: Library, a file's action menu: 'Add to chat' and 'Open chat' (apps/mobile/src/features/library/index.tsx:626-640); the file viewer has an open-chat control when the file has a chat (index.tsx:1157).
 - Internal Tauri Desktop Library: no such menu items; its transport has no addToChat, addToProject or openConversation (apps/desktop/src/features/library/DesktopLibrary.tsx:158-195).
@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 1. Open Library and find the file.
 2. Open its Actions menu.
-3. Choose Add to chat: the app reads the stored bytes, stages them in a new chat composer and navigates to a new chat (apps/web/features/library/components/LibraryView.tsx:217-228).
+3. Choose Add to chat or Add to Work: the app reads the stored bytes, stages them in a new chat composer and navigates to a new chat (apps/web/features/library/components/LibraryView.tsx:217-228).
 4. Or choose Add to project, pick a project in the dialog; the bytes are uploaded as project knowledge and the dialog closes with the toast 'Added to <project name>' (lines 234-240).
 5. Or choose Open chat to go to /chat/<conversation id> (line 215-216).
 6. On mobile choose Add to chat; the file is staged in the new-chat composer and the Chat tab opens (index.tsx:530-543).
@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web Add to chat stages the file bytes and open a new chat (apps/web/features/library/components/LibraryView.tsx:217-232; apps/web/features/library/lib/library-chat-handoff.ts:61-70).
+- Web Add to chat and Add to Work stage the file bytes and open a new chat (apps/web/features/library/components/LibraryView.tsx:217-232; apps/web/features/library/lib/library-chat-handoff.ts:61-70).
 - Web Add to project reads the bytes and uploads them as project knowledge, so the project has its own copy (LibraryView.tsx:234-240).
 - Web Open chat is shown only for items with a conversation_id (LibraryView.tsx:1822; apps/web/app/api/library/route.ts:86).
 - Web viewer 'Ask about this file' stages the file with the typed question (LibraryView.tsx:209-214).

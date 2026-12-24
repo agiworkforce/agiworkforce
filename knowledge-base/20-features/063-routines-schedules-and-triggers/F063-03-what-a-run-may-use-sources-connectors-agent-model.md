@@ -263,7 +263,7 @@ What has actually been seen by a person is in the Status table above. This secti
   3. Run now
   - Expected: Run output shows no past-chat context; the context manifest lists none
 - **Ineligible model**
-  1. On Basic POST a model only higher plans list
+  1. On Premium POST a model only higher plans list
   - Expected: Validation error 'Model is not available for Managed Cloud schedules on the current plan'
 - **Agent not owned**
   1. POST an agentId of another user

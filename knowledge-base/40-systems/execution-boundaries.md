@@ -34,7 +34,7 @@ Vocabulary:
 - **Provider label** means the visible name of the outside provider that will receive data.
 - **Entitlement** means what the account's plan allows.
 
-Plan names. The code tier names are free, basic, premium, max, ultra, team, team_premium, enterprise, plus the zero-price tiers local-only and byok; each id is the name the plan is sold under, and keys stored before the rename (pro, max_15x) are read as premium and ultra. This page writes the label and, where a rule is stated, the code tier set. [code] (packages/contracts/types/src/billing-catalog.ts:6-16, 315-342; packages/contracts/types/src/renamed-plan-keys.ts:8-11)
+Plan names. The code tier names are free, premium, max, ultra, team, team_premium, enterprise, plus the zero-price tiers local-only and byok; each id is the name the plan is sold under, and keys stored before the rename (pro, max_15x) are read as premium and ultra. This page writes the label and, where a rule is stated, the code tier set. [code] (packages/contracts/types/src/billing-catalog.ts:6-16, 315-342; packages/contracts/types/src/renamed-plan-keys.ts:8-11)
 
 Related pages: SYS-chat-turn-pipeline, SYS-subscription-entitlements (names assumed from the brief; not opened).
 
@@ -50,8 +50,8 @@ The policy table is `docs/architecture/trust-boundaries.md:36-45`. It says what 
 | surface:web | Code paths exist for `local:` model ids and a Local-to-BYOK fork. Policy says Web has neither. Reachable in a plain browser: [unknown] | Same as left | Yes | [code] (apps/web/features/chat/lib/localByokHandoff.ts:55-65; apps/web/__tests__/trust-boundary.test.ts:181-239); [requirement] (docs/architecture/trust-boundaries.md:38) |
 | surface:desktop (public Electron shell) | Refused. The shell rejects every local-inference command. The code names decision D-2026-09-15-04 (chat is Cloud-only) as the reason; local coding reaches local models only through the bundled CLI | Not offered for chat | Yes. It loads the hosted web app | [code] (apps/desktop/electron/runtime/dispatcher.ts:3235-3244, 3366-3367) |
 | surface:desktop (retained internal Tauri build) | Partial | Implemented, with a Local-to-BYOK fork | Yes | [code] (harnesses.json profiles desktop/local-chat, desktop/byok-chat; apps/desktop/src-tauri/src/sys/commands/llm.rs:1211-1215). AGENTS.md section 5 says Tauri is internal code, not the public Desktop. |
-| surface:cli | Partial. Models served on loopback | Implemented | Implemented; Cloud models need Premium (PREMIUM_AND_ABOVE_TIERS) or higher | [code] (harnesses.json cli profiles; apps/cli/src/local_models.rs:5-6; apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)) |
-| surface:vscode | Yes, through the CLI app-server, with Ollama and LM Studio servers. No AGI account or plan needed. The harness catalog marks it `unwired`, which lags the extension | Yes, through the CLI: the extension runs `<cli> login <provider>`. No AGI account or plan needed. The harness catalog marks it `unwired`, which lags the extension | Implemented; Cloud models need Premium (PREMIUM_AND_ABOVE_TIERS) or higher | [code] (apps/extension-vscode/src/integrations/localRuntimeClient.ts:~720-745; apps/extension-vscode/src/providers/terminalProvider.ts:~383-404; apps/extension-vscode/README.md:~35-38; harnesses.json:703-725 vscode profiles) |
+| surface:cli | Partial. Models served on loopback | Implemented | Implemented; Cloud models need Premium (PAID_TIERS) or higher | [code] (harnesses.json cli profiles; apps/cli/src/local_models.rs:5-6; apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)) |
+| surface:vscode | Yes, through the CLI app-server, with Ollama and LM Studio servers. No AGI account or plan needed. The harness catalog marks it `unwired`, which lags the extension | Yes, through the CLI: the extension runs `<cli> login <provider>`. No AGI account or plan needed. The harness catalog marks it `unwired`, which lags the extension | Implemented; Cloud models need Premium (PAID_TIERS) or higher | [code] (apps/extension-vscode/src/integrations/localRuntimeClient.ts:~720-745; apps/extension-vscode/src/providers/terminalProvider.ts:~383-404; apps/extension-vscode/README.md:~35-38; harnesses.json:703-725 vscode profiles) |
 | surface:chrome | Policy says no. A local `chrome/browser-task` profile exists | No | Yes | [requirement] (trust-boundaries.md:45); [code] (harnesses.json chrome profiles) |
 
 ### 2. Which mode a request is in
@@ -114,7 +114,7 @@ The written requirement lists eight steps for a crossing: user action, context s
 
 ### 7. Capability tables
 
-Columns: where it runs; whether the mode offers it; the subscription rule. Plan tiers and labels are in `packages/contracts/types/src/billing-catalog.ts:6-16, 165-223`. In the tables, "Premium and above" means the code set PREMIUM_AND_ABOVE_TIERS (premium, max, ultra, team, team_premium, enterprise). "Basic and above" means PAID_TIERS (basic and every higher tier). [code] (billing-catalog.ts:325-342)
+Columns: where it runs; whether the mode offers it; the subscription rule. Plan tiers and labels are in `packages/contracts/types/src/billing-catalog.ts:6-16, 165-223`. In the tables, "Premium and above" means the code set PAID_TIERS (premium, max, ultra, team, team_premium, enterprise). [code] (billing-catalog.ts:325-342)
 
 **Chat**
 
@@ -122,7 +122,7 @@ Columns: where it runs; whether the mode offers it; the subscription rule. Plan 
 | --- | --- | --- | --- |
 | Local | Phone runtime (mobile); loopback server (CLI, and VS Code through the CLI app-server); refused on Electron | Mobile, CLI (partial), VS Code; not Electron | No plan check found on the mobile Local path; sign-in is not needed, but an on-device age confirmation is required before any screen. VS Code Local needs no AGI account or plan. [code] (chatExecutionStore.ts:2262-2290, 2373; apps/mobile/src/features/auth/services/rootRouting.ts:30-60; apps/extension-vscode/README.md:~35-38) |
 | Own key | Outside provider | CLI, VS Code (through the CLI login), Tauri desktop; not mobile, Electron or Chrome | CLI states own-key and local models are never gated by tier. VS Code own key needs no AGI subscription. [code] (apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier); apps/extension-vscode/README.md:~35-38). Whether a plan is needed for own key elsewhere: [unknown] |
-| Cloud | AGI servers, then outside providers | Web, mobile, Electron, Chrome, CLI, VS Code | `managed_chat` for web, mobile, desktop and Chrome: every tier from free. `developer_surfaces` for CLI and VS Code: PREMIUM_AND_ABOVE_TIERS only. Also kill switches, spend limit, workspace policy, adult-eligibility check. [code] (apps/web/lib/free-chat-surface-policy.ts:96-113; billing-catalog.ts:343-364) |
+| Cloud | AGI servers, then outside providers | Web, mobile, Electron, Chrome, CLI, VS Code | `managed_chat` for web, mobile, desktop and Chrome: every tier from free. `developer_surfaces` for CLI and VS Code: PAID_TIERS only. Also kill switches, spend limit, workspace policy, adult-eligibility check. [code] (apps/web/lib/free-chat-surface-policy.ts:96-113; billing-catalog.ts:343-364) |
 
 **Web search**
 
@@ -146,7 +146,7 @@ Columns: where it runs; whether the mode offers it; the subscription rule. Plan 
 | --- | --- | --- | --- |
 | Local | Phone: project sources and instructions are added to the prompt on the device | Mobile | None found; the catalog gives local-only and byok unlimited projects. [code] (chatExecutionStore.ts:2758-2778; billing-catalog.ts:583-616) |
 | Own key | Unknown | Unknown | Unknown |
-| Cloud | Server projects at `/api/projects` and `/api/projects/sync` | Yes | `projects`: every tier from free. Free is limited to 5 projects and 500 MiB of knowledge; Basic and up are unlimited projects. [code] (billing-catalog.ts:617-632) |
+| Cloud | Server projects at `/api/projects` and `/api/projects/sync` | Yes | `projects`: every tier from free. Free is limited to 5 projects and 500 MiB of knowledge; Premium and up are unlimited projects. [code] (billing-catalog.ts:617-632) |
 
 **File upload**
 
@@ -154,7 +154,7 @@ Columns: where it runs; whether the mode offers it; the subscription rule. Plan 
 | --- | --- | --- | --- |
 | Local | Phone reads attached documents and runs on-device text recognition on images. The local text model cannot see the pixels | Mobile | None found. [code] (chatExecutionStore.ts:1227-1256, 2721-2735) |
 | Own key | Files go to the provider. Requirements say ask before sending files. Code check: [unknown] | Unknown | Unknown. [requirement] (requirements.md:2.5) |
-| Cloud | Presigned upload to our storage (`/api/uploads/presign`, then `/api/uploads/chat-attachment/complete`); large files via `/api/files/intakes` | Yes | Free: 5 uploads per day and no large-file path. Basic and above: unlimited uploads and a large-file path with daily byte caps. [code] (packages/contracts/cloud-contracts/src/chat-attachments.ts:18-19; billing-catalog.ts:617-680) |
+| Cloud | Presigned upload to our storage (`/api/uploads/presign`, then `/api/uploads/chat-attachment/complete`); large files via `/api/files/intakes` | Yes | Free: 5 uploads per day and no large-file path. Premium and above: unlimited uploads and a large-file path with daily byte caps. [code] (packages/contracts/cloud-contracts/src/chat-attachments.ts:18-19; billing-catalog.ts:617-680) |
 
 **Image generation**
 
@@ -162,7 +162,7 @@ Columns: where it runs; whether the mode offers it; the subscription rule. Plan 
 | --- | --- | --- | --- |
 | Local | No local image generator was found; not opened | Unknown | Not applicable |
 | Own key | Provider media adapters list own-key as a trust mode; wiring in apps: [unknown] | Unknown | Unknown. [code] (harnesses.json, rows with apiFamily media) |
-| Cloud | AGI servers call a media provider: `POST /api/media/image/generate` | Web, desktop, CLI; mobile status partial | `image_generation`: PAID_TIERS (Basic and above). Free is denied (`canUseImages` false). [code] (billing-catalog.ts:343-364; capability-handshake-service.ts:112-125; apps/web/app/api/media/image/generate/route.ts:95-112) |
+| Cloud | AGI servers call a media provider: `POST /api/media/image/generate` | Web, desktop, CLI; mobile status partial | `image_generation`: PAID_TIERS (Premium and above). Free is denied (`canUseImages` false). [code] (billing-catalog.ts:343-364; capability-handshake-service.ts:112-125; apps/web/app/api/media/image/generate/route.ts:95-112) |
 
 **Voice**
 
@@ -178,15 +178,15 @@ Columns: where it runs; whether the mode offers it; the subscription rule. Plan 
 | --- | --- | --- | --- |
 | Local | On the device: file system, shell, browser, computer use through per-folder or per-app permission prompts (Electron runtime and CLI). Mobile Local tools: [unknown] | Electron, Tauri, CLI | Capabilities default to denied and need a scoped grant. No plan rule found. [code] (packages/contracts/local-runtime/src/capabilities.ts:1-30) |
 | Own key | CLI and Tauri run the same local tools; the model is the provider's | CLI, Tauri | Unknown |
-| Cloud | Managed sandbox on our servers (the sandbox vendor is referenced as `e2b`) | Yes | Sandboxes per account: Free 2, Basic 5, Premium 10; local-only and byok 0. Chat tools: every tier from free. [code] (`maxSandboxes` in BILLING_PLAN_PRODUCT_LIMITS, billing-catalog.ts:811-909; apps/web/app/api/code/sessions/route.ts:45-58) |
+| Cloud | Managed sandbox on our servers (the sandbox vendor is referenced as `e2b`) | Yes | Sandboxes per account: Free 2, Premium 10; local-only and byok 0. Chat tools: every tier from free. [code] (`maxSandboxes` in BILLING_PLAN_PRODUCT_LIMITS, billing-catalog.ts:811-909; apps/web/app/api/code/sessions/route.ts:45-58) |
 
 **Connectors**
 
 | Mode | Where it runs | Available | Subscription rule |
 | --- | --- | --- | --- |
-| Local | Local MCP servers on desktop (`canUseLocalMcp`). A register row says the desktop local and cloud connector split is open | Desktop (Tauri row) | Custom MCP servers: Free 1, Basic 5, Premium 25 (billing-catalog.ts:855, 873, 893); local-only and byok unlimited. [code] (capabilities.ts DESKTOP row; `customMcpServers` in BILLING_PLAN_PRODUCT_LIMITS, billing-catalog.ts:811-849; audit/registers/known-flaws.md:229) |
+| Local | Local MCP servers on desktop (`canUseLocalMcp`). A register row says the desktop local and cloud connector split is open | Desktop (Tauri row) | Custom MCP servers: Free 1, Premium 25 (billing-catalog.ts:855, 873, 893); local-only and byok unlimited. [code] (capabilities.ts DESKTOP row; `customMcpServers` in BILLING_PLAN_PRODUCT_LIMITS, billing-catalog.ts:811-849; audit/registers/known-flaws.md:229) |
 | Own key | Unknown | Unknown | Unknown |
-| Cloud | Our servers hold connector credentials and call outside services (`/api/connectors`) | Yes | `connectors`: CLOUD_CHAT_TIERS (every cloud plan, Free included; not local-only or byok). Connector tools: Free 25, Basic 50, Premium 150. [code] (billing-catalog.ts:315-324, 351, 860, 878, 898) |
+| Cloud | Our servers hold connector credentials and call outside services (`/api/connectors`) | Yes | `connectors`: CLOUD_CHAT_TIERS (every cloud plan, Free included; not local-only or byok). Connector tools: Free 25, Premium 150. [code] (billing-catalog.ts:315-324, 351, 860, 878, 898) |
 
 **Sync between devices**
 
@@ -202,7 +202,7 @@ Columns: where it runs; whether the mode offers it; the subscription rule. Plan 
 | --- | --- | --- | --- |
 | Local | Electron has local routines that start the coding agent in a folder, with a separate consent. Mobile Local has none found | Electron | Rule: [unknown]. [code] (dispatcher.ts:730-733, 2679-2683) |
 | Own key | Unknown | Unknown | Unknown |
-| Cloud | Our servers run the schedule: `/api/schedules` | Yes | Free 0 (error `schedules_not_in_plan`), Basic 0, Premium 10, Max 50, Ultra held at `PLATFORM_SCHEDULE_RUNS_PER_SWEEP` (50); local-only and byok 0. [code] (apps/web/app/api/schedules/route.ts:44; `maxScheduledTasks`, billing-catalog.ts:802, 861, 879, 899, 922) |
+| Cloud | Our servers run the schedule: `/api/schedules` | Yes | Free 0 (error `schedules_not_in_plan`), Premium 10, Max 50, Ultra held at `PLATFORM_SCHEDULE_RUNS_PER_SWEEP` (50); local-only and byok 0. [code] (apps/web/app/api/schedules/route.ts:44; `maxScheduledTasks`, billing-catalog.ts:802, 861, 879, 899, 922) |
 
 **Cloud coding**
 
@@ -210,7 +210,7 @@ Columns: where it runs; whether the mode offers it; the subscription rule. Plan 
 | --- | --- | --- | --- |
 | Local | Local coding sessions run the bundled CLI on the device | Electron, CLI | Unknown for the local part |
 | Own key | CLI session with the user's key | CLI | Unknown |
-| Cloud | Managed sandbox on our servers: `/api/code/sessions`; CLI handoff and push under `apps/cli/src/cloud/code_*.rs` | Web, CLI | AGI Code needs a sandbox allowance and a daily harness budget above zero, which starts at Basic. CLI and VS Code Cloud models start at PREMIUM_AND_ABOVE_TIERS (`developer_surfaces`). These are two different rules. [code] (billing-catalog.ts:1237-1239 (planIncludesAgiCode); apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)) |
+| Cloud | Managed sandbox on our servers: `/api/code/sessions`; CLI handoff and push under `apps/cli/src/cloud/code_*.rs` | Web, CLI | AGI Code needs a sandbox allowance and a daily harness budget above zero, which starts at Premium. CLI and VS Code Cloud models start at PAID_TIERS (`developer_surfaces`). These are two different rules. [code] (billing-catalog.ts:1237-1239 (planIncludesAgiCode); apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)) |
 
 ## Implementation map
 
@@ -233,7 +233,7 @@ Columns: where it runs; whether the mode offers it; the subscription rule. Plan 
 | Preview and redaction | file:packages/platform/utils/src/privacyHandoff.ts | `buildLocalToByokHandoffDraft` |
 | Mode contract | file:packages/contracts/types/src/trust-mode-contract.ts | `TRUST_MODE_CONTRACTS`, `refuseTrustTransition` (no caller) |
 | Server crossing decision | file:apps/web/lib/server/trust-boundary-crossing.ts | `evaluateProviderEgress`; its only product caller is file:apps/web/lib/managed-compute-gate.ts (`buildProviderEgressGateResponse`) |
-| Plan capabilities and limits | file:packages/contracts/types/src/billing-catalog.ts | `BILLING_PLAN_CAPABILITY_TIERS`, `BILLING_PLAN_PRODUCT_LIMITS`, `PAID_TIERS`, `PREMIUM_AND_ABOVE_TIERS` |
+| Plan capabilities and limits | file:packages/contracts/types/src/billing-catalog.ts | `BILLING_PLAN_CAPABILITY_TIERS`, `BILLING_PLAN_PRODUCT_LIMITS`, `PAID_TIERS` |
 | Surface capability rows | file:packages/contracts/types/src/capabilities.ts | `PLATFORM_CAPABILITIES` for web, desktop, mobile |
 | Capability handshake | file:apps/web/lib/services/capability-handshake-service.ts | Four layers: model, tier, surface, settings |
 | Surface to plan rule | file:apps/web/lib/free-chat-surface-policy.ts | Maps a calling app to `managed_chat`, `developer_surfaces` or `managed_api` |
@@ -270,13 +270,13 @@ Mode contract values: [code] (packages/contracts/types/src/trust-mode-contract.t
 
 ## Rules: access, plans, modes
 
-**Plan catalog.** Tiers and capability sets: [code] (packages/contracts/types/src/billing-catalog.ts:315-364). Each plan id is its label: basic is Basic, premium is Premium, max is Max, ultra is Ultra.
+**Plan catalog.** Tiers and capability sets: [code] (packages/contracts/types/src/billing-catalog.ts:315-364). Each plan id is its label: premium is Premium, max is Max, ultra is Ultra.
 
 | Capability | Plans that include it |
 | --- | --- |
-| managed_chat, chat_tools, projects, memory_personalization, skills, connectors, cloud_sync | plan:free, plan:basic, plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise |
+| managed_chat, chat_tools, projects, memory_personalization, skills, connectors, cloud_sync | plan:free, plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise |
 | remote_control, deep_research, image_generation | PAID_TIERS: plan:basic and every higher plan (not free) |
-| agi_work, managed_api, developer_surfaces, slack_app, artifact_connectors | PREMIUM_AND_ABOVE_TIERS: plan:premium and every higher plan (premium, max, ultra, team, team_premium, enterprise) |
+| agi_work, managed_api, developer_surfaces, slack_app, artifact_connectors | PAID_TIERS: plan:premium and every higher plan (premium, max, ultra, team, team_premium, enterprise) |
 | video_generation | plan:ultra and plan:enterprise only |
 | team_admin | plan:team, plan:team_premium, plan:enterprise |
 | enterprise_controls | plan:enterprise |
@@ -287,8 +287,8 @@ plan:local-only and plan:byok are in the catalog as free tiers with unlimited pr
 
 1. Local needs no plan. Mobile Local chat has no account, plan or entitlement check on its path. Only an on-device age confirmation, a downloaded model and the app's own gates apply. VS Code Local and own key likewise need no AGI account or plan. [code] (chatExecutionStore.ts:2262-2290, 2373; rootRouting.ts:30-60; apps/extension-vscode/README.md:~35-38)
 2. Cloud requires sign-in. On mobile it also requires the current provider consent and the cloud feature flag; a build with `v1LocalOnly` set blocks Cloud without an explicit unlock. [code] (chatExecutionStore.ts:2349-2385; remoteChatGate.ts:3-8)
-3. An app is mapped to a plan capability before a Cloud chat is served: web, mobile, desktop and Chrome use `managed_chat`; CLI and VS Code use `developer_surfaces`; the open API uses `managed_api`. A token bound to no app gets no capability and fails closed. This means the same Free or Basic account gets Cloud chat on four apps and none on CLI and VS Code. It is not one uniform subscription check, which departs from the requirement that every app connects to one subscription system with one set of access rules; whether this is intended is [unknown]. [code] (apps/web/lib/free-chat-surface-policy.ts:42-52, 96-113)
-4. The CLI hides every managed model from Free, Basic and own-key accounts. Local and own-key models are never gated by tier. [code] (apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier))
+3. An app is mapped to a plan capability before a Cloud chat is served: web, mobile, desktop and Chrome use `managed_chat`; CLI and VS Code use `developer_surfaces`; the open API uses `managed_api`. A token bound to no app gets no capability and fails closed. This means the same Free account gets Cloud chat on four apps and none on CLI and VS Code. It is not one uniform subscription check, which departs from the requirement that every app connects to one subscription system with one set of access rules; whether this is intended is [unknown]. [code] (apps/web/lib/free-chat-surface-policy.ts:42-52, 96-113)
+4. The CLI hides every managed model from Free and own-key accounts. Local and own-key models are never gated by tier. [code] (apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier))
 5. The capability handshake grants a capability only if all four layers grant it: model, tier, surface, settings. A missing grant fails closed. [code] (packages/contracts/types/src/capability-handshake/registry.ts:45-70; capability-handshake-service.ts:112-125)
 6. A credential found in a payload refuses the provider call in every mode, including Cloud. Own-key mode refuses a route that would use the platform key. Local refuses every fallback unless a person approved it. [code] (trust-boundary-crossing.ts:86-134)
 7. Operator kill switch `AGI_MANAGED_COMPUTE_PRIVATE_BETA` can refuse Cloud compute for everyone. It is on unless set to `0`, `false` or `off`. [code] (apps/web/lib/managed-compute-gate.ts:39-53, 61-70)
@@ -302,7 +302,7 @@ plan:local-only and plan:byok are in the catalog as free tiers with unlimited pr
 | --- | --- | --- | --- | --- | --- | --- |
 | Local mode | On-device model | Code present, reach unknown | Electron refuses (decision D-2026-09-15-04); Tauri partial | Loopback servers, partial | Yes, through the CLI app-server (Ollama, LM Studio); the harness catalog says unwired and lags | Not offered (a local browser-task profile exists) |
 | Own key | None | Policy none; fork code exists | Tauri only | Yes | Yes, through the CLI login; the harness catalog says unwired and lags | None |
-| Cloud | Needs consent and sign-in | Yes | Yes (hosted web app) | PREMIUM_AND_ABOVE_TIERS only | PREMIUM_AND_ABOVE_TIERS only | Yes |
+| Cloud | Needs consent and sign-in | Yes | Yes (hosted web app) | PAID_TIERS only | PAID_TIERS only | Yes |
 | Egress guard | `guardedFetch` with carve-outs; fails closed | None found; the app is cloud-hosted | `guardedFetch` in Tauri renderer, CI check; fails open on an unparseable host | Rust egress policy in the Tauri crate; CLI own policy: [unknown] | [unknown] | Origin allow-list test |
 | Consent to move up | Entry alert; manual copy | Fork dialog | Fork dialog; folder sheet | Redacted continuation | Not opened | Not applicable |
 | Surface capability row | `canUseLocalModels` is false even though the app runs on-device models | `canUseLocalModels` false | true | Not in the matrix | Not in the matrix | Not in the matrix |
@@ -375,7 +375,7 @@ Implementation status is separate from verification status. Nothing here was run
 | 14 | The harness catalog marks VS Code Local and own key `unwired`, but the extension supports both through the CLI: a local model list for Ollama and LM Studio, and a provider sign-in that runs the CLI login, with no AGI subscription needed. The policy table is right and the catalog flag lags the code | Catalog behind code | [code] (packages/ai/model-registry/catalog/harnesses.json:703-725; apps/extension-vscode/src/integrations/localRuntimeClient.ts:~720-745; apps/extension-vscode/src/providers/terminalProvider.ts:~383-404; apps/extension-vscode/README.md:~35-38; trust-boundaries.md:38-45) |
 | 15 | Cloud-chat actions (retry, edit) from a Local session refuse silently at the guard instead of asking to enter Cloud | Low severity, open | [code] (known-flaws.md:340) |
 | 16 | The desktop renderer guard fails open for a host it cannot parse (for example a relative URL), while the page and the shared policy describe the guard as fail-closed. The CI script that bans bare renderer `fetch` does not cover this case | Open | [code] (apps/desktop/src/lib/egressGuard.ts:23-45, 56-67) |
-| 17 | Cloud chat rule differs by app: web, mobile, desktop and Chrome need `managed_chat` (all tiers), CLI and VS Code need `developer_surfaces` (PREMIUM_AND_ABOVE_TIERS). This departs from the requirement of one subscription rule across apps; whether intended is unknown | Implemented as split | [code] (free-chat-surface-policy.ts:96-113; billing-catalog.ts:343-364) |
+| 17 | Cloud chat rule differs by app: web, mobile, desktop and Chrome need `managed_chat` (all tiers), CLI and VS Code need `developer_surfaces` (PAID_TIERS). This departs from the requirement of one subscription rule across apps; whether intended is unknown | Implemented as split | [code] (free-chat-surface-policy.ts:96-113; billing-catalog.ts:343-364) |
 | 18 | Mobile `v1LocalOnly` build shape exists in the remote-chat gate; no released build sets it | Dormant branch | [code] (apps/mobile/services/remoteChatGate.ts:3-8) |
 
 ## How to verify
@@ -386,7 +386,7 @@ Nothing below was run by this pass. These are the commands and files to use.
 2. **All surface proofs together.** `pnpm check:trust-boundaries` (script `scripts/check-trust-boundaries.mjs`). It runs the web, extension, mobile, VS Code, types, Rust routing and Rust send-message proofs, then fails if a Tauri crate pulls in a remote crash reporter.
 3. **Mobile only.** Run `trust-boundary.test` in `apps/mobile` in small chunks (the project notes the test runner can hang and exhaust memory). Look at the cases named Local content-report consent, Cloud Mode permission, withdrawal and age check.
 4. **Desktop renderer.** `pnpm check:desktop-local-egress` fails a bare `fetch` in the renderer. `pnpm check:rust-egress-boundary` checks the Tauri crate. Add a case for a relative URL in private mode to see the fail-open behaviour.
-5. **Plan rules.** Read `BILLING_PLAN_CAPABILITY_TIERS`, `PAID_TIERS`, `PREMIUM_AND_ABOVE_TIERS` and `BILLING_PLAN_PRODUCT_LIMITS` in `billing-catalog.ts`. For a live account, call `GET /api/me` and read the capability handshake document (`granted`, `deniedBy`, `denialReasons`).
+5. **Plan rules.** Read `BILLING_PLAN_CAPABILITY_TIERS`, `PAID_TIERS` and `BILLING_PLAN_PRODUCT_LIMITS` in `billing-catalog.ts`. For a live account, call `GET /api/me` and read the capability handshake document (`granted`, `deniedBy`, `denialReasons`).
 6. **By hand (human check, as the project prefers).** In the mobile app: (a) stay in Local, send a message, confirm no request to the web hosts appears in a proxy; (b) switch to Cloud, confirm the alert names the providers; (c) decline, confirm the app stays Local; (d) withdraw, confirm Cloud closes and schedules pause. In the web app: start a Local chat if reachable, pick an own-key model, confirm the dialog appears with the provider name.
 7. **Open questions to settle by running:** whether the web build can reach the Local path at all; whether the main chat route calls the server crossing check; whether an own-key plan is needed on any app.
 
@@ -415,16 +415,16 @@ A green result of any of these says nothing about a build a person installed. Th
 | The server mode contract defines Local as device storage, no key, fallback refuse; own key as user-provider storage, user key, same-boundary fallback; managed as managed-cloud storage, platform key, sync across devices. | read in the code | `packages/contracts/types/src/trust-mode-contract.ts:50-80` |
 | refuseTrustTransition (loosening a mode needs approval) is exported but no product file calls it; only a support-claims file names it. | read in the code | `packages/contracts/types/src/trust-mode-contract.ts:123-137`; `apps/web/content/support/support-claims.json:3877` |
 | evaluateProviderEgress refuses a provider call that carries a secret, uses a platform key under an own-key conversation, or uses an unapproved or boundary-leaving fallback; every decision produces an audit event. Its only direct product caller is buildProviderEgressGateResponse in managed-compute-gate.ts, which two product files use (artifact completion, free-quota turn). | read in the code | `apps/web/lib/server/trust-boundary-crossing.ts:86-152`; `apps/web/lib/managed-compute-gate.ts:14`; `apps/web/lib/managed-compute-gate.ts:325`; `apps/web/app/api/artifacts/runtime/artifact-completion.ts`; `apps/web/lib/server/free-quota-turn.ts` |
-| Code plan tiers are free, basic, premium, max, ultra, team, team_premium, enterprise (plus local-only and byok at zero price); each id is the label it is sold under. PAID_TIERS means basic and above; PREMIUM_AND_ABOVE_TIERS means premium, max, ultra, team, team_premium, enterprise. | read in the code | `packages/contracts/types/src/billing-catalog.ts:5-16`; `packages/contracts/types/src/billing-catalog.ts:315-342` |
-| Plan capabilities: chat, tools, projects, memory, skills, connectors and sync are in every tier from free; remote control, deep research and image generation are PAID_TIERS; multi-step tasks, managed API, developer surfaces, Slack app and artifact connectors are PREMIUM_AND_ABOVE_TIERS; video only ultra and enterprise. | read in the code | `packages/contracts/types/src/billing-catalog.ts:343-364` |
-| Which plan capability a Cloud chat needs depends on the calling app: web, mobile, desktop and Chrome need managed_chat (all tiers from free); CLI and VS Code need developer_surfaces (PREMIUM_AND_ABOVE_TIERS); the open API needs managed_api. A token bound to no app gets none. So a Free or Basic account gets Cloud chat on four apps and not on CLI or VS Code: not one uniform subscription check. | read in the code | `apps/web/lib/free-chat-surface-policy.ts:42-52`; `apps/web/lib/free-chat-surface-policy.ts:96-113`; `apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)` |
-| Plan limits by tier: Free has 5 projects, 5 uploads per day, 1 custom MCP server, 25 connector tools, 2 sandboxes, 0 scheduled tasks and no coding-agent budget; Basic has 0 scheduled tasks and 5 sandboxes; Premium has 10 scheduled tasks and 10 sandboxes. local-only and byok tiers have 0 sandboxes and 0 scheduled tasks. | read in the code | `packages/contracts/types/src/billing-catalog.ts:811-909` |
-| AGI Code (cloud coding) is included when a plan has both a sandbox allowance and a daily coding-agent budget above zero, which starts at Basic. This differs from the PREMIUM_AND_ABOVE_TIERS rule for CLI and VS Code Cloud models. | read in the code | `packages/contracts/types/src/billing-catalog.ts:1237-1239 (planIncludesAgiCode)`; `apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)` |
+| Code plan tiers are free, premium, max, ultra, team, team_premium, enterprise (plus local-only and byok at zero price); each id is the label it is sold under. PAID_TIERS means premium, max, ultra, team, team_premium, enterprise. | read in the code | `packages/contracts/types/src/billing-catalog.ts:5-16`; `packages/contracts/types/src/billing-catalog.ts:315-342` |
+| Plan capabilities: chat, tools, projects, memory, skills, connectors and sync are in every tier from free; remote control, deep research and image generation are PAID_TIERS; AGI Work, managed API, developer surfaces, Slack app and artifact connectors are PAID_TIERS; video only ultra and enterprise. | read in the code | `packages/contracts/types/src/billing-catalog.ts:343-364` |
+| Which plan capability a Cloud chat needs depends on the calling app: web, mobile, desktop and Chrome need managed_chat (all tiers from free); CLI and VS Code need developer_surfaces (PAID_TIERS); the open API needs managed_api. A token bound to no app gets none. So a Free account gets Cloud chat on four apps and not on CLI or VS Code: not one uniform subscription check. | read in the code | `apps/web/lib/free-chat-surface-policy.ts:42-52`; `apps/web/lib/free-chat-surface-policy.ts:96-113`; `apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)` |
+| Plan limits by tier: Free has 5 projects, 5 uploads per day, 1 custom MCP server, 25 connector tools, 2 sandboxes, 0 scheduled tasks and no coding-agent budget; Premium has 10 scheduled tasks and 10 sandboxes. local-only and byok tiers have 0 sandboxes and 0 scheduled tasks. | read in the code | `packages/contracts/types/src/billing-catalog.ts:811-909` |
+| AGI Code (cloud coding) is included when a plan has both a sandbox allowance and a daily coding-agent budget above zero, which starts at Premium. This differs from the PAID_TIERS rule for CLI and VS Code Cloud models. | read in the code | `packages/contracts/types/src/billing-catalog.ts:1237-1239 (planIncludesAgiCode)`; `apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)` |
 | Every product tier allows web search and voice. Free has no manual model selection, no image or video generation, and 10 voice minutes per month. | read in the code | `packages/contracts/types/src/model-catalog.ts:1233-1257` |
 | The tier policy declares which provider surfaces each tier may use (Free: managed cloud only), but no code reads that field, so own-key use is not blocked by it. | read in the code | `packages/contracts/types/src/model-catalog.ts:1088`; `packages/contracts/types/src/model-catalog.ts:1245`; `packages/contracts/types/src/model-catalog.ts:1401` |
 | Mobile live voice, web search, deep research, cloud code execution and Cloud-side memory are reached only in the Cloud branch of the send path. Turn-based speech capture on mobile requires an on-device recognizer and refuses otherwise. | inferred | `apps/mobile/stores/chat/chatExecutionStore.ts:3237-3262`; `apps/mobile/src/features/voice/services/liveVoiceAvailability.ts:20-31`; `apps/mobile/src/features/voice/services/voiceInput.ts:260-321` |
 | Mobile Cloud sync, product analytics and Cloud memory run only in Cloud mode; the mobile sync engine also needs an account epoch. | read in the code | `apps/mobile/services/cloudSyncEngine.ts:92-105`; `apps/mobile/services/productAnalytics.ts:30-35` |
-| The CLI discovers local models on loopback addresses (Ollama and LM Studio defaults) and never gates local or own-key models by plan; it hides every managed model from Free, Basic and own-key accounts. | read in the code | `apps/cli/src/local_models.rs:5-6`; `apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)` |
+| The CLI discovers local models on loopback addresses (Ollama and LM Studio defaults) and never gates local or own-key models by plan; it hides every managed model from Free and own-key accounts. | read in the code | `apps/cli/src/local_models.rs:5-6`; `apps/cli/src/model_catalog.rs:1011-1018 (can_access_model_for_tier)` |
 | VS Code supports Local through the CLI app-server (local model list for Ollama and LM Studio) and own key through the provider sign-in command that runs the CLI login. Neither needs an AGI account or plan; only Cloud models need a Premium-or-higher plan. The harness catalog marks vscode/local-chat and vscode/byok-chat as unwired, which lags the implementation. | read in the code | `apps/extension-vscode/src/integrations/localRuntimeClient.ts:~720-745` (not found); `apps/extension-vscode/src/providers/terminalProvider.ts:~383-404` (not found); `apps/extension-vscode/README.md:~35-38` (not found); `packages/ai/model-registry/catalog/harnesses.json:703-725` |
 | CI runs check:trust-boundaries (seven surface proofs plus a no-remote-crash-reporting check on the Tauri crate) and check:rust-egress-boundary. This pass ran none of them. | read in the code | `scripts/check-trust-boundaries.mjs:8-67`; `.github/workflows/ci.yml:130`; `.github/workflows/ci.yml:932` |
 | The harness catalog marks mobile Local, desktop Local and CLI Local as partial, marks VS Code Local and own key as unwired (a flag that lags the extension, which supports both through the CLI), and records Cloud as implemented on web, desktop, mobile, CLI, VS Code and Chrome. | read in the code | `packages/ai/model-registry/catalog/harnesses.json (runtimeProfiles)`; `packages/ai/model-registry/catalog/harnesses.json:703-725`; `docs/generated/trust-mode-surface-matrix.md` |
@@ -432,7 +432,7 @@ A green result of any of these says nothing about a build a person installed. Th
 ## Open questions
 
 - Challenge: 'evaluateProviderEgress is called by three routes'. Right in substance and corrected. The grep shows one direct product caller (apps/web/lib/managed-compute-gate.ts, import line 14, call line 325). The three product files (artifact completion, experiential-free completions route, free-quota turn) call the wrapper buildProviderEgressGateResponse. Whether the main chat completions route reaches it is still not traced.
-- Challenge: plan labels such as Premium are not code tiers. Right and corrected. The page now gives the code tiers and the sets PAID_TIERS and PREMIUM_AND_ABOVE_TIERS (billing-catalog.ts:315-342), with labels mapped once. Since the 2026-12-12 rename each plan id is its label; old keys pro and max_15x are read as premium and ultra (renamed-plan-keys.ts:8-11).
+- Challenge: plan labels such as Premium are not code tiers. Right and corrected. The page now gives the code tiers and the sets PAID_TIERS (billing-catalog.ts:315-342), with labels mapped once. Since the 2026-12-12 rename each plan id is its label; old keys pro and max_15x are read as premium and ultra (renamed-plan-keys.ts:8-11).
 - Challenge: desktop renderer guard fails open on an unparseable host. Confirmed in apps/desktop/src/lib/egressGuard.ts:23-45 and 56-67 and added as Gap 16. Whether any renderer code can issue a relative-URL request that reaches our servers in private mode was not traced.
 - Challenge: Electron Desktop is Cloud-only by recorded decision D-2026-09-15-04. Confirmed at dispatcher.ts:3235-3244; the page now names the decision in the app table and Gap 7. The decision document itself was not opened.
 - Challenge: mobile v1LocalOnly flag. Confirmed at remoteChatGate.ts:3-8 and added as Gap 18. No released build sets it, per the code comment; build configuration was not checked.
@@ -443,6 +443,6 @@ A green result of any of these says nothing about a build a person installed. Th
 
 ## Project documents found out of date
 
-- `docs/architecture/trust-boundaries.md`: The policy table (lines 36-45) presents Local, own key and Cloud as uniform capabilities per app. The code says: Mobile and desktop Local and CLI Local are partial. The Electron shell refuses local inference outright, and CLI and VS Code Cloud chat need developer_surfaces (PREMIUM_AND_ABOVE_TIERS) while other apps need only managed_chat. The policy's VS Code Local and own-key entries match the code. (apps/desktop/electron/runtime/dispatcher.ts:3235-3244; apps/web/lib/free-chat-surface-policy.ts:96-113; apps/extension-vscode/README.md:~35-38)
+- `docs/architecture/trust-boundaries.md`: The policy table (lines 36-45) presents Local, own key and Cloud as uniform capabilities per app. The code says: Mobile and desktop Local and CLI Local are partial. The Electron shell refuses local inference outright, and CLI and VS Code Cloud chat need developer_surfaces (PAID_TIERS) while other apps need only managed_chat. The policy's VS Code Local and own-key entries match the code. (apps/desktop/electron/runtime/dispatcher.ts:3235-3244; apps/web/lib/free-chat-surface-policy.ts:96-113; apps/extension-vscode/README.md:~35-38)
 - `packages/ai/model-registry/catalog/harnesses.json (vscode/local-chat and vscode/byok-chat, lines 703-725)`: Both profiles have status 'unwired'. The code says: The VS Code extension supports Local through the CLI app-server (Ollama, LM Studio) and own key through the CLI login, with no AGI subscription needed. The catalog flag lags the implementation. (apps/extension-vscode/src/integrations/localRuntimeClient.ts:~720-745; apps/extension-vscode/src/providers/terminalProvider.ts:~383-404; apps/extension-vscode/README.md:~35-38)
 - `audit/registers/known-flaws.md (Ask from Siri row, line 342)`: Says the Ask from Siri deviation is recorded in docs/architecture/trust-boundaries.md. The code says: That file has no such section (found in the earlier pass; not re-checked here). (audit/registers/known-flaws.md:342)

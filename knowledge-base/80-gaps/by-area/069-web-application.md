@@ -42,7 +42,7 @@ revision: "f51d16e747"
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F069-01](../../20-features/069-web-application/F069-01-chat-page-and-work-mode.md)
-- Detail: Affects: Free, Basic and trial users on web. Work needed: Decide whether to show a locked toggle with an upgrade hint.
+- Detail: Affects: Free and trial users on web. Work needed: Decide whether to show a locked toggle with an upgrade hint.
 - Evidence: ChatComposerNew.tsx:6171 renders the toggle only when canUseAgiWork
 
 ## GAP-F069-01-02

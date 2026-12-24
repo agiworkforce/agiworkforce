@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed-in account.
-- For Deep Research: plan tier pro (shown as Premium), max, max_15x (Ultra), team, team_premium or enterprise (packages/contracts/types/src/billing-catalog.ts:341, :355). Free and Basic are refused with plan_upgrade_required, HTTP 403 (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1503-1523).
+- For Deep Research: plan tier pro (shown as Premium), max, max_15x (Ultra), team, team_premium or enterprise (packages/contracts/types/src/billing-catalog.ts:341, :355). Free are refused with plan_upgrade_required, HTTP 403 (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1503-1523).
 - For AGI Work: the same PRO_TIERS list (billing-catalog.ts:354) and the Work capability switch must be on (apps/web/lib/workflows/start-cloud-agent-workflow.ts:~75-92).
 
 **Screens and controls**
@@ -130,7 +130,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Deep Research for Free and Basic plans (billing-catalog.ts:341, :355).
+- Deep Research for Free plans (billing-catalog.ts:341, :355).
 - Reaper has no route test file (apps/web/app/api/cron/reap-agent-runs contains only route.ts); the service has one (cloud-agent-run-reaper.test.ts).
 
 ## 4. Required behaviour
@@ -147,7 +147,7 @@ From reading the code. Not a test result.
 1. A Premium user's tool turn returns header X-AGI-Tool-Loop: durable and an X-AGI-Workflow-Run-Id.
 2. Closing the tab during a durable run does not stop it; the run can be read by GET runs/[runId] afterward.
 3. POST to runs/[runId] returns 202 and the run reaches a terminal state; the UI confirms within 30 seconds or reports not stopped.
-4. A Free or Basic user sending research:true receives HTTP 403 with code plan_upgrade_required.
+4. A Free user sending research:true receives HTTP 403 with code plan_upgrade_required.
 5. A run in a worker-held state with no update for over 1100 seconds is set to failed (or cancelled if a cancel was requested) by the reaper and gets an explanatory message.
 6. With the kill switch set, the same turn runs request-scoped and logs the kill-switch warning.
 7. If the device is asleep the run reports waiting, and after 60 minutes continues without device tools.

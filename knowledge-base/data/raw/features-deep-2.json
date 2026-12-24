@@ -31879,7 +31879,7 @@
               ],
               "prerequisites": [
                 "Connectors released for that connector id (see current implementation).",
-                "A cloud plan with the connectors capability: every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
+                "A cloud plan with the connectors capability: every cloud tier, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only.",
                 "The connector is connected (OAuth grant) and not denied in the user's permissions.",
                 "A model that accepts tools (apps/web/app/api/llm/v1/chat/completions/route.ts:792)."
               ],
@@ -32098,7 +32098,7 @@
             "access_and_usage": {
               "account": "Signed-in Cloud account with the app connected.",
               "permissions": "Saved per tool allow, ask or deny; workspace connector policy; per-chat opt-out.",
-              "subscription": "Every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)). Free is offered up to 25 connector tools a turn (billing-catalog.ts:860). Own-key and local-only plans have no connectors capability.",
+              "subscription": "Every cloud tier, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)). Free is offered up to 25 connector tools a turn (billing-catalog.ts:860). Own-key and local-only plans have no connectors capability.",
               "limits_and_metering": "Plan tool ceiling via resolveConnectorToolLimit and a custom connector limit (user-connector-tools.ts:2437-2450; route.ts:846-850).",
               "flags": "CONNECTOR_RELEASE_STATE coming_soon plus selective list; kill switch canUseConnectors (connector-capability.ts:31-42).",
               "model_compatibility": "Models whose registry capability tools is false get no connector tools (route.ts:792-793).",
@@ -36149,7 +36149,7 @@
             "access_and_usage": {
               "account": "Signed in.",
               "permissions": "Connector tool permissions (allow, ask, deny) and per-chat switches decide which apps are read; temporary chats drop standing approvals; workspace and agent site rules limit sites [research-run-options.ts:46-63,150].",
-              "subscription": "Connectors are on every cloud plan, Free included (connectors: CLOUD_CHAT_TIERS) [billing-catalog.ts:351]; Deep Research needs Basic or above (deep_research: PAID_TIERS) [billing-catalog.ts:355].",
+              "subscription": "Connectors are on every cloud plan, Free included (connectors: CLOUD_CHAT_TIERS) [billing-catalog.ts:351]; Deep Research needs Premium or above (deep_research: PAID_TIERS) [billing-catalog.ts:355].",
               "limits_and_metering": "Up to 32 site rules per list, 8 connectors, 12 file sources; connector reads are limited per app (3 queries, 6 sources, 3 fetches).",
               "flags": "None specific.",
               "model_compatibility": "Not tied to a model.",
@@ -45007,7 +45007,7 @@
             "access_and_usage": {
               "account": "Required for all server-backed lists: web session, CLI Cloud privacy mode with a stored sign-in (apps/cli/src/cloud/client.rs:368-381), VS Code account token (projectsClient.ts:77-83), Chrome auth token (projectsClient.ts:140-150). Mobile Local mode needs no account for device-only projects [inferred from store.ts:421-436; whether the Projects tab itself requires sign-in in Local mode was not checked].",
               "permissions": "Rows are read through a user-scoped database; a team workspace adds projects shared into it. Workspace policy can deny the 'projects' feature on create (route.ts:147-153).",
-              "subscription": "Plan decides how many projects can exist: free 5, other listed tiers unlimited (billing-catalog.ts:563, 618, 635, 654); a limit of 0 refuses creation (route.ts:162-166). Plan names are the code keys (plan:free, plan:basic, plan:pro, plan:max, plan:team).",
+              "subscription": "Plan decides how many projects can exist: free 5, other listed tiers unlimited (billing-catalog.ts:563, 618, 635, 654); a limit of 0 refuses creation (route.ts:162-166). Plan names are the code keys (plan:free, plan:pro, plan:max, plan:team).",
               "limits_and_metering": "Rate limit class 'chat-conversation' on list and create (route.ts:45, 144); project count limit enforced in the insert by assert_user_resource_limit (route.ts:215). Listing and creating are not metered as model usage (none found in the code).",
               "flags": "Mobile FEATURES.projects is true (apps/mobile/lib/v1FeatureFlags.ts:2); FEATURES.cloudChat is true and gates Cloud-mode sync (v1FeatureFlags.ts:4; cloudSyncEngine.ts:97-103). Workspace feature policy 'projects' on the server.",
               "model_compatibility": "Not applicable to listing or creating; none found in the code.",
@@ -74773,7 +74773,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:644 limit 3"
               },
               {
@@ -77583,7 +77583,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "Schedules, and so schedule notices, need a plan with maxScheduledTasks above 0 (billing-catalog.ts:634-644)."
               },
               {
@@ -79192,7 +79192,7 @@
             "access_and_usage": {
               "account": "Signed-in cloud account; routes use getUserScopedDb (route.ts:31).",
               "permissions": "User-scoped database access (row filter task.user_id at schedule-service.ts:1442). Workspace approval actions need rights to the schedule [inferred].",
-              "subscription": "Viewing: no plan check in the route. Creating schedules: free 0, byok 0, basic 3, pro 5, team 10 (billing-catalog.ts:600-701); web copy 'Scheduled tasks are available on Basic and higher plans.' (SchedulesPage.tsx:1076).",
+              "subscription": "Viewing: no plan check in the route. Creating schedules: free 0, byok 0, basic 3, pro 5, team 10 (billing-catalog.ts:600-701); web copy 'Scheduled tasks are available on Premium and higher plans.' (SchedulesPage.tsx:1076).",
               "limits_and_metering": "Page size default 20, max 100 (schedules.ts:9-10); rate limit bucket 'chat-conversation' per user (route.ts:32). Credits per run are displayed from usage rows.",
               "flags": "Mobile FEATURES.schedules (v1FeatureFlags.ts:14) and cloudUnlocked (runs.tsx:79).",
               "model_compatibility": "Not applicable to listing.",
@@ -79410,7 +79410,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "Schedule creation limit 3 (billing-catalog.ts:644)."
               },
               {
@@ -84427,7 +84427,7 @@
             "access_and_usage": {
               "account": "Signed-in AGI account required on every app; Web and Desktop add an adult-eligibility gate (apps/web/app/api/media/image/generate/route.ts:42-49).",
               "permissions": "Organization policy, workspace model policy and workspace spend cap can refuse the request (route.ts:70-99; managed-image-generation.ts:395-401). A training opt-out can refuse models that may train on inputs (managed-image-generation.ts:419-439).",
-              "subscription": "Needs an active subscription and a plan with capability image_generation: Premium, Max, Ultra, Team, Team Premium, Enterprise (packages/contracts/types/src/billing-catalog.ts:351-356). No subscription gives 403 subscription_required; Free or Basic gives 403 plan_upgrade_required (managed-image-generation.ts:159-170,196-211; apps/web/__tests__/api/media-image-generate.test.ts:756,786). Eligible Free accounts may use a limited free offer of up to 10 images per UTC day (doc: docs/product/definition.md:342-347).",
+              "subscription": "Needs an active subscription and a plan with capability image_generation: Premium, Max, Ultra, Team, Team Premium, Enterprise (packages/contracts/types/src/billing-catalog.ts:351-356). No subscription gives 403 subscription_required; Free gives 403 plan_upgrade_required (managed-image-generation.ts:159-170,196-211; apps/web/__tests__/api/media-image-generate.test.ts:756,786). Eligible Free accounts may use a limited free offer of up to 10 images per UTC day (doc: docs/product/definition.md:342-347).",
               "limits_and_metering": "Rate limit 10 per minute per user, fail closed (apps/web/lib/rate-limit.ts:384-388). Cost is estimated and reserved before the job and settled after (managed-image-generation.ts:703-756). Monthly image quota is null on every plan (packages/contracts/types/src/model-catalog.ts:1292,1338,1389). Prompt max 4000 characters; a job has 3 attempts (apps/web/lib/server/image-generation-jobs.ts:84).",
               "flags": "Server capability canUseImages (route.ts:100-111). Mobile FEATURES.imageGen (apps/mobile/lib/v1FeatureFlags.ts:26), per-account features.imageGen, and granted capability canUseImages (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:331-336).",
               "model_compatibility": "A model must be an image model with image generation and a named image API, live and not deprecated (apps/web/features/chat/lib/imageGenerationOptions.ts:27-46). The Gemini-API entry needs a catalog output MIME type or the server returns 503 image_model_contract_unavailable (managed-image-generation.ts:463-481).",

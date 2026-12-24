@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Upgrades must explain proration: credit for unused time, the charge today, and when renewal happens (S83.05), and users can enter a promotion code when buying (S83.07). Charging a saved card needs explicit assent.
 
-**Who uses it.** Paying web and Desktop users on Basic, Premium or Max moving up, and Team owners adding seats or moving from an individual plan to Team.
+**Who uses it.** Paying web and Desktop users on Premium or Max moving up, and Team owners adding seats or moving from an individual plan to Team.
 
 **Problems it solves**
 
@@ -255,8 +255,8 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Prorated upgrade**
-  1. Sign in with an active Basic plan on a test Stripe account.
-  2. Open /upgrade/pro.
+  1. Sign in with an active Premium plan on a test Stripe account.
+  2. Open /upgrade/max.
   3. Read the order details, tick the agreement, click Subscribe.
   - Expected: Credit and charge lines match Stripe's invoice; plan becomes the higher tier after the webhook.
 - **Promotion code**

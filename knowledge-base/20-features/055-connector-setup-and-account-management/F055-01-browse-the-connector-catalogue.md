@@ -208,7 +208,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Directory route reads no session (apps/web/app/api/connectors/directory/route.ts:115-157). Connected state needs a signed-in account (apps/web/app/api/connectors/route.ts:233-245). Mobile needs Clerk sign-in (index.tsx:519). |
 | Permissions | None for browsing. Workspace connector policy applies at connect time, not at browse (F055-03). |
-| Subscription | Connectors capability is on every cloud tier, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); own-key (byok) and local-only plans get the plan lock. Capability handshake removes canUseConnectors when the tier lacks it (buildTierLayerGrant, apps/web/lib/services/capability-handshake-service.ts:110). |
+| Subscription | Connectors capability is on every cloud tier, Free included (CLOUD_CHAT_TIERS: free, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); own-key (byok) and local-only plans get the plan lock. Capability handshake removes canUseConnectors when the tier lacks it (buildTierLayerGrant, apps/web/lib/services/capability-handshake-service.ts:110). |
 | Limits and metering | Directory route uses rate-limit bucket chat-conversation (route.ts:116). No usage metering found for browsing. |
 | Feature flags | CONNECTOR_RELEASE_STATE = coming_soon and the selective release list (connector-release.ts:14, 16-34); mobile FEATURES.connectors; kill-switch capability canUseConnectors (connectorSwitchOpen, apps/web/lib/connectors/connector-capability.ts:37-48). |
 | Model compatibility | none found in the code; browsing is independent of the chat model. |

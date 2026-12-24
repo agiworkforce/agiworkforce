@@ -95,7 +95,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - 'Schedule finished successfully.' or 'Schedule finished with status <status>.' (SchedulesPage.tsx:~655-660).
 - Row errors per schedule such as 'Schedule could not be run.' and 'The run finished, but the schedule summary could not be refreshed.'
 - Card notes: paused because of cap or approval ('Paused: a run needed your approval. Approve or deny it in Run History...' ScheduleCard.tsx:349).
-- Plan message 'Scheduled tasks are available on Basic and higher plans.' (SchedulesPage.tsx:1076).
+- Plan message 'Scheduled tasks are available on Premium and higher plans.' (SchedulesPage.tsx:1076).
 - History states: 'Loading run history…', 'Retry Run History', 'No runs recorded yet.', 'Load More Runs' (ScheduleRunHistory.tsx:188-247).
 
 **Settings**
@@ -148,7 +148,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. On a free account the page shows no 'New task' button, shows 'Upgrade plan' and the Basic-and-higher note.
+1. On a free account the page shows no 'New task' button, shows 'Upgrade plan' and the Premium-and-higher note.
 2. On a plan with a limit, creating beyond it is refused with schedule_limit_reached text.
 3. Clicking 'Run now' twice quickly produces one run (same key) and a result message.
 4. After a failed 'Run now' the retry reuses the key.
@@ -272,7 +272,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Free plan**
   1. Open /chat/schedules on a free account
-  - Expected: Upgrade plan button and the Basic-and-higher note; no New task
+  - Expected: Upgrade plan button and the Premium-and-higher note; no New task
 - **Create and run now**
   1. Create a schedule from a template
   2. Open More actions > Run now

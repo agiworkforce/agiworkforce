@@ -14250,7 +14250,7 @@
               "existing_tests": [
                 {
                   "path": "apps/web/lib/services/__tests__/connector-policy-gate.test.ts",
-                  "covers": "Refuses blocked, unlisted and custom connectors; allows empty policy; refuses on unreadable policy, unconfirmed email and an own-key plan; lets Free, Basic, Team and Enterprise reach the connector decision (lines 182-215)"
+                  "covers": "Refuses blocked, unlisted and custom connectors; allows empty policy; refuses on unreadable policy, unconfirmed email and an own-key plan; lets Free, Premium, Team and Enterprise reach the connector decision (lines 182-215)"
                 },
                 {
                   "path": "apps/web/lib/services/__tests__/connector-policy-evaluator.test.ts",
@@ -37497,7 +37497,7 @@
             "unknowns": [
               "Whether the CLI and the Rust CLI read the compiled catalog.",
               "Whether web shows retirement text from the retired-model record.",
-              "Which plan label text the billing catalog gives each tier (plan ids are free, basic, pro, max, enterprise in code).",
+              "Which plan label text the billing catalog gives each tier (plan ids are free, pro, max, enterprise in code).",
               "Whether the free tier policy lists the local surface.",
               "The api:GET /api/models response shape (handler not opened)."
             ]
@@ -46362,7 +46362,7 @@
                 "Chrome extension page lists 'Scheduled tasks' (apps/web/app/chrome-extension/page.tsx:74)."
               ],
               "prerequisites": [
-                "A plan with a non-zero scheduled task limit; otherwise the page shows 'Scheduled tasks are available on Basic and higher plans.' (SchedulesPage.tsx:306, 1076).",
+                "A plan with a non-zero scheduled task limit; otherwise the page shows 'Scheduled tasks are available on Premium and higher plans.' (SchedulesPage.tsx:306, 1076).",
                 "Managed compute access for schedules must allow the run (apps/web/lib/services/scheduled-agent-executor.ts:915-935)."
               ],
               "screens_and_controls": [
@@ -70378,7 +70378,7 @@
               "prerequisites": [
                 "Signed in (Clerk session) (callback/route.ts:54-64).",
                 "Confirmed account email (connector-policy-gate.ts:118-137).",
-                "A plan that includes the 'connectors' capability: free, basic, premium, max, ultra, team, team_premium or enterprise; own-key and local-only plans are not in the list (packages/contracts/types/src/billing-catalog.ts:315-324, 351; connector-policy-gate.ts:174-189).",
+                "A plan that includes the 'connectors' capability: free, premium, max, ultra, team, team_premium or enterprise; own-key and local-only plans are not in the list (packages/contracts/types/src/billing-catalog.ts:315-324, 351; connector-policy-gate.ts:174-189).",
                 "The connector id is released: all connectors are 'coming_soon' except the ids in SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34.",
                 "The deployment has secure token storage and, for OAuth, a redirect base URL and the vendor's client settings (oauth/start/route.ts:222-224; docs/development/connectors-setup.md)."
               ],
@@ -71852,7 +71852,7 @@
             "access_and_usage": {
               "account": "Signed in (getUserScopedDb) (mcp/route.ts:40).",
               "permissions": "Per-tool deny/ask/allow, critical-risk always asks, workspace connector policy, outbound content screening (mcp/route.ts:49-59; user-connector-tools.ts:2780-2795).",
-              "subscription": "'connectors' capability is on every cloud plan, Free included; own-key and local-only plans get no connector tools (connector-capability.ts:23-31; billing-catalog.ts:351). Free carries up to 25 connector tools a turn and Basic 50 (billing-catalog.ts:860, 878). Artifact use of connectors needs Premium or above (billing-catalog.ts:361).",
+              "subscription": "'connectors' capability is on every cloud plan, Free included; own-key and local-only plans get no connector tools (connector-capability.ts:23-31; billing-catalog.ts:351). Free carries up to 25 connector tools a turn and Premium 150 (billing-catalog.ts:860, 878). Artifact use of connectors needs Premium or above (billing-catalog.ts:361).",
               "limits_and_metering": "60 calls per minute per connector, circuit after 3 failures, payload size cap CONNECTOR_MCP_OPERATION_MAX_BYTES, route rate limit bucket chat-conversation (mcp/route.ts:31-38; health.ts:33-38). Calls recorded as infrastructure cost (health.ts:290).",
               "flags": "CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2456, 2484-2486).",
               "model_compatibility": "Tools are passed as normal tool definitions; model-specific support is not checked in the files read.",
@@ -72070,7 +72070,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "billing-catalog.ts:351"
               },
               {
@@ -77718,7 +77718,7 @@
               "plan tier",
               "sellability"
             ],
-            "summary": "One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. One server resolver then answers what an account may use right now. Checkout, usage limits and every app read these two sources.",
+            "summary": "One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. One server resolver then answers what an account may use right now. Checkout, usage limits and every app read these two sources.",
             "purpose": {
               "what_it_does": "Defines each plan tier, its label, its USD and INR price and interval, whether it can be bought self-serve, by seat upgrade, by contract, or not at all, and the catalog version a subscription was sold under (packages/contracts/types/src/billing-catalog.ts:166-231; packages/contracts/types/src/billing-plan-catalog.ts:18-29). A server resolver combines the account's own subscription row, a workspace seat and the payment status into one answer: plan, entitled yes or no, source, and a denial reason (apps/web/lib/services/entitlement-resolution.ts:211-228, 384-413).",
               "why_it_exists": "So that checkout, pricing pages, usage limits and every app agree on what a plan is and what an account holds. A subscriber keeps the catalog version they bought under, so a later reprice is visible and never silent (billing-plan-catalog.ts:12-18; doc: docs/product/commercial.md section Grandfathered Plans And Catalog Versions).",
@@ -77772,7 +77772,7 @@
             },
             "current_implementation": {
               "working": [
-                "Catalog of ten tiers (local-only, byok, free, basic, pro, max, max_15x, team, team_premium, enterprise) with labels Local Mode, Local Mode + BYOK, Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise (billing-catalog.ts:5-14, 166-231).",
+                "Catalog of ten tiers (local-only, byok, free, pro, max, max_15x, team, team_premium, enterprise) with labels Local Mode, Local Mode + BYOK, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise (billing-catalog.ts:5-14, 166-231).",
                 "Sellability is computed per plan: withdrawn, contract_only, seat_upgrade, self_serve or free_of_charge (billing-plan-catalog.ts:61-67). Catalog version is 4 (billing-plan-catalog.ts:18).",
                 "Pro yearly billing is withdrawn for new sales as of 2026-09-27 and existing yearly subscribers are grandfathered (billing-plan-catalog.ts:43-59).",
                 "Legacy tier names hobby and pro_plus fold into basic and max (billing-catalog.ts:1029-1041).",
@@ -90713,7 +90713,7 @@
               ],
               "prerequisites": [
                 "Signed-in account.",
-                "For Deep Research: plan tier pro (shown as Premium), max, max_15x (Ultra), team, team_premium or enterprise (packages/contracts/types/src/billing-catalog.ts:341, :355). Free and Basic are refused with plan_upgrade_required, HTTP 403 (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1503-1523).",
+                "For Deep Research: plan tier pro (shown as Premium), max, max_15x (Ultra), team, team_premium or enterprise (packages/contracts/types/src/billing-catalog.ts:341, :355). Free are refused with plan_upgrade_required, HTTP 403 (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1503-1523).",
                 "For AGI Work: the same PRO_TIERS list (billing-catalog.ts:354) and the Work capability switch must be on (apps/web/lib/workflows/start-cloud-agent-workflow.ts:~75-92)."
               ],
               "screens_and_controls": [
@@ -90764,7 +90764,7 @@
                 "When AGI_DB_LOW_POWER is 1, the reaper cron is skipped after minute 15 of each hour (apps/web/lib/server/cron-low-power.ts:3-17)."
               ],
               "not_available": [
-                "Deep Research for Free and Basic plans (billing-catalog.ts:341, :355).",
+                "Deep Research for Free plans (billing-catalog.ts:341, :355).",
                 "Reaper has no route test file (apps/web/app/api/cron/reap-agent-runs contains only route.ts); the service has one (cloud-agent-run-reaper.test.ts)."
               ]
             },
@@ -90791,7 +90791,7 @@
                 "A Premium user's tool turn returns header X-AGI-Tool-Loop: durable and an X-AGI-Workflow-Run-Id.",
                 "Closing the tab during a durable run does not stop it; the run can be read by GET runs/[runId] afterward.",
                 "POST to runs/[runId] returns 202 and the run reaches a terminal state; the UI confirms within 30 seconds or reports not stopped.",
-                "A Free or Basic user sending research:true receives HTTP 403 with code plan_upgrade_required.",
+                "A Free user sending research:true receives HTTP 403 with code plan_upgrade_required.",
                 "A run in a worker-held state with no update for over 1100 seconds is set to failed (or cancelled if a cancel was requested) by the reaper and gets an explanatory message.",
                 "With the kill switch set, the same turn runs request-scoped and logs the kill-switch warning.",
                 "If the device is asleep the run reports waiting, and after 60 minutes continues without device tools."
@@ -91727,7 +91727,7 @@
                 {
                   "name": "Schedule fires",
                   "steps": [
-                    "As a Basic user create a schedule due in 5 minutes.",
+                    "As a Premium user create a schedule due in 5 minutes.",
                     "Wait for the next */15 cron."
                   ],
                   "expected": "A scheduled_task_runs row ends success; completion notification job runs."
@@ -91838,7 +91838,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "maxScheduledTasks 3 (billing-catalog.ts:644)"
               },
               {
@@ -91894,7 +91894,7 @@
               "S102.09",
               "S102.10"
             ],
-            "summary": "Cloud code runs in an isolated remote sandbox, but only when the server cutover flag AGI_E2B_EXECUTION is 1, a sandbox key and a compute price are set, and the plan includes AGI Code (Basic or above). A cloud browser and a cloud virtual computer do not exist; the cloud browser is declared unavailable.",
+            "summary": "Cloud code runs in an isolated remote sandbox, but only when the server cutover flag AGI_E2B_EXECUTION is 1, a sandbox key and a compute price are set, and the plan includes AGI Code (Premium or above). A cloud browser and a cloud virtual computer do not exist; the cloud browser is declared unavailable.",
             "purpose": {
               "what_it_does": "Provides managed isolated sandboxes where the model runs code and where coding sessions run, billed by compute seconds. It also records that a cloud browser and a cloud computer are not built.",
               "why_it_exists": "Running untrusted code needs isolation, metering and limits. Users without a local setup still want code execution in the cloud.",
@@ -91905,7 +91905,7 @@
                 "Keeping credentials out of the sandbox (egress proxy rules)."
               ],
               "use_cases": [
-                "A Basic user opens a Code session on the web and runs a repo task.",
+                "A Premium user opens a Code session on the web and runs a repo task.",
                 "A chat turn runs a Python snippet in the sandbox when the execution tool is on.",
                 "On a deployment where the flag is off, the code session is refused with 'Managed Code is not enabled for this deployment. Use the desktop app for local code.'",
                 "A user asking the agent to drive a cloud browser gets the built-in browser or the user's own Chrome instead."
@@ -91987,7 +91987,7 @@
                 "With AGI_E2B_EXECUTION unset or 0, opening a Code session returns the 'not enabled for this deployment' error.",
                 "With flag 1 and key but no compute rate, provisioning is not ready and no sandbox is created.",
                 "A Free-plan user is refused with 'Your plan does not include managed Code sessions'.",
-                "With everything on, a Basic user can open a session and the cap on active sessions equals the plan's sandbox count.",
+                "With everything on, a Premium user can open a session and the cap on active sessions equals the plan's sandbox count.",
                 "With the flag off, a chat turn that calls an execution tool receives 'is not available'.",
                 "The cloud browser capability reports available false with the stated reason."
               ],
@@ -92267,9 +92267,9 @@
                   "name": "Plan",
                   "steps": [
                     "Enable everything on a test deployment.",
-                    "Open a session as Free, then as Basic."
+                    "Open a session as Free, then as Premium."
                   ],
-                  "expected": "Free refused with plan message; Basic opens."
+                  "expected": "Free refused with plan message; Premium opens."
                 },
                 {
                   "name": "Execution tool off",
@@ -92366,7 +92366,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "planIncludesAgiCode (billing-catalog.ts:836-839)"
               },
               {
@@ -100655,7 +100655,7 @@
               ],
               "prerequisites": [
                 "Signed in.",
-                "Connectors need a cloud plan: capability 'connectors' is granted to free, basic, premium, max, ultra, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351).",
+                "Connectors need a cloud plan: capability 'connectors' is granted to free, premium, max, ultra, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351).",
                 "API keys need pro or higher (managed_api, packages/contracts/types/src/billing-catalog.ts:358).",
                 "Server must have the connector token encryption key configured, else connector authorization is refused (apps/web/lib/custom-connector-crypto.ts:32-41; apps/web/app/api/connectors/route.ts:415)."
               ],
@@ -101193,7 +101193,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "packages/contracts/types/src/billing-catalog.ts:351 (connectors on every cloud tier, Free included)"
               },
               {
@@ -101933,7 +101933,7 @@
                 "Account erasure removes the subscriber's credit rows but keeps provider cost records without the subject."
               ],
               "inferred": [
-                "Plan names are the catalog tiers free, basic, pro, max, max_15x, team, team_premium, enterprise [inferred from packages/contracts/types/src/billing-catalog.ts:5-15]."
+                "Plan names are the catalog tiers free, pro, max, max_15x, team, team_premium, enterprise [inferred from packages/contracts/types/src/billing-catalog.ts:5-15]."
               ],
               "proposed": [
                 "[proposed] Add a retention rule or an explicit reason for organization_billing_invoices.",
@@ -113443,7 +113443,7 @@
                 "The CLI budget event is written only when JSON events or JSON-line output is on (apps/cli/src/lib.rs:9244-9251, :9277)."
               ],
               "not_available": [
-                "Workspace cap on Free, Basic, Pro, Max (team_admin tiers are team, team_premium, enterprise, billing-catalog.ts:362).",
+                "Workspace cap on Free, Pro, Max (team_admin tiers are team, team_premium, enterprise, billing-catalog.ts:362).",
                 "Per-key rate limit settings: no match found.",
                 "Mobile, VS Code, Chrome: n/a per brief; no code found for spend-limit in apps/mobile, apps/extension, apps/extension-vscode."
               ]
@@ -114955,7 +114955,7 @@
             "access_and_usage": {
               "account": "None found for reading the public pages. A ticket needs an account (support/page.tsx:107-110).",
               "permissions": "none found in the code",
-              "subscription": "Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:basic, plan:pro, plan:max, plan:max_15x have none (support-content.ts:15-40).",
+              "subscription": "Pages are open to every plan. Content describes plan gating: API keys need managed_api tiers (plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise); a key on other plans is refused with managed_api_plan_required (page.tsx:200-212; request-surface.ts:59-63). Support terms by plan: Team and Enterprise have response targets; plan:free, plan:pro, plan:max, plan:max_15x have none (support-content.ts:15-40).",
               "limits_and_metering": "none found for the pages. Sample calls use the gateway limits described in F105-08.",
               "flags": "none found in the code",
               "model_compatibility": "Docs state the gateway speaks the OpenAI chat format and lists which parameters are passed or ignored (page.tsx:297-308).",
@@ -126043,7 +126043,7 @@
             "access_and_usage": {
               "account": "Signed in with an active account; confirmed email required to link (overview/route.ts:21-22; connector-policy-gate.ts:155-158).",
               "permissions": "Workspace connector policy can block bank-accounts at link time (link/route.ts:42-50; tests link route test 177-198). Linking is refused inside no organisation rule specifically beyond that policy. Bank rows are per user with row-level security (0350 migration).",
-              "subscription": "Connectors capability on every cloud tier: free, basic, premium, max, ultra, team, team_premium, enterprise (billing-catalog.ts:315-324, 351; connector-policy-gate.ts:182-189). Overview and items reads do not check the plan (overview/route.ts:20-36).",
+              "subscription": "Connectors capability on every cloud tier: free, premium, max, ultra, team, team_premium, enterprise (billing-catalog.ts:315-324, 351; connector-policy-gate.ts:182-189). Overview and items reads do not check the plan (overview/route.ts:20-36).",
               "limits_and_metering": "Rate limit bucket 'chat-conversation' for link, exchange and items; 'finance-overview' per user for the overview (link/route.ts:28,33; overview/route.ts:23). Up to 20 account ids and 500 transactions per tool call; overview reads at most 2,000 transactions (bank-accounts.ts:51-53,828-829). Plaid bills the balance call per use (doc: docs/development/connectors-setup.md:610-615). No credit or quota counter found in the code for this feature.",
               "flags": "Connector release state (connector-release.ts:14), env PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV, kill switch canUseConnectors read by connectorsAllowedWithoutRequest (connector-capability.ts:29-93), mobile FEATURES.bankLinking false.",
               "model_compatibility": "Any model that can call tools; models flagged without tools get none. No model identifier is named in the code for this feature.",
@@ -135196,7 +135196,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "remote_control allowed on PAID_TIERS starting with basic (billing-catalog.ts:332-353)"
               },
               {
@@ -145768,7 +145768,7 @@
       "tokens": 273560,
       "toolCalls": 86,
       "durationMs": 712603,
-      "resultPreview": "{\"features\":[{\"id\":\"F100-01\",\"aliases\":[\"Plan catalog (S100.01)\",\"Price catalog (S100.02)\",\"Entitlement resolver (S100.03)\",\"BILLING_PLAN_PRICING\",\"EntitlementBundle\",\"resolveEntitlementBundle\",\"plan tier\",\"sellability\"],\"summary\":\"One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. On…"
+      "resultPreview": "{\"features\":[{\"id\":\"F100-01\",\"aliases\":[\"Plan catalog (S100.01)\",\"Price catalog (S100.02)\",\"Entitlement resolver (S100.03)\",\"BILLING_PLAN_PRICING\",\"EntitlementBundle\",\"resolveEntitlementBundle\",\"plan tier\",\"sellability\"],\"summary\":\"One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. On…"
     },
     {
       "type": "workflow_agent",

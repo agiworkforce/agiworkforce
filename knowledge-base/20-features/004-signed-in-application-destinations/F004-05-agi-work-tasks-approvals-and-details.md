@@ -2,7 +2,7 @@
 id: "F004-05"
 type: "feature"
 title: "AGI Work tasks, approvals and details"
-aliases: ["AGI Work", "Work", "Tasks", "Tasks", "/tasks", "Cloud tasks", "Work-task home", "Active-task dashboard", "Approvals inbox", "Task details", "S4.13", "S4.14", "S4.15", "S4.16", "agiwork", "cloud_agent_runs"]
+aliases: ["AGI Work", "Work", "Work history", "Tasks", "/tasks", "Cloud tasks", "Work-task home", "Active-task dashboard", "Approvals inbox", "Task details", "S4.13", "S4.14", "S4.15", "S4.16", "agiwork", "cloud_agent_runs"]
 area: "4 Signed-in application destinations"
 available_on: ["web", "desktop", "mobile", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "built", chrome: "partial"}
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F004-05 AGI Work tasks, approvals and details
 
-AGI Work runs a goal in many steps on our servers. People start it from the chat composer in Work mode, then watch runs on the Tasks page (/tasks), open a run to read its activity, and approve or deny a step that waits for them. Mobile shows the same runs in cloud mode; VS Code shows a task tree with approvals.
+AGI Work runs a goal in many steps on our servers. People start it from the chat composer in Work mode, then watch runs on the Work history page (/tasks), open a run to read its activity, and approve or deny a step that waits for them. Mobile shows the same runs in cloud mode; VS Code shows a task tree with approvals.
 
 Area: [4. Signed-in application destinations](README.md). Requirement items: [S4.13](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s413), [S4.14](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s414), [S4.15](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s415), [S4.16](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s416).
 
@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: composer mode control 'Work' next to Chat on /chat; /agi-work opens it for signed-in people (ChatComposerNew.tsx:314-341; proxy.ts:209).
-- Web: /tasks page titled 'Tasks' with subtitle 'Your Cloud work sessions' (apps/web/app/tasks/page.tsx:7; TasksPage.tsx:549-551).
+- Web: /tasks page titled 'Work history' with subtitle 'Your Cloud work sessions' (apps/web/app/tasks/page.tsx:7; TasksPage.tsx:549-551).
 - Web: filters 'Active', 'Needs you', 'All', 'Archived' (TasksPage.tsx:70-75); layout 'List' or 'Board' (TasksPage.tsx:79-82).
 - Mobile: drawer row 'AGI Work' (folded under More) opens the runs list; filters 'All', 'Needs you', 'Running', 'Finished' (runPresentation.ts:15-37); detail opens in a sheet (CloudRunDetailSheet.tsx).
 - VS Code: 'Code: Show Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped (cloudTasksTree.ts:45-50); approve and reject commands.
@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. 1. Switch the composer to Work (or open /agi-work) and send a goal.
-2. 2. The run starts on our servers; it appears under Tasks > Active.
+2. 2. The run starts on our servers; it appears under Work history > Active.
 3. 3. Open the run to read the journal; the page refreshes every 4 seconds while the run is live.
 4. 4. If the run needs approval it moves to 'Needs you'; click 'Approve' or 'Deny', optionally with guidance.
 5. 5. Use Pause, Resume or Stop as needed; when done the state shows Completed or another end state.
@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- A task is asked for in a chat (D-2026-12-24-01). The button 'New chat' on /tasks appears when the list is empty and the filter is not Archived or Needs you (TasksPage.tsx:605-609).
+- Brief says 'Start work on /tasks'; the button 'Start Work' only appears when the list is empty and the filter is not Archived or Needs you (TasksPage.tsx:605-609).
 - Brief says Approve or Reject; the web buttons are 'Approve' and 'Deny' (tool-approval-policy.ts:30-31); VS Code says Reject (cloudRunApproval.ts:92).
 - Approval card renders only when run.state is 'awaiting_input' and pendingApproval exists (TasksPage.tsx:887); how 'awaiting_approval' state is treated in the same list is unclear.
 - Mobile approvals: Approve and Deny labels in the sheet were not opened (TOOL_APPROVAL_ACTION_LABELS imported, CloudRunDetailSheet.tsx:14).
@@ -151,7 +151,7 @@ From reading the code. Not a test result.
 **Acceptance criteria**
 
 1. With a plan lacking agi_work, the Work control never renders in the composer.
-2. A new Work run appears in Tasks > Active within one refresh and shows live updates every ~4 seconds.
+2. A new Work run appears in Work history > Active within one refresh and shows live updates every ~4 seconds.
 3. 'Needs you' shows runs in awaiting_input, awaiting_approval and paused states and lists them first in 'All'.
 4. Clicking Approve on a pending approval resumes the run; if another device answered first the message 'Another device already answered this approval.' appears.
 5. An expired approval shows 'This approval expired and the task can no longer continue from it.'
@@ -166,13 +166,14 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
+- [proposed] Make the Start Work button visible at all times on /tasks.
 - [proposed] Use one word (Deny or Reject) on every surface.
 
 ## 5. Implementation map
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| screen | Tasks route | `apps/web/app/tasks/page.tsx` | Page shell with metadata 'Tasks' |
+| screen | Work history route | `apps/web/app/tasks/page.tsx` | Page shell with metadata 'Work history' |
 | component | Web TasksPage | `apps/web/features/tasks/components/TasksPage.tsx` | Builds the transport: open chat, start work, archive, rerun, save as routine |
 | component | Shared TasksPage | `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | Filters, list, approvals, pause, resume, stop, archive, journal polling |
 | component | TaskDetailPanel | `packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx` | Run detail and journal |
@@ -203,7 +204,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | Person sends a goal in Work mode; the chat pipeline creates a run in cloud_agent_runs and works through tools. | our servers | ChatComposerNew.tsx:1066; cloud-agent-run-service.ts:1012-1120 |
-| Tasks requests the list of runs with the chosen state filter. | device and our servers | TasksPage.tsx:240-262; runs/route.ts:160 |
+| Work history requests the list of runs with the chosen state filter. | device and our servers | TasksPage.tsx:240-262; runs/route.ts:160 |
 | Opening a run reads its journal pages; polls every 4 seconds while live. | device and our servers | TasksPage.tsx:117-160,430-450 |
 | Approve or Deny posts decisions per tool call to the resume route. | our servers | TasksPage.tsx:470-486; runs/[runId]/resume/route.ts |
 | Run tools execute in our managed environment; sensitive calls stop for approval. | our servers | agi-work page copy; sandbox code in apps/web/lib/e2b (bulk route imports) [inferred] |
@@ -238,7 +239,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Loading | Spinner 'Loading your work history…' | TasksPage.tsx:573-579 |
 | List error | Alert with Retry | TasksPage.tsx:581-590 |
-| Empty | Per-filter text and a New chat button when allowed | TasksPage.tsx:592-610 |
+| Empty | Per-filter text and Start Work button when allowed | TasksPage.tsx:592-610 |
 | Journal read fails | 'Could not load this task journal. Retry or open the source chat.'; live: 'Live updates stopped...' | TasksPage.tsx:216-226 |
 | Another device answered | Message and reload | TasksPage.tsx:177-180,423 |
 | Approval expired | Message that task cannot continue | TasksPage.tsx:180-182 |
@@ -317,6 +318,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No CLI view of Work runs.** Affects: CLI. Evidence: Brief S4.13-16 cli missing; no runs command found. Work needed: Decide scope
 - **Chrome has no approval controls in its tasks sheet.** Affects: Chrome. Evidence: tasksSheet.ts:30-60 shows Stop only. Work needed: Add or document
 - **Wording differs: Deny on web, Reject on VS Code, brief says Reject.** Affects: Web, VS Code. Evidence: tool-approval-policy.ts:30; cloudRunApproval.ts:92. Work needed: One term
+- **Start Work button is not always visible on /tasks.** Affects: Web, Desktop. Evidence: TasksPage.tsx:605-609. Work needed: Decide design
 - **Treatment of the awaiting_approval state versus the card condition.** Affects: Web. Evidence: TasksPage.tsx:60-64 vs 887. Work needed: Verify by running
 - Not built on: CLI (from the capability ledger).
 

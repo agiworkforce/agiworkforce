@@ -3036,7 +3036,7 @@
               "S2.25",
               "S2.26"
             ],
-            "summary": "The public /pricing page on the web app lists Free, Basic, Premium, Max and Ultra for individuals and Team (per seat) plus Enterprise for businesses, with a comparison table and usage notes. A signed-in visitor can start Stripe checkout, but new paid purchases are gated behind an upgrade waitlist or access code until the operator opens upgrades.",
+            "summary": "The public /pricing page on the web app lists Free, Premium, Max and Ultra for individuals and Team (per seat) plus Enterprise for businesses, with a comparison table and usage notes. A signed-in visitor can start Stripe checkout, but new paid purchases are gated behind an upgrade waitlist or access code until the operator opens upgrades.",
             "purpose": {
               "what_it_does": "Shows what each plan costs and includes, explains how managed (Cloud) usage works in weekly and monthly allowances, links to the credits help article, and lets a visitor start a paid purchase, choose Team seat counts, join the upgrade waitlist, or enter an access code (apps/web/app/pricing/page.tsx:269-1328).",
               "why_it_exists": "Acquisition and honesty: visitors must see real prices and limits before paying, and the page must say that Local and own-key use are free and do not draw on Cloud usage (packages/ui/i18n/locales/en/pricing.json:237). The sales gate is a founder decision (doc: docs/product/commercial.md, Paid Acquisition Gate).",
@@ -3067,7 +3067,7 @@
               ],
               "screens_and_controls": [
                 "Title and a two-button group: the individual audience button and the business audience button (Team and Enterprise) (page.tsx:1006-1031).",
-                "Individual cards: Free, Basic, Premium, Max, Ultra, each with price per month, body text, one action button and a feature list; Ultra carries an asterisk footnote about the missing five-hour cap (page.tsx:880-960).",
+                "Individual cards: Free, Premium, Max, Ultra, each with price per month, body text, one action button and a feature list; Ultra carries an asterisk footnote about the missing five-hour cap (page.tsx:880-960).",
                 "Free card button is a link to sign-in or home (page.tsx:926-929).",
                 "Team band: Monthly / Annual toggle (shown only when yearly checkout is ready), Standard and Premium seat rows, seat count number input, Premium seat count input, running total, Team button, 'Contact sales' link (page.tsx:1048-1206).",
                 "Enterprise card: Custom price and Contact sales link to /contact-sales (page.tsx:1213-1226).",
@@ -3100,7 +3100,7 @@
             },
             "current_implementation": {
               "working": [
-                "All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Basic $7, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157).",
+                "All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157).",
                 "Individual plans are sold monthly only; only Team has a yearly option, and the toggle appears only when yearly checkout is ready (page.tsx:1051; apps/web/features/billing/lib/localized-pricing.ts:119). Checkout rejects a yearly interval for a plan that does not sell it (apps/web/lib/validations/checkout.ts:30-36).",
                 "Localized prices come from GET /api/pricing/localized using the trusted country header, cached 300 seconds (apps/web/app/api/pricing/localized/route.ts:9-20).",
                 "Comparison table cells are computed from catalog functions (canUseBillingPlanCapability, getBillingPlanProductLimits, canAccessModelForSubscriptionTier) and show 'coming soon' for unreleased capabilities (page.tsx:140-215, 745-868).",
@@ -3462,7 +3462,7 @@
                   "name": "Table matches catalog",
                   "steps": [
                     "Open the individual view.",
-                    "Compare every row for Basic and Ultra with billing-catalog limits and the server's enforced limits."
+                    "Compare every row for Premium and Ultra with billing-catalog limits and the server's enforced limits."
                   ],
                   "expected": "Each cell agrees; any mismatch is a defect (this check has not been run)."
                 },
@@ -16412,7 +16412,7 @@
                 "'Schedule finished successfully.' or 'Schedule finished with status <status>.' (SchedulesPage.tsx:~655-660).",
                 "Row errors per schedule such as 'Schedule could not be run.' and 'The run finished, but the schedule summary could not be refreshed.'",
                 "Card notes: paused because of cap or approval ('Paused: a run needed your approval. Approve or deny it in Run History...' ScheduleCard.tsx:349).",
-                "Plan message 'Scheduled tasks are available on Basic and higher plans.' (SchedulesPage.tsx:1076).",
+                "Plan message 'Scheduled tasks are available on Premium and higher plans.' (SchedulesPage.tsx:1076).",
                 "History states: 'Loading run history…', 'Retry Run History', 'No runs recorded yet.', 'Load More Runs' (ScheduleRunHistory.tsx:188-247)."
               ],
               "settings": [
@@ -16468,7 +16468,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "On a free account the page shows no 'New task' button, shows 'Upgrade plan' and the Basic-and-higher note.",
+                "On a free account the page shows no 'New task' button, shows 'Upgrade plan' and the Premium-and-higher note.",
                 "On a plan with a limit, creating beyond it is refused with schedule_limit_reached text.",
                 "Clicking 'Run now' twice quickly produces one run (same key) and a result message.",
                 "After a failed 'Run now' the retry reuses the key.",
@@ -16830,7 +16830,7 @@
                   "steps": [
                     "Open /chat/schedules on a free account"
                   ],
-                  "expected": "Upgrade plan button and the Basic-and-higher note; no New task"
+                  "expected": "Upgrade plan button and the Premium-and-higher note; no New task"
                 },
                 {
                   "name": "Create and run now",
@@ -17603,7 +17603,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "packages/contracts/types/src/billing-catalog.ts:635 (Code budget above zero from this tier up)"
               },
               {
@@ -18161,7 +18161,7 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
+                "to": "plan:premium",
                 "evidence": "remote_control capability is on paid tiers (packages/contracts/types/src/billing-catalog.ts:352)"
               },
               {
@@ -45421,7 +45421,7 @@
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts",
-                  "covers": "Unresolved tier reachable, locks for local/signed-out/Basic, unlock grouping, Auto gating."
+                  "covers": "Unresolved tier reachable, locks for local/signed-out/Free, unlock grouping, Auto gating."
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/modelPickerReachability.test.ts",
@@ -148608,7 +148608,7 @@
       "tokens": 286301,
       "toolCalls": 72,
       "durationMs": 855941,
-      "resultPreview": "{\"features\":[{\"id\":\"F002-07\",\"aliases\":[\"Pricing page\",\"/pricing\",\"Plans and pricing\",\"Plan comparison table\",\"Team seats pricing\",\"Usage and credits explanation\",\"Paid upgrade waitlist (the gate in front of checkout)\",\"S2.22\",\"S2.23\",\"S2.25\",\"S2.26\"],\"summary\":\"The public /pricing page on the web app lists Free, Basic, Premium, Max and Ultra for individuals and Team (per seat) plus Enterprise for…"
+      "resultPreview": "{\"features\":[{\"id\":\"F002-07\",\"aliases\":[\"Pricing page\",\"/pricing\",\"Plans and pricing\",\"Plan comparison table\",\"Team seats pricing\",\"Usage and credits explanation\",\"Paid upgrade waitlist (the gate in front of checkout)\",\"S2.22\",\"S2.23\",\"S2.25\",\"S2.26\"],\"summary\":\"The public /pricing page on the web app lists Free, Premium, Max and Ultra for individuals and Team (per seat) plus Enterprise for…"
     },
     {
       "type": "workflow_agent",

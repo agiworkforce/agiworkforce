@@ -253,7 +253,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/chat/components/Composer/model-compatibility.test.ts`: Model compatibility findings.
 - `apps/mobile/src/features/model-picker/__tests__/ModelPickerSearch.test.tsx`: Search matches, recent handling, 'nothing matches', query cleared on close and reopen.
 - `apps/cli/src/tui/widgets/model_picker.rs`: Inline unit tests: rows keep ids for the filter, grouping by access mode, locked rows still listed, Local and own-key never locked.
-- `apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts`: Unresolved tier reachable, locks for local/signed-out/Basic, unlock grouping, Auto gating.
+- `apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts`: Unresolved tier reachable, locks for local/signed-out/Free, unlock grouping, Auto gating.
 - `apps/extension-vscode/src/__tests__/modelPickerReachability.test.ts`: Reachability of picker rows (not itemised).
 
 **Test scenarios**

@@ -42,7 +42,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Why it exists.** Leaders such as ChatGPT and Perplexity show related questions after a searched answer, and ask a quick choice question when a request has no usable default. The code comments say the same: a searched turn earns follow-ups, and an ambiguous request used to come back as prose asking the reader to describe the choice in words (apps/web/features/chat/components/messages/ChatMessageList.tsx:1428; apps/web/lib/services/clarify-tool-service.ts:210).
 
-**Who uses it.** Anyone chatting on Web, the public Desktop (which shows the hosted web app), Mobile in Cloud mode, or the Chrome side panel. Developers on the CLI, in AGI Code and in editors that speak the Agent Client Protocol get the ask_user tool: up to four questions at once, up to nine options each, one or several answers, or the person's own words.
+**Who uses it.** Anyone chatting on Web, the public Desktop (which shows the hosted web app), Mobile in Cloud mode, or the Chrome side panel. Developers on the CLI get the ask_user tool.
 
 **Problems it solves**
 

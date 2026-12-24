@@ -16,7 +16,7 @@ One AGI Subscription system serves all six apps. The account row resolves to a p
 **AGI Subscription** is the single system that decides what a signed-in account may do in the cloud and how much managed AI it may spend. It exists so Web, Desktop, Mobile, CLI, VS Code and Chrome never keep separate plan rules. [requirement] (docs/product/commercial.md:74-81: one user has one `subscriptions` row and one billing owner; the same entitlement applies to every surface).
 
 Plain terms used below:
-- **Plan tier**: the stored plan name (`free`, `basic`, `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`, plus `local-only` and `byok`). [code] (`BillingPlanTier`, packages/contracts/types/src/billing-catalog.ts:6-16)
+- **Plan tier**: the stored plan name (`free`, `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`, plus `local-only` and `byok`). [code] (`BillingPlanTier`, packages/contracts/types/src/billing-catalog.ts:6-16) The Basic plan was removed on 2026-12-24 (D-2026-12-24-05): a stored `basic` is read as `free`. [code] (`REMOVED_PLAN_KEYS`, packages/contracts/types/src/renamed-plan-keys.ts)
 - **Credit**: the only usage unit customers see. 1 credit = $0.005 of provider cost (5,000 microUSD). [requirement] (docs/architecture/credits.md:7-16)
 - **Entitlement**: the answer to "what plan does this account hold right now, and is it paid up". [code] (apps/web/lib/services/entitlement-resolution.ts:217-228)
 - **Window**: a time slice with its own cap: rolling 5-hour, rolling weekly, and the billing period (monthly). [code] (packages/contracts/types/src/managed-usage-limits.ts:31-85)
@@ -93,12 +93,11 @@ Implementation status: all rows above exist in code. Verification status: see "H
 ## Data and state
 
 ### Plans, prices and allowances (code is the source)
-Prices (monthly, USD): Free 0; Basic 7; Premium (`pro`) 20; Max 100; Ultra (`max_15x`) 200; Team 25 per seat (240 a year); Team Premium 125 per seat (1,200 a year); Enterprise by contract. [code] (billing-catalog.ts:166-231). India prices exist for Basic through Ultra and Team. [code] (billing-catalog.ts:189-217)
+Prices (monthly, USD): Free 0; Premium (`pro`) 20; Max 100; Ultra (`max_15x`) 200; Team 25 per seat (240 a year); Team Premium 125 per seat (1,200 a year); Enterprise by contract. [code] (billing-catalog.ts:166-231). India prices exist for Premium through Ultra and Team. [code] (billing-catalog.ts:189-217)
 
 | Plan (id) | 5-hour credits | Weekly | Monthly | Flagship weekly cap |
 |---|---|---|---|---|
 | Free (`free`) | 200 | 1,500 | 2,000 | none |
-| Basic (`basic`) | 10 | 100 | 400 | none (the flagship cap exists only for Premium, Max, Ultra and per-seat team plans) |
 | Premium (`pro`) | 50 | 500 | 2,000 | 30% of weekly |
 | Max (`max`) | 250 | 2,500 | 10,000 | 30% of weekly |
 | Ultra (`max_15x`) | no cap (null) | 5,000 | 20,000 | 30% of weekly |
@@ -114,14 +113,13 @@ Allowances are scaled by the revenue the subscriber's channel and currency produ
 ### Capabilities by plan
 [code] (billing-catalog.ts:315-364)
 - Free and up: managed chat, chat tools, projects, memory, skills (making Word, Excel, PowerPoint and PDF files included), connectors, cloud sync (D-2026-12-07-04).
-- Basic and up (`PAID_TIERS`): Remote Control, Deep Research, image generation (D-2026-12-07-05). Remote Control is Coming soon: `planCapabilityReleased('remote_control')` is false until `REMOTE_CONTROL_RELEASE_STATE` in `packages/contracts/types/src/remote-control-release.ts` is turned on, so pricing and plan cards do not list it.
-- Premium and up (`PREMIUM_AND_ABOVE_TIERS`, incl. team plans, Enterprise): multi-step tasks, managed API, developer surfaces (CLI and VS Code cloud), Slack app, artifact connectors.
+- Premium and up (`PAID_TIERS`, incl. team plans, Enterprise): multi-step tasks, managed API, developer surfaces (CLI and VS Code cloud), Slack app, artifact connectors, Remote Control, Deep Research, image generation (D-2026-12-24-05). Remote Control is Coming soon: `planCapabilityReleased('remote_control')` is false until `REMOTE_CONTROL_RELEASE_STATE` in `packages/contracts/types/src/remote-control-release.ts` is turned on, so pricing and plan cards do not list it.
 - Ultra and Enterprise only: video generation.
 - Team, Team Premium, Enterprise: team admin. Enterprise only: SSO, SCIM and admin controls.
 - Local-only and BYOK: none of the above (not in the cloud chat tiers).
 
 ### Product limits (examples)
-Free: 5 projects, 1 concurrent turn, 2 sandboxes, 1 custom MCP server, 25 connector tools, 0 scheduled tasks, 5 attachment uploads a day. [code] (`BILLING_PLAN_PRODUCT_LIMITS.free`, billing-catalog.ts:850-868). Basic: 1 concurrent turn, 0 scheduled tasks; Premium: 4 concurrent turns, 10 scheduled tasks [code] (billing-catalog.ts:869-909). Max: 20 concurrent turns, 50 scheduled tasks [code] (`MAX_PLAN_PRODUCT_LIMITS`, billing-catalog.ts:792-809). Ultra: 40 concurrent turns; scheduled tasks held at `PLATFORM_SCHEDULE_RUNS_PER_SWEEP` (50) until the schedule sweep grows [code] (billing-catalog.ts:550, 910-930). Free daily caps: 1,000 message writes, 100 conversation creates, 25 MiB egress, 10 emails, 200 vector queries. [code] (`FREE_DAILY_CAPS`, billing-catalog.ts:556-562)
+Free: 5 projects, 1 concurrent turn, 2 sandboxes, 1 custom MCP server, 25 connector tools, 0 scheduled tasks, 5 attachment uploads a day. [code] (`BILLING_PLAN_PRODUCT_LIMITS.free`, billing-catalog.ts:850-868). Premium: 4 concurrent turns, 10 scheduled tasks [code] (billing-catalog.ts:869-909). Max: 20 concurrent turns, 50 scheduled tasks [code] (`MAX_PLAN_PRODUCT_LIMITS`, billing-catalog.ts:792-809). Ultra: 40 concurrent turns; scheduled tasks held at `PLATFORM_SCHEDULE_RUNS_PER_SWEEP` (50) until the schedule sweep grows [code] (billing-catalog.ts:550, 910-930). Free daily caps: 1,000 message writes, 100 conversation creates, 25 MiB egress, 10 emails, 200 vector queries. [code] (`FREE_DAILY_CAPS`, billing-catalog.ts:556-562)
 
 ### Tables (names seen in code)
 | Table | Role |
@@ -148,7 +146,7 @@ Two different rates, not to be confused. A top-up buys 50 credits per $1 paid (b
 
 ### Configuration names (purposes only)
 - STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET: Stripe API and webhook signature. [code] (stripe-webhook/route.ts:12-13)
-- STRIPE_PRICE_* (for example the Basic monthly USD price): Stripe price ids per plan, interval and currency. [code] (apps/web/lib/pricing.ts:54-57)
+- STRIPE_PRICE_* (for example the Premium monthly USD price): Stripe price ids per plan, interval and currency. [code] (apps/web/lib/pricing.ts:54-57)
 - AGI_BILLING_WAITLIST_OPEN=1: forces paid upgrades open. [code] (billing-waitlist-access.ts:28-30)
 - AGI_MANAGED_COMPUTE_PRIVATE_BETA: incident kill switch for managed compute. [code] (apps/web/lib/managed-compute-gate.ts:40)
 - Flag `billing.upgrades_open`: runtime operator switch for the sales gate. [code] (apps/web/lib/feature-flags/billing-upgrades.ts:3)
@@ -222,7 +220,7 @@ The database refuses a reservation with a decision; the server maps it to HTTP a
 | anything else | 503 | `billing_unavailable` | retry |
 Free codes: `free_trial_token_budget_reached`, `free_trial_model_only`, `free_trial_feature_unavailable`; plan lacks capability: `plan_upgrade_required`. [code] (billing-catalog.ts:884-921)
 Recovery action: Free gets Upgrade; paid self-serve plans whose block is cleared by credits get Add credits; accounts not billed by Stripe, Apple or Google are told to wait or ask whoever manages the plan. [code] (work-usage.ts:22-39, 78-94; managed-usage-request-service.ts:86-104)
-The next upgrade ladder is Basic, Premium, Max, Ultra; Team and Enterprise have none. [code] (billing-catalog.ts:32-37, 847-860)
+The next upgrade ladder is Premium, Max, Ultra; Team and Enterprise have none. [code] (billing-catalog.ts:32-37, 847-860)
 
 ### Plan changes
 Upgrade goes through `/api/upgrade` with immediate proration; a tier upgrade starts a new billing period and carries usage and purchased balance. Downgrade is the Stripe portal only; the smaller allowance applies at the next renewal while tier gates drop at once. [requirement] (commercial.md:144-170). Disputes set `past_due`, revoke the period's remaining credits and restore them on a win; refunds revoke the refunded share. [requirement] (commercial.md:187-206)
@@ -254,7 +252,7 @@ Rows 8 and 9 describe the retained Tauri build, which is internal code and not t
 
 | # | App | Place | What it does differently |
 |---|---|---|---|
-| 1 | surface:cli | apps/cli/src/tier_cache.rs:184-252 | Own `UserTier` enum including `Byok`; own `tier_rank` and `managed_auto_routing_tier` (Team grouped with Pro; Max, Ultra and Team Premium with Max; Free, Basic and BYOK with free). |
+| 1 | surface:cli | apps/cli/src/tier_cache.rs:184-252 | Own `UserTier` enum including `Byok`; own `tier_rank` and `managed_auto_routing_tier` (Team grouped with Pro; Max, Ultra and Team Premium with Max; Free and BYOK with free). |
 | 2 | surface:cli | tier_cache.rs:677-710, 734-826 | A fresh cache is returned without a network call; a lower fetched tier never replaces a higher cached one, so a downgrade can lag. |
 | 3 | surface:cli | apps/cli/src/usage_summary.rs:22-31 | Own copies of entitled and payment-failed status lists and of the workload labels. |
 | 4 | surface:vscode | integrations/tierResolver.ts `coerceTier` | No alias map of its own: `coerceTier` reads `local` itself, passes every other key to the shared `parseBillingPlanTier` (so `pro` and `max_15x` read as `premium` and `ultra`, and retired keys such as `hobby` are unrecognized) and keeps the result only if its own `VALID_TIERS` list holds it, a list that has `local` where the catalog has `local-only`; any other key gives no tier. |
@@ -262,7 +260,7 @@ Rows 8 and 9 describe the retained Tauri build, which is internal code and not t
 | 6 | surface:mobile | settings/cloud-billing/index.tsx:155; model-picker/components/ModelPickerSheet.tsx:293 | Direct comparison `=== 'free'`. |
 | 7 | surface:mobile | store.ts | Falls back to `effectivePlanTier(plan.tier, plan.status)` when the server omits `effective_tier`. |
 | 8 | surface:desktop (retained Tauri code only) | apps/desktop/src/stores/auth.ts:796 | Sets `subscriptionStatus` locally to `none` for Free and `active` for everything else, without reading the server status. This is a client-side display value. |
-| 9 | surface:desktop (retained Tauri code only) | src-tauri/src/core/llm/llm_router.rs:586, 766, 851 | A routing hint, not an entitlement check: `free`, `basic` or `hobby` count as a budget plan when choosing a route, and the default Auto strategy also groups `standard` with them. |
+| 9 | surface:desktop (retained Tauri code only) | src-tauri/src/core/llm/llm_router.rs:586, 766, 851 | A routing hint, not an entitlement check: `free` or `hobby` count as a budget plan when choosing a route, and the default Auto strategy also groups `standard` with them. |
 | 10 | surface:chrome | features/side-panel/freePlanNotices.ts; cloud-bridge/freeTrialClient.ts | Free-plan notices and a free-trial gateway client of its own (contents not read). [unknown] |
 | 11 | surface:web | many files (about 300 reference plan tiers under apps/web) | Direct `isFreeBillingPlanTier` checks for example in top-up route, LLM route, pricing page, voice allowance. |
 | 12 | all | Free vs paid | Free is admitted through a separate ledger (free-trial-service) from paid reservations. |
@@ -368,25 +366,25 @@ Nothing here was run by this author; the project folder was read only. All "work
 
 | Fact | Basis | Source |
 |---|---|---|
-| Plan tiers are local-only, byok, free, basic, premium, max, ultra, team, team_premium, enterprise; stored keys written before the rename (pro, max_15x) are read as premium and ultra. | read in the code | `packages/contracts/types/src/billing-catalog.ts:6-16`; `packages/contracts/types/src/renamed-plan-keys.ts:8-11` |
+| Plan tiers are local-only, byok, free, premium, max, ultra, team, team_premium, enterprise; stored keys written before the rename (pro, max_15x) are read as premium and ultra. | read in the code | `packages/contracts/types/src/billing-catalog.ts:6-16`; `packages/contracts/types/src/renamed-plan-keys.ts:8-11` |
 | The plan catalog marks every plan, including local-only and byok, selectable on web, desktop and mobile. This is visibility in the plan table, not mode support: Local is offered only on Mobile, CLI, VS Code and the retained Tauri build. | read in the code | `packages/contracts/types/src/billing-catalog.ts:235-247` |
 | Mode support by app: mobile has Local and Cloud (no BYOK); web is Cloud only; public Desktop chat is Cloud only and rejects local-inference commands; Chrome is Cloud only; CLI and VS Code support subscription, BYOK and local models. | stated requirement | `docs/architecture/trust-boundaries.md:45-60` |
 | local-only and byok get zero managed usage in every window, are absent from the cloud chat capability tiers (managed chat, cloud sync, projects denied), and have zero sandboxes and scheduled tasks. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:20-24`; `packages/contracts/types/src/billing-catalog.ts:322-336`; `packages/contracts/types/src/billing-catalog.ts:583-615` |
 | Enterprise has unlimited managed usage: unlimited true with zero window numbers, plan credit allowance Infinity, and an uncapped ledger allocation constant. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:82-84`; `packages/contracts/types/src/managed-usage-limits.ts:284-290`; `apps/web/lib/server/managed-usage-policy.ts:95-102` |
 | The CLI has its own Byok tier whose enforcement is left to the user, so local and BYOK CLI use is not gated by the account tier. | read in the code | `apps/cli/src/tier_cache.rs:184-200` |
 | Local needs no account: a signed-out Mobile user passes the on-device age confirmation, then onboarding and the app; CLI and VS Code need no account for Local; Electron Desktop chat has no Local mode. In Mobile Local mode the egress guard blocks managed-cloud hosts except account controls, withdrawal controls and a user-sent content report; sign-in SDK calls reach auth hosts in either mode. | read in the code | `apps/mobile/src/features/auth/services/rootRouting.ts:30-60`; `apps/mobile/app/index.tsx:9-12`; `docs/architecture/trust-boundaries.md:45-60` |
-| Monthly USD prices: Basic 7, Premium 20, Max 100, Ultra 200, Team 25 per seat, Team Premium 125 per seat; Enterprise is contract priced. | read in the code | `packages/contracts/types/src/billing-catalog.ts:166-231` |
+| Monthly USD prices: Premium 20, Max 100, Ultra 200, Team 25 per seat, Team Premium 125 per seat; Enterprise is contract priced. | read in the code | `packages/contracts/types/src/billing-catalog.ts:166-231` |
 | 1 credit equals $0.005 of provider cost (5,000 microUSD); credits are the only usage unit shown to customers. | stated requirement | `docs/architecture/credits.md:7-16` |
 | A top-up buys 50 credits per $1 paid (TOP_UP_UNITS_PER_USD) while a credit is $0.005 of provider cost (200 credits per $1 of cost, CREDITS_PER_USD). The two constants are kept separate and not reconciled; whether the gap is a deliberate markup or a defect is not established. Minimum $20, maximum $1,000, $2,000 a day; auto-reload threshold 100 to 100,000 credits. | read in the code | `packages/contracts/types/src/billing-topups.ts:5-14`; `packages/contracts/types/src/credits.ts:2-4`; `docs/architecture/credits.md:5-30` |
-| Per-plan credit windows (5-hour / weekly / monthly): Free 200/1,500/2,000; Basic 10/100/400; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra none/5,000/20,000; Team 50/500/2,000 per seat; Team Premium 250/2,500/10,000 per seat. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:31-85` |
+| Per-plan credit windows (5-hour / weekly / monthly): Free 200/1,500/2,000; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra none/5,000/20,000; Team 50/500/2,000 per seat; Team Premium 250/2,500/10,000 per seat. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:31-85` |
 | Ultra (max_15x) has no 5-hour cap (null); a zero cap means zero allowed usage. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:63-69`; `docs/product/commercial.md:108-123` |
-| Flagship-model usage is capped at 30% of the weekly allowance on Premium, Max, Ultra and per-seat team plans; Basic and Free have no flagship cap. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:27`; `packages/contracts/types/src/managed-usage-limits.ts:250-292` |
+| Flagship-model usage is capped at 30% of the weekly allowance on Premium, Max, Ultra and per-seat team plans; Free has no flagship cap. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:27`; `packages/contracts/types/src/managed-usage-limits.ts:250-292` |
 | The 5-hour and weekly windows are rolling sums over the last 5 and 168 hours of credit_transactions deductions; rows tagged is_overage are excluded. | read in the code | `apps/web/lib/server/rolling-usage.ts (getRollingUsage)`; `apps/web/lib/services/managed-usage-request-service.ts:480-501` |
 | The monthly window follows the subscription billing period; periods over 45 days (yearly) are cut into monthly slices anchored to the start date. | read in the code | `apps/web/lib/server/managed-usage-period.ts:46-75` |
 | Entitlement resolves in one function: own entitled paid row, then team seat, then own lapsed or free row, then none. | read in the code | `apps/web/lib/services/entitlement-resolution.ts:376-413` |
 | Only active and trialing statuses are entitled; any other status collapses the effective plan to free. Enterprise also tolerates past_due and unpaid unless collection is read-only. | read in the code | `packages/contracts/types/src/subscription-entitlement.ts:3-43`; `apps/web/lib/services/subscription-access-policy.ts:16-28` |
 | Apps ask for entitlement through GET /api/me, which returns plan, effective_tier, subscription_source, billing_owner, feature flags and a four-layer capability handshake (model, tier, surface, settings). | read in the code | `apps/web/app/api/me/route.ts:250-345`; `apps/web/lib/services/capability-handshake-service.ts:353-383` |
-| Capabilities by tier: connectors on every cloud plan, Free included; Remote Control, Deep Research and images from Basic; multi-step tasks, managed API, developer surfaces, Slack app and artifact connectors from Premium; video only Ultra and Enterprise; team admin on team plans and Enterprise. | read in the code | `packages/contracts/types/src/billing-catalog.ts:315-364` |
+| Capabilities by tier: connectors on every cloud plan, Free included; Remote Control, Deep Research and images from Premium; multi-step tasks, managed API, developer surfaces, Slack app and artifact connectors from Premium; video only Ultra and Enterprise; team admin on team plans and Enterprise. | read in the code | `packages/contracts/types/src/billing-catalog.ts:315-364` |
 | Every managed turn reserves usage through a per-user database function and is refused with a typed decision (402 or 429 codes) or 503 billing_unavailable when billing cannot answer. | read in the code | `apps/web/lib/services/managed-usage-request-service.ts:738-878`; `apps/web/lib/services/managed-usage-request-service.ts:283-300` |
 | Funding order is plan windows, then bonus credits, then purchased credits only when usage credits are on; a turn that crosses a cap finishes on the plan. | stated requirement | `docs/architecture/credits.md:44-50`; `docs/product/commercial.md:239-258` |
 | Free accounts are admitted through a separate Free ledger (free_daily_usage_reservations and website_auto_economy_trial_usage); the paid ledger helpers give Free a zero budget. Free product limits include 5 projects, 1 custom MCP server, 25 connector tools, 0 scheduled tasks, 5 daily attachment uploads and 2 sandboxes. | read in the code | `apps/web/lib/services/free-trial-service.ts:40-46`; `apps/web/lib/server/managed-usage-policy.ts:98-115`; `packages/contracts/types/src/billing-catalog.ts:850-867` |
@@ -415,10 +413,10 @@ Nothing here was run by this author; the project folder was read only. All "work
 - How the Free usage screen rule (Upgrade only, no meters) is enforced on mobile, desktop and Chrome; only a web test is named in project memory.
 - Exact Stripe price ids and the full list of STRIPE_PRICE_* names beyond the first rows in apps/web/lib/pricing.ts were not enumerated.
 - Challenge 'local-only and byok listed as available on web, desktop and mobile' was accepted in substance. The catalog does list them for web, desktop and mobile (billing-catalog.ts:235-247), but the page now states this is plan visibility only and adds the per-app mode table from trust-boundaries.md:45-60. The page never claimed Local ran on web; the mismatch between catalog visibility and mode support is now listed as a gap, and the page states that Local is offered only on Mobile, CLI, VS Code and the retained Tauri build.
-- Challenge on Tauri desktop logic was accepted in part. The page already marked the Tauri code as retained, but rows 8 and 9 now say plainly they are not the public Desktop, and row 9 is described as a routing hint (free, basic, hobby), not an entitlement check. The findings stay listed because the code is still in the repository.
+- Challenge on Tauri desktop logic was accepted in part. The page already marked the Tauri code as retained, but rows 8 and 9 now say plainly they are not the public Desktop, and row 9 is described as a routing hint (free, hobby), not an entitlement check. The findings stay listed because the code is still in the repository.
 - Challenge on the manual billing source was accepted and corrected: a valid Stripe customer id with no subscription id reads as stripe (subscription-billing-owner.ts:56-66), and a free tier reads none. Manual needs a paid tier with no store id, no Stripe subscription id and no Stripe customer id.
 - Challenge that the top-up rate is not reconciled with the credit definition was checked: the code has two separate constants (50 credits per $1 paid; a credit is $0.005 of provider cost) and neither the code nor credits.md establishes a markup or a defect, so the page no longer says there is no conflict.
-- Challenge that Basic has no flagship cap was checked against managed-usage-limits.ts:250-258 and is right. The page table already showed none for Basic, and it now says why.
+- Challenge that Free has no flagship cap was checked against managed-usage-limits.ts:250-258 and is right. The page table shows none for Free, and says why.
 - Challenge on the webhook 503 was checked at stripe-webhook/route.ts:60-66 and is right. The page already mentioned it in prose; it now has its own failure-handling row and key fact.
 - The Enterprise unlimited point was checked and is right (managed-usage-limits.ts:82-84; managed-usage-policy.ts:95-102). The page had Enterprise as 'contract (unlimited flag)'. It now states the Infinity allowance and the uncapped ledger constant.
 

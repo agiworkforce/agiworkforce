@@ -33,7 +33,6 @@ The 5-hour and weekly figures are rolling sums over the trailing 5 and 168 hours
 | plan         | 5-hour   | weekly   | monthly           |
 | ------------ | -------- | -------- | ----------------- |
 | Free         | 200      | 1,500    | 2,000             |
-| Basic        | 10       | 100      | 400               |
 | Premium      | 50       | 500      | 2,000             |
 | Max          | 250      | 2,500    | 10,000            |
 | Ultra        | none     | 5,000    | 20,000            |

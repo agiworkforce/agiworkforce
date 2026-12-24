@@ -32,6 +32,14 @@ Last updated: 2026-12-24
 4. **The Mac Studio joins**, with the Linux jobs inside a virtual machine: jobs with service
    containers need Linux, and a check must not be able to read the founder's own files.
 
+## Timing and priority
+
+- The founder postponed the switch the same day ("i will do that later"). Nothing is pushed while the
+  repository is public.
+- A pause in new CLI installs is accepted: "when people will have AGI Code of Desktop they wont need
+  anything like AGI CLI so its fine". AGI Desktop carries its own copy of `agi`, so its installers and
+  updates move to Cloudflare first. The CLI follows, because the VS Code extension installs it.
+
 ## What private costs on the Free plan
 
 - The `main-protection` and `release-tags` rulesets, and the required reviewers on the production

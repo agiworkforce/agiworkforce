@@ -231,7 +231,7 @@ Implementation status and verification status are kept apart. No document found 
 | Relay peer matching works only with one serving process | Limit on scaling | [requirement] services/signaling-server/README.md |
 | Surface matrix says no CLI remote-control host exists | Doc wrong, code has one | see outdated documents |
 | Relay README says initiator defaults to desktop; the web route defaults to mobile | Two defaults; the web route always passes a value in the request path used here, so only direct relay calls see the README default | [code] pair/initiate/route.ts:62-70 |
-| Feature registry gates Remote Control on entitlement `developer_surfaces` (Pro and above) but the pairing code uses `remote_control` (Basic and above) | Contradictory sources; code governs | [code] feature-registry.json:195; remote-control-gate.ts:68 |
+| Feature registry gates Remote Control on entitlement `developer_surfaces` (Pro and above) but the pairing code uses `remote_control` (Premium and above) | Contradictory sources; code governs | [code] feature-registry.json:195; remote-control-gate.ts:68 |
 | Phone code comment says the schedule service is the only server push producer | Stale comment; at least agent, research, code, chat reply and product update producers exist | [code] apps/mobile/services/notificationEventTypes.ts:8-14 vs agent-notification-service.ts |
 | In-app feed is polled every 60 s, not pushed | Latency | [code] use-notification-feed.ts:8 |
 | Mobile's notification list is a local store of 50; whether it also reads api:GET /api/notifications is not established | [unknown] | [code] notifications.ts:662; grep found the feed client only under apps/web |
@@ -303,7 +303,7 @@ Nothing was run for this page. These are the checks a person can run, and the te
 - Does mobile read the server notification feed (api:GET /api/notifications) or only its local store of 50 items? Only the web client of the feed was found.
 - How does the Electron desktop chat sync? It shows the hosted web app, and the conversation routes it uses were not traced.
 - Is sync allowed in mode:own-key? Code does not say; AGENTS.md section 6 requires an explicit consent fork between Local and BYOK.
-- Which plan should gate Remote Control: developer_surfaces (Pro and above, per the feature registry) or remote_control (Basic and above, per the code)?
+- Which plan should gate Remote Control: developer_surfaces (Pro and above, per the feature registry) or remote_control (Premium and above, per the code)?
 - Production values of SIGNALING_HTTP_URL, SIGNALING_STANDING_URL, ALLOWED_ORIGINS, Resend and VAPID configuration are not visible in the repository.
 - When will the relay host be deployed and the mobile companion and dispatch switches flipped? This is an owner decision.
 - Should browsers also get push for local code-session activity? The code sends phones only.

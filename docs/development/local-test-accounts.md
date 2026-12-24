@@ -27,7 +27,7 @@ reset; only what an account has used, bought and chosen goes back.
 `apps/web/scripts/dev-accounts/catalog.ts` from the plan catalog, so a plan
 added there gets an account.
 
-- One per plan: `free`, `basic`, `premium`, `max`, `ultra`, and `team`, which
+- One per plan: `free`, `premium`, `max`, `ultra`, and `team`, which
   owns a two-seat workspace, with `team-member` holding the second seat.
 - `extra-usage`: Premium, extra usage on, the smallest top-up of usage credits as
   its cap, auto-reload off.

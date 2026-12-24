@@ -144,7 +144,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Plan names are the catalog tiers free, basic, pro, max, max_15x, team, team_premium, enterprise [inferred from packages/contracts/types/src/billing-catalog.ts:5-15].
+- Plan names are the catalog tiers free, pro, max, max_15x, team, team_premium, enterprise [inferred from packages/contracts/types/src/billing-catalog.ts:5-15].
 
 **Proposed improvements** (suggestions, not requirements)
 

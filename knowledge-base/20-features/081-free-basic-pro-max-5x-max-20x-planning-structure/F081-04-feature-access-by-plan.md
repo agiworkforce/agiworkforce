@@ -53,7 +53,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - A Free user asks for Remote Control and is told which plans include it
 - A Premium user creates an API key and calls the Cloud API
-- A Basic user signs in to the CLI with Cloud and is refused with 'Cloud in the CLI and VS Code' needing Premium or higher
+- A Free user signs in to the CLI with Cloud and is refused with 'Cloud in the CLI and VS Code' needing Premium or higher
 - The same account shows the same plan on web, mobile and CLI
 
 ## 2. User experience
@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Message 'Your plan does not include Remote Control. Upgrade to Basic, Premium, Max, Ultra, Team, or Enterprise to use it.' from billingPlanCapabilityUpgradeMessage (billing-catalog.ts:468-477; the string is asserted in packages/contracts/types/src/__tests__/billing-catalog.test.ts:284-286)
+- Message 'Your plan does not include Remote Control. Upgrade to Premium, Max, Ultra, Team, or Enterprise to use it.' from billingPlanCapabilityUpgradeMessage (billing-catalog.ts:468-477; the string is asserted in packages/contracts/types/src/__tests__/billing-catalog.test.ts:284-286)
 - 'Managed API access requires Premium or higher.' (request-surface.ts:62-66)
 - 'Managed Cloud chat is not available on this plan.' (request-surface.ts:68-70)
 - Card flag kind plan_capability shows no reset time (billing-catalog.ts:869-875,913-921)
@@ -104,7 +104,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Capability table: chat, tools, projects, memory, skills, connectors and sync on every Cloud plan, Free included; Remote Control, Deep Research and image generation on Basic and above; AGI Work, Cloud API access, Cloud in CLI and VS Code, Slack app, connected apps in published apps on Premium and above; video generation only Ultra and Enterprise; team admin on Team, Team Premium, Enterprise; SSO, SCIM and admin controls on Enterprise only (billing-catalog.ts:346-363)
+- Capability table: chat, tools, projects, memory, skills, connectors and sync on every Cloud plan, Free included; Remote Control, Deep Research and image generation on Premium and above; AGI Work, Cloud API access, Cloud in CLI and VS Code, Slack app, connected apps in published apps on Premium and above; video generation only Ultra and Enterprise; team admin on Team, Team Premium, Enterprise; SSO, SCIM and admin controls on Enterprise only (billing-catalog.ts:346-363)
 - Chat surface gate: web, mobile, desktop and Chrome need managed_chat; CLI and VS Code need developer_surfaces; an API key needs managed_api; an unbound token is refused (free-chat-surface-policy.ts:97-122; request-surface.ts:38-80)
 - Surface is decided from signed token claims, not from a header the caller sets (request-surface.ts:20-36; free-chat-surface-policy.ts:60-95)
 - Server gates found: video generation route, image generation, Remote Control gate, connector capability, API keys, Slack, team admin, SSO and SCIM access, capability handshake (apps/web/app/api/media/video/generate/route.ts:46; apps/web/lib/feature-flags/remote-control-gate.ts:8; apps/web/lib/connectors/connector-capability.ts:5; apps/web/app/api/settings/api-keys/route.ts:23; apps/web/lib/services/capability-handshake-service.ts:51)
@@ -142,11 +142,11 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. Free: a released connector connects and its tools are offered, up to 25 a turn; Remote Control is locked and the message names Basic, Premium, Max, Ultra, Team or Enterprise
-2. Basic: Deep Research, image generation and Cloud API access are locked; Premium unlocks them
+1. Free: a released connector connects and its tools are offered, up to 25 a turn; Remote Control is locked and the message names Premium, Max, Ultra, Team or Enterprise
+2. Premium unlocks them
 3. A video generation request on Premium is refused; Ultra succeeds
-4. A CLI Cloud request on Basic returns 403 developer_surface_plan_required; on Premium it passes
-5. An API key request on Basic returns 403 managed_api_plan_required
+4. A CLI Cloud request on Free returns 403 developer_surface_plan_required; on Premium it passes
+5. An API key request on Free returns 403 managed_api_plan_required
 6. A token with no bound surface is refused with managed_cloud_surface_unknown
 7. After upgrade, web, mobile, CLI, VS Code and Chrome all report the new plan after their next refresh
 
@@ -256,12 +256,12 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Sign in on a Free account
   2. Try to open Connectors
   - Expected: A released connector offers Connect and an unreleased one says Coming soon; no plan message is shown
-- **API key on Basic**
-  1. Create an API key on a Basic test account if allowed
+- **API key on Free**
+  1. Create an API key on a Free test account if allowed
   2. Call the chat endpoint with it
   - Expected: 403 managed_api_plan_required with the Premium requirement
 - **Developer surface**
-  1. Sign in to the CLI with a Basic account in Cloud mode and run a Cloud turn
+  1. Sign in to the CLI with a Free account in Cloud mode and run a Cloud turn
   - Expected: 403 developer_surface_plan_required naming the plans that include Cloud in the CLI and VS Code
 - **Cross-app plan**
   1. Upgrade a test account to Premium

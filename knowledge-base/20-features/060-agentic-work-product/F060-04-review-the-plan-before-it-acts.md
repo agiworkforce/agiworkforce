@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F060-04 Review the plan before it acts
 
-After a Work goal is sent, the agent first writes a 3 to 6 step plan. Web, desktop, Chrome and mobile chat stop and show it; the person edits steps, taps 'Start task' or 'Cancel'. Start sends the edited steps as a new request. The mobile New task sheet and scheduled runs skip review. CLI app-server can carry reviews.
+After a Work goal is sent, the agent first writes a 3 to 6 step plan. Web, desktop, Chrome and mobile chat stop and show it; the person edits steps, taps 'Start work' or 'Cancel'. Start sends the edited steps as a new request. The mobile New task sheet and scheduled runs skip review. CLI app-server can carry reviews.
 
 Area: [60. Agentic work product](README.md). Requirement items: [S60.13](../../10-requirements/capabilities/060-agentic-work-product.md#s6013).
 
@@ -60,7 +60,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Web and Desktop: a card inside the assistant message with heading 'Plan' and help 'Edit any step before the work starts. The agent follows the plan you start here.' (apps/web/features/chat/components/work-session/AgiWorkPlanReview.tsx:8-17, 91-94).
-- Chrome: same labels in the side panel: heading 'Plan', buttons 'Start task' and 'Cancel', 'Add a step', declined text 'You cancelled this plan. Nothing was run.' (apps/extension/_locales/en/messages.json spPlanReview*; apps/extension/src/features/side-panel/agiWorkPlanReview.ts).
+- Chrome: same labels in the side panel: heading 'Plan', buttons 'Start work' and 'Cancel', 'Add a step', declined text 'You cancelled this plan. Nothing was run.' (apps/extension/_locales/en/messages.json spPlanReview*; apps/extension/src/features/side-panel/agiWorkPlanReview.ts).
 - Mobile chat: plan review in the assistant message (apps/mobile/stores/chat/chatExecutionStore.ts resolveAgiWorkPlan, lines 5932-6015; MessageBubble component named by the brief, not opened).
 - CLI: app-server clients can save, update and decline a plan review (apps/cli/src/app_server/account_host.rs:74; apps/cli/src/cloud/work_plan.rs). No plan review in the CLI terminal UI.
 - VS Code: none.
@@ -71,7 +71,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Screens and controls**
 
-- Numbered step text areas (limit 300 characters each), remove-step X button 'Remove this step', 'Add a step' (hidden at 6 steps), 'Start task' (disabled with no non-empty step), 'Cancel', message 'Add at least one step, or cancel.' (AgiWorkPlanReview.tsx:95-159).
+- Numbered step text areas (limit 300 characters each), remove-step X button 'Remove this step', 'Add a step' (hidden at 6 steps), 'Start work' (disabled with no non-empty step), 'Cancel', message 'Add at least one step, or cancel.' (AgiWorkPlanReview.tsx:95-159).
 - After a failed or stopped run: 'Retry from this step' button (AgiWorkPlanReview.tsx:57-80). This belongs to F060 retry, noted here because the same component renders it.
 
 **Journey**
@@ -79,7 +79,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 1. Send a Work goal.
 2. The assistant message shows 'Here is the plan. Review it, edit any step, then start the work, or cancel it.' (tool-loop.ts:2204-2205) and the plan card.
 3. Edit the steps.
-4. Tap 'Start task': the client resends the user message with agi_work_goal and agi_work_plan (edited steps), replacing the review turn (WebChatPage.tsx:6385-6410).
+4. Tap 'Start work': the client resends the user message with agi_work_goal and agi_work_plan (edited steps), replacing the review turn (WebChatPage.tsx:6385-6410).
 5. The run executes the plan and shows progress (F060-05).
 6. Or tap 'Cancel': steps are marked cancelled and nothing runs.
 
@@ -134,8 +134,8 @@ From reading the code. Not a test result.
 **Acceptance criteria**
 
 1. A Work send from web returns a plan with awaiting_approval true and no tool step starts.
-2. Editing a step then 'Start task' makes the next request carry exactly those steps in agi_work_plan.
-3. 'Start task' is disabled when every step is empty; 'Add a step' is absent at 6 steps.
+2. Editing a step then 'Start work' makes the next request carry exactly those steps in agi_work_plan.
+3. 'Start work' is disabled when every step is empty; 'Add a step' is absent at 6 steps.
 4. 'Cancel' marks steps cancelled and no run executes tools.
 5. If the planning call yields no steps while review was requested, the person sees the agi_work_plan_unavailable message and no steps run.
 6. A scheduled run starts without a review stop.
@@ -236,7 +236,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Review then start**
   1. Send a Work goal on web.
-  2. Edit step 2, delete step 3, add a step, tap 'Start task'.
+  2. Edit step 2, delete step 3, add a step, tap 'Start work'.
   - Expected: The next request has agi_work_plan with the edited steps; execution begins at step 1.
 - **Cancel**
   1. Send a Work goal, tap 'Cancel'.
@@ -250,7 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Observe whether a plan card or immediate work appears (code predicts no review).
 - **Chrome**
   1. Send a goal with AGI Work on in the side panel.
-  - Expected: Plan card with 'Start task' and 'Cancel'; Start runs the edited plan.
+  - Expected: Plan card with 'Start work' and 'Cancel'; Start runs the edited plan.
 
 **Where to look when it fails**
 

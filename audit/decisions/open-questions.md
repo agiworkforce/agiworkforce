@@ -88,13 +88,12 @@ Founder business decisions:
     provider-funded video offer reach Free accounts
     (`docs/product/definition.md`, plan table notes)?
 16. **Paid plan project limits.** `docs/product/definition.md` keeps the
-    2026-07-18 lock of 5 projects on Basic and 25 on Premium and Team, while
+    2026-07-18 lock of 25 projects on Premium and Team, while
     the billing catalog sets no project limit on any paid plan. Which is
     intended (also asked in `knowledge-base/10-requirements/open-product-choices.md`,
     Projects)?
-17. **Chrome on Basic.** The plan table keeps Basic without managed developer
-    surfaces, while the billing catalog counts Chrome as Cloud chat on every
-    plan, so Basic gets Chrome Cloud chat. Which is intended?
+17. **Chrome on Basic.** Closed on 2026-12-24: the Basic plan was removed
+    (D-2026-12-24-05).
 18. **Cloud in the CLI and VS Code on Free.** E35 rests on the founder's
     instruction of 2026-12-03 that no surface is held back for paid users, but
     the billing catalog keeps `developer_surfaces` (Cloud in the CLI and VS
@@ -121,6 +120,8 @@ Founder business decisions:
     and measure the October savings for a week first, then decide, which costs nothing now but
     risks a second stop if launch traffic arrives first; (C) stay on Free through launch and accept
     that every signed-in surface stops if the allowance runs out.
+    On 2026-12-24, with the database unavailable for a second time, the founder answered "Wait until
+    January". The question returns before the launch.
 20. **Free shared-stop abuse.** A handful of Free accounts can empty the shared daily Free stop and
     refuse Free to everyone until it resets; 0463 (applied) caps one hold but does not close it
     (`BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`, LR-01). Options: (A) accept the hold cap alone,

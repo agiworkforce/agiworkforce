@@ -147,7 +147,7 @@ is not recorded it is listed under "Open founder questions", not inferred.
 ### Free-first motion
 
 - Free is open to every signed-in account with no invitation and no end date, like ChatGPT Free
-  (D-2026-12-01-01). It stays more generous than Basic until 2027-01-01, because Free exists so
+  (D-2026-12-01-01). It stays at least as generous as Premium until 2027-01-01, because Free exists so
   people can test the product and stay (D-2026-12-02-05).
 - No subscription is sold before 2027-01-01 (R-07). Until the founder opens purchasing, paid
   plans are reached only through the upgrade waitlist or an access code (Paid Acquisition Gate
@@ -444,22 +444,22 @@ Billing and Usage must include plan, adjust plan, Stripe/payment link, invoices,
 
 Billing plan lock (founder decision, 2026-07-18; plans renamed on 2026-11-08,
 Pro to Premium, Max 5x to Max and Max 20x to Ultra, and on 2026-12-12 the internal
-ids followed: `pro` to `premium` and `max_15x` to `ultra`):
+ids followed: `pro` to `premium` and `max_15x` to `ultra`; Basic removed on
+2026-12-24, D-2026-12-24-05):
 
 | Plan       | Public price                     | Public usage position              | Projects | Custom MCP | Managed developer surfaces | Image generation | Video generation | Shared controls |
 | ---------- | -------------------------------- | ---------------------------------- | -------- | ---------- | -------------------------- | ---------------- | ---------------- | --------------- |
-| Free       | Free                             | More than Basic until 2027-01-01   | 5        | 1          | Chrome (Cloud chat)        | No               | No               | No              |
-| Basic      | $8/month                         | Base paid usage                    | 5        | 5          | No                         | Yes              | No               | No              |
-| Premium    | $20/month                        | More usage than Basic              | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
+| Free       | Free                             | Set high until 2027-01-01          | 5        | 1          | Chrome (Cloud chat)        | No               | No               | No              |
+| Premium    | $20/month                        | Base paid usage                    | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Max        | $100/month                       | 5x Premium                         | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Ultra      | $200/month                       | No session cap, 10x Premium weekly | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | Yes              | No              |
 | Team       | $25/seat/month or $240/seat/year | Same as Premium per seat           | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | Yes             |
 | Enterprise | Contract                         | Contract                           | Contract | Contract   | Contract                   | Yes              | Yes              | Yes             |
 
-Free's usage position follows D-2026-12-02-05: Free stays more generous than
-Basic until the plan numbers are revised before checkout opens, and its short window is 24 hours instead of five (D-2026-12-01-02).
-Basic includes image generation, 10 images a day, and Free includes none
-(D-2026-12-01-05). The Free row's Projects and Managed developer surfaces cells
+Free's usage position follows D-2026-12-02-05: Free's allowance stays
+high until the plan numbers are revised before checkout opens, and its short window is 24 hours instead of five (D-2026-12-01-02).
+Images and Deep Research start at Premium, and Free includes none
+(D-2026-12-01-05, D-2026-12-24-05). The Free row's Projects and Managed developer surfaces cells
 supersede the 2026-07-18 lock (E34 and E35 in
 `docs/decisions/2026-12-04-engineering-decisions.md`): Free has 5 projects and
 Chrome Cloud chat, as the billing catalog enforces, because the leaders' Free
@@ -467,8 +467,8 @@ plans have projects and no surface is held back for paid plans. What Free gets
 on each surface is `docs/product/commercial.md`, "Free On Each Surface". The catalog counts Chrome as Cloud chat on every plan (`managed_chat`),
 with only the CLI and VS Code behind Premium (`developer_surfaces`). The other
 rows keep the 2026-07-18 lock in those two columns, although the catalog gives
-every paid plan no set project limit and Basic Chrome Cloud chat; which is
-intended is an open owner question (the project count is also asked in
+every paid plan no set project limit; which is intended is an open owner
+question (also asked in
 `knowledge-base/10-requirements/open-product-choices.md`, Projects).
 
 Entitlements (owner decision 2026-10-22, connectors superseded by D-2026-12-07-04):
@@ -482,7 +482,7 @@ The owner is `BILLING_PLAN_CAPABILITY_TIERS` in
 Connectors stay "coming soon" on every plan until `CONNECTOR_RELEASE_STATE` in
 `packages/contracts/types/src/connector-release.ts` is `released`.
 
-Basic, Premium, Max and Ultra are billed monthly only; Team is billed monthly
+Premium, Max and Ultra are billed monthly only; Team is billed monthly
 or yearly (founder decision 2026-09-27, D-2026-09-27-01 in
 `docs/decisions/2026-09-27-founder-decisions.md`).
 
@@ -548,9 +548,8 @@ on Web remain waitlist/access-code gated. Mobile v1 sells nothing in the app:
 turned on it carries no waitlist or access code (owner decision 2026-10-19,
 `audit/registers/mobile-store-feature-justification.md` O2). Existing paid
 entitlements resolve on Mobile and Desktop, although those clients are not
-publicly obtainable until their verified releases are published. Free and Basic do not include managed-cloud
-CLI or VS Code access, and Free includes Chrome Cloud chat (E35; Basic's Chrome
-access is an open owner question); Local/BYOK developer use remains available
+publicly obtainable until their verified releases are published. Free does not include managed-cloud
+CLI or VS Code access, and it includes Chrome Cloud chat (E35); Local/BYOK developer use remains available
 inside its separate trust boundary. Skills and chat tools remain available in
 Free chat, while multi-step tasks and managed developer surfaces need Premium or a higher plan.
 

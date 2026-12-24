@@ -137,7 +137,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Yearly billing for Basic, Premium, Max and Ultra (doc: docs/decisions/2026-09-27-founder-decisions.md)
+- Yearly billing for Premium, Max and Ultra (doc: docs/decisions/2026-09-27-founder-decisions.md)
 - A grace period for self-serve plans (BillingPlanNotices.tsx:152)
 
 ## 4. Required behaviour
@@ -231,7 +231,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. Changes are made by the subscription's billing owner; a subscription billed through another channel is blocked with a message to use that channel (apps/web/app/api/upgrade/route.ts:97-106). |
 | Permissions | The person who owns the Stripe subscription. Team seat changes need the workspace owner. |
-| Subscription | Upgrade and downgrade apply to Basic, Premium, Max and Ultra (the individual ladder); Team and Enterprise follow seat and sales paths (billing-catalog.ts:32; apps/web/app/pricing/page.tsx:458-480). |
+| Subscription | Upgrade and downgrade apply to Premium, Max and Ultra (the individual ladder); Team and Enterprise follow seat and sales paths (billing-catalog.ts:32; apps/web/app/pricing/page.tsx:458-480). |
 | Limits and metering | Seat count 2 to 999,999 (billing-catalog.ts:157-158). Previews are signed and time bound (apps/web/lib/server/stripe-upgrade-preview-token.ts, test file exists). |
 | Feature flags | STRIPE_CHECKOUT_ENABLED, NEXT_PUBLIC_CHECKOUT_ENABLED, AGI_BILLING_WAITLIST_OPEN, the run-time billing upgrade gate, MOBILE_IAP_ENABLED, mobile FEATURES.billing and storePurchases.json nativePurchases. Production values unknown. |
 | Model compatibility | None found in the code for billing; a lapsed plan reduces model access by moving to Free. |

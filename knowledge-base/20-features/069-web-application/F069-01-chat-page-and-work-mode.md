@@ -116,7 +116,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- The draft said Work needs 'a paid plan'. The code needs the Premium tier or higher; Basic is a paid plan but does not get Work (billing-catalog.ts:333-341,354).
+- The draft said Work needs 'a paid plan'. The code needs the Premium tier or higher, the first paid plan (billing-catalog.ts:333-341,354).
 - Send failure paths were not traced end to end; the page has a chat error state and a turn failure notice (WebChatPage.tsx:6857-6862) but each cause was not followed.
 - Whether Work and the server plan check apply to a Local-model turn on the web page was not traced (WebChatPage.tsx:2436-2455).
 
@@ -143,7 +143,7 @@ From reading the code. Not a test result.
 
 1. On a Free account the Chat | Work toggle is not shown.
 2. On a Premium or higher account the toggle shows 'Chat' and 'Work' and switching to Work changes the placeholder and shows the approval control.
-3. A direct POST of work_mode 'agiwork' for a Basic account returns 403 with code agi_work_plan_required.
+3. A direct POST of work_mode 'agiwork' for a Free account returns 403 with code agi_work_plan_required.
 4. Opening /chat saves no conversation until the first send; after send the address is /chat/<id>.
 5. Offline, pressing send shows the offline notice and the draft is kept.
 6. Opening /agi-work while signed in shows the chat page with Work selected.
@@ -155,7 +155,7 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Show a short reason on the page when Work is hidden (for example 'Work needs Premium'), instead of hiding the toggle without explanation, so a free user can learn why.
-- [proposed] Add one test that checks the composer hides Work for Basic as well as Free.
+- [proposed] Add one test that checks the composer hides Work for Free.
 
 ## 5. Implementation map
 
@@ -209,7 +209,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in with accepted terms and adult eligibility (apps/web/app/chat/layout.tsx:56-58). Guest chat is rendered only for a visitor with no user, no browser session cookie, on a guest chat page, when the guest chat is open; any other signed-out case redirects to sign-in or session-expired (layout.tsx:41-62). Work is never available to guests; this follows from the missing sign-in and is enforced by the server, not in this file. |
 | Permissions | Per-tool approval in Work (interaction-modes.json:76-77 approvalBehavior). Workspace administrators can switch Work off for a workspace (apps/web/lib/support/agent/corpus.generated.json:224). |
-| Subscription | Work needs plan tier pro (shown as Premium) or higher: Premium, Max, Ultra, Team, Team Premium, Enterprise (billing-catalog.ts:341,354). Free, Basic, Local-only and Local + BYOK do not get it. |
+| Subscription | Work needs plan tier pro (shown as Premium) or higher: Premium, Max, Ultra, Team, Team Premium, Enterprise (billing-catalog.ts:341,354). Free, Local-only and Local + BYOK do not get it. |
 | Limits and metering | Usage accounting key is chat, billing key agi_work (interaction-modes.json:75-77). Any turn that can enter the tool loop (Work, tools, web search or code execution) holds a 24-hour managed-usage lease; other turns hold 15 minutes (request-processor.ts:1525-1535). |
 | Feature flags | Kill switch capability canUseAgiWork (kill-switches.ts:31,40); server check at request-processor.ts:5217-5219. |
 | Model compatibility | Needs streaming, tools and agentic abilities (interaction-modes.json:61-62). Removed from the handshake if no catalog model is agentic (capability-handshake-service.ts:101). |
@@ -256,8 +256,8 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Open /chat and press 'Work'.
   3. Send a multi-step request.
   - Expected: Work is selected, approval control shows, tool steps stream, the address becomes /chat/<id>.
-- **Server refuses Work on Basic**
-  1. Using a Basic account, POST to the chat endpoint with work_mode agiwork.
+- **Server refuses Work on Free**
+  1. Using a Free account, POST to the chat endpoint with work_mode agiwork.
   - Expected: HTTP 403, code agi_work_plan_required.
 - **Offline send**
   1. Type a message.
@@ -281,7 +281,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **No visible reason when Work is hidden.** Affects: Free, Basic and trial users on web. Evidence: ChatComposerNew.tsx:6171 renders the toggle only when canUseAgiWork. Work needed: Decide whether to show a locked toggle with an upgrade hint.
+- **No visible reason when Work is hidden.** Affects: Free and trial users on web. Evidence: ChatComposerNew.tsx:6171 renders the toggle only when canUseAgiWork. Work needed: Decide whether to show a locked toggle with an upgrade hint.
 - **Failure paths of a failed send were not traced.** Affects: All web users. Evidence: WebChatPage.tsx:6857-6862. Work needed: Trace each error to its notice and write scenarios.
 - **Status of Work on desktop, mobile, CLI, VS Code and Chrome is not in the brief.** Affects: Cross-app subscription parity. Evidence: area brief S69.01 lists web only. Work needed: Check each app against the shared Premium rule.
 

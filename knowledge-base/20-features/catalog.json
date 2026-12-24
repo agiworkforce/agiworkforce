@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-20",
- "built_at_commit": "457a19fc46",
+ "built_on": "2026-12-24",
+ "built_at_commit": "6c18fe84e1",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -411,7 +411,7 @@
     "S2.25",
     "S2.26"
    ],
-   "description": "The public /pricing page on the web app lists Free, Basic, Premium, Max and Ultra for individuals and Team (per seat) plus Enterprise for businesses, with a comparison table and usage notes. A signed-in visitor can start Stripe checkout, but new paid purchases are gated behind an upgrade waitlist or access code until the operator opens upgrades.",
+   "description": "The public /pricing page on the web app lists Free, Premium, Max and Ultra for individuals and Team (per seat) plus Enterprise for businesses, with a comparison table and usage notes. A signed-in visitor can start Stripe checkout, but new paid purchases are gated behind an upgrade waitlist or access code until the operator opens upgrades.",
    "area": "2",
    "area_title": "Public website and acquisition screens",
    "implementation": {
@@ -57853,7 +57853,7 @@
     "Plan lineup",
     "Versioned plan catalog (S81.01)",
     "Free/Basic/Pro/Max 5x/Max 20x planning structure (area name)",
-    "Stored ids: free, basic, pro (shown as Premium), max (shown as Max), max_15x (shown as Ultra), team, team_premium, enterprise",
+    "Stored ids: free, pro (shown as Premium), max (shown as Max), max_15x (shown as Ultra), team, team_premium, enterprise",
     "Brief names 'Pro', 'Max 5x', 'Max 15x', 'Max 20x' for the stored ids pro, max, max_15x"
    ],
    "description": "One shared list in packages/contracts/types defines every AGI plan: its stored id, public label, price, seat rule and which feature it adds. Web pricing, checkout, mobile, CLI and VS Code read it. Each paid subscription records the catalog version it was sold under so a later change does not silently rewrite it.",
@@ -70113,7 +70113,7 @@
     "plan tier",
     "sellability"
    ],
-   "description": "One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. One server resolver then answers what an account may use right now. Checkout, usage limits and every app read these two sources.",
+   "description": "One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. One server resolver then answers what an account may use right now. Checkout, usage limits and every app read these two sources.",
    "area": "100",
    "area_title": "Commercial and administrative components",
    "implementation": {
@@ -71604,7 +71604,7 @@
     "S102.09",
     "S102.10"
    ],
-   "description": "Cloud code runs in an isolated remote sandbox, but only when the server cutover flag AGI_E2B_EXECUTION is 1, a sandbox key and a compute price are set, and the plan includes AGI Code (Basic or above). A cloud browser and a cloud virtual computer do not exist; the cloud browser is declared unavailable.",
+   "description": "Cloud code runs in an isolated remote sandbox, but only when the server cutover flag AGI_E2B_EXECUTION is 1, a sandbox key and a compute price are set, and the plan includes AGI Code (Premium or above). A cloud browser and a cloud virtual computer do not exist; the cloud browser is declared unavailable.",
    "area": "102",
    "area_title": "Runtime inventory",
    "implementation": {

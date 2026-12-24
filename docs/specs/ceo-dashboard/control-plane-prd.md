@@ -198,7 +198,7 @@ Staff can give any account, paying or not, a plan for a fixed period with no pay
     complimentary plan therefore never lowers access.
   - Expiry, reason and source are required.
   - At expiry the account falls back to the higher of what remains, with no one acting.
-- Story: as the CEO, I give a paying Basic tester Max for 14 days.
+- Story: as the CEO, I give a paying Premium tester Max for 14 days.
 - Edges:
   - Premium given to a Max subscriber is a no-op, and the preview says so.
   - Two plans are active: the higher applies, and the earlier-ending one runs out first.
@@ -475,7 +475,7 @@ Only the Super Admin changes plan values (layer 5).
     pages.
   - Giving a whole plan more than its default stays a founder decision (`entitlements-architecture.md`
     §9.1 decision 3). Account and group grants above the plan belong to CP-ENT-03.
-- Story: as the CEO, I turn off video generation for Basic during a shortage.
+- Story: as the CEO, I turn off image generation for Premium during a shortage.
 - Edge: a limit lowered below current usage keeps that usage and blocks new use.
 - Accept:
   1. The change reaches every account on the plan within CP-NFR-02.
@@ -712,7 +712,7 @@ deny lists, a schedule and an expiry. A segment is reached only through a synced
 - Behaviour:
   - "Off except testers" is a standard shape.
   - A premium plan never implies a release.
-  - A Basic tester can receive an "any plan" feature.
+  - A Free tester can receive an "any plan" feature.
   - A preview shows who gains and who loses access.
 - Story: as a Release Manager, I release to "power users" and 5% of Premium.
 - Edge: raising the percentage keeps buckets sticky.
@@ -785,7 +785,7 @@ Behaviour, story, edge and checks:
     (cross-cutting rule 2); only the ceiling's size is a founder decision.
   - Plan-level changes are the Super Admin's; staging is the Model Administrator's (matrix note 9).
   - A user's own default wins where users choose.
-- Story: as the CEO, I give a Basic tester a preview model for 14 days.
+- Story: as the CEO, I give a Premium tester a preview model for 14 days.
 - Edge: if the model is released only to another cohort, the grant shows "no effect until released".
 - Accept:
   1. The six pickers match the resolver within CP-NFR-03.
@@ -798,7 +798,7 @@ Per-model quotas and rate limits per plan, group and account, plus a maximum eff
 level.
 
 - Behaviour: both leaders document per-model limits and effort caps [E§4][A§1].
-- Story: as the CEO, I cap the flagship model at medium effort on Basic.
+- Story: as the CEO, I cap the flagship model at medium effort on Premium.
 - Edge: an account quota above the plan's is allowed with an expiry and under the cost ceiling
   (cross-cutting rule 2).
 - Accept: going over the quota refuses only that model and names the reset time.

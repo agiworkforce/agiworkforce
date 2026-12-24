@@ -486,7 +486,7 @@ revision: "f51d16e747"
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F081-02](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-02-usage-allowance-and-the-multiplier-baseline-5x-15x.md)
-- Detail: Affects: Free and Basic users if they can reach a flagship-class route; Premium users. Work needed: Establish whether Free and Basic can ever route to flagship-class models; align code and display
+- Detail: Affects: Free users if they can reach a flagship-class route; Premium users. Work needed: Establish whether Free can ever route to flagship-class models; align code and display
 - Evidence: apps/web/lib/server/managed-usage-policy.ts:117-119; packages/contracts/types/src/managed-usage-limits.ts:254-262
 
 ## GAP-F081-02-04
@@ -500,7 +500,7 @@ revision: "f51d16e747"
 
 ## GAP-F081-02-05
 
-**Free credit numbers are larger than Basic in every window by design, so there is no multiplier from Free to Basic**
+**Free credit numbers are not below Premium in any window until the paid allowances are set, so there is no multiplier from Free to Premium**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F081-02](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-02-usage-allowance-and-the-multiplier-baseline-5x-15x.md)
@@ -545,7 +545,7 @@ revision: "f51d16e747"
 
 ## GAP-F081-03-03
 
-**Draft expectation that Basic gets 3 answers at once is wrong: Basic is 1; Premium 3; Max 5; Ultra 10**
+**Answers at once by plan: Free is 1; Premium 3; Max 5; Ultra 10**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F081-03](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-03-per-plan-limits.md)

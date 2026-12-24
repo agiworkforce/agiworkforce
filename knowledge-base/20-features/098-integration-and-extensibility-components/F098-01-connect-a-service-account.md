@@ -73,7 +73,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Signed in (Clerk session) (callback/route.ts:54-64).
 - Confirmed account email (connector-policy-gate.ts:118-137).
-- A plan that includes the 'connectors' capability: free, basic, premium, max, ultra, team, team_premium or enterprise; own-key and local-only plans are not in the list (packages/contracts/types/src/billing-catalog.ts:315-324, 351; connector-policy-gate.ts:174-189).
+- A plan that includes the 'connectors' capability: free, premium, max, ultra, team, team_premium or enterprise; own-key and local-only plans are not in the list (packages/contracts/types/src/billing-catalog.ts:315-324, 351; connector-policy-gate.ts:174-189).
 - The connector id is released: all connectors are 'coming_soon' except the ids in SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34.
 - The deployment has secure token storage and, for OAuth, a redirect base URL and the vendor's client settings (oauth/start/route.ts:222-224; docs/development/connectors-setup.md).
 

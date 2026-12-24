@@ -185,7 +185,7 @@ leaving a decision alone keeps it.
   reached the limit after two messages. The review advises Free instead: in a
   build that sells nothing, a hand-granted paid plan shows a paid plan name,
   "Included with your account" and paid-only features (Work, Deep Research and
-  image generation; Basic already includes the last two, `PAID_TIERS` in
+  image generation, `PAID_TIERS` in
   `packages/contracts/types/src/billing-catalog.ts`) that cannot be bought in
   the app, which App Review reads as features unlocked without in-app purchase
   under Guideline 3.1.1. The 2026-11-14 reason no longer holds in the code:
@@ -193,7 +193,7 @@ leaving a decision alone keeps it.
   (`free` in `packages/contracts/types/src/managed-usage-limits.ts`, changed
   2026-12-01; 200 credits is one dollar, `MICROUSD_PER_CREDIT` in
   `packages/contracts/types/src/credits.ts`), against 250 per five hours and
-  500 a week on Premium (`pro`) and 100 and 200 on Basic. The last production
+  500 a week on Premium. The last production
   deploy this file records is 2026-11-21 (4.2), before that change, so which
   Free allowance production enforces is unverified. The larger risk of Free is
   admission: production may refuse a Free account outside the early-access

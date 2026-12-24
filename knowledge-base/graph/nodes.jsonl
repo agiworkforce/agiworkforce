@@ -4478,6 +4478,7 @@
 {"id": "table:cloud_code_sessions", "type": "table", "title": "", "path": ""}
 {"id": "api:POST /api/code/sessions", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:POST /api/code/sessions/[sessionId]/agent", "type": "endpoint", "title": "", "path": ""}
+{"id": "plan:premium", "type": "plan", "title": "", "path": ""}
 {"id": "F004-08", "type": "feature", "title": "Devices and remote sessions", "path": "20-features/004-signed-in-application-destinations/F004-08-devices-and-remote-sessions.md"}
 {"id": "file:apps/web/features/settings/components/LinkedDevicesPanel.tsx", "type": "file", "title": "apps/web/features/settings/components/LinkedDevicesPanel.tsx", "path": "apps/web/features/settings/components/LinkedDevicesPanel.tsx"}
 {"id": "file:apps/web/features/settings/sections/AccountSection.tsx", "type": "file", "title": "apps/web/features/settings/sections/AccountSection.tsx", "path": "apps/web/features/settings/sections/AccountSection.tsx"}
@@ -4620,7 +4621,6 @@
 {"id": "test:apps/mobile/src/features/skills/__tests__/SkillDetail.test.tsx", "type": "test", "title": "apps/mobile/src/features/skills/__tests__/SkillDetail.test.tsx", "path": "apps/mobile/src/features/skills/__tests__/SkillDetail.test.tsx"}
 {"id": "test:apps/mobile/__tests__/CloudConnectorsPage.test.tsx", "type": "test", "title": "apps/mobile/__tests__/CloudConnectorsPage.test.tsx", "path": "apps/mobile/__tests__/CloudConnectorsPage.test.tsx"}
 {"id": "table:user_skills", "type": "table", "title": "", "path": ""}
-{"id": "plan:premium", "type": "plan", "title": "", "path": ""}
 {"id": "plan:ultra", "type": "plan", "title": "", "path": ""}
 {"id": "plan:team_premium", "type": "plan", "title": "", "path": ""}
 {"id": "api:GET /api/skills", "type": "endpoint", "title": "", "path": ""}
@@ -5008,7 +5008,6 @@
 {"id": "file:packages/ui/ui/src/primitives/DropdownMenu.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/DropdownMenu.tsx", "path": "packages/ui/ui/src/primitives/DropdownMenu.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/AlertDialog.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/AlertDialog.tsx", "path": "packages/ui/ui/src/primitives/AlertDialog.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/Sheet.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/Sheet.tsx", "path": "packages/ui/ui/src/primitives/Sheet.tsx"}
-{"id": "file:apps/mobile/components/ui/input.tsx", "type": "file", "title": "apps/mobile/components/ui/input.tsx", "path": "apps/mobile/components/ui/input.tsx"}
 {"id": "file:apps/extension-vscode/src/features/settings/settingsWebviewContent.ts", "type": "file", "title": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts", "path": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts"}
 {"id": "file:packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx", "type": "file", "title": "packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx", "path": "packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx", "path": "packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx"}
@@ -5279,7 +5278,6 @@
 {"id": "file:packages/ui/ui/src/primitives/Checkbox.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/Checkbox.tsx", "path": "packages/ui/ui/src/primitives/Checkbox.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/RadioGroup.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/RadioGroup.tsx", "path": "packages/ui/ui/src/primitives/RadioGroup.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/SegmentedControl.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/SegmentedControl.tsx", "path": "packages/ui/ui/src/primitives/SegmentedControl.tsx"}
-{"id": "file:apps/mobile/components/ui/switch.tsx", "type": "file", "title": "apps/mobile/components/ui/switch.tsx", "path": "apps/mobile/components/ui/switch.tsx"}
 {"id": "file:apps/mobile/src/features/chat/components/ModeToggle.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/ModeToggle.tsx", "path": "apps/mobile/src/features/chat/components/ModeToggle.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx", "path": "packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx"}
 {"id": "file:apps/mobile/__tests__/ModeToggle.test.tsx", "type": "file", "title": "apps/mobile/__tests__/ModeToggle.test.tsx", "path": "apps/mobile/__tests__/ModeToggle.test.tsx"}
@@ -5291,6 +5289,7 @@
 {"id": "test:apps/mobile/__tests__/SwitchContrast.test.tsx", "type": "test", "title": "apps/mobile/__tests__/SwitchContrast.test.tsx", "path": "apps/mobile/__tests__/SwitchContrast.test.tsx"}
 {"id": "test:apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx", "type": "test", "title": "apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx", "path": "apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx"}
 {"id": "test:apps/cli/src/tui/widgets/skills_toggle.rs", "type": "test", "title": "apps/cli/src/tui/widgets/skills_toggle.rs", "path": "apps/cli/src/tui/widgets/skills_toggle.rs"}
+{"id": "file:apps/mobile/components/ui/switch.tsx", "type": "file", "title": "", "path": ""}
 {"id": "F008-05", "type": "feature", "title": "Choose one or more from a list", "path": "20-features/008-basic-interactive-elements/F008-05-choose-one-or-more-from-a-list.md"}
 {"id": "file:packages/ui/ui/src/primitives/ChipInput.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/ChipInput.tsx", "path": "packages/ui/ui/src/primitives/ChipInput.tsx"}
 {"id": "file:apps/web/features/settings/sections/WorkspacePolicySection.tsx", "type": "file", "title": "apps/web/features/settings/sections/WorkspacePolicySection.tsx", "path": "apps/web/features/settings/sections/WorkspacePolicySection.tsx"}
@@ -5966,7 +5965,6 @@
 {"id": "file:apps/extension/src/features/cloud-bridge/capabilityDocument.ts", "type": "file", "title": "apps/extension/src/features/cloud-bridge/capabilityDocument.ts", "path": "apps/extension/src/features/cloud-bridge/capabilityDocument.ts"}
 {"id": "file:apps/desktop/src/features/v3/EmptyChat.tsx", "type": "file", "title": "apps/desktop/src/features/v3/EmptyChat.tsx", "path": "apps/desktop/src/features/v3/EmptyChat.tsx"}
 {"id": "test:apps/web/features/chat/components/GreetingBanner/useGreeting.test.ts", "type": "test", "title": "apps/web/features/chat/components/GreetingBanner/useGreeting.test.ts", "path": "apps/web/features/chat/components/GreetingBanner/useGreeting.test.ts"}
-{"id": "test:apps/web/features/chat/components/__tests__/GreetingBanner.agiWork.test.tsx", "type": "test", "title": "apps/web/features/chat/components/__tests__/GreetingBanner.agiWork.test.tsx", "path": "apps/web/features/chat/components/__tests__/GreetingBanner.agiWork.test.tsx"}
 {"id": "test:packages/platform/utils/src/__tests__/greeting.test.ts", "type": "test", "title": "packages/platform/utils/src/__tests__/greeting.test.ts", "path": "packages/platform/utils/src/__tests__/greeting.test.ts"}
 {"id": "test:apps/mobile/src/features/chat/hooks/__tests__/useGreetingName.test.tsx", "type": "test", "title": "apps/mobile/src/features/chat/hooks/__tests__/useGreetingName.test.tsx", "path": "apps/mobile/src/features/chat/hooks/__tests__/useGreetingName.test.tsx"}
 {"id": "test:apps/desktop/src/features/v3/__tests__/Gap195205255EmptyChat.test.tsx", "type": "test", "title": "apps/desktop/src/features/v3/__tests__/Gap195205255EmptyChat.test.tsx", "path": "apps/desktop/src/features/v3/__tests__/Gap195205255EmptyChat.test.tsx"}
@@ -7561,13 +7559,11 @@
 {"id": "F026-08", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/extension/src/features/cloud-bridge/artifactsClient.ts", "type": "file", "title": "apps/extension/src/features/cloud-bridge/artifactsClient.ts", "path": "apps/extension/src/features/cloud-bridge/artifactsClient.ts"}
 {"id": "file:apps/web/features/chat/components/artifacts/ArtifactTitleField.tsx", "type": "file", "title": "apps/web/features/chat/components/artifacts/ArtifactTitleField.tsx", "path": "apps/web/features/chat/components/artifacts/ArtifactTitleField.tsx"}
-{"id": "file:apps/web/features/work/launch.ts", "type": "file", "title": "apps/web/features/work/launch.ts", "path": "apps/web/features/work/launch.ts"}
 {"id": "file:apps/mobile/src/features/artifacts/libraryService.ts", "type": "file", "title": "apps/mobile/src/features/artifacts/libraryService.ts", "path": "apps/mobile/src/features/artifacts/libraryService.ts"}
 {"id": "file:apps/desktop/src/features/artifacts/openArtifactInChat.ts", "type": "file", "title": "apps/desktop/src/features/artifacts/openArtifactInChat.ts", "path": "apps/desktop/src/features/artifacts/openArtifactInChat.ts"}
 {"id": "test:apps/web/features/chat/components/artifacts/ArtifactPreview.rename.test.tsx", "type": "test", "title": "apps/web/features/chat/components/artifacts/ArtifactPreview.rename.test.tsx", "path": "apps/web/features/chat/components/artifacts/ArtifactPreview.rename.test.tsx"}
 {"id": "test:apps/web/features/chat/components/artifacts/ArtifactPreview.forkAndProjectSave.test.tsx", "type": "test", "title": "apps/web/features/chat/components/artifacts/ArtifactPreview.forkAndProjectSave.test.tsx", "path": "apps/web/features/chat/components/artifacts/ArtifactPreview.forkAndProjectSave.test.tsx"}
 {"id": "test:apps/web/features/chat/components/artifacts/ArtifactMoreMenu.test.tsx", "type": "test", "title": "apps/web/features/chat/components/artifacts/ArtifactMoreMenu.test.tsx", "path": "apps/web/features/chat/components/artifacts/ArtifactMoreMenu.test.tsx"}
-{"id": "test:apps/web/features/chat/components/artifacts/ArtifactPreview.startWork.test.tsx", "type": "test", "title": "apps/web/features/chat/components/artifacts/ArtifactPreview.startWork.test.tsx", "path": "apps/web/features/chat/components/artifacts/ArtifactPreview.startWork.test.tsx"}
 {"id": "F026-09", "type": "feature", "title": "Edit requests: selection, comments, collected requests (not built per brief)", "path": "20-features/026-artifact-container-and-panel/F026-09-edit-requests-selection-comments-collected-request.md"}
 {"id": "file:apps/web/features/pages/WebChatPage.tsx", "type": "file", "title": "apps/web/features/pages/WebChatPage.tsx", "path": "apps/web/features/pages/WebChatPage.tsx"}
 {"id": "file:apps/web/features/chat/components/artifacts/comments/ArtifactCommentsPanel.tsx", "type": "file", "title": "apps/web/features/chat/components/artifacts/comments/ArtifactCommentsPanel.tsx", "path": "apps/web/features/chat/components/artifacts/comments/ArtifactCommentsPanel.tsx"}
@@ -8946,7 +8942,6 @@
 {"id": "file:apps/mobile/src/features/settings/notifications/focusActivityStore.ts", "type": "file", "title": "apps/mobile/src/features/settings/notifications/focusActivityStore.ts", "path": "apps/mobile/src/features/settings/notifications/focusActivityStore.ts"}
 {"id": "test:apps/web/features/time-focus/TimeFocusReminder.test.tsx", "type": "test", "title": "apps/web/features/time-focus/TimeFocusReminder.test.tsx", "path": "apps/web/features/time-focus/TimeFocusReminder.test.tsx"}
 {"id": "test:apps/mobile/__tests__/TimeFocusSyncOwnership.test.tsx", "type": "test", "title": "apps/mobile/__tests__/TimeFocusSyncOwnership.test.tsx", "path": "apps/mobile/__tests__/TimeFocusSyncOwnership.test.tsx"}
-{"id": "test:apps/mobile/src/features/settings/__tests__/SettingsMediaTimeFocusRows.test.tsx", "type": "test", "title": "apps/mobile/src/features/settings/__tests__/SettingsMediaTimeFocusRows.test.tsx", "path": "apps/mobile/src/features/settings/__tests__/SettingsMediaTimeFocusRows.test.tsx"}
 {"id": "test:apps/desktop/src/features/settings/__tests__/CloudAccountSections.test.tsx", "type": "test", "title": "apps/desktop/src/features/settings/__tests__/CloudAccountSections.test.tsx", "path": "apps/desktop/src/features/settings/__tests__/CloudAccountSections.test.tsx"}
 {"id": "store:focusActivityStore", "type": "store", "title": "", "path": ""}
 {"id": "file:apps/mobile/app/(app)/schedules/runs.tsx", "type": "file", "title": "apps/mobile/app/(app)/schedules/runs.tsx", "path": "apps/mobile/app/(app)/schedules/runs.tsx"}
@@ -12381,9 +12376,7 @@
 {"id": "F083-01", "type": "feature", "title": "Compare plans and pick monthly or yearly", "path": "20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md"}
 {"id": "file:apps/web/features/billing/hooks/use-localized-pricing.ts", "type": "file", "title": "apps/web/features/billing/hooks/use-localized-pricing.ts", "path": "apps/web/features/billing/hooks/use-localized-pricing.ts"}
 {"id": "file:apps/web/lib/server/localized-pricing-service.ts", "type": "file", "title": "apps/web/lib/server/localized-pricing-service.ts", "path": "apps/web/lib/server/localized-pricing-service.ts"}
-{"id": "file:apps/web/features/marketing/components/pricing/PlanComparisonTable.tsx", "type": "file", "title": "apps/web/features/marketing/components/pricing/PlanComparisonTable.tsx", "path": "apps/web/features/marketing/components/pricing/PlanComparisonTable.tsx"}
 {"id": "test:apps/web/app/pricing/__tests__/pricing-locale-claims.test.ts", "type": "test", "title": "apps/web/app/pricing/__tests__/pricing-locale-claims.test.ts", "path": "apps/web/app/pricing/__tests__/pricing-locale-claims.test.ts"}
-{"id": "test:apps/web/features/marketing/components/pricing/PlanComparisonTable.test.tsx", "type": "test", "title": "apps/web/features/marketing/components/pricing/PlanComparisonTable.test.tsx", "path": "apps/web/features/marketing/components/pricing/PlanComparisonTable.test.tsx"}
 {"id": "file:apps/web/lib/server/stripe-client.ts", "type": "file", "title": "", "path": ""}
 {"id": "store:agi.billing.pendingCheckout", "type": "store", "title": "", "path": ""}
 {"id": "F083-02", "type": "feature", "title": "", "path": ""}
@@ -14860,7 +14853,6 @@
 {"id": "file:apps/web/app/partners/page.tsx", "type": "file", "title": "apps/web/app/partners/page.tsx", "path": "apps/web/app/partners/page.tsx"}
 {"id": "F107-03", "type": "feature", "title": "Curated gallery examples and prompt reuse", "path": "20-features/107-discovery-social-and-public-content-products/F107-03-curated-gallery-examples-and-prompt-reuse.md"}
 {"id": "file:apps/web/app/gallery/layout.tsx", "type": "file", "title": "apps/web/app/gallery/layout.tsx", "path": "apps/web/app/gallery/layout.tsx"}
-{"id": "file:apps/web/app/gallery/[templateId]/loading.tsx", "type": "file", "title": "apps/web/app/gallery/[templateId]/loading.tsx", "path": "apps/web/app/gallery/[templateId]/loading.tsx"}
 {"id": "file:apps/web/app/api/artifacts/shared-with-me/route.ts", "type": "file", "title": "apps/web/app/api/artifacts/shared-with-me/route.ts", "path": "apps/web/app/api/artifacts/shared-with-me/route.ts"}
 {"id": "file:apps/web/shared/components/layout/analytics-route.ts", "type": "file", "title": "apps/web/shared/components/layout/analytics-route.ts", "path": "apps/web/shared/components/layout/analytics-route.ts"}
 {"id": "file:packages/contracts/cloud-contracts/src/artifacts-shared-with-me.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/artifacts-shared-with-me.ts", "path": "packages/contracts/cloud-contracts/src/artifacts-shared-with-me.ts"}
@@ -21125,12 +21117,12 @@
 {"id": "GAP-F081-02-02", "type": "gap", "title": "Multiplier copy is computed from the base table, while INR and store subscribers get scaled allowances", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-02-03", "type": "gap", "title": "Flagship weekly cap is enforced for every plan with a weekly budget but displayed only for Premium and up", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-02-04", "type": "gap", "title": "Free plan shows credit numbers in the CLI and a hidden meter on web", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F081-02-05", "type": "gap", "title": "Free credit numbers are larger than Basic in every window by design, so there is no multiplier from Free to Basic", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F081-02-05", "type": "gap", "title": "Free credit numbers are not below Premium in any window until the paid allowances are set, so there is no multiplier from Free to Premium", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-02-06", "type": "gap", "title": "Chrome plan and usage copy unverified; reset behaviour for the 'free_pool' alternative not traced", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-03-NOTBUILT", "type": "gap", "title": "Per-plan limits: not built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-03-01", "type": "gap", "title": "Brief says upload-size limits are missing on web and desktop; the code has them: the inline limit is 25 MiB for every plan and a 500 MiB large path for paid plans. The real gaps are that the inline limit does not differ by plan and that the large path needs a server flag", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-03-02", "type": "gap", "title": "Context size is not a plan limit and is not enforced per plan, only shown", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F081-03-03", "type": "gap", "title": "Draft expectation that Basic gets 3 answers at once is wrong: Basic is 1; Premium 3; Max 5; Ultra 10", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F081-03-03", "type": "gap", "title": "Answers at once by plan: Free is 1; Premium 3; Max 5; Ultra 10", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-03-04", "type": "gap", "title": "Storage enforcement line in the brief (knowledge-files route line 227) does not exist; the route is 113 lines and enforcement lives in project-knowledge-files.ts", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-03-05", "type": "gap", "title": "Effort and manual model gating on mobile, CLI and VS Code is not established; only web and Chrome effort splits were found", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-03-06", "type": "gap", "title": "Desktop upload and storage limits for the Tauri build are not traced; the public desktop uses web", "path": "80-gaps/gaps.jsonl"}

@@ -63,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - CLI: /tasks transcript <id> (apps/cli/src/repl/registry.rs:535-546); /tasks show prints 'Its whole conversation (N steps): /tasks transcript <id>' (apps/cli/src/subagent.rs:166-172).
 - VS Code: 'Transcript' button on a Subagents row, aria-label 'View transcript for <title>' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3537-3545).
-- Web and Electron desktop: Tasks page at /tasks, select a run, panel 'Task details' (apps/web/app/tasks/page.tsx; TaskDetailPanel.tsx:428-537).
+- Web and Electron desktop: Work history page at /tasks, select a run, panel 'Task details' (apps/web/app/tasks/page.tsx; TaskDetailPanel.tsx:428-537).
 - Desktop Tauri: DesktopTasks wraps the same shared panel (apps/desktop/src/features/tasks/DesktopTasks.tsx:58).
 - Mobile: tap a run on the AGI Work screen to open the run detail sheet; close with 'Close task' (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:300).
 - Chrome: side-panel More menu 'Tasks' sheet lists runs with Open (to the web chat) and Stop; no in-panel detail (apps/extension/src/features/side-panel/tasksSheet.ts).
@@ -99,7 +99,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Settings**
 
-- Web Tasks layout toggle List or Board is remembered in browser storage under agi-tasks-layout (TasksPage.tsx:83-103). Not a transcript setting.
+- Web Work history layout toggle List or Board is remembered in browser storage under agi-tasks-layout (TasksPage.tsx:83-103). Not a transcript setting.
 
 ## 3. Current implementation
 
@@ -260,7 +260,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Press Transcript.
   - Expected: A read-only document with the child's lines opens.
 - **Web failed run**
-  1. Open a failed run in Tasks.
+  1. Open a failed run in Work history.
   - Expected: 'Why this task failed' shows the recorded reason or 'The engine recorded no reason'.
 - **Mobile run output**
   1. Open a running run on mobile.

@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Read '5x more usage than Basic' under Premium on the pricing page
+- Read '5x more usage than Premium' under Max on the pricing page
 - Open Settings > Usage on web to see used and remaining credits per window
 - Run the CLI usage command to see 5-hour, weekly, monthly and flagship weekly lines
 - Hit the flagship weekly cap and be told to choose a standard model, wait or upgrade
@@ -105,8 +105,8 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Allowance table (credits: 5-hour / week / month): Free 200/1,500/2,000; Basic 10/100/400; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra no cap/5,000/20,000; Team equals Premium per seat; Team Premium equals Max per seat; Enterprise unlimited (managed-usage-limits.ts:31-87)
-- Comparison copy is computed from the table: Premium '5x more usage than Basic', Max '5x more usage than Premium', Ultra '10x more weekly usage than Premium', Team 'Same usage as Premium for every seat' (managed-usage-limits.ts:158-215; test managed-usage-limits.test.ts:98-120)
+- Allowance table (credits: 5-hour / week / month): Free 200/1,500/2,000; Premium 50/500/2,000; Max 250/2,500/10,000; Ultra no cap/5,000/20,000; Team equals Premium per seat; Team Premium equals Max per seat; Enterprise unlimited (managed-usage-limits.ts:31-87)
+- Comparison copy is computed from the table: Max '5x more usage than Premium', Ultra '10x more weekly usage than Premium', Team 'Same usage as Premium for every seat' (managed-usage-limits.ts:158-215; test managed-usage-limits.test.ts:98-120)
 - A multiplier is shown only if it is a whole number that holds window by window; otherwise nothing or only the windows that qualify (managed-usage-limits.ts:179-196)
 - Server computes the three windows and the flagship weekly cap (30% of the weekly allowance) and passes them to the reservation (managed-usage-policy.ts:117-135; managed-usage-request-service.ts:794-798)
 - Refusal codes and messages for 5-hour, weekly and flagship windows, each with the reset time (managed-usage-request-service.ts:442-460,473-500)
@@ -125,7 +125,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- No multiplier is shown for Free or Basic (no baseline) and none for Enterprise (managed-usage-limits.ts:158-166; test managed-usage-limits.test.ts:110-124)
+- No multiplier is shown for Free (no baseline) and none for Enterprise (managed-usage-limits.ts:158-166; test managed-usage-limits.test.ts:110-124)
 - Web Usage hides all meters on Free and shows only an Upgrade button (UsageSection.tsx:1224-1330)
 
 ## 4. Required behaviour
@@ -141,12 +141,12 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. Premium card shows '5x more usage than Basic'; Max shows '5x more usage than Premium'; Ultra shows '10x more weekly usage than Premium' and 'No session limit'
+1. Max shows '5x more usage than Premium'; Ultra shows '10x more weekly usage than Premium' and 'No session limit'
 2. Team shows 'Same usage as Premium for every seat'; Team Premium seat shows 5x the usage of a Standard seat
 3. Spending past the 5-hour allowance on Premium returns HTTP 429 with code rolling_five_hour_limit_reached and a reset time
 4. Ultra is never refused with rolling_five_hour_limit_reached
 5. Spending flagship-class usage past 30% of the weekly allowance returns flagship_weekly_limit_reached with a standard-model suggestion
-6. Free and Basic show no multiplier line
+6. Free show no multiplier line
 7. Web Usage on Free shows an Upgrade button and no meters
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
@@ -249,7 +249,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Multiplier copy**
   1. Open /pricing individual tab
   2. Read the usage line on Premium, Max and Ultra
-  - Expected: 5x more usage than Basic; 5x more usage than Premium; 10x more weekly usage than Premium plus 'No session limit'
+  - Expected: 5x more usage than Premium; 10x more weekly usage than Premium plus 'No session limit'
 - **5-hour refusal**
   1. On a Premium test account, send Cloud turns until the 5-hour allowance is spent
   - Expected: 429 with rolling_five_hour_limit_reached, message names the window, reset time shown
@@ -283,9 +283,9 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Ultra's real multiple is 10x weekly and monthly with no session cap, which matches neither the id max_15x nor the area name 'Max 20x'** Affects: Docs, support, testers; all apps that show the copy. Evidence: packages/contracts/types/src/managed-usage-limits.ts:63-69; __tests__/managed-usage-limits.test.ts:103-108. Work needed: Standardise the name used in docs and tests; the on-screen copy is already correct
 - **Multiplier copy is computed from the base table, while INR and store subscribers get scaled allowances** Affects: Non-USD web and store subscribers. Evidence: packages/contracts/types/src/billing-revenue.ts:113-145; apps/web/lib/server/managed-usage-policy.ts:45-60. Work needed: Decide whether to scale the copy or state that it is for the base price
-- **Flagship weekly cap is enforced for every plan with a weekly budget but displayed only for Premium and up** Affects: Free and Basic users if they can reach a flagship-class route; Premium users. Evidence: apps/web/lib/server/managed-usage-policy.ts:117-119; packages/contracts/types/src/managed-usage-limits.ts:254-262. Work needed: Establish whether Free and Basic can ever route to flagship-class models; align code and display
+- **Flagship weekly cap is enforced for every plan with a weekly budget but displayed only for Premium and up** Affects: Free users if they can reach a flagship-class route; Premium users. Evidence: apps/web/lib/server/managed-usage-policy.ts:117-119; packages/contracts/types/src/managed-usage-limits.ts:254-262. Work needed: Establish whether Free can ever route to flagship-class models; align code and display
 - **Free plan shows credit numbers in the CLI and a hidden meter on web** Affects: Free users on CLI versus web. Evidence: apps/cli/src/plans.rs:176-190; apps/web/features/settings/sections/UsageSection.tsx:1313. Work needed: Owner decision on what Free usage screens show, then align apps
-- **Free credit numbers are larger than Basic in every window by design, so there is no multiplier from Free to Basic** Affects: Pricing comprehension. Evidence: packages/contracts/types/src/__tests__/managed-usage-limits.test.ts:120-124. Work needed: Make sure pricing copy says Free runs on everyday models and sells paid plans on models and features, not more usage (D-2026-12-01-04, D-2026-12-02-05; mobile does: plans/index.tsx:65)
+- **Free credit numbers are not below Premium in any window until the paid allowances are set, so there is no multiplier from Free to Premium** Affects: Pricing comprehension. Evidence: packages/contracts/types/src/__tests__/managed-usage-limits.test.ts:120-124. Work needed: Make sure pricing copy says Free runs on everyday models and sells paid plans on models and features, not more usage (D-2026-12-01-04, D-2026-12-02-05; mobile does: plans/index.tsx:65)
 - **Chrome plan and usage copy unverified; reset behaviour for the 'free_pool' alternative not traced** Affects: Chrome users; people hitting a limit on a paid plan. Evidence: brief S81.07, S81.08; apps/web/lib/services/managed-usage-request-service.ts:473-500. Work needed: Verify Chrome side panel copy; trace plan-limit-alternative.ts
 
 **Depends on**
@@ -302,7 +302,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether Free and Basic can reach flagship-class routes
+- Whether Free can reach flagship-class routes
 - What the free_pool alternative does after a paid-plan refusal
 - Name of the table that stores per-request reservations
 - Real INR and store ratios in production

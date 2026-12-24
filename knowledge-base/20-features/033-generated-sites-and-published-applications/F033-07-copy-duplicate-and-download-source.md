@@ -79,7 +79,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web More menu: Duplicate, Download items, Rename, Save to Library (ArtifactPreview.tsx:2370-2540).
+- Web More menu: Duplicate, Download items, Rename, Start Work, Save to Library (ArtifactPreview.tsx:2370-2540).
 - Mobile export sheet: one row per format with an icon; a single format downloads directly, several open the sheet (ArtifactFullScreen.tsx:694-699).
 - CLI flags: --out, --open (needs --out), --copy, --json (lib.rs:1376-1384).
 - VS Code save dialog titled Save "<title>" into the workspace (artifactActions.ts:191-194).

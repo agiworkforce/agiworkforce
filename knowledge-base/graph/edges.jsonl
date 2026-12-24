@@ -3938,7 +3938,6 @@
 {"from": "F002-09", "rel": "implemented_by", "to": "file:apps/web/app/changelog/page.tsx", "evidence": ["apps/web/app/changelog/page.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F002-09", "rel": "implemented_by", "to": "file:apps/cli/src/claude_parity.rs", "evidence": ["apps/cli/src/claude_parity.rs"], "basis": "code", "source": "capability ledger"}
 {"from": "F002-09", "rel": "implemented_by", "to": "file:apps/web/app/release-notes/[slug]/page.tsx", "evidence": ["apps/web/app/release-notes/[slug]/page.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F002-09", "rel": "implemented_by", "to": "file:apps/web/app/changelog/page.tsx", "evidence": ["apps/web/app/changelog/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-09", "rel": "implemented_by", "to": "file:apps/web/app/release-notes/ReleaseNotesPage.tsx", "evidence": ["apps/web/app/release-notes/ReleaseNotesPage.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-09", "rel": "implemented_by", "to": "file:apps/web/app/release-notes/[slug]/page.tsx", "evidence": ["apps/web/app/release-notes/[slug]/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-09", "rel": "implemented_by", "to": "file:apps/web/lib/changelog-entries.ts", "evidence": ["apps/web/lib/changelog-entries.ts"], "basis": "code", "source": "feature page"}
@@ -5572,7 +5571,7 @@
 {"from": "F004-07", "rel": "exposes_api", "to": "api:POST /api/code/sessions", "evidence": ["apps/web/app/api/code/sessions/route.ts:93"], "basis": "code", "source": "feature page"}
 {"from": "F004-07", "rel": "exposes_api", "to": "api:POST /api/code/sessions/[sessionId]/agent", "evidence": ["apps/web/app/api/code/sessions/[sessionId]/agent/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F004-07", "rel": "stores_data_in", "to": "table:cloud_code_sessions", "evidence": ["apps/web/lib/services/cloud-code-session-service.ts:1253"], "basis": "code", "source": "feature page"}
-{"from": "F004-07", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["packages/contracts/types/src/billing-catalog.ts:635 (Code budget above zero from this tier up)"], "basis": "code", "source": "feature page"}
+{"from": "F004-07", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["packages/contracts/types/src/billing-catalog.ts:635 (Code budget above zero from this tier up)"], "basis": "code", "source": "feature page"}
 {"from": "F004-07", "rel": "blocked_by", "to": "mode:local", "evidence": ["Cloud sessions need servers; create error points to desktop for local code (apps/web/lib/services/cloud-code-session-open.ts:43)"], "basis": "code", "source": "feature page"}
 {"from": "F004-07", "rel": "available_on", "to": "surface:mobile", "evidence": ["apps/mobile/src/features/drawer/components/DrawerContent.tsx:125"], "basis": "code", "source": "feature page"}
 {"from": "F004-07", "rel": "available_on", "to": "surface:cli", "evidence": ["apps/cli/src/lib.rs:1094"], "basis": "code", "source": "feature page"}
@@ -5641,7 +5640,7 @@
 {"from": "F004-08", "rel": "stores_data_in", "to": "table:device_refresh_tokens", "evidence": ["apps/web/app/api/settings/devices/route.ts:130"], "basis": "code", "source": "feature page"}
 {"from": "F004-08", "rel": "blocked_by", "to": "file:apps/mobile/lib/v1FeatureFlags.ts", "evidence": ["companion and dispatch false"], "basis": "code", "source": "feature page"}
 {"from": "F004-08", "rel": "available_on", "to": "surface:cli", "evidence": ["apps/cli/src/lib.rs:7765"], "basis": "code", "source": "feature page"}
-{"from": "F004-08", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["remote_control capability is on paid tiers (packages/contracts/types/src/billing-catalog.ts:352)"], "basis": "code", "source": "feature page"}
+{"from": "F004-08", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["remote_control capability is on paid tiers (packages/contracts/types/src/billing-catalog.ts:352)"], "basis": "code", "source": "feature page"}
 {"from": "F004-08", "rel": "depends_on", "to": "SYS-authentication-and-identity", "evidence": ["Unlink revokes refresh credential families (apps/web/app/api/settings/devices/[deviceId]/route.ts:102)"], "basis": "code", "source": "feature page"}
 {"from": "F004-08", "rel": "tested_by", "to": "test:apps/web/app/api/settings/devices/__tests__/route.test.ts", "evidence": ["File exists"], "basis": "code", "source": "feature page"}
 {"from": "F004-08", "rel": "tested_by", "to": "test:apps/web/features/settings/components/__tests__/LinkedDevicesPanel.test.tsx", "evidence": ["File exists"], "basis": "code", "source": "feature page"}
@@ -7240,7 +7239,6 @@
 {"from": "F006-05", "rel": "implemented_by", "to": "file:packages/ui/ui/src/primitives/Sheet.tsx", "evidence": ["packages/ui/ui/src/primitives/Sheet.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-05", "rel": "implemented_by", "to": "file:apps/web/app/globals.css", "evidence": ["apps/web/app/globals.css"], "basis": "code", "source": "feature page"}
 {"from": "F006-05", "rel": "implemented_by", "to": "file:apps/mobile/src/features/drawer/components/DrawerContent.tsx", "evidence": ["apps/mobile/src/features/drawer/components/DrawerContent.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F006-05", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/input.tsx", "evidence": ["apps/mobile/components/ui/input.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-05", "rel": "implemented_by", "to": "file:apps/mobile/src/ui/theme/tokens.ts", "evidence": ["apps/mobile/src/ui/theme/tokens.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-05", "rel": "implemented_by", "to": "file:apps/mobile/src/features/conversation-actions/RenameConversationModal.tsx", "evidence": ["apps/mobile/src/features/conversation-actions/RenameConversationModal.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-05", "rel": "implemented_by", "to": "file:apps/cli/src/tui/widgets/theme_picker.rs", "evidence": ["apps/cli/src/tui/widgets/theme_picker.rs"], "basis": "code", "source": "feature page"}
@@ -7302,7 +7300,6 @@
 {"from": "F006-06", "rel": "implemented_by", "to": "file:packages/ui/icons/src/glyphs", "evidence": ["packages/ui/icons/src/glyphs"], "basis": "code", "source": "feature page"}
 {"from": "F006-06", "rel": "implemented_by", "to": "file:packages/ui/icons/src/index.ts", "evidence": ["packages/ui/icons/src/index.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-06", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/messages/messageActionRow.ts", "evidence": ["apps/web/features/chat/components/messages/messageActionRow.ts"], "basis": "code", "source": "feature page"}
-{"from": "F006-06", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/button.tsx", "evidence": ["apps/mobile/components/ui/button.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-06", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/PressableBox.tsx", "evidence": ["apps/mobile/components/ui/PressableBox.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F006-06", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "feature page"}
 {"from": "F006-06", "rel": "implemented_by", "to": "file:apps/extension/src/assets/icons.ts", "evidence": ["apps/extension/src/assets/icons.ts"], "basis": "code", "source": "feature page"}
@@ -8372,7 +8369,6 @@
 {"from": "F008-01", "rel": "implemented_by", "to": "file:packages/ui/ui/src/primitives/Button.tsx", "evidence": ["packages/ui/ui/src/primitives/Button.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-01", "rel": "implemented_by", "to": "file:apps/desktop/src/ui/Button.tsx", "evidence": ["apps/desktop/src/ui/Button.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-01", "rel": "implemented_by", "to": "file:apps/web/shared/ui/Button.test.tsx", "evidence": ["apps/web/shared/ui/Button.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F008-01", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/button.tsx", "evidence": ["apps/mobile/components/ui/button.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-01", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/PressableBox.tsx", "evidence": ["apps/mobile/components/ui/PressableBox.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx", "evidence": ["apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/DictationStrip.tsx", "evidence": ["apps/web/features/chat/components/Composer/DictationStrip.tsx"], "basis": "code", "source": "feature page"}
@@ -8565,7 +8561,6 @@
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/web/features/settings/sections/GeneralSection.tsx", "evidence": ["apps/web/features/settings/sections/GeneralSection.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/web/features/onboarding/components/OnboardingWizard.tsx", "evidence": ["apps/web/features/onboarding/components/OnboardingWizard.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F008-04", "rel": "implemented_by", "to": "file:apps/mobile/components/ui/switch.tsx", "evidence": ["apps/mobile/components/ui/switch.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/ModeToggle.tsx", "evidence": ["apps/mobile/src/features/chat/components/ModeToggle.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/StyleSelector.tsx", "evidence": ["apps/mobile/src/features/chat/components/StyleSelector.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F008-04", "rel": "implemented_by", "to": "file:apps/mobile/app/(app)/camera.tsx", "evidence": ["apps/mobile/app/(app)/camera.tsx"], "basis": "code", "source": "feature page"}
@@ -10884,7 +10879,6 @@
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx", "evidence": ["apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/mobile/src/shared/components/ApprovalModal.tsx", "evidence": ["apps/mobile/src/shared/components/ApprovalModal.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/companion/components/DispatchTaskReply.tsx", "evidence": ["apps/mobile/src/features/companion/components/DispatchTaskReply.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F011-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/settings/common.tsx", "evidence": ["apps/mobile/src/features/settings/common.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "feature page"}
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/extension/src/side_panel.ts", "evidence": ["apps/extension/src/side_panel.ts"], "basis": "code", "source": "feature page"}
 {"from": "F011-01", "rel": "implemented_by", "to": "file:apps/extension/src/features/side-panel/schedulesSection.ts", "evidence": ["apps/extension/src/features/side-panel/schedulesSection.ts"], "basis": "code", "source": "feature page"}
@@ -11668,7 +11662,6 @@
 {"from": "F012-01", "rel": "implemented_by", "to": "file:apps/desktop/src/features/v3/EmptyChat.tsx", "evidence": ["apps/desktop/src/features/v3/EmptyChat.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/GreetingBanner/useGreeting.test.ts", "evidence": ["apps/web/features/chat/components/GreetingBanner/useGreeting.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F012-01", "rel": "tested_by", "to": "test:apps/web/features/chat/components/__tests__/GreetingBanner.agiWork.test.tsx", "evidence": ["apps/web/features/chat/components/__tests__/GreetingBanner.agiWork.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "tested_by", "to": "test:packages/platform/utils/src/__tests__/greeting.test.ts", "evidence": ["packages/platform/utils/src/__tests__/greeting.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "tested_by", "to": "test:apps/mobile/src/features/chat/hooks/__tests__/useGreetingName.test.tsx", "evidence": ["apps/mobile/src/features/chat/hooks/__tests__/useGreetingName.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-01", "rel": "tested_by", "to": "test:apps/desktop/src/features/v3/__tests__/Gap195205255EmptyChat.test.tsx", "evidence": ["apps/desktop/src/features/v3/__tests__/Gap195205255EmptyChat.test.tsx"], "basis": "code", "source": "feature page"}
@@ -21266,7 +21259,6 @@
 {"from": "F026-08", "rel": "implemented_by", "to": "file:apps/web/features/projects/services/project-knowledge-upload.ts", "evidence": ["apps/web/features/projects/services/project-knowledge-upload.ts"], "basis": "code", "source": "feature page"}
 {"from": "F026-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-08", "rel": "implemented_by", "to": "file:apps/web/app/api/library/route.ts", "evidence": ["apps/web/app/api/library/route.ts"], "basis": "code", "source": "feature page"}
-{"from": "F026-08", "rel": "implemented_by", "to": "file:apps/web/features/work/launch.ts", "evidence": ["apps/web/features/work/launch.ts"], "basis": "code", "source": "feature page"}
 {"from": "F026-08", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/library/LibraryView.tsx", "evidence": ["packages/ui/unified-chat/src/components/library/LibraryView.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-08", "rel": "implemented_by", "to": "file:apps/web/features/library/components/LibraryView.tsx", "evidence": ["apps/web/features/library/components/LibraryView.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-08", "rel": "implemented_by", "to": "file:apps/web/features/library/lib/library-chat-handoff.ts", "evidence": ["apps/web/features/library/lib/library-chat-handoff.ts"], "basis": "code", "source": "feature page"}
@@ -21282,7 +21274,6 @@
 {"from": "F026-08", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactPreview.rename.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactPreview.rename.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-08", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactPreview.forkAndProjectSave.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactPreview.forkAndProjectSave.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-08", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactMoreMenu.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactMoreMenu.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F026-08", "rel": "tested_by", "to": "test:apps/web/features/chat/components/artifacts/ArtifactPreview.startWork.test.tsx", "evidence": ["apps/web/features/chat/components/artifacts/ArtifactPreview.startWork.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F026-08", "rel": "tested_by", "to": "test:apps/web/app/api/library/__tests__/route.test.ts", "evidence": ["apps/web/app/api/library/__tests__/route.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F026-08", "rel": "tested_by", "to": "test:apps/web/features/library/lib/__tests__/library-chat-handoff.test.ts", "evidence": ["apps/web/features/library/lib/__tests__/library-chat-handoff.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F026-08", "rel": "tested_by", "to": "test:apps/web/features/library/components/__tests__/LibraryView.test.tsx", "evidence": ["apps/web/features/library/components/__tests__/LibraryView.test.tsx"], "basis": "code", "source": "feature page"}
@@ -31256,7 +31247,7 @@
 {"from": "F042-01", "rel": "stores_data_in", "to": "table:scheduled_tasks", "evidence": ["schedule-service.ts:1009"], "basis": "code", "source": "feature page"}
 {"from": "F042-01", "rel": "stores_data_in", "to": "table:scheduled_task_runs", "evidence": ["schedule-service.ts:1822 (run announce reads runs)"], "basis": "code", "source": "feature page"}
 {"from": "F042-01", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["billing-catalog.ts:610 limit 0"], "basis": "code", "source": "feature page"}
-{"from": "F042-01", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:644 limit 3"], "basis": "code", "source": "feature page"}
+{"from": "F042-01", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:644 limit 3"], "basis": "code", "source": "feature page"}
 {"from": "F042-01", "rel": "governed_by_subscription", "to": "plan:pro", "evidence": ["billing-catalog.ts:663 limit 5"], "basis": "code", "source": "feature page"}
 {"from": "F042-01", "rel": "blocked_by", "to": "SYS-connectors-plugins-and-skills", "evidence": ["connector-release.ts:14 coming_soon"], "basis": "code", "source": "feature page"}
 {"from": "F042-01", "rel": "available_on", "to": "surface:mobile", "evidence": ["index.tsx:558"], "basis": "code", "source": "feature page"}
@@ -31602,7 +31593,7 @@
 {"from": "F042-07", "rel": "stores_data_in", "to": "table:scheduled_tasks", "evidence": ["schedule-notification-service.ts:37 reads metadata.notificationSettings."], "basis": "code", "source": "feature page"}
 {"from": "F042-07", "rel": "depends_on", "to": "F042-10", "evidence": ["Quiet hours saved in the Time and focus namespace gate push and email (quiet-hours-service.ts:70-85)."], "basis": "code", "source": "feature page"}
 {"from": "F042-07", "rel": "depends_on", "to": "F042-11", "evidence": ["A notice points at a run readable in run history; tap opens Schedules (notifications.ts:587-590)."], "basis": "code", "source": "feature page"}
-{"from": "F042-07", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["Schedules, and so schedule notices, need a plan with maxScheduledTasks above 0 (billing-catalog.ts:634-644)."], "basis": "code", "source": "feature page"}
+{"from": "F042-07", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["Schedules, and so schedule notices, need a plan with maxScheduledTasks above 0 (billing-catalog.ts:634-644)."], "basis": "code", "source": "feature page"}
 {"from": "F042-07", "rel": "available_on", "to": "surface:mobile", "evidence": ["Device push categories and handler (notificationPrefsStore.ts:28-40)."], "basis": "code", "source": "feature page"}
 {"from": "F042-07", "rel": "available_on", "to": "surface:chrome", "evidence": ["Local browser task notices (background.ts:2459-2478)."], "basis": "code", "source": "feature page"}
 {"from": "F042-07", "rel": "available_on", "to": "surface:cli", "evidence": ["Bell only (config.rs:158)."], "basis": "code", "source": "feature page"}
@@ -31739,7 +31730,6 @@
 {"from": "F042-10", "rel": "tested_by", "to": "test:packages/contracts/types/src/__tests__/time-focus.test.ts", "evidence": ["packages/contracts/types/src/__tests__/time-focus.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F042-10", "rel": "tested_by", "to": "test:apps/mobile/__tests__/TimeFocusScreen.test.tsx", "evidence": ["apps/mobile/__tests__/TimeFocusScreen.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F042-10", "rel": "tested_by", "to": "test:apps/mobile/__tests__/TimeFocusSyncOwnership.test.tsx", "evidence": ["apps/mobile/__tests__/TimeFocusSyncOwnership.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F042-10", "rel": "tested_by", "to": "test:apps/mobile/src/features/settings/__tests__/SettingsMediaTimeFocusRows.test.tsx", "evidence": ["apps/mobile/src/features/settings/__tests__/SettingsMediaTimeFocusRows.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F042-10", "rel": "tested_by", "to": "test:apps/desktop/src/features/settings/__tests__/CloudAccountSections.test.tsx", "evidence": ["apps/desktop/src/features/settings/__tests__/CloudAccountSections.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F042-10", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F042-10", "rel": "depends_on", "to": "surface:mobile", "evidence": [], "basis": "code", "source": "feature page"}
@@ -31824,7 +31814,7 @@
 {"from": "F042-11", "rel": "exposes_api", "to": "api:GET /api/schedules/{id}/runs", "evidence": ["apps/web/app/api/schedules/[id]/runs/route.ts exists; mobile path via managedCloudScheduleRunsPath (service.ts:246)."], "basis": "code", "source": "feature page"}
 {"from": "F042-11", "rel": "stores_data_in", "to": "table:scheduled_task_runs", "evidence": ["0009_scheduling.sql:34-47."], "basis": "code", "source": "feature page"}
 {"from": "F042-11", "rel": "depends_on", "to": "F042-07", "evidence": ["Notices point to the run list."], "basis": "code", "source": "feature page"}
-{"from": "F042-11", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["Schedule creation limit 3 (billing-catalog.ts:644)."], "basis": "code", "source": "feature page"}
+{"from": "F042-11", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["Schedule creation limit 3 (billing-catalog.ts:644)."], "basis": "code", "source": "feature page"}
 {"from": "F042-11", "rel": "available_on", "to": "surface:web", "evidence": ["RecentScheduleResults.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F042-11", "rel": "available_on", "to": "surface:mobile", "evidence": ["runs.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F042-11", "rel": "available_on", "to": "surface:chrome", "evidence": ["schedulesSection.ts:925"], "basis": "code", "source": "feature page"}
@@ -39878,7 +39868,7 @@
 {"from": "F055-01", "rel": "depends_on", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F055-01", "rel": "exposes_api", "to": "api:GET /api/connectors/directory", "evidence": ["apps/web/app/api/connectors/directory/route.ts:174"], "basis": "code", "source": "feature page"}
 {"from": "F055-01", "rel": "implemented_by", "to": "file:packages/ui/ui/src/directory/DirectoryPanel.tsx", "evidence": ["Shared list screen, DirectoryPanel.tsx:124-148"], "basis": "code", "source": "feature page"}
-{"from": "F055-01", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS) lists basic among tiers with connectors; also plan:free, plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"], "basis": "code", "source": "feature page"}
+{"from": "F055-01", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS) lists basic among tiers with connectors; also plan:free, plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"], "basis": "code", "source": "feature page"}
 {"from": "F055-01", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["CONNECTOR_RELEASE_STATE coming_soon, line 14"], "basis": "code", "source": "feature page"}
 {"from": "F055-01", "rel": "available_on", "to": "surface:web", "evidence": ["WebSettingsModal.tsx:226-233"], "basis": "code", "source": "feature page"}
 {"from": "F055-01", "rel": "available_on", "to": "surface:desktop", "evidence": ["doc: AGENTS.md section 5 (Desktop shows hosted web app)"], "basis": "code", "source": "feature page"}
@@ -40299,7 +40289,7 @@
 {"from": "F055-07", "rel": "available_on", "to": "surface:mobile", "evidence": ["ConnectorDetailScreen.tsx:666"], "basis": "code", "source": "feature page"}
 {"from": "F055-07", "rel": "available_on", "to": "surface:cli", "evidence": ["apps/cli/src/lib.rs:7392"], "basis": "code", "source": "feature page"}
 {"from": "F055-07", "rel": "available_on", "to": "surface:desktop", "evidence": ["Electron shows the hosted web app (AGENTS.md section 5); Tauri path at apps/desktop/src/stores/connectorsStore.ts:58"], "basis": "code", "source": "feature page"}
-{"from": "F055-07", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["connectors capability list CLOUD_CHAT_TIERS at packages/contracts/types/src/billing-catalog.ts:315-324, 351; same for plan:free, plan:basic, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"], "basis": "code", "source": "feature page"}
+{"from": "F055-07", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["connectors capability list CLOUD_CHAT_TIERS at packages/contracts/types/src/billing-catalog.ts:315-324, 351; same for plan:free, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"], "basis": "code", "source": "feature page"}
 {"from": "F055-07", "rel": "tested_by", "to": "test:apps/web/app/api/connectors/route.test.ts", "evidence": ["disconnect cases at lines 708-760"], "basis": "code", "source": "feature page"}
 {"from": "F055-07", "rel": "tested_by", "to": "test:apps/mobile/__tests__/ConnectorDetail.test.tsx", "evidence": ["lines 346 and 369"], "basis": "code", "source": "feature page"}
 {"from": "F055-07", "rel": "depends_on", "to": "SYS-connectors-plugins-and-skills", "evidence": ["connector runtime and grants live there"], "basis": "code", "source": "feature page"}
@@ -40376,7 +40366,7 @@
 {"from": "F055-08", "rel": "available_on", "to": "surface:web", "evidence": ["WebSettingsModal.tsx mounts ToolPermissionsPanel"], "basis": "code", "source": "feature page"}
 {"from": "F055-08", "rel": "available_on", "to": "surface:mobile", "evidence": ["ConnectorDetailScreen.tsx:1024"], "basis": "code", "source": "feature page"}
 {"from": "F055-08", "rel": "available_on", "to": "surface:cli", "evidence": ["apps/cli/src/lib.rs:5320"], "basis": "code", "source": "feature page"}
-{"from": "F055-08", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:315-324, 351 connectors tiers (CLOUD_CHAT_TIERS); also plan:free, plan:basic, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"], "basis": "code", "source": "feature page"}
+{"from": "F055-08", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:315-324, 351 connectors tiers (CLOUD_CHAT_TIERS); also plan:free, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"], "basis": "code", "source": "feature page"}
 {"from": "F055-08", "rel": "tested_by", "to": "test:apps/web/app/api/connectors/permissions/__tests__/route.test.ts", "evidence": ["test names at lines 356-593"], "basis": "code", "source": "feature page"}
 {"from": "F055-08", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts", "evidence": ["rank table tests lines 189-299"], "basis": "code", "source": "feature page"}
 {"from": "F055-08", "rel": "depends_on", "to": "SYS-chat-turn-pipeline", "evidence": ["gate runs inside runToolLoop"], "basis": "code", "source": "feature page"}
@@ -40431,7 +40421,7 @@
 {"from": "F055-09", "rel": "available_on", "to": "surface:web", "evidence": ["Code repository chip in code-surface.ts"], "basis": "code", "source": "feature page"}
 {"from": "F055-09", "rel": "available_on", "to": "surface:cli", "evidence": ["sandbox roots in apps/cli/src/mcp/mod.rs:654"], "basis": "code", "source": "feature page"}
 {"from": "F055-09", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["CONNECTOR_RELEASE_STATE is coming_soon and GitHub is not in the released ids"], "basis": "code", "source": "feature page"}
-{"from": "F055-09", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS); also plan:free, plan:basic, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"], "basis": "code", "source": "feature page"}
+{"from": "F055-09", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS); also plan:free, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"], "basis": "code", "source": "feature page"}
 {"from": "F055-09", "rel": "tested_by", "to": "test:apps/web/app/api/connectors/google-drive/picker/__tests__/route.test.ts", "evidence": ["picker route tests exist"], "basis": "code", "source": "feature page"}
 {"from": "F055-09", "rel": "tested_by", "to": "test:apps/web/e2e/code-github-repository.spec.ts", "evidence": ["spec file exists"], "basis": "code", "source": "feature page"}
 {"from": "F055-09", "rel": "depends_on", "to": "SYS-data-model-and-migrations", "evidence": ["migrations 0188 and 0413"], "basis": "code", "source": "feature page"}
@@ -40508,7 +40498,7 @@
 {"from": "F055-10", "rel": "available_on", "to": "surface:cli", "evidence": ["apps/cli/src/cloud/connectors.rs notice"], "basis": "code", "source": "feature page"}
 {"from": "F055-10", "rel": "available_on", "to": "surface:chrome", "evidence": ["connectorInputForm.ts:68 provider label"], "basis": "code", "source": "feature page"}
 {"from": "F055-10", "rel": "depends_on", "to": "F055-08", "evidence": ["permission checks run before the connector auth check in the same loop"], "basis": "code", "source": "feature page"}
-{"from": "F055-10", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS); also plan:free, plan:basic, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"], "basis": "code", "source": "feature page"}
+{"from": "F055-10", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:315-324, 351 (CLOUD_CHAT_TIERS); also plan:free, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise"], "basis": "code", "source": "feature page"}
 {"from": "F055-10", "rel": "tested_by", "to": "test:packages/ui/unified-chat/src/components/__tests__/ConnectorConnectCard.test.tsx", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
 {"from": "F055-10", "rel": "tested_by", "to": "test:apps/web/lib/connectors/__tests__/oauth-scope-allowlist.test.ts", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
 {"from": "F055-10", "rel": "configured_by", "to": "file:packages/contracts/cloud-contracts/src/connector-scopes.ts", "evidence": ["scope ceilings"], "basis": "code", "source": "feature page"}
@@ -40710,7 +40700,7 @@
 {"from": "F056-01", "rel": "implemented_by", "to": "file:apps/web/lib/connectors/microsoft-graph.ts", "evidence": ["microsoft-graph.ts:301-460 Outlook tools"], "basis": "code", "source": "feature page"}
 {"from": "F056-01", "rel": "configured_by", "to": "file:packages/contracts/cloud-contracts/src/connector-scopes.ts", "evidence": ["connector-scopes.ts:41 Gmail ceiling"], "basis": "code", "source": "feature page"}
 {"from": "F056-01", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["connector-release.ts:14 coming_soon; ids at 16-30 exclude gmail and outlook"], "basis": "code", "source": "feature page"}
-{"from": "F056-01", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:332-351 lists basic among tiers with connectors; same for plan:pro, plan:max, plan:team, plan:enterprise"], "basis": "code", "source": "feature page"}
+{"from": "F056-01", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:332-351 lists basic among tiers with connectors; same for plan:pro, plan:max, plan:team, plan:enterprise"], "basis": "code", "source": "feature page"}
 {"from": "F056-01", "rel": "stores_data_in", "to": "table:connector_oauth_grants", "evidence": ["apps/web/lib/connectors/oauth-store.ts uses public.connector_oauth_grants"], "basis": "code", "source": "feature page"}
 {"from": "F056-01", "rel": "stores_data_in", "to": "table:connector_tool_permissions", "evidence": ["connector-tool-permissions.ts:64-80"], "basis": "code", "source": "feature page"}
 {"from": "F056-01", "rel": "exposes_api", "to": "api:POST /api/llm/v1/chat/completions", "evidence": ["route.ts:794-830 builds connector tools for the turn"], "basis": "code", "source": "feature page"}
@@ -40841,7 +40831,7 @@
 {"from": "F056-03", "rel": "configured_by", "to": "file:apps/web/lib/connectors/directory/sources/first-party.json", "evidence": ["first-party.json:69-72"], "basis": "code", "source": "feature page"}
 {"from": "F056-03", "rel": "configured_by", "to": "file:packages/contracts/cloud-contracts/src/connector-scopes.ts", "evidence": ["connector-scopes.ts:50-53"], "basis": "code", "source": "feature page"}
 {"from": "F056-03", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["connector-release.ts:14-40"], "basis": "code", "source": "feature page"}
-{"from": "F056-03", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:332-351; also pro, max, team, enterprise"], "basis": "code", "source": "feature page"}
+{"from": "F056-03", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:332-351; also pro, max, team, enterprise"], "basis": "code", "source": "feature page"}
 {"from": "F056-03", "rel": "stores_data_in", "to": "table:connector_oauth_grants", "evidence": ["oauth-store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F056-03", "rel": "exposes_api", "to": "api:POST /api/llm/v1/chat/completions", "evidence": ["route.ts:794-830"], "basis": "code", "source": "feature page"}
 {"from": "F056-03", "rel": "depends_on", "to": "F056-01", "evidence": ["A looked-up address feeds mail drafts"], "basis": "code", "source": "feature page"}
@@ -40976,7 +40966,7 @@
 {"from": "F056-05", "rel": "implemented_by", "to": "file:apps/web/lib/connectors/directory/sources/first-party.json", "evidence": ["Canva and Figma entries"], "basis": "code", "source": "feature page"}
 {"from": "F056-05", "rel": "configured_by", "to": "file:packages/contracts/cloud-contracts/src/connector-scopes.ts", "evidence": ["connector-scopes.ts:184-199"], "basis": "code", "source": "feature page"}
 {"from": "F056-05", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["Figma absent from list at 16-30"], "basis": "code", "source": "feature page"}
-{"from": "F056-05", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:332-351; also pro and above"], "basis": "code", "source": "feature page"}
+{"from": "F056-05", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:332-351; also pro and above"], "basis": "code", "source": "feature page"}
 {"from": "F056-05", "rel": "stores_data_in", "to": "table:connector_oauth_grants", "evidence": ["oauth-store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F056-05", "rel": "exposes_api", "to": "api:POST /api/llm/v1/chat/completions", "evidence": ["route.ts:794-830"], "basis": "code", "source": "feature page"}
 {"from": "F056-05", "rel": "depends_on", "to": "F056-04", "evidence": ["Office files live in drives"], "basis": "code", "source": "feature page"}
@@ -41047,7 +41037,7 @@
 {"from": "F056-06", "rel": "configured_by", "to": "file:apps/web/lib/connectors/mcp-endpoints.ts", "evidence": ["Notion cimd, Slack preregistered"], "basis": "code", "source": "feature page"}
 {"from": "F056-06", "rel": "configured_by", "to": "file:packages/contracts/cloud-contracts/src/connector-scopes.ts", "evidence": ["96-110"], "basis": "code", "source": "feature page"}
 {"from": "F056-06", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["Slack and Teams absent at 16-30"], "basis": "code", "source": "feature page"}
-{"from": "F056-06", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:332-351; also pro and above"], "basis": "code", "source": "feature page"}
+{"from": "F056-06", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:332-351; also pro and above"], "basis": "code", "source": "feature page"}
 {"from": "F056-06", "rel": "stores_data_in", "to": "table:connector_oauth_grants", "evidence": ["oauth-store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F056-06", "rel": "exposes_api", "to": "api:POST /api/llm/v1/chat/completions", "evidence": ["route.ts:794-830"], "basis": "code", "source": "feature page"}
 {"from": "F056-06", "rel": "exposes_api", "to": "api:POST /api/connectors/{connectorId}/mcp", "evidence": ["apps/web/app/api/connectors/[connectorId]/mcp/route.ts (method per doc: knowledge-base/40-systems/connectors-plugins-and-skills.md)"], "basis": "code", "source": "feature page"}
@@ -41133,7 +41123,7 @@
 {"from": "F056-07", "rel": "depends_on", "to": "file:apps/web/lib/user-connector-tools.ts", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F056-07", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["packages/contracts/types/src/connector-release.ts:14 sets coming_soon; only the ids in SELECTIVELY_RELEASED_CONNECTOR_IDS pass (:16-34)."], "basis": "code", "source": "feature page"}
 {"from": "F056-07", "rel": "implemented_by", "to": "file:apps/web/lib/user-connector-tools.ts", "evidence": ["apps/web/lib/user-connector-tools.ts:2638 builds the connector tool catalog."], "basis": "code", "source": "feature page"}
-{"from": "F056-07", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["packages/contracts/types/src/billing-catalog.ts:351 lists connectors for every cloud tier, Free included; free has 25 tools at :860 and basic 50 at :878."], "basis": "code", "source": "feature page"}
+{"from": "F056-07", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["packages/contracts/types/src/billing-catalog.ts:351 lists connectors for every cloud tier, Free included; free has 25 tools at :860 and basic 50 at :878."], "basis": "code", "source": "feature page"}
 {"from": "F056-07", "rel": "governed_by_subscription", "to": "plan:pro", "evidence": ["billing-catalog.ts:662 gives 150 connector tools."], "basis": "code", "source": "feature page"}
 {"from": "F056-07", "rel": "stores_data_in", "to": "table:connector_tool_permissions", "evidence": ["apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts:80-90."], "basis": "code", "source": "feature page"}
 {"from": "F056-07", "rel": "stores_data_in", "to": "table:connector_oauth_grants", "evidence": ["apps/web/lib/connectors/oauth-store.ts:302."], "basis": "code", "source": "feature page"}
@@ -41293,7 +41283,7 @@
 {"from": "F056-09", "rel": "exposes_api", "to": "api:POST /api/llm/v1/chat/completions", "evidence": ["route.ts:845-860."], "basis": "code", "source": "feature page"}
 {"from": "F056-09", "rel": "stores_data_in", "to": "table:user_custom_connectors", "evidence": ["user-connector-tools.ts:965."], "basis": "code", "source": "feature page"}
 {"from": "F056-09", "rel": "stores_data_in", "to": "table:connector_oauth_grants", "evidence": ["oauth-store.ts:302."], "basis": "code", "source": "feature page"}
-{"from": "F056-09", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:351,:643."], "basis": "code", "source": "feature page"}
+{"from": "F056-09", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:351,:643."], "basis": "code", "source": "feature page"}
 {"from": "F056-09", "rel": "available_on", "to": "surface:mobile", "evidence": ["apps/mobile/src/features/settings/cloud-connectors/AddCustomConnectorModal.tsx exists."], "basis": "code", "source": "feature page"}
 {"from": "F056-09", "rel": "configured_by", "to": "file:docs/decisions/2026-09-27-founder-decisions.md", "evidence": ["D-2026-09-28-08 says Snowflake and Databricks are added by account URL."], "basis": "code", "source": "feature page"}
 {"from": "F056-09", "rel": "depends_on", "to": "SYS-authorization-and-workspaces", "evidence": ["user-connector-tools.ts:2813-2819 applies approved MCP hosts."], "basis": "code", "source": "feature page"}
@@ -41381,7 +41371,7 @@
 {"from": "F056-10", "rel": "exposes_api", "to": "api:POST /api/connectors/bank-accounts/exchange", "evidence": ["apps/web/app/api/connectors/bank-accounts/exchange/route.ts."], "basis": "code", "source": "feature page"}
 {"from": "F056-10", "rel": "exposes_api", "to": "api:GET /api/connectors/bank-accounts/items", "evidence": ["apps/web/app/api/connectors/bank-accounts/items/route.ts."], "basis": "code", "source": "feature page"}
 {"from": "F056-10", "rel": "available_on", "to": "surface:mobile", "evidence": ["Phone steps run only on mobile (phoneDeviceSteps.ts)."], "basis": "code", "source": "feature page"}
-{"from": "F056-10", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:351."], "basis": "code", "source": "feature page"}
+{"from": "F056-10", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:351."], "basis": "code", "source": "feature page"}
 {"from": "F056-10", "rel": "tested_by", "to": "test:apps/web/lib/connectors/__tests__/bank-accounts.test.ts", "evidence": ["describe blocks at lines 179-410."], "basis": "code", "source": "feature page"}
 {"from": "F056-10", "rel": "tested_by", "to": "test:apps/mobile/__tests__/phone-device-steps.test.ts", "evidence": ["File exists."], "basis": "code", "source": "feature page"}
 {"from": "F056-10", "rel": "configured_by", "to": "file:apps/web/lib/connectors/plaid-config.ts", "evidence": ["Reads PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV."], "basis": "code", "source": "feature page"}
@@ -41431,7 +41421,7 @@
 {"from": "F056-11", "rel": "available_on", "to": "surface:mobile", "evidence": ["Mobile leaves unreleased listings out (index.tsx:705-710)."], "basis": "code", "source": "feature page"}
 {"from": "F056-11", "rel": "available_on", "to": "surface:web", "evidence": ["apps/web/features/connectors/data/connectors.ts:637-662."], "basis": "code", "source": "feature page"}
 {"from": "F056-11", "rel": "exposes_api", "to": "api:GET /api/connectors/directory", "evidence": ["apps/web/app/api/connectors/directory/route.ts."], "basis": "code", "source": "feature page"}
-{"from": "F056-11", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:351 (connectors capability for every cloud tier, Free included)."], "basis": "code", "source": "feature page"}
+{"from": "F056-11", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:351 (connectors capability for every cloud tier, Free included)."], "basis": "code", "source": "feature page"}
 {"from": "F056-11", "rel": "tested_by", "to": "test:packages/contracts/types/src/__tests__/connector-release.test.ts", "evidence": ["Asserts ids outside the list are not released."], "basis": "code", "source": "feature page"}
 {"from": "F056-11", "rel": "depends_on", "to": "F056-07", "evidence": ["Shares the same connector gate, approval rules and catalog."], "basis": "code", "source": "feature page"}
 {"from": "F056-11", "rel": "depends_on", "to": "F056-10", "evidence": ["Phone steps cover calendar and reminders only, not messaging."], "basis": "code", "source": "feature page"}
@@ -42413,7 +42403,7 @@
 {"from": "F058-02", "rel": "stores_data_in", "to": "table:user_custom_connectors", "evidence": ["apps/web/lib/connectors/mcp-custom-connections.ts:244"], "basis": "code", "source": "feature page"}
 {"from": "F058-02", "rel": "stores_data_in", "to": "store:~/.agiworkforce/mcp.json", "evidence": ["apps/cli/src/mcp/registry.rs:62-66"], "basis": "code", "source": "feature page"}
 {"from": "F058-02", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["packages/contracts/types/src/billing-catalog.ts:855 (customMcpServers 1)"], "basis": "code", "source": "feature page"}
-{"from": "F058-02", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["packages/contracts/types/src/billing-catalog.ts:638 (5 servers, 50 tools)"], "basis": "code", "source": "feature page"}
+{"from": "F058-02", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["packages/contracts/types/src/billing-catalog.ts:638 (5 servers, 50 tools)"], "basis": "code", "source": "feature page"}
 {"from": "F058-02", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["packages/contracts/types/src/connector-release.ts:14"], "basis": "code", "source": "feature page"}
 {"from": "F058-02", "rel": "configured_by", "to": "file:apps/web/lib/services/connector-policy-service.ts", "evidence": ["apps/web/lib/services/connector-policy-service.ts:56 allowCustomConnectors"], "basis": "code", "source": "feature page"}
 {"from": "F058-02", "rel": "implemented_by", "to": "file:apps/web/lib/connectors/custom-connector-creation.ts", "evidence": ["apps/web/app/api/connectors/custom/route.ts:121"], "basis": "code", "source": "feature page"}
@@ -45742,7 +45732,7 @@
 {"from": "F063-02", "rel": "exposes_api", "to": "api:POST /api/schedules", "evidence": ["apps/web/app/api/schedules/route.ts:139"], "basis": "code", "source": "feature page"}
 {"from": "F063-02", "rel": "exposes_api", "to": "api:PUT /api/schedules/{id}", "evidence": ["apps/web/app/api/schedules/[id]/route.ts:117"], "basis": "code", "source": "feature page"}
 {"from": "F063-02", "rel": "stores_data_in", "to": "table:scheduled_tasks", "evidence": ["schedule-service.ts:1007-1015 insert"], "basis": "code", "source": "feature page"}
-{"from": "F063-02", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:644 maxScheduledTasks 3"], "basis": "code", "source": "feature page"}
+{"from": "F063-02", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:644 maxScheduledTasks 3"], "basis": "code", "source": "feature page"}
 {"from": "F063-02", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["billing-catalog.ts:627 maxScheduledTasks 0"], "basis": "code", "source": "feature page"}
 {"from": "F063-02", "rel": "blocked_by", "to": "mode:local", "evidence": ["CloudSchedulesGate.tsx:62-70; cloud/client.rs:368"], "basis": "code", "source": "feature page"}
 {"from": "F063-02", "rel": "blocked_by", "to": "mode:own-key", "evidence": ["billing-catalog.ts:610 own-key limit 0; cloud/client.rs:369 refuses non-Managed"], "basis": "code", "source": "feature page"}
@@ -45977,7 +45967,7 @@
 {"from": "F063-05", "rel": "stores_data_in", "to": "table:event_trigger_events", "evidence": ["0210_event_triggers.sql:81"], "basis": "code", "source": "feature page"}
 {"from": "F063-05", "rel": "depends_on", "to": "F063-06", "evidence": ["Triggered runs use createOnDemandScheduleRun: schedule-service.ts:1503"], "basis": "code", "source": "feature page"}
 {"from": "F063-05", "rel": "blocked_by", "to": "mode:local", "evidence": ["cloud/client.rs:368; CloudSchedulesGate.tsx:62-70"], "basis": "code", "source": "feature page"}
-{"from": "F063-05", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["A routine is required, and Basic is the first plan with 3 (billing-catalog.ts:644)"], "basis": "code", "source": "feature page"}
+{"from": "F063-05", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["A routine is required, and Premium is the first plan with any (billing-catalog.ts:644)"], "basis": "code", "source": "feature page"}
 {"from": "F063-05", "rel": "configured_by", "to": "file:vercel.json", "evidence": ["Job drain runs separately; trigger events are webhook driven, not on the 15-minute sweep [inferred]"], "basis": "code", "source": "feature page"}
 {"from": "F063-05", "rel": "available_on", "to": "surface:cli", "evidence": ["lib.rs:1636-1700"], "basis": "code", "source": "feature page"}
 {"from": "F063-05", "rel": "tested_by", "to": "test:apps/web/app/api/webhooks/connectors/[triggerId]/route.test.ts", "evidence": ["ten cases"], "basis": "code", "source": "feature page"}
@@ -48381,7 +48371,7 @@
 {"from": "F067-03", "rel": "exposes_api", "to": "api:POST /api/code/sessions/[sessionId]/commands", "evidence": ["Cloud command route (apps/web/app/api/code/sessions/[sessionId]/commands/route.ts:83)."], "basis": "code", "source": "feature page"}
 {"from": "F067-03", "rel": "blocked_by", "to": "file:apps/web/lib/e2b/gate.ts", "evidence": ["Cloud commands blocked until switch (apps/web/lib/e2b/gate.ts:20-30)."], "basis": "code", "source": "feature page"}
 {"from": "F067-03", "rel": "available_on", "to": "surface:cli", "evidence": ["run_command tool (apps/cli/src/platform/runtime/tool_catalog.rs:244)."], "basis": "code", "source": "feature page"}
-{"from": "F067-03", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["Cloud code budget starts at basic (packages/contracts/types/src/billing-catalog.ts:645)."], "basis": "code", "source": "feature page"}
+{"from": "F067-03", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["Cloud code budget starts at basic (packages/contracts/types/src/billing-catalog.ts:645)."], "basis": "code", "source": "feature page"}
 {"from": "F067-03", "rel": "tested_by", "to": "test:apps/web/features/code/hooks/use-local-tests.test.ts", "evidence": ["Hook tests (apps/web/features/code/hooks/use-local-tests.test.ts:47-143)."], "basis": "code", "source": "feature page"}
 {"from": "F067-04", "rel": "part_of", "to": "AREA-067", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F067-04", "rel": "available_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
@@ -48534,7 +48524,7 @@
 {"from": "F067-05", "rel": "exposes_api", "to": "api:POST /api/github/webhook", "evidence": ["Webhook route handles review and mention (apps/web/app/api/github/webhook/route.ts:63)."], "basis": "code", "source": "feature page"}
 {"from": "F067-05", "rel": "stores_data_in", "to": "table:github_pr_review_attempts", "evidence": ["Attempt rows (apps/web/app/api/github/webhook/route.ts:356-420)."], "basis": "code", "source": "feature page"}
 {"from": "F067-05", "rel": "stores_data_in", "to": "table:github_installations", "evidence": ["Installation read (apps/web/app/api/github/webhook/route.ts:322-336)."], "basis": "code", "source": "feature page"}
-{"from": "F067-05", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["AGI Code needs a code budget, first at basic (packages/contracts/types/src/billing-catalog.ts:645, 839)."], "basis": "code", "source": "feature page"}
+{"from": "F067-05", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["AGI Code needs a code budget, first at basic (packages/contracts/types/src/billing-catalog.ts:645, 839)."], "basis": "code", "source": "feature page"}
 {"from": "F067-05", "rel": "blocked_by", "to": "file:apps/web/lib/e2b/gate.ts", "evidence": ["Mention tasks need the sandbox (apps/web/lib/services/cloud-code-github-task.ts:221)."], "basis": "code", "source": "feature page"}
 {"from": "F067-05", "rel": "depends_on", "to": "SYS-security-and-privacy", "evidence": ["Untrusted text fencing and injection screening (apps/web/app/api/github/webhook/route.ts:528-540; apps/cli/src/pr_feedback.rs:376-420)."], "basis": "code", "source": "feature page"}
 {"from": "F067-05", "rel": "available_on", "to": "surface:vscode", "evidence": ["Review commands (apps/extension-vscode/src/extension.ts:292-304)."], "basis": "code", "source": "feature page"}
@@ -50622,7 +50612,7 @@
 {"from": "F070-08", "rel": "implemented_by", "to": "file:apps/desktop/electron/remote/remoteControlService.ts", "evidence": ["remoteControlService.ts:219"], "basis": "code", "source": "feature page"}
 {"from": "F070-08", "rel": "implemented_by", "to": "file:packages/platform/utils/src/remoteControl/remoteControlHost.ts", "evidence": ["remoteControlHost.ts:640"], "basis": "code", "source": "feature page"}
 {"from": "F070-08", "rel": "exposes_api", "to": "api:POST /api/pair/initiate", "evidence": ["initiate/route.ts:47"], "basis": "code", "source": "feature page"}
-{"from": "F070-08", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:332-352 PAID_TIERS starts with basic"], "basis": "code", "source": "feature page"}
+{"from": "F070-08", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:332-352 PAID_TIERS starts with basic"], "basis": "code", "source": "feature page"}
 {"from": "F070-08", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["remote-control-gate.ts:57-75"], "basis": "code", "source": "feature page"}
 {"from": "F070-08", "rel": "available_on", "to": "surface:desktop", "evidence": ["data/area-briefs/070-desktop-application.md S70.22"], "basis": "code", "source": "feature page"}
 {"from": "F070-08", "rel": "available_on", "to": "surface:mobile", "evidence": ["doc: docs/product/surface-feature-matrix.md:562-570"], "basis": "code", "source": "feature page"}
@@ -54860,7 +54850,6 @@
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-dictation.ts", "evidence": ["apps/web/features/chat/hooks/use-dictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/web/app/api/me/route.ts", "evidence": ["apps/web/app/api/me/route.ts"], "basis": "code", "source": "feature page"}
-{"from": "F078-08", "rel": "implemented_by", "to": "file:apps/mobile/src/lib/capabilities.tsx", "evidence": ["apps/mobile/src/lib/capabilities.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/mobile/src/features/billing/store.ts", "evidence": ["apps/mobile/src/features/billing/store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/mobile/app/_layout.tsx", "evidence": ["apps/mobile/app/_layout.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F078-08", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/integrations/tierResolver.ts", "evidence": ["apps/extension-vscode/src/integrations/tierResolver.ts"], "basis": "code", "source": "feature page"}
@@ -54933,7 +54922,6 @@
 {"from": "F078-99", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/settings/settingsWebviewContent.ts", "evidence": ["apps/extension-vscode/src/features/settings/settingsWebviewContent.ts"], "basis": "code", "source": "feature page"}
 {"from": "F078-99", "rel": "implemented_by", "to": "file:apps/cli/src/provider.rs", "evidence": ["apps/cli/src/provider.rs"], "basis": "code", "source": "feature page"}
 {"from": "F078-99", "rel": "implemented_by", "to": "file:apps/cli/src/tier_cache.rs", "evidence": ["apps/cli/src/tier_cache.rs"], "basis": "code", "source": "feature page"}
-{"from": "F078-99", "rel": "implemented_by", "to": "file:apps/mobile/src/lib/capabilities.tsx", "evidence": ["apps/mobile/src/lib/capabilities.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F078-99", "rel": "implemented_by", "to": "file:apps/web/features/settings/sections/SettingsCapabilityBoundaries.test.tsx", "evidence": ["apps/web/features/settings/sections/SettingsCapabilityBoundaries.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F078-99", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/__tests__/GAP-012-settings-webview.webview.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/GAP-012-settings-webview.webview.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F078-99", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/GAP-012-settings-webview.webview.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/GAP-012-settings-webview.webview.test.ts"], "basis": "code", "source": "feature page"}
@@ -57097,7 +57085,6 @@
 {"from": "F083-01", "rel": "implemented_by", "to": "file:apps/web/lib/server/localized-pricing-service.ts", "evidence": ["apps/web/lib/server/localized-pricing-service.ts"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "implemented_by", "to": "file:apps/web/features/billing/lib/plan-card-copy.ts", "evidence": ["apps/web/features/billing/lib/plan-card-copy.ts"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "implemented_by", "to": "file:packages/contracts/types/src/billing-catalog.ts", "evidence": ["packages/contracts/types/src/billing-catalog.ts"], "basis": "code", "source": "feature page"}
-{"from": "F083-01", "rel": "implemented_by", "to": "file:apps/web/features/marketing/components/pricing/PlanComparisonTable.tsx", "evidence": ["apps/web/features/marketing/components/pricing/PlanComparisonTable.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/dialogs/UpgradePlanDialog.tsx", "evidence": ["apps/web/features/chat/components/dialogs/UpgradePlanDialog.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "implemented_by", "to": "file:apps/web/app/upgrade/UpgradeChooser.tsx", "evidence": ["apps/web/app/upgrade/UpgradeChooser.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/settings/plans/index.tsx", "evidence": ["apps/mobile/src/features/settings/plans/index.tsx"], "basis": "code", "source": "feature page"}
@@ -57116,7 +57103,6 @@
 {"from": "F083-01", "rel": "tested_by", "to": "test:apps/web/app/upgrade/UpgradeChooser.test.tsx", "evidence": ["apps/web/app/upgrade/UpgradeChooser.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "tested_by", "to": "test:apps/web/e2e/pricing-public.spec.ts", "evidence": ["apps/web/e2e/pricing-public.spec.ts"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "tested_by", "to": "test:apps/web/e2e/checkout.spec.ts", "evidence": ["apps/web/e2e/checkout.spec.ts"], "basis": "code", "source": "feature page"}
-{"from": "F083-01", "rel": "tested_by", "to": "test:apps/web/features/marketing/components/pricing/PlanComparisonTable.test.tsx", "evidence": ["apps/web/features/marketing/components/pricing/PlanComparisonTable.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/planComparison.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/planComparison.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "tested_by", "to": "test:apps/mobile/__tests__/NoPurchasesBilling.test.tsx", "evidence": ["apps/mobile/__tests__/NoPurchasesBilling.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F083-01", "rel": "depends_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "feature page"}
@@ -67289,7 +67275,7 @@
 {"from": "F098-03", "rel": "implemented_by", "to": "file:apps/web/lib/connectors/microsoft-graph.ts", "evidence": ["microsoft-graph.ts:25, 774, 789"], "basis": "code", "source": "feature page"}
 {"from": "F098-03", "rel": "depends_on", "to": "F098-02", "evidence": ["executor calls resolveConnectorAccessToken and the health gate"], "basis": "code", "source": "feature page"}
 {"from": "F098-03", "rel": "depends_on", "to": "F098-01", "evidence": ["grants and release gate"], "basis": "code", "source": "feature page"}
-{"from": "F098-03", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["billing-catalog.ts:351"], "basis": "code", "source": "feature page"}
+{"from": "F098-03", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["billing-catalog.ts:351"], "basis": "code", "source": "feature page"}
 {"from": "F098-03", "rel": "blocked_by", "to": "file:packages/contracts/types/src/connector-release.ts", "evidence": ["user-connector-tools.ts:2088-2089"], "basis": "code", "source": "feature page"}
 {"from": "F098-03", "rel": "configured_by", "to": "file:apps/web/.env.example", "evidence": [".env.example:405-417"], "basis": "code", "source": "feature page"}
 {"from": "F098-03", "rel": "stores_data_in", "to": "table:connector_call_events", "evidence": ["health.ts:280-298"], "basis": "code", "source": "feature page"}
@@ -69496,7 +69482,7 @@
 {"from": "F102-03", "rel": "stores_data_in", "to": "table:background_jobs", "evidence": ["job-service.ts:246"], "basis": "code", "source": "feature page"}
 {"from": "F102-03", "rel": "stores_data_in", "to": "table:retrieval_chunks", "evidence": ["retrieval-index-service.ts:535"], "basis": "code", "source": "feature page"}
 {"from": "F102-03", "rel": "stores_data_in", "to": "table:scheduled_task_runs", "evidence": ["schedule-service.ts:1388"], "basis": "code", "source": "feature page"}
-{"from": "F102-03", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["maxScheduledTasks 3 (billing-catalog.ts:644)"], "basis": "code", "source": "feature page"}
+{"from": "F102-03", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["maxScheduledTasks 3 (billing-catalog.ts:644)"], "basis": "code", "source": "feature page"}
 {"from": "F102-03", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["maxScheduledTasks 0 (billing-catalog.ts:593 area; schedule-service.ts:884)"], "basis": "code", "source": "feature page"}
 {"from": "F102-03", "rel": "blocked_by", "to": "SYS-connectors-plugins-and-skills", "evidence": ["no sync workers (audit/missing/102-runtime-inventory.md)"], "basis": "code", "source": "feature page"}
 {"from": "F102-03", "rel": "tested_by", "to": "test:apps/web/app/api/cron/drain-background-jobs/route.test.ts", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
@@ -69555,7 +69541,7 @@
 {"from": "F102-04", "rel": "exposes_api", "to": "api:POST /api/chat/conversations/[id]/code-runs", "evidence": ["code-runs/route.ts:217"], "basis": "code", "source": "feature page"}
 {"from": "F102-04", "rel": "configured_by", "to": "file:apps/web/.env.example", "evidence": ["AGI_E2B_EXECUTION=0 at line 384"], "basis": "code", "source": "feature page"}
 {"from": "F102-04", "rel": "stores_data_in", "to": "table:cloud_code_sessions", "evidence": ["cloud-code-session-service.ts:834"], "basis": "code", "source": "feature page"}
-{"from": "F102-04", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["planIncludesAgiCode (billing-catalog.ts:836-839)"], "basis": "code", "source": "feature page"}
+{"from": "F102-04", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["planIncludesAgiCode (billing-catalog.ts:836-839)"], "basis": "code", "source": "feature page"}
 {"from": "F102-04", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["Free budget 0, session refused (cloud-code-session-service.ts:1244)"], "basis": "code", "source": "feature page"}
 {"from": "F102-04", "rel": "blocked_by", "to": "file:apps/web/.env.example", "evidence": ["flag off by default"], "basis": "code", "source": "feature page"}
 {"from": "F102-04", "rel": "blocked_by", "to": "SYS-execution-boundaries", "evidence": ["no cloud browser or computer runtime (browser-session.ts:52-59)"], "basis": "code", "source": "feature page"}
@@ -70597,7 +70583,7 @@
 {"from": "F103-07", "rel": "exposes_api", "to": "api:POST /api/settings/api-keys", "evidence": ["apps/web/app/api/settings/api-keys/route.ts:166"], "basis": "code", "source": "feature page"}
 {"from": "F103-07", "rel": "exposes_api", "to": "api:GET /api/connectors/oauth/start", "evidence": ["apps/web/app/api/connectors/oauth/start/route.ts:391"], "basis": "code", "source": "feature page"}
 {"from": "F103-07", "rel": "governed_by_subscription", "to": "plan:pro", "evidence": ["packages/contracts/types/src/billing-catalog.ts:358 (managed_api)"], "basis": "code", "source": "feature page"}
-{"from": "F103-07", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["packages/contracts/types/src/billing-catalog.ts:351 (connectors on every cloud tier, Free included)"], "basis": "code", "source": "feature page"}
+{"from": "F103-07", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["packages/contracts/types/src/billing-catalog.ts:351 (connectors on every cloud tier, Free included)"], "basis": "code", "source": "feature page"}
 {"from": "F103-07", "rel": "configured_by", "to": "CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY", "evidence": ["apps/web/lib/custom-connector-crypto.ts:10"], "basis": "code", "source": "feature page"}
 {"from": "F103-07", "rel": "configured_by", "to": "API_KEY_MAX_LIFETIME_DAYS", "evidence": ["apps/web/lib/services/api-key-service.ts:23"], "basis": "code", "source": "feature page"}
 {"from": "F103-07", "rel": "tested_by", "to": "test:apps/web/lib/connectors/__tests__/oauth-store.test.ts", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
@@ -72889,7 +72875,6 @@
 {"from": "F107-03", "rel": "implemented_by", "to": "file:apps/web/app/gallery/inspiration.ts", "evidence": ["apps/web/app/gallery/inspiration.ts"], "basis": "code", "source": "feature page"}
 {"from": "F107-03", "rel": "implemented_by", "to": "file:apps/web/app/gallery/[templateId]/page.tsx", "evidence": ["apps/web/app/gallery/[templateId]/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F107-03", "rel": "implemented_by", "to": "file:apps/web/app/gallery/[templateId]/TemplatePreview.tsx", "evidence": ["apps/web/app/gallery/[templateId]/TemplatePreview.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F107-03", "rel": "implemented_by", "to": "file:apps/web/app/gallery/[templateId]/loading.tsx", "evidence": ["apps/web/app/gallery/[templateId]/loading.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F107-03", "rel": "implemented_by", "to": "file:apps/web/app/gallery/use-shared-with-you.ts", "evidence": ["apps/web/app/gallery/use-shared-with-you.ts"], "basis": "code", "source": "feature page"}
 {"from": "F107-03", "rel": "implemented_by", "to": "file:apps/web/app/api/artifacts/shared-with-me/route.ts", "evidence": ["apps/web/app/api/artifacts/shared-with-me/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F107-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-artifact-index.ts", "evidence": ["apps/web/features/chat/hooks/use-artifact-index.ts"], "basis": "code", "source": "feature page"}
@@ -74454,7 +74439,7 @@
 {"from": "F109-07", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/remote-control/remoteControlService.ts", "evidence": ["requestPairing with initiator desktop (:154-161)"], "basis": "code", "source": "feature page"}
 {"from": "F109-07", "rel": "exposes_api", "to": "api:POST /api/pair/initiate", "evidence": ["apps/web/app/api/pair/initiate/route.ts:60"], "basis": "code", "source": "feature page"}
 {"from": "F109-07", "rel": "exposes_api", "to": "api:POST /api/pair/claim", "evidence": ["apps/web/app/api/pair/claim/route.ts:47"], "basis": "code", "source": "feature page"}
-{"from": "F109-07", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["remote_control allowed on PAID_TIERS starting with basic (billing-catalog.ts:332-353)"], "basis": "code", "source": "feature page"}
+{"from": "F109-07", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["remote_control allowed on PAID_TIERS starting with basic (billing-catalog.ts:332-353)"], "basis": "code", "source": "feature page"}
 {"from": "F109-07", "rel": "governed_by_subscription", "to": "SYS-subscriptions-entitlements-and-usage", "evidence": ["resolveEntitledPlanTier and canUseBillingPlanCapability (remote-control-gate.ts:57-80)"], "basis": "code", "source": "feature page"}
 {"from": "F109-07", "rel": "available_on", "to": "surface:desktop", "evidence": ["Electron host (remoteControlService.ts)"], "basis": "code", "source": "feature page"}
 {"from": "F109-07", "rel": "available_on", "to": "surface:vscode", "evidence": ["registerRemoteControl (index.ts:128-233)"], "basis": "code", "source": "feature page"}
@@ -76062,7 +76047,7 @@
 {"from": "SYS-memory-projects-and-context", "rel": "depends_on", "to": "mode:own-key", "evidence": ["apps/cli/src/memory.rs:44-58 (CLAUDE.byok.md)", "apps/web/lib/services/managed-memory-context-service.ts:650-660 (non-managed trust modes refused for managed storage)"], "basis": "code", "source": "SYS-memory-projects-and-context"}
 {"from": "SYS-memory-projects-and-context", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["packages/contracts/types/src/billing-catalog.ts:615-625 (5 projects, 500 MiB)", "packages/contracts/types/src/billing-catalog.ts:322-350"], "basis": "code", "source": "SYS-memory-projects-and-context"}
 {"from": "SYS-memory-projects-and-context", "rel": "governed_by_subscription", "to": "plan:pro", "evidence": ["packages/contracts/types/src/billing-catalog.ts (unlimited projects, 20 GiB knowledge storage)"], "basis": "code", "source": "SYS-memory-projects-and-context"}
-{"from": "SYS-memory-projects-and-context", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["packages/contracts/types/src/billing-catalog.ts (unlimited projects, 4 GiB knowledge storage)"], "basis": "code", "source": "SYS-memory-projects-and-context"}
+{"from": "SYS-memory-projects-and-context", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["packages/contracts/types/src/billing-catalog.ts (unlimited projects, 4 GiB knowledge storage)"], "basis": "code", "source": "SYS-memory-projects-and-context"}
 {"from": "SYS-memory-projects-and-context", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/chat/completions/lib/request-processor.memory.test.ts", "evidence": ["request-processor.memory.test.ts:90,260,505"], "basis": "code", "source": "SYS-memory-projects-and-context"}
 {"from": "SYS-memory-projects-and-context", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/chat/completions/lib/request-processor.system-assembly-order.test.ts", "evidence": ["request-processor.system-assembly-order.test.ts:1-40"], "basis": "code", "source": "SYS-memory-projects-and-context"}
 {"from": "SYS-memory-projects-and-context", "rel": "tested_by", "to": "test:apps/web/lib/services/__tests__/context-resolution-engine.test.ts", "evidence": ["file listing apps/web/lib/services/__tests__"], "basis": "code", "source": "SYS-memory-projects-and-context"}
@@ -76131,7 +76116,7 @@
 {"from": "api:POST /api/pair/initiate", "rel": "depends_on", "to": "file:services/signaling-server/src/index.ts", "evidence": ["apps/web/app/api/pair/initiate/route.ts:100-120"], "basis": "code", "source": "SYS-sync-and-continuity"}
 {"from": "api:POST /api/pair/claim", "rel": "depends_on", "to": "file:services/signaling-server/src/index.ts", "evidence": ["apps/web/app/api/pair/claim/route.ts:100-125"], "basis": "code", "source": "SYS-sync-and-continuity"}
 {"from": "file:services/signaling-server/src/index.ts", "rel": "depends_on", "to": "api:POST /api/pair/standing", "evidence": ["apps/web/app/api/pair/standing/route.ts:18", "services/signaling-server/README.md"], "basis": "code", "source": "SYS-sync-and-continuity"}
-{"from": "api:POST /api/pair/initiate", "rel": "governed_by_subscription", "to": "plan:basic", "evidence": ["packages/contracts/types/src/billing-catalog.ts:352", "apps/web/lib/feature-flags/remote-control-gate.ts:68"], "basis": "code", "source": "SYS-sync-and-continuity"}
+{"from": "api:POST /api/pair/initiate", "rel": "governed_by_subscription", "to": "plan:premium", "evidence": ["packages/contracts/types/src/billing-catalog.ts:352", "apps/web/lib/feature-flags/remote-control-gate.ts:68"], "basis": "code", "source": "SYS-sync-and-continuity"}
 {"from": "api:POST /api/pair/initiate", "rel": "blocked_by", "to": "plan:free", "evidence": ["apps/web/lib/feature-flags/remote-control-gate.ts:50-77"], "basis": "code", "source": "SYS-sync-and-continuity"}
 {"from": "surface:cli", "rel": "implemented_by", "to": "file:apps/cli/src/remote_control/mod.rs", "evidence": ["apps/cli/src/lib.rs:6659-6678"], "basis": "code", "source": "SYS-sync-and-continuity"}
 {"from": "surface:desktop", "rel": "implemented_by", "to": "file:apps/desktop/electron/remote/remoteControlService.ts", "evidence": ["docs/architecture/remote-control.md:30-31"], "basis": "code", "source": "SYS-sync-and-continuity"}
@@ -76382,7 +76367,7 @@
 {"from": "mode:cloud", "rel": "governed_by_subscription", "to": "plan:pro", "evidence": ["packages/contracts/types/src/billing-catalog.ts:341,359"], "basis": "code", "source": "SURF-cli"}
 {"from": "mode:cloud", "rel": "governed_by_subscription", "to": "plan:max", "evidence": ["packages/contracts/types/src/billing-catalog.ts:341,359"], "basis": "code", "source": "SURF-cli"}
 {"from": "mode:cloud", "rel": "blocked_by", "to": "plan:free", "evidence": ["apps/cli/src/model_catalog.rs:933-945"], "basis": "code", "source": "SURF-cli"}
-{"from": "mode:cloud", "rel": "blocked_by", "to": "plan:basic", "evidence": ["apps/cli/src/model_catalog.rs:933-945"], "basis": "code", "source": "SURF-cli"}
+{"from": "mode:cloud", "rel": "blocked_by", "to": "plan:premium", "evidence": ["apps/cli/src/model_catalog.rs:933-945"], "basis": "code", "source": "SURF-cli"}
 {"from": "surface:cli", "rel": "exposes_api", "to": "api:POST /api/auth/device/code", "evidence": ["apps/cli/src/oauth.rs:75"], "basis": "code", "source": "SURF-cli"}
 {"from": "surface:cli", "rel": "depends_on", "to": "api:POST /api/auth/device/token", "evidence": ["apps/cli/src/oauth.rs:133"], "basis": "code", "source": "SURF-cli"}
 {"from": "surface:cli", "rel": "depends_on", "to": "api:POST /api/auth/device/refresh", "evidence": ["apps/cli/src/oauth.rs:229"], "basis": "code", "source": "SURF-cli"}

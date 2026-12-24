@@ -45,7 +45,6 @@ None is on sale before 2027-01-01 (R-07 in
 already holds one gets that plan's access after signing in to AGI Mobile. None
 of these lines, names or prices belongs in either store listing.
 
-- Basic, $8/mo.
 - Premium, $20/mo.
 - Max, $100/mo.
 - Ultra, $200/mo.
