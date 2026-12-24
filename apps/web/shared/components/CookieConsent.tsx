@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@agiworkforce/ui/button';
 import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import {
@@ -35,6 +35,9 @@ import {
 const CLOSE_ICON_SIZE = 16;
 const PROMPT_DELAY_MS = 1000;
 const ACTION_CLASS = 'h-11 rounded-md px-4 text-sm font-medium';
+const BAR_ACTION_CLASS = 'h-11 rounded-[10px] px-4 text-sm font-medium sm:h-9 sm:px-3.5';
+const BAR_LINK_CLASS =
+  'whitespace-nowrap text-card-foreground underline underline-offset-2 hover:no-underline';
 
 export const CookieConsent = () => {
   const reducedMotion = useReducedMotion();
@@ -172,67 +175,65 @@ export const CookieConsent = () => {
             animate={{ y: 0, opacity: 1 }}
             exit={reducedMotion ? { opacity: 0 } : { y: 24, opacity: 0 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-notification)] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4 short:px-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-notification)] flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4 short:px-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
             data-cookie-banner
+            data-site="part"
             role="region"
             aria-label="Cookie consent"
           >
             <div
               data-cookie-card
-              className="pointer-events-auto relative w-full rounded-xl border border-border bg-card text-card-foreground shadow-e2 sm:max-w-[25rem] short:flex short:max-w-none short:items-center"
+              className="pointer-events-auto relative flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-3 ps-4 text-card-foreground shadow-e2 sm:w-auto sm:flex-row sm:items-center sm:gap-5 sm:p-2 sm:ps-4 short:flex short:max-w-none short:flex-row short:items-center short:py-1.5"
             >
-              <div className="flex flex-col gap-3 p-4 short:flex-1 short:flex-row short:items-center short:gap-4 short:px-4 short:py-2">
-                <div className="min-w-0 flex-1">
-                  <div className="pe-10 short:hidden">
-                    <h3 className="text-sm font-semibold leading-5">Cookies on this site</h3>
-                  </div>
-                  <p className="mt-1 text-sm leading-5 text-muted-foreground short:mt-0">
-                    Analytics is opt-in. We set no advertising cookies.{' '}
-                    <PageLink
-                      href="/cookies"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-inline-link="true"
-                      className="whitespace-nowrap text-card-foreground underline underline-offset-2"
-                    >
-                      Cookie policy
-                    </PageLink>
-                  </p>
-                </div>
-
-                <div
-                  data-cookie-actions
-                  className="grid grid-cols-2 gap-2 sm:flex sm:flex-nowrap short:flex short:shrink-0 short:flex-nowrap"
+              <h3 className="sr-only">Cookies on this site</h3>
+              <p className="min-w-0 pe-9 text-sm leading-5 text-muted-foreground sm:pe-0 short:pe-0">
+                Analytics is opt-in. We set no advertising cookies.{' '}
+                <PageLink
+                  href="/cookies"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-inline-link="true"
+                  className={BAR_LINK_CLASS}
                 >
-                  <Button
-                    data-variant="primary"
-                    className={`${ACTION_CLASS} bg-foreground text-background hover:bg-foreground/90`}
-                    onClick={() => savePreferences(NECESSARY_ONLY_PREFERENCES)}
-                  >
-                    Necessary only
-                  </Button>
-                  <Button
-                    variant="outline"
-                    data-variant="secondary"
-                    className={ACTION_CLASS}
-                    onClick={() => savePreferences(ALL_ACCEPTED_PREFERENCES)}
-                  >
-                    Allow analytics
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    data-variant="secondary"
-                    className={`${ACTION_CLASS} col-span-2 sm:col-span-1 short:col-span-1`}
-                    onClick={() => setShowSettings(true)}
-                  >
-                    Customise
-                  </Button>
-                </div>
+                  Cookie policy
+                </PageLink>
+              </p>
+              <div
+                data-cookie-actions
+                className="flex items-center gap-2 short:shrink-0 short:flex-nowrap"
+              >
+                <Button
+                  variant="outline"
+                  data-variant="primary"
+                  className={`${BAR_ACTION_CLASS} flex-1 sm:flex-none`}
+                  onClick={() => savePreferences(NECESSARY_ONLY_PREFERENCES)}
+                >
+                  Necessary only
+                </Button>
+                <Button
+                  variant="outline"
+                  data-variant="secondary"
+                  className={`${BAR_ACTION_CLASS} flex-1 sm:flex-none`}
+                  onClick={() => savePreferences(ALL_ACCEPTED_PREFERENCES)}
+                >
+                  Allow analytics
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-variant="secondary"
+                  className="h-11 w-11 shrink-0 rounded-[10px] text-muted-foreground hover:text-foreground sm:h-9 sm:w-9"
+                  aria-label="Customise"
+                  title="Customise"
+                  onClick={() => setShowSettings(true)}
+                >
+                  <SlidersHorizontal size={CLOSE_ICON_SIZE} aria-hidden="true" />
+                </Button>
               </div>
               <button
                 type="button"
                 onClick={() => savePreferences(NECESSARY_ONLY_PREFERENCES)}
-                className="absolute end-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground short:hidden"
+                className="absolute end-0.5 top-0.5 flex h-11 w-11 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-muted hover:text-foreground sm:static sm:-ms-4 sm:h-9 sm:w-9 short:hidden"
                 aria-label="Close and reject non-essential cookies"
               >
                 <X size={CLOSE_ICON_SIZE} aria-hidden="true" />
