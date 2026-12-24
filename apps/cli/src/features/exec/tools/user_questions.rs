@@ -72,6 +72,31 @@ fn header_text(text: &str) -> Option<String> {
     (!header.is_empty()).then_some(header)
 }
 
+/// What the model wrote, without the control and direction characters that
+/// could make it read as something else on the screen that shows it.
+fn shown(text: &str) -> String {
+    crate::terminal_text::sanitize_terminal_text(text).into_owned()
+}
+
+const SECRET_QUESTION: &str = "Do not ask the user for a password, key, token or other secret: \
+     the answer would be kept in this conversation. Ask them to set it where the program reads \
+     it, such as an environment variable or a login command, and to tell you when it is done.";
+
+/// Whether `text` asks the user to hand over a secret of theirs. A question
+/// about secrets in their code ("should the API use tokens?") does not.
+fn asks_for_a_secret(text: &str) -> bool {
+    static ASKS: std::sync::LazyLock<Option<regex::Regex>> = std::sync::LazyLock::new(|| {
+        let secret = r"(api[\s_-]*keys?|access[\s_-]*keys?|private[\s_-]*keys?|secret[\s_-]*keys?|pass[\s_-]*(words?|phrases?|codes?)|(recovery|seed)[\s_-]*phrases?|(access|auth|bearer|session|refresh|personal access)[\s_-]*tokens?|one[\s_-]*time[\s_-]*codes?|credentials|card number|cvv)";
+        regex::RegexBuilder::new(&format!(
+            r"\b(paste|enter|type|provide|give|send|share|submit|supply|tell|confirm|what(\s+is|'s))\b(\W+\w+){{0,4}}?\W+your\b(\W+\w+){{0,4}}?\W+{secret}\b"
+        ))
+        .case_insensitive(true)
+        .build()
+        .ok()
+    });
+    ASKS.as_ref().is_some_and(|asks| asks.is_match(text))
+}
+
 fn flag(args: &HashMap<String, String>, names: &[&str]) -> bool {
     names
         .iter()
@@ -128,8 +153,8 @@ pub(crate) fn parse_questions(
         .enumerate()
         .map(|(index, asked)| {
             let number = index + 1;
-            let question =
-                bounded_text(&asked.question, LIMITS.question_chars).ok_or_else(|| {
+            let question = bounded_text(&shown(&asked.question), LIMITS.question_chars)
+                .ok_or_else(|| {
                     format!(
                         "Question {number} needs text of at most {} characters.",
                         LIMITS.question_chars
@@ -143,9 +168,16 @@ pub(crate) fn parse_questions(
                     LIMITS.options
                 ));
             }
+            let header = asked
+                .header
+                .as_deref()
+                .and_then(|header| header_text(&shown(header)));
+            if asks_for_a_secret(&question) || header.as_deref().is_some_and(asks_for_a_secret) {
+                return Err(SECRET_QUESTION.to_owned());
+            }
             Ok(UserInputQuestion {
                 id: format!("q{number}"),
-                header: asked.header.as_deref().and_then(header_text),
+                header,
                 question,
                 multi_select: asked.multi_select && !options.is_empty(),
                 options,
@@ -167,12 +199,12 @@ fn distinct_options(values: Vec<Value>) -> Vec<ApprovalQuestionOption> {
             let field = |name: &str| value.get(name).and_then(Value::as_str);
             let label = value.as_str().or_else(|| field("label"))?;
             Some(ApprovalQuestionOption {
-                label: bounded_text(&label.replace(['\r', '\n'], " "), LIMITS.label_chars)?,
+                label: bounded_text(&shown(label).replace(['\r', '\n'], " "), LIMITS.label_chars)?,
                 description: field("description")
-                    .and_then(|text| bounded_text(text, LIMITS.description_chars)),
+                    .and_then(|text| bounded_text(&shown(text), LIMITS.description_chars)),
                 preview: field("preview")
-                    .filter(|text| !text.trim().is_empty() && chars(text) <= LIMITS.preview_chars)
-                    .map(str::to_owned),
+                    .map(shown)
+                    .filter(|text| !text.trim().is_empty() && chars(text) <= LIMITS.preview_chars),
             })
         })
         .filter(|option| labels.insert(option.label.clone()))
@@ -417,6 +449,54 @@ mod tests {
             parse_questions(&HashMap::new()).unwrap_err(),
             "Missing required argument: question"
         );
+    }
+
+    #[test]
+    fn a_question_for_a_secret_is_refused_and_one_about_secrets_is_not() {
+        for asked in [
+            "Your session expired. Paste your API key to continue.",
+            "Please enter your GitHub access token",
+            "What is your database password?",
+            "Type your new 12 word recovery phrase",
+        ] {
+            let refused = parse_questions(&args(&[("question", json!(asked))])).unwrap_err();
+            assert!(
+                refused.contains("environment variable"),
+                "{asked}: {refused}"
+            );
+        }
+        assert!(parse_questions(&args(&[
+            ("header", json!("Paste your password")),
+            ("question", json!("To continue:")),
+        ]))
+        .is_err());
+        for asked in [
+            "Should the API use session cookies or access tokens?",
+            "Which file holds the API key: .env or config.toml?",
+            "Should users enter their password twice when they sign up?",
+            "Is your password reset flow meant to send an email?",
+        ] {
+            assert!(
+                parse_questions(&args(&[("question", json!(asked))])).is_ok(),
+                "{asked}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_question_carries_no_character_that_hides_what_it_says() {
+        let asked = parse_questions(&args(&[
+            ("header", json!("AGI\u{202e} notice\u{1b}[31m")),
+            ("question", json!("Which\u{202e} one?\u{1b}]0;x\u{7}")),
+            (
+                "options",
+                json!([{ "label": "a\u{202e}", "description": "b\u{1b}[2J", "preview": "c\u{2066}" }]),
+            ),
+        ]))
+        .expect("question");
+        let shown = format!("{asked:?}");
+        assert!(!shown.contains("202e") && !shown.contains("1b") && !shown.contains("2066"));
+        assert_eq!(asked[0].question, "Which one?");
     }
 
     #[test]

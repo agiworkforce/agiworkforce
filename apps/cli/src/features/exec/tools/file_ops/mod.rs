@@ -2,7 +2,7 @@ use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use agiworkforce_protocol::developer_session::ApprovalAskReason;
+use agiworkforce_protocol::developer_session::{ApprovalAskReason, ApprovalFileChange};
 use anyhow::Result;
 use colored::Colorize;
 use tokio::io::AsyncReadExt;
@@ -27,6 +27,72 @@ struct MultiEditOp {
     new_string: String,
     #[serde(default)]
     replace_all: bool,
+}
+
+/// `path` before and after, unless it is a credential file: the whole of one
+/// is more than the change being approved, and the approval may be shown on
+/// another device.
+fn file_change(
+    path: &Path,
+    old_text: Option<String>,
+    new_text: String,
+) -> Option<ApprovalFileChange> {
+    (!crate::path_security::names_a_credential_file(path)).then(|| ApprovalFileChange {
+        path: dunce::simplified(path).display().to_string(),
+        old_text,
+        new_text,
+    })
+}
+
+/// What a call would do to its files, for the approval that shows it. Empty
+/// when the tool will refuse the call anyway or a file cannot be read, never
+/// a file that exists shown as a new one.
+pub(super) async fn proposed_file_changes(
+    tool: &str,
+    args: &HashMap<String, String>,
+    root: &Path,
+) -> Vec<ApprovalFileChange> {
+    async fn changes(
+        tool: &str,
+        args: &HashMap<String, String>,
+        root: &Path,
+    ) -> Option<Vec<ApprovalFileChange>> {
+        if tool == "apply_patch" {
+            let patched = crate::apply_patch::patched_texts(args.get("patch")?, root).await?;
+            return patched
+                .into_iter()
+                .map(|(path, old, new)| file_change(&path, old, new))
+                .collect();
+        }
+        let path = root.join(crate::path_security::expand_home(args.get("path")?));
+        let old = match std::fs::symlink_metadata(&path) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(_) => return None,
+            Ok(_) => Some(read_existing_text_for_preview(&path).ok()?),
+        };
+        let new = match tool {
+            "write_file" => args.get("content")?.clone(),
+            "edit_file" => {
+                let (from, to) = in_file_line_endings(
+                    old.as_deref()?,
+                    args.get("old_string")?,
+                    args.get("new_string")?,
+                );
+                let old = old.as_deref()?;
+                if from.is_empty() || old.matches(from.as_str()).count() != 1 {
+                    return None;
+                }
+                old.replacen(from.as_str(), to.as_str(), 1)
+            }
+            "multiedit" => {
+                let edits: Vec<MultiEditOp> = serde_json::from_str(args.get("edits")?).ok()?;
+                apply_multiedits_to_content(old.as_deref()?, &edits).ok()?
+            }
+            _ => return None,
+        };
+        Some(vec![file_change(&path, old, new)?])
+    }
+    changes(tool, args, root).await.unwrap_or_default()
 }
 
 fn saved_file_permission(operation: FilePermissionOperation, paths: &[PathBuf]) -> Option<bool> {
@@ -904,6 +970,13 @@ pub(super) async fn execute_write_file(
                         file_write_detail(&shown_path, content, file_path, line_count),
                     )
                     .with_proposal(content.clone())
+                    .changing(
+                        (existing.is_some() || std::fs::symlink_metadata(file_path).is_err())
+                            .then(|| file_change(file_path, existing.clone(), content.clone()))
+                            .flatten()
+                            .into_iter()
+                            .collect(),
+                    )
                     .because(ApprovalAskReason::PermissionMode)
                     .saving_session_allow()
                     .saving_always_allow(true),
@@ -1225,6 +1298,11 @@ pub(super) async fn execute_edit_file(
                         ),
                     )
                     .with_proposal(new_contents.clone())
+                    .changing(
+                        file_change(file_path, Some(contents.clone()), new_contents.clone())
+                            .into_iter()
+                            .collect(),
+                    )
                     .because(ApprovalAskReason::PermissionMode)
                     .saving_session_allow()
                     .saving_always_allow(true),
@@ -1373,6 +1451,7 @@ pub(super) async fn execute_apply_patch(
                             patch.lines().map(str::to_string).collect(),
                         ),
                     )
+                    .changing(proposed_file_changes("apply_patch", args, &cwd).await)
                     .because(ApprovalAskReason::PermissionMode)
                     .saving_session_allow()
                     .saving_always_allow(true),
@@ -1582,6 +1661,11 @@ pub(super) async fn execute_multiedit(
                         ),
                     )
                     .with_proposal(updated.clone())
+                    .changing(
+                        file_change(file_path, Some(original.clone()), updated.clone())
+                            .into_iter()
+                            .collect(),
+                    )
                     .because(ApprovalAskReason::PermissionMode)
                     .saving_session_allow()
                     .saving_always_allow(true),

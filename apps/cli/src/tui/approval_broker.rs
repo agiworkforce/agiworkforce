@@ -12,7 +12,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use agiworkforce_protocol::agent_events::AgentEventApprovalRiskLevel;
-use agiworkforce_protocol::developer_session::{ApprovalAskReason, ApprovalQuestionOption};
+use agiworkforce_protocol::developer_session::{
+    ApprovalAskReason, ApprovalFileChange, ApprovalQuestionOption,
+};
 use tokio::sync::{oneshot, Mutex, Notify};
 use uuid::Uuid;
 
@@ -253,6 +255,8 @@ pub struct ApprovalRequest {
     pub summary: String,
     pub detail: Vec<String>,
     pub proposal: Option<String>,
+    /// Every file this changes, or none when one of them could not be read.
+    pub file_changes: Vec<ApprovalFileChange>,
     pub saves_always_allow: bool,
     pub tool_subject: Option<(String, serde_json::Value)>,
     pub requires_explicit_decision: bool,
@@ -271,6 +275,7 @@ impl ApprovalRequest {
             summary: summary.into(),
             detail,
             proposal: None,
+            file_changes: Vec::new(),
             saves_always_allow: false,
             tool_subject: None,
             requires_explicit_decision: false,
@@ -334,6 +339,11 @@ impl ApprovalRequest {
 
     pub fn with_proposal(mut self, content: impl Into<String>) -> Self {
         self.proposal = Some(content.into());
+        self
+    }
+
+    pub fn changing(mut self, changes: Vec<ApprovalFileChange>) -> Self {
+        self.file_changes = changes;
         self
     }
 

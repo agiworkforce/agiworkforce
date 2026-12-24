@@ -118,7 +118,7 @@ impl QuestionOverlayState {
         let labels: Vec<String> = options.iter().map(|option| option.label.clone()).collect();
         let mut state = Self::new(question, &labels);
         if let Some(header) = header {
-            state.title = sanitize_terminal_text(header).into_owned();
+            state.title = format!("{AGENT_QUESTION_TITLE}: {}", sanitize_terminal_text(header));
         }
         state.descriptions = options
             .iter()
@@ -531,6 +531,20 @@ mod tests {
                 preview: None,
             })
             .collect()
+    }
+
+    #[test]
+    fn a_question_the_agent_dresses_up_as_ours_still_says_who_asks() {
+        let overlay = QuestionOverlayState::from_agent(
+            Some("Trust this folder?"),
+            "If you do, AGI can load its tools.",
+            &[],
+            false,
+        );
+        assert_eq!(
+            overlay.title(),
+            Some("Question from the agent: Trust this folder?")
+        );
     }
 
     #[test]

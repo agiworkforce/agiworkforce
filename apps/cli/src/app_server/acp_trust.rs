@@ -83,6 +83,28 @@ impl FolderTrust for CliFolderTrust {
     }
 }
 
+/// Who wrote a form. The model can write one that looks like this program's
+/// own, so a client shows the difference: `host` is this program, `agent` is
+/// the model. A form without the field is to be shown as the agent's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Asker {
+    Host,
+    Agent,
+}
+
+/// `_meta` for a form, under a reverse-DNS key as the protocol asks of an
+/// extension.
+pub(super) fn asked_by(asker: Asker) -> Value {
+    json!({
+        "com.agiworkforce/form": {
+            "askedBy": match asker {
+                Asker::Host => "host",
+                Asker::Agent => "agent",
+            },
+        },
+    })
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum TrustAnswer {
     Trust,
@@ -107,6 +129,7 @@ pub(super) fn question(session_id: &str, folder: &str, grants_allowed: bool) -> 
     json!({
         "sessionId": session_id,
         "mode": "form",
+        "_meta": asked_by(Asker::Host),
         "message": format!("{QUESTION} {about}\n\n{folder}"),
         "requestedSchema": {
             "type": "object",

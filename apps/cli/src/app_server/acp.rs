@@ -25,11 +25,12 @@ use agiworkforce_protocol::agent_events::{
 };
 use agiworkforce_protocol::approvals::ExecPolicyAmendment;
 use agiworkforce_protocol::developer_session::{
-    AccountStatusParams, AppServerClientInfo, AppServerNotification, ApprovalResponseParams,
-    DeveloperSessionTrustMode, DeveloperStepStatus, ModelListParams, ThreadDeleteParams,
-    ThreadIdParams, ThreadPlanNotification, ThreadStartParams, ThreadStatus, ThreadSummary,
-    TurnEndedNotification, TurnFailure, TurnFailureCode, TurnInterruptParams, TurnStartParams,
-    TurnStatus, UserInputQuestion, UserInputRequestedParams, UserInputResponseParams,
+    AccountStatusParams, AppServerClientInfo, AppServerNotification, ApprovalFileChange,
+    ApprovalResponseParams, DeveloperSessionTrustMode, DeveloperStepStatus, ModelListParams,
+    ThreadDeleteParams, ThreadIdParams, ThreadPlanNotification, ThreadStartParams, ThreadStatus,
+    ThreadSummary, TurnEndedNotification, TurnFailure, TurnFailureCode, TurnInterruptParams,
+    TurnStartParams, TurnStatus, UserInputQuestion, UserInputRequestedParams,
+    UserInputResponseParams,
 };
 use agiworkforce_protocol::protocol::ReviewDecision;
 use agiworkforce_protocol::request_user_input::RequestUserInputAnswer;
@@ -41,6 +42,7 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 use super::acp_options::{self, SessionOptions};
 use super::acp_trust::{self, FolderTrust, TrustAnswer};
 
+const SIGN_IN_NEEDED: &str = "sign_in_needed";
 pub const ACP_PROTOCOL_VERSION: u16 = 1;
 
 const OUTBOUND_QUEUE: usize = 4096;
@@ -1069,7 +1071,8 @@ impl AcpConnection {
     }
 
     /// A person whose editor started this program may have no account here and
-    /// no local model running. The failure then says what to do about either.
+    /// no local model running. The failure then says what to do about either,
+    /// and `data.reason` tells a client that signing in is one of them.
     async fn name_the_ways_out(&self, session_id: &str, mut error: RpcError) -> RpcError {
         let Some(failure) = turn_failure(&error) else {
             return error;
@@ -1111,6 +1114,9 @@ impl AcpConnection {
             "No model can answer yet: sign in with `agi login` in a terminal, or start a local model in Ollama or LM Studio, then send your message again."
         }
         .to_string();
+        if let Some(data) = error.data.as_mut().and_then(Value::as_object_mut) {
+            data.insert("reason".to_string(), json!(SIGN_IN_NEEDED));
+        }
         error
     }
 
@@ -1559,7 +1565,7 @@ impl AcpConnection {
             }]
         });
         let message = match questions.as_slice() {
-            [only] => only.question.clone(),
+            [only] => format!("The agent asks: {}", only.question),
             several => format!("The agent has {} questions.", several.len()),
         };
         let reply = self
@@ -1568,6 +1574,7 @@ impl AcpConnection {
                 json!({
                     "sessionId": session_id,
                     "mode": "form",
+                    "_meta": acp_trust::asked_by(acp_trust::Asker::Agent),
                     "message": message,
                     "requestedSchema": question_form(&questions),
                 }),
@@ -1905,20 +1912,48 @@ fn permission_tool_call(tool_call_id: &str, request: &Value) -> Value {
         .get("kind")
         .and_then(Value::as_str)
         .unwrap_or_default();
+    let text =
+        |text: &str| json!({ "type": "content", "content": { "type": "text", "text": text } });
+    let changes: Vec<ApprovalFileChange> = request
+        .get("fileChanges")
+        .and_then(|changes| serde_json::from_value(changes.clone()).ok())
+        .unwrap_or_default();
     let mut content = Vec::new();
-    if !detail.trim().is_empty() {
-        content.push(json!({ "type": "content", "content": { "type": "text", "text": detail } }));
+    if !changes.is_empty() {
+        content.extend(changes.iter().map(|change| {
+            json!({
+                "type": "diff",
+                "path": change.path,
+                "oldText": change.old_text,
+                "newText": change.new_text,
+            })
+        }));
+    } else {
+        content.extend(
+            [detail]
+                .into_iter()
+                .chain(request.get("proposedContent").and_then(Value::as_str))
+                .filter(|shown| !shown.trim().is_empty())
+                .map(text),
+        );
     }
-    if let Some(proposed) = request.get("proposedContent").and_then(Value::as_str) {
-        content.push(json!({ "type": "content", "content": { "type": "text", "text": proposed } }));
-    }
-    json!({
+    let mut call = json!({
         "toolCallId": tool_call_id,
         "title": if summary.trim().is_empty() { "Approval needed" } else { summary },
         "kind": approval_kind(kind),
         "status": "pending",
         "content": content,
-    })
+    });
+    if !changes.is_empty() {
+        call["locations"] = changes
+            .iter()
+            .map(|change| json!({ "path": change.path }))
+            .collect();
+    }
+    if let Some(command) = request.get("command").and_then(Value::as_str) {
+        call["rawInput"] = json!({ "command": command });
+    }
+    call
 }
 
 fn approval_kind(kind: &str) -> &'static str {
@@ -2057,9 +2092,9 @@ fn prompt_text(prompt: Option<&Value>) -> Result<String, RpcError> {
 mod tests {
     use super::*;
     use agiworkforce_protocol::developer_session::{
-        DeveloperAgentMode, DeveloperSessionSource, HostModelSummary, LocalModelListResponse,
-        LocalModelProvider, ThreadDeleteResponse, ThreadForkParams, ThreadListParams,
-        ThreadListResponse, ThreadReadResponse, TurnSteerParams, TurnSummary,
+        AccountStatusResponse, DeveloperAgentMode, DeveloperSessionSource, HostModelSummary,
+        LocalModelListResponse, LocalModelProvider, ThreadDeleteResponse, ThreadForkParams,
+        ThreadListParams, ThreadListResponse, ThreadReadResponse, TurnSteerParams, TurnSummary,
     };
     use async_trait::async_trait;
     use tokio::io::{DuplexStream, Lines};
@@ -2326,6 +2361,16 @@ mod tests {
                 host_models: self.models.clone(),
                 local_servers: Vec::new(),
             })
+        }
+
+        async fn account_status(
+            &self,
+            _params: AccountStatusParams,
+        ) -> Result<AccountStatusResponse, DeveloperSessionHostError> {
+            Ok(serde_json::from_value(
+                json!({ "signedIn": false, "cached": false, "source": "cli" }),
+            )
+            .expect("a signed-out account"))
         }
 
         async fn resume_thread(
@@ -2786,6 +2831,42 @@ mod tests {
             }
         );
         client.close().await.expect("clean shutdown");
+    }
+
+    #[test]
+    fn an_approval_shows_each_changed_file_whole_or_the_text_never_both() {
+        let long = "x".repeat(5_000);
+        let command = permission_tool_call(
+            "a",
+            &json!({ "kind": "Exec { command: \"..\" }", "summary": "Run it?", "detail": "why", "command": long }),
+        );
+        assert_eq!(command["rawInput"]["command"], long);
+        assert_eq!(command["kind"], "execute");
+        assert_eq!(command["content"][0]["content"]["text"], "why");
+        assert!(command.get("locations").is_none());
+
+        let edit = json!({
+            "kind": "Patch { files: [] }", "summary": "Apply?", "detail": "text",
+            "proposedContent": "text",
+            "fileChanges": [
+                { "path": "/w/new.rs", "oldText": null, "newText": "a" },
+                { "path": "/w/old.rs", "oldText": "b", "newText": "c" },
+            ],
+        });
+        let shown = permission_tool_call("a", &edit);
+        assert_eq!(
+            shown["content"],
+            json!([
+                { "type": "diff", "path": "/w/new.rs", "oldText": null, "newText": "a" },
+                { "type": "diff", "path": "/w/old.rs", "oldText": "b", "newText": "c" },
+            ])
+        );
+        assert_eq!(
+            shown["locations"],
+            json!([{ "path": "/w/new.rs" }, { "path": "/w/old.rs" }])
+        );
+        assert_eq!(shown["kind"], "edit");
+        assert!(shown.get("rawInput").is_none());
     }
 
     #[tokio::test]
@@ -3432,17 +3513,38 @@ mod tests {
     #[tokio::test]
     async fn a_session_opens_without_any_model_and_its_prompt_names_both_ways_out() {
         let host = FakeHost::new(Script::Answer);
-        *host.refuses.lock().expect("refusal") = Some(TurnFailure::new(
+        let refuse = |failure| *host.refuses.lock().expect("refusal") = Some(failure);
+        refuse(TurnFailure::new(
             TurnFailureCode::AccountSignedOut,
             "signed out",
         ));
         let mut client = Client::start(host.clone());
         let session_id = client.open_session().await;
+        let unavailable = |provider: &str| {
+            TurnFailure::new(TurnFailureCode::ProviderUnavailable, "no answer")
+                .with_provider(provider.to_string())
+        };
+        for (failure, code) in [
+            (None, "account_signed_out"),
+            (Some(unavailable("ollama")), "provider_unavailable"),
+        ] {
+            if let Some(failure) = failure {
+                refuse(failure);
+            }
+            client.prompt(&session_id).await;
+            let refused = client.response(2, &mut Vec::new()).await;
+            let message = refused["error"]["message"].as_str().expect("message");
+            assert!(message.contains("agi login"), "{message}");
+            assert!(message.contains("start a local model"), "{message}");
+            assert_eq!(refused["error"]["data"]["code"], code);
+            assert_eq!(refused["error"]["data"]["reason"], SIGN_IN_NEEDED);
+        }
+
+        refuse(unavailable("openai"));
         client.prompt(&session_id).await;
         let refused = client.response(2, &mut Vec::new()).await;
-        let message = refused["error"]["message"].as_str().expect("message");
-        assert!(message.contains("agi login"), "{message}");
-        assert!(message.contains("start a local model"), "{message}");
+        assert_eq!(refused["error"]["message"], "no answer");
+        assert!(refused["error"]["data"]["reason"].is_null());
 
         *host.refuses.lock().expect("refusal") = None;
         client.prompt(&session_id).await;

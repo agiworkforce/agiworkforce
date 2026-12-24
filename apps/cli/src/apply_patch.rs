@@ -393,6 +393,44 @@ pub async fn apply_git_patch(patch: &str, cwd: Option<&Path>) -> Result<PatchRes
     })
 }
 
+/// Every file `patch` changes in `cwd`, as it is and as it would be, worked
+/// out on copies in a folder of its own. `None` when one cannot be read as
+/// text, or is removed or renamed, which a before and an after cannot say.
+pub(crate) async fn patched_texts(
+    patch: &str,
+    cwd: &Path,
+) -> Option<Vec<(PathBuf, Option<String>, String)>> {
+    let targets = patch_targets(patch, cwd).await.ok()?;
+    let scratch = tempfile::tempdir().ok()?;
+    let mut before = Vec::with_capacity(targets.len());
+    for target in &targets {
+        let old = match std::fs::symlink_metadata(&target.file) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(_) => return None,
+            Ok(found) if found.len() > crate::project_text::PROJECT_TEXT_MAX_BYTES => return None,
+            Ok(_) => Some(std::fs::read_to_string(&target.file).ok()?),
+        };
+        if let Some(old) = &old {
+            let copy = scratch.path().join(&target.name);
+            std::fs::create_dir_all(copy.parent()?).ok()?;
+            std::fs::write(copy, old).ok()?;
+        }
+        before.push(old);
+    }
+    let applied = apply_git_patch(patch, Some(scratch.path())).await.ok()?;
+    if applied.exit_code != 0 {
+        return None;
+    }
+    targets
+        .into_iter()
+        .zip(before)
+        .map(|(target, old)| {
+            let new = std::fs::read_to_string(scratch.path().join(&target.name)).ok()?;
+            Some((target.file, old, new))
+        })
+        .collect()
+}
+
 async fn run_git_apply(cwd: &Path, patch: &str) -> std::io::Result<std::process::Output> {
     let mut apply_command = git_apply(cwd);
     apply_command.args(["--apply", "--numstat", "-z", "--verbose", "-"]);
@@ -675,6 +713,40 @@ mod patch_validation_tests {
 
     /// Git strips the `a/` it is given and keeps the rest, so a name that is
     /// absolute after that is one it would write outside the project.
+    #[tokio::test]
+    async fn a_patch_is_shown_file_by_file_or_not_at_all() {
+        use crate::apply_patch::patched_texts;
+
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path().canonicalize().unwrap();
+        std::fs::write(root.join("old.txt"), "one\ntwo\n").unwrap();
+        let change = "--- a/old.txt\n+++ b/old.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+2\n";
+        let add = "--- /dev/null\n+++ b/sub/new.txt\n@@ -0,0 +1 @@\n+hi\n";
+        let remove = "--- a/old.txt\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-one\n-two\n";
+        let mut shown = patched_texts(&format!("{change}{add}"), &root)
+            .await
+            .expect("both files");
+        shown.sort();
+        assert_eq!(
+            shown,
+            [
+                (
+                    root.join("old.txt"),
+                    Some("one\ntwo\n".to_string()),
+                    "one\n2\n".to_string()
+                ),
+                (root.join("sub/new.txt"), None, "hi\n".to_string()),
+            ]
+        );
+        assert_eq!(patched_texts(remove, &root).await, None);
+        std::fs::write(root.join("old.txt"), [0xff, 0xfe, b'\n']).unwrap();
+        assert_eq!(patched_texts(change, &root).await, None);
+        assert!(
+            !root.join("sub").exists(),
+            "nothing is written in the folder"
+        );
+    }
+
     #[tokio::test]
     async fn rejects_absolute_path_in_minus_header() {
         let target = std::env::temp_dir().join("outside-project");

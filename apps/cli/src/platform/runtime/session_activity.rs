@@ -366,6 +366,7 @@ pub fn recording_approval_callback(
                 summary: request.summary.clone(),
                 detail: Vec::new(),
                 proposal: None,
+                file_changes: Vec::new(),
                 saves_always_allow: request.saves_always_allow,
                 tool_subject: None,
                 requires_explicit_decision: request.requires_explicit_decision,

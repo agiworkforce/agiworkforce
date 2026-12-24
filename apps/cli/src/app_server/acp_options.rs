@@ -71,16 +71,10 @@ impl ModelChoice {
     }
 
     fn to_option(&self) -> Value {
-        let place = place(self.trust);
-        let description = if self.is_auto() {
-            format!("{place}. Picks a model for each task.")
-        } else {
-            place.to_string()
-        };
         json!({
             "value": self.id,
             "name": self.name,
-            "description": description,
+            "description": place(self.trust),
             "_meta": { MODEL_META: { "trustMode": self.trust, "provider": self.provider } },
         })
     }
@@ -95,7 +89,9 @@ pub(super) fn is_local_provider(name: &str) -> bool {
         .any(|provider| provider.as_str() == name)
 }
 
-/// Where a model runs, in the words every surface uses.
+/// Where a model runs, in the words every surface uses. It is the whole of a
+/// model's description, because clients read the place from there to keep a
+/// conversation where it started.
 pub(super) fn place(trust: DeveloperSessionTrustMode) -> &'static str {
     match trust {
         DeveloperSessionTrustMode::Managed => "Cloud",
@@ -498,7 +494,7 @@ mod tests {
             })
             .collect();
         assert_eq!(rows[0].1, AUTO_MODEL);
-        assert!(rows[0].2.starts_with("Cloud"));
+        assert_eq!(rows[0].2, "Cloud");
         assert!(rows.contains(&("Anthropic".into(), cloud, "Cloud".into())));
         assert!(rows
             .iter()

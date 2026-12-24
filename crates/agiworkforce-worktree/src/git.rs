@@ -978,12 +978,52 @@ pub(crate) fn linked_git_dir(common_dir: &Path, checkout: &Path) -> Option<PathB
         .flatten()
         .map(|entry| entry.path())
         .find(|admin| {
-            read_first_line(&admin.join("gitdir"))
-                .and_then(|text| PathBuf::from(text).parent().map(Path::to_path_buf))
-                .is_some_and(|recorded| {
-                    std::fs::canonicalize(&recorded).unwrap_or(recorded) == checkout
-                })
+            recorded_checkout(admin).is_some_and(|recorded| {
+                std::fs::canonicalize(&recorded).unwrap_or(recorded) == checkout
+            })
         })
+}
+
+/// The checkout the worktree entry at `admin` records, whose path may be
+/// written relative to the entry (`worktree.useRelativePaths`).
+fn recorded_checkout(admin: &Path) -> Option<PathBuf> {
+    let dot_git = admin.join(read_first_line(&admin.join("gitdir"))?);
+    dot_git.parent().map(Path::to_path_buf)
+}
+
+/// The common git directory of the repository that registered `checkout` as
+/// a linked worktree of its own, canonical. Anyone can write a `.git` file
+/// that names a repository, so the repository has to agree: the file must
+/// name an entry directly under `<common>/worktrees`, and that entry must
+/// record exactly this checkout. A `.git` that is a link, a folder or a
+/// pointer to anything else (a submodule, a separate git directory, another
+/// checkout's entry) is not one.
+pub fn registering_common_dir(checkout: &Path) -> Option<PathBuf> {
+    let checkout = std::fs::canonicalize(checkout).ok()?;
+    let dot_git = checkout.join(".git");
+    if !std::fs::symlink_metadata(&dot_git).ok()?.is_file() {
+        return None;
+    }
+    let named = read_first_line(&dot_git)?;
+    let named = checkout.join(named.strip_prefix("gitdir:")?.trim());
+    let entry = std::fs::canonicalize(named).ok()?;
+    let worktrees = entry.parent()?;
+    if worktrees.file_name()? != "worktrees" {
+        return None;
+    }
+    let common = worktrees.parent()?;
+    let agrees = std::fs::canonicalize(common_dir(&entry)).ok()? == common
+        && std::fs::canonicalize(recorded_checkout(&entry)?).ok()? == checkout;
+    agrees.then(|| common.to_path_buf())
+}
+
+/// The canonical git directory `checkout` holds itself: a `.git` that is a
+/// real folder and does not hand over to another repository's.
+pub fn own_git_dir(checkout: &Path) -> Option<PathBuf> {
+    let git_dir = std::fs::canonicalize(checkout).ok()?.join(".git");
+    let own = std::fs::symlink_metadata(&git_dir).ok()?.is_dir()
+        && std::fs::symlink_metadata(git_dir.join("commondir")).is_err();
+    own.then_some(git_dir)
 }
 
 /// One repository directory, optionally with a private index so the user's own
@@ -1278,6 +1318,7 @@ mod tests {
             Some(home.join(".agiworkforce").join("git")),
         );
     }
+    use super::test_support::{git, init_repo};
     use super::*;
     use agiworkforce_sandbox_policy::host_path::trusted_path_entries;
 
@@ -1628,6 +1669,72 @@ mod tests {
             "{:?}",
             calls[1]
         );
+    }
+
+    #[test]
+    fn only_a_worktree_its_repository_registered_is_tied_to_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().canonicalize().unwrap();
+        let main = root.join("main");
+        std::fs::create_dir(&main).unwrap();
+        init_repo(&main);
+        let linked = root.join("linked");
+        git(
+            &main,
+            &[
+                "worktree",
+                "add",
+                "-q",
+                "-b",
+                "side",
+                linked.to_str().unwrap(),
+            ],
+        );
+        let common = main.join(".git");
+        assert_eq!(registering_common_dir(&linked), Some(common.clone()));
+        assert_eq!(own_git_dir(&linked), None);
+        assert_eq!(own_git_dir(&main), Some(common.clone()));
+        assert_eq!(registering_common_dir(&main), None);
+
+        let entry = common.join("worktrees/linked");
+        std::fs::write(entry.join("gitdir"), "../../../../linked/.git\n").unwrap();
+        assert_eq!(registering_common_dir(&linked), Some(common.clone()));
+        assert_eq!(linked_git_dir(&common, &linked), Some(entry.clone()));
+
+        for (name, pointer) in [
+            ("absolute", format!("gitdir: {}\n", common.display())),
+            ("relative", "gitdir: ../main/.git\n".to_string()),
+            ("entry", format!("gitdir: {}\n", entry.display())),
+        ] {
+            let planted = root.join(name);
+            std::fs::create_dir(&planted).unwrap();
+            std::fs::write(planted.join(".git"), pointer).unwrap();
+            assert_eq!(registering_common_dir(&planted), None, "{name}");
+            assert_eq!(own_git_dir(&planted), None, "{name}");
+        }
+
+        let handed_over = root.join("handed-over");
+        std::fs::create_dir(&handed_over).unwrap();
+        init_repo(&handed_over);
+        std::fs::write(
+            handed_over.join(".git/commondir"),
+            format!("{}\n", common.display()),
+        )
+        .unwrap();
+        assert_eq!(own_git_dir(&handed_over), None);
+
+        #[cfg(unix)]
+        {
+            let link = root.join("link");
+            std::fs::create_dir(&link).unwrap();
+            std::os::unix::fs::symlink(&common, link.join(".git")).unwrap();
+            assert_eq!(own_git_dir(&link), None);
+            assert_eq!(registering_common_dir(&link), None);
+            let file_link = root.join("file-link");
+            std::fs::create_dir(&file_link).unwrap();
+            std::os::unix::fs::symlink(linked.join(".git"), file_link.join(".git")).unwrap();
+            assert_eq!(registering_common_dir(&file_link), None);
+        }
     }
 
     #[test]

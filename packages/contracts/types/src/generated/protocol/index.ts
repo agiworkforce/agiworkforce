@@ -77,6 +77,7 @@ export * from './AppServerRequest';
 export * from './AppServerResponse';
 export * from './ApplyPatchApprovalRequestEvent';
 export * from './ApprovalAskReason';
+export * from './ApprovalFileChange';
 export * from './ApprovalQuestion';
 export * from './ApprovalQuestionOption';
 export * from './ApprovalRequestedNotification';

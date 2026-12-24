@@ -459,6 +459,8 @@ mod tests {
             risk_level: Some(AgentEventApprovalRiskLevel::High),
             reversible: Some(false),
             proposed_content: None,
+            command: None,
+            file_changes: None,
             always_allow_saved: false,
             requires_explicit_decision: false,
             proposed_execpolicy_amendment: None,

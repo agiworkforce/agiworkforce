@@ -1696,7 +1696,11 @@ message -- revise and call `update_plan` again.\n\n",
                 }
                 counts.into_iter().collect()
             };
-            if !tool_counts.is_empty() {
+            // A learned skill reaches every folder, so none is learned in a
+            // restricted one.
+            let restricted = std::env::current_dir()
+                .is_ok_and(|cwd| crate::trust::withholds_folder_content(&cwd));
+            if !tool_counts.is_empty() && !restricted {
                 let session_id = self.session_name.as_deref().unwrap_or("anonymous");
                 if let Some(skill) = crate::skill_learner::SkillLearner::analyze_session(
                     &home,

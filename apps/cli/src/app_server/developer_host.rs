@@ -7480,6 +7480,22 @@ fn restorable_approval_callback(
                     .proposal
                     .clone()
                     .filter(|content| content.len() <= MAX_PROPOSED_CONTENT_BYTES),
+                command: match &request.kind {
+                    ApprovalRequestKind::Exec { command } => Some(command.clone()),
+                    ApprovalRequestKind::Git { target, .. } if target.starts_with("git ") => {
+                        Some(target.clone())
+                    }
+                    _ => None,
+                },
+                file_changes: Some(request.file_changes.clone()).filter(|changes| {
+                    let size: usize = changes
+                        .iter()
+                        .map(|change| {
+                            change.new_text.len() + change.old_text.as_ref().map_or(0, String::len)
+                        })
+                        .sum();
+                    !changes.is_empty() && size <= MAX_PROPOSED_CONTENT_BYTES
+                }),
                 requires_explicit_decision: request.requires_explicit_decision,
                 always_allow_saved: request.saves_always_allow
                     && !request.requires_explicit_decision,
@@ -8435,7 +8451,11 @@ struct WorkspaceGitState {
 /// Branch and worktree root of `root`, from the one repository detector every
 /// surface reads ([`crate::repo::detect_repository_layout`]).
 fn workspace_git_state(root: &Path) -> WorkspaceGitState {
-    let Some(layout) = crate::repo::detect_repository_layout(root) else {
+    let layout = match crate::trust::repository_refusal(root) {
+        Some(_) => None,
+        None => crate::repo::detect_repository_layout(root),
+    };
+    let Some(layout) = layout else {
         return WorkspaceGitState {
             branch: None,
             worktree_root: None,
@@ -11908,6 +11928,8 @@ mod tests {
                     risk_level: Some(AgentEventApprovalRiskLevel::Medium),
                     reversible: Some(false),
                     proposed_content: None,
+                    command: None,
+                    file_changes: None,
                     always_allow_saved: proposed.is_some(),
                     requires_explicit_decision: false,
                     proposed_execpolicy_amendment: proposed.map(ExecPolicyAmendment::new),
@@ -14505,6 +14527,8 @@ mod tests {
                     risk_level: Some(AgentEventApprovalRiskLevel::Medium),
                     reversible: Some(false),
                     proposed_content: None,
+                    command: None,
+                    file_changes: None,
                     always_allow_saved: false,
                     requires_explicit_decision: false,
                     proposed_execpolicy_amendment: None,

@@ -314,6 +314,8 @@ impl TuiRemoteHost {
             risk_level: Some(risk.level),
             reversible: risk.reversible,
             proposed_content: None,
+            command: None,
+            file_changes: None,
             always_allow_saved: false,
             requires_explicit_decision: request.requires_explicit_decision,
             proposed_execpolicy_amendment: None,

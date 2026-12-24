@@ -1488,6 +1488,19 @@ pub struct ApprovalQuestion {
     pub option_details: Option<Vec<ApprovalQuestionOption>>,
 }
 
+/// One file an approval would change.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct ApprovalFileChange {
+    /// Absolute.
+    pub path: String,
+    /// The whole file now, or null when there is none yet.
+    pub old_text: Option<String>,
+    /// The whole file afterwards.
+    pub new_text: String,
+}
+
 /// Why the host stopped to ask, when the check that stopped it is known. A
 /// host that does not know sends nothing, and a client then states only the
 /// facts it has rather than naming a reason.
@@ -1541,6 +1554,16 @@ pub struct PendingApprovalSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub proposed_content: Option<String>,
+    /// The command allowing this runs, whole.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub command: Option<String>,
+    /// Every file allowing this changes, as it is and as it would be. Absent
+    /// when the host could not read one of them or they are too large to send,
+    /// so a client never shows part of a change as all of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub file_changes: Option<Vec<ApprovalFileChange>>,
     #[serde(default)]
     pub always_allow_saved: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -1664,6 +1687,12 @@ pub struct ApprovalRequestedNotification {
     pub risk_level: Option<AgentEventApprovalRiskLevel>,
     pub reversible: Option<bool>,
     pub proposed_content: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub command: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub file_changes: Option<Vec<ApprovalFileChange>>,
     pub always_allow_saved: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub requires_explicit_decision: bool,
@@ -1699,6 +1728,8 @@ impl ApprovalRequestedNotification {
             reversible: request.reversible,
             editable: request.proposed_content.is_some(),
             proposed_content: request.proposed_content,
+            command: request.command,
+            file_changes: request.file_changes,
             always_allow_saved: request.always_allow_saved,
             requires_explicit_decision: request.requires_explicit_decision,
             proposed_execpolicy_amendment: request.proposed_execpolicy_amendment,
@@ -5699,6 +5730,8 @@ mod tests {
                 risk_level: Some(AgentEventApprovalRiskLevel::High),
                 reversible: Some(false),
                 proposed_content: None,
+                command: None,
+                file_changes: None,
                 always_allow_saved: false,
                 requires_explicit_decision: false,
                 proposed_execpolicy_amendment: None,

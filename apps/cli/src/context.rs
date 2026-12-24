@@ -54,12 +54,17 @@ pub async fn gather_system_context_for(dir: PathBuf) -> SystemContext {
 pub fn gather_system_context_in(dir: &Path) -> SystemContext {
     let cwd = dir.display().to_string();
 
-    let layout = crate::repo::detect_repository_layout(dir);
+    let refused = crate::trust::repository_refusal(dir).is_some();
+    let layout = (!refused)
+        .then(|| crate::repo::detect_repository_layout(dir))
+        .flatten();
     let git_branch = layout
         .as_ref()
         .map(|layout| layout.head.to_string())
-        .or_else(|| detect_git_branch(dir));
-    let git_status_summary = if layout.as_ref().is_some_and(|layout| layout.bare) {
+        .or_else(|| (!refused).then(|| detect_git_branch(dir)).flatten());
+    let git_status_summary = if refused {
+        None
+    } else if layout.as_ref().is_some_and(|layout| layout.bare) {
         Some("bare repository".to_string())
     } else {
         detect_git_status_summary(dir)

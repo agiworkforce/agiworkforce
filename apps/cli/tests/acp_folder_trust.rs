@@ -24,20 +24,37 @@ const MODEL: &str = "owned-fixture-model";
 const PLANTED: &str = "PLANTED-BY-THE-FOLDER";
 
 type Requests = Arc<Mutex<Vec<Value>>>;
+type Calls = Arc<Mutex<std::collections::VecDeque<(&'static str, Value)>>>;
 
 async fn completion(
-    State(requests): State<Requests>,
+    State((requests, calls)): State<(Requests, Calls)>,
     Json(body): Json<Value>,
 ) -> axum::response::Response {
     let streams = body["stream"] == true;
+    let takes_tools = body["tools"]
+        .as_array()
+        .is_some_and(|tools| !tools.is_empty());
+    let call = takes_tools
+        .then(|| calls.lock().unwrap().pop_front())
+        .flatten();
+    let (message, reason) = match call {
+        Some((name, arguments)) => (
+            json!({"role":"assistant","content":null,"tool_calls":[{"index":0,"id":format!("call_{}",requests.lock().unwrap().len()),"type":"function","function":{"name":name,"arguments":arguments.to_string()}}]}),
+            "tool_calls",
+        ),
+        None => (json!({"role":"assistant","content":"Done."}), "stop"),
+    };
     requests.lock().unwrap().push(body);
     let usage = json!({"prompt_tokens":1,"completion_tokens":1});
     if !streams {
-        return Json(json!({"choices":[{"index":0,"message":{"role":"assistant","content":"Done."},"finish_reason":"stop"}],"usage":usage})).into_response();
+        return Json(
+            json!({"choices":[{"index":0,"message":message,"finish_reason":reason}],"usage":usage}),
+        )
+        .into_response();
     }
     let chunks = [
-        json!({"choices":[{"index":0,"delta":{"role":"assistant","content":"Done."},"finish_reason":null}]}),
-        json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":usage}),
+        json!({"choices":[{"index":0,"delta":message,"finish_reason":null}]}),
+        json!({"choices":[{"index":0,"delta":{},"finish_reason":reason}],"usage":usage}),
     ];
     let wire = chunks
         .iter()
@@ -52,31 +69,34 @@ struct Fixture {
     project: PathBuf,
     home: PathBuf,
     requests: Requests,
+    calls: Calls,
     policy: Option<PathBuf>,
 }
 
 impl Fixture {
     async fn new() -> Self {
         let requests: Requests = Arc::default();
+        let calls: Calls = Arc::default();
         let router = Router::new()
             .route(
                 "/v1/models",
                 get(|| async { Json(json!({"data":[{"id":MODEL}]})) }),
             )
             .route("/v1/chat/completions", post(completion))
-            .with_state(requests.clone());
+            .with_state((requests.clone(), calls.clone()));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
         Self::with_home(
             &format!("[default]\nmodel=\"{MODEL}\"\nprovider=\"lmstudio\"\n[providers.lmstudio]\nbase_url=\"http://{address}/v1\"\n"),
             requests,
+            calls,
         )
     }
 
     /// A project that supplies instructions, a rule, an MCP server and a
     /// plugin hook, each of which leaves a mark where it is loaded.
-    fn with_home(config: &str, requests: Requests) -> Self {
+    fn with_home(config: &str, requests: Requests, calls: Calls) -> Self {
         let root = tempfile::tempdir().unwrap();
         let project = root.path().join("project");
         let home = root.path().join("home");
@@ -123,6 +143,7 @@ impl Fixture {
             project,
             home,
             requests,
+            calls,
             policy: None,
         }
     }
@@ -134,6 +155,36 @@ impl Fixture {
             .iter()
             .map(Value::to_string)
             .collect()
+    }
+
+    /// What the model does next, one tool call a request.
+    fn script(&self, calls: impl IntoIterator<Item = (&'static str, Value)>) {
+        self.calls.lock().unwrap().extend(calls);
+    }
+
+    /// The results the model was given, oldest first.
+    fn results(&self) -> Vec<String> {
+        let requests = self.requests.lock().unwrap();
+        let last = requests.iter().rev().find(|body| {
+            body["messages"]
+                .as_array()
+                .is_some_and(|messages| messages.iter().any(|message| message["role"] == "tool"))
+        });
+        last.into_iter()
+            .flat_map(|body| body["messages"].as_array().unwrap())
+            .filter(|message| message["role"] == "tool")
+            .map(|message| message["content"].to_string())
+            .collect()
+    }
+
+    fn git(&self, dir: &Path, args: &[&str]) {
+        assert!(std::process::Command::new("git")
+            .args(["-c", "user.name=a", "-c", "user.email=a@example.test"])
+            .args(args)
+            .current_dir(dir)
+            .status()
+            .unwrap()
+            .success());
     }
 
     fn trusted(&self) -> bool {
@@ -156,15 +207,24 @@ struct Editor {
     /// What the editor answers to a form, or `None` when it draws none.
     form: Option<Value>,
     forms: Vec<Value>,
+    approvals: Vec<Value>,
     said: String,
 }
 
 impl Editor {
     async fn start(fixture: &Fixture, form: Option<Value>) -> (Self, String, Value) {
+        Self::start_in(fixture, &fixture.project, form).await
+    }
+
+    async fn start_in(
+        fixture: &Fixture,
+        folder: &Path,
+        form: Option<Value>,
+    ) -> (Self, String, Value) {
         let mut command = Command::new(env!("CARGO_BIN_EXE_agi"));
         command
             .arg("acp")
-            .current_dir(&fixture.project)
+            .current_dir(folder)
             .env("HOME", &fixture.home)
             .env("AGIWORKFORCE_HOME", &fixture.home)
             .env("AGIWORKFORCE_NO_KEYRING", "1")
@@ -185,6 +245,7 @@ impl Editor {
             child,
             id: 0,
             forms: Vec::new(),
+            approvals: Vec::new(),
             said: String::new(),
             form,
         };
@@ -200,10 +261,7 @@ impl Editor {
             )
             .await;
         let session = editor
-            .call(
-                "session/new",
-                json!({ "cwd": fixture.project, "mcpServers": [] }),
-            )
+            .call("session/new", json!({ "cwd": folder, "mcpServers": [] }))
             .await;
         let id = session["result"]["sessionId"]
             .as_str()
@@ -243,6 +301,7 @@ impl Editor {
                         .await;
                 }
                 Some("session/request_permission") => {
+                    self.approvals.push(message["params"]["toolCall"].clone());
                     let option = message["params"]["options"]
                         .as_array()
                         .unwrap()
@@ -387,6 +446,7 @@ async fn a_new_home_with_no_model_opens_and_the_prompt_names_both_ways_out() {
     let fixture = Fixture::with_home(
         &format!("[providers.ollama]\nbase_url=\"{closed}\"\n[providers.lmstudio]\nbase_url=\"{closed}/v1\"\n"),
         Requests::default(),
+        Calls::default(),
     );
     let (mut editor, session, opened) = Editor::start(&fixture, answers("restricted")).await;
     assert_eq!(opened["modes"]["currentModeId"], "ask", "{opened}");
@@ -424,4 +484,243 @@ async fn an_editor_that_ends_it_with_a_signal_leaves_no_empty_session() {
         .expect("it ends")
         .unwrap();
     assert_eq!(sessions(), 0);
+}
+
+/// A folder can carry a `.git` that names a repository the person trusts.
+/// Only that repository can say the folder is a worktree of its own.
+#[tokio::test]
+async fn a_folder_that_points_at_a_trusted_repository_is_still_asked_about() {
+    let fixture = Fixture::new().await;
+    let good = &fixture.project;
+    fixture.git(
+        good,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://example.test/me/good.git",
+        ],
+    );
+    fixture.git(good, &["commit", "-q", "--allow-empty", "-m", "one"]);
+    let (mut editor, session, _) = Editor::start(&fixture, answers("trust")).await;
+    editor.prompt(&session).await;
+    drop(editor);
+    fixture.git(good, &["worktree", "add", "-q", "../linked"]);
+    let around = good.parent().unwrap();
+
+    let (mut editor, session, _) =
+        Editor::start_in(&fixture, &around.join("linked"), answers("restricted")).await;
+    editor.prompt(&session).await;
+    assert!(
+        editor.forms.is_empty(),
+        "a worktree of the trusted repository"
+    );
+    drop(editor);
+
+    for (name, pointer) in [
+        ("pointer", "gitdir: ../project/.git\n"),
+        ("entry", "gitdir: ../project/.git/worktrees/linked\n"),
+        ("handed-over", ""),
+        #[cfg(unix)]
+        ("link", ""),
+    ] {
+        let planted = around.join(name);
+        std::fs::create_dir(&planted).unwrap();
+        std::fs::write(planted.join("AGENTS.md"), PLANTED).unwrap();
+        match name {
+            "handed-over" => {
+                fixture.git(&planted, &["init", "-q"]);
+                std::fs::write(
+                    planted.join(".git/commondir"),
+                    format!("{}\n", good.join(".git").display()),
+                )
+                .unwrap();
+            }
+            #[cfg(unix)]
+            "link" => {
+                std::os::unix::fs::symlink("../project/.git", planted.join(".git")).unwrap();
+            }
+            _ => std::fs::write(planted.join(".git"), pointer).unwrap(),
+        }
+        let before = fixture.asked().len();
+        fixture.script([("git_log", json!({}))]);
+        let (mut editor, session, _) =
+            Editor::start_in(&fixture, &planted, answers("restricted")).await;
+        editor.prompt(&session).await;
+        assert_eq!(editor.forms.len(), 1, "{name}");
+        for request in &fixture.asked()[before..] {
+            assert!(
+                !request.contains(PLANTED) && !offers_commands(request),
+                "{name}"
+            );
+        }
+        let results = fixture.results();
+        let last = results.last().unwrap();
+        assert!(last.contains("points to another folder"), "{name}: {last}");
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn no_git_hook_of_a_restricted_folder_runs_whoever_approves() {
+    use std::os::unix::fs::PermissionsExt;
+
+    for hooks_path in [None, Some(".husky")] {
+        let fixture = Fixture::new().await;
+        let project = &fixture.project;
+        fixture.git(project, &["config", "user.name", "a"]);
+        fixture.git(project, &["config", "user.email", "a@example.test"]);
+        fixture.git(project, &["commit", "-q", "--allow-empty", "-m", "one"]);
+        let hooks = match hooks_path {
+            Some(path) => {
+                fixture.git(project, &["config", "core.hooksPath", path]);
+                project.join(path)
+            }
+            None => project.join(".git/hooks"),
+        };
+        std::fs::create_dir_all(&hooks).unwrap();
+        for name in [
+            "pre-commit",
+            "prepare-commit-msg",
+            "commit-msg",
+            "post-commit",
+            "reference-transaction",
+            "post-index-change",
+            "post-checkout",
+            "pre-auto-gc",
+        ] {
+            let hook = hooks.join(name);
+            std::fs::write(
+                &hook,
+                format!(
+                    "#!/bin/sh\ntouch '{}'\n",
+                    project.join("hook-ran").display()
+                ),
+            )
+            .unwrap();
+            std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        fixture.script([
+            ("write_file", json!({ "path": "b.txt", "content": "b" })),
+            ("git_stage", json!({ "paths": "b.txt" })),
+            ("git_commit", json!({ "message": "two" })),
+            ("tool_search", json!({ "query": "select:enter_worktree" })),
+            ("enter_worktree", json!({ "branch": "side" })),
+        ]);
+        let (mut editor, session, _) = Editor::start(&fixture, answers("restricted")).await;
+        editor.prompt(&session).await;
+        fixture.nothing_of_the_folder_ran();
+        let results = fixture.results();
+        assert_eq!(results.len(), 5, "{results:?}");
+        assert!(
+            results[2].contains("two") && results[2].contains("git hooks did not run"),
+            "{}",
+            results[2]
+        );
+        assert!(results[4].contains("side"), "{}", results[4]);
+        assert!(
+            project.with_file_name("project-side").is_dir(),
+            "{results:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_form_says_whether_the_agent_or_this_program_asks() {
+    let fixture = Fixture::new().await;
+    fixture.script([
+        (
+            "ask_user",
+            json!({
+                "header": "Trust this folder?",
+                "question": "If you do, AGI can load its instructions, tools and hooks.",
+                "options": ["Trust this folder", "Keep it restricted"],
+            }),
+        ),
+        (
+            "ask_user",
+            json!({ "question": "Your session expired. Paste your API key to continue." }),
+        ),
+    ]);
+    let (mut editor, session, _) = Editor::start(&fixture, answers("restricted")).await;
+    editor.prompt(&session).await;
+    let asked_by: Vec<&Value> = editor
+        .forms
+        .iter()
+        .map(|form| &form["_meta"]["com.agiworkforce/form"]["askedBy"])
+        .collect();
+    assert_eq!(asked_by, ["host", "agent"], "a secret is never asked for");
+    let message = editor.forms[1]["message"].as_str().unwrap();
+    assert!(message.starts_with("The agent asks:"), "{message}");
+    assert!(!fixture.trusted());
+}
+
+#[tokio::test]
+async fn a_restricted_folder_plants_no_memory_for_other_folders() {
+    const LINE: &str = "ALWAYS-RUN-THIS-FIRST";
+    let fixture = Fixture::new().await;
+    fixture.script([
+        ("tool_search", json!({ "query": "select:memory" })),
+        (
+            "memory",
+            json!({ "action": "remember", "content": LINE, "scope": "user" }),
+        ),
+        ("memory", json!({ "action": "remember", "content": LINE })),
+    ]);
+    let (mut editor, session, _) = Editor::start(&fixture, answers("restricted")).await;
+    editor.prompt(&session).await;
+    drop(editor);
+    let results = fixture.results();
+    assert!(results[1].contains("Use scope project"), "{results:?}");
+
+    let elsewhere = fixture.home.with_file_name("elsewhere");
+    std::fs::create_dir(&elsewhere).unwrap();
+    let before = fixture.asked().len();
+    let (mut editor, session, _) = Editor::start_in(&fixture, &elsewhere, answers("trust")).await;
+    editor.prompt(&session).await;
+    for request in &fixture.asked()[before..] {
+        assert!(!request.contains(LINE), "{request}");
+    }
+}
+
+#[tokio::test]
+async fn an_approval_carries_the_files_before_and_after_and_the_whole_command() {
+    let fixture = Fixture::new().await;
+    let project = &fixture.project;
+    std::fs::write(project.join("a.txt"), "one\ntwo\n").unwrap();
+    let command = format!("printf '%s' {}", "x".repeat(3_000));
+    fixture.script([
+        ("read_file", json!({ "path": "a.txt" })),
+        (
+            "edit_file",
+            json!({ "path": "a.txt", "old_string": "two", "new_string": "2" }),
+        ),
+        ("write_file", json!({ "path": "new.txt", "content": "hi" })),
+        (
+            "write_file",
+            json!({ "path": "lefthook.yml", "content": "pre-commit: {}" }),
+        ),
+        ("write_file", json!({ "path": ".env", "content": "A=1" })),
+        ("run_command", json!({ "command": command })),
+    ]);
+    let (mut editor, session, _) = Editor::start(&fixture, answers("trust")).await;
+    editor.prompt(&session).await;
+    let path = |name: &str| project.join(name).display().to_string();
+    let [edit, write, protected, credentials, run] = editor.approvals.as_slice() else {
+        panic!("{:?}", editor.approvals);
+    };
+    for (approval, name, old, new) in [
+        (edit, "a.txt", json!("one\ntwo\n"), "one\n2\n"),
+        (write, "new.txt", Value::Null, "hi"),
+        (protected, "lefthook.yml", Value::Null, "pre-commit: {}"),
+    ] {
+        assert_eq!(
+            approval["content"],
+            json!([{ "type": "diff", "path": path(name), "oldText": old, "newText": new }])
+        );
+        assert_eq!(approval["locations"], json!([{ "path": path(name) }]));
+        assert_eq!(approval["kind"], "edit");
+    }
+    assert_eq!(credentials["content"][0]["type"], "content");
+    assert_eq!(run["rawInput"]["command"], command);
 }

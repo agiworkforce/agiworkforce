@@ -133,6 +133,9 @@ pub(crate) async fn execute_git_tool(
         return Ok(failed(tool_name, format!("{tool_name} is not a git tool")));
     };
     let opened_at = repository_root(workspace_root);
+    if let Some(reason) = crate::trust::repository_refusal(&opened_at) {
+        return Ok(failed(tool_name, reason));
+    }
     let layout = detect_repository_layout(&opened_at);
     let root = layout
         .as_ref()
@@ -167,7 +170,11 @@ pub(crate) async fn execute_git_tool(
         _ => None,
     };
 
-    let (git, host_hooks) = match hook_gate(&git, operation.host_hooks()).await {
+    let GatedGit {
+        git,
+        asks: host_hooks,
+        withheld,
+    } = match hook_gate(&git, operation.host_hooks()).await {
         Ok(gated) => gated,
         Err(reason) => return Ok(failed(tool_name, reason)),
     };
@@ -186,7 +193,10 @@ pub(crate) async fn execute_git_tool(
         return Ok(denial);
     }
 
-    let result = run_operation(tool_name, operation, &git, &root).await?;
+    let result = GatedGit::noting_withheld(
+        withheld,
+        run_operation(tool_name, operation, &git, &root).await?,
+    );
     Ok(match verdict {
         Some(OperationAvailability::Degraded(reason)) if result.success => ToolResult {
             output: format!("{}\n{reason}", result.output),
@@ -218,19 +228,55 @@ const HOOKS_ARE_REPOSITORY_CODE: &str = "These hooks are code from this reposito
      runs npx lint-staged), and a command the agent ran could have changed those. Approve only \
      if you trust what is in this checkout now:";
 
+pub(crate) struct GatedGit {
+    pub git: GitApi,
+    /// What the approval prompt shows, when hooks would run.
+    pub asks: Option<Vec<String>>,
+    /// The folder is restricted and holds hooks this operation would run
+    /// anywhere else, so its result says they did not.
+    withheld: bool,
+}
+
+impl GatedGit {
+    /// `result` with a line saying which of the folder's code did not run, so
+    /// neither the agent nor the user takes a skipped check for a passed one.
+    pub(crate) fn noting_withheld(withheld: bool, mut result: ToolResult) -> ToolResult {
+        if withheld && result.success {
+            result.output = format!(
+                "{}\nThis folder's git hooks did not run, because it is restricted. {}",
+                result.output,
+                crate::trust::TRUST_REMEDY
+            );
+        }
+        result
+    }
+}
+
 pub(crate) async fn hook_gate(
     git: &GitApi,
     events: &[&str],
-) -> std::result::Result<(GitApi, Option<Vec<String>>), String> {
+) -> std::result::Result<GatedGit, String> {
+    let off = |withheld| GatedGit {
+        git: git.with_hooks_disabled(),
+        asks: None,
+        withheld,
+    };
     if events.is_empty() {
-        return Ok((git.with_hooks_disabled(), None));
+        return Ok(off(false));
     }
     match git.host_hooks().await {
-        Ok(hooks) if !hooks.reaches(events) => Ok((git.with_hooks_disabled(), None)),
+        Ok(hooks) if !hooks.reaches(events) => Ok(off(false)),
+        // Nobody is asked in a restricted folder: a client may approve every
+        // request by itself, and the folder supplies no code that runs.
+        Ok(_) if crate::trust::withholds_folder_content(git.root()) => Ok(off(true)),
         Ok(hooks) => {
             let mut lines = vec![HOOKS_ARE_REPOSITORY_CODE.to_string()];
             lines.extend(hooks.describe());
-            Ok((git.with_approved_hooks(hooks), Some(lines)))
+            Ok(GatedGit {
+                git: git.with_approved_hooks(hooks),
+                asks: Some(lines),
+                withheld: false,
+            })
         }
         Err(error) => Err(format!(
             "Could not tell which repository hooks would run ({error}), so nothing ran."
@@ -556,7 +602,11 @@ async fn run_push(
         ));
     }
 
-    let (git, host_hooks) = match hook_gate(git, PUSH_HOOKS).await {
+    let GatedGit {
+        git,
+        asks: host_hooks,
+        withheld,
+    } = match hook_gate(git, PUSH_HOOKS).await {
         Ok(gated) => gated,
         Err(reason) => return Ok(failed(tool_name, reason)),
     };
@@ -589,7 +639,10 @@ async fn run_push(
             "The push was not approved and nothing left this machine.".to_string(),
         ));
     };
-    run_approved_push(tool_name, &git, plan, consent).await
+    Ok(GatedGit::noting_withheld(
+        withheld,
+        run_approved_push(tool_name, &git, plan, consent).await?,
+    ))
 }
 
 async fn run_approved_push(
@@ -780,6 +833,55 @@ mod tests {
             dir.path().join("untracked.txt").exists(),
             "a headless session must not delete untracked files unattended"
         );
+    }
+
+    /// In a restricted folder an approval is not asked for, since a client may
+    /// give one by itself, and approved hooks do not run there either.
+    #[tokio::test]
+    async fn a_restricted_folder_commits_without_running_its_hooks() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        let git = |args: &[&str]| {
+            assert!(SyncCommand::new("git")
+                .args(args)
+                .current_dir(root)
+                .status()
+                .expect("git")
+                .success());
+        };
+        git(&["init", "-q"]);
+        git(&["config", "user.name", "a"]);
+        git(&["config", "user.email", "a@example.test"]);
+        git(&["config", "core.hooksPath", ".husky"]);
+        std::fs::create_dir(root.join(".husky")).expect("hooks");
+        let hook = root.join(".husky/pre-commit");
+        std::fs::write(&hook, "#!/bin/sh\ntouch \"$PWD/hook-ran\"\n").expect("hook");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("mode");
+        }
+        std::fs::write(root.join("a.txt"), "a").expect("file");
+        git(&["add", "a.txt"]);
+
+        let api = GitApi::at(root);
+        let approved = api.with_approved_hooks(api.host_hooks().await.expect("hooks"));
+        let _restricted = crate::trust::RestrictedOpen::enter();
+        let gated = hook_gate(
+            &api,
+            GitOperation::Commit {
+                message: "m".into(),
+            }
+            .host_hooks(),
+        )
+        .await
+        .expect("gate");
+        assert!(gated.asks.is_none() && gated.withheld);
+        gated.git.commit("one").await.expect("commit without hooks");
+        std::fs::write(root.join("b.txt"), "b").expect("file");
+        git(&["add", "b.txt"]);
+        approved.commit("two").await.expect("commit without hooks");
+        assert!(!root.join("hook-ran").exists());
     }
 
     /// A repository whose `core.hooksPath` is a folder of the working tree,

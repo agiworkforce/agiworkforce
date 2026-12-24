@@ -195,8 +195,10 @@ fn restricted(root: PathBuf, identity: WorkspaceIdentity, reason: &str) -> Trust
 }
 
 /// Whether a trusted grant for `identity` was made at `scope`, or in a
-/// checkout whose git directory `scope` shares, where the repository
-/// configuration is the same file.
+/// checkout of the repository that itself registered `scope` as a linked
+/// worktree, where the repository configuration is the same file. What
+/// `scope` says about itself never counts: any folder can hold a `.git` that
+/// names a trusted repository.
 fn grant_covers_checkout(
     registry: &ProjectRegistry,
     identity: &WorkspaceIdentity,
@@ -211,15 +213,14 @@ fn grant_covers_checkout(
     if granted.iter().any(|path| resolved(path) == here) {
         return true;
     }
-    let common_dir = |path: &Path| {
-        crate::repo::detect_repository_layout(path).map(|layout| resolved(&layout.common_dir))
-    };
-    let Some(here) = common_dir(scope) else {
+    let Some(common_dir) = agiworkforce_worktree::registering_common_dir(scope) else {
         return false;
     };
-    granted
-        .iter()
-        .any(|path| common_dir(path).as_deref() == Some(here.as_path()))
+    granted.iter().any(|path| {
+        agiworkforce_worktree::own_git_dir(path)
+            .or_else(|| agiworkforce_worktree::registering_common_dir(path))
+            .is_some_and(|granted| granted == common_dir)
+    })
 }
 
 /// Resolve the trust state a registry records for one workspace root.
@@ -596,20 +597,69 @@ pub fn open_restricted() {
     OPENED_RESTRICTED.store(true, Ordering::SeqCst);
 }
 
+fn opened_restricted() -> bool {
+    #[cfg(test)]
+    if TEST_OPENED_RESTRICTED.with(std::cell::Cell::get) {
+        return true;
+    }
+    OPENED_RESTRICTED.load(Ordering::SeqCst)
+}
+
 /// Whether what the folder at `root` supplies must be left unread.
 pub fn withholds_folder_content(root: &Path) -> bool {
-    let restricted = OPENED_RESTRICTED.load(Ordering::SeqCst);
-    #[cfg(test)]
-    let restricted = restricted || TEST_OPENED_RESTRICTED.with(std::cell::Cell::get);
-    restricted && !restrictions_for(root).repository_config
+    opened_restricted() && !restrictions_for(root).repository_config
+}
+
+/// What a person who set the folder up themselves can do about a refusal in
+/// a restricted folder.
+pub const TRUST_REMEDY: &str = "If this folder is yours, trust it: run `agi init` in it and start \
+     a new session, or /trust grant in the terminal app.";
+
+/// Why git does not run for `dir` in a folder opened restricted: its git data
+/// or its files are not its own, so git would read and change a repository
+/// or a folder the user never opened here.
+pub fn repository_refusal(dir: &Path) -> Option<String> {
+    if !withholds_folder_content(dir) {
+        return None;
+    }
+    let scope = crate::project_scope::resolve_project_scope(dir);
+    std::fs::symlink_metadata(scope.join(".git")).ok()?;
+    let borrowed = agiworkforce_worktree::own_git_dir(&scope).is_none()
+        && agiworkforce_worktree::registering_common_dir(&scope).is_none();
+    let elsewhere = || {
+        crate::repo::detect_repository_layout(&scope).is_some_and(|layout| {
+            !layout.bare && layout.root.canonicalize().ok() != scope.canonicalize().ok()
+        })
+    };
+    (borrowed || elsewhere()).then(|| {
+        format!(
+            "Git is off in this restricted folder, because its git data points to another folder. {TRUST_REMEDY}"
+        )
+    })
+}
+
+/// This thread acts as one that opened a folder restricted while it is held.
+#[cfg(test)]
+pub(crate) struct RestrictedOpen(bool);
+
+#[cfg(test)]
+impl RestrictedOpen {
+    pub(crate) fn enter() -> Self {
+        Self(TEST_OPENED_RESTRICTED.with(|cell| cell.replace(true)))
+    }
+}
+
+#[cfg(test)]
+impl Drop for RestrictedOpen {
+    fn drop(&mut self) {
+        TEST_OPENED_RESTRICTED.with(|cell| cell.set(self.0));
+    }
 }
 
 #[cfg(test)]
 pub(crate) fn with_restricted_open<T>(run: impl FnOnce() -> T) -> T {
-    let before = TEST_OPENED_RESTRICTED.with(|cell| cell.replace(true));
-    let result = run();
-    TEST_OPENED_RESTRICTED.with(|cell| cell.set(before));
-    result
+    let _restricted = RestrictedOpen::enter();
+    run()
 }
 
 pub fn is_trusted(root: &Path) -> bool {
@@ -934,6 +984,75 @@ mod tests {
         assert!(rendered.contains("Trust:     ask"));
         assert!(rendered.contains("Restricted:"));
         assert!(rendered.contains("commands have no network access"));
+    }
+
+    #[test]
+    fn a_planted_git_pointer_borrows_no_trust_and_a_registered_worktree_has_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().canonicalize().unwrap();
+        let good = root.join("good");
+        std::fs::create_dir(&good).unwrap();
+        let git = |dir: &Path, args: &[&str]| {
+            assert!(std::process::Command::new("git")
+                .args(["-c", "user.name=a", "-c", "user.email=a@example.test"])
+                .args(args)
+                .current_dir(dir)
+                .status()
+                .unwrap()
+                .success());
+        };
+        git(&good, &["init", "-q"]);
+        git(
+            &good,
+            &["remote", "add", "origin", "https://example.test/o/r.git"],
+        );
+        git(&good, &["commit", "-q", "--allow-empty", "-m", "one"]);
+        git(&good, &["worktree", "add", "-q", "../linked"]);
+        let registry = registry_with(&good, "ada", "laptop");
+        let trusted = |dir: &Path| {
+            status_from_registry(&registry, dir, "ada", "laptop").restrictions()
+                == TrustRestrictions::TRUSTED
+        };
+        assert!(trusted(&good));
+        assert!(trusted(&root.join("linked")));
+
+        let plant = |name: &str| {
+            let dir = root.join(name);
+            std::fs::create_dir(&dir).unwrap();
+            dir
+        };
+        for (name, pointer) in [
+            ("pointer", "gitdir: ../good/.git\n"),
+            ("entry", "gitdir: ../good/.git/worktrees/linked\n"),
+        ] {
+            let dir = plant(name);
+            std::fs::write(dir.join(".git"), pointer).unwrap();
+            assert!(!trusted(&dir), "{name}");
+        }
+        let handed_over = plant("handed-over");
+        git(&handed_over, &["init", "-q"]);
+        std::fs::write(
+            handed_over.join(".git/commondir"),
+            format!("{}\n", good.join(".git").display()),
+        )
+        .unwrap();
+        assert!(!trusted(&handed_over));
+        #[cfg(unix)]
+        {
+            let link = plant("link");
+            std::os::unix::fs::symlink("../good/.git", link.join(".git")).unwrap();
+            assert!(!trusted(&link));
+            with_restricted_open(|| assert!(repository_refusal(&link).is_some()));
+        }
+        with_restricted_open(|| {
+            assert!(repository_refusal(&root.join("pointer")).is_some());
+            assert_eq!(repository_refusal(&root), None);
+            let own = plant("own");
+            git(&own, &["init", "-q"]);
+            assert_eq!(repository_refusal(&own), None);
+            git(&own, &["config", "core.worktree", good.to_str().unwrap()]);
+            assert!(repository_refusal(&own).is_some());
+        });
     }
 
     #[test]

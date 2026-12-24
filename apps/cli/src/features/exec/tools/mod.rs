@@ -1008,6 +1008,17 @@ async fn execute_tool_with_scoped_permissions(
                 details,
             )
             .with_tool_subject(canonical_name, serde_json::to_value(&call.args)?)
+            .changing(
+                file_ops::proposed_file_changes(
+                    canonical_name,
+                    &call.args,
+                    &match opts.workspace_root.clone() {
+                        Some(root) => root,
+                        None => std::env::current_dir()?,
+                    },
+                )
+                .await,
+            )
             .because(ApprovalAskReason::ProtectedPath);
             let allowed = match request_approval(opts.approval_callback.as_ref(), request).await {
                 Some(decision) => approval_allows(decision),
@@ -1684,6 +1695,9 @@ async fn execute_resolve_conflict(
             Err(error) => return refuse(format!("Cannot resolve the repository root: {error}")),
         },
     };
+    if let Some(reason) = crate::trust::repository_refusal(&root) {
+        return refuse(reason);
+    }
     let relative = std::path::Path::new(path);
     if relative.is_absolute() {
         return refuse("path must be relative to the repository root".to_string());
@@ -1719,8 +1733,14 @@ async fn execute_resolve_conflict(
     )
     .await
     {
-        Ok((git, None)) => git,
-        Ok((git, Some(hooks))) => {
+        Ok(git::GatedGit {
+            git, asks: None, ..
+        }) => git,
+        Ok(git::GatedGit {
+            git,
+            asks: Some(hooks),
+            ..
+        }) => {
             let request = ApprovalRequest::new(
                 ApprovalRequestKind::Git {
                     tool_name: "resolve_conflict".to_string(),

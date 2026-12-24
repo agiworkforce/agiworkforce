@@ -384,6 +384,16 @@ form. It never uses a permission request for this, because some editors approve
 those by themselves. An editor that draws no forms keeps the session restricted;
 run `agi init` in the folder and start a new session to trust it.
 
+A folder is trusted for itself: a `.git` that points at a repository you trust
+borrows nothing from it, and only a worktree that repository registered shares
+its trust. In a restricted folder git works with the folder's hooks off, and is
+off altogether when the folder's git data belongs to another folder. The agent
+can save memory for that folder only.
+
+Every form carries `_meta["com.agiworkforce/form"].askedBy`: `host` for a
+question from `agi` itself, `agent` for one the model wrote. A client should
+label the second kind, because the model chooses its words.
+
 Zed: add the agent to `settings.json`, then pick it in the Agent Panel.
 
 ```json

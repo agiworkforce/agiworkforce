@@ -9,7 +9,7 @@ use crate::tui::approval_broker::{ApprovalDecision, ApprovalRequest, ApprovalReq
 
 mod operations;
 
-pub(super) use operations::{execute_git_tool, hook_gate};
+pub(super) use operations::{execute_git_tool, hook_gate, GatedGit};
 
 pub(super) fn worktree_permission_command(
     tool_name: &str,
@@ -116,6 +116,14 @@ async fn worktree_approval_denial(
     }
 }
 
+fn refused_repository(tool_name: &str, repo: &std::path::Path) -> Option<ToolResult> {
+    crate::trust::repository_refusal(repo).map(|output| ToolResult {
+        tool_name: tool_name.to_string(),
+        success: false,
+        output,
+    })
+}
+
 pub(super) async fn execute_enter_worktree(
     args: &HashMap<String, String>,
     require_confirmation: bool,
@@ -148,6 +156,9 @@ pub(super) async fn execute_enter_worktree(
     }
 
     let repo = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    if let Some(refused) = refused_repository("enter_worktree", &repo) {
+        return Ok(refused);
+    }
     let opts = crate::runtime::worktree::WorktreeOptions {
         branch: branch.clone(),
         base,
@@ -217,6 +228,9 @@ pub(super) async fn execute_exit_worktree(
     }
 
     let repo = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    if let Some(refused) = refused_repository("exit_worktree", &repo) {
+        return Ok(refused);
+    }
     match crate::runtime::worktree::exit_worktree(&repo, &path).await {
         Ok(()) => {
             let hcfg = crate::hooks::load_hooks_or_default();
@@ -251,6 +265,9 @@ pub(super) async fn execute_exit_worktree(
 
 pub(super) async fn execute_list_worktrees(_args: &HashMap<String, String>) -> Result<ToolResult> {
     let repo = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    if let Some(refused) = refused_repository("list_worktrees", &repo) {
+        return Ok(refused);
+    }
     match crate::runtime::worktree::list_worktrees(&repo).await {
         Ok(list) => {
             let entries: Vec<serde_json::Value> = list.iter().map(|w| {
