@@ -14,20 +14,13 @@
   inset: 0;
   z-index: -1;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--s-card) 91%, transparent);
+  background: var(--s-card);
   box-shadow: var(--s-lift-card);
-  backdrop-filter: blur(16px) saturate(1.5);
-  transition:
-    box-shadow var(--s-move) linear,
-    background-color var(--s-move) linear;
+  transition: box-shadow var(--s-move) linear;
 }
 
 .header[data-scrolled]::before {
   box-shadow: var(--s-lift-card-near);
-}
-
-.header:has([data-open])::before {
-  background: var(--s-card);
 }
 
 [data-site] .bar {
