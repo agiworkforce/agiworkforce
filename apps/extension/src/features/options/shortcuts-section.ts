@@ -9,6 +9,7 @@ import {
   shortcutCommandConflict,
   type PromptShortcut,
 } from '../side-panel/pageCommands';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 export interface SavedShortcutRow {
   id: string;
@@ -285,10 +286,7 @@ export function createShortcutsSection(
       const row = el('div', { class: 'opt-row opt-shortcut-row', role: 'listitem' });
       const text = el('div');
       text.appendChild(el('div', { class: 'opt-row-label' }, shortcut.name));
-      const date = new Date(shortcut.createdAt).toLocaleDateString([], {
-        month: 'short',
-        day: 'numeric',
-      });
+      const date = formatDaysAgo(shortcut.createdAt);
       text.appendChild(
         el(
           'div',

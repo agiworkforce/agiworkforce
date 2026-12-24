@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatFileName, formatRelativeTime, formatUpdatedLabel } from '../format';
+import {
+  formatDaysAgo,
+  formatDaysAgoLabel,
+  formatFileName,
+  formatRelativeTime,
+  formatUpdatedLabel,
+} from '../format';
 
 const originalRelativeTimeFormat = Intl.RelativeTimeFormat;
 
@@ -26,6 +32,15 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(now - 5 * 60_000)).toBe('5 minutes ago');
     expect(formatRelativeTime(now + 3_600_000)).toBe('in 1 hour');
   });
+
+  it('counts days, weeks and months once a day has passed', () => {
+    const now = new Date('2026-06-11T18:00:00Z').getTime();
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    expect(formatRelativeTime(now - 86_400_000)).toBe('1 day ago');
+    expect(formatRelativeTime(now - 7 * 86_400_000)).toBe('1 week ago');
+    expect(formatRelativeTime(now - 45 * 86_400_000)).toBe('1 month ago');
+    expect(formatRelativeTime(now + 2 * 86_400_000)).toBe('in 2 days');
+  });
 });
 
 describe('formatFileName', () => {
@@ -48,45 +63,58 @@ describe('formatFileName', () => {
   });
 });
 
-describe('formatUpdatedLabel', () => {
+describe('formatDaysAgo', () => {
   const now = Date.parse('2026-11-27T15:30:00Z');
   const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString().slice(0, 10);
 
   it.each([
-    [0, 'Updated today'],
-    [1, 'Updated yesterday'],
-    [2, 'Updated this week'],
-    [6, 'Updated this week'],
-    [7, 'Updated over a week ago'],
-    [13, 'Updated over a week ago'],
-    [14, 'Updated over 2 weeks ago'],
-    [21, 'Updated over 3 weeks ago'],
-    [29, 'Updated over 4 weeks ago'],
-    [30, 'Updated over a month ago'],
-    [59, 'Updated over a month ago'],
-    [61, 'Updated over 2 months ago'],
-    [364, 'Updated over 11 months ago'],
-    [365, 'Updated over a year ago'],
-    [729, 'Updated over a year ago'],
-    [730, 'Updated over 2 years ago'],
-  ])('labels a date %i days old', (days, expected) => {
-    expect(formatUpdatedLabel(daysAgo(days), now)).toBe(expected);
+    [0, 'today'],
+    [1, '1 day ago'],
+    [2, '2 days ago'],
+    [6, '6 days ago'],
+    [7, '1 week ago'],
+    [8, '8 days ago'],
+    [13, '13 days ago'],
+    [14, '2 weeks ago'],
+    [21, '3 weeks ago'],
+    [29, '4 weeks ago'],
+    [30, '1 month ago'],
+    [59, '1 month ago'],
+    [61, '2 months ago'],
+    [364, '11 months ago'],
+    [365, '1 year ago'],
+    [729, '1 year ago'],
+    [730, '2 years ago'],
+  ])('words a date %i days old', (days, expected) => {
+    expect(formatDaysAgo(daysAgo(days), now)).toBe(expected);
   });
 
   it('counts calendar days, so a date-only value does not change within a day', () => {
-    expect(formatUpdatedLabel('2026-11-27', Date.parse('2026-11-27T00:00:01Z'))).toBe(
-      'Updated today',
-    );
-    expect(formatUpdatedLabel('2026-11-27', Date.parse('2026-11-27T23:59:59Z'))).toBe(
-      'Updated today',
-    );
-    expect(formatUpdatedLabel('2026-11-27', Date.parse('2026-11-28T00:00:01Z'))).toBe(
-      'Updated yesterday',
-    );
+    expect(formatDaysAgo('2026-11-27', Date.parse('2026-11-27T00:00:01Z'))).toBe('today');
+    expect(formatDaysAgo('2026-11-27', Date.parse('2026-11-27T23:59:59Z'))).toBe('today');
+    expect(formatDaysAgo('2026-11-27', Date.parse('2026-11-28T00:00:01Z'))).toBe('1 day ago');
   });
 
-  it('treats a future date as today and an invalid date as empty', () => {
-    expect(formatUpdatedLabel('2027-01-01', now)).toBe('Updated today');
+  it("counts a moment in the viewer's own days", () => {
+    const lateLastNight = new Date(2026, 10, 26, 23, 50);
+    const thisMorning = new Date(2026, 10, 27, 0, 10).getTime();
+    expect(formatDaysAgo(lateLastNight, thisMorning)).toBe('1 day ago');
+  });
+
+  it('reads a date ahead of the clock as today', () => {
+    expect(formatDaysAgo('2026-11-28', now)).toBe('today');
+  });
+
+  it('starts a label with a capital and an update line with its verb', () => {
+    expect(formatDaysAgoLabel('2026-11-27', now)).toBe('Today');
+    expect(formatDaysAgoLabel(daysAgo(8), now)).toBe('8 days ago');
+    expect(formatUpdatedLabel('2026-11-27', now)).toBe('Updated today');
+    expect(formatUpdatedLabel(daysAgo(7), now)).toBe('Updated 1 week ago');
+  });
+
+  it('returns nothing for a value that is not a date', () => {
+    expect(formatDaysAgo('not a date', now)).toBe('');
+    expect(formatDaysAgoLabel('not a date', now)).toBe('');
     expect(formatUpdatedLabel('not a date', now)).toBe('');
   });
 });

@@ -9,6 +9,7 @@ import { translateUiPlural, useConfirmAction, useUnsavedChangesGuard } from '@ag
 import { cn } from '../lib/utils';
 import { toUserMessage } from '../lib/network-error';
 import { useMemoryStore, type MemoryFact } from '../stores/memoryStore';
+import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 
 const LEARNED_SOURCE = 'auto';
 const IMPORTED_SOURCE_PREFIX = 'imported:';
@@ -624,11 +625,6 @@ function syncStatusLabel(status: MemoryEditorSyncStatus, isAccountScoped: boolea
 }
 
 function updatedLabel(fact: MemoryFact): string {
-  const date = new Date(fact.updatedAt || fact.createdAt);
-  if (Number.isNaN(date.getTime())) return '';
-  const options: Intl.DateTimeFormatOptions =
-    date.getFullYear() === new Date().getFullYear()
-      ? { month: 'short', day: 'numeric' }
-      : { month: 'short', day: 'numeric', year: 'numeric' };
-  return ` · Updated ${new Intl.DateTimeFormat(undefined, options).format(date)}`;
+  const label = formatUpdatedLabel(fact.updatedAt || fact.createdAt);
+  return label && ` · ${label}`;
 }

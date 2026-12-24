@@ -15,6 +15,7 @@ import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 
 import { CHANGELOG_FEED_LINKS } from '../release-notes/changelog-feed';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Subprocessors',
@@ -97,16 +98,7 @@ const SUBS: Subprocessor[] = [
     purpose:
       'Inference for Cloud chat: Anthropic, OpenAI, Google and xAI. Your prompt and any attached content are sent to the provider serving the model you select; on the Free plan the default model is an OpenAI model, a Qwen model you pick goes through OpenRouter to Alibaba Cloud, as the Qwen row below says, and for the support assistant AGI chooses an Anthropic model, which receives what you write to support, the recent messages of that support conversation (including the support team’s replies) and the account facts the assistant looks up to answer you, never card details. DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today, because their operators are in a country on our exclusion list. Their models reach you through OpenRouter, as that row says. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
     region: 'United States and other regions, per provider',
-    registryProviderIds: [
-      'anthropic',
-      'openai',
-      'google',
-      'xai',
-      'deepseek',
-      'deepseek_anthropic',
-      'moonshot',
-      'moonshot_anthropic',
-    ],
+    registryProviderIds: ['anthropic', 'openai', 'google', 'xai', 'deepseek', 'moonshot'],
   },
   {
     name: 'OpenAI (dictation and Voice Mode)',
@@ -284,7 +276,7 @@ export default function SubprocessorsPage() {
                 </PageLink>
                 , and customers have 30 days from publication to object.
               </strong>{' '}
-              Last updated: {POLICY_LAST_UPDATED.subprocessors}.{' '}
+              Last updated: <RelativeDate date={POLICY_LAST_UPDATED.subprocessors} />.{' '}
               <PolicyVersionsLink policy="subprocessors" />
             </>
           }

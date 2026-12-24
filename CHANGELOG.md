@@ -16,6 +16,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - The newest models from Anthropic, OpenAI, Google and Moonshot replace the versions before them, in the model list and in Auto. Chats that used an older one keep their messages, and the app names the newer model to switch to.
 - The balanced Anthropic model now always thinks before it answers, as its maker no longer lets that be turned off. You can still choose how much.
+- Dates in the past read as how long ago, such as Today, 8 days ago or 1 month ago, on the website, the phone app and the browser and editor extensions. Dates still to come, billing and activity logs keep the calendar date.
 - Fast mode is not shown while no model offers it. The new version of the one model that had it does not.
 - Read aloud uses your device's own voice. The cloud voice it used is being shut down by its provider in January.
 - Models that their providers have shut down, or that a newer version replaced, are no longer offered through OpenRouter. Chats that used one keep their messages.

@@ -1,3 +1,5 @@
+import { formatDaysAgo } from '@agiworkforce/utils/format';
+
 export function formatNotificationTime(iso: string, now = Date.now()): string {
   const receivedAt = new Date(iso).getTime();
   if (!Number.isFinite(receivedAt)) return 'just now';
@@ -12,10 +14,5 @@ export function formatNotificationTime(iso: string, now = Date.now()): string {
   const diffHr = Math.floor(diffMin / 60);
   if (diffHr < 24) return `${diffHr}h ago`;
 
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 7) return `${diffDay}d ago`;
-
-  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(
-    new Date(receivedAt),
-  );
+  return formatDaysAgo(receivedAt, now);
 }

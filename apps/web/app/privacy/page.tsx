@@ -37,6 +37,7 @@ import {
   PRODUCT_ANALYTICS_RETENTION_KEY,
   settingDefinition,
 } from '@/features/admin/lib/settings-definitions';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const STATUTORY_RECORD_RETENTION_YEARS = Math.round(STATUTORY_RECORD_RETENTION_DAYS / 365.25);
 const METERING_EVIDENCE_RETENTION_YEARS = Math.round(METERING_EVIDENCE_RETENTION_DAYS / 365.25);
@@ -1135,8 +1136,8 @@ export default function PrivacyPage() {
                 place on the upgrade waitlist. The CLI supports Local and BYOK, including sessions
                 started in VS Code. Managed cloud is open by default, not invite-only.
               </strong>{' '}
-              Last updated: {POLICY_LAST_UPDATED.privacy}. Cloud is in public alpha.{' '}
-              <PolicyVersionsLink policy="privacy" />
+              Last updated: <RelativeDate date={POLICY_LAST_UPDATED.privacy} />. Cloud is in public
+              alpha. <PolicyVersionsLink policy="privacy" />
             </>
           }
           ctas={[]}

@@ -3,16 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { FileCode2 } from 'lucide-react';
 import { useArtifactIndex } from '@/features/chat/hooks/use-artifact-index';
+import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
 
 export interface ProjectArtifactsPanelProps {
   projectId: string;
   projectName: string;
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 /**
@@ -84,7 +79,7 @@ export function ProjectArtifactsPanel({ projectId, projectName }: ProjectArtifac
     >
       {artifacts.map((artifact) => {
         const title = artifact.title?.trim() || 'Untitled artifact';
-        const dateLabel = formatDate(artifact.createdAt);
+        const dateLabel = formatDaysAgoLabel(artifact.createdAt);
         return (
           <li
             key={artifact.id}

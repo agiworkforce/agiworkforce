@@ -72,16 +72,12 @@ import type {
   DirectoryEntry,
   DirectorySectionKey,
 } from './types';
+import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
 
 const RELATED_SECTION: DirectorySectionKey = 'connectors';
 const EMPTY_ENTRIES: readonly DirectoryEntry[] = [];
 const EMPTY_VALUES: readonly string[] = [];
 const HEADER_PILL_CLASS = 'bg-background';
-const ADDED_DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-};
 const CATEGORY_SEPARATOR = ', ';
 
 function ConnectorLogoTile({ detail }: { detail: DirectoryConnectorDetail }) {
@@ -164,10 +160,7 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 function formatAddedAt(value: string | undefined): string | null {
-  if (!value) return null;
-  const parsed = Date.parse(value);
-  if (Number.isNaN(parsed)) return null;
-  return new Date(parsed).toLocaleDateString(undefined, ADDED_DATE_FORMAT);
+  return value ? formatDaysAgoLabel(value) || null : null;
 }
 
 function resolveMode(detail: DirectoryConnectorDetail): DirectoryConnectableMode {

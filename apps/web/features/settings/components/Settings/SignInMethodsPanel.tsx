@@ -25,6 +25,7 @@ import {
 } from '@/lib/identity/client';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useSignInIdentities } from './use-sign-in-identities';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const IDENTITIES_PATH = '/api/settings/identities';
 const CREATION_SOURCE_LABEL: Readonly<Record<string, string>> = {
@@ -59,17 +60,14 @@ const rowStyle = {
 } as const;
 
 function formatDate(value: string | Date | null): string | null {
-  if (!value) return null;
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return value ? formatDaysAgo(value) || null : null;
 }
 
 function describePasskeys(passkeys: readonly IdentityPasskey[]): string {
   if (passkeys.length === 0) return 'None yet. Add one under Passkeys.';
   const count = `${passkeys.length} saved. Manage them under Passkeys.`;
   const newest = newestPasskeyDate(passkeys);
-  return newest ? `${count} Last added on ${newest}.` : count;
+  return newest ? `${count} Last added ${newest}.` : count;
 }
 
 function newestPasskeyDate(passkeys: readonly IdentityPasskey[]): string | null {

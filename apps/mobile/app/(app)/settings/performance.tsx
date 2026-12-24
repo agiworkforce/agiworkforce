@@ -49,6 +49,7 @@ import {
 import { readMemoryFootprintMB } from '@/services/processFootprint';
 import { formatAttachmentSize } from '@/src/features/chat/utils/attachmentSize';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 export const PERF_CHIP_SHOW_KEY = 'perf-show-chip-v1';
 
@@ -848,7 +849,7 @@ export default function PerformanceScreen() {
                   marginBottom: 6,
                 }}
               >
-                Last benchmark result, {new Date(lastBenchmark.ts).toLocaleDateString()}
+                Last benchmark result, {formatDaysAgo(lastBenchmark.ts)}
               </Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <StatChip

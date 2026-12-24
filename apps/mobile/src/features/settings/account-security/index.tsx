@@ -69,6 +69,7 @@ import {
 } from './service';
 import { appSessionLabel, isAppSession } from '@agiworkforce/types';
 import { toUserMessage } from '@/services/userMessage';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const AGI_ACCOUNT_SIGN_IN = 'AGI account';
 
@@ -648,7 +649,7 @@ export default function AccountSecurityScreen() {
                   icon={KeyRound}
                   value={
                     identity.lastAuthenticatedAt
-                      ? `Last used ${new Date(identity.lastAuthenticatedAt).toLocaleDateString()}`
+                      ? `Last used ${formatDaysAgo(identity.lastAuthenticatedAt)}`
                       : 'Linked'
                   }
                   isLast={!webPagesInApp && index === signInMethodRows - 1}

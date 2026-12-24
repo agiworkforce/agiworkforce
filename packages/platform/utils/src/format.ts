@@ -100,45 +100,71 @@ export function formatRelativeTime(date: string | number | Date): string {
   if (Math.abs(diffHours) < 24) {
     return formatRelativeUnit(rtf, diffHours, 'hour');
   }
-  return formatRelativeUnit(rtf, diffDays, 'day');
+  return diffDays < 0 ? daysAgoPhrase(-diffDays) : formatRelativeUnit(rtf, diffDays, 'day');
 }
 
 const DAY_MS = 86_400_000;
 const DAYS_PER_WEEK = 7;
 const DAYS_PER_MONTH = 30.4375;
 const DAYS_PER_YEAR = 365;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
-function utcDayNumber(ms: number): number {
-  return Math.floor(ms / DAY_MS);
+/** Whole calendar days: UTC days for a date-only value, the viewer's own days for a moment. */
+function calendarDaysBetween(date: string | number | Date, now: number): number | null {
+  const then = new Date(date);
+  if (Number.isNaN(then.getTime())) return null;
+  if (typeof date === 'string' && DATE_ONLY.test(date)) {
+    return Math.floor(now / DAY_MS) - Math.floor(then.getTime() / DAY_MS);
+  }
+  const today = new Date(now);
+  return Math.round(
+    (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
+      Date.UTC(then.getFullYear(), then.getMonth(), then.getDate())) /
+      DAY_MS,
+  );
+}
+
+function countAgo(count: number, unit: 'day' | 'week' | 'month' | 'year'): string {
+  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+}
+
+function daysAgoPhrase(days: number): string {
+  if (days <= 0) return 'today';
+  if (days < DAYS_PER_WEEK) return countAgo(days, 'day');
+  if (days === DAYS_PER_WEEK) return countAgo(1, 'week');
+  if (days < 2 * DAYS_PER_WEEK) return countAgo(days, 'day');
+  if (days < 30) return countAgo(Math.floor(days / DAYS_PER_WEEK), 'week');
+  if (days < DAYS_PER_YEAR) {
+    return countAgo(Math.max(1, Math.floor(days / DAYS_PER_MONTH)), 'month');
+  }
+  return countAgo(Math.floor(days / DAYS_PER_YEAR), 'year');
 }
 
 /**
- * Format how long ago something was updated in the help-centre wording of the
- * ChatGPT and Claude apps: "Updated today", "Updated yesterday", "Updated this
- * week", "Updated over a week ago", "Updated over 2 weeks ago", "Updated over a
- * month ago", "Updated over 3 months ago", "Updated over a year ago".
- * Buckets count whole UTC days, so a date-only value is stable all day.
+ * How long ago something happened, the one way every surface shows a past date:
+ * "today", "1 day ago", "1 week ago", "8 days ago", "2 weeks ago", "1 month
+ * ago", "2 years ago". For the middle of a sentence; `formatDaysAgoLabel`
+ * starts one.
  *
- * @param date - When the content was last updated
+ * @param date - When it happened
  * @param now - Clock reading in epoch milliseconds (default: Date.now())
  * @returns The phrase, or an empty string when the date is invalid
  */
-export function formatUpdatedLabel(date: string | number | Date, now: number = Date.now()): string {
-  const then = new Date(date).getTime();
-  if (Number.isNaN(then)) return '';
-  const days = Math.max(0, utcDayNumber(now) - utcDayNumber(then));
+export function formatDaysAgo(date: string | number | Date, now: number = Date.now()): string {
+  const days = calendarDaysBetween(date, now);
+  return days === null ? '' : daysAgoPhrase(days);
+}
 
-  if (days === 0) return 'Updated today';
-  if (days === 1) return 'Updated yesterday';
-  if (days < DAYS_PER_WEEK) return 'Updated this week';
-  if (days < 2 * DAYS_PER_WEEK) return 'Updated over a week ago';
-  if (days < 30) return `Updated over ${Math.floor(days / DAYS_PER_WEEK)} weeks ago`;
-  if (days < DAYS_PER_YEAR) {
-    const months = Math.max(1, Math.floor(days / DAYS_PER_MONTH));
-    return months === 1 ? 'Updated over a month ago' : `Updated over ${months} months ago`;
-  }
-  const years = Math.floor(days / DAYS_PER_YEAR);
-  return years === 1 ? 'Updated over a year ago' : `Updated over ${years} years ago`;
+/** `formatDaysAgo` where the phrase stands on its own: "Today", "8 days ago". */
+export function formatDaysAgoLabel(date: string | number | Date, now: number = Date.now()): string {
+  const phrase = formatDaysAgo(date, now);
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1);
+}
+
+/** When content was last changed: "Updated today", "Updated 8 days ago". */
+export function formatUpdatedLabel(date: string | number | Date, now: number = Date.now()): string {
+  const phrase = formatDaysAgo(date, now);
+  return phrase && `Updated ${phrase}`;
 }
 
 function formatRelativeUnit(

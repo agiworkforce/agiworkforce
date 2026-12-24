@@ -20,6 +20,7 @@ import {
   contactMailto,
 } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Copyright and IP complaints',
@@ -104,7 +105,7 @@ export default function CopyrightPage() {
               <Link href="/acceptable-use" className="agi-ds-link">
                 acceptable use policy
               </Link>
-              . Last updated: {POLICY_LAST_UPDATED.copyright}.{' '}
+              . Last updated: <RelativeDate date={POLICY_LAST_UPDATED.copyright} />.{' '}
               <PolicyVersionsLink policy="copyright" />
             </>
           }

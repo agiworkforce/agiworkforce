@@ -447,7 +447,7 @@ describe('/changelog lists policy changes', () => {
       .map((row) => {
         const link = within(row).getByRole('link');
         return {
-          date: row.firstElementChild?.textContent ?? '',
+          date: row.querySelector('time')?.getAttribute('datetime') ?? '',
           name: link.textContent ?? '',
           href: link.getAttribute('href') ?? '',
           text: row.textContent ?? '',

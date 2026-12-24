@@ -22,6 +22,7 @@ import {
 } from '@/lib/tool-approval-view';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import { connectorsReleased, hasReleasedConnectors } from '@agiworkforce/types';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Approvals',
@@ -99,7 +100,7 @@ export default function AgentPermissionsPage() {
               <a href="/acceptable-use" className="agi-ds-link">
                 /acceptable-use
               </a>
-              . Last updated: {POLICY_LAST_UPDATED.agentPermissions}.{' '}
+              . Last updated: <RelativeDate date={POLICY_LAST_UPDATED.agentPermissions} />.{' '}
               <PolicyVersionsLink policy="agentPermissions" />
             </>
           }

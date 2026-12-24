@@ -17,6 +17,7 @@ import {
   type SessionAuthority,
 } from '@/lib/identity/request-authority';
 import { toUserMessage } from '@/lib/user-error-message';
+import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
 
 const actionButtonStyle = {
   padding: 'var(--space-2) var(--space-3)',
@@ -30,9 +31,7 @@ const actionButtonStyle = {
 } as const;
 
 function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Date unavailable';
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  return formatDaysAgoLabel(value) || 'Date unavailable';
 }
 
 const AUDIENCE_LABELS: Record<PublishedArtifactSummary['visibility'], string> = {

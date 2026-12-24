@@ -27,6 +27,7 @@ import {
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import { AI_GENERATED_HEADER } from '@/lib/compliance/ai-act';
 import { helpArticlePath } from '@/lib/support/help-paths';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const CRISIS_RESOURCES_ARTICLE = 'crisis-resources';
 
@@ -281,7 +282,8 @@ export default function AcceptableUsePage() {
               <PageLink href="/terms" className="agi-ds-link">
                 terms of service
               </PageLink>
-              ; where they overlap, both apply. Last updated: {POLICY_LAST_UPDATED.acceptableUse}.{' '}
+              ; where they overlap, both apply. Last updated:{' '}
+              <RelativeDate date={POLICY_LAST_UPDATED.acceptableUse} />.{' '}
               <PolicyVersionsLink policy="acceptableUse" />
             </>
           }

@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { formatDistanceToNow } from 'date-fns';
 import { Archive, ArchiveRestore, Check, MessageSquare, Pause, Play, X } from 'lucide-react';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import {
@@ -24,6 +23,7 @@ import {
   workModeLabel,
   type TaskViews,
 } from './task-display';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 const CARD_ACTION_CLASS = 'h-7 px-2 text-sm text-muted-foreground pointer-coarse:min-h-11';
 
@@ -223,9 +223,7 @@ export function TasksBoard({
                             {pauseRequested ? 'Pausing' : taskStateLabel(workState)}
                           </span>
                           {isFallback ? null : <span>{workModeLabel(run.workMode)}</span>}
-                          <time dateTime={run.updatedAt}>
-                            {formatDistanceToNow(new Date(run.updatedAt), { addSuffix: true })}
-                          </time>
+                          <time dateTime={run.updatedAt}>{formatRelativeTime(run.updatedAt)}</time>
                         </span>
                       </button>
                       {pending ? (

@@ -3,6 +3,7 @@ import { MessageSquare, RotateCcw, X } from 'lucide-react';
 import { MediaJobListResponseSchema, type MediaJobEntry } from '@agiworkforce/cloud-contracts';
 import { Button, Spinner } from '@agiworkforce/ui';
 import { httpStatusMessage } from '../../lib/network-error';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 export interface MediaJobsTransport {
   listMediaJobs(): Promise<Response>;
@@ -33,8 +34,6 @@ const STATUS_CLASS: Record<MediaJobEntry['status'], string> = {
   done: 'text-[var(--chat-text-secondary)]',
   cancelled: 'text-[var(--chat-text-muted)]',
 };
-
-const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 function inFlight(job: MediaJobEntry): boolean {
   return job.status === 'queued' || job.status === 'running';
@@ -135,8 +134,7 @@ export function MediaJobsSection({ transport }: { transport: MediaJobsTransport 
               <div className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:basis-full">
                 <p className="line-clamp-2 text-sm text-[var(--chat-text-primary)]">{job.prompt}</p>
                 <p className="text-xs text-[var(--chat-text-muted)]">
-                  {KIND_LABEL[job.kind]} · {job.model} ·{' '}
-                  {DATE_FORMAT.format(new Date(job.created_at))}
+                  {KIND_LABEL[job.kind]} · {job.model} · {formatRelativeTime(job.created_at)}
                 </p>
                 {job.error ? (
                   <p className="text-xs text-[var(--chat-destructive-text)]">{job.error}</p>

@@ -1060,6 +1060,11 @@
           "digest": "9a3a14d9e8fc5488",
           "summary": "Individual plans gain a support target: the support assistant at any time and a person on request, with a target first response of 24 to 48 business hours (Monday to Friday, Central Time). Support requests now open cases in one queue with plan-derived priority and calendar-based deadlines, and first response is measured internally. Team and Enterprise commitments are unchanged.",
           "note": "The founder set the 24 to 48 business-hour default on 2026-12-13 (decisions D-2026-12-13-04 and D-2026-12-13-05); business hours count whole Monday-to-Friday days in America/Chicago, so the target reads as one to two business days. Must ship with the support desk and case service of branch feat/support-ecosystem (migrations 0477 and 0478), never before. Not legal advice; no counsel is retained (D-2026-12-02-24). First dated 2026-12-13. Under the owner's standing rule that a release carrying policy text moves the date to the ship day, this entry shows that first date until the release's last commit sets its date to the day that release ships, and the date moves again if the release slips."
+        },
+        {
+          "date": "2026-12-21",
+          "digest": "4c1311254fa778c1",
+          "note": "Editorial, recorded 2026-12-24. The page now says how long ago it was last updated, so the locale string that formatted its date left the source. The exact date stays in the page's time element and in the list of versions. No commitment, target or credit changes, so the date does not move."
         }
       ]
     },

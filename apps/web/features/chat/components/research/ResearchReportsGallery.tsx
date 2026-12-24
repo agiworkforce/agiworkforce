@@ -26,6 +26,7 @@ import { translateUiPlural } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { ResearchReportView } from './ResearchReportView';
 import { toUserMessage } from '@/lib/user-error-message';
+import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
 
 /** How many reports the gallery asks for (endpoint caps the query at 100). */
 const GALLERY_LIMIT = 50;
@@ -41,18 +42,6 @@ type GalleryReport = ResearchReport & { query?: string; model?: string; provider
 interface ReportsPage {
   reports?: GalleryReport[];
   nextCursor?: string | null;
-}
-
-/** Short absolute date; a research report is an artifact, not a live feed. */
-function formatCreatedAt(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const sameYear = date.getFullYear() === new Date().getFullYear();
-  return date.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  });
 }
 
 function ReportRow({ report, onOpen }: { report: GalleryReport; onOpen: () => void }) {
@@ -75,7 +64,7 @@ function ReportRow({ report, onOpen }: { report: GalleryReport; onOpen: () => vo
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium text-foreground">{label}</span>
           <span className="mt-0.5 block truncate text-caption text-muted-foreground">
-            {formatCreatedAt(report.createdAt)}
+            {formatDaysAgoLabel(report.createdAt)}
             {` · ${translateUiPlural('chat', 'counts.sources', report.sourcesConsulted, {
               one: '{{count}} source',
               other: '{{count}} sources',

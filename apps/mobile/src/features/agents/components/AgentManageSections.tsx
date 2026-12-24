@@ -51,6 +51,7 @@ import {
   updateAgentShare,
   uploadAgentFile,
 } from '../service';
+import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
 
 const VISIBILITY_LABELS: Record<AgentVisibility, string> = {
   private: 'Only you',
@@ -271,11 +272,7 @@ function AgentPublishSection({
                   }`}
                 </Text>
                 <MetaText>
-                  {[
-                    new Date(version.publishedAt).toLocaleDateString(),
-                    version.publishedByName,
-                    version.note,
-                  ]
+                  {[formatDaysAgoLabel(version.publishedAt), version.publishedByName, version.note]
                     .filter(Boolean)
                     .join(' · ')}
                 </MetaText>

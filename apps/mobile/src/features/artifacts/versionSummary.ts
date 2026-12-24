@@ -1,4 +1,5 @@
 import { translatePlural } from '@/src/i18n/plural';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 export interface VersionedContent {
   content: string;
@@ -70,10 +71,7 @@ export function describeArtifactVersionChange(
 }
 
 function formatVersionTime(value: string | undefined): string | null {
-  if (!value) return null;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return value ? formatRelativeTime(value) || null : null;
 }
 
 export function summarizeArtifactVersions(

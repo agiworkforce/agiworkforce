@@ -17,6 +17,7 @@ import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { SITE_NAME } from '@/lib/seo/site';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SettingsPageLink } from '../components/SettingsSectionLink';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 type ReferralOverview = ReferralOverviewResponse;
 type ReferralProgram = ReferralOverview['program'];
@@ -291,7 +292,7 @@ export function ReferralsSection() {
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground">
-                          Friend who joined {formatDate(friend.joinedAt)}
+                          Friend who joined {formatDaysAgo(friend.joinedAt)}
                         </p>
                         <p className="text-xs text-muted-foreground">{status.detail}</p>
                       </div>

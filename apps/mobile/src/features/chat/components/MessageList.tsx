@@ -51,6 +51,7 @@ import type { ImageAreaEdit } from '@/src/features/image/components/ImageAreaEdi
 import type { ImageWholeEdit } from '@/src/features/image/wholeImageEdit';
 import type { VoiceOutputOwner } from '@/src/features/voice/services/voiceOutput';
 import type { ResponseRatingDetailsInput } from '@/src/features/chat/services/cloudMessageMutations';
+import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
 
 const NEAR_BOTTOM_THRESHOLD = 150;
 const TIME_DIVIDER_GAP_MS = 3 * 60 * 60 * 1000;
@@ -76,18 +77,10 @@ export function TimeDivider({ createdAt, now }: { createdAt: string; now?: Date 
   const sent = new Date(createdAt);
   if (Number.isNaN(sent.getTime())) return null;
   const reference = now ?? new Date();
-  const daysAgo = Math.round((startOfDay(reference) - startOfDay(sent)) / (24 * 60 * 60 * 1000));
   const day =
-    daysAgo === 0
+    startOfDay(reference) === startOfDay(sent)
       ? t('timeDivider.today', 'Today')
-      : daysAgo === 1
-        ? t('timeDivider.yesterday', 'Yesterday')
-        : sent.toLocaleDateString([], {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-            ...(sent.getFullYear() === reference.getFullYear() ? {} : { year: 'numeric' }),
-          });
+      : formatDaysAgoLabel(sent, reference.getTime());
   const time = sent.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   return (

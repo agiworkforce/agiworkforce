@@ -1,7 +1,18 @@
+import { formatDaysAgo, formatRelativeTime } from '@agiworkforce/utils/format';
+
+const DAY_MS = 86_400_000;
+
 export function formatTimestamp(iso: string): string {
   const parsed = Date.parse(iso);
   if (Number.isNaN(parsed)) return iso;
   return new Date(parsed).toLocaleString();
+}
+
+/** How long ago something happened: "5 minutes ago", "8 days ago". */
+export function formatPast(iso: string, now = Date.now()): string {
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return iso;
+  return now - parsed < DAY_MS ? formatRelativeTime(parsed) : formatDaysAgo(parsed, now);
 }
 
 export function formatDuration(milliseconds: number): string {

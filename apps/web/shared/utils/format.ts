@@ -2,6 +2,8 @@ export {
   formatDate,
   formatDateTime,
   formatRelativeTime,
+  formatDaysAgo,
+  formatDaysAgoLabel,
   formatCurrency,
   formatNumber,
   formatBytes,

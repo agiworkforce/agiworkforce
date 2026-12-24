@@ -55,7 +55,7 @@ describe('MessageBubble timestamp (CLR-03)', () => {
       expect(stamp.getAttribute('dateTime')).toBe(SENT_AT.toISOString());
       expect(stamp.getAttribute('title')).toBe(SENT_AT.toLocaleString());
       expect(stamp.textContent).toBe(sentAtLabel(SENT_AT));
-      expect(stamp.textContent).toContain('2024');
+      expect(stamp.textContent).toMatch(/ago, /u);
     },
   );
 

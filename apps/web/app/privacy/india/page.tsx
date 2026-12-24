@@ -28,6 +28,7 @@ import {
 import { CONSENT_PURPOSES, MARKETING_EMAIL_CONSENT_PURPOSE } from '@/lib/consent-purposes';
 import { PUBLISHED_RETENTION_CRON_TIMES } from '@/lib/legal/published-cron-schedules';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'India: DPDP notice',
@@ -276,8 +277,8 @@ export default function IndiaDpdpNoticePage() {
               </PageLink>
               , which describes the same processing in more detail;{' '}
               <strong>where the two differ on your rights in India, this page governs.</strong> Last
-              updated: {POLICY_LAST_UPDATED.indiaPrivacy}. Cloud is in public alpha.{' '}
-              <PolicyVersionsLink policy="indiaPrivacy" />
+              updated: <RelativeDate date={POLICY_LAST_UPDATED.indiaPrivacy} />. Cloud is in public
+              alpha. <PolicyVersionsLink policy="indiaPrivacy" />
             </Prose>
           </Stack>
         </Section>

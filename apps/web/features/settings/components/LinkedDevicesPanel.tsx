@@ -12,7 +12,7 @@ import { PRODUCT_NAMES, remoteControlReleased } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
-import { formatSettingsDateTime } from '../lib/format-date-time';
+import { formatDaysAgo, formatRelativeTime } from '@agiworkforce/utils/format';
 
 export interface LinkedDevice {
   id: string;
@@ -91,10 +91,6 @@ const CAPABILITY_LABELS: Array<[keyof DeviceCapabilities, string]> = [
   ['remoteControl', 'Remote Control'],
 ];
 
-function formatDateTime(value: string | null): string {
-  return formatSettingsDateTime(value) ?? 'at an unknown time';
-}
-
 function describe(device: LinkedDevice): string {
   const platform = device.platform ? (PLATFORM_LABELS[device.platform] ?? device.platform) : null;
   return device.name?.trim() || platform || SURFACE_LABELS[device.kind] || 'Linked app';
@@ -133,8 +129,8 @@ function describeState(device: LinkedDevice): string {
   if (device.hasLiveCredential !== null) {
     parts.push(device.hasLiveCredential ? 'Signed in' : 'Signed out');
   }
-  if (device.lastSeenAt) parts.push(`Last seen ${formatDateTime(device.lastSeenAt)}`);
-  if (device.registeredAt) parts.push(`Linked ${formatDateTime(device.registeredAt)}`);
+  if (device.lastSeenAt) parts.push(`Last seen ${formatRelativeTime(device.lastSeenAt)}`);
+  if (device.registeredAt) parts.push(`Linked ${formatDaysAgo(device.registeredAt)}`);
   return parts.join(' · ');
 }
 

@@ -27,6 +27,7 @@ import {
   UNSERVED_SUBDIVISIONS,
   isUnderUsSanctions,
 } from '@agiworkforce/compliance/service-regions';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const listInEnglish = (names: readonly string[]) =>
   new Intl.ListFormat('en', { type: 'conjunction' }).format(names);
@@ -95,7 +96,7 @@ export default function SupportedCountriesPage() {
               AGI Workforce is offered in every country and territory except the ones listed on this
               page. Some are closed to {LEGAL_ENTITY} by United States sanctions law, and the rest
               are places where we do not offer the service. Last updated:{' '}
-              {POLICY_LAST_UPDATED.supportedCountries}.{' '}
+              <RelativeDate date={POLICY_LAST_UPDATED.supportedCountries} />.{' '}
               <PolicyVersionsLink policy="supportedCountries" />
             </>
           }

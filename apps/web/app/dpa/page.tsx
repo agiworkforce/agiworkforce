@@ -29,6 +29,7 @@ import {
   contactMailto,
 } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Data Processing Addendum',
@@ -471,8 +472,8 @@ export default function DpaPage() {
                 nothing, and it does not make AGI a processor of your prompt content under BYOK,
                 where you contract the model provider directly.
               </strong>{' '}
-              Last updated: {POLICY_LAST_UPDATED.dpa}. Cloud is in public alpha.{' '}
-              <PolicyVersionsLink policy="dpa" />
+              Last updated: <RelativeDate date={POLICY_LAST_UPDATED.dpa} />. Cloud is in public
+              alpha. <PolicyVersionsLink policy="dpa" />
             </>
           }
           ctas={[]}

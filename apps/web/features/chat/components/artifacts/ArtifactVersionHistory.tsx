@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import type { SharedArtifact } from '@agiworkforce/types';
 import { translateUiPlural } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 export interface ArtifactVersionHistoryProps {
   id: string;
@@ -67,10 +68,7 @@ function describeChange(versions: SharedArtifact[], index: number): string {
 }
 
 function formatWhen(value: string | undefined): string | null {
-  if (!value) return null;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return value ? formatRelativeTime(value) || null : null;
 }
 
 export function ArtifactVersionHistory({

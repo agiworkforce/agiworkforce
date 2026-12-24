@@ -6,7 +6,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { tPlural } from '../../l10n';
 import { accountRefusalMessage, UNEXPLAINED_REFUSAL_SENTENCE } from '../../utils/accountRefusal';
-import { formatDuration, formatTimestamp } from '../../utils/format';
+import { formatDuration, formatPast, formatTimestamp } from '../../utils/format';
 
 export type ScheduleStatus = ManagedCloudScheduleTask['status'];
 export type ScheduleRunStatus = ManagedCloudScheduleRun['status'];
@@ -79,7 +79,7 @@ export function scheduleNextRunLabel(task: ManagedCloudScheduleTask, now = Date.
 export function scheduleLastRunLabel(task: ManagedCloudScheduleTask): string {
   if (task.lastError !== null && task.lastError.trim() !== '') return 'last run failed';
   if (task.lastExecutedAt === null) return 'never run';
-  return `last ran ${formatTimestamp(task.lastExecutedAt)}`;
+  return `last ran ${formatPast(task.lastExecutedAt)}`;
 }
 
 export function scheduleDescription(task: ManagedCloudScheduleTask, now = Date.now()): string {
@@ -119,7 +119,7 @@ export function scheduleRunLabel(run: ManagedCloudScheduleRun): string {
   const status = describeScheduleRunTiming(run, formatTimestamp)?.skipped
     ? 'Skipped'
     : scheduleRunStatusLabel(run.status);
-  return `${status} · ${formatTimestamp(run.startedAt)}`;
+  return `${status} · ${formatPast(run.startedAt)}`;
 }
 
 const RUN_OUTPUT_PREVIEW_LENGTH = 120;

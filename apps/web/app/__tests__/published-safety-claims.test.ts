@@ -609,19 +609,27 @@ describe('the privacy policy additions', () => {
 });
 
 describe('dated labels', () => {
+  // The space before a component may be written as {' '} when the line wraps.
+  const page = (path: string) => prose(path).replaceAll("{' '}", '').replace(/\s+/gu, ' ');
+
   it('prints last updated, not reviewed, on the three ledger pages', () => {
-    expect(read('app/security/page.tsx')).toContain('Last updated {LAST_UPDATED}.');
-    expect(read('app/sla/page.tsx')).toContain('Last updated {LAST_UPDATED}.');
-    expect(read('app/trust/page.tsx')).toContain('Last updated {LAST_UPDATED}. Next review');
-    for (const page of ['app/security/page.tsx', 'app/sla/page.tsx', 'app/trust/page.tsx']) {
-      expect(read(page)).not.toMatch(/>\s*(?:Last reviewed|Reviewed) \{/u);
+    const dated = (constant: string) => `Last updated <RelativeDate date={${constant}} inline />.`;
+    expect(page('app/security/page.tsx')).toContain(dated('LAST_UPDATED'));
+    expect(page('app/sla/page.tsx')).toContain(dated('POLICY_LAST_UPDATED.sla'));
+    expect(page('app/trust/page.tsx')).toContain(`${dated('LAST_UPDATED')} Next review`);
+    for (const path of ['app/security/page.tsx', 'app/sla/page.tsx', 'app/trust/page.tsx']) {
+      expect(read(path)).not.toMatch(/>\s*(?:Last reviewed|Reviewed) \{/u);
     }
   });
 
   it('dates the model licences page and still shows when the model list was synced', () => {
-    const page = prose('app/model-licenses/page.tsx');
-    expect(page).toContain('Last updated: {POLICY_LAST_UPDATED.modelLicenses}.');
-    expect(page).toContain('Model list last synced: {modelRegistry.lastUpdated}.');
+    const licences = page('app/model-licenses/page.tsx');
+    expect(licences).toContain(
+      'Last updated: <RelativeDate date={POLICY_LAST_UPDATED.modelLicenses} />.',
+    );
+    expect(licences).toContain(
+      'Model list last synced: <RelativeDate date={modelRegistry.lastUpdated} />.',
+    );
   });
 
   it('takes the referral age from the account rule', () => {

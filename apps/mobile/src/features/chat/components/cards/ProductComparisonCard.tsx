@@ -11,6 +11,7 @@ import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { SideScroller } from '../SideScroller';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 export const PRICE_NOT_FOUND = 'Price not found';
 export const SPEC_NOT_LISTED = 'Not listed';
@@ -29,9 +30,7 @@ export function formatProductPrice(price: ProductComparisonPrice): string {
 }
 
 function formatCheckedAt(checkedAt: string): string | null {
-  const date = new Date(checkedAt);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+  return formatDaysAgo(checkedAt) || null;
 }
 
 function hostnameOf(url: string): string {

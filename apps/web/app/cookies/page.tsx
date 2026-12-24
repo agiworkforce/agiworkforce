@@ -23,6 +23,7 @@ import { GLOBAL_PRIVACY_CONTROL_BLOCKS_GRANT_NOTICE } from '@/lib/consent-signal
 import { TERMS_GATE_STORAGE_KEY } from '@/app/signup/signupAttemptMarkers';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import { REFERRAL_ATTRIBUTION_COOKIE, REFERRAL_PROGRAM } from '@/lib/services/referral-program';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Cookie policy',
@@ -309,7 +310,8 @@ export default function CookiesPage() {
               We use the minimum needed to keep you signed in and the site functional. No
               advertising cookies, ever. Analytics is opt-in and the consent check fails closed: if
               we cannot read your choice, analytics stays off. Last updated:{' '}
-              {POLICY_LAST_UPDATED.cookies}. <PolicyVersionsLink policy="cookies" />
+              <RelativeDate date={POLICY_LAST_UPDATED.cookies} />.{' '}
+              <PolicyVersionsLink policy="cookies" />
             </>
           }
           ctas={[]}

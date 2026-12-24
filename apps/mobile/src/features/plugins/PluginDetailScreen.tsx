@@ -72,6 +72,7 @@ import {
   updatePluginSettings,
 } from './service';
 import { usePluginActions } from './usePluginActions';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 interface PluginDetailState {
   entry: PluginDirectoryEntryWire;
@@ -461,7 +462,7 @@ export function PluginDetailScreen() {
           <SectionCard title="Security scan">
             <MetaText>
               {state.scan
-                ? `${PLUGIN_SCAN_VERDICT_COPY[state.scan.verdict]} Scanned ${new Date(state.scan.scannedAt).toLocaleDateString()}.`
+                ? `${PLUGIN_SCAN_VERDICT_COPY[state.scan.verdict]} Scanned ${formatDaysAgo(state.scan.scannedAt)}.`
                 : PLUGIN_SCAN_NONE_COPY}
             </MetaText>
             {state.scan?.findings.map((finding) => (

@@ -13,6 +13,7 @@ import {
   contactMailto,
 } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'EU representative',
@@ -37,7 +38,7 @@ export default function EuRepresentativePage() {
                 Article 27 GDPR.
               </strong>{' '}
               We would rather state that than defer it. Last updated:{' '}
-              {POLICY_LAST_UPDATED.euRepresentative}.{' '}
+              <RelativeDate date={POLICY_LAST_UPDATED.euRepresentative} />.{' '}
               <PolicyVersionsLink policy="euRepresentative" />
             </>
           }

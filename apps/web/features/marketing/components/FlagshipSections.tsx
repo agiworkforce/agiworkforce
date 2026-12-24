@@ -5,6 +5,7 @@ import { ProductFrame, type ProductFrameImage, type ProductFrameVariant } from '
 import { Reveal } from './Reveal';
 import { ScrollDeck } from './motion/ScrollDeck';
 import { Stage } from './motion/Stage';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 const TRUST_STAGGER_MS = 80;
 const CAP_STAGGER_MS = 60;
@@ -387,7 +388,9 @@ export function LatestBlock({
       <div className="agi-fl-latest-grid">
         {entries.map((entry) => (
           <Link href={more.href} className="agi-fl-latest-card" key={entry.date + entry.headline}>
-            <span className="agi-fl-latest-date">{entry.date}</span>
+            <span className="agi-fl-latest-date">
+              <RelativeDate date={entry.date} />
+            </span>
             <span className="agi-fl-latest-headline">{entry.headline}</span>
             <span className="agi-fl-latest-summary">{entry.summary}</span>
           </Link>

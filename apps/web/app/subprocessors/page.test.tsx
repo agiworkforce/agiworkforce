@@ -12,6 +12,7 @@ vi.mock('@/features/marketing/components/MarketingFooter', () => ({
 
 import SubprocessorsPage from './page';
 import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
+import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
 
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 
@@ -68,7 +69,10 @@ describe('SubprocessorsPage', () => {
 
     expect(copy).not.toMatch(/Always, for the MiniMax, Qwen and Zhipu models/);
     expect(copy).not.toMatch(/reached through OpenRouter rather than directly/);
-    expect(copy).toMatch(/A Qwen request goes through OpenRouter to Alibaba Cloud.s US East hosts/);
+    expect(copy).toMatch(
+      /A model whose weights are public.*goes through OpenRouter to the hosts its row names/,
+    );
+    expect(copy).toMatch(/keeps its weights closed goes to that developer.s own service first/);
     expect(copy).toMatch(
       /Cloud refuses an OpenRouter route that does not name the hosts allowed to serve it/,
     );
@@ -99,8 +103,8 @@ describe('SubprocessorsPage', () => {
   it('states when the page was last updated', () => {
     render(<SubprocessorsPage />);
 
-    expect(
-      screen.getByText(new RegExp(`Last updated:\\s*${POLICY_LAST_UPDATED.subprocessors}`)),
-    ).toBeInTheDocument();
+    const updated = document.querySelector(`time[datetime="${POLICY_LAST_UPDATED.subprocessors}"]`);
+    expect(updated).toHaveTextContent(formatDaysAgoLabel(POLICY_LAST_UPDATED.subprocessors));
+    expect(updated?.parentElement?.textContent).toContain('Last updated: ');
   });
 });

@@ -9,7 +9,7 @@ import {
   type ManagedCloudProjectUpdateRequest,
 } from '@agiworkforce/cloud-contracts';
 import { Config } from '../../platform/config';
-import { formatTimestamp } from '../../utils/format';
+import { formatPast } from '../../utils/format';
 import {
   modelDisplayLabel,
   normalizeSelectableConfiguredModelId,
@@ -123,7 +123,7 @@ export function buildProjectDetailItems(input: {
     for (const conversation of input.conversations) {
       items.push({
         label: `$(comment-discussion) ${conversation.title.trim() || 'Untitled conversation'}`,
-        description: formatTimestamp(conversation.updatedAt),
+        description: formatPast(conversation.updatedAt),
         action: 'open-conversation',
         conversationId: conversation.id,
       });

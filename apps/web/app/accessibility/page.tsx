@@ -8,6 +8,7 @@ import { Ledger, type LedgerRow } from '@/features/marketing/components/system';
 import { CONTACT_EMAIL, POLICY_LAST_UPDATED, contactMailto } from '@/lib/legal-constants';
 import { ScanScope } from './ScanScope';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Accessibility',
@@ -82,7 +83,8 @@ export default function AccessibilityPage() {
               We aim for WCAG 2.1 AA across the web app and the marketing site. Below is what
               we&rsquo;ve done, what is in flight, and the known gaps. If you hit a barrier, email
               {CONTACT_EMAIL}, and we treat it as a top priority. Last updated:{' '}
-              {POLICY_LAST_UPDATED.accessibility}. <PolicyVersionsLink policy="accessibility" />
+              <RelativeDate date={POLICY_LAST_UPDATED.accessibility} />.{' '}
+              <PolicyVersionsLink policy="accessibility" />
             </>
           }
           ctas={[]}

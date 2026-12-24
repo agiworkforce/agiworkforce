@@ -26,6 +26,7 @@ vi.mock('@/features/marketing/components/MarketingFooter', () => ({
 }));
 
 import AgentPermissionsPage from './page';
+import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
 
 const SECURITY_DOC = path.resolve(__dirname, '../../../..', 'docs/security/security.md');
 const COMPUTER_USE_SOURCE = path.resolve(
@@ -97,9 +98,11 @@ describe('AgentPermissionsPage', () => {
   it('states when the page was last updated', () => {
     render(<AgentPermissionsPage />);
 
-    expect(
-      screen.getByText(new RegExp(`Last updated:\\s*${POLICY_LAST_UPDATED.agentPermissions}`)),
-    ).toBeInTheDocument();
+    const updated = document.querySelector(
+      `time[datetime="${POLICY_LAST_UPDATED.agentPermissions}"]`,
+    );
+    expect(updated).toHaveTextContent(formatDaysAgoLabel(POLICY_LAST_UPDATED.agentPermissions));
+    expect(updated?.parentElement?.textContent).toContain('Last updated: ');
   });
 
   it('leads with the website default the gate actually applies', () => {

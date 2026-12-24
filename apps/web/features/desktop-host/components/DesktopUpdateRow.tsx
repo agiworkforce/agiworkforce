@@ -6,6 +6,7 @@ import type { HostUpdateAvailability } from '@agiworkforce/local-runtime-contrac
 import { toUserMessage } from '@/lib/user-error-message';
 import { useDesktopHost } from '../lib/host';
 import { installUpdate } from '../lib/update-install';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 const LABEL = 'App version';
 const CHECK_LABEL = 'Check for updates';
@@ -56,12 +57,6 @@ const buttonStyle: CSSProperties = {
   cursor: 'pointer',
   whiteSpace: 'nowrap',
 };
-
-function formatCheckedAt(iso: string): string | null {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-}
 
 export function DesktopUpdateRow() {
   const host = useDesktopHost();
@@ -137,7 +132,7 @@ export function DesktopUpdateRow() {
         ? result?.version
         : result.stagedVersion;
   const downloading = !readyToInstall && result?.downloading === true;
-  const lastChecked = result?.checkedAt ? formatCheckedAt(result.checkedAt) : null;
+  const lastChecked = result?.checkedAt ? formatRelativeTime(result.checkedAt) || null : null;
 
   return (
     <div style={rowStyle}>

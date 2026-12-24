@@ -24,6 +24,7 @@ import {
 } from '@/src/features/reflect';
 import { translatePlural } from '@/src/i18n/plural';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 type ReflectRecapOngoingWork = NonNullable<ReflectRecap['ongoingWork']>[number];
 type ReflectInsightDimension = ReflectRecap['insights'][number]['dimension'];
@@ -47,11 +48,7 @@ function describeOngoingWork(item: ReflectRecapOngoingWork): string {
     one: '{{count}} follow-up',
     other: '{{count}} follow-ups',
   });
-  const lastActive = new Date(item.lastActiveAt).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
-  return [item.projectName, span, followUps, `last active ${lastActive}`]
+  return [item.projectName, span, followUps, `last active ${formatDaysAgo(item.lastActiveAt)}`]
     .filter(Boolean)
     .join(' · ');
 }

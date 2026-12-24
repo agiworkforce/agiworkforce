@@ -22,6 +22,7 @@ import { useSession } from '@/lib/identity/client';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { useArtifactsStore } from '@/features/chat/stores/artifacts-store';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 export interface PublishedArtifactViewProps {
   title: string;
@@ -44,12 +45,6 @@ function connectorList(connectors: readonly string[]): string {
       .join(' '),
   );
   return new Intl.ListFormat(undefined, { type: 'conjunction' }).format(names);
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 /** Untrusted content: the kind branch is the security boundary (publishedArtifactRender.ts). */
@@ -88,7 +83,7 @@ export function PublishedArtifactView({
     [kind, content],
   );
 
-  const publishedLabel = formatDate(publishedAt);
+  const publishedLabel = formatDaysAgo(publishedAt);
   const heading = title || t('artifactPublish.untitled', 'Published artifact');
   const returnPath = token ? `/shared-artifact/${token}` : '/chat';
 

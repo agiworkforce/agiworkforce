@@ -22,6 +22,7 @@ import {
   ROUTE_ISOLATION_COUNTS as ROUTE_ISOLATION,
 } from '@/lib/legal/published-counts';
 import '@/features/marketing/components/pages/company/company.css';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Trust and compliance status',
@@ -296,7 +297,7 @@ export default function TrustPage() {
         <Section id="review" labelledBy="agi-trust-review-title" rule>
           <Stack gap="tight">
             <h2 className="agi-ds-h2" id="agi-trust-review-title">
-              Last updated {LAST_UPDATED}. Next review {NEXT_REVIEW}.
+              Last updated <RelativeDate date={LAST_UPDATED} inline />. Next review {NEXT_REVIEW}.
             </h2>
             <Prose size="sm">
               Cloud is in public alpha. <PolicyVersionsLink policy="trust" />

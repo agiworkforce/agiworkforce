@@ -26,12 +26,10 @@ import {
 import { listSupportTickets, openSupportTicket, type SupportTicketView } from './service';
 import { SUPPORT_EMAIL } from './contact';
 import { toUserMessage } from '@/services/userMessage';
+import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 function formatDate(iso: string): string {
-  const at = new Date(iso);
-  return Number.isNaN(at.getTime())
-    ? iso
-    : at.toLocaleDateString(undefined, { dateStyle: 'medium' });
+  return formatDaysAgo(iso) || iso;
 }
 
 export function SupportTicketsScreen() {

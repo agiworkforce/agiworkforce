@@ -26,6 +26,7 @@ import { getAuthToken } from '@shared/lib/get-auth-token';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { toUserMessage } from '@/lib/user-error-message';
+import { formatDaysAgoLabel } from '@agiworkforce/utils/format';
 
 export interface ProjectWorkPanelProps {
   projectId: string;
@@ -39,12 +40,6 @@ function stateColour(state: CloudAgentRun['state']): string {
     return 'var(--chat-accent-primary-text)';
   }
   return 'var(--agi-ink-2)';
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 interface WorkState {
@@ -207,7 +202,7 @@ export function ProjectWorkPanel({
     >
       {state.runs.map((run) => {
         const title = run.conversationTitle?.trim() || 'Untitled run';
-        const dateLabel = formatDate(run.updatedAt);
+        const dateLabel = formatDaysAgoLabel(run.updatedAt);
         return (
           <li
             key={run.id}

@@ -14,6 +14,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import type { AgentsApi } from '../services/agents-client';
 import { currentRosterAccount } from '../stores/agent-roster-store';
+import { formatRelativeTime } from '@agiworkforce/utils/format';
 
 const SECTION = 'flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5';
 
@@ -32,10 +33,7 @@ const VISIBILITY_OPTIONS: ReadonlyArray<{ value: AgentVisibility; label: string;
 ];
 
 function formatDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return formatRelativeTime(value) || value;
 }
 
 export function AgentPublishPanel({

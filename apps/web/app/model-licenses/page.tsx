@@ -16,6 +16,7 @@ import { LEGAL_ENTITY, NOTICE_ADDRESS, POLICY_LAST_UPDATED } from '@/lib/legal-c
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import { providerLabels } from '@agiworkforce/types';
 import modelRegistry from '@agiworkforce/types/models.json';
+import { RelativeDate } from '@shared/components/RelativeDate';
 
 export const metadata = buildMetadata({
   title: 'Model licences',
@@ -113,8 +114,10 @@ export default function ModelLicensesPage() {
                 with it, and that is not the same for every model in the picker.
               </strong>{' '}
               This table is generated from the same model registry the router reads, rather than
-              written by hand. Last updated: {POLICY_LAST_UPDATED.modelLicenses}. Model list last
-              synced: {modelRegistry.lastUpdated}. <PolicyVersionsLink policy="modelLicenses" />
+              written by hand. Last updated:{' '}
+              <RelativeDate date={POLICY_LAST_UPDATED.modelLicenses} />. Model list last synced:{' '}
+              <RelativeDate date={modelRegistry.lastUpdated} />.{' '}
+              <PolicyVersionsLink policy="modelLicenses" />
             </>
           }
           ctas={[]}

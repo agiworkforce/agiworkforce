@@ -63,7 +63,7 @@ describe('/release-notes billing entries', () => {
     renderAt(true);
 
     expect(document.body.textContent).toContain(`Dated releases: ${OTHER_RELEASES.length}`);
-    expect(document.body.textContent).toContain(`Newest: ${OTHER_RELEASES[0]?.date}`);
+    expect(document.querySelector('time')).toHaveAttribute('datetime', OTHER_RELEASES[0]?.date);
   });
 
   it('counts the maturity of only the entries it shows in the page the phone opens', () => {
