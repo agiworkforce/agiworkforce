@@ -1,0 +1,221 @@
+/* ---- the whole job board: three lines, one of them a zero ---- */
+
+.hero {
+  display: grid;
+  gap: clamp(2.5rem, 2rem + 3vw, 5rem);
+  padding-block: clamp(3.25rem, 2rem + 4vw, 6rem) var(--s-chapter);
+}
+
+.head {
+  display: grid;
+  gap: 1.5rem 4rem;
+}
+
+.lead :global(.s-actions) {
+  margin-block-start: 1.5rem;
+}
+
+.posting {
+  margin: 0;
+  border-block-end: 1px solid var(--s-line-strong);
+}
+
+.posting > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  padding-block: clamp(1rem, 0.75rem + 0.9vw, 1.625rem);
+  border-block-start: 1px solid var(--s-line-strong);
+  font-size: var(--s-t-1);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.042em;
+}
+
+.posting dt {
+  color: var(--s-tone);
+}
+
+.posting dd {
+  color: var(--s-ink);
+  text-wrap: balance;
+}
+
+/* ---- three ways ---- */
+
+.meanwhile {
+  display: grid;
+  gap: var(--s-beat);
+  padding-block-end: var(--s-chapter);
+}
+
+.mail {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto auto minmax(8rem, 1fr) auto;
+  padding: 0.75rem var(--s-box-inset) 0;
+}
+
+.mail > p {
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--s-line);
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  overflow-wrap: anywhere;
+}
+
+.mail > p span {
+  display: inline-block;
+  min-inline-size: 4.25rem;
+  color: var(--s-soft);
+}
+
+[data-site] .mail textarea {
+  inline-size: 100%;
+  padding: 1rem 0;
+  border: 0;
+  border-block-end: 1px solid var(--s-line);
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--s-ink);
+  font: 440 1rem/1.55 var(--s-body);
+  resize: none;
+  transition: border-color var(--s-quick) linear;
+}
+
+[data-site] .mail textarea:focus-visible {
+  outline: 0;
+  border-color: var(--s-mark);
+  box-shadow: 0 1px 0 var(--s-mark);
+}
+
+.mail textarea::placeholder {
+  color: var(--s-soft);
+}
+
+.mail > :global(.s-btn) {
+  justify-self: start;
+  margin-block-start: 1rem;
+}
+
+.composer {
+  margin: 2.25rem var(--s-box-inset) 0.75rem;
+  padding: 1rem;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--s-line-strong);
+}
+
+.composer p {
+  color: var(--s-ink);
+  font:
+    420 0.9375rem/1.5 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.composer > div {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+  color: var(--s-soft);
+  font:
+    480 0.8125rem/1 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.composer span {
+  margin-inline-start: auto;
+}
+
+.composer svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.composer i {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: var(--s-blue);
+  color: var(--s-on-blue);
+}
+
+.releases {
+  margin: 0;
+  padding: 0.75rem var(--s-box-inset) 0;
+  list-style: none;
+}
+
+.releases li {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: 0.8125rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 540;
+  line-height: 1.4;
+}
+
+.releases li + li {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.releases time {
+  color: var(--s-soft);
+  font: 460 var(--s-t-tiny) / 1.6 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.releases span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 39.99rem) {
+  .releases li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .releases li:nth-child(n + 4) {
+    display: none;
+  }
+
+  .releases span {
+    white-space: normal;
+  }
+}
+
+@media (min-width: 60rem) {
+  .head {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+  }
+
+  .ways {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+  }
+
+  .tell {
+    grid-column: 1 / 6;
+    grid-row: 1 / span 2;
+  }
+
+  .use {
+    grid-column: 6 / -1;
+  }
+
+  .follow {
+    grid-column: 6 / -1;
+  }
+}

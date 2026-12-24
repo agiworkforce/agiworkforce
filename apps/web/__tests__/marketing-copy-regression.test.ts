@@ -214,7 +214,7 @@ describe('public marketing copy regressions', () => {
   });
 
   it('does not promise unverified contact or enterprise sales guarantees', () => {
-    const contact = readWebFile('app/contact/page.tsx');
+    const contact = `${readWebFile('app/contact/page.tsx')}${readWebFile('features/site/company/ContactDraft.tsx')}`;
     const sales = readWebFile('app/contact-sales/page.tsx');
     const pricing = readWebFile('../../packages/ui/i18n/locales/en/pricing.json');
     const matrix = readWebFile('lib/marketing-constants.ts');
@@ -301,7 +301,7 @@ describe('public marketing copy regressions', () => {
     expect(waitlist).not.toContain('Managed cloud remains waitlist-only');
     expect(waitlist).not.toContain('rolling out by invite');
     expect(waitlist).not.toContain('private beta');
-    expect(waitlist).toContain('open by default');
+    expect(waitlist.replace(/\s+/g, ' ')).toContain('open by default');
     expect(waitlist).toContain('const TEAM_PLAN = BILLING_PLAN_PRICING.team.label;');
     expect(waitlist).toContain('self-serve {TEAM_PLAN}');
   });

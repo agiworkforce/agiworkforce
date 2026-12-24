@@ -1,13 +1,12 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { LinkRows, Prose, Section, Stack } from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { Action, Arrow } from '@/features/site/components/Action';
+import { SitePage } from '@/features/site/components/SitePage';
+import styles from '@/features/site/company/blog.module.css';
+import { SUBSCRIPTION_APPROACHES } from '@/features/site/company/subscription-approaches';
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
-import { BLOG_POSTS } from '@/lib/blog-posts';
+import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
 import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
-import '@/features/marketing/components/pages/company/company.css';
 
 const RELEASE_NOTES_PATH = '/release-notes';
 const LATEST_ANNOUNCEMENT_COUNT = 3;
@@ -20,86 +19,138 @@ export const metadata = buildMetadata({
   path: '/blog',
 });
 
+const checkedOn = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+
 export default function BlogPage() {
   const engineering = publishedBlogArticles().filter(
     (article) => article.category === 'engineering',
   );
   return (
-    <div data-design="agi" className="agi-ds-page agi-co">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-blog-title"
-          title="Guides to AI models, plans and workflows"
-          lede="Check what a plan includes, which models and tools fit your work, and when keeping an official app makes sense."
-          ctas={[{ href: RELEASE_NOTES_PATH, label: 'Read the release notes' }]}
-        />
+    <SitePage>
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-blog-title">
+        <h1 className="s-hero" id="agi-blog-title">
+          Guides to AI models, plans and workflows
+        </h1>
+        <div className={styles['lead']}>
+          <p className="s-lead">
+            Check what a plan includes, which models and tools fit your work, and when keeping an
+            official app makes sense.
+          </p>
+          <Action href={RELEASE_NOTES_PATH} kind="line">
+            Read the release notes
+          </Action>
+        </div>
+      </section>
 
-        {engineering.length > 0 ? (
-          <Section id="engineering" labelledBy="agi-blog-engineering-title" rule>
-            <Stack gap="loose">
-              <h2 className="agi-ds-h2" id="agi-blog-engineering-title">
-                Engineering
-              </h2>
-              <LinkRows
-                rows={engineering.map((article) => ({
-                  href: blogArticlePath(article),
-                  title: article.title,
-                  body: article.summary,
-                }))}
-              />
-            </Stack>
-          </Section>
-        ) : null}
+      <section
+        id="guides"
+        className={`s-wrap ${styles['guides']}`}
+        aria-labelledby="agi-blog-guides-title"
+      >
+        <h2 className="s-h3" id="agi-blog-guides-title">
+          Buying guides
+        </h2>
+        <article className={styles['guide']}>
+          <div className={styles['words']}>
+            <h3 className="s-hero">
+              <Link href={SUBSCRIPTION_GUIDE.path}>{SUBSCRIPTION_GUIDE.title}</Link>
+            </h3>
+            <p className="s-lead">{SUBSCRIPTION_GUIDE.summary}</p>
+            <p className={styles['foot']}>
+              <span>
+                Facts checked{' '}
+                <time dateTime={SUBSCRIPTION_GUIDE.updated}>
+                  {checkedOn.format(new Date(SUBSCRIPTION_GUIDE.updated))}
+                </time>
+              </span>
+              <span className="s-box-go" aria-hidden="true">
+                <Arrow />
+              </span>
+            </p>
+          </div>
+          <div className={styles['page']} aria-hidden="true">
+            <p>Compare what you pay for</p>
+            <ul>
+              {SUBSCRIPTION_APPROACHES.map((row) => (
+                <li key={row.approach}>
+                  <b>{row.approach}</b>
+                  <span>{row.pays}</span>
+                  <span>{row.fits}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </article>
+      </section>
 
-        <Section id="guides" labelledBy="agi-blog-guides-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-blog-guides-title">
-              Buying guides
-            </h2>
-            <LinkRows
-              rows={BLOG_POSTS.map((post) => ({
-                href: post.path,
-                title: post.title,
-                body: post.summary,
-              }))}
-            />
-          </Stack>
-        </Section>
+      {engineering.length > 0 ? (
+        <section
+          id="engineering"
+          className={`s-wrap ${styles['list']}`}
+          aria-labelledby="agi-blog-engineering-title"
+        >
+          <h2 className="s-h1" id="agi-blog-engineering-title">
+            Engineering
+          </h2>
+          <ul role="list">
+            {engineering.map((article) => (
+              <li key={article.slug}>
+                <time dateTime={article.published ?? article.updated}>
+                  {article.published ?? article.updated}
+                </time>
+                <h3>
+                  <Link href={blogArticlePath(article)}>{article.title}</Link>
+                </h3>
+                <p>{article.summary}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
-        <Section id="announcements" labelledBy="agi-blog-announcements-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-blog-announcements-title">
-              The latest announcements.
-            </h2>
-            <LinkRows
-              rows={LATEST_ANNOUNCEMENTS.map((release) => ({
-                href: releasePath(release),
-                title: release.headline,
-                body: release.body[0] ?? '',
-                meta: release.date,
-              }))}
-            />
-            <Prose>
-              The <Link href={RELEASE_NOTES_PATH}>release notes</Link> hold the full archive, with
-              the surfaces each release reached.
-            </Prose>
-          </Stack>
-        </Section>
-
-        <Section id="elsewhere" labelledBy="agi-blog-elsewhere-title" rule ground="2">
-          <Stack>
-            <h2 className="agi-ds-h2" id="agi-blog-elsewhere-title">
-              Elsewhere on this site.
-            </h2>
-            <Prose>
-              The <Link href="/about">about page</Link> says who we are, and the{' '}
-              <Link href="/security">security page</Link> sets out the operational posture.
-            </Prose>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <section
+        id="announcements"
+        className={`s-wrap ${styles['list']}`}
+        aria-labelledby="agi-blog-announcements-title"
+      >
+        <h2 className="s-h1" id="agi-blog-announcements-title">
+          The latest announcements.
+        </h2>
+        <ul role="list">
+          {LATEST_ANNOUNCEMENTS.map((release) => (
+            <li key={release.date}>
+              <time dateTime={release.date}>{release.date}</time>
+              <h3>
+                <Link href={releasePath(release)}>{release.headline}</Link>
+              </h3>
+              <p>{release.body[0] ?? ''}</p>
+            </li>
+          ))}
+        </ul>
+        <div className={styles['rest']}>
+          <p>
+            The{' '}
+            <Link href={RELEASE_NOTES_PATH} className="s-link">
+              release notes
+            </Link>{' '}
+            hold the full archive, with the surfaces each release reached.
+          </p>
+          <section id="elsewhere" aria-labelledby="agi-blog-elsewhere-title">
+            <h2 id="agi-blog-elsewhere-title">Elsewhere on this site.</h2>{' '}
+            <p>
+              The{' '}
+              <Link href="/about" className="s-link">
+                about page
+              </Link>{' '}
+              says who we are, and the{' '}
+              <Link href="/security" className="s-link">
+                security page
+              </Link>{' '}
+              sets out the operational posture.
+            </p>
+          </section>
+        </div>
+      </section>
+    </SitePage>
   );
 }

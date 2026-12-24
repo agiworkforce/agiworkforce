@@ -1,6 +1,4 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { AgiMark } from '@shared/components/agi/AgiMark';
 import { Prose, Stack } from '../../system';
 
 export interface NoteItem {
@@ -17,38 +15,6 @@ export function NoteList({ items }: { items: readonly NoteItem[] }) {
           <Prose size="sm">{item.body}</Prose>
         </Stack>
       ))}
-    </Stack>
-  );
-}
-
-export function FounderBlock({
-  id,
-  quote,
-  body,
-  name,
-  role,
-}: {
-  id?: string;
-  quote: ReactNode;
-  body: ReactNode;
-  name: string;
-  role: string;
-}) {
-  return (
-    <Stack gap="loose">
-      <AgiMark size={40} accent="var(--agi-ink)" />
-      <h2 className="agi-ds-h2" id={id}>
-        {quote}
-      </h2>
-      <Prose>{body}</Prose>
-      <p className="agi-ds-prose" data-size="sm">
-        <strong>
-          <Link href="/founder" className="agi-ds-link">
-            {name}
-          </Link>
-        </strong>{' '}
-        &middot; {role}
-      </p>
     </Stack>
   );
 }

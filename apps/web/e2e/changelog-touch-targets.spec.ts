@@ -1,10 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const PHONE = { width: 390, height: 844 };
 const MIN_TARGET_PX = 44;
 const MAX_UNDERLINE_GAP_PX = 5;
 const HIT_STEP_PX = 0.5;
-const LEDGERS = ['Releases', 'Policy changes'];
+const LISTS = {
+  Releases: (page: Page) => page.getByRole('region', { name: 'Releases, newest first.' }),
+  'Policy changes': (page: Page) => page.locator('#policy-changes').getByRole('list'),
+};
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`/release-notes ledger links on a touch screen, ${colorScheme} theme`, () => {
@@ -15,8 +18,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(response?.status()).toBe(200);
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
 
-      for (const caption of LEDGERS) {
-        const links = page.getByRole('list', { name: caption }).getByRole('link');
+      await page.evaluate(() => {
+        for (const month of document.querySelectorAll('details')) month.open = true;
+      });
+
+      for (const [caption, list] of Object.entries(LISTS)) {
+        const links = list(page).getByRole('link');
         const count = await links.count();
         expect(count, caption).toBeGreaterThan(0);
 

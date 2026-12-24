@@ -23,7 +23,7 @@ describe('/release-notes once every surface is released', () => {
     expect(screen.queryByRole('heading', { name: 'Forthcoming.' })).toBeNull();
     expect(screen.queryByRole('list', { name: 'Forthcoming' })).toBeNull();
     expect(document.body.textContent).not.toMatch(/forthcoming/i);
-    expect(screen.getByRole('list', { name: 'Releases' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Releases, newest first.' })).toBeTruthy();
     expect(document.body.textContent).toContain(
       'Work on a surface with no published release is marked not yet released.',
     );

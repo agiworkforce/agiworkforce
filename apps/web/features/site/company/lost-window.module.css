@@ -1,0 +1,314 @@
+.stage {
+  padding-block: clamp(1.5rem, 1rem + 2vw, 3rem) var(--s-chapter);
+}
+
+.window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: clip;
+  border-radius: var(--s-r-window);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card), var(--s-lift-window);
+}
+
+.bar {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.lights {
+  display: flex;
+  gap: 0.4375rem;
+}
+
+.lights i {
+  inline-size: 0.6875rem;
+  block-size: 0.6875rem;
+  border-radius: 50%;
+  background: var(--s-light-close);
+}
+
+.lights i:nth-child(2) {
+  background: var(--s-light-minimise);
+}
+
+.lights i:nth-child(3) {
+  background: var(--s-light-zoom);
+}
+
+.address {
+  justify-self: center;
+  overflow: hidden;
+  max-inline-size: min(100%, 28rem);
+  padding: 0.25rem 1rem;
+  border-radius: 7px;
+  background: var(--s-chip);
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- the empty chat ---- */
+
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: center;
+  min-inline-size: 0;
+  padding: clamp(2.5rem, 1rem + 6vw, 6.5rem) clamp(1.25rem, 5vw, 4rem) 2rem;
+  text-align: center;
+}
+
+[data-site] .main h1 {
+  font-size: clamp(2rem, 1.2rem + 2.6vw, 3.25rem);
+}
+
+.words {
+  max-inline-size: 34rem;
+  margin-block: 1rem 2rem;
+  text-wrap: balance;
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: min(100%, 42rem);
+  padding: 0.5rem 0.5rem 0.5rem 1.375rem;
+  border-radius: 1.75rem;
+  background: var(--s-card);
+  box-shadow:
+    0 0 0 1px var(--s-field),
+    var(--s-lift-panel);
+  transition: box-shadow var(--s-quick) linear;
+}
+
+.composer:focus-within {
+  box-shadow:
+    0 0 0 2px var(--s-mark),
+    var(--s-lift-panel);
+}
+
+[data-site] .composer input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--s-ink);
+  font: 440 var(--s-t-lead) / 1.4 var(--s-body);
+}
+
+[data-site] .composer input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.composer input::placeholder {
+  color: var(--s-soft);
+}
+
+.composer button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--s-blue);
+  color: var(--s-on-blue);
+  cursor: pointer;
+  transition: background-color var(--s-quick) linear;
+}
+
+.composer button svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+/* Room for the results is kept, so nothing below them moves while typing. */
+.below {
+  inline-size: min(100%, 42rem);
+  min-block-size: 21.5rem;
+  padding-block-start: 0.75rem;
+  text-align: start;
+}
+
+.results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results li {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 0.875rem;
+  min-block-size: 3rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--s-r-control);
+  font-size: var(--s-t-small);
+  cursor: pointer;
+}
+
+.results li[aria-selected='true'] {
+  background: var(--s-chip);
+}
+
+.results strong {
+  color: var(--s-ink);
+  font-weight: 560;
+}
+
+.results span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.results svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--s-link);
+}
+
+.guesses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1rem;
+  padding-block-start: 0.75rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+  animation: s-rise 320ms var(--s-out);
+  --s-rise: 6px;
+}
+
+.guesses ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+[data-site] .guesses a {
+  min-block-size: 2.25rem;
+  text-decoration: none;
+}
+
+/* ---- the sidebar is the way out ---- */
+
+.side {
+  padding: 0.75rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.side a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 8px;
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.side svg {
+  flex: none;
+  inline-size: 1.0625rem;
+  block-size: 1.0625rem;
+  color: var(--s-soft);
+}
+
+@media (hover: hover) {
+  .composer button:hover {
+    background: var(--s-blue-press);
+  }
+
+  .side a:hover {
+    background: var(--s-chip);
+  }
+}
+
+@media (pointer: coarse) {
+  [data-site] .guesses a {
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .below {
+    min-block-size: 6rem;
+  }
+
+  .side ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .side li:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .results li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .results span {
+    white-space: normal;
+  }
+
+  .results svg {
+    display: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .window {
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+  }
+
+  .main {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .side {
+    grid-column: 1;
+    grid-row: 2;
+    border-block-start: 0;
+    border-inline-end: 1px solid var(--s-line);
+    background: var(--s-mist);
+  }
+
+  .side a {
+    min-block-size: 2.375rem;
+  }
+}
+
+@media (min-width: 48rem) and (pointer: coarse) {
+  .side a {
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guesses {
+    animation: none;
+  }
+}

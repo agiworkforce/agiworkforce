@@ -1,10 +1,10 @@
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Ledger, Prose, Section, Stack } from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { FounderBlock } from '@/features/marketing/components/pages/company/Shared';
+import { AgiMark } from '@shared/components/agi/AgiMark';
+import { SitePage } from '@/features/site/components/SitePage';
+import { WriteTo } from '@/features/site/company/WriteTo';
+import styles from '@/features/site/company/founder.module.css';
 import {
   CONTACT_EMAIL,
   FOUNDER_NAME,
@@ -14,7 +14,6 @@ import {
   PRODUCT_NAME,
   contactMailto,
 } from '../../lib/legal-constants';
-import '@/features/marketing/components/pages/company/company.css';
 
 export const metadata = buildMetadata({
   title: `${FOUNDER_NAME}, ${FOUNDER_ROLE}`,
@@ -31,72 +30,103 @@ const FACTS: { label: string; value: string }[] = [
   { label: 'Contact', value: CONTACT_EMAIL },
 ];
 
+const TOPICS = ['Product feedback', 'A bug', 'A partnership', 'Press'] as const;
+
+const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
+
 export default function FounderPage() {
   return (
-    <div data-design="agi" className="agi-ds-page agi-co">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-founder-title"
-          eyebrow="The founder"
-          title={`${FOUNDER_NAME}.`}
-          lede={`${FOUNDER_ROLE} of ${LEGAL_ENTITY}, the company behind ${PRODUCT_NAME}. It is built and led by one person. That is stated here rather than implied away with a plural "we", because it is the thing most likely to matter to someone deciding whether to depend on this product.`}
-          ctas={[]}
-        />
+    <SitePage>
+      <div className={`s-wrap ${styles['desk']}`}>
+        <article className={`s-arrive ${styles['letter']}`}>
+          <header className={styles['head']}>
+            <p className={styles['letterhead']}>
+              <AgiMark size={28} />
+              The founder
+            </p>
+            <h1 className="s-hero" id="agi-founder-title">
+              {`${FOUNDER_NAME}.`}
+            </h1>
+            <p className="s-lead">
+              {`${FOUNDER_ROLE} of ${LEGAL_ENTITY}, the company behind ${PRODUCT_NAME}. It is built and led by one person. That is stated here rather than implied away with a plural "we", because it is the thing most likely to matter to someone deciding whether to depend on this product.`}
+            </p>
+          </header>
 
-        <Section id="conviction" labelledBy="agi-founder-conviction-title" rule>
-          <FounderBlock
-            id="agi-founder-conviction-title"
-            quote={<>&ldquo;You should own the choice of model.&rdquo;</>}
-            body={`The person doing the work should decide where it runs and which model answers, not a vendor holding the only key. Local Mode keeps your conversations on your device, BYOK keeps your keys on your own machine, and cloud is a choice you make rather than the only door. Every design decision in ${PRODUCT_NAME} follows from that.`}
-            name={FOUNDER_NAME}
-            role={`${FOUNDER_ROLE}, ${LEGAL_ENTITY}`}
-          />
-        </Section>
-
-        <Section id="facts" labelledBy="agi-founder-facts-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-founder-facts-title">
-              Facts you can check.
+          <section
+            id="conviction"
+            className={styles['conviction']}
+            aria-labelledby="agi-founder-conviction-title"
+          >
+            <h2 className="s-h1" id="agi-founder-conviction-title">
+              &ldquo;You should own the choice of model.&rdquo;
             </h2>
-            <Ledger caption="Founder facts" rows={FACTS} />
-          </Stack>
-        </Section>
+            <p className="s-lead">
+              {`The person doing the work should decide where it runs and which model answers, not a vendor holding the only key. Local Mode keeps your conversations on your device, BYOK keeps your keys on your own machine, and cloud is a choice you make rather than the only door. Every design decision in ${PRODUCT_NAME} follows from that.`}
+            </p>
+            <p className={styles['signed']}>
+              <strong>{FOUNDER_NAME}</strong>
+              <span>
+                {FOUNDER_ROLE}, {LEGAL_ENTITY}
+              </span>
+            </p>
+          </section>
 
-        <Section id="contact" labelledBy="agi-founder-contact-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-founder-contact-title">
+          <section
+            id="contact"
+            className={styles['inbox']}
+            aria-labelledby="agi-founder-contact-title"
+          >
+            <h2 className="s-h2" id="agi-founder-contact-title">
               The inbox is read by a person.
             </h2>
-            <Prose>
+            <p>
               Product feedback, bugs, partnership questions and press all arrive at the same
               address, and it is me reading them. If you are already in the product, the feedback
               control under the composer is faster: it carries the context with it.
-            </Prose>
-            <Prose>
-              <Link href={contactMailto()} className="agi-ds-link">
-                {CONTACT_EMAIL}
-              </Link>
-            </Prose>
-            <Prose>
-              More on the company at{' '}
-              <Link href="/about" className="agi-ds-link">
-                About
-              </Link>
-              , the assets and boilerplate at{' '}
-              <Link href="/press" className="agi-ds-link">
-                Press
-              </Link>
-              , and what is deliberately not claimed at{' '}
-              <Link href="/trust" className="agi-ds-link">
-                Trust
-              </Link>
-              .
-            </Prose>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+            </p>
+            <WriteTo topics={TOPICS} />
+          </section>
+        </article>
+
+        <aside className={`s-arrive ${styles['margin']}`} style={order(2)}>
+          <section id="facts" aria-labelledby="agi-founder-facts-title">
+            <h2 className="s-h3" id="agi-founder-facts-title">
+              Facts you can check.
+            </h2>
+            <dl>
+              {FACTS.map((fact) => (
+                <div key={fact.label}>
+                  <dt>{fact.label}</dt>
+                  <dd>
+                    {fact.value === CONTACT_EMAIL ? (
+                      <a href={contactMailto()} className="s-link">
+                        {CONTACT_EMAIL}
+                      </a>
+                    ) : (
+                      fact.value
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <p>
+            More on the company at{' '}
+            <Link href="/about" className="s-link">
+              About
+            </Link>
+            , the assets and boilerplate at{' '}
+            <Link href="/press" className="s-link">
+              Press
+            </Link>
+            , and what is deliberately not claimed at{' '}
+            <Link href="/trust" className="s-link">
+              Trust
+            </Link>
+            .
+          </p>
+        </aside>
+      </div>
+    </SitePage>
   );
 }

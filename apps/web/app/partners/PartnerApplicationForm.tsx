@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
   PARTNER_APPLICATION_KINDS,
   PARTNER_APPLICATION_KIND_LABELS,
@@ -11,7 +11,8 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { apiErrorMessage } from '@/lib/client/api-error-message';
-import { SuccessState } from '@shared/components/SuccessState';
+import styles from '@/features/site/company/partners.module.css';
+import { partnerKindAnchor } from './partner-kind-anchor';
 
 const NOT_SENT = 'Your application was not sent, so nothing reached us. Try again.';
 const MIN_MESSAGE_LENGTH = 20;
@@ -32,6 +33,19 @@ export function PartnerApplicationForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [reference, setReference] = useState<string | null>(null);
+
+  /* A link elsewhere on the page can arrive with its choice already made. */
+  useEffect(() => {
+    const follow = () => {
+      const named = PARTNER_APPLICATION_KINDS.find(
+        (entry) => window.location.hash === `#${partnerKindAnchor(entry)}`,
+      );
+      if (named) setKind(named);
+    };
+    follow();
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,97 +93,90 @@ export function PartnerApplicationForm() {
 
   if (reference) {
     return (
-      <SuccessState
-        title="Application sent."
-        description={`Your reference is ${reference}. We read every application and reply to the email you gave us.`}
-      />
+      <div className={styles['sent']} role="status">
+        <h3 className="s-h2">Application sent.</h3>
+        <p>
+          {`Your reference is ${reference}. We read every application and reply to the email you gave us.`}
+        </p>
+      </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="agi-ds-form">
-      <div className="agi-ds-field">
-        <label htmlFor={nameId} className="agi-ds-field-label">
-          Your name
-        </label>
-        <input
-          id={nameId}
-          type="text"
-          required
-          maxLength={120}
-          value={fullName}
-          onChange={(event) => setFullName(event.target.value)}
-          autoComplete="name"
-          className="agi-ds-input"
-        />
+    <form onSubmit={handleSubmit} noValidate className={styles['form']}>
+      <fieldset className={styles['kinds']}>
+        <legend className="s-label">What do you want to build with us?</legend>
+        {PARTNER_APPLICATION_KINDS.map((entry) => (
+          <label key={entry} id={partnerKindAnchor(entry)}>
+            <input
+              type="radio"
+              name={kindId}
+              value={entry}
+              required
+              checked={kind === entry}
+              onChange={() => setKind(entry)}
+            />
+            <span>{PARTNER_APPLICATION_KIND_LABELS[entry]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <div className={styles['pair']}>
+        <div className="s-field">
+          <label htmlFor={nameId}>Your name</label>
+          <input
+            id={nameId}
+            type="text"
+            required
+            maxLength={120}
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            autoComplete="name"
+            className="s-input"
+          />
+        </div>
+        <div className="s-field">
+          <label htmlFor={emailId}>Work email</label>
+          <input
+            id={emailId}
+            type="email"
+            required
+            maxLength={254}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email"
+            className="s-input"
+          />
+        </div>
+        <div className="s-field">
+          <label htmlFor={companyId}>Company</label>
+          <input
+            id={companyId}
+            type="text"
+            required
+            maxLength={160}
+            value={company}
+            onChange={(event) => setCompany(event.target.value)}
+            autoComplete="organization"
+            className="s-input"
+          />
+        </div>
+        <div className="s-field">
+          <label htmlFor={websiteId}>
+            Website <span className="s-soft">(optional)</span>
+          </label>
+          <input
+            id={websiteId}
+            type="url"
+            maxLength={300}
+            value={website}
+            onChange={(event) => setWebsite(event.target.value)}
+            autoComplete="url"
+            className="s-input"
+          />
+        </div>
       </div>
-      <div className="agi-ds-field">
-        <label htmlFor={emailId} className="agi-ds-field-label">
-          Work email
-        </label>
-        <input
-          id={emailId}
-          type="email"
-          required
-          maxLength={254}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          autoComplete="email"
-          className="agi-ds-input"
-        />
-      </div>
-      <div className="agi-ds-field">
-        <label htmlFor={companyId} className="agi-ds-field-label">
-          Company
-        </label>
-        <input
-          id={companyId}
-          type="text"
-          required
-          maxLength={160}
-          value={company}
-          onChange={(event) => setCompany(event.target.value)}
-          autoComplete="organization"
-          className="agi-ds-input"
-        />
-      </div>
-      <div className="agi-ds-field">
-        <label htmlFor={websiteId} className="agi-ds-field-label">
-          Website <span>(optional)</span>
-        </label>
-        <input
-          id={websiteId}
-          type="url"
-          maxLength={300}
-          value={website}
-          onChange={(event) => setWebsite(event.target.value)}
-          autoComplete="url"
-          className="agi-ds-input"
-        />
-      </div>
-      <div className="agi-ds-field">
-        <label htmlFor={kindId} className="agi-ds-field-label">
-          What do you want to build with us?
-        </label>
-        <select
-          id={kindId}
-          required
-          value={kind}
-          onChange={(event) => setKind(event.target.value as PartnerApplicationKind | '')}
-          className="agi-ds-input"
-        >
-          <option value="">Select…</option>
-          {PARTNER_APPLICATION_KINDS.map((entry) => (
-            <option key={entry} value={entry}>
-              {PARTNER_APPLICATION_KIND_LABELS[entry]}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="agi-ds-field">
-        <label htmlFor={messageId} className="agi-ds-field-label">
-          Tell us about it
-        </label>
+      <div className="s-field">
+        <label htmlFor={messageId}>Tell us about it</label>
         <textarea
           id={messageId}
           rows={5}
@@ -177,21 +184,15 @@ export function PartnerApplicationForm() {
           maxLength={PARTNER_APPLICATION_MAX_MESSAGE_LENGTH}
           value={message}
           onChange={(event) => setMessage(event.target.value)}
-          className="agi-ds-input"
+          className="s-input"
         />
       </div>
       {error ? (
-        <p role="alert" className="agi-ds-form-error">
+        <p role="alert" className="s-error">
           {error}
         </p>
       ) : null}
-      <button
-        type="submit"
-        className="agi-ds-btn"
-        data-variant="primary"
-        disabled={submitting}
-        aria-busy={submitting}
-      >
+      <button type="submit" className="s-btn" disabled={submitting} aria-busy={submitting}>
         {submitting ? 'Sending…' : 'Send application'}
       </button>
     </form>

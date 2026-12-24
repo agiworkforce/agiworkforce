@@ -35,9 +35,9 @@ function renderAt(embedded: boolean) {
 }
 
 function releaseHeadlines(): string[] {
-  return within(screen.getByRole('list', { name: 'Releases' }))
-    .getAllByRole('listitem')
-    .map((row) => row.querySelector('strong')?.textContent ?? '');
+  return within(screen.getByRole('region', { name: 'Releases, newest first.' }))
+    .getAllByRole('article')
+    .map((row) => row.querySelector('h4')?.textContent ?? '');
 }
 
 describe('/release-notes billing entries', () => {

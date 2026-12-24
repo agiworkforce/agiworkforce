@@ -1,19 +1,13 @@
 import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { OG_IMAGE } from '@/lib/seo/site';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Eyebrow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-} from '@/features/marketing/components/system';
-import { FactLine, PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { Action } from '@/features/site/components/Action';
+import { SitePage } from '@/features/site/components/SitePage';
+import { Boilerplate } from '@/features/site/company/Boilerplate';
+import { CopyText } from '@/features/site/company/CopyText';
+import styles from '@/features/site/company/press.module.css';
 import {
   BILLING_PLAN_PRICING,
   CONNECTORS_COMING_SOON_DETAIL,
@@ -46,7 +40,6 @@ import {
   REGISTERED_AGENT_ADDRESS,
   contactMailto,
 } from '../../lib/legal-constants';
-import '@/features/marketing/components/pages/company/company.css';
 
 export const metadata = buildMetadata({
   title: 'Press kit and company facts',
@@ -140,178 +133,235 @@ const HERO_FACTS = [
   `As of ${CATALOG_AS_OF}`,
 ];
 
+const PRESS_MAIL = contactMailto('Press enquiry');
+const SOCIAL_CARD_WIDTH = 720;
+
+const MARKS = [
+  { file: '/logo-512.png', side: 512, ground: 'white' },
+  { file: '/logo-192.png', side: 192, ground: 'black' },
+] as const;
+
+function FactRows({
+  caption,
+  rows,
+}: {
+  caption: string;
+  rows: readonly { label: string; value: string }[];
+}) {
+  return (
+    <dl className={styles['facts']} aria-label={caption}>
+      {rows.map((fact) => (
+        <div key={fact.label}>
+          <dt>{fact.label}</dt>
+          <dd>{fact.value}</dd>
+          <dd className={styles['take']}>
+            <CopyText quiet label={fact.label} text={`${fact.label}: ${fact.value}`} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** What is not claimed is the first sentence; the rest says what is true instead. */
+function claimParts(item: string): [string, string] {
+  const end = item.indexOf('. ') + 1;
+  return end > 0 ? [item.slice(0, end), item.slice(end)] : [item, ''];
+}
+
 export default function PressPage() {
   return (
-    <div data-design="agi" className="agi-ds-page agi-co">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-press-title"
-          eyebrow="Press"
-          title="Company facts and press resources."
-          lede={`Product facts as of ${CATALOG_AS_OF}, checked against the product source. Where we have nothing to show (customers, certifications, usage numbers), this page says so.`}
-          ctas={[
-            { href: contactMailto('Press enquiry'), label: 'Email the press contact' },
-            { href: '/trust', label: 'See the trust posture', variant: 'secondary' },
-          ]}
-        />
+    <SitePage>
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-press-title">
+        <div className={styles['words']}>
+          <h1 className="s-hero" id="agi-press-title">
+            Company facts and press resources.
+          </h1>
+          <p className="s-lead">
+            {`Product facts as of ${CATALOG_AS_OF}, checked against the product source. Where we have nothing to show (customers, certifications, usage numbers), this page says so.`}
+          </p>
+          <div className="s-actions">
+            <a href={PRESS_MAIL} className="s-btn">
+              Email the press contact
+            </a>
+            <Action href="/trust" kind="text">
+              See the trust posture
+            </Action>
+          </div>
+        </div>
+        <section
+          id="boilerplate"
+          className={styles['boilerplate']}
+          aria-labelledby="agi-press-boiler-title"
+        >
+          <h2 className="s-h3" id="agi-press-boiler-title">
+            Boilerplate in two lengths.
+          </h2>
+          <Boilerplate
+            lengths={[
+              {
+                name: 'Short',
+                text: (
+                  <>
+                    AGI is an AI assistant designed to work across the web, desktop, and terminal,
+                    and to let you choose whether each request runs on your own hardware, on your
+                    own provider key, or on AGI&rsquo;s hosted service. {PRODUCT_NAMES.chat} runs on
+                    the hosted service. The {PRODUCT_NAMES.cli} runs models on your own hardware,
+                    and your own provider key works on {BYOK_SURFACES.label}.{' '}
+                    {surfaceAvailabilitySummary()}
+                  </>
+                ),
+              },
+              {
+                name: 'Long',
+                text: (
+                  <>
+                    AGI is an AI assistant and agent platform built by {LEGAL_ENTITY},{' '}
+                    {LEGAL_ENTITY_DESCRIPTOR}. It spans {SURFACE_IDS.length} surfaces (
+                    {ALL_SURFACE_NAMES}). {surfaceAvailabilitySummary()} Its distinguishing design
+                    choice is that the user selects where inference happens: locally on their own
+                    hardware, through their own provider API key, or on AGI&rsquo;s cloud. Those
+                    three routes are separate trust boundaries, and work does not move between them
+                    without an explicit, labeled action. {PRODUCT_NAMES.chat} runs on cloud. The
+                    local route runs in the {PRODUCT_NAMES.cli}, and the provider-key route runs on{' '}
+                    {BYOK_SURFACES.label}.
+                  </>
+                ),
+              },
+            ]}
+          />
+          <p className={styles['note']}>
+            Both are written to be accurate on their own, out of context. Please use them as-is
+            rather than paraphrasing the status of a surface.
+          </p>
+        </section>
+        <ul className={`s-chips ${styles['state']}`} aria-label="Product state">
+          {HERO_FACTS.map((fact) => (
+            <li key={fact} className="s-chip">
+              {fact}
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <FactLine facts={HERO_FACTS} />
+      <section
+        id="assets"
+        className={`s-wrap ${styles['assets']}`}
+        aria-labelledby="agi-press-assets-title"
+      >
+        <div className={styles['assetsHead']}>
+          <h2 className="s-h1" id="agi-press-assets-title">
+            Logo files.
+          </h2>
+          <p>
+            The AGI mark, served directly from this site. Please use it unmodified: do not recolor,
+            rotate, add effects, or place it on a busy background. The name is written
+            &ldquo;AGI&rdquo;, and the company is {LEGAL_ENTITY}.
+          </p>
+        </div>
+        <ul className={styles['plates']}>
+          {MARKS.map((mark) => (
+            <li key={mark.file} data-ground={mark.ground}>
+              <Image src={mark.file} alt="" width={mark.side} height={mark.side} unoptimized />
+              <a href={mark.file} download>
+                AGI mark: PNG, {mark.side}&times;{mark.side}
+              </a>
+            </li>
+          ))}
+          <li data-ground="card">
+            <Image
+              src={OG_IMAGE.url}
+              alt=""
+              width={SOCIAL_CARD_WIDTH}
+              height={(SOCIAL_CARD_WIDTH * OG_IMAGE.height) / OG_IMAGE.width}
+              unoptimized
+            />
+            <a href={OG_IMAGE.url} download="agi-social-card.png">
+              Social card: PNG
+            </a>
+          </li>
+        </ul>
+      </section>
 
-        <Section id="boilerplate" labelledBy="agi-press-boiler-title" rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-press-boiler-title">
-                Boilerplate in two lengths.
-              </h2>
-              <Prose>
-                Both are written to be accurate on their own, out of context. Please use them as-is
-                rather than paraphrasing the status of a surface.
-              </Prose>
-            </Stack>
-            <Stack gap="loose">
-              <Stack gap="tight">
-                <h3 className="agi-ds-h3">Short</h3>
-                <Prose size="sm">
-                  AGI is an AI assistant designed to work across the web, desktop, and terminal, and
-                  to let you choose whether each request runs on your own hardware, on your own
-                  provider key, or on AGI&rsquo;s hosted service. {PRODUCT_NAMES.chat} runs on the
-                  hosted service. The {PRODUCT_NAMES.cli} runs models on your own hardware, and your
-                  own provider key works on {BYOK_SURFACES.label}. {surfaceAvailabilitySummary()}
-                </Prose>
-              </Stack>
-              <Stack gap="tight">
-                <h3 className="agi-ds-h3">Long</h3>
-                <Prose size="sm">
-                  AGI is an AI assistant and agent platform built by {LEGAL_ENTITY},{' '}
-                  {LEGAL_ENTITY_DESCRIPTOR}. It spans {SURFACE_IDS.length} surfaces (
-                  {ALL_SURFACE_NAMES}). {surfaceAvailabilitySummary()} Its distinguishing design
-                  choice is that the user selects where inference happens: locally on their own
-                  hardware, through their own provider API key, or on AGI&rsquo;s cloud. Those three
-                  routes are separate trust boundaries, and work does not move between them without
-                  an explicit, labeled action. {PRODUCT_NAMES.chat} runs on cloud. The local route
-                  runs in the {PRODUCT_NAMES.cli}, and the provider-key route runs on{' '}
-                  {BYOK_SURFACES.label}.
-                </Prose>
-              </Stack>
-            </Stack>
-          </Stack>
-        </Section>
-
-        <Section id="product" labelledBy="agi-press-product-title" rule ground="2">
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-press-product-title">
-                Product facts.
-              </h2>
-              <Prose>
-                {`“${AVAILABLE_NOW_LABEL}” means the surface is released. “${COMING_SOON_LABEL}” means the code exists and the surface is not released. Please do not describe those as products readers can get.`}
-              </Prose>
-            </Stack>
-            <Ledger caption="Product facts" rows={PRODUCT_FACTS} />
-            <Prose size="sm">
-              Pricing figures change and are deliberately not restated here. See{' '}
-              <Link href="/pricing" className="agi-ds-link">
-                the pricing page
-              </Link>{' '}
-              for current numbers.
-            </Prose>
-          </Stack>
-        </Section>
-
-        <Section id="company" labelledBy="agi-press-company-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-press-company-title">
+      <div className={`s-wrap ${styles['record']}`}>
+        <section id="product" aria-labelledby="agi-press-product-title">
+          <div className={styles['recordHead']}>
+            <h2 className="s-h2" id="agi-press-product-title">
+              Product facts.
+            </h2>
+            <p>
+              {`“${AVAILABLE_NOW_LABEL}” means the surface is released. “${COMING_SOON_LABEL}” means the code exists and the surface is not released. Please do not describe those as products readers can get.`}
+            </p>
+          </div>
+          <FactRows caption="Product facts" rows={PRODUCT_FACTS} />
+          <p className={styles['note']}>
+            Pricing figures change and are deliberately not restated here. See{' '}
+            <Link href="/pricing" className="s-link">
+              the pricing page
+            </Link>{' '}
+            for current numbers.
+          </p>
+        </section>
+        <section id="company" aria-labelledby="agi-press-company-title">
+          <div className={styles['recordHead']}>
+            <h2 className="s-h2" id="agi-press-company-title">
               Who builds it.
             </h2>
-            <div className="agi-ds-grid-2">
-              {COMPANY_FACTS.map((fact) => (
-                <div key={fact.label}>
-                  <Eyebrow>{fact.label}</Eyebrow>
-                  <Prose size="sm">{fact.value}</Prose>
-                </div>
-              ))}
-            </div>
-          </Stack>
-        </Section>
+          </div>
+          <FactRows caption="Company facts" rows={COMPANY_FACTS} />
+        </section>
+      </div>
 
-        <Section id="not-claimed" labelledBy="agi-press-notclaimed-title" rule ground="2">
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-press-notclaimed-title">
-                What we do not claim.
-              </h2>
-              <Prose>
-                If you are checking a claim made about AGI somewhere else, and it appears on this
-                list, it did not come from us.
-              </Prose>
-            </Stack>
-            <ul aria-label="Not claimed" className="list-disc ps-5">
-              {NOT_CLAIMED.map((item) => (
-                <li className="agi-ds-prose" data-size="sm" key={item}>
-                  {item}
+      <section id="not-claimed" className="s-coal" aria-labelledby="agi-press-notclaimed-title">
+        <div className={`s-wrap ${styles['not']}`}>
+          <h2 className="s-h1" id="agi-press-notclaimed-title">
+            What we do not claim.{' '}
+            <span className="s-tone">
+              If you are checking a claim made about AGI somewhere else, and it appears on this
+              list, it did not come from us.
+            </span>
+          </h2>
+          <ul aria-label="Not claimed">
+            {NOT_CLAIMED.map((item) => {
+              const [claim, truth] = claimParts(item);
+              return (
+                <li key={item}>
+                  <strong>{claim}</strong>
+                  {truth}
                 </li>
-              ))}
-            </ul>
-          </Stack>
-        </Section>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
 
-        <Section id="assets" labelledBy="agi-press-assets-title" rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-press-assets-title">
-                Logo files.
-              </h2>
-              <Prose>
-                The AGI mark, served directly from this site. Please use it unmodified: do not
-                recolor, rotate, add effects, or place it on a busy background. The name is written
-                &ldquo;AGI&rdquo;, and the company is {LEGAL_ENTITY}.
-              </Prose>
-            </Stack>
-            <ButtonRow>
-              <a href="/logo-512.png" download className="agi-ds-btn" data-variant="primary">
-                AGI mark: PNG, 512&times;512
-              </a>
-              <a href="/logo-192.png" download className="agi-ds-btn" data-variant="secondary">
-                AGI mark: PNG, 192&times;192
-              </a>
-              <a
-                href={OG_IMAGE.url}
-                download="agi-social-card.png"
-                className="agi-ds-btn"
-                data-variant="secondary"
-              >
-                Social card: PNG
-              </a>
-            </ButtonRow>
-          </Stack>
-        </Section>
-
-        <Section id="contact" labelledBy="agi-press-contact-title" rule ground="2">
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-press-contact-title">
-                Interviews, demos, and fact-checks.
-              </h2>
-              <Prose>
-                Email {CONTACT_EMAIL} with your outlet, deadline, and angle. If you are checking a
-                specific number before you publish, say so in the subject line and we will confirm
-                or correct it.
-              </Prose>
-            </Stack>
-            <ButtonRow>
-              <Button href={contactMailto('Press enquiry')}>Email the press contact</Button>
-              <Button href="/about" variant="secondary">
-                Read about AGI
-              </Button>
-              <Button href="/trust" variant="secondary">
-                See the trust posture
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <section
+        id="contact"
+        className={`s-wrap ${styles['contact']}`}
+        aria-labelledby="agi-press-contact-title"
+      >
+        <h2 className="s-h1" id="agi-press-contact-title">
+          Interviews, demos, and fact-checks.
+        </h2>
+        <div>
+          <p className="s-lead">
+            Email {CONTACT_EMAIL} with your outlet, deadline, and angle. If you are checking a
+            specific number before you publish, say so in the subject line and we will confirm or
+            correct it.
+          </p>
+          <div className="s-actions">
+            <a href={PRESS_MAIL} className="s-btn" data-kind="dark">
+              Email the press contact
+            </a>
+            <Action href="/about" kind="line">
+              Read about AGI
+            </Action>
+            <Action href="/trust" kind="text">
+              See the trust posture
+            </Action>
+          </div>
+        </div>
+      </section>
+    </SitePage>
   );
 }

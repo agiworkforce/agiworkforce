@@ -441,10 +441,10 @@ describe('/release-notes advertises its feed', () => {
 describe('/release-notes lists policy changes', () => {
   function policyRows() {
     render(<ReleaseNotesPage />);
-    return within(screen.getByRole('list', { name: 'Policy changes' }))
-      .getAllByRole('listitem')
+    return within(screen.getByRole('region', { name: 'Policy changes, newest first.' }))
+      .getAllByRole('listitem', { hidden: true })
       .map((row) => {
-        const link = within(row).getByRole('link');
+        const link = within(row).getByRole('link', { hidden: true });
         return {
           date: row.firstElementChild?.textContent ?? '',
           name: link.textContent ?? '',
@@ -466,6 +466,21 @@ describe('/release-notes lists policy changes', () => {
       const row = rows.find((entry) => entry.date === version.date && entry.href === version.href);
       expect(row?.text, `${version.key} ${version.date}`).toContain(version.summary);
     }
+  });
+
+  it('opens on the newest month and says how many changes every month holds', () => {
+    const rows = policyRows();
+    const section = screen.getByRole('region', { name: 'Policy changes, newest first.' });
+    const months = Array.from(section.querySelectorAll('details'));
+
+    expect(months.map((month) => month.open)).toEqual(months.map((_, index) => index === 0));
+    for (const month of months) {
+      const held = month.querySelectorAll('li').length;
+      expect(month.querySelector('summary')?.textContent).toMatch(
+        new RegExp(`${held} changes?$`, 'u'),
+      );
+    }
+    expect(rows).toHaveLength(DESCRIBED_VERSIONS.length);
   });
 
   it('lists each change to the subprocessor list on the date the list changed', () => {
@@ -596,13 +611,12 @@ describe('/release-notes lists policy changes', () => {
 
   it('names each change link by its policy and date, so no two links share a name', () => {
     const rows = policyRows();
-    const list = within(screen.getByRole('list', { name: 'Policy changes' }));
+    const list = within(screen.getByRole('region', { name: 'Policy changes, newest first.' }));
 
     for (const row of rows) {
-      expect(list.getByRole('link', { name: `${row.name} ${row.date}` })).toHaveAttribute(
-        'href',
-        row.href,
-      );
+      expect(
+        list.getByRole('link', { name: `${row.name} ${row.date}`, hidden: true }),
+      ).toHaveAttribute('href', row.href);
     }
   });
 
@@ -661,8 +675,8 @@ describe('/release-notes lists policy changes', () => {
 
   it('makes no promise to list only what is actively maintained while it lists releases of the retired Tauri build', () => {
     render(<ReleaseNotesPage />);
-    const releases = within(screen.getByRole('list', { name: 'Releases' }))
-      .getAllByRole('listitem')
+    const releases = within(screen.getByRole('region', { name: 'Releases, newest first.' }))
+      .getAllByRole('article')
       .map((row) => row.textContent ?? '');
 
     expect(releases.some((row) => /\bTauri\b/.test(row))).toBe(true);

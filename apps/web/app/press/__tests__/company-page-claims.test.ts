@@ -197,7 +197,7 @@ describe('/partners, the protocol claim names the surface that implements it', (
     expect(source).not.toContain('already works with it');
     expect(source).toMatch(
       new RegExp(
-        `lede=\\{\`[^\`]*\\$\\{PRODUCT_NAMES\\.cli\\}[^\`]*\\$\\{CLI_AVAILABILITY_NOTE\\}\`\\}`,
+        `<p className="s-lead"> \\{\`[^\`]*\\$\\{PRODUCT_NAMES\\.cli\\}[^\`]*\\$\\{CLI_AVAILABILITY_NOTE\\}\`\\}`,
         'u',
       ),
     );
@@ -205,6 +205,9 @@ describe('/partners, the protocol claim names the surface that implements it', (
   });
 
   it('sends the directory button to the public catalogue', () => {
-    expect(source).toContain("{ href: '/plugins', label: 'Browse the plugin catalogue'");
+    expect(source).toContain(
+      "CATALOGUE = { href: '/plugins', label: 'Browse the plugin catalogue' }",
+    );
+    expect(source).toMatch(/<Action href=\{CATALOGUE\.href\}[^>]*> \{CATALOGUE\.label\}/u);
   });
 });

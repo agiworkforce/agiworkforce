@@ -150,7 +150,7 @@ describe('/desktop separates what is built from what is published', () => {
 
   it('leaves the macOS publication state to the live release check instead of typing it', () => {
     const page = collapsed('app/desktop/page.tsx');
-    expect(page).toMatch(/<DesktopDownloadAvailability \/>/u);
+    expect(page).toMatch(/<DesktopDownloadAvailability>/u);
     expect(page).toMatch(/reports what that check finds for macOS right now/u);
     expect(page).not.toMatch(/not yet published|has not been published/iu);
     expect(page).not.toMatch(/macOS (?:build|app|installer) (?:is|has been) published/iu);
@@ -488,7 +488,7 @@ describe('a notify action lands on the form that takes the address', () => {
     expect(existsSync(join(WEB_ROOT, 'app/download/notify-form.ts'))).toBe(false);
 
     const download = collapsed('app/download/DownloadSurfaces.tsx');
-    expect(download).toMatch(/<Section id=\{NOTIFY_FORM_ID\}/u);
+    expect(download).toMatch(/<section id=\{NOTIFY_FORM_ID\}/u);
     expect(download).toMatch(/<PublicWaitlistForm source="other" ctaLabel=\{NOTIFY_CTA\.label\}/u);
   });
 
@@ -527,8 +527,8 @@ describe('surface pages take their status label from the registry', () => {
   it('reads VS Code status in the hero and the closing section', () => {
     const vscode = collapsed('app/vscode-extension/page.tsx');
     expect(vscode).toContain('const EDITOR_NAME = `${PRODUCT_NAMES.code} for VS Code`;');
-    expect(vscode).toContain('eyebrow={`${EDITOR_NAME} · ${SURFACE_STATUS.vscode}`}');
-    expect(vscode).toContain('note={`${SURFACE_STATUS.vscode}. VS Code, VSIX distribution.`}');
+    expect(vscode).toContain('note={`${EDITOR_NAME} · ${SURFACE_STATUS.vscode}`}');
+    expect(vscode).toContain('{`${SURFACE_STATUS.vscode}. VS Code, VSIX distribution.`}');
     expect(vscode).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
   });
 
@@ -536,7 +536,7 @@ describe('surface pages take their status label from the registry', () => {
     const chrome = collapsed('app/chrome-extension/page.tsx');
     expect(chrome).toContain("const chromeCta = surfaceCta('chrome');");
     expect(chrome).toMatch(
-      /<PageHero id="agi-fl-chrome-hero-title"[^>]*? title=\{`\$\{PRODUCT_COPYRIGHT_NAME\} for Chrome`\}/u,
+      /<ChromeHero id="agi-fl-chrome-hero-title"[^>]*? title=\{`\$\{PRODUCT_COPYRIGHT_NAME\} for Chrome`\}/u,
     );
     expect(chrome.match(/href: chromeCta\.href/gu)).toHaveLength(1);
     expect(chrome).toContain('ctas={[ { href: chromeCta.href, label: chromeCta.label },');
@@ -746,7 +746,7 @@ describe('/get-started leads with the surface a visitor can use now', () => {
   it('puts the Web action before any CLI link and before the CLI transcript', () => {
     const webAction = page.indexOf(`label: 'Try chat'`);
     const cliLinks = [...page.matchAll(/href[=:]\s*["']\/cli["']/gu)].map((m) => m.index ?? -1);
-    const transcript = page.indexOf('lines={CLI_PREVIEW_TRANSCRIPT}');
+    const transcript = page.indexOf('panes={CLI_PANES}');
 
     expect(webAction).toBeGreaterThan(-1);
     expect(cliLinks.length).toBeGreaterThan(0);
@@ -762,9 +762,7 @@ describe('/get-started leads with the surface a visitor can use now', () => {
     const prerequisite = collapsed('app/get-started/page.tsx').indexOf(
       'the CLI page shows the install command only once a signed release is published',
     );
-    const transcript = collapsed('app/get-started/page.tsx').indexOf(
-      'lines={CLI_PREVIEW_TRANSCRIPT}',
-    );
+    const transcript = collapsed('app/get-started/page.tsx').indexOf('panes={CLI_PANES}');
     expect(prerequisite).toBeGreaterThan(-1);
     expect(transcript).toBeGreaterThan(prerequisite);
   });
@@ -773,7 +771,7 @@ describe('/get-started leads with the surface a visitor can use now', () => {
     expect(page).toMatch(/\{ id: 'mobile', detail:/u);
     expect(page).toMatch(/\{ id: 'chrome', detail:/u);
     expect(page).toMatch(/\{ id: 'vscode', detail:/u);
-    expect(page).toMatch(/\{SURFACE_STATUS\[surface\.id\]\}/u);
+    expect(page).toMatch(/status: SURFACE_STATUS\[surface\.id\]/u);
     expect(
       /name="Mobile, Chrome, and VS Code"/u.test(page),
       'page still folds three surfaces into one row',
@@ -839,21 +837,22 @@ describe('/support chrome-extension, managed chat is on every cloud plan', () =>
 });
 
 describe('/about, the colophon names every face the page is set in', () => {
-  it('sets the company pages in the body face, headings included', () => {
-    const globals = readFileSync(join(WEB_ROOT, 'app', 'globals.css'), 'utf8');
-    expect(globals).toMatch(/--agi-font: var\(--font-geist-sans\)/u);
-    expect(globals).toMatch(/--agi-font-display: var\(--agi-font\);/u);
-    const company = readFileSync(
-      join(WEB_ROOT, 'features', 'marketing', 'components', 'pages', 'company', 'company.css'),
+  it('sets the public site in Mona Sans and its code and dates in Mona Sans Mono', () => {
+    const tokens = readFileSync(join(WEB_ROOT, 'features', 'site', 'styles', 'tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--s-display: var\(--font-mona\)/u);
+    expect(tokens).toMatch(/--s-body: var\(--font-mona\)/u);
+    expect(tokens).toMatch(/--s-code: var\(--font-mona-mono\)/u);
+    const about = readFileSync(
+      join(WEB_ROOT, 'features', 'site', 'company', 'about.module.css'),
       'utf8',
     );
-    expect(company).not.toMatch(/--agi-font|--font-/u);
-    expect(collapsed('app/about/page.tsx')).toContain('className="agi-ds-page agi-co"');
+    expect(about).not.toMatch(/--font-|--s-display|font-family/u);
+    expect(about).toMatch(/\.days time \{[^}]*var\(--s-code\)/u);
   });
 
-  it('names Geist and no face the page does not render', () => {
+  it('names both faces and no face the page does not render', () => {
     const page = collapsed('app/about/page.tsx');
-    expect(page).toContain("{ label: 'Set in', value: 'Geist' }");
+    expect(page).toContain("{ label: 'Set in', value: 'Mona Sans, with dates in Mona Sans Mono' }");
     expect(
       /Newsreader|JetBrains Mono/u.test(page),
       'colophon names a face no text on the page is set in',
@@ -1012,7 +1011,7 @@ describe('/byok, custody names the store each runtime really writes to', () => {
     expect(page).not.toMatch(
       /AGI Cloud never sees|never held by AGI|traffic goes direct to your provider/u,
     );
-    expect(page).toContain('title="Use your own AI API key"');
+    expect(page).toMatch(/<h1[^>]*> Use your own AI API key <\/h1>/u);
   });
 
   it('uses the verified key guide and CLI commands instead of a private provider-env inventory', () => {

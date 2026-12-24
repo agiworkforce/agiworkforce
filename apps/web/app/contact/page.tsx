@@ -1,191 +1,70 @@
-'use client';
-
-import { useState } from 'react';
 import Link from 'next/link';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import { Ledger, Prose, Section, Stack } from '@/features/marketing/components/system';
 import { SUPPORT_ROWS } from '@/features/marketing/components/pages/company/support-content';
-import { CONTACT_EMAIL, CONTACT_SUBJECTS, contactMailto } from '@/lib/legal-constants';
-import '@/features/marketing/components/pages/company/company.css';
+import { Action } from '@/features/site/components/Action';
+import { ContactField } from '@/features/site/components/ContactField';
+import { SitePage } from '@/features/site/components/SitePage';
+import { ContactDraft } from '@/features/site/company/ContactDraft';
+import styles from '@/features/site/company/contact.module.css';
+import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 
 export default function ContactPage() {
-  const [draftOpened, setDraftOpened] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setPending(true);
-    setError(null);
-    const form = e.currentTarget;
-    const data = new FormData(form);
-    try {
-      const name = String(data.get('name') ?? '').trim();
-      const email = String(data.get('email') ?? '').trim();
-      const subject = String(data.get('subject') ?? '').trim();
-      const message = String(data.get('message') ?? '').trim();
-      const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
-      window.location.href = contactMailto(subject, body);
-      setDraftOpened(true);
-      form.reset();
-    } catch {
-      setError(`Could not open your mail app. Email ${CONTACT_EMAIL} directly.`);
-    } finally {
-      setPending(false);
-    }
-  }
-
   return (
-    <div data-design="agi" className="agi-ds-page agi-co">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-contact-title"
-          title="Contact us"
-          lede={
-            <>
-              Everything below is plain email. With an account, you can raise a support ticket from{' '}
-              <Link href="/settings/help" className="agi-ds-link">
-                Settings, Help
-              </Link>{' '}
-              instead, and the replies stay on the ticket. Everything else sent to {CONTACT_EMAIL}{' '}
-              reaches a person who reads it. We do not run a forum, a Discord or a Slack community.
-            </>
-          }
-          ctas={[
-            {
-              href: contactMailto(),
-              label: `Email ${CONTACT_EMAIL}`,
-              variant: 'primary',
-            },
-            { href: '/contact-sales', label: 'Contact sales', variant: 'secondary' },
-          ]}
-        />
-
-        <Section id="composer" labelledBy="agi-contact-composer-title" rule>
-          <div className="agi-ds-split">
-            <Stack gap="loose">
-              <Stack gap="tight">
-                <h2 className="agi-ds-h2" id="agi-contact-composer-title">
-                  Draft it here, send it from your mail app.
-                </h2>
-                <Prose>
-                  The button opens a pre-filled draft in your own email app, addressed to{' '}
-                  {CONTACT_EMAIL}. Nothing you type here is sent or stored by this site.
-                </Prose>
-              </Stack>
-              <Ledger
-                caption="Response commitments by plan"
-                rows={[
-                  { label: 'Inbox', value: CONTACT_EMAIL },
-                  ...SUPPORT_ROWS.map((row) => ({ label: row.label, value: row.value })),
-                  {
-                    label: 'Subjects that route faster',
-                    value: (
-                      <span className="agi-ds-availability-links">
-                        {Object.values(CONTACT_SUBJECTS).map((subject) => (
-                          <a key={subject} href={contactMailto(subject)} className="agi-ds-link">
-                            {subject}
-                          </a>
-                        ))}
-                      </span>
-                    ),
-                  },
-                ]}
-              />
-            </Stack>
-            <Stack gap="loose">
-              {draftOpened ? (
-                <div className="agi-ds-card p-6" role="status" aria-live="polite">
-                  <Stack gap="tight">
-                    <h3 className="agi-ds-h3">Email draft opened.</h3>
-                    <Prose size="sm">
-                      The message sends from your mail app, not from this page. If no draft
-                      appeared, email {CONTACT_EMAIL} directly.
-                    </Prose>
-                  </Stack>
-                </div>
-              ) : (
-                <form onSubmit={onSubmit} className="agi-ds-form agi-ds-full">
-                  <div className="agi-ds-field">
-                    <label htmlFor="contact-name" className="agi-ds-field-label">
-                      Name
-                    </label>
-                    <input
-                      required
-                      id="contact-name"
-                      name="name"
-                      type="text"
-                      autoComplete="name"
-                      className="agi-ds-input"
-                    />
-                  </div>
-                  <div className="agi-ds-field">
-                    <label htmlFor="contact-email" className="agi-ds-field-label">
-                      Email
-                    </label>
-                    <input
-                      required
-                      id="contact-email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      className="agi-ds-input"
-                    />
-                  </div>
-                  <div className="agi-ds-field">
-                    <label htmlFor="contact-subject" className="agi-ds-field-label">
-                      Subject
-                    </label>
-                    <input
-                      required
-                      id="contact-subject"
-                      name="subject"
-                      type="text"
-                      autoComplete="off"
-                      className="agi-ds-input"
-                    />
-                  </div>
-                  <div className="agi-ds-field">
-                    <label htmlFor="contact-message" className="agi-ds-field-label">
-                      Message
-                    </label>
-                    <textarea
-                      required
-                      id="contact-message"
-                      name="message"
-                      autoComplete="off"
-                      rows={6}
-                      className="agi-ds-input"
-                    />
-                  </div>
-                  {error && (
-                    <p role="alert" className="agi-ds-form-error">
-                      {error}
-                    </p>
-                  )}
-                  <div className="agi-ds-btn-row">
-                    <button
-                      type="submit"
-                      disabled={pending}
-                      className="agi-ds-btn"
-                      data-variant="primary"
-                    >
-                      {pending ? 'Opening…' : 'Open email draft'}
-                    </button>
-                    <a href={contactMailto()} className="agi-ds-btn" data-variant="secondary">
-                      Or email us
-                    </a>
-                  </div>
-                </form>
-              )}
-            </Stack>
+    <SitePage contact={false}>
+      <section className={`s-wrap ${styles['desk']}`} aria-labelledby="agi-contact-title">
+        <div className={styles['words']}>
+          <h1 className="s-hero" id="agi-contact-title">
+            Contact us
+          </h1>
+          <p className="s-lead">
+            Everything below is plain email. With an account, you can raise a support ticket from{' '}
+            <Link href="/settings/help" className="s-link">
+              Settings, Help
+            </Link>{' '}
+            instead, and the replies stay on the ticket. Everything else sent to {CONTACT_EMAIL}{' '}
+            reaches a person who reads it. We do not run a forum, a Discord or a Slack community.
+          </p>
+          <div className="s-actions">
+            <a href={contactMailto()} className="s-btn" data-kind="line">
+              Email {CONTACT_EMAIL}
+            </a>
+            <Action href="/contact-sales" kind="text">
+              Contact sales
+            </Action>
           </div>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+        </div>
+        <section
+          id="composer"
+          className={styles['composer']}
+          aria-labelledby="agi-contact-composer-title"
+        >
+          <ContactDraft titleId="agi-contact-composer-title" />
+        </section>
+        <div className={styles['leave']}>
+          <h2 className="s-h3">
+            Nothing to ask yet?{' '}
+            <span className="s-tone">Leave your email and a person will write to you.</span>
+          </h2>
+          <ContactField action="Leave my email" />
+        </div>
+      </section>
+
+      <section
+        id="response"
+        className={`s-wrap ${styles['response']}`}
+        aria-labelledby="agi-contact-response-title"
+      >
+        <h2 className="s-h1" id="agi-contact-response-title">
+          When a person answers. <span className="s-tone">It depends on your plan.</span>
+        </h2>
+        <dl aria-label="Response commitments by plan">
+          {SUPPORT_ROWS.map((row) => (
+            <div key={row.label}>
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </SitePage>
   );
 }

@@ -1,0 +1,95 @@
+.sum {
+  display: grid;
+  gap: 1.25rem;
+  margin-block: 2.25rem;
+  padding: clamp(1.25rem, 0.75rem + 2vw, 2rem);
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+  font-size: var(--s-t-small);
+  line-height: 1.45;
+  letter-spacing: -0.006em;
+}
+
+[data-site] .title {
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+
+.fields {
+  display: grid;
+  gap: 1rem;
+}
+
+.fields label {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 0.5rem;
+}
+
+.fields span {
+  align-self: end;
+  color: var(--s-text);
+}
+
+[data-site] .fields input {
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--s-field);
+  border-radius: var(--s-r-control);
+  background: var(--s-paper);
+  color: var(--s-ink);
+  font: 520 1.0625rem/1 var(--s-body);
+  appearance: textfield;
+}
+
+.fields input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+[data-site] .fields label[data-money] input {
+  padding-inline-start: 1.75rem;
+}
+
+.fields label[data-money]::after {
+  content: '$';
+  position: absolute;
+  inset: auto auto 0 0.875rem;
+  color: var(--s-soft);
+  font-size: 1.0625rem;
+  line-height: 3rem;
+  pointer-events: none;
+}
+
+.fields input:focus-visible {
+  border-color: var(--s-mark);
+  outline: 2px solid var(--s-mark);
+  outline-offset: 0;
+}
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.875rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.result strong {
+  color: var(--s-ink);
+  font-size: var(--s-t-1);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+@media (min-width: 40rem) {
+  .fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
