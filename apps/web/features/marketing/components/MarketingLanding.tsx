@@ -7,36 +7,43 @@ import {
   connectorsAvailabilityNote,
   connectorsReleased,
 } from '@agiworkforce/types';
-import { Header } from '@shared/components/layout/Header';
-import './legacy-landing.css';
-import './motion/motion.css';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { HeroAppWindow } from '@/features/marketing/components/HeroAppWindow';
 import {
-  MobileMockup,
-  VSCodeMockup,
-  ChromeMockup,
-} from '@/features/marketing/components/SurfaceMockups';
-import { RouteFlow } from '@/features/marketing/components/RouteFlow';
-import { DesktopWindow, TerminalWindow } from '@/features/marketing/components/DeviceMockups';
-import { DiffWindow } from '@/features/marketing/components/ShowcaseScenes';
-import { Band, Columns, LinkRows, TitledSection } from '@/features/marketing/components/system';
-import { ModelBench, type BenchGroup } from '@/features/marketing/components/home/ModelBench';
-import { SurfaceTabs } from '@/features/marketing/components/home/SurfaceTabs';
+  ChromeAppPreview,
+  DesktopAppPreview,
+  EditorAppPreview,
+  PhoneAppPreview,
+  TerminalAppPreview,
+  WebAppPreview,
+} from '@/features/marketing/components/app-preview/AppPreviews';
 import {
-  HomeHero,
+  ArtifactScenePreview,
+  MemoryScenePreview,
+  ProjectScenePreview,
+  ResearchScenePreview,
+} from '@/features/marketing/components/app-preview/ScenePreviews';
+import { AgentRunScenePreview } from '@/features/marketing/components/app-preview/WorkScenePreviews';
+import { ROUTES } from '@/features/marketing/components/landing/landing-content';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
+import { Reveal } from '@/features/site/components/Reveal';
+import { SitePage } from '@/features/site/components/SitePage';
+import { HomeHero } from '@/features/site/home/HomeHero';
+import {
+  HomeAsk,
   HomePlans,
   HomeQuestions,
-  HomeStart,
+  HomeReleases,
   type HomePlan,
   type HomeQuestion,
-} from '@/features/marketing/components/home/HomeSections';
-import '@/features/marketing/components/home/home.css';
-import { RELEASES, releasePath } from '@/lib/changelog-entries';
+} from '@/features/site/home/HomeSections';
+import { HomeStory } from '@/features/site/home/HomeStory';
+import { AUTO_ID, type LiveModelGroup } from '@/features/site/home/LiveWindow';
+import { ModelIndex, type IndexedModel } from '@/features/site/home/ModelIndex';
+import { RouteBench } from '@/features/site/home/RouteBench';
+import { SurfaceStage } from '@/features/site/home/SurfaceStage';
+import styles from '@/features/site/home/home.module.css';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
+import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { LEGAL_ENTITY } from '@/lib/legal-constants';
-import { publicModelGroups } from '@/lib/models/public-models';
-import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import {
   BYOK_SURFACES,
   CLI_AVAILABILITY_NOTE,
@@ -45,37 +52,72 @@ import {
   SURFACE_STATUS,
   surfaceAvailabilitySummary,
 } from '@/lib/marketing-constants';
+import { publicModelGroups } from '@/lib/models/public-models';
 
 const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${connectorsAvailabilityNote()}`;
-const LATEST_ENTRY_COUNT = 3;
-const LATEST_ENTRIES = RELEASES.slice(0, LATEST_ENTRY_COUNT).map((release) => ({
-  meta: release.date,
+const LATEST = RELEASES.slice(0, 3).map((release) => ({
+  date: release.date,
   title: release.headline,
   body: release.body[0] ?? '',
   href: releasePath(release),
 }));
 
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
-const BENCH_GROUPS: readonly BenchGroup[] = publicModelGroups()
-  .filter((group) => group.models.length > 0)
-  .map((group) => ({
+const usd = (value: number) => `$${value.toFixed(2)}`;
+const contextLabel = (tokens: number) =>
+  tokens >= 1_000_000
+    ? `${Number((tokens / 1_000_000).toFixed(2))}M`
+    : `${Math.round(tokens / 1000)}K`;
+
+const GROUPS = publicModelGroups().filter((group) => group.models.length > 0);
+const CATALOG = GROUPS.flatMap((group) => group.models.map((model) => ({ group, model })));
+const WIDEST = Math.max(...CATALOG.map(({ model }) => model.contextWindow));
+
+const MODEL_MENU: readonly LiveModelGroup[] = [
+  {
+    id: AUTO_ID,
+    label: 'Let the app choose',
+    models: [
+      {
+        id: AUTO_ID,
+        name: 'Auto',
+        developer: 'Picks for you',
+        context: '',
+        price: '',
+        plans: '',
+      },
+    ],
+  },
+  ...GROUPS.map((group) => ({
     id: group.id,
-    label: group.label.replace(' models', ''),
+    label: group.label,
     models: group.models.map((model) => ({
       id: model.id,
       name: model.name,
       developer: model.developer,
-      contextWindow: model.contextWindow,
-      inputCost: model.price.inputCost,
-      outputCost: model.price.outputCost,
-      reads: LIST.format(model.inputs).toLowerCase().replace('pdf', 'PDF'),
+      context: contextLabel(model.contextWindow),
+      price: `${usd(model.price.inputCost)} / ${usd(model.price.outputCost)}`,
       plans: group.plans,
     })),
-  }));
-const BENCH_START =
-  BENCH_GROUPS.find((group) => group.id === 'balanced')?.models[0]?.id ??
-  BENCH_GROUPS[0]?.models[0]?.id ??
-  '';
+  })),
+];
+
+const firstOf = (id: string) => GROUPS.find((group) => group.id === id)?.models[0]?.id;
+const TOUR = [AUTO_ID, firstOf('everyday'), firstOf('balanced'), firstOf('flagship')].filter(
+  (id): id is string => Boolean(id),
+);
+
+const INDEX: readonly IndexedModel[] = CATALOG.map(({ group, model }) => ({
+  id: model.id,
+  name: model.name,
+  developer: model.developer,
+  context: `${contextLabel(model.contextWindow)} tokens`,
+  contextShare: model.contextWindow / WIDEST,
+  input: usd(model.price.inputCost),
+  output: usd(model.price.outputCost),
+  reads: LIST.format(model.inputs).toLowerCase().replace('pdf', 'PDF'),
+  plans: group.plans,
+}));
 
 const { free, basic, premium, max, ultra, team, team_premium: teamPremium } = BILLING_PLAN_PRICING;
 
@@ -83,29 +125,37 @@ const PLANS: readonly HomePlan[] = [
   {
     name: free.label,
     price: `$${free.monthlyPriceUsd}`,
-    summary: 'Everyday models, projects, memory, web search and file uploads. No card needed.',
+    per: 'no card needed',
+    summary: 'Everyday models, projects, memory, web search and file uploads.',
   },
   {
     name: basic.label,
-    price: `$${basic.monthlyPriceUsd} a month`,
+    price: `$${basic.monthlyPriceUsd}`,
+    per: 'a month',
     summary: `More use than ${free.label}, more models, deep research and image generation.`,
   },
   {
     name: premium.label,
-    price: `$${premium.monthlyPriceUsd} a month`,
+    price: `$${premium.monthlyPriceUsd}`,
+    per: 'a month',
     summary: `Stronger models, multi-step tasks, API access and more use than ${basic.label}.`,
   },
   {
     name: max.label,
-    price: `$${max.monthlyPriceUsd} a month`,
+    price: `$${max.monthlyPriceUsd}`,
+    per: 'a month',
     summary: `Flagship models and more use than ${premium.label}.`,
   },
   {
     name: ultra.label,
-    price: `$${ultra.monthlyPriceUsd} a month`,
+    price: `$${ultra.monthlyPriceUsd}`,
+    per: 'a month',
     summary: 'The highest limits, no session limit, and video generation.',
   },
 ];
+
+const receiptFor = (lane: number) =>
+  ROUTES.rows.map((row) => ({ label: row.label, value: row.values[lane] ?? '' }));
 
 const QUESTIONS: readonly HomeQuestion[] = [
   {
@@ -171,371 +221,356 @@ const QUESTIONS: readonly HomeQuestion[] = [
 
 export function MarketingLanding() {
   return (
-    <div data-design="agi" data-public-palette="flagship">
-      <Header />
-      <main id="main-content" tabIndex={-1}>
-        <HomeHero
-          title="One AI workspace for GPT, Claude, Gemini and more"
-          lede={`${COMPANY_SITE_NAME} is where you chat, research, write and code with models from OpenAI, Anthropic, Google and others. Pick the model for each chat, or let Auto pick, and keep every project in one place.`}
-          note={`Free to start in your browser. ${surfaceAvailabilitySummary()}`}
-          actions={[
-            { href: WEB_ENTRY_HREF, label: 'Try it free' },
-            { href: '/pricing', label: 'See plans' },
+    <SitePage>
+      <HomeHero
+        title={['One AI workspace for GPT,', 'Claude, Gemini and more']}
+        lead={`${COMPANY_SITE_NAME} is where you chat, research, write and code with models from OpenAI, Anthropic, Google and others. Pick the model for each chat, or let Auto pick, and keep every project in one place.`}
+        note={`Free to start in your browser. ${surfaceAvailabilitySummary()}`}
+        slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The question and answer are an example; the models are the real list.`}
+        start={{ href: WEB_ENTRY_HREF, label: 'Try it free' }}
+        plans={{ href: '/pricing', label: 'See plans' }}
+        groups={MODEL_MENU}
+        tour={TOUR}
+      />
+
+      <HomeStory
+        title="What you can do with it"
+        lead="One window for the whole job. Keep scrolling and it changes what it is doing, not where you are."
+        steps={[
+          {
+            title: 'Chat with the model you choose',
+            body: 'Ask, attach files and search the web. Switch models inside the same chat.',
+            href: '/features/ai-chat',
+            more: 'About chat',
+            scene: <WebAppPreview />,
+          },
+          {
+            title: 'Research with sources',
+            body: 'Approve a plan, then read a report with citations you can open and check.',
+            href: '/features/deep-research',
+            more: 'About research',
+            scene: <ResearchScenePreview />,
+          },
+          {
+            title: 'Keep work in projects',
+            body: 'Chats, files and instructions for one piece of work stay together.',
+            href: '/features/projects',
+            more: 'About projects',
+            scene: <ProjectScenePreview />,
+          },
+          {
+            title: 'Make documents, code and pages',
+            body: 'Artifacts open beside the chat, with versions, downloads and share links.',
+            href: '/features/artifacts',
+            more: 'About artifacts',
+            scene: <ArtifactScenePreview />,
+          },
+          {
+            title: 'Hand over a multi-step task',
+            body: 'Give the chat a goal. It plans, uses tools and asks before sensitive steps.',
+            href: '/agi-work',
+            more: `About ${PRODUCT_NAMES.work}`,
+            scene: <AgentRunScenePreview />,
+          },
+          {
+            title: 'Let it remember what matters',
+            body: 'Saved facts you can read, edit and delete.',
+            href: '/features/memory',
+            more: 'About memory',
+            scene: <MemoryScenePreview view="facts" />,
+          },
+        ]}
+      />
+
+      <section className="s-coal s-chapter" aria-labelledby="home-models">
+        <div className="s-wrap">
+          <div className={styles.modelsHead}>
+            <h2 className="s-h2" id="home-models">
+              Pick a model yourself or let Auto pick one for each request
+            </h2>
+            <p>
+              Ask for a model by name and that model answers. Leave it on Auto and the router reads
+              each request, picks a model suited to the task and your plan while weighing cost, and
+              shows its name with the answer.{' '}
+              <Link href="/ai-models" className="s-link">
+                See every model, its limits and its price
+              </Link>
+            </p>
+          </div>
+          <ModelIndex models={INDEX} initial={firstOf('balanced') ?? INDEX[0]?.id ?? ''} />
+        </div>
+      </section>
+
+      <section className="s-wrap s-chapter" aria-labelledby="home-apps">
+        <div className={styles.appsHead}>
+          <Reveal as="h2" className="s-h1" id="home-apps">
+            One account in the browser, the terminal and your editor
+          </Reveal>
+          <Reveal as="p" className="s-lead" order={1}>
+            Start on the web. Add the command line, VS Code or Chrome when you need them. Desktop
+            and phone apps are on the way.
+          </Reveal>
+        </div>
+        <SurfaceStage
+          label="Apps"
+          surfaces={[
+            {
+              id: 'web',
+              short: 'Browser',
+              name: PRODUCT_NAMES.chat,
+              tagline: 'Chat in the browser, with nothing to install.',
+              body: 'Ask a question, attach files, search the web and keep the work in projects. Start here: it is free and needs only an account.',
+              capabilities: [
+                'Chat with projects & memory',
+                'Artifact sidecar',
+                'Web search',
+                'Shared conversations',
+                'Account & cloud',
+              ],
+              platforms: 'Any modern browser',
+              status: SURFACE_STATUS.web,
+              released: true,
+              href: '/web',
+              shape: 'window',
+              scene: <WebAppPreview />,
+            },
+            {
+              id: 'cli',
+              short: 'Terminal',
+              name: PRODUCT_NAMES.cli,
+              tagline: 'A coding agent for your terminal.',
+              body: 'It reads and edits a repository, runs commands in a sandbox, reviews code and resumes earlier sessions. Use your own API key, or a model on your computer.',
+              capabilities: [
+                'Sessions, resume & fork',
+                'Sandboxed execution',
+                'Hooks, skills & MCP',
+                'Privacy modes',
+                'Offline with local models',
+              ],
+              platforms: 'macOS · Linux · Windows',
+              status: SURFACE_STATUS.cli,
+              released: true,
+              href: '/cli',
+              shape: 'terminal',
+              scene: <TerminalAppPreview view="changes" />,
+            },
+            {
+              id: 'vscode',
+              short: 'VS Code',
+              name: `${PRODUCT_NAMES.code} for VS Code`,
+              tagline: 'The same coding agent inside your editor.',
+              body: 'Chat with @agi in the editor, with workspace context, diff review and slash commands. Handoffs are explicit.',
+              capabilities: [
+                '@agi chat participant',
+                'Workspace-scoped context',
+                'Diff review',
+                '/explain · /fix · /tests · /docs',
+                'Explicit handoffs',
+              ],
+              platforms: 'VS Code',
+              status: SURFACE_STATUS.vscode,
+              released: true,
+              href: '/vscode-extension',
+              shape: 'window',
+              scene: <EditorAppPreview />,
+            },
+            {
+              id: 'chrome',
+              short: 'Chrome',
+              name: PRODUCT_NAMES.extension,
+              tagline: 'Ask about the page you are on.',
+              body: 'A side panel that reads the page when you ask. Answers come back from Cloud. Pairing Desktop adds a local road for selections and captures, not a second place an answer comes from.',
+              capabilities: [
+                'Side panel on any page',
+                'Page context on request',
+                'Chat answered by Cloud',
+                'Paired Desktop handoff',
+                'Scoped permissions',
+                'Workflow recording',
+              ],
+              platforms: 'Chrome (MV3)',
+              status: SURFACE_STATUS.chrome,
+              released: true,
+              href: '/chrome-extension',
+              shape: 'window',
+              scene: <ChromeAppPreview />,
+            },
+            {
+              id: 'desktop',
+              short: 'Desktop',
+              name: PRODUCT_NAMES.desktop,
+              tagline: 'Your account on your Mac.',
+              body: `${PRODUCT_NAMES.desktop} for macOS. Your cloud account in a window that stays open, plus approved folders and computer use that asks each session and before each app. The current app accepts no provider keys or local models.`,
+              capabilities: [
+                'Cloud chat with visible model labels',
+                'Approved folders and programs',
+                'Computer use on macOS, asked per session and per app',
+                'Pairs with the Chrome extension',
+                'Quick Ask, screenshot and dictation shortcuts',
+              ],
+              platforms: 'macOS, Apple silicon and Intel',
+              status: SURFACE_STATUS.desktop,
+              released: false,
+              href: '/desktop',
+              shape: 'window',
+              scene: <DesktopAppPreview />,
+            },
+            {
+              id: 'mobile',
+              short: 'Phone',
+              name: PRODUCT_NAMES.mobile,
+              tagline: 'Local chats stay on the phone.',
+              body: 'Local Mode is the planned default, so local chats and memory stay on the phone. Cloud is an explicit choice after sign-in.',
+              capabilities: [
+                'On-device Local chat',
+                'Local data stays local',
+                'Projects & recents drawer',
+                'Cloud · account required',
+              ],
+              platforms: 'iPhone · Android',
+              status: SURFACE_STATUS.mobile,
+              released: false,
+              href: '/mobile',
+              shape: 'phone',
+              scene: <PhoneAppPreview />,
+            },
           ]}
-        >
-          <ModelBench groups={BENCH_GROUPS} initialId={BENCH_START} />
-        </HomeHero>
-
-        <TitledSection id="agi-home-uses-title" title="What you can do with it">
-          <LinkRows
-            rows={[
-              {
-                title: 'Chat with the model you choose',
-                body: 'Ask, attach files and search the web. Switch models inside the same chat.',
-                href: '/features/ai-chat',
-              },
-              {
-                title: 'Research with sources',
-                body: 'Approve a plan, then read a report with citations you can open and check.',
-                href: '/features/deep-research',
-              },
-              {
-                title: 'Keep work in projects',
-                body: 'Chats, files and instructions for one piece of work stay together.',
-                href: '/features/projects',
-              },
-              {
-                title: 'Make documents, code and pages',
-                body: 'Artifacts open beside the chat, with versions, downloads and share links.',
-                href: '/features/artifacts',
-              },
-              {
-                title: 'Hand over a multi-step task',
-                body: 'Give the chat a goal. It plans, uses tools and asks before sensitive steps.',
-                href: '/agi-work',
-              },
-              {
-                title: 'Let it remember what matters',
-                body: 'Saved facts you can read, edit and delete.',
-                href: '/features/memory',
-              },
-            ]}
-          />
-        </TitledSection>
-
-        <RouteFlow
-          title="Pick a model yourself or let Auto pick one for each request"
-          lede="Ask for a model by name and that model answers. Leave it on Auto and the router reads each request, picks a model suited to the task and your plan while weighing cost, and shows its name with the answer."
-          more={{ href: '/ai-models', label: 'See every model, its limits and its price' }}
         />
+      </section>
 
-        <TitledSection
-          id="agi-home-apps-title"
-          title="One account in the browser, the terminal and your editor"
-          lede="Start on the web. Add the command line, VS Code or Chrome when you need them. Desktop and phone apps are on the way."
-        >
-          <SurfaceTabs
-            label="Apps"
-            items={[
+      <section className="s-mist s-chapter" aria-labelledby="home-routes">
+        <div className={`s-wrap ${styles.routes}`}>
+          <div className={styles.routesHead}>
+            <h2 className="s-h1" id="home-routes">
+              Choose where your work runs
+            </h2>
+            <p className="s-lead">
+              Every session runs in one of three ways, and it says which. Local work stays on your
+              computer until you choose to move it.
+            </p>
+          </div>
+          <RouteBench
+            legend="Where a session runs"
+            routes={[
               {
-                id: 'web',
-                name: PRODUCT_NAMES.chat,
-                tagline: 'Chat in the browser, with nothing to install.',
-                body: 'Ask a question, attach files, search the web and keep the work in projects. Start here: it is free and needs only an account.',
-                capabilities: [
-                  'Chat with projects & memory',
-                  'Artifact sidecar',
-                  'Web search',
-                  'Shared conversations',
-                  'Account & cloud',
-                ],
-                platforms: 'Any modern browser',
-                status: SURFACE_STATUS.web,
-                href: '/web',
-                visual: <HeroAppWindow />,
+                id: 'cloud',
+                name: 'Cloud',
+                line: `Hosted, nothing to set up. Included in the ${free.label} plan.`,
+                scene: <TerminalAppPreview routeMode="managed" />,
+                receipt: receiptFor(2),
+                action: { href: '/get-started', label: 'Get started' },
               },
               {
-                id: 'cli',
-                name: PRODUCT_NAMES.cli,
-                tagline: 'A coding agent for your terminal.',
-                body: 'It reads and edits a repository, runs commands in a sandbox, reviews code and resumes earlier sessions. Use your own API key, or a model on your computer.',
-                capabilities: [
-                  'Sessions, resume & fork',
-                  'Sandboxed execution',
-                  'Hooks, skills & MCP',
-                  'Privacy modes',
-                  'Offline with local models',
-                ],
-                platforms: 'macOS · Linux · Windows',
-                status: SURFACE_STATUS.cli,
-                href: '/cli',
-                visual: <TerminalWindow />,
+                id: 'byok',
+                name: 'Your own key',
+                line: 'You pay the provider directly. Keys stay on your own machine.',
+                scene: <TerminalAppPreview routeMode="byok" />,
+                receipt: receiptFor(1),
+                action: { href: '/byok', label: 'Use your own key' },
               },
               {
-                id: 'vscode',
-                name: `${PRODUCT_NAMES.code} for VS Code`,
-                tagline: 'The same coding agent inside your editor.',
-                body: 'Chat with @agi in the editor, with workspace context, diff review and slash commands. Handoffs are explicit.',
-                capabilities: [
-                  '@agi chat participant',
-                  'Workspace-scoped context',
-                  'Diff review',
-                  '/explain · /fix · /tests · /docs',
-                  'Explicit handoffs',
-                ],
-                platforms: 'VS Code',
-                status: SURFACE_STATUS.vscode,
-                href: '/vscode-extension',
-                visual: <VSCodeMockup />,
-              },
-              {
-                id: 'chrome',
-                name: PRODUCT_NAMES.extension,
-                tagline: 'Ask about the page you are on.',
-                body: 'A side panel that reads the page when you ask. Answers come back from Cloud. Pairing Desktop adds a local road for selections and captures, not a second place an answer comes from.',
-                capabilities: [
-                  'Side panel on any page',
-                  'Page context on request',
-                  'Chat answered by Cloud',
-                  'Paired Desktop handoff',
-                  'Scoped permissions',
-                  'Workflow recording',
-                ],
-                platforms: 'Chrome (MV3)',
-                status: SURFACE_STATUS.chrome,
-                href: '/chrome-extension',
-                visual: <ChromeMockup />,
-              },
-              {
-                id: 'desktop',
-                name: PRODUCT_NAMES.desktop,
-                tagline: 'Your account on your Mac.',
-                body: `${PRODUCT_NAMES.desktop} for macOS. Your cloud account in a window that stays open, plus approved folders and computer use that asks each session and before each app. The current app accepts no provider keys or local models.`,
-                capabilities: [
-                  'Cloud chat with visible model labels',
-                  'Approved folders and programs',
-                  'Computer use on macOS, asked per session and per app',
-                  'Pairs with the Chrome extension',
-                  'Quick Ask, screenshot and dictation shortcuts',
-                ],
-                platforms: 'macOS, Apple silicon and Intel',
-                status: SURFACE_STATUS.desktop,
-                href: '/desktop',
-                visual: <DesktopWindow />,
-              },
-              {
-                id: 'mobile',
-                name: PRODUCT_NAMES.mobile,
-                tagline: 'Local chats stay on the phone.',
-                body: 'Local Mode is the planned default, so local chats and memory stay on the phone. Cloud is an explicit choice after sign-in.',
-                capabilities: [
-                  'On-device Local chat',
-                  'Local data stays local',
-                  'Projects & recents drawer',
-                  'Cloud · account required',
-                ],
-                platforms: 'iPhone · Android',
-                status: SURFACE_STATUS.mobile,
-                href: '/mobile',
-                visual: <MobileMockup />,
+                id: 'local',
+                name: 'Local',
+                line: 'On your own computer, offline, with no account.',
+                scene: <TerminalAppPreview routeMode="local" />,
+                receipt: receiptFor(0),
+                action: { href: '/local', label: 'Run a local model' },
               },
             ]}
           />
-        </TitledSection>
+        </div>
+      </section>
 
-        <TitledSection
-          id="agi-home-boundaries-title"
-          title="Choose where your work runs"
-          lede="Every session runs in one of three ways, and it says which. Local work stays on your computer until you choose to move it."
-        >
-          <Columns
-            columns={[
-              {
-                label: 'Cloud',
-                title: 'Hosted, nothing to set up',
-                body: 'Sign in and start. The models run on our service and count toward your plan.',
-                points: [
-                  'On the web and in Chrome',
-                  `Included in the ${free.label} plan`,
-                  'Usage shown as a percentage with its reset time',
-                ],
-                action: (
-                  <Link href="/get-started" className="agi-ds-link">
-                    Get started
-                  </Link>
-                ),
-              },
-              {
-                label: 'Your own key',
-                title: 'You pay the provider directly',
-                body: `Bring an API key to the CLI. ${BYOK_SURFACES.availability}`,
-                points: [
-                  'Keys saved on your own machine',
-                  'Requests go straight to your provider',
-                  'Every session names the provider it uses',
-                ],
-                action: (
-                  <Link href="/byok" className="agi-ds-link">
-                    Use your own key
-                  </Link>
-                ),
-              },
-              {
-                label: 'Local',
-                title: 'On your own computer',
-                body: 'Models run on your hardware, offline and at no cost to us or you.',
-                points: [
-                  `${CLI_LOCAL_RUNTIMES.label} in the CLI`,
-                  'Local chats, files and sessions never silently leave your device',
-                  'No account required',
-                ],
-                action: (
-                  <Link href="/local" className="agi-ds-link">
-                    Run a local model
-                  </Link>
-                ),
-              },
-            ]}
-          />
-        </TitledSection>
-
-        <Band
-          id="agi-home-code-title"
-          title={`${PRODUCT_NAMES.code} runs in the terminal and in VS Code`}
-          body="A coding agent that reads your repository, edits files, runs tests in a sandbox and shows the diff before anything lands. Sessions resume and fork, and the CLI can run offline on local models."
-          actions={
-            <>
-              <Link href="/agi-code" className="agi-fl-cta agi-fl-cta--secondary">
-                See {PRODUCT_NAMES.code}
-              </Link>
-              <Link href="/cli" className="agi-fl-cta agi-fl-cta--ghost">
-                See the CLI
-              </Link>
-            </>
-          }
-          visual={<TerminalWindow view="changes" />}
-        />
-
-        <Band
-          id="agi-home-approvals-title"
-          title="You decide what it may do without asking"
-          body="Choose whether file edits and shell commands need your approval. In the CLI, modes that accept edits or run automatically can skip individual prompts, and Shift+Tab changes the mode."
-          actions={
-            <>
-              <Link href="/features/tools" className="agi-fl-cta agi-fl-cta--secondary">
-                See tool permissions
-              </Link>
-              <Link href="/security" className="agi-fl-cta agi-fl-cta--ghost">
-                Read the security model
-              </Link>
-            </>
-          }
-          flip
-          visual={<DiffWindow />}
-        />
-
-        <TitledSection id="agi-home-connect-title" title="Connect apps, servers and scripts">
-          <LinkRows
-            rows={[
-              {
-                title: 'Integrations',
-                body: `MCP servers and OAuth apps, behind explicit permissions.${CONNECTORS_NOTE}`,
-                href: '/integrations',
-              },
-              {
-                title: 'MCP server directory',
-                body: 'Search remote MCP servers and see who publishes them and which tools they add.',
-                href: '/connectors/mcp-directory',
-              },
-              {
-                title: 'API',
-                body: 'OpenAI-compatible endpoints for your own apps and scripts.',
-                href: '/api-docs',
-              },
-            ]}
-          />
-        </TitledSection>
-
-        <TitledSection
-          id="agi-home-plans-title"
-          title="Plans"
-          lede={`Start free. Paid plans add stronger models and more features. Teams pay per seat: $${team.monthlyPriceUsd} for a Standard seat and $${teamPremium.monthlyPriceUsd} for a Premium seat a month, from ${MIN_PURCHASABLE_SEATS} seats.`}
-        >
-          <HomePlans
-            plans={PLANS}
-            note={PAID_UPGRADE_ACCESS_NOTE}
-            actions={[
-              { href: '/pricing', label: 'Compare every plan' },
-              { href: '/teams', label: 'See what teams get' },
-              { href: '/ai-models/cost-calculator', label: 'Work out API costs' },
-            ]}
-          />
-        </TitledSection>
-
-        <TitledSection id="agi-home-questions-title" title="Questions people ask first">
-          <HomeQuestions questions={QUESTIONS} more={{ href: '/faq', label: 'More questions' }} />
-        </TitledSection>
-
-        <TitledSection
-          id="agi-home-releases-title"
-          title="Latest releases"
-          lede={
-            <Link href="/release-notes" className="agi-ds-link">
-              All release notes
+      <section className={`s-wrap ${styles.control}`} aria-label="Control and connections">
+        <div className={styles.controlLead}>
+          <h2 className="s-h1">You decide what it may do without asking</h2>
+          <p className="s-lead">
+            Choose whether file edits and shell commands need your approval. In the CLI, modes that
+            accept edits or run automatically can skip individual prompts, and Shift+Tab changes the
+            mode.
+          </p>
+          <div className={styles.controlLinks}>
+            <Link href="/features/tools" className="s-link">
+              See tool permissions
             </Link>
-          }
-        >
-          <LinkRows rows={LATEST_ENTRIES} />
-        </TitledSection>
+            <Link href="/security" className="s-link">
+              Read the security model
+            </Link>
+          </div>
+        </div>
+        <ul className={styles.controlRows} role="list">
+          <li>
+            <h3 className="s-h3">
+              <Link href="/agi-code">{PRODUCT_NAMES.code} runs in the terminal and in VS Code</Link>
+            </h3>
+            <p>
+              A coding agent that reads your repository, edits files, runs tests in a sandbox and
+              shows the diff before anything lands. Sessions resume and fork, and the CLI can run
+              offline on local models.
+            </p>
+          </li>
+          <li>
+            <h3 className="s-h3">
+              <Link href="/integrations">Integrations</Link>
+            </h3>
+            <p>MCP servers and OAuth apps, behind explicit permissions.{CONNECTORS_NOTE}</p>
+          </li>
+          <li>
+            <h3 className="s-h3">
+              <Link href="/connectors/mcp-directory">MCP server directory</Link>
+            </h3>
+            <p>Search remote MCP servers and see who publishes them and which tools they add.</p>
+          </li>
+          <li>
+            <h3 className="s-h3">
+              <Link href="/api-docs">API</Link>
+            </h3>
+            <p>OpenAI-compatible endpoints for your own apps and scripts.</p>
+          </li>
+        </ul>
+      </section>
 
-        <HomeStart
-          title="Start where you work"
-          routes={[
-            {
-              title: 'On your own',
-              body: `Open the web chat and send a message. The command line is there when you want your own key or a local model. ${CLI_AVAILABILITY_NOTE}`,
-              points: [
-                'Free plan with everyday models',
-                'Projects, memory, artifacts and web search from the first day',
-                'Auto chooses a model until you choose one',
-              ],
-              action: (
-                <Link href={WEB_ENTRY_HREF} className="agi-fl-cta agi-fl-cta--primary">
-                  Try it free
-                </Link>
-              ),
-            },
-            {
-              title: 'With your organization',
-              body: 'Seats, roles and a console that decides which models, apps and data settings your team may use.',
-              points: [
-                'Owner and admin roles with member management',
-                'Directory provisioning (SCIM), contract scoped',
-                'Audit export and retention windows',
-              ],
-              action: (
-                <Link href="/contact-sales" className="agi-fl-cta agi-fl-cta--secondary">
-                  Contact sales
-                </Link>
-              ),
-            },
-            {
-              title: 'On your phone or Mac',
-              body: 'Not released yet. Leave your email and we will tell you when you can install them.',
-              points: [
-                `${PRODUCT_NAMES.desktop}: ${SURFACE_STATUS.desktop.toLowerCase()}`,
-                `${PRODUCT_NAMES.mobile}: ${SURFACE_STATUS.mobile.toLowerCase()}`,
-              ],
-              action: (
-                <Link href={NOTIFY_CTA.href} className="agi-fl-cta agi-fl-cta--secondary">
-                  {NOTIFY_CTA.label}
-                </Link>
-              ),
-            },
-          ]}
-        />
-      </main>
-      <MarketingFooter />
-    </div>
+      <HomePlans
+        title="Plans"
+        lead={`Start free. Paid plans add stronger models and more features. Teams pay per seat: $${team.monthlyPriceUsd} for a Standard seat and $${teamPremium.monthlyPriceUsd} for a Premium seat a month, from ${MIN_PURCHASABLE_SEATS} seats.`}
+        plans={PLANS}
+        note={PAID_UPGRADE_ACCESS_NOTE}
+        links={[
+          { href: '/pricing', label: 'Compare every plan' },
+          { href: '/teams', label: 'See what teams get' },
+          { href: '/ai-models/cost-calculator', label: 'Work out API costs' },
+        ]}
+      />
+
+      <HomeQuestions
+        title="Questions people ask first"
+        questions={QUESTIONS}
+        more={{ href: '/faq', label: 'More questions' }}
+      />
+
+      <HomeReleases title="Latest releases" releases={LATEST} />
+
+      <HomeAsk
+        title="Start with a question"
+        placeholder="What are you working on?"
+        routes={[
+          {
+            title: 'On your own',
+            body: `Open the web chat and send a message. The command line is there when you want your own key or a local model. ${CLI_AVAILABILITY_NOTE}`,
+            action: { href: WEB_ENTRY_HREF, label: 'Try it free' },
+          },
+          {
+            title: 'With your organization',
+            body: 'Seats, roles and a console that decides which models, apps and data settings your team may use.',
+            action: { href: '/contact-sales', label: 'Contact sales' },
+          },
+          {
+            title: 'On your phone or Mac',
+            body: 'Not released yet. Leave your email and we will tell you when you can install them.',
+            action: { href: NOTIFY_CTA.href, label: NOTIFY_CTA.label },
+          },
+        ]}
+      />
+    </SitePage>
   );
 }

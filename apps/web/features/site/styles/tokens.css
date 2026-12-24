@@ -1,0 +1,112 @@
+/*
+ * The public site's foundation. Seven colours, by their exact values: white, off-white, light grey,
+ * medium grey, dark grey, near-black and blue. Everything else is a mix of two of them.
+ * Medium grey is too light for small text on white, so there it is for icons and large figures;
+ * on near-black it carries secondary text.
+ */
+[data-site] {
+  --c-white: #ffffff;
+  --c-off-white: #f8fafc;
+  --c-light-grey: #e5e7eb;
+  --c-medium-grey: #9ca3af;
+  --c-dark-grey: #374151;
+  --c-near-black: #111827;
+  --c-blue: #2563eb;
+
+  --s-paper: var(--c-white);
+  --s-mist: var(--c-off-white);
+  --s-cloud: color-mix(in srgb, var(--c-light-grey) 55%, var(--c-white));
+  --s-line: var(--c-light-grey);
+  --s-line-strong: color-mix(in srgb, var(--c-medium-grey) 55%, var(--c-light-grey));
+  --s-field: color-mix(in srgb, var(--c-dark-grey) 35%, var(--c-medium-grey));
+  --s-ink: var(--c-near-black);
+  --s-text: var(--c-dark-grey);
+  --s-soft: var(--c-dark-grey);
+  --s-quiet: var(--c-medium-grey);
+
+  --s-blue: var(--c-blue);
+  --s-blue-press: color-mix(in srgb, var(--c-blue) 82%, var(--c-near-black));
+  --s-blue-text: var(--c-blue);
+  --s-blue-wash: color-mix(in srgb, var(--c-blue) 7%, var(--c-white));
+  --s-blue-line: color-mix(in srgb, var(--c-blue) 30%, var(--c-white));
+  --s-on-blue: var(--c-white);
+
+  --s-danger: #b91c1c;
+
+  --s-solid: var(--c-near-black);
+  --s-solid-press: var(--c-dark-grey);
+  --s-on-solid: var(--c-white);
+
+  --s-coal: var(--c-near-black);
+  --s-coal-raised: color-mix(in srgb, var(--c-dark-grey) 38%, var(--c-near-black));
+  --s-coal-line: color-mix(in srgb, var(--c-dark-grey) 80%, var(--c-near-black));
+  --s-on-coal: var(--c-off-white);
+  --s-on-coal-soft: color-mix(in srgb, var(--c-medium-grey) 60%, var(--c-light-grey));
+  --s-on-coal-blue: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
+
+  --s-lift-window:
+    0 1px 2px rgb(17 24 39 / 0.05), 0 16px 32px -16px rgb(17 24 39 / 0.14),
+    0 56px 112px -56px rgb(17 24 39 / 0.34);
+  --s-lift-panel: 0 1px 2px rgb(17 24 39 / 0.05), 0 24px 48px -24px rgb(17 24 39 / 0.22);
+
+  --s-display: var(--font-mona), system-ui, sans-serif;
+  --s-body: var(--font-mona), system-ui, sans-serif;
+  --s-code: var(--font-geist-mono), ui-monospace, monospace;
+
+  --s-t-hero: clamp(2.75rem, 1.45rem + 5.6vw, 6.25rem);
+  --s-t-1: clamp(2.25rem, 1.35rem + 3.7vw, 4.5rem);
+  --s-t-2: clamp(1.75rem, 1.28rem + 1.95vw, 2.875rem);
+  --s-t-3: clamp(1.25rem, 1.12rem + 0.55vw, 1.5625rem);
+  --s-t-lead: clamp(1.125rem, 1.03rem + 0.42vw, 1.375rem);
+  --s-t-body: 1.0625rem;
+  --s-t-small: 0.9375rem;
+  --s-t-tiny: 0.875rem;
+
+  --s-gutter: clamp(1.25rem, 0.5rem + 3.4vw, 3.5rem);
+  --s-measure: 40rem;
+  --s-wide: 82.5rem;
+  --s-full: 100rem;
+  --s-chapter: clamp(5rem, 3rem + 8vw, 11rem);
+  --s-beat: clamp(2.5rem, 1.8rem + 2.8vw, 4.75rem);
+
+  --s-r-small: 6px;
+  --s-r-control: 10px;
+  --s-r-window: 14px;
+
+  --s-quick: 140ms;
+  --s-move: 280ms;
+  --s-enter: 720ms;
+  --s-scene: 900ms;
+  --s-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --s-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --s-header: 4.25rem;
+}
+
+[data-theme='dark'] [data-site],
+[data-theme='dark'][data-site] {
+  --s-paper: var(--c-near-black);
+  --s-mist: color-mix(in srgb, var(--c-dark-grey) 22%, var(--c-near-black));
+  --s-cloud: color-mix(in srgb, var(--c-dark-grey) 48%, var(--c-near-black));
+  --s-line: color-mix(in srgb, var(--c-dark-grey) 72%, var(--c-near-black));
+  --s-line-strong: color-mix(in srgb, var(--c-medium-grey) 30%, var(--c-dark-grey));
+  --s-field: color-mix(in srgb, var(--c-medium-grey) 62%, var(--c-dark-grey));
+  --s-ink: var(--c-off-white);
+  --s-text: color-mix(in srgb, var(--c-medium-grey) 30%, var(--c-light-grey));
+  --s-soft: color-mix(in srgb, var(--c-medium-grey) 78%, var(--c-light-grey));
+
+  --s-blue-text: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
+  --s-blue-wash: color-mix(in srgb, var(--c-blue) 20%, var(--c-near-black));
+  --s-blue-line: color-mix(in srgb, var(--c-blue) 60%, var(--c-near-black));
+
+  --s-danger: #fca5a5;
+
+  --s-solid: var(--c-off-white);
+  --s-solid-press: var(--c-light-grey);
+  --s-on-solid: var(--c-near-black);
+
+  --s-coal: color-mix(in srgb, var(--c-near-black) 62%, #000000);
+
+  --s-lift-window: 0 0 0 1px rgb(255 255 255 / 0.05), 0 56px 112px -48px rgb(0 0 0 / 0.85);
+  --s-lift-panel: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.7);
+}

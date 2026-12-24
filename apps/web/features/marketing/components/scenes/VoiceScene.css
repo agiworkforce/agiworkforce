@@ -1,14 +1,14 @@
-[data-design='agi'] .agi-voice {
+:is([data-design='agi'], [data-site]) .agi-voice {
   container-type: inline-size;
 }
 
-[data-design='agi'] .agi-voice .agi-app-window {
+:is([data-design='agi'], [data-site]) .agi-voice .agi-app-window {
   --u: calc(100cqw / var(--app-w));
   --agi-voice-text-sm: calc(var(--u) * 14);
   --agi-voice-text-base: calc(var(--u) * 16);
 }
 
-[data-design='agi'] .agi-voice-head {
+:is([data-design='agi'], [data-site]) .agi-voice-head {
   display: flex;
   flex: none;
   align-items: center;
@@ -18,21 +18,21 @@
   font-size: var(--agi-voice-text-sm);
 }
 
-[data-design='agi'] .agi-voice-head-name {
+:is([data-design='agi'], [data-site]) .agi-voice-head-name {
   font-weight: 600;
   color: var(--chat-text-primary);
 }
 
-[data-design='agi'] .agi-voice-head-mode {
+:is([data-design='agi'], [data-site]) .agi-voice-head-mode {
   color: var(--chat-text-muted);
 }
 
-[data-design='agi'] .agi-voice-head-settings {
+:is([data-design='agi'], [data-site]) .agi-voice-head-settings {
   margin-inline-start: calc(var(--u) * 10);
   color: var(--chat-text-secondary);
 }
 
-[data-design='agi'] .agi-voice-surface {
+:is([data-design='agi'], [data-site]) .agi-voice-surface {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -44,7 +44,7 @@
   padding-block-end: calc(var(--u) * 100);
 }
 
-[data-design='agi'] .agi-voice-orb {
+:is([data-design='agi'], [data-site]) .agi-voice-orb {
   display: flex;
   flex: none;
   align-items: center;
@@ -56,7 +56,7 @@
   background: radial-gradient(closest-side, var(--chat-voice-orb-halo), transparent);
 }
 
-[data-design='agi'] .agi-voice-orb i {
+:is([data-design='agi'], [data-site]) .agi-voice-orb i {
   inline-size: calc(var(--u) * 80);
   block-size: calc(var(--u) * 80);
   border-radius: var(--corner-pill);
@@ -67,7 +67,7 @@
   );
 }
 
-[data-design='agi'] .agi-voice-captions {
+:is([data-design='agi'], [data-site]) .agi-voice-captions {
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 6);
@@ -79,22 +79,22 @@
   color: var(--chat-text-secondary);
 }
 
-[data-design='agi'] .agi-voice-captions p {
+:is([data-design='agi'], [data-site]) .agi-voice-captions p {
   margin: 0;
 }
 
-[data-design='agi'] .agi-voice-captions [data-speaker='assistant'] {
+:is([data-design='agi'], [data-site]) .agi-voice-captions [data-speaker='assistant'] {
   color: var(--chat-text-primary);
 }
 
-[data-design='agi'] .agi-voice-caption-speaker {
+:is([data-design='agi'], [data-site]) .agi-voice-caption-speaker {
   margin-inline-end: calc(var(--u) * 8);
   font-size: var(--agi-voice-text-sm);
   font-weight: 500;
   color: var(--chat-text-muted);
 }
 
-[data-design='agi'] .agi-voice-bar {
+:is([data-design='agi'], [data-site]) .agi-voice-bar {
   position: relative;
   display: flex;
   flex: none;
@@ -108,7 +108,7 @@
   background: var(--chat-input-bg);
 }
 
-[data-design='agi'] .agi-voice-field {
+:is([data-design='agi'], [data-site]) .agi-voice-field {
   flex: 1 1 auto;
   min-inline-size: 0;
   padding-inline: calc(var(--u) * 4);
@@ -116,7 +116,7 @@
   color: var(--chat-text-placeholder);
 }
 
-[data-design='agi'] .agi-voice-round {
+:is([data-design='agi'], [data-site]) .agi-voice-round {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -127,27 +127,27 @@
   color: var(--chat-text-secondary);
 }
 
-[data-design='agi'] .agi-voice-round[data-outline] {
+:is([data-design='agi'], [data-site]) .agi-voice-round[data-outline] {
   border: 1px solid var(--chat-border-strong);
 }
 
-[data-design='agi'] .agi-voice-round[data-ink] {
+:is([data-design='agi'], [data-site]) .agi-voice-round[data-ink] {
   background: var(--chat-text-primary);
   color: var(--chat-bg);
 }
 
-[data-design='agi'] .agi-voice-recording {
+:is([data-design='agi'], [data-site]) .agi-voice-recording {
   padding: calc(var(--u) * 12);
 }
 
-[data-design='agi'] .agi-voice-strip {
+:is([data-design='agi'], [data-site]) .agi-voice-strip {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 8);
   min-block-size: calc(var(--u) * 36);
 }
 
-[data-design='agi'] .agi-voice-wave {
+:is([data-design='agi'], [data-site]) .agi-voice-wave {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
@@ -158,13 +158,13 @@
   overflow: hidden;
 }
 
-[data-design='agi'] .agi-voice-wave i {
+:is([data-design='agi'], [data-site]) .agi-voice-wave i {
   flex: none;
   inline-size: calc(var(--u) * 2);
   border-radius: var(--corner-pill);
   background: var(--chat-text-primary);
 }
 
-[data-design='agi'] .agi-voice-stop {
+:is([data-design='agi'], [data-site]) .agi-voice-stop {
   fill: currentColor;
 }

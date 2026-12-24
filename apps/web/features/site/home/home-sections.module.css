@@ -1,0 +1,323 @@
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  color: var(--s-blue-text);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+/* ---- plans: five figures on one line ---- */
+
+.plansHead {
+  display: grid;
+  gap: 1rem 4rem;
+  align-items: end;
+  padding-block-end: var(--s-beat);
+}
+
+.plans {
+  display: grid;
+  padding: 0;
+  list-style: none;
+  border-block-start: 2px solid var(--s-ink);
+}
+
+.plan {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.125rem 1rem;
+  block-size: 100%;
+  padding-block: 1.125rem;
+  border-block-end: 1px solid var(--s-line);
+  color: var(--s-text);
+  text-decoration: none;
+}
+
+.planName {
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+
+.price {
+  color: var(--s-ink);
+  font: 600 clamp(2rem, 1.2rem + 3vw, 4.25rem) / 1 var(--s-display);
+  font-stretch: 100%;
+  letter-spacing: -0.05em;
+  transition: color var(--s-move) linear;
+}
+
+.per {
+  grid-column: 2;
+  justify-self: end;
+  font-size: var(--s-t-tiny);
+}
+
+.planSummary {
+  grid-row: 2;
+  font-size: var(--s-t-small);
+  line-height: 1.45;
+}
+
+.plansFoot {
+  display: grid;
+  gap: 1rem 4rem;
+  padding-block-start: 1.75rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2rem;
+}
+
+/* ---- questions ---- */
+
+.questions {
+  display: grid;
+  gap: 2rem 4rem;
+  padding-block-end: var(--s-chapter);
+}
+
+.questionsHead {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.asked {
+  border-block-start: 1px solid var(--s-line);
+}
+
+/* ---- releases ---- */
+
+.releases {
+  padding-block-end: var(--s-chapter);
+}
+
+.releases ul {
+  padding: 0;
+  list-style: none;
+}
+
+.releasesHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-end: 0.75rem;
+}
+
+.release {
+  position: relative;
+  display: grid;
+  gap: 0.25rem 2.5rem;
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--s-line);
+  color: var(--s-text);
+  text-decoration: none;
+  transition: transform var(--s-move) var(--s-out);
+}
+
+.release time {
+  font-size: var(--s-t-tiny);
+  line-height: 1.7;
+}
+
+.releaseTitle {
+  color: var(--s-ink);
+  font-weight: 560;
+  letter-spacing: -0.012em;
+  transition: color var(--s-quick) linear;
+}
+
+.releaseBody {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--s-t-small);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---- the last word is the visitor's ---- */
+
+.askInner {
+  display: grid;
+  gap: clamp(2.5rem, 1.6rem + 3vw, 4.5rem);
+  padding-block: var(--s-chapter);
+}
+
+.askTitle {
+  font-size: var(--s-t-hero);
+  font-weight: 620;
+  font-stretch: 110%;
+  line-height: 0.96;
+  letter-spacing: -0.046em;
+}
+
+.askField {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--s-line-strong);
+  border-radius: 20px;
+  background: var(--s-mist);
+  transition:
+    border-color var(--s-quick) linear,
+    box-shadow var(--s-move) var(--s-out);
+}
+
+.askField:focus-within {
+  border-color: var(--c-blue);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-blue) 28%, transparent);
+}
+
+.askField textarea {
+  inline-size: 100%;
+  min-block-size: 4rem;
+  padding: 0.25rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--s-ink);
+  font: 460 clamp(1.25rem, 1rem + 1.1vw, 1.875rem) / 1.35 var(--s-body);
+  letter-spacing: -0.02em;
+  resize: none;
+  field-sizing: content;
+  max-block-size: 16rem;
+}
+
+.askField textarea::placeholder {
+  color: var(--c-medium-grey);
+  opacity: 1;
+}
+
+.askField button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 3.25rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--s-blue);
+  color: var(--s-on-blue);
+  font: 580 var(--s-t-body) / 1 var(--s-body);
+  cursor: pointer;
+  transition:
+    background-color var(--s-quick) linear,
+    transform var(--s-move) var(--s-out);
+}
+
+.askField button:active {
+  transform: scale(0.96);
+}
+
+.askField button svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  transition: transform var(--s-move) var(--s-out);
+}
+
+.askRoutes {
+  display: grid;
+  gap: 2rem 3rem;
+}
+
+.askRoutes > div {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.75rem;
+  justify-items: start;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.askRoutes p {
+  font-size: var(--s-t-small);
+  padding-block-end: 0.75rem;
+}
+
+@media (hover: hover) {
+  .plan:hover .price {
+    color: var(--s-blue-text);
+  }
+
+  .release:hover {
+    transform: translate3d(0.75rem, 0, 0);
+  }
+
+  .release:hover .releaseTitle {
+    color: var(--s-blue-text);
+  }
+
+  .askField button:hover {
+    background: var(--s-blue-press);
+  }
+
+  .askField button:hover svg {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@media (min-width: 800px) {
+  .plansHead,
+  .plansFoot {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+
+  .questions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .questionsHead {
+    position: sticky;
+    inset-block-start: calc(var(--s-header) + 2rem);
+    align-self: start;
+  }
+
+  .release {
+    grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .askRoutes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .plans {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .plan {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0.25rem;
+    padding: 1.5rem 1.25rem 1.75rem 0;
+    border-block-end: 0;
+  }
+
+  .price {
+    padding-block: 2.25rem 0.25rem;
+  }
+
+  .per {
+    grid-column: auto;
+    justify-self: start;
+  }
+
+  .planSummary {
+    grid-row: auto;
+    padding-block-start: 1rem;
+  }
+}

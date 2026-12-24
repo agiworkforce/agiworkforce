@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono, JetBrains_Mono, Newsreader } from 'next/font/google';
+import { Geist, Geist_Mono, JetBrains_Mono, Mona_Sans, Newsreader } from 'next/font/google';
 import { headers } from 'next/headers';
 import { THEME_INIT_SCRIPT } from '@/shared/components/seo/theme-init-script';
 import {
@@ -10,6 +10,9 @@ import {
 } from '@/lib/browser-support';
 import './globals.css';
 import '@/features/marketing/components/legacy-pages.css';
+import '@/features/site/styles/tokens.css';
+import '@/features/site/styles/base.css';
+import '@/features/site/styles/motion.css';
 import Providers from './Providers';
 import { AnalyticsConsentGate } from '@shared/components/AnalyticsConsentGate';
 import { CookieConsent } from '@shared/components/CookieConsent';
@@ -25,6 +28,13 @@ import { pageGraph } from '@/lib/seo/structured-data';
 const geistSans = Geist({
   variable: '--font-geist-sans',
   subsets: ['latin'],
+});
+
+const monaSans = Mona_Sans({
+  variable: '--font-mona',
+  subsets: ['latin'],
+  axes: ['wdth'],
+  display: 'swap',
 });
 
 const geistMono = Geist_Mono({
@@ -117,7 +127,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+      className={`${monaSans.variable} ${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
     >
       <body className="antialiased">
         {/*

@@ -4,57 +4,62 @@ Status: Current
 Owner: Design system maintainers
 Last updated: 2026-12-24
 
-How a public page of `apps/web` is put together. The rules below live in code; this page says which
-part to reach for and why. Colour roles are in
-[ui-colour-and-interaction.md](ui-colour-and-interaction.md), wording in
-[product-copy.md](product-copy.md).
+How a public page of `apps/web` is designed and built. The founder set this direction on 2026-12-24
+and it replaces every earlier rule about the public site, including the ones that kept motion
+restrained and banned parallax. Wording follows [product-copy.md](product-copy.md).
 
 ## The idea
 
-The site reads like an instrument for choosing models: black on white, exact, with one blue that
-marks what is chosen. Hierarchy comes from type size, a rule and space. A box is for something you
-operate or a picture of the product, never for a paragraph.
+**The window stays, the model changes.** One real product window, shown large and whole, is the
+constant object of the site. Inside it the model, the task and the app change. Moving between pages
+turns that window into the next page's window.
 
-## Owners
+Everything else follows from the page's own purpose. The pages share a foundation, never a layout:
+if two pages could swap their content without anyone noticing, one of them is not designed yet.
 
-| What                                            | Where                                                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Colour, type, spacing, radius and motion tokens | `[data-design='agi']` in `apps/web/app/globals.css`                                   |
-| Page header, section and heading sizes          | `packages/ui/design-tokens/src/tailwind.css`, `system/page-header.css`                |
-| Components                                      | `apps/web/features/marketing/components/system/`, exported from its `index.ts`        |
-| The home page's own parts                       | `apps/web/features/marketing/components/home/`                                        |
-| Sections the app pages share                    | `SurfaceSections.tsx` and `LandingSections.tsx`, which only arrange system components |
+## Foundation
 
-## Rules
+| What                                                   | Where                                                |
+| ------------------------------------------------------ | ---------------------------------------------------- |
+| Colour, type, space, radius, shadow, motion values     | `features/site/styles/tokens.css`, under `--s-*`     |
+| Type classes, widths, buttons, links, forms, folds     | `features/site/styles/base.css`                      |
+| Named movements and page transitions                   | `features/site/styles/motion.css`                    |
+| Page frame, header, menus, footer, window, small parts | `features/site/components/`                          |
+| A page's own composition                               | `features/site/<page>/`, with a CSS module beside it |
 
-1. **One blue.** `--agi-choice` marks the selected model, tab or page, and keyboard focus. It is
-   never decoration, a button fill or a heading.
-2. **Black bands.** `.agi-ds-slab` keeps a band black in both themes: the router, closing sections
-   and the footer. It maps the working tokens, so components inside need no second colours.
-3. **Two columns.** A section that opens with its heading sets the heading left and the matter
-   right. Tables, frames and comparisons keep the full width; `data-wide` asks for it. The layout
-   answers the section's own width, so it also works beside a contents list.
-4. **Rules, not cards.** A cell of text (`.agi-ds-card`) is a rule and space. Links with a line of
-   text are `LinkRows`. Prices, seats and choices are columns under one strong rule.
-5. **One button.** 44px high, 8px corners, filled once a group. The second is outlined and a third
-   is a link. No pills.
-6. **Three corner sizes.** 6px inside a frame, 8px for controls, 12px for frames.
-7. **Shadows** belong to product frames and open panels only.
-8. **Motion** follows an action or draws a diagram once. Everything stops under
-   `prefers-reduced-motion`, and nothing is hidden until it animates.
-9. **Tables** are real tables. Under 768px each row becomes a block that names its columns, so
-   nothing scrolls sideways or disappears.
-10. **Reading.** Running text is 17px or more, at up to 68 characters a line. Labels are never under
-    14px. Every size is a `--agi-text-*` or `--public-*` token.
+A page is wrapped in `SitePage`. Its styles live in CSS modules; module rules that must beat a
+shared class start with `[data-site]`.
 
-A new page starts from `PageHero`, then `TitledSection`, `Band`, `Columns`, `LinkRows`, `Ledger` or
-`DataTable`, and ends with `ClosingBand` when there is one thing to do next. Add a component only
-when none of these carries the content.
+**Colour.** Seven colours: white `#FFFFFF`, off-white `#F8FAFC`, light grey `#E5E7EB`, medium grey
+`#9CA3AF`, dark grey `#374151`, near-black `#111827`, blue `#2563EB`. Anything else is a mix of two
+of them. Blue is what is live: the primary action, links, the current choice, focus. It is never a
+wash, a gradient or a heading. Medium grey is too light for small text on white; there it is for
+icons and large figures. `.s-coal` is the near-black band, and remaps the tokens inside it.
+
+**Type.** Mona Sans, with its width axis (75 to 125) as the voice of a page. Geist appears only
+inside product windows. Geist Mono is for code, commands and dates.
+
+**Windows.** The coded product previews (`app-preview/`, `scenes/`) are the main visual asset. They
+are shown at the width of the page, whole, in `Window`: never cropped, tilted, covered by text or
+set as a thumbnail beside a paragraph. On a phone `window.css` lays the interface out again at a
+phone's width. One window on a page may be `shared`, which is what turns it into the next page's.
+No authored answer sits beside the name of a real model: example answers run on Auto.
+
+## Motion
+
+Every movement answers something: a page arriving, a part coming into view, a choice, a change.
+
+- Scrolling is native. Nothing takes it over.
+- Scroll-linked work uses CSS scroll timelines inside `@supports`; without them the page is composed
+  as a plain sequence. `HomeStory` is the pattern for a held stage.
+- Entrances use `Reveal` below the first screen and `.s-arrive` on it. Text is in the first HTML and
+  is only ever hidden by a script that is about to show it.
+- Only `transform`, `opacity` and `clip-path` move. A window performs one action, once, and rests.
+- Page changes use React's `ViewTransition`; the header holds still.
+- Reduced motion shows the resting state everywhere, equally composed.
 
 ## Checks
 
-`theme-contrast.test.ts` measures every token pair in both themes and on the black band.
-`check:css-tokens` pins the corner and motion mapping, and
-`public-typography-source.spec.ts` refuses a new literal type size. The browser specs named
-`public-*`, `home-surface-explorer` and `phone-layout-rules` in `apps/web/e2e` check widths from
-320px, tap areas, overflow and contrast.
+Look at the page while scrolling it, at 1440, 768 and 390 wide, in both themes. Text meets WCAG 2.2
+AA, targets are 44px on touch, nothing scrolls sideways at 320. Addresses, headings, metadata and
+structured data belong to `docs/marketing/seo.md` and do not change with the design.

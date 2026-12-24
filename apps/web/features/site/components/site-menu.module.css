@@ -1,0 +1,134 @@
+.lines {
+  position: relative;
+  inline-size: 1.25rem;
+  block-size: 0.625rem;
+}
+
+.lines::before,
+.lines::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  block-size: 1.75px;
+  background: var(--s-ink);
+}
+
+.lines::before {
+  inset-block-start: 0;
+}
+
+.lines::after {
+  inset-block-end: 0;
+  inset-inline-start: 25%;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: 28rem;
+  block-size: 100dvh;
+  padding: 0;
+  gap: 0;
+  border-inline-start: 1px solid var(--s-line);
+  background: var(--s-paper);
+  color: var(--s-text);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--s-header);
+  padding-inline: var(--s-gutter);
+  color: var(--s-ink);
+  font: 560 var(--s-t-body) / 1 var(--s-body);
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem var(--s-gutter) 2rem;
+}
+
+.list,
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  border-block-end: 1px solid var(--s-line);
+  animation: in 520ms var(--s-out) both;
+  animation-delay: calc(80ms + var(--s-i) * 45ms);
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: 4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--s-ink);
+  font: 560 1.75rem/1.1 var(--s-display);
+  letter-spacing: -0.03em;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.name[aria-current='page'] {
+  color: var(--s-blue-text);
+}
+
+.plus {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  color: var(--s-quiet);
+  transition: transform var(--s-move) var(--s-out);
+}
+
+.name[aria-expanded='true'] .plus {
+  transform: rotate(45deg);
+}
+
+.fold ul:not([hidden]) {
+  padding-block-end: 1rem;
+  animation: in 360ms var(--s-out) both;
+}
+
+.sub {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--s-text);
+  font-size: 1.125rem;
+  letter-spacing: -0.012em;
+  text-decoration: none;
+}
+
+.sub[aria-current='page'] {
+  color: var(--s-blue-text);
+  font-weight: 560;
+}
+
+.foot {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.75rem;
+  padding: 1rem var(--s-gutter) max(1rem, env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--s-line);
+}

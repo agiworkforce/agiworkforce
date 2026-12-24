@@ -1,0 +1,135 @@
+/*
+ * Named movements. Each answers something: a page arriving, a part coming into view, a choice.
+ * Everything reads without them; nothing waits hidden for a script that may not run.
+ */
+@keyframes s-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--s-rise, 28px), 0);
+  }
+}
+
+@keyframes s-unmask {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0, 0.35em, 0);
+  }
+  to {
+    clip-path: inset(-0.2em -0.2em -0.3em -0.2em);
+  }
+}
+
+@keyframes s-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes s-drift {
+  from {
+    transform: translate3d(0, var(--s-drift, 6%), 0);
+  }
+  to {
+    transform: translate3d(0, calc(var(--s-drift, 6%) * -1), 0);
+  }
+}
+
+/* First screen: plays once as the page paints. */
+[data-site] .s-arrive {
+  animation: s-rise var(--s-enter) var(--s-out) both;
+  animation-delay: calc(var(--s-i, 0) * 70ms);
+}
+
+[data-site] .s-arrive-line {
+  display: block;
+  animation: s-unmask 900ms var(--s-out) both;
+  animation-delay: calc(var(--s-i, 0) * 90ms);
+}
+
+/* Below the first screen: `Reveal` marks a part that is still out of view, then releases it. */
+[data-site] [data-reveal='wait'] {
+  opacity: 0;
+  transform: translate3d(0, var(--s-rise, 28px), 0);
+}
+
+[data-site] [data-reveal='in'] {
+  transition:
+    opacity var(--s-enter) var(--s-out),
+    transform var(--s-enter) var(--s-out);
+  transition-delay: calc(var(--s-i, 0) * 70ms);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-site] .s-parallax {
+      animation: s-drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+/* ---- moving between pages ---- */
+
+@keyframes s-page-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+}
+
+@keyframes s-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(site-header) {
+  z-index: 10;
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-old(.s-page) {
+  animation: s-page-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(.s-page) {
+  animation: s-page-in 420ms cubic-bezier(0.16, 1, 0.3, 1) 110ms both;
+}
+
+::view-transition-group(.s-window) {
+  z-index: 5;
+  animation-duration: 640ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+::view-transition-old(.s-window),
+::view-transition-new(.s-window) {
+  block-size: 100%;
+  overflow: clip;
+  object-fit: cover;
+  object-position: top;
+  animation-duration: 360ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

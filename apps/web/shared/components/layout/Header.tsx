@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MarketingHeader } from '@/features/marketing/components/system/MarketingHeader';
+import { SiteHeader } from '@/features/site/components/SiteHeader';
 import { hasBrowserSessionCookie, parseCookieHeader } from '@/lib/session-cookie';
 import { useEmbeddedPage } from './EmbeddedPage';
 
@@ -17,5 +17,5 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
   }, []);
 
   if (embedded) return null;
-  return <MarketingHeader minimal={minimal} signedIn={signedIn} />;
+  return <SiteHeader minimal={minimal} signedIn={signedIn} />;
 }

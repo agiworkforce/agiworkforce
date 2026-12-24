@@ -1,0 +1,81 @@
+[data-site] .s-window {
+  --agi-shadow-lift: var(--s-lift-window);
+  --agi-shadow: rgb(17 24 39 / 0.16);
+  position: relative;
+  inline-size: 100%;
+}
+
+[data-site] .s-window figure.agi-dev.agi-app[data-device][data-geometry] {
+  container-type: inline-size;
+  max-inline-size: none;
+}
+
+[data-site] .s-window[data-kind='phone'] {
+  max-inline-size: 24.375rem;
+  margin-inline: auto;
+}
+
+[data-site] .s-window[data-kind='panel'] {
+  max-inline-size: 26rem;
+}
+
+/*
+ * On a phone the interface is laid out again at a phone's width, the way the product does it,
+ * instead of being shrunk until nobody can read it.
+ */
+@container (max-width: 34rem) {
+  [data-site]
+    .s-window[data-kind='window']
+    figure:is(.agi-app--web, .agi-app--desktop)
+    .agi-app-window {
+    --app-w: 440;
+    --app-h: 560;
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-app-side {
+    display: none;
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-app-style {
+    display: none;
+  }
+
+  [data-site] .s-window[data-kind='window'] figure.agi-app--terminal .agi-app-window {
+    --app-w: 520;
+    --app-h: 470;
+  }
+
+  /* Dialogs fill the window, and a settings list gives way to the page it opened. */
+  [data-site] .s-window[data-kind='window'] :is(.agi-scene-dialog, .agi-scene-settings-dialog) {
+    inline-size: calc(100% - var(--u) * 24);
+    max-block-size: calc(100% - var(--u) * 24);
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-scene-settings-nav {
+    display: none;
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-scene-dialog-foot {
+    flex-wrap: nowrap;
+    gap: calc(var(--u) * 8);
+    padding-inline: calc(var(--u) * 12);
+    font-size: calc(var(--u) * 12.5);
+  }
+
+  [data-site] .s-window[data-kind='window'] figure:has(.agi-scene-dialog) .agi-app-window {
+    --app-h: 720;
+  }
+
+  /* Two panes become the one that was just opened. */
+  [data-site] .s-window[data-kind='window'] .agi-scene-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-site] .s-window[data-kind='window'] .agi-scene-split > :first-child:not(:only-child) {
+    display: none;
+  }
+}
