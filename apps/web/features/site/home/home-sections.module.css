@@ -149,107 +149,6 @@
   -webkit-line-clamp: 2;
 }
 
-/* ---- the last word is the visitor's ---- */
-
-.askInner {
-  display: grid;
-  gap: clamp(2.5rem, 1.6rem + 3vw, 4.5rem);
-  padding-block: var(--s-chapter);
-}
-
-.askTitle {
-  font-size: var(--s-t-hero);
-  font-weight: 600;
-  line-height: 1.04;
-  letter-spacing: -0.05em;
-}
-
-.askField {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--s-line-strong);
-  border-radius: 20px;
-  background: var(--s-mist);
-  transition:
-    border-color var(--s-quick) linear,
-    box-shadow var(--s-move) var(--s-out);
-}
-
-.askField:focus-within {
-  border-color: var(--c-blue);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-blue) 28%, transparent);
-}
-
-.askField textarea {
-  inline-size: 100%;
-  min-block-size: 4rem;
-  padding: 0.25rem;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--s-ink);
-  font: 440 1.125rem/1.5 var(--s-body);
-  letter-spacing: -0.008em;
-  resize: none;
-  field-sizing: content;
-  max-block-size: 16rem;
-}
-
-.askField textarea::placeholder {
-  color: var(--c-medium-grey);
-  opacity: 1;
-}
-
-.askField button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: 3.25rem;
-  padding: 0 1.25rem;
-  border: 0;
-  border-radius: 12px;
-  background: var(--s-blue);
-  color: var(--s-on-blue);
-  font: 580 var(--s-t-body) / 1 var(--s-body);
-  cursor: pointer;
-  transition:
-    background-color var(--s-quick) linear,
-    transform var(--s-move) var(--s-out);
-}
-
-.askField button:active {
-  transform: scale(0.96);
-}
-
-.askField button svg {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-  transition: transform var(--s-move) var(--s-out);
-}
-
-.askRoutes {
-  display: grid;
-  gap: 2rem 3rem;
-}
-
-.askRoutes > div {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 0.75rem;
-  justify-items: start;
-  padding-block-start: 1.25rem;
-  border-block-start: 1px solid var(--s-line);
-}
-
-.askRoutes p {
-  font-size: var(--s-t-small);
-  padding-block-end: 0.75rem;
-}
-
 @media (hover: hover) {
   .plan:hover {
     box-shadow: var(--s-lift-card-near);
@@ -261,14 +160,6 @@
 
   .release:hover .releaseTitle {
     color: var(--s-link);
-  }
-
-  .askField button:hover {
-    background: var(--s-blue-press);
-  }
-
-  .askField button:hover svg {
-    transform: translate3d(0, -3px, 0);
   }
 }
 
@@ -290,10 +181,6 @@
 
   .release {
     grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1.2fr);
-  }
-
-  .askRoutes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

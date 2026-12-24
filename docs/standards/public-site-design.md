@@ -68,6 +68,11 @@ Droxy. It lives in `styles/surfaces.css` and `components/Box.tsx`.
 - **Windows** carry the three lights in Apple's colours. Logo tiles (`.s-tile`) look like keys.
 - A chapter heading may have two tones: the statement, then what it means, in `.s-tone`.
 
+Every page ends with the contact section (`ContactBand`): one line, one sentence and an email field
+that stores the address with consent and shows it to the operator dashboard. It stands on the
+footer's ground, directly above it, so a page has no closing call to action of its own. Pages that
+already are a way to get in touch turn it off.
+
 Boxes are for a small set of peers. Facts to compare stay in tables, steps stay in sequence, and the
 large window stays the main object of the page.
 

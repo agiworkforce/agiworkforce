@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { ArrowUp } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Action, Arrow } from '@/features/site/components/Action';
+import { Arrow } from '@/features/site/components/Action';
 import { Fold } from '@/features/site/components/Fold';
 import { Reveal } from '@/features/site/components/Reveal';
 import styles from './home-sections.module.css';
@@ -134,50 +133,3 @@ export function HomeReleases({
 }
 
 /** The page ends on the product, waiting for a first message. The field is real. */
-export function HomeAsk({
-  title,
-  placeholder,
-  routes,
-}: {
-  title: string;
-  placeholder: string;
-  routes: readonly { title: string; body: string; action: { href: string; label: string } }[];
-}) {
-  return (
-    <section className={`s-coal ${styles.ask}`} aria-labelledby="home-ask">
-      <div className={`s-wrap ${styles.askInner}`}>
-        <h2 className={styles.askTitle} id="home-ask">
-          {title}
-        </h2>
-        <form action="/chat" method="get" className={styles.askField}>
-          <label className="sr-only" htmlFor="home-first-message">
-            Your first message
-          </label>
-          <textarea
-            id="home-first-message"
-            name="starterPrompt"
-            rows={2}
-            maxLength={2000}
-            required
-            placeholder={placeholder}
-          />
-          <button type="submit">
-            <span>Ask</span>
-            <ArrowUp aria-hidden="true" />
-          </button>
-        </form>
-        <div className={styles.askRoutes}>
-          {routes.map((route) => (
-            <div key={route.title}>
-              <h3 className="s-h3">{route.title}</h3>
-              <p>{route.body}</p>
-              <Action href={route.action.href} kind="line">
-                {route.action.label}
-              </Action>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}

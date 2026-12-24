@@ -55,6 +55,7 @@
   --s-card: color-mix(in srgb, var(--c-dark-grey) 34%, var(--c-near-black));
   --s-chip: color-mix(in srgb, var(--c-dark-grey) 62%, var(--c-near-black));
   --s-tone: var(--c-medium-grey);
+  --s-danger: #fca5a5;
   --s-link: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
   --s-mark: color-mix(in srgb, var(--c-blue) 72%, var(--c-white));
   --s-solid: var(--c-white);

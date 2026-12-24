@@ -29,7 +29,6 @@ import { SitePage } from '@/features/site/components/SitePage';
 import { ApiBox, AppsBox, CodeBox, ServersBox } from '@/features/site/home/HomeBoxes';
 import { HomeHero } from '@/features/site/home/HomeHero';
 import {
-  HomeAsk,
   HomePlans,
   HomeQuestions,
   HomeReleases,
@@ -49,9 +48,7 @@ import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { LEGAL_ENTITY } from '@/lib/legal-constants';
 import {
   BYOK_SURFACES,
-  CLI_AVAILABILITY_NOTE,
   CLI_LOCAL_RUNTIMES,
-  NOTIFY_CTA,
   SURFACE_STATUS,
   surfaceAvailabilitySummary,
 } from '@/lib/marketing-constants';
@@ -551,28 +548,6 @@ export function MarketingLanding() {
       />
 
       <HomeReleases title="Latest releases" releases={LATEST} />
-
-      <HomeAsk
-        title="Start with a question"
-        placeholder="What are you working on?"
-        routes={[
-          {
-            title: 'On your own',
-            body: `Open the web chat and send a message. The command line is there when you want your own key or a local model. ${CLI_AVAILABILITY_NOTE}`,
-            action: { href: WEB_ENTRY_HREF, label: 'Try it free' },
-          },
-          {
-            title: 'With your organization',
-            body: 'Seats, roles and a console that decides which models, apps and data settings your team may use.',
-            action: { href: '/contact-sales', label: 'Contact sales' },
-          },
-          {
-            title: 'On your phone or Mac',
-            body: 'Not released yet. Leave your email and we will tell you when you can install them.',
-            action: { href: NOTIFY_CTA.href, label: NOTIFY_CTA.label },
-          },
-        ]}
-      />
     </SitePage>
   );
 }
