@@ -1,10 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import styles from '@/features/site/organisations/directory.module.css';
 
 interface DirectoryCardIconProps {
   readonly src: string;
   readonly monogram: string;
+}
+
+export function DirectoryMonogram({ children }: { readonly children: string }) {
+  return (
+    <span className={`s-tile ${styles.icon}`} aria-hidden>
+      {children}
+    </span>
+  );
 }
 
 export function DirectoryCardIcon({ src, monogram }: DirectoryCardIconProps) {
@@ -17,25 +26,21 @@ export function DirectoryCardIcon({ src, monogram }: DirectoryCardIconProps) {
   }, []);
 
   if (failed) {
-    return (
-      <span
-        aria-hidden
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border text-sm font-medium text-foreground"
-      >
-        {monogram}
-      </span>
-    );
+    return <DirectoryMonogram>{monogram}</DirectoryMonogram>;
   }
 
   return (
-    <img
-      ref={imageRef}
-      src={src}
-      alt=""
-      width={28}
-      height={28}
-      className="h-7 w-7 shrink-0 rounded-md"
-      onError={() => setFailed(true)}
-    />
+    <span className={`s-tile ${styles.icon}`}>
+      <img
+        ref={imageRef}
+        src={src}
+        alt=""
+        width={24}
+        height={24}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+      />
+    </span>
   );
 }

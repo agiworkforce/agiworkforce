@@ -1,0 +1,35 @@
+.contents ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-block-start: 1px solid var(--s-line);
+  list-style: none;
+}
+
+.contents a {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-block: 0.5rem;
+  border-block-end: 1px solid var(--s-line);
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 520;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: border-color var(--s-quick) linear;
+}
+
+@media (hover: hover) {
+  .contents a:hover {
+    border-color: var(--s-mark);
+    color: var(--s-link);
+  }
+}
+
+@media (min-width: 40rem) {
+  .contents ol {
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 2rem;
+  }
+}

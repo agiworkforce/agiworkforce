@@ -1,18 +1,11 @@
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import {
-  Button,
-  ButtonRow,
-  MarketingFooter,
-  Prose,
-  Section,
-  Stack,
-} from '@/features/marketing/components/system';
 import { CREATE_ACCOUNT_LABEL, webEntryHref } from '@/features/marketing/components/system/nav';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { Action } from '@/features/site/components/Action';
+import { SitePage } from '@/features/site/components/SitePage';
+import styles from '@/features/site/organisations/directory.module.css';
 import { DIRECTORY_CATEGORIES } from '@/lib/connectors/directory/categorize';
 import { getSnapshotView } from '@/lib/connectors/directory/memory-cache';
 import {
@@ -41,7 +34,6 @@ import {
   connectCta,
 } from './directory-public';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
-import '@/features/marketing/components/pages/company/company.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,13 +66,8 @@ const CUSTOM_ROW_SUBTITLE = 'Add any remote MCP server by its URL.';
 // A signed-in visitor goes straight to the custom connector form, inside Plugins.
 const CUSTOM_ROW_SUBTITLE_SIGNED_IN = 'Add any remote MCP server by its URL. Opens in Plugins.';
 const CUSTOM_CONNECTOR_FORM_HREF = `/chat${buildSettingsCustomConnectorHash()}`;
-const GROUP_LABEL_CLASS = 'text-sm font-medium text-muted-foreground';
-const GRID_CLASS = 'grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-3';
 const SEARCH_INPUT_ID = 'agi-mcp-directory-search';
 const CATEGORY_SELECT_ID = 'agi-mcp-directory-category';
-
-const PILL_CLASS =
-  'inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm text-foreground pointer-coarse:min-h-11 aria-[current=page]:border-foreground aria-[current=page]:font-medium';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -145,249 +132,231 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
   const shortList = !community && !filtered && selected.length < DEFAULT_LIST_SHORT_BELOW;
 
   return (
-    <div data-design="agi" className="agi-ds-page agi-co">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-mcp-directory-title"
-          eyebrow="Connectors"
-          title="MCP server directory"
-          lede={HERO_LEDE}
-          ctas={[
-            { href: cta.href, label: cta.label },
-            ...(signedIn
-              ? []
-              : [
-                  {
-                    href: SIGN_UP_HREF,
-                    label: CREATE_ACCOUNT_LABEL,
-                    variant: 'secondary' as const,
-                  },
-                ]),
-            {
-              href: 'https://modelcontextprotocol.io/registry/about',
-              label: 'About the MCP registry',
-              variant: 'secondary',
-            },
-          ]}
-        />
+    <SitePage>
+      <section className={`s-wrap ${styles.hero}`} aria-labelledby="agi-mcp-directory-title">
+        <h1 className="s-hero" id="agi-mcp-directory-title">
+          MCP server directory
+        </h1>
+        <p className="s-lead">{HERO_LEDE}</p>
+        <div className="s-actions">
+          <Action href={cta.href}>{cta.label}</Action>
+          {signedIn ? null : (
+            <Action href={SIGN_UP_HREF} kind="line">
+              {CREATE_ACCOUNT_LABEL}
+            </Action>
+          )}
+          <a
+            className="s-btn"
+            data-kind="text"
+            href="https://modelcontextprotocol.io/registry/about"
+          >
+            About the MCP registry
+          </a>
+        </div>
+      </section>
 
-        <Section id="results" size="xs" labelledBy="agi-mcp-directory-list-title" rule>
-          <Stack gap="tight" className="agi-ds-full">
-            <h2 className="agi-ds-h2" id="agi-mcp-directory-list-title" tabIndex={-1}>
-              Browse the directory.
-            </h2>
-            <div role="status" aria-atomic="true">
-              <Prose>
-                {view.records.length === 0 && !view.bootstrapComplete ? (
-                  INDEX_BUILDING_COUNT_COPY
-                ) : (
-                  <>
-                    {total} {selected.length === 1 ? 'connector' : 'connectors'}
-                    {view.bootstrapComplete ? '' : ' indexed so far'}
-                    {truncated ? `, showing the first ${page.length.toLocaleString()}` : ''}
-                  </>
-                )}
-              </Prose>
-            </div>
-
-            <form
-              action={`${BASE_PATH}#agi-mcp-directory-list-title`}
-              method="get"
-              role="search"
-              aria-label="Search connectors"
-              className="flex w-full flex-wrap items-end gap-3"
-            >
-              {community ? <input type="hidden" name={VIEW_PARAM} value={COMMUNITY_VIEW} /> : null}
-              <div className="agi-ds-field min-w-0 flex-1 basis-64">
-                <label htmlFor={SEARCH_INPUT_ID} className="text-sm font-medium text-foreground">
-                  Search connectors
-                </label>
-                <input
-                  id={SEARCH_INPUT_ID}
-                  type="search"
-                  name={SEARCH_PARAM}
-                  defaultValue={searchText}
-                  placeholder="Name, publisher or tool"
-                  className="agi-ds-input"
-                />
-              </div>
-              <div className="w-full sm:hidden">
-                <div className="agi-ds-field">
-                  <label
-                    htmlFor={CATEGORY_SELECT_ID}
-                    className="text-sm font-medium text-foreground"
-                  >
-                    Category
-                  </label>
-                  <select
-                    id={CATEGORY_SELECT_ID}
-                    name={CATEGORY_PARAM}
-                    defaultValue={category}
-                    className="agi-ds-input"
-                  >
-                    <option value="">{ALL_CATEGORIES_LABEL}</option>
-                    {DIRECTORY_CATEGORIES.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <button type="submit" className="agi-ds-btn" data-variant="secondary">
-                Search
-              </button>
-            </form>
-
-            {shortList ? (
-              <Prose>
-                {SHORT_LIST_NOTICE}{' '}
-                <Link href={href('', '', true)} className="agi-ds-link">
-                  {SHORT_LIST_COMMUNITY_LINK_LABEL}
-                </Link>
-              </Prose>
-            ) : null}
-            {community ? (
-              <Prose>
-                {COMMUNITY_VIEW_NOTICE}{' '}
-                <Link href={href(searchText, category)} className="agi-ds-link">
-                  {DEFAULT_VIEW_LINK_LABEL}
-                </Link>
-              </Prose>
-            ) : null}
-
-            <Prose>
-              Servers that run as a local process have no URL, so those are added from the CLI.{' '}
-              {CLI_AVAILABILITY_NOTE}
-            </Prose>
-
-            <nav aria-label="Categories" className="hidden w-full flex-wrap gap-2 sm:flex">
-              <Link
-                href={href(searchText, '', community)}
-                aria-current={category ? undefined : 'page'}
-                className={PILL_CLASS}
-              >
-                {ALL_CATEGORIES_LABEL}
-              </Link>
-              {DIRECTORY_CATEGORIES.map((name) => (
-                <Link
-                  key={name}
-                  href={href(searchText, name, community)}
-                  aria-current={category === name ? 'page' : undefined}
-                  className={PILL_CLASS}
-                >
-                  {name}
-                </Link>
-              ))}
-            </nav>
-
-            {filtered ? (
-              <Prose>
-                {activeFilterSummary(searchText, category)}{' '}
-                <Link href={href('', '', community)} className="agi-ds-link">
-                  Clear filters
-                </Link>
-              </Prose>
-            ) : null}
-
-            {CONNECTORS_RELEASED ? (
-              <Link
-                href={signedIn ? CUSTOM_CONNECTOR_FORM_HREF : cta.href}
-                className="agi-ds-card flex w-full items-center gap-3"
-                data-testid="mcp-directory-custom-row"
-              >
-                <span
-                  aria-hidden
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-foreground"
-                >
-                  <Plus className="size-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-foreground">
-                    {CUSTOM_ROW_TITLE}
-                  </span>
-                  <span className="block text-sm text-muted-foreground">
-                    {signedIn ? CUSTOM_ROW_SUBTITLE_SIGNED_IN : CUSTOM_ROW_SUBTITLE}
-                  </span>
-                </span>
-              </Link>
-            ) : null}
-
-            {page.length === 0 ? (
-              <Prose>
-                {view.bootstrapComplete
-                  ? 'No indexed connector matches that search yet.'
-                  : 'The directory is still being indexed, so this search may be incomplete. Try again shortly.'}
-              </Prose>
-            ) : featuredOnPage.length > 0 ? (
+      <section
+        id="results"
+        className={`s-wrap ${styles.results}`}
+        aria-labelledby="agi-mcp-directory-list-title"
+      >
+        <div className={styles.head}>
+          <h2 className="s-h2" id="agi-mcp-directory-list-title" tabIndex={-1}>
+            Browse the directory.
+          </h2>
+          <p role="status" aria-atomic="true">
+            {view.records.length === 0 && !view.bootstrapComplete ? (
+              INDEX_BUILDING_COUNT_COPY
+            ) : (
               <>
-                <p id={FEATURED_LABEL_ID} className={GROUP_LABEL_CLASS}>
-                  {FEATURED_LABEL}
+                {total} {selected.length === 1 ? 'connector' : 'connectors'}
+                {view.bootstrapComplete ? '' : ' indexed so far'}
+                {truncated ? `, showing the first ${page.length.toLocaleString()}` : ''}
+              </>
+            )}
+          </p>
+        </div>
+
+        <form
+          action={`${BASE_PATH}#agi-mcp-directory-list-title`}
+          method="get"
+          role="search"
+          aria-label="Search connectors"
+          className={styles.search}
+        >
+          {community ? <input type="hidden" name={VIEW_PARAM} value={COMMUNITY_VIEW} /> : null}
+          <div className={styles.query}>
+            <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
+              Search connectors
+            </label>
+            <Search size={20} aria-hidden="true" />
+            <input
+              id={SEARCH_INPUT_ID}
+              type="search"
+              name={SEARCH_PARAM}
+              defaultValue={searchText}
+              placeholder="Name, publisher or tool"
+              enterKeyHint="search"
+            />
+          </div>
+          <div className={styles.pick}>
+            <label htmlFor={CATEGORY_SELECT_ID} className="sr-only">
+              Category
+            </label>
+            <select
+              id={CATEGORY_SELECT_ID}
+              name={CATEGORY_PARAM}
+              defaultValue={category}
+              className="s-input"
+            >
+              <option value="">{ALL_CATEGORIES_LABEL}</option>
+              {DIRECTORY_CATEGORIES.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button type="submit" className="s-btn" data-kind="dark">
+            Search
+          </button>
+        </form>
+
+        <nav aria-label="Categories" className={styles.categories}>
+          <Link
+            href={href(searchText, '', community)}
+            aria-current={category ? undefined : 'page'}
+            className={`s-chip ${styles.category}`}
+          >
+            {ALL_CATEGORIES_LABEL}
+          </Link>
+          {DIRECTORY_CATEGORIES.map((name) => (
+            <Link
+              key={name}
+              href={href(searchText, name, community)}
+              aria-current={category === name ? 'page' : undefined}
+              className={`s-chip ${styles.category}`}
+            >
+              {name}
+            </Link>
+          ))}
+        </nav>
+
+        <div className={styles.notes}>
+          {filtered ? (
+            <p>
+              {activeFilterSummary(searchText, category)}{' '}
+              <Link href={href('', '', community)} className="s-link">
+                Clear filters
+              </Link>
+            </p>
+          ) : null}
+          {shortList ? (
+            <p>
+              {SHORT_LIST_NOTICE}{' '}
+              <Link href={href('', '', true)} className="s-link">
+                {SHORT_LIST_COMMUNITY_LINK_LABEL}
+              </Link>
+            </p>
+          ) : null}
+          {community ? (
+            <p>
+              {COMMUNITY_VIEW_NOTICE}{' '}
+              <Link href={href(searchText, category)} className="s-link">
+                {DEFAULT_VIEW_LINK_LABEL}
+              </Link>
+            </p>
+          ) : null}
+          <p>
+            Servers that run as a local process have no URL, so those are added from the CLI.{' '}
+            {CLI_AVAILABILITY_NOTE}
+          </p>
+        </div>
+
+        {CONNECTORS_RELEASED ? (
+          <Link
+            href={signedIn ? CUSTOM_CONNECTOR_FORM_HREF : cta.href}
+            className={styles.custom}
+            data-testid="mcp-directory-custom-row"
+          >
+            <span className="s-tile" aria-hidden="true">
+              <Plus strokeWidth={1.75} />
+            </span>
+            <span>
+              <strong>{CUSTOM_ROW_TITLE}</strong>
+              <span>{signedIn ? CUSTOM_ROW_SUBTITLE_SIGNED_IN : CUSTOM_ROW_SUBTITLE}</span>
+            </span>
+          </Link>
+        ) : null}
+
+        {page.length === 0 ? (
+          <p className={styles.empty}>
+            {view.bootstrapComplete
+              ? 'No indexed connector matches that search yet.'
+              : 'The directory is still being indexed, so this search may be incomplete. Try again shortly.'}
+          </p>
+        ) : featuredOnPage.length > 0 ? (
+          <>
+            <p id={FEATURED_LABEL_ID} className={styles.group}>
+              {FEATURED_LABEL}
+            </p>
+            <ul aria-labelledby={FEATURED_LABEL_ID} className={styles.list} role="list">
+              {featuredOnPage.map((record) => (
+                <DirectoryRecordCard key={record.id} record={record} />
+              ))}
+            </ul>
+            {restOnPage.length > 0 ? (
+              <>
+                <p id={ALL_CONNECTORS_LABEL_ID} className={styles.group}>
+                  {ALL_CONNECTORS_LABEL}
                 </p>
-                <ul aria-labelledby={FEATURED_LABEL_ID} className={GRID_CLASS}>
-                  {featuredOnPage.map((record) => (
+                <ul aria-labelledby={ALL_CONNECTORS_LABEL_ID} className={styles.list} role="list">
+                  {restOnPage.map((record) => (
                     <DirectoryRecordCard key={record.id} record={record} />
                   ))}
                 </ul>
-                {restOnPage.length > 0 ? (
-                  <>
-                    <p id={ALL_CONNECTORS_LABEL_ID} className={GROUP_LABEL_CLASS}>
-                      {ALL_CONNECTORS_LABEL}
-                    </p>
-                    <ul aria-labelledby={ALL_CONNECTORS_LABEL_ID} className={GRID_CLASS}>
-                      {restOnPage.map((record) => (
-                        <DirectoryRecordCard key={record.id} record={record} />
-                      ))}
-                    </ul>
-                  </>
-                ) : null}
               </>
-            ) : (
-              <ul className={GRID_CLASS}>
-                {restOnPage.map((record) => (
-                  <DirectoryRecordCard key={record.id} record={record} />
-                ))}
-              </ul>
-            )}
-
-            {truncated ? (
-              <Prose>
-                Showing the first {page.length.toLocaleString()} of {total}. Search or choose a
-                category to narrow the list.
-              </Prose>
             ) : null}
-          </Stack>
-        </Section>
+          </>
+        ) : (
+          <ul className={styles.list} role="list">
+            {restOnPage.map((record) => (
+              <DirectoryRecordCard key={record.id} record={record} />
+            ))}
+          </ul>
+        )}
 
-        <section
-          className="agi-lp-close agi-ds-slab"
-          aria-labelledby="agi-mcp-directory-close-title"
-        >
-          <div className="agi-ds-container">
-            <div className="agi-lp-close-inner">
-              <h2 className="agi-ds-h2" id="agi-mcp-directory-close-title">
-                Bring your own tools.
-              </h2>
-              <Prose size="lg">
-                {BADGE_NOTE} {CUSTOM_CONNECTOR_NOTE}
-              </Prose>
-              <ButtonRow>
-                <Button href={cta.href}>{cta.label}</Button>
-                {signedIn ? null : (
-                  <Button href={SIGN_UP_HREF} variant="secondary">
-                    {CREATE_ACCOUNT_LABEL}
-                  </Button>
-                )}
-                <Button href={helpHref('connectors')} variant="secondary">
-                  {helpEntryPoint('connectors').label}
-                </Button>
-              </ButtonRow>
-            </div>
-          </div>
-        </section>
-      </main>
-      <MarketingFooter />
-    </div>
+        {truncated ? (
+          <p className={styles.limit}>
+            Showing the first {page.length.toLocaleString()} of {total}. Search or choose a category
+            to narrow the list.
+          </p>
+        ) : null}
+      </section>
+
+      <section className={`s-wrap ${styles.close}`} aria-labelledby="agi-mcp-directory-close-title">
+        <h2 className="s-h2" id="agi-mcp-directory-close-title">
+          Bring your own tools.
+        </h2>
+        <div>
+          <p>
+            {BADGE_NOTE} {CUSTOM_CONNECTOR_NOTE}
+          </p>
+          <p className={styles.closeLinks}>
+            <Link href={cta.href} className="s-link">
+              {cta.label}
+            </Link>
+            {signedIn ? null : (
+              <Link href={SIGN_UP_HREF} className="s-link">
+                {CREATE_ACCOUNT_LABEL}
+              </Link>
+            )}
+            <Link href={helpHref('connectors')} className="s-link">
+              {helpEntryPoint('connectors').label}
+            </Link>
+          </p>
+        </div>
+      </section>
+    </SitePage>
   );
 }

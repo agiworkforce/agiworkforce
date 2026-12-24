@@ -1646,6 +1646,7 @@ jobs:
             changelog-touch-targets.spec.ts \
             checkout.spec.ts \
             dev-design-studies.spec.ts \
+            developer-pages.spec.ts \
             download-page.spec.ts \
             e10-desktop-login.spec.ts \
             enterprise-surface.spec.ts \
@@ -1658,6 +1659,7 @@ jobs:
             marketing-mobile-nav.spec.ts \
             marketing-mount-scroll.spec.ts \
             marketing-stage-contrast.spec.ts \
+            organisation-pages.spec.ts \
             policy-version-history.spec.ts \
             pricing-public.spec.ts \
             provider-stat-band.spec.ts \
@@ -1686,7 +1688,6 @@ jobs:
             public-runtime-browser-instrument.spec.ts \
             public-runtime-failure-diagnostics-instrument.spec.ts \
             public-runtime-proof-instrument.spec.ts \
-            public-scroll-features-activation.spec.ts \
             public-text-contrast-instrument.spec.ts \
             public-typography-instrument.spec.ts \
             public-typography-scroll-instrument.spec.ts \

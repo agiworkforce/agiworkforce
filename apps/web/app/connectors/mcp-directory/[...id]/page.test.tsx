@@ -31,6 +31,12 @@ const { getSnapshotRecords, getSnapshotView, notFound, visitorSignedIn } = vi.ho
 
 type MemoryCacheModule = typeof import('@/lib/connectors/directory/memory-cache');
 
+type ReactModule = typeof import('react');
+
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<ReactModule>()),
+  ViewTransition: ({ children }: { children: unknown }) => children,
+}));
 vi.mock('@/lib/connectors/directory/memory-cache', async (importOriginal) => ({
   ...(await importOriginal<MemoryCacheModule>()),
   getSnapshotRecords,
@@ -39,9 +45,7 @@ vi.mock('@/lib/connectors/directory/memory-cache', async (importOriginal) => ({
 vi.mock('next/navigation', () => ({ notFound }));
 vi.mock('../directory-visitor', () => ({ isDirectoryVisitorSignedIn: visitorSignedIn }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/system/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
+vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => null }));
 
 import ConnectorDetailPage, { generateMetadata } from './page';
 

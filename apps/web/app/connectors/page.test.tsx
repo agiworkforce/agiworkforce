@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 type LoggerModule = typeof import('@/lib/logger');
+type NavigationModule = typeof import('next/navigation');
 type IdentityModule = typeof import('@/lib/server/identity');
 
 const mocks = vi.hoisted(() => ({
@@ -16,6 +17,17 @@ const SIGN_IN_LABEL_BY_RELEASE_STATE = {
   released: 'Sign in to add a connector',
   coming_soon: 'Sign in to see connectors',
 } as const satisfies Record<ConnectorReleaseState, string>;
+
+type ReactModule = typeof import('react');
+
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<ReactModule>()),
+  ViewTransition: ({ children }: { children: unknown }) => children,
+}));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<NavigationModule>()),
+  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
+}));
 
 vi.mock('next-themes', () => ({ useTheme: () => ({ theme: 'dark', setTheme: vi.fn() }) }));
 

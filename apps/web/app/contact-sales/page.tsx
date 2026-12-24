@@ -1,15 +1,11 @@
+import { ENTERPRISE_SSO_COMING_SOON_LABEL } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Eyebrow,
-  Ledger,
-  Section,
-  Stack,
-} from '@/features/marketing/components/system';
-import { FactGrid, PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { Action } from '@/features/site/components/Action';
+import { ContactField } from '@/features/site/components/ContactField';
+import { SitePage } from '@/features/site/components/SitePage';
+import { Facts } from '@/features/site/organisations/Facts';
+import { SalesLetter } from '@/features/site/organisations/SalesLetter';
+import styles from '@/features/site/organisations/contact-sales.module.css';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 
 const AUDIENCE_ROUTES_CAPTION = 'Where each account type starts';
@@ -31,92 +27,105 @@ export const metadata = buildMetadata({
   path: '/contact-sales',
 });
 
+const SURFACES = ['Desktop', 'Mobile', 'Web', 'CLI', 'Extensions'] as const;
+
+const CONTROLS = [
+  'Directory provisioning',
+  'Single sign-on',
+  'Audit export',
+  'Retention and legal holds',
+  'No cloud compute',
+] as const;
+
 export default function ContactSalesPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-contact-sales-title"
-          eyebrow="Contact sales"
-          title="Talk to sales."
-          lede={
-            <>
-              Email{' '}
-              <a className="agi-ds-link" href={contactMailto()}>
-                {CONTACT_EMAIL}
-              </a>{' '}
-              with what you&rsquo;re trying to do, how big your team is, and what your security
-              review needs.
-            </>
-          }
-          ctas={[
-            { href: contactMailto(), label: `Email ${CONTACT_EMAIL}`, variant: 'primary' },
-            { href: '/enterprise', label: 'See what Enterprise includes', variant: 'secondary' },
+    <SitePage contact={false}>
+      <section className={`s-wrap ${styles.hero}`} aria-labelledby="agi-contact-sales-title">
+        <div className={styles.words}>
+          <h1 className="s-hero" id="agi-contact-sales-title">
+            Talk to sales.
+          </h1>
+          <p className="s-lead">
+            Email{' '}
+            <a className="s-link" href={contactMailto()}>
+              {CONTACT_EMAIL}
+            </a>{' '}
+            with what you&rsquo;re trying to do, how big your team is, and what your security review
+            needs.
+          </p>
+          <div className={styles.field}>
+            <h2 className="s-h3">Or leave your email and a person will write back</h2>
+            <ContactField action="Contact sales" />
+          </div>
+          <div className="s-actions">
+            <a className="s-btn" data-kind="line" href={contactMailto()}>
+              Email {CONTACT_EMAIL}
+            </a>
+            <Action href="/enterprise" kind="text">
+              See what Enterprise includes
+            </Action>
+          </div>
+        </div>
+        <div className={styles.routes}>
+          <h2 className="s-h3">{AUDIENCE_ROUTES_CAPTION}</h2>
+          <Facts caption={AUDIENCE_ROUTES_CAPTION} rows={AUDIENCE_ROUTES} dense />
+        </div>
+      </section>
+
+      <section
+        id="what-to-include"
+        className={`s-wrap ${styles.include}`}
+        aria-labelledby="agi-contact-sales-include-title"
+      >
+        <h2 className="s-h1" id="agi-contact-sales-include-title">
+          Tell us this up front. <span className="s-tone">It writes the email for you.</span>
+        </h2>
+        <SalesLetter
+          surfaces={SURFACES}
+          controls={CONTROLS}
+          parts={[
+            {
+              title: 'Team size and surfaces',
+            },
+            {
+              title: 'Which controls matter first',
+              note: (
+                <>
+                  SCIM provisioning is implemented and configured by your org owner; single sign-on
+                  is {ENTERPRISE_SSO_COMING_SOON_LABEL}; audit events are recorded append-only and
+                  your owner can read, filter and export them as JSONL; per-organization retention
+                  windows and legal holds are shipped, with enforcement off until your owner turns
+                  it on; your owner can disallow cloud compute for the whole workspace so every seat
+                  runs local or on your own keys. Dedicated capacity is not built: every plan draws
+                  on the same managed pool. The <a href="/enterprise">enterprise page</a> states
+                  which is which, row by row.
+                </>
+              ),
+            },
+            {
+              title: 'When you want to be live',
+            },
           ]}
-          visual={
-            <Stack gap="base">
-              <Eyebrow>{AUDIENCE_ROUTES_CAPTION}</Eyebrow>
-              <Ledger rows={AUDIENCE_ROUTES} caption={AUDIENCE_ROUTES_CAPTION} />
-            </Stack>
-          }
         />
+      </section>
 
-        <Section id="what-to-include" labelledBy="agi-contact-sales-include-title" rule>
-          <Stack gap="loose">
-            <div>
-              <h2 className="agi-ds-h2" id="agi-contact-sales-include-title">
-                Tell us this up front.
-              </h2>
-            </div>
-            <FactGrid
-              items={[
-                {
-                  title: 'Team size and surfaces',
-                  body: 'Team size, surfaces (desktop, mobile, web, CLI, extensions), data residency requirements.',
-                },
-                {
-                  title: 'Which controls matter first',
-                  body: (
-                    <>
-                      SSO and SCIM provisioning are implemented and configured by your org owner;
-                      audit events are recorded append-only and your owner can read, filter and
-                      export them as JSONL; per-organization retention windows and legal holds are
-                      shipped, with enforcement off until your owner turns it on; your owner can
-                      disallow cloud compute for the whole workspace so every seat runs local or on
-                      your own keys. Dedicated capacity is not built: every plan draws on the same
-                      managed pool. The{' '}
-                      <a className="agi-ds-link" href="/enterprise">
-                        enterprise page
-                      </a>{' '}
-                      states which is which, row by row.
-                    </>
-                  ),
-                },
-                {
-                  title: 'When you want to be live',
-                  body: 'When do you want to be live, and what blockers do you anticipate from procurement or compliance?',
-                },
-              ]}
-            />
-          </Stack>
-        </Section>
-
-        <Section id="reach-us" labelledBy="agi-contact-sales-reach-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-contact-sales-reach-title">
-              Email us for a reply from a person.
-            </h2>
-            <ButtonRow>
-              <Button href={contactMailto()}>Email {CONTACT_EMAIL}</Button>
-              <Button href="/enterprise" variant="secondary">
-                See what Enterprise includes
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <section
+        id="reach-us"
+        className={`s-wrap ${styles.reach}`}
+        aria-labelledby="agi-contact-sales-reach-title"
+      >
+        <h2 className="s-h2" id="agi-contact-sales-reach-title">
+          Email us for a reply from a person.
+        </h2>
+        <div className="s-actions">
+          <a className="s-btn" data-kind="line" href={contactMailto()}>
+            Email {CONTACT_EMAIL}
+          </a>
+          <Action href="/enterprise" kind="text" arrow>
+            See what Enterprise includes
+          </Action>
+        </div>
+      </section>
+    </SitePage>
   );
 }

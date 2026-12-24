@@ -1,14 +1,14 @@
 import { render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+type ReactModule = typeof import('react');
+
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<ReactModule>()),
+  ViewTransition: ({ children }: { children: unknown }) => children,
+}));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => null,
-}));
-vi.mock('@/features/marketing/components/Reveal', () => ({
-  Reveal: ({ children }: { children: ReactNode }) => children,
-}));
+vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => null }));
 
 import TeamsPage from './page';
 

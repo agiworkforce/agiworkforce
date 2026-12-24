@@ -1,0 +1,223 @@
+/*
+ * The workspace console, sized to what it holds, so nothing on its page is cut off. The section list
+ * beside it takes the height it is given, as it does in the product.
+ */
+[data-site] .console :global(.s-window[data-kind='window'] figure.agi-app--web .agi-app-window) {
+  --app-w: 1080;
+  block-size: auto;
+}
+
+[data-site] .console :global(.agi-scene-console) {
+  padding-block-end: calc(var(--u) * 40);
+}
+
+[data-site] .console :global(.agi-scene-console-side) {
+  contain: size;
+  margin-block-end: calc(var(--u) * -40);
+  overflow: hidden;
+}
+
+[data-site] .console :global(.agi-scene-sheet) {
+  transition: border-color var(--s-move) linear;
+}
+
+/* What a chosen line refers to. */
+[data-site] .lit :global(.agi-scene-invite),
+[data-site] .lit :global(.agi-scene-picker),
+[data-site] .lit :global(.agi-scene-remove) {
+  transition:
+    background-color var(--s-move) linear,
+    border-color var(--s-move) linear,
+    box-shadow var(--s-move) var(--s-out);
+}
+
+[data-site] .lit[data-lit='invite'] :global(.agi-scene-invite) {
+  background: color-mix(in srgb, var(--c-blue) 9%, transparent);
+}
+
+[data-site] .lit[data-lit='role'] :global(.agi-scene-member .agi-scene-picker),
+[data-site] .lit[data-lit='remove'] :global(.agi-scene-remove) {
+  border-color: var(--s-mark);
+  background: color-mix(in srgb, var(--c-blue) 9%, transparent);
+  box-shadow: 0 0 0 calc(var(--u) * 2) color-mix(in srgb, var(--c-blue) 32%, transparent);
+}
+
+/* Working controls inside a window keep the interface's own look. */
+[data-site] .working :is(button, select, input) {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+[data-site] .working :focus-visible {
+  outline-offset: 2px;
+}
+
+[data-site] .rule {
+  position: relative;
+  cursor: pointer;
+  transition: background-color var(--s-quick) linear;
+}
+
+@media (hover: hover) {
+  [data-site] .rule:hover {
+    background: var(--chat-surface-hover);
+  }
+}
+
+.rule input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+}
+
+[data-site] .rule:has(:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: -2px;
+}
+
+[data-site] .rule svg {
+  transition: transform var(--s-move) var(--s-out);
+}
+
+[data-site] .rule :global(.agi-scene-tick:not([data-on])) svg {
+  transform: scale(0);
+}
+
+[data-site] .rule :global(.agi-scene-sheet-note),
+[data-site] .sheet :global(.agi-scene-rule .agi-scene-sheet-note) {
+  min-block-size: calc(var(--u) * 18);
+}
+
+/* A drop-down that is a real one: the drawn face, with the native control laid over it. */
+[data-site] .pick {
+  position: relative;
+}
+
+[data-site] .pick select {
+  position: absolute;
+  inset: calc(var(--u) * -6) 0;
+  inline-size: 100%;
+  opacity: 0;
+}
+
+[data-site] .pick:has(:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: 2px;
+}
+
+/* A filtered list keeps the height of a full one, so the window does not jump. */
+[data-site] .audit {
+  align-content: start;
+  min-block-size: calc(var(--u) * 200);
+}
+
+/* The section list stands scrolled to the part it is on. */
+[data-site]
+  .console
+  :global(figure[data-scene='console-audit'])
+  :global(.agi-scene-console-group:nth-child(-n + 2)) {
+  display: none;
+}
+
+[data-site] .press {
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--s-quick) linear,
+    transform var(--s-move) var(--s-out);
+}
+
+[data-site] .press:active {
+  transform: scale(0.97);
+}
+
+[data-site] .arrives {
+  transition:
+    opacity var(--s-enter) var(--s-out),
+    transform var(--s-enter) var(--s-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+}
+
+@container (max-width: 52rem) {
+  [data-site] .console :global(.s-window[data-kind='window'] figure.agi-app--web .agi-app-window) {
+    --app-w: 760;
+  }
+
+  [data-site] .console :global(.agi-scene-console-side) {
+    display: none;
+  }
+}
+
+@container (max-width: 34rem) {
+  [data-site] .console :global(.s-window[data-kind='window'] figure.agi-app--web .agi-app-window) {
+    --app-w: 372;
+  }
+
+  [data-site] .console :global(.agi-scene-console) {
+    padding: calc(var(--u) * 24) calc(var(--u) * 14);
+  }
+
+  [data-site] .console :global(:is(.agi-scene-sheet-head, .agi-scene-rule, .agi-scene-member)) {
+    padding-inline: calc(var(--u) * 14);
+  }
+
+  [data-site] .console :global(.agi-scene-invite) {
+    flex-wrap: wrap;
+    padding: calc(var(--u) * 14);
+  }
+
+  [data-site] .console :global(.agi-scene-invite > .agi-scene-btn) {
+    inline-size: 100%;
+  }
+
+  [data-site] .console :global(.agi-scene-member) {
+    gap: calc(var(--u) * 8);
+  }
+
+  [data-site] .console :global(.agi-scene-member .agi-scene-picker) {
+    inline-size: calc(var(--u) * 112);
+    padding-inline: calc(var(--u) * 8);
+    font-size: calc(var(--u) * 12);
+  }
+
+  [data-site] .console :global(:is(.agi-scene-member-name, .agi-scene-member-email)) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-site] .console :global(.agi-scene-sheet-head[data-split]) {
+    flex-wrap: wrap;
+  }
+
+  [data-site] .console :global(.agi-scene-filters),
+  [data-site] .console :global(.agi-scene-sheet-foot) {
+    padding-inline: calc(var(--u) * 14);
+  }
+
+  /* Who, what and how it ended; the rest of a row is in the export. */
+  [data-site] .console :global(.agi-scene-audit) {
+    grid-template-columns: repeat(3, auto);
+  }
+
+  [data-site] .console :global(.agi-scene-audit > span) {
+    padding-inline: calc(var(--u) * 10);
+  }
+
+  [data-site]
+    .console
+    :global(
+      .agi-scene-audit > span:is(:nth-child(6n + 1), :nth-child(6n + 4), :nth-child(6n + 5))
+    ) {
+    display: none;
+  }
+}

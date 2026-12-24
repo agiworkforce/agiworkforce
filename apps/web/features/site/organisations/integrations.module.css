@@ -1,0 +1,137 @@
+.hero {
+  display: grid;
+  gap: 1.5rem 4rem;
+  align-items: end;
+  padding-block: clamp(3rem, 2rem + 3.6vw, 5.5rem) var(--s-beat);
+}
+
+.heroWords {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.plug {
+  display: grid;
+  gap: 1.5rem;
+  padding-block-end: var(--s-chapter);
+}
+
+.plugHead {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.bridgeHead {
+  display: grid;
+  gap: 0.75rem 4rem;
+  align-items: end;
+}
+
+.bridge {
+  display: grid;
+  gap: var(--s-beat);
+}
+
+/* Two ends and the road between them, under the window that shows both. */
+.road {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+}
+
+.road li {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.road strong {
+  color: var(--s-ink);
+  font-weight: 600;
+}
+
+.inventory {
+  display: grid;
+  gap: var(--s-beat);
+}
+
+.inventory table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.inventory :is(th, td) {
+  padding: 1.25rem 2rem 1.25rem 0;
+  border-block-end: 1px solid var(--s-line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.inventory thead th {
+  padding-block: 0 0.75rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+  font-weight: 520;
+}
+
+.inventory tbody th {
+  color: var(--s-ink);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+}
+
+.inventory td {
+  font-size: var(--s-t-small);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.inventory .by {
+  color: var(--s-ink);
+  font: 460 var(--s-t-tiny) / 1.8 var(--s-code);
+}
+
+@media (max-width: 47.99rem) {
+  .inventory thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .inventory :is(tbody, tr, th, td) {
+    display: block;
+  }
+
+  .inventory tr {
+    padding-block: 1.125rem;
+    border-block-start: 1px solid var(--s-line);
+  }
+
+  .inventory tbody :is(th, td) {
+    padding: 0.125rem 0;
+    border: 0;
+  }
+}
+
+@media (min-width: 60rem) {
+  .hero,
+  .bridgeHead {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .road {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.5rem;
+  }
+
+  .road li {
+    padding-block-start: 1rem;
+    border-block-start: 2px solid var(--s-ink);
+  }
+
+  .road li:nth-child(2) {
+    border-color: var(--s-mark);
+  }
+}
