@@ -87,7 +87,7 @@
   },
   "sidebar": {
     "activeConversation": "Conversación activa",
-    "agiWork": "Work",
+    "agiWork": "Tarea",
     "archive": "Archivar",
     "archivedCount": "Archivadas ({{count}})",
     "budgetResetDays_one": "Se restablece en {{count}} día",
@@ -172,7 +172,6 @@
   },
   "composer": {
     "addAttachment": "Añadir archivo adjunto",
-    "agiWorkUnavailable": "Work no está disponible. El chat del proyecto sigue funcionando.",
     "analyzeAttachedFile": "Por favor, analiza el archivo adjunto.",
     "analyzeAttachedFiles": "Por favor, analiza los archivos adjuntos.",
     "chooseDifferentFolder": "Elegir una carpeta diferente",
@@ -182,8 +181,6 @@
     "connectToChat": "Conéctate para empezar a chatear",
     "findingModels": "Buscando modelos disponibles…",
     "messageInput": "Campo de mensaje de chat",
-    "mode": "Modo del compositor",
-    "modeChat": "Chat",
     "noProjectsYet": "Aún no hay proyectos",
     "project": "Proyecto",
     "projectOrFolder": "Proyecto o carpeta",
@@ -207,9 +204,6 @@
     "voiceStopping": "Deteniendo acción de voz",
     "voiceTranscribing": "Transcribiendo voz",
     "voiceUnsupported": "Entrada de voz no disponible",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "Chat: preguntas rápidas y conversación",
-    "modeAgiWorkTitle": "Work: tareas de varios pasos con herramientas, archivos y entregables revisables",
     "style": "Estilo",
     "styleCustom": "Personalizado",
     "responseStyle": "Estilo de respuesta",
@@ -233,7 +227,9 @@
     "voiceUnsupportedBrowser": "La entrada de voz no es compatible con este navegador",
     "voiceUnsupportedHint": "La entrada de voz no es compatible con este navegador. Prueba Chrome o Edge.",
     "expandInput": "Ampliar el campo de mensaje",
-    "collapseInput": "Contraer el campo de mensaje"
+    "collapseInput": "Contraer el campo de mensaje",
+    "taskRerunTitle": "Repetir una tarea anterior",
+    "taskRerunCancel": "Cancelar"
   },
   "bubble": {
     "assistantSaid": "AGI dijo:",
@@ -250,11 +246,6 @@
     "saveEdit": "Guardar",
     "toolResult": "Resultado",
     "userSaid": "Tú dijiste:"
-  },
-  "goalHandoff": {
-    "action": "Ejecutar como tarea",
-    "offer": "Esto suena como un objetivo. ¿Ejecutarlo como tarea de agente en su lugar?",
-    "submitted": "Enviado a Tareas del agente. Haz seguimiento en el panel de Tareas del agente."
   },
   "header": {
     "cancelRename": "Cancelar cambio de nombre",
@@ -578,7 +569,7 @@
   "streaming": {
     "reconnecting": "Reconectando…",
     "stopping": "Deteniendo…",
-    "stoppingTask": "Deteniendo la tarea de {{product}}…"
+    "stoppingTask": "Deteniendo la tarea…"
   },
   "toolSummary": {
     "list": "{{items}} y {{last}}",

@@ -156,14 +156,14 @@ describe('UpgradeChooser offer', () => {
     expect(screen.queryByRole('link', { name: /^Basic/ })).toBeNull();
   });
 
-  it('lists Code, image generation and AGI Work under what changes for a Free account', () => {
+  it('lists Code, image generation and multi-step tasks under what changes for a Free account', () => {
     render(<UpgradeChooser />);
 
     const section = screen.getByTestId('upgrade-recommended-premium');
     expect(within(section).getByText('What changes')).toBeTruthy();
     expect(within(section).getByText(PRODUCT_NAMES.code)).toBeTruthy();
     expect(within(section).getByText('Image generation')).toBeTruthy();
-    expect(within(section).getByText(PRODUCT_NAMES.work)).toBeTruthy();
+    expect(within(section).getByText('Multi-step tasks')).toBeTruthy();
   });
 
   it('lists only what Premium adds over Basic for a Basic account', () => {
@@ -171,7 +171,7 @@ describe('UpgradeChooser offer', () => {
     render(<UpgradeChooser />);
 
     const section = screen.getByTestId('upgrade-recommended-premium');
-    expect(within(section).getByText(PRODUCT_NAMES.work)).toBeTruthy();
+    expect(within(section).getByText('Multi-step tasks')).toBeTruthy();
     expect(within(section).queryByText(PRODUCT_NAMES.code)).toBeNull();
     expect(within(section).queryByText('Image generation')).toBeNull();
   });

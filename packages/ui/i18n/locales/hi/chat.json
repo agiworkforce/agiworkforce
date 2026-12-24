@@ -87,7 +87,7 @@
   },
   "sidebar": {
     "activeConversation": "सक्रिय बातचीत",
-    "agiWork": "Work",
+    "agiWork": "कार्य",
     "archive": "संग्रहित करें",
     "archivedCount": "संग्रहित ({{count}})",
     "budgetResetDays_one": "{{count}} दिन में रीसेट होगा",
@@ -172,7 +172,6 @@
   },
   "composer": {
     "addAttachment": "अटैचमेंट जोड़ें",
-    "agiWorkUnavailable": "Work उपलब्ध नहीं है। प्रोजेक्ट चैट अभी भी काम कर रही है।",
     "analyzeAttachedFile": "कृपया अटैच की गई फ़ाइल का विश्लेषण करें।",
     "analyzeAttachedFiles": "कृपया अटैच की गई फ़ाइलों का विश्लेषण करें।",
     "chooseDifferentFolder": "कोई अलग फ़ोल्डर चुनें",
@@ -182,8 +181,6 @@
     "connectToChat": "चैट शुरू करने के लिए कनेक्ट करें",
     "findingModels": "उपलब्ध मॉडल खोजे जा रहे हैं…",
     "messageInput": "चैट संदेश इनपुट",
-    "mode": "कंपोज़र मोड",
-    "modeChat": "Chat",
     "noProjectsYet": "अभी तक कोई प्रोजेक्ट नहीं",
     "project": "प्रोजेक्ट",
     "projectOrFolder": "प्रोजेक्ट या फ़ोल्डर",
@@ -207,9 +204,6 @@
     "voiceStopping": "वॉइस एक्शन रोका जा रहा है",
     "voiceTranscribing": "वॉइस ट्रांसक्राइब हो रही है",
     "voiceUnsupported": "वॉइस इनपुट उपलब्ध नहीं है",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "चैट: त्वरित प्रश्न और बातचीत",
-    "modeAgiWorkTitle": "Work: टूल, फ़ाइलों और समीक्षा योग्य परिणामों वाले बहु-चरणीय कार्य",
     "style": "शैली",
     "styleCustom": "कस्टम",
     "responseStyle": "उत्तर शैली",
@@ -233,7 +227,9 @@
     "voiceUnsupportedBrowser": "यह ब्राउज़र वॉइस इनपुट का समर्थन नहीं करता",
     "voiceUnsupportedHint": "यह ब्राउज़र वॉइस इनपुट का समर्थन नहीं करता। Chrome या Edge आज़माएं।",
     "expandInput": "संदेश इनपुट बड़ा करें",
-    "collapseInput": "संदेश इनपुट छोटा करें"
+    "collapseInput": "संदेश इनपुट छोटा करें",
+    "taskRerunTitle": "पिछला कार्य फिर से चलाना",
+    "taskRerunCancel": "रद्द करें"
   },
   "bubble": {
     "assistantSaid": "AGI ने कहा:",
@@ -250,11 +246,6 @@
     "saveEdit": "सहेजें",
     "toolResult": "परिणाम",
     "userSaid": "आपने कहा:"
-  },
-  "goalHandoff": {
-    "action": "टास्क के रूप में चलाएं",
-    "offer": "यह एक लक्ष्य जैसा लगता है। क्या इसे इसके बजाय एजेंट टास्क के रूप में चलाएं?",
-    "submitted": "एजेंट टास्क में भेजा गया। इसे एजेंट टास्क पैनल में ट्रैक करें।"
   },
   "header": {
     "cancelRename": "नाम बदलना रद्द करें",
@@ -578,7 +569,7 @@
   "streaming": {
     "reconnecting": "पुनः कनेक्ट हो रहा है…",
     "stopping": "रोका जा रहा है…",
-    "stoppingTask": "{{product}} कार्य रोका जा रहा है…"
+    "stoppingTask": "कार्य रोका जा रहा है…"
   },
   "toolSummary": {
     "list": "{{items}} और {{last}}",

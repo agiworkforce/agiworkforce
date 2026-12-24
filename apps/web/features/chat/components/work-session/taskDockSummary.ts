@@ -107,17 +107,11 @@ const SKILL_NAME_KEYS = ['name', 'skill', 'skill_name'] as const;
 const FALLBACK_SOURCE_GROUP_LABEL = 'Web search';
 const FALLBACK_CONTEXT_MARK = '?';
 
-export function hasWorkSession(
-  messages: Message[],
-  activeWorkMode: CloudWorkMode | undefined,
-): boolean {
-  return (
-    activeWorkMode === AGI_WORK_MODE ||
-    messages.some(
-      (message) =>
-        message.metadata?.sendReplay?.workMode === AGI_WORK_MODE ||
-        message.metadata?.agentActivity !== undefined,
-    )
+export function hasWorkSession(messages: Message[]): boolean {
+  return messages.some(
+    (message) =>
+      message.metadata?.sendReplay?.workMode === AGI_WORK_MODE ||
+      message.metadata?.agentActivity !== undefined,
   );
 }
 

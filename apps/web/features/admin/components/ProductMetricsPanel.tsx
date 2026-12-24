@@ -144,7 +144,7 @@ const METRIC_DESCRIPTOR: Record<ProductMetricKey, MetricDescriptor> = {
   work_completion_rate: {
     label: 'Work completion rate',
     shape: 'rate',
-    meaning: 'Work runs that finished successfully.',
+    meaning: 'Tasks that finished successfully.',
   },
   research_completion_rate: {
     label: 'Research completion rate',

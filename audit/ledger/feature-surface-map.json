@@ -944,7 +944,7 @@
     },
     {
       "id": "work",
-      "label": "Work",
+      "label": "Multi-step tasks",
       "group": "core-consumer",
       "featureId": "work",
       "ledgerItems": [
@@ -987,7 +987,7 @@
         "web": {
           "reach": {
             "via": "route",
-            "entry": "apps/web/app/agi-work/page.tsx",
+            "entry": "apps/web/app/tasks/page.tsx",
             "mount": "apps/web/app/layout.tsx"
           }
         },

@@ -87,7 +87,7 @@ const MESSAGE = {
   googleUserDataMayTrain:
     "Google connectors do not run in this voice session because its model's provider may train on what it is sent.",
   workTaskHandedOff:
-    'The task is starting in the chat as an AGI Work task. It runs in the background and is tracked in Tasks, so tell the user where to follow it.',
+    'The task is starting in the chat. It runs in the background and is tracked in Tasks, so tell the user where to follow it.',
 } as const;
 
 interface ToolRunResult {

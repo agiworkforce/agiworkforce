@@ -42,12 +42,11 @@
       "draft": "carried"
     },
     "agiwork": {
-      "label": "Work",
+      "label": "Task",
       "description": "Multi-step tasks with tools, files and reviewable deliverables.",
       "selector": {
-        "file": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
-        "marker": "handleToggleRunAsTask",
-        "label": "Work"
+        "file": "apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts",
+        "marker": "resolveTurnWorkMode"
       },
       "request": {
         "kind": "chat-completions",

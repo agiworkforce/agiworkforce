@@ -262,7 +262,7 @@ export function DesktopShellV3({
   const agiWorkUnavailableReason = canUseAgiWork
     ? undefined
     : isManagedCloud
-      ? 'AGI Work is not included in this account plan. Project chat still works.'
+      ? 'Multi-step tasks are not included in this account plan. Project chat still works.'
       : localAgiTaskEligibility.reason;
   const [composerEditorMode] = useState(resolveComposerEditorMode);
   const matchLocalSkillsForMessage = useSkillMarketplaceStore((state) => state.matchForMessage);
@@ -805,7 +805,7 @@ export function DesktopShellV3({
                       handleNewChat();
                       const chat = useSharedChatStore.getState();
                       chat.appendDraftContent(draft);
-                      chat.setPendingWorkMode('agiwork');
+                      chat.setPendingTaskRerun(true);
                     }}
                   />
                 </Suspense>

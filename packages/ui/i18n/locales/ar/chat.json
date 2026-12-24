@@ -87,7 +87,7 @@
   },
   "sidebar": {
     "activeConversation": "المحادثة النشطة",
-    "agiWork": "Work",
+    "agiWork": "مهمة",
     "archive": "أرشفة",
     "archivedCount": "مؤرشفة ({{count}})",
     "budgetResetDays_zero": "تتم إعادة الضبط خلال {{count}} يوم",
@@ -180,7 +180,6 @@
   },
   "composer": {
     "addAttachment": "إضافة مرفق",
-    "agiWorkUnavailable": "Work غير متاح. محادثة المشروع لا تزال تعمل.",
     "analyzeAttachedFile": "يرجى تحليل الملف المرفق.",
     "analyzeAttachedFiles": "يرجى تحليل الملفات المرفقة.",
     "chooseDifferentFolder": "اختيار مجلد مختلف",
@@ -190,8 +189,6 @@
     "connectToChat": "اتصل لبدء المحادثة",
     "findingModels": "جارٍ البحث عن النماذج المتاحة…",
     "messageInput": "حقل إدخال رسالة المحادثة",
-    "mode": "وضع المحرر",
-    "modeChat": "Chat",
     "noProjectsYet": "لا توجد مشاريع بعد",
     "project": "المشروع",
     "projectOrFolder": "المشروع أو المجلد",
@@ -215,9 +212,6 @@
     "voiceStopping": "جارٍ إيقاف الإجراء الصوتي",
     "voiceTranscribing": "جارٍ تفريغ الصوت",
     "voiceUnsupported": "الإدخال الصوتي غير متاح",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "الدردشة: أسئلة سريعة ومحادثة",
-    "modeAgiWorkTitle": "Work: مهام متعددة الخطوات مع أدوات وملفات ومخرجات قابلة للمراجعة",
     "style": "الأسلوب",
     "styleCustom": "مخصص",
     "responseStyle": "أسلوب الرد",
@@ -241,7 +235,9 @@
     "voiceUnsupportedBrowser": "الإدخال الصوتي غير مدعوم في هذا المتصفح",
     "voiceUnsupportedHint": "الإدخال الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو Edge.",
     "expandInput": "توسيع حقل الرسالة",
-    "collapseInput": "طي حقل الرسالة"
+    "collapseInput": "طي حقل الرسالة",
+    "taskRerunTitle": "تشغيل مهمة سابقة مرة أخرى",
+    "taskRerunCancel": "إلغاء"
   },
   "bubble": {
     "assistantSaid": "قال AGI:",
@@ -258,11 +254,6 @@
     "saveEdit": "حفظ",
     "toolResult": "النتيجة",
     "userSaid": "قلت:"
-  },
-  "goalHandoff": {
-    "action": "تشغيل كمهمة",
-    "offer": "هذا يبدو كهدف. هل تريد تشغيله كمهمة وكيل بدلاً من ذلك؟",
-    "submitted": "تم الإرسال إلى مهام الوكيل. تابعها في لوحة مهام الوكيل."
   },
   "header": {
     "cancelRename": "إلغاء إعادة التسمية",
@@ -874,7 +865,7 @@
   "streaming": {
     "reconnecting": "جارٍ إعادة الاتصال…",
     "stopping": "جارٍ الإيقاف…",
-    "stoppingTask": "جارٍ إيقاف مهمة {{product}}…"
+    "stoppingTask": "جارٍ إيقاف المهمة…"
   },
   "toolSummary": {
     "list": "{{items}} و{{last}}",

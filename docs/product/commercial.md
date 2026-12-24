@@ -85,7 +85,7 @@ example, has no skills):
   (D-2026-12-02-06, D-2026-12-01-06). Mobile is the exception recorded above.
 
 Not on Free on any surface: image generation and Deep Research
-(D-2026-12-01-05, kept by D-2026-12-07-05), video generation, AGI Work and scheduled tasks, Cloud in the CLI and VS Code,
+(D-2026-12-01-05, kept by D-2026-12-07-05), video generation, multi-step tasks and scheduled tasks, Cloud in the CLI and VS Code,
 Cloud API access, large chat files, team administration and single sign-on (the
 catalog's capability tiers and Free limits), Remote Control (Coming soon on every
 plan, E31 and D-2026-12-01-12), and buying a plan (nothing is sold before

@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { billingPlanCapabilityPlanLabels } from '../billing-catalog';
 import {
   earliestExhaustedUsageResetAt,
   isAccountWideUsageFeature,
   resolveExhaustedUsageRecovery,
   resolvePlanUsageRecovery,
   resolveWorkUsageRecovery,
+  singleAnswerPlanNotice,
   workUsageRecoveryActionLabel,
   WORK_USAGE_COPY,
   type UsageSnapshotExhaustionInput,
 } from '../work-usage';
 import type { ManagedUsageCredits } from '../managed-usage-balance';
-import { PRODUCT_NAMES } from '../product-names';
 
 describe('work usage recovery', () => {
   it('offers credits to a paid plan whose spent usage credits can clear', () => {
@@ -41,8 +42,8 @@ describe('work usage recovery', () => {
     expect(isAccountWideUsageFeature('request_rate')).toBe(false);
   });
 
-  it('names the product from the registry and states no usage figures', () => {
-    expect(WORK_USAGE_COPY.title).toContain(PRODUCT_NAMES.work);
+  it('speaks of the account, not of a separate product, and states no usage figures', () => {
+    expect(WORK_USAGE_COPY.title).not.toMatch(/\bwork\b/i);
     for (const body of Object.values(WORK_USAGE_COPY.body)) {
       expect(body).not.toMatch(/\d|\$|%/);
     }
@@ -166,6 +167,13 @@ describe('usage exhaustion from a usage snapshot', () => {
         { bucket: 'period', percentRemaining: 30, resetAt: '2026-10-22T13:00:00Z' },
       ]),
     ).toBe(Date.parse('2026-10-22T14:00:00Z'));
+  });
+
+  it('says what the plan left out of a reply, with the plans from the catalog', () => {
+    expect(singleAnswerPlanNotice()).toBe(
+      `This reply was a single answer. Longer multi-step tasks are included in ${billingPlanCapabilityPlanLabels('agi_work')}.`,
+    );
+    expect(singleAnswerPlanNotice()).not.toMatch(/ran as chat|AGI Work/u);
   });
 
   it('maps plans to their recovery and labels', () => {

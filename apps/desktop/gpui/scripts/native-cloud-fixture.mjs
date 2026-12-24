@@ -40,6 +40,7 @@ import {
   MAX_FILE_TEXT_CHARS,
   AGENT_EVENT_SCHEMA_VERSION,
   AGI_WORK_MODE,
+  CLOUD_WORK_MODE_AUTO,
   PERSONAL_WORKSPACE_SELECTOR,
   SYNCED_APP_SURFACES,
 } from '@agiworkforce/types';
@@ -1012,7 +1013,8 @@ export function createNativeCloudFixture() {
         })),
       );
       message(row, 'user', text, body.user_message.id, body.user_message.metadata ?? null);
-      if (body.work_mode) row.conversation.work_mode = body.work_mode;
+      if (body.work_mode && body.work_mode !== CLOUD_WORK_MODE_AUTO)
+        row.conversation.work_mode = body.work_mode;
       const run = runFor(row, row.conversation.title, 'running', body.assistant_message_id);
       run.model = body.model;
       requests.set(run.requestId, globalThis.structuredClone(body));

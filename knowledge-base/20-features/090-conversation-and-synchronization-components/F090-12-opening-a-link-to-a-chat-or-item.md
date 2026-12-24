@@ -72,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Unavailable screen with a title, a sentence and one button: 'Back to chats', 'Open Library', 'Open Work history' or 'Open Scheduled'. (apps/web/features/notifications/components/ProductLinkUnavailable.tsx:14-22,56-80)
+- Unavailable screen with a title, a sentence and one button: 'Back to chats', 'Open Library', 'Open Tasks' or 'Open Scheduled'. (apps/web/features/notifications/components/ProductLinkUnavailable.tsx:14-22,56-80)
 
 **Journey**
 

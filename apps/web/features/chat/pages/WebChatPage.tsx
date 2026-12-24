@@ -323,7 +323,6 @@ import {
   type ComposerAttachmentUploadAttempt,
   type ComposerSendResult,
   type ComposerStarterRequest,
-  type ComposerWorkMode,
 } from '../components/Composer/ChatComposerNew';
 import { GreetingBanner } from '../components/GreetingBanner/GreetingBanner';
 import { HomeActiveTasks } from '../components/HomeActiveTasks';
@@ -388,7 +387,7 @@ import {
   ConversationTitlePlaceholder,
 } from '../components/ConversationTitleMenu';
 import { AgiWorkAutonomyNotice } from '../components/work-session/AgiWorkAutonomyNotice';
-import { AGI_WORK_LABEL, AGI_WORK_TITLE_SUFFIX } from '../lib/agi-work';
+import { AGI_WORK_TITLE_SUFFIX } from '../lib/agi-work';
 import { resolveTurnFailureNotice } from '../lib/turn-failure-notice';
 import { useTurnErrorNotice } from '../hooks/use-turn-error-notice';
 import {
@@ -557,7 +556,7 @@ const IMAGE_DONE_TITLE = 'Your image is ready';
 const VIDEO_DONE_TITLE = 'Your video is ready';
 
 type SendMeta = {
-  /** 'agiwork' when the person asked for a task; 'auto' lets the server decide. */
+  /** 'auto' lets the server decide; 'agiwork' only for a task already under way or run again. */
   workMode?: CloudWorkModeRequest;
   /** Project scoping the send; threads into createConversation → project_id. */
   projectId?: string | null;
@@ -584,7 +583,7 @@ type SendMeta = {
   mcpContext?: McpContextSelection;
   disabledConnectorIds?: string[];
   connectorToolsEnabled?: boolean;
-  /** Structured Work goal captured by the composer. */
+  /** The goal of a task the turn must run. */
   agiWorkGoal?: AgiWorkGoalInput;
   /** Per-chat Memory override. False skips injecting and writing account memories for this turn. */
   memoryEnabled?: boolean;
@@ -1217,14 +1216,6 @@ const AgentThreadPanel = dynamic(
 
 interface WebChatPageProps {
   compact?: boolean;
-  /**
-   * Set only by `/chat/page.tsx` reading the `x-agi-pathname` header the proxy
-   * stamps on its /agi-work rewrite (see apps/web/proxy.ts). A query param
-   * would not survive that rewrite: `useSearchParams()` reflects the browser's
-   * actual address bar, which the rewrite leaves showing /agi-work, not the
-   * internal /chat target it renders.
-   */
-  initialWorkMode?: ComposerWorkMode;
 }
 
 function renderContinuedFromLink({ href, className, children }: ContinuedFromLinkProps) {
@@ -1235,7 +1226,7 @@ function renderContinuedFromLink({ href, className, children }: ContinuedFromLin
   );
 }
 
-export default function WebChatPage({ compact = false, initialWorkMode }: WebChatPageProps) {
+export default function WebChatPage({ compact = false }: WebChatPageProps) {
   useArtifactCloudSync();
 
   const { confirm: confirmDestructive, dialog: destructiveConfirmDialog } = useConfirmAction();
@@ -1491,20 +1482,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     url.searchParams.delete('starterPrompt');
     router.replace(url.pathname + url.search);
   }, [starterPromptParam, router]);
-
-  // Work has no page of its own, it is the composer's work-mode toggle;
-  // /chat/page.tsx passes initialWorkMode down when the proxy rewrote a
-  // signed-in visit to /agi-work here (see apps/web/proxy.ts). This lands the
-  // new-chat composer already switched to it; the toggle's own billing-
-  // capability effect corrects back to 'chat' if the account is not entitled.
-  // Applied once: a later manual switch back to Chat must stick even though
-  // this prop value never changes across the page's lifetime.
-  const initialWorkModeAppliedRef = useRef(false);
-  useEffect(() => {
-    if (!initialWorkMode || initialWorkModeAppliedRef.current) return;
-    initialWorkModeAppliedRef.current = true;
-    useChatStore.getState().setComposerToggles({ workMode: initialWorkMode }, null);
-  }, [initialWorkMode]);
 
   const pendingEditRollbackRef = useRef<PendingEditRollback | null>(null);
   const sendReplacingMessagesRef = useRef<
@@ -2147,7 +2124,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   }).thinkingEnabled;
   const sendPreviewToolNames = useMemo(() => {
     const names: string[] = [];
-    if (composerToggles?.workMode === AGI_WORK_MODE) names.push(AGI_WORK_LABEL);
     if (composerToggles?.webSearchEnabled) names.push('Web search');
     if (composerToggles?.researchEnabled) names.push('Deep Research');
     if (composerToggles?.codeExecutionEnabled) names.push('Run code');
@@ -2511,8 +2487,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   // Notification banner: never on an empty conversation (hasMessages gates
   // it), shown at most once per browser, and only once a turn is either a
-  // task type that runs long by nature (Deep Research, an Work agent
-  // run, or an image/video generation job) or has been streaming past
+  // task type that runs long by nature (Deep Research, a multi-step
+  // task, or an image/video generation job) or has been streaming past
   // TimeoutPresets.LONG_RUNNING. Dismissing it, resolving the Notification
   // permission, or simply having shown it once all persist to localStorage
   // so it never reappears in this browser.
@@ -2524,10 +2500,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     ),
   );
   const isLongRunningTaskType =
-    composerToggles?.researchEnabled === true ||
-    composerToggles?.workMode === 'agiwork' ||
-    isAgiWorkConversation ||
-    hasPendingMediaJob;
+    composerToggles?.researchEnabled === true || isAgiWorkConversation || hasPendingMediaJob;
   const isTurnActive = isStreaming || hasPendingMediaJob;
 
   useEffect(() => {
@@ -3128,7 +3101,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           const state = useChatStore.getState();
           const reply = (state.messagesByConversation[finishedIn] ?? []).at(-1);
           const heading = completionNotificationTitle({
-            workMode: options.meta?.workMode,
             research: options.meta?.researchEnabled,
             reply,
             conversationTitle: state.conversations.find((c) => c.id === finishedIn)?.title,
@@ -3381,9 +3353,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
       projectHandoffInFlightRef.current = handoff.id;
       let committed = false;
-      if (handoff.meta.workMode === AGI_WORK_MODE) {
-        useChatStore.getState().setComposerToggles({ workMode: AGI_WORK_MODE }, null);
-      }
       void sendContent(handoff.content, {
         userMessageId: handoff.userMessageId,
         assistantMessageId: handoff.assistantMessageId,
@@ -7264,8 +7233,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       })),
     [chatMessages],
   );
-  const showWorkSession =
-    hasMessages || hasWorkSession(displayedMessages, composerToggles?.workMode);
+  const showWorkSession = hasMessages || hasWorkSession(displayedMessages);
   useEffect(() => {
     if (!showWorkSession) setWorkSessionPanelOpen(false);
   }, [showWorkSession, setWorkSessionPanelOpen]);
@@ -7327,7 +7295,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const showHomeStarters =
     !threadAgent &&
     !temporaryChatActive &&
-    composerToggles?.workMode !== AGI_WORK_MODE &&
+    !composerToggles?.taskRerun &&
     !isUserTyping &&
     !cloudUsageBlock;
   const homeStarters = showHomeStarters ? (
@@ -8452,10 +8420,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                   threadAgent ? (
                     <AgentThreadIntro agent={threadAgent} onStarter={setComposerPrefill} />
                   ) : (
-                    <GreetingBanner
-                      showWorkspace
-                      agiWork={composerToggles?.workMode === AGI_WORK_MODE}
-                    />
+                    <GreetingBanner showWorkspace />
                   )
                 ) : null
               ) : (
@@ -8555,7 +8520,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     )}
                     {unavailableModelNotice}
                     <AgiWorkAutonomyNotice
-                      active={composerToggles?.workMode === AGI_WORK_MODE || isAgiWorkConversation}
+                      active={Boolean(composerToggles?.taskRerun) || isAgiWorkConversation}
                       onReviewApprovals={handleReviewApprovals}
                     />
                     {studyModeIndicator}

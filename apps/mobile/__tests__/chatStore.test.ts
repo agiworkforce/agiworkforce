@@ -875,7 +875,7 @@ describe('chatStore, streaming state', () => {
       expect(capturedBody).not.toHaveProperty('agi_work_plan_approval');
     });
 
-    it('sends work_mode:agiwork with the goal for Run as task, without stopping for plan approval', async () => {
+    it('sends work_mode:agiwork with the goal for a task already asked for, without stopping for plan approval', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
       seedCloudConversation();
       useTierStore.setState({

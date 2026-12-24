@@ -2,7 +2,7 @@
 id: "F060-11"
 type: "feature"
 title: "Task list, history, sharing and handoff"
-aliases: ["Task list, history, sharing and handoff", "Work history", "Tasks", "Cloud tasks", "Task title (S60.02)", "Task history (S60.32)", "Task sharing (S60.33)", "Cross-device task continuation (S60.34)", "Share task"]
+aliases: ["Task list, history, sharing and handoff", "Tasks", "Tasks", "Cloud tasks", "Task title (S60.02)", "Task history (S60.32)", "Task sharing (S60.33)", "Cross-device task continuation (S60.34)", "Share task"]
 area: "60 Agentic work product"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Open Work history and press the 'Needs you' filter to answer an approval.
+- Open Tasks and press the 'Needs you' filter to answer an approval.
 - Start a task on the laptop, follow it on the phone.
 - Search tasks on mobile by title or first prompt.
 - Share a finished task's chat as a link.
@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: /tasks, titled 'Work history' with the line 'Your Cloud work sessions' (apps/web/app/tasks/page.tsx; packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:546-548).
+- Web: /tasks, titled 'Tasks' with the line 'Your Cloud work sessions' (apps/web/app/tasks/page.tsx; packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:546-548).
 - Desktop (public Electron app): the hosted web app (doc: AGENTS.md section 5). Tauri build: Tasks panel (apps/desktop/src/features/v3/DesktopShellV3.tsx:790).
 - Mobile: Tasks screen with filter chips All, Needs you, Running, Finished and search (apps/mobile/src/features/tasks/runPresentation.ts:18-41; CloudTasksScreen.tsx:423).
 - VS Code: 'Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped; command 'Code: Show Cloud Tasks' (apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:45-51; package.json command agi-workforce.showCloudTasks).
@@ -76,7 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web filters 'Active', 'Needs you', 'All', 'Archived'; layout 'List' or 'Board'; 'Show more'; 'Retry' on error; 'Start Work' on empty (TasksPage.tsx:70-75,575-610).
+- Web filters 'Active', 'Needs you', 'All', 'Archived'; layout 'List' or 'Board'; 'Show more'; 'Retry' on error; 'New chat' on empty (TasksPage.tsx:70-75,575-610).
 - Row: title button 'View details for <title>, <state>', state badge ('Pausing' while pausing), work mode, model label, relative time, cost, buttons 'Open chat', Pause, Resume, Stop, Archive, Restore (TasksPage.tsx:~700-840).
 - Detail 'Context': 'Open source chat' and 'Share task' (TaskDetailPanel.tsx:781-806).
 - Mobile detail: 'Open conversation', 'Share task', 'Following live' (CloudRunDetailSheet.tsx:360,579,618).
@@ -180,7 +180,7 @@ From reading the code. Not a test result.
 | component | TaskDetailPanel | `packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx` | Detail, Share task, Open source chat. |
 | component | TasksBoard | `packages/ui/unified-chat/src/components/tasks/TasksBoard.tsx` | Board layout (not opened). |
 | service | task-display | `packages/ui/unified-chat/src/components/tasks/task-display.ts` | Labels, live-state rules, unread stamps. |
-| screen | web /tasks route | `apps/web/app/tasks/page.tsx` | Page shell and metadata 'Work history'. |
+| screen | web /tasks route | `apps/web/app/tasks/page.tsx` | Page shell and metadata 'Tasks'. |
 | config | tasks layout guard | `apps/web/app/tasks/layout.tsx` | Session and adult-eligibility checks. |
 | hook | web tasks transport | `apps/web/features/tasks/components/TasksPage.tsx` | Open chat, share, archive, rerun, routine, start work. |
 | service | web cloud tasks client | `apps/web/features/tasks/services/cloud-tasks-client.ts` | Managed run client and archive call. |
@@ -241,7 +241,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Loading | Spinner 'Loading your work history…'; 'Show more' shows a spinner. | TasksPage.tsx:~565-571 |
-| Empty | Filter-specific text and a 'Start Work' button on Active and All. | TasksPage.tsx:592-610 |
+| Empty | Filter-specific text and a 'New chat' button on Active and All. | TasksPage.tsx:592-610 |
 | Error | Alert with message and 'Retry'; load also logs '[Tasks] Failed to load tasks:'. | TasksPage.tsx:254-262,575-588 |
 | Signed out | Tauri: 'Sign in to see your tasks'; VS Code: sign-in notice; Chrome: 'Sign in to see your tasks.'; web: redirect. | DesktopTasks.tsx:44-56; cloudTasksTree.ts:134-143; managedRunControl.ts:521-523; layout.tsx:16 |
 | Deep link | ?run=<id> opens that run's detail directly. | apps/web/features/tasks/components/TasksPage.tsx:13-18; TasksPage.deepLink.test.tsx |

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 80,
+    "policyVersion": 81,
     "records": [
       {
         "version": 1,
@@ -739,6 +739,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-21",
         "reason": "chat.system@39 with only the phone's two Settings lines changed: from D-2026-12-04-02 AGI Mobile groups Settings into a short list, so Memory, Personalization, Connectors and Capabilities sit under Customize, Privacy under Data controls, Usage and the plan section under Account, and Help Center in the menu behind the info button. An older build still lists them on Settings itself and the server cannot tell which build is asking, so both lines name the holding row, say an older version lists them on Settings, and say Settings search finds each by name. The pinned chat.system@26 still names them as rows of the Settings home (WEB-CHAT-PROMPT-MOBILE-SETTINGS-GROUPS-01). Every other section renders as chat.system@39, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 81,
+        "artifact": "prompt",
+        "id": "chat.system@41",
+        "channel": "internal",
+        "effectiveOn": "2026-12-24",
+        "reason": "chat.system@40 with only the two lines on multi-step tasks changed: D-2026-12-24-01 removed the separate option and its product name, so the capability is described as a longer task that starts when the user asks for one in the chat, and the plan-locked line names no product. The pinned chat.system@26 and chat.system@27 to @40 still name the removed product, so promote this version or a later one rather than any of them. Every other section renders as chat.system@40, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

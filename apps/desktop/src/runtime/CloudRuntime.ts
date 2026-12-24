@@ -63,7 +63,11 @@ import {
   isSupportedChatAttachment,
   resolveVisibleThread,
 } from '@agiworkforce/cloud-contracts';
-import { getModelMetadataById, getRoutingSlotModel } from '@agiworkforce/types';
+import {
+  CLOUD_WORK_MODE_AUTO,
+  getModelMetadataById,
+  getRoutingSlotModel,
+} from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import { classifyTaskLocally } from '@agiworkforce/routing';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
@@ -1325,7 +1329,7 @@ export class CloudRuntime implements ChatRuntime {
         }),
         {
           ...(options?.research ? { research: true } : {}),
-          ...(options?.workMode ? { workMode: options.workMode } : {}),
+          workMode: options?.workMode ?? CLOUD_WORK_MODE_AUTO,
           ...(options?.skillName ? { skillName: options.skillName } : {}),
           ...(options?.effort ? { effort: options.effort } : {}),
           assistantMessageId,

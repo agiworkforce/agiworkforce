@@ -1,6 +1,5 @@
 'use client';
 
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { Spinner, useUiTranslation } from '@agiworkforce/ui';
 import { useStreamPhaseStore } from '../../stores/stream-phase-store';
 
@@ -23,9 +22,7 @@ export function StreamPhaseNotice({
       <Spinner size="sm" aria-hidden="true" />
       {stopping
         ? workTask
-          ? t('streaming.stoppingTask', 'Stopping the {{product}} task…', {
-              product: PRODUCT_NAMES.work,
-            })
+          ? t('streaming.stoppingTask', 'Stopping the task…')
           : t('streaming.stopping', 'Stopping…')
         : t('streaming.reconnecting', 'Reconnecting…')}
     </p>

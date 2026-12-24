@@ -1,5 +1,6 @@
 'use client';
 
+import { singleAnswerPlanNotice } from '@agiworkforce/types';
 import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@features/chat/lib/agiwork-access';
 import { openUpgrade } from '@shared/lib/app-commands';
 
@@ -12,7 +13,7 @@ export function WorkWithheldNotice() {
       data-testid="work-withheld-notice"
       className="mt-1.5 text-caption leading-4 text-[var(--chat-text-muted)]"
     >
-      {reason}{' '}
+      {singleAnswerPlanNotice()}{' '}
       <button
         type="button"
         onClick={() =>

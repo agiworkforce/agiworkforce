@@ -25,7 +25,7 @@ const PAYMENT_FAILED_SUBSCRIPTION_STATUSES: [&str; 3] = ["past_due", "unpaid", "
 const HISTORY_MODEL_LIMIT: usize = 8;
 const USAGE_WORKLOAD_LABELS: [(&str, &str); 6] = [
     ("chat", "Chat"),
-    ("work", "AGI Work"),
+    ("work", "Tasks"),
     ("research", "Deep Research"),
     ("code", "AGI Code"),
     ("browser", "Browser"),
@@ -1914,7 +1914,7 @@ mod tests {
                 "Usage history, last 30 days: 1,234.5 credits, 42 requests",
                 "  By product area:",
                 "    Chat: 1,000 credits, 30 requests",
-                "    AGI Work: 200.5 credits, 10 requests",
+                "    Tasks: 200.5 credits, 10 requests",
                 "    Other: 30 credits, 1 request",
                 "    Spreadsheets: 4 credits, 1 request",
                 "  By model:",

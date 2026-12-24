@@ -60,7 +60,7 @@ const fastModeOptions = Object.values(MODEL_FAMILY_REGISTRY).flatMap(({ activeMo
 });
 
 const FEATURE_HINTS: Readonly<Partial<Record<WorkspaceFeature, string>>> = {
-  work: 'Multi-step Work runs in chat.',
+  work: 'Multi-step tasks in chat.',
   code: 'Cloud Code sessions, their agent, commands and notebooks.',
   research: 'Research mode in chat.',
   projects: 'Creating projects, and the knowledge and instructions they carry.',

@@ -203,7 +203,7 @@ const PLAN_CAPABILITY_LABELS: [(&str, &str); 18] = [
     ("connectors", "Connectors"),
     ("remote_control", "Remote Control"),
     ("cloud_sync", "Sync across devices"),
-    ("agi_work", "AGI Work"),
+    ("agi_work", "Multi-step tasks"),
     ("deep_research", "Deep Research"),
     ("image_generation", "Image generation"),
     ("video_generation", "Video generation"),

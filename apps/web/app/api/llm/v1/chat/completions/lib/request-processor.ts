@@ -70,7 +70,6 @@ import {
   GENERATE_IMAGE_TOOL_NAME,
   IMAGE_CARD_KIND,
   MODEL_EXCEEDS_REMAINING_USAGE_CODE,
-  PRODUCT_NAMES,
   RESEARCH_GUIDANCE_MAX_CHARS,
   getPlanMaxAttachmentsPerMessage,
   getPlanMaxScheduledTasks,
@@ -2195,7 +2194,7 @@ export function applyWorkMode(
   chatRequest.messages.unshift({
     role: 'system',
     content:
-      'AGI Work mode is active. Always call an appropriate available tool before ' +
+      'This turn runs as a multi-step task. Always call an appropriate available tool before ' +
       'responding. Complete requested actions and file creation with the tools; do not ' +
       'merely describe the work or claim that tools are unavailable.',
   });
@@ -2219,7 +2218,7 @@ export function getWorkModeEntitlementError(
   }
   return {
     code: 'agi_work_plan_required',
-    message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.premium.label} or higher.`,
+    message: `Multi-step tasks require ${BILLING_PLAN_PRICING.premium.label} or higher.`,
     requiredTier: 'premium',
   };
 }
@@ -5851,7 +5850,7 @@ async function processAdmittedRequest(
           {
             error: {
               message:
-                'AGI Work, Deep Research, custom API tool definitions, and multiple completions require a paid plan. Free chat still includes web search, skills, files, code execution, and extended thinking.',
+                'Multi-step tasks, Deep Research, custom API tool definitions, and multiple completions require a paid plan. Free chat still includes web search, skills, files, code execution, and extended thinking.',
               type: 'invalid_request_error',
               code: 'free_trial_feature_unavailable',
             },
@@ -6694,7 +6693,7 @@ async function processAdmittedRequest(
     imageCardsAsked
   ) {
     if (chatRequest.work_mode === 'agiwork') {
-      await assertCapabilityAvailable(killSwitchSubject, WORK_CAPABILITY, 'AGI Work');
+      await assertCapabilityAvailable(killSwitchSubject, WORK_CAPABILITY, 'Multi-step tasks');
     }
     if (chatRequest.research === true) {
       await assertCapabilityAvailable(killSwitchSubject, 'canUseDeepResearch', 'Deep Research');

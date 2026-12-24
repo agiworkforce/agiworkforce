@@ -18,7 +18,7 @@
    "type": "glossary",
    "title": "Glossary",
    "path": "00-start/glossary.md",
-   "words": 8182,
+   "words": 8146,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1128,7 +1128,7 @@
    "type": "requirements",
    "title": "Established product requirements and decisions",
    "path": "10-requirements/established-requirements.md",
-   "words": 6525,
+   "words": 6542,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1138,7 +1138,7 @@
    "type": "requirements",
    "title": "Open product choices",
    "path": "10-requirements/open-product-choices.md",
-   "words": 13537,
+   "words": 13500,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1458,7 +1458,7 @@
    "type": "feature",
    "title": "AGI Work tasks, approvals and details",
    "path": "20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md",
-   "words": 3178,
+   "words": 3143,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1638,7 +1638,7 @@
    "type": "feature",
    "title": "Breadcrumbs, back and forward, and links",
    "path": "20-features/005-application-shell-and-navigation-components/F005-07-breadcrumbs-back-and-forward-and-links.md",
-   "words": 2987,
+   "words": 2986,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2458,7 +2458,7 @@
    "type": "feature",
    "title": "New chat screen and greeting",
    "path": "20-features/012-new-chat-experience/F012-01-new-chat-screen-and-greeting.md",
-   "words": 3190,
+   "words": 3177,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3828,7 +3828,7 @@
    "type": "feature",
    "title": "Rename, duplicate and move a file",
    "path": "20-features/024-library-and-file-management-experience/F024-07-rename-duplicate-and-move-a-file.md",
-   "words": 2132,
+   "words": 2129,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3838,7 +3838,7 @@
    "type": "feature",
    "title": "Use a file in a chat or a project",
    "path": "20-features/024-library-and-file-management-experience/F024-08-use-a-file-in-a-chat-or-a-project.md",
-   "words": 3145,
+   "words": 3131,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4078,7 +4078,7 @@
    "type": "feature",
    "title": "Library, projects, copies, and handoff to another chat",
    "path": "20-features/026-artifact-container-and-panel/F026-08-library-projects-copies-and-handoff-to-another-cha.md",
-   "words": 3729,
+   "words": 3643,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4328,7 +4328,7 @@
    "type": "feature",
    "title": "Open in a coding workspace",
    "path": "20-features/028-code-canvas-and-application-preview/F028-09-open-in-a-coding-workspace.md",
-   "words": 2089,
+   "words": 2037,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4968,7 +4968,7 @@
    "type": "feature",
    "title": "Copy, duplicate and download source",
    "path": "20-features/033-generated-sites-and-published-applications/F033-07-copy-duplicate-and-download-source.md",
-   "words": 4067,
+   "words": 4065,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6278,7 +6278,7 @@
    "type": "feature",
    "title": "Library: grid and save",
    "path": "20-features/044-image-generation-studio/F044-09-library-grid-and-save.md",
-   "words": 2790,
+   "words": 2787,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6648,7 +6648,7 @@
    "type": "feature",
    "title": "Compare and history",
    "path": "20-features/047-video-editing-and-media-continuity/F047-08-compare-and-history.md",
-   "words": 2526,
+   "words": 2523,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8128,7 +8128,7 @@
    "type": "feature",
    "title": "Edit or redirect a pending action",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-07-edit-or-redirect-a-pending-action.md",
-   "words": 3889,
+   "words": 3888,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8148,7 +8148,7 @@
    "type": "feature",
    "title": "Approve from another device or from a notification",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-09-approve-from-another-device-or-from-a-notification.md",
-   "words": 3245,
+   "words": 3244,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8178,7 +8178,7 @@
    "type": "feature",
    "title": "Start a task from a goal",
    "path": "20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md",
-   "words": 4304,
+   "words": 4383,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8238,7 +8238,7 @@
    "type": "feature",
    "title": "Steer, pause, resume and stop",
    "path": "20-features/060-agentic-work-product/F060-07-steer-pause-resume-and-stop.md",
-   "words": 4987,
+   "words": 4986,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8268,7 +8268,7 @@
    "type": "feature",
    "title": "Results, deliverables and partial outcome",
    "path": "20-features/060-agentic-work-product/F060-10-results-deliverables-and-partial-outcome.md",
-   "words": 3286,
+   "words": 3285,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8278,7 +8278,7 @@
    "type": "feature",
    "title": "Task list, history, sharing and handoff",
    "path": "20-features/060-agentic-work-product/F060-11-task-list-history-sharing-and-handoff.md",
-   "words": 3934,
+   "words": 3930,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8408,7 +8408,7 @@
    "type": "feature",
    "title": "Per-agent status, model and result",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-02-per-agent-status-model-and-result.md",
-   "words": 3414,
+   "words": 3411,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8418,7 +8418,7 @@
    "type": "feature",
    "title": "Per-agent transcript and drill-down",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-03-per-agent-transcript-and-drill-down.md",
-   "words": 2898,
+   "words": 2895,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8428,7 +8428,7 @@
    "type": "feature",
    "title": "Concurrent task overview with needs-input first",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-04-concurrent-task-overview-with-needs-input-first.md",
-   "words": 3432,
+   "words": 3427,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11568,7 +11568,7 @@
    "type": "feature",
    "title": "Opening a link to a chat or item",
    "path": "20-features/090-conversation-and-synchronization-components/F090-12-opening-a-link-to-a-chat-or-item.md",
-   "words": 2186,
+   "words": 2185,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13888,7 +13888,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 6051,
+   "words": 6125,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13928,7 +13928,7 @@
    "type": "system",
    "title": "Chat turn pipeline",
    "path": "40-systems/chat-turn-pipeline.md",
-   "words": 6146,
+   "words": 6145,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

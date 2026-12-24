@@ -296,23 +296,22 @@ describe('project detail composer mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)'
     window.sessionStorage.clear();
   });
 
-  it('gives the project composer a mode of its own, apart from the home composer', () => {
-    useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, null);
+  it('gives the project composer choices of its own, apart from the home composer', () => {
+    useChatStore.getState().setComposerToggles({ researchEnabled: true }, null);
     render(<ProjectDetailPage />);
 
     const scope = latestComposer().toggleScope;
     expect(scope).toBeTruthy();
-    expect(useChatStore.getState().getComposerToggles(scope).workMode).toBe('chat');
+    expect(useChatStore.getState().getComposerToggles(scope).researchEnabled).toBe(false);
   });
 
-  it("hands the tools chosen here to the new chat, but not this send's own Work, skill or research", () => {
+  it("hands the tools chosen here to the new chat, but not this send's own skill or research", () => {
     useChatStore.getState().setComposerToggles({ codeExecutionEnabled: false }, null);
     render(<ProjectDetailPage />);
     const { toggleScope, onSend } = latestComposer();
     useChatStore.getState().setComposerToggles(
       {
         codeExecutionEnabled: true,
-        workMode: 'agiwork',
         selectedSkillName: 'fixture-skill',
         researchEnabled: true,
       },
@@ -320,13 +319,12 @@ describe('project detail composer mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)'
     );
 
     onSend('plan the launch', undefined, undefined, {
-      workMode: 'agiwork',
+      workMode: 'auto',
       projectId: projectFixture.id,
     });
 
     const handed = useChatStore.getState().getComposerToggles(null);
     expect(handed.codeExecutionEnabled).toBe(true);
-    expect(handed.workMode).toBe('chat');
     expect(handed.selectedSkillName).toBeNull();
     expect(handed.researchEnabled).toBe(false);
     expect(push).toHaveBeenCalledTimes(1);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  AGI_WORK_DONE_TITLE,
+  TASK_DONE_TITLE,
   completionNotificationBody,
   REPLY_DONE_TITLE,
   RESEARCH_DONE_TITLE,
@@ -47,10 +47,14 @@ describe('completionNotificationTitle', () => {
     ).toBeNull();
   });
 
-  it('keeps the AGI Work and research headings', () => {
-    expect(completionNotificationTitle({ workMode: 'agiwork', untitled: UNTITLED })).toBe(
-      AGI_WORK_DONE_TITLE,
-    );
+  it('names a finished task and a finished report', () => {
+    expect(
+      completionNotificationTitle({
+        reply: { ...ANSWER, ranAsTask: true },
+        conversationTitle: 'Trip plan',
+        untitled: UNTITLED,
+      }),
+    ).toBe(TASK_DONE_TITLE);
     expect(completionNotificationTitle({ research: true, untitled: UNTITLED })).toBe(
       RESEARCH_DONE_TITLE,
     );

@@ -87,7 +87,7 @@
   },
   "sidebar": {
     "activeConversation": "Conversation active",
-    "agiWork": "Work",
+    "agiWork": "Tâche",
     "archive": "Archiver",
     "archivedCount": "Archivées ({{count}})",
     "budgetResetDays_one": "Réinitialisation dans {{count}} jour",
@@ -172,7 +172,6 @@
   },
   "composer": {
     "addAttachment": "Ajouter une pièce jointe",
-    "agiWorkUnavailable": "Work n'est pas disponible. Le chat du projet fonctionne toujours.",
     "analyzeAttachedFile": "Veuillez analyser le fichier joint.",
     "analyzeAttachedFiles": "Veuillez analyser les fichiers joints.",
     "chooseDifferentFolder": "Choisir un autre dossier",
@@ -182,8 +181,6 @@
     "connectToChat": "Connectez-vous pour commencer à discuter",
     "findingModels": "Recherche des modèles disponibles…",
     "messageInput": "Champ du message de chat",
-    "mode": "Mode du compositeur",
-    "modeChat": "Chat",
     "noProjectsYet": "Aucun projet pour l'instant",
     "project": "Projet",
     "projectOrFolder": "Projet ou dossier",
@@ -207,9 +204,6 @@
     "voiceStopping": "Arrêt de l'action vocale",
     "voiceTranscribing": "Transcription de la voix",
     "voiceUnsupported": "Entrée vocale indisponible",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "Chat : questions rapides et conversation",
-    "modeAgiWorkTitle": "Work : tâches en plusieurs étapes avec outils, fichiers et livrables vérifiables",
     "style": "Style",
     "styleCustom": "Personnalisé",
     "responseStyle": "Style de réponse",
@@ -233,7 +227,9 @@
     "voiceUnsupportedBrowser": "La saisie vocale n’est pas prise en charge par ce navigateur",
     "voiceUnsupportedHint": "La saisie vocale n’est pas prise en charge par ce navigateur. Essayez Chrome ou Edge.",
     "expandInput": "Agrandir le champ de message",
-    "collapseInput": "Réduire le champ de message"
+    "collapseInput": "Réduire le champ de message",
+    "taskRerunTitle": "Relancer une tâche passée",
+    "taskRerunCancel": "Annuler"
   },
   "bubble": {
     "assistantSaid": "AGI a dit :",
@@ -250,11 +246,6 @@
     "saveEdit": "Enregistrer",
     "toolResult": "Résultat",
     "userSaid": "Vous avez dit :"
-  },
-  "goalHandoff": {
-    "action": "Exécuter comme tâche",
-    "offer": "Cela ressemble à un objectif. L'exécuter comme tâche d'agent à la place ?",
-    "submitted": "Envoyé aux tâches d'agent. Suivez-la dans le panneau des tâches d'agent."
   },
   "header": {
     "cancelRename": "Annuler le renommage",
@@ -578,7 +569,7 @@
   "streaming": {
     "reconnecting": "Reconnexion…",
     "stopping": "Arrêt…",
-    "stoppingTask": "Arrêt de la tâche {{product}}…"
+    "stoppingTask": "Arrêt de la tâche…"
   },
   "toolSummary": {
     "list": "{{items}} et {{last}}",

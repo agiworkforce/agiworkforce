@@ -58,7 +58,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - VS Code: Artifacts list in the AGI Code sidebar; row action 'Save into the workspace'; command title 'Code: Save Artifact into Workspace' (apps/extension-vscode/src/features/surfaces/index.ts:103-107; apps/extension-vscode/package.json command list). The command is hidden from the palette.
 - CLI: agi artifacts show <id> --out <path> [--open]; agi artifacts open <id> opens a browser page (apps/cli/src/lib.rs:1371-1397).
-- Web, Desktop, Mobile, Chrome: none found. The web preview has 'Duplicate' (a copy inside AGI) and 'Start Work', whose target was not established (apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:2503-2530).
+- Web, Desktop, Mobile, Chrome: none found. The web preview has 'Duplicate' (a copy inside AGI) (apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:2503-2530).
 
 **Before you start**
 
@@ -218,7 +218,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: File written, default app opens it, path printed.
 - **Web has no hand-off**
   1. Open an artifact on web and search the menus for a workspace or editor action.
-  - Expected: Only Duplicate and Start Work appear; no hand-off to an editor.
+  - Expected: Only Duplicate appears; no hand-off to an editor.
 
 **Where to look when it fails**
 
@@ -235,7 +235,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No hand-off from web, desktop, mobile or Chrome.** Affects: Web, Desktop, Mobile, Chrome users. Evidence: doc: knowledge-base/data/area-briefs/028-code-canvas-and-application-preview.md S28.26. Work needed: Choose a design such as a deep link to the editor or a CLI command, then build it.
 - **The CLI 'done' status rests on file writing; artifacts open opens a browser.** Affects: CLI users. Evidence: apps/cli/src/lib.rs:3971-3994. Work needed: Confirm acceptance with the owner.
 - **The brief's line citations for the CLI and VS Code point to the wrong lines (lib.rs:1034, 1944; package.json:593).** Affects: Documentation. Evidence: apps/cli/src/lib.rs:1371-1397. Work needed: Refresh the brief citations.
-- **What 'Start Work' on a web artifact does was not read; it may relate to coding sessions.** Affects: Web users. Evidence: apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:2518-2530. Work needed: Read the start-work flow and record it.
 - Not built on: Web, Desktop, Mobile, Chrome (from the capability ledger).
 
 **Depends on**
@@ -250,6 +249,5 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- What 'Start Work' on a web artifact opens.
 - How VS Code behaves in Local mode for artifacts.
 - Whether the VS Code row actions show in the installed UI as designed; the code defines them but no UI run is recorded.

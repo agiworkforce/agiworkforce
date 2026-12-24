@@ -23,6 +23,18 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - An address that does not exist in the documentation or release notes now says so, instead of showing an empty page.
 
+## [Unreleased, one chat for questions and tasks], 2026-12-24
+
+### Changed
+
+- There is one chat. Ask for something with several steps, or say "run this as a task", and it runs in the background. English, Spanish, Arabic, Chinese, French, German, Hindi, Italian, Japanese, Korean, Portuguese and Russian all work.
+- On a plan without multi-step tasks, a request for one is answered in the chat and says which plans include it, in the Chrome side panel too.
+- Runs are called tasks everywhere: in the chat list, in Tasks, in usage and in notifications.
+
+### Removed
+
+- The AGI Work choice in the composer, the + menu, the command palette, the Library, artifacts and Tasks. Tasks you already ran, and running one again, stay as they were.
+
 ## [Unreleased, Library project files and terms acceptance], 2026-12-21
 
 ### Added

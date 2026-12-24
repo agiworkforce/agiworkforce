@@ -18,6 +18,7 @@ vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
 });
 
 import { MessageBubble } from '../MessageBubble';
+import { singleAnswerPlanNotice } from '@agiworkforce/types';
 import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@features/chat/lib/agiwork-access';
 import { onAppCommand } from '@shared/lib/app-commands';
 
@@ -48,15 +49,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('an answer the server would have run as Work on a plan with it', () => {
-  it('says what Work does and opens the upgrade dialog on the lowest plan with Work', () => {
+describe('an answer the server would have run as a task on a plan with tasks', () => {
+  it('says what the plan left out and opens the upgrade dialog on the lowest plan with tasks', () => {
     const opened = vi.fn();
     stopListening = onAppCommand('open-upgrade', opened);
 
     render(<MessageBubble message={answer({ workWithheld: 'plan_required' })} isLatestTurn />);
 
     const notice = screen.getByTestId('work-withheld-notice');
-    expect(notice).toHaveTextContent(agiWorkUpgradeReason());
+    expect(notice).toHaveTextContent(singleAnswerPlanNotice());
+    expect(notice).not.toHaveTextContent(/ran as chat|AGI Work/i);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));

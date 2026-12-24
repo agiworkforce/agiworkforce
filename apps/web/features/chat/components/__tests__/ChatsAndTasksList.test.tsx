@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { ChatsAndTasksList, formatListTime } from '../ChatsAndTasksList';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 type UseConversationsModule = typeof import('@/lib/hooks/useConversations');
 type UseConversationTitleSearchModule = typeof import('../../hooks/use-conversation-title-search');
@@ -209,16 +208,16 @@ describe('Chats and tasks page', () => {
     render(<ChatsAndTasksList />);
 
     const recent = screen.getByRole('link', { name: /Compile vendor list/ });
-    expect(recent.textContent).toContain(`${PRODUCT_NAMES.work}`);
+    expect(recent.textContent).toContain('Task');
     expect(recent.textContent).toContain('Needs you');
     expect(screen.getByTestId('chats-activity-task-recent')).toBeTruthy();
 
     const quiet = screen.getByRole('link', { name: /Draft launch email/ });
-    expect(quiet.textContent).toContain(`${PRODUCT_NAMES.work}`);
+    expect(quiet.textContent).toContain('Task');
     expect(screen.queryByTestId('chats-activity-task-quiet')).toBeNull();
 
     const chat = screen.getByRole('link', { name: /Greeting/ });
-    expect(chat.textContent).not.toContain(`${PRODUCT_NAMES.work}`);
+    expect(chat.textContent).not.toContain('Task');
     expect(chat.getAttribute('href')).toBe('/chat/chat-greeting');
   });
 

@@ -56,7 +56,7 @@ describe('resolveProductLink', () => {
     expect(String(mocks.privilegedQuery.mock.calls[0]![0])).toContain('public.web_conversations');
   });
 
-  it('opens a Work run in Work history', async () => {
+  it('opens a Work run in Tasks', async () => {
     scopedRows([{ id: ID, origin_surface: 'web' }]);
     await expect(resolveProductLink(db, PERSONAL, { target: 'work', id: ID })).resolves.toEqual({
       status: 'ready',

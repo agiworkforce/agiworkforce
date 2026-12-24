@@ -87,7 +87,7 @@
   },
   "sidebar": {
     "activeConversation": "当前对话",
-    "agiWork": "Work",
+    "agiWork": "任务",
     "archive": "归档",
     "archivedCount": "已归档（{{count}}）",
     "budgetResetDays_other": "{{count}} 天后重置",
@@ -170,7 +170,6 @@
   },
   "composer": {
     "addAttachment": "添加附件",
-    "agiWorkUnavailable": "Work 当前不可用。项目对话仍可正常使用。",
     "analyzeAttachedFile": "请分析所附文件。",
     "analyzeAttachedFiles": "请分析所附文件。",
     "chooseDifferentFolder": "选择其他文件夹",
@@ -180,8 +179,6 @@
     "connectToChat": "连接以开始聊天",
     "findingModels": "正在查找可用模型…",
     "messageInput": "聊天消息输入框",
-    "mode": "输入模式",
-    "modeChat": "Chat",
     "noProjectsYet": "暂无项目",
     "project": "项目",
     "projectOrFolder": "项目或文件夹",
@@ -205,9 +202,6 @@
     "voiceStopping": "正在停止语音操作",
     "voiceTranscribing": "正在转录语音",
     "voiceUnsupported": "语音输入不可用",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "聊天：快速提问与对话",
-    "modeAgiWorkTitle": "Work：使用工具、文件和可审阅成果的多步骤任务",
     "style": "风格",
     "styleCustom": "自定义",
     "responseStyle": "回复风格",
@@ -231,7 +225,9 @@
     "voiceUnsupportedBrowser": "此浏览器不支持语音输入",
     "voiceUnsupportedHint": "此浏览器不支持语音输入。请尝试 Chrome 或 Edge。",
     "expandInput": "展开消息输入框",
-    "collapseInput": "收起消息输入框"
+    "collapseInput": "收起消息输入框",
+    "taskRerunTitle": "再次运行过去的任务",
+    "taskRerunCancel": "取消"
   },
   "bubble": {
     "assistantSaid": "AGI 说：",
@@ -248,11 +244,6 @@
     "saveEdit": "保存",
     "toolResult": "结果",
     "userSaid": "你说："
-  },
-  "goalHandoff": {
-    "action": "作为任务运行",
-    "offer": "这看起来像一个目标。要作为智能体任务运行吗？",
-    "submitted": "已发送到智能体任务。可在智能体任务面板中跟踪进度。"
   },
   "header": {
     "cancelRename": "取消重命名",
@@ -576,7 +567,7 @@
   "streaming": {
     "reconnecting": "正在重新连接…",
     "stopping": "正在停止…",
-    "stoppingTask": "正在停止 {{product}} 任务…"
+    "stoppingTask": "正在停止任务…"
   },
   "toolSummary": {
     "list": "{{items}}和{{last}}",

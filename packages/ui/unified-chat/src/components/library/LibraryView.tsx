@@ -11,7 +11,6 @@ import {
 import { createPortal } from 'react-dom';
 import { toUserMessageWithStatus } from '../../lib/network-error';
 import {
-  Briefcase,
   ChevronDown,
   ChevronRight,
   Download,
@@ -298,7 +297,6 @@ export interface LibraryTransport {
   nativeExportFormats?: readonly NativeExportFormat[];
   addToChat?: (item: LibraryItem) => Promise<void>;
   openConversation?: (conversationId: string) => void;
-  addToWork?: (item: LibraryItem) => Promise<void>;
   /** Starts a new image generation from a saved image, seeded with its prompt.
    *  Hosts with no image composer omit it and no Remix row is rendered. */
   remixItem?: (item: LibraryItem) => Promise<void>;
@@ -731,15 +729,8 @@ export function LibraryView({
     [setRowError, refuseUnsafeAsset],
   );
 
-  const {
-    addToChat,
-    addToWork,
-    addToProject,
-    remixItem,
-    shareArtifact,
-    openConversation,
-    openFolder,
-  } = transport;
+  const { addToChat, addToProject, remixItem, shareArtifact, openConversation, openFolder } =
+    transport;
 
   const loadTextPreview = useMemo(() => {
     const { textPreviewUri, fetchAsset } = transport;
@@ -779,14 +770,6 @@ export function LibraryView({
         ? (item: LibraryItem) => void runHostAction(item, 'Add to chat', () => addToChat(item))
         : undefined,
     [addToChat, runHostAction],
-  );
-
-  const handleAddToWork = useMemo(
-    () =>
-      addToWork
-        ? (item: LibraryItem) => void runHostAction(item, 'Add to Work', () => addToWork(item))
-        : undefined,
-    [addToWork, runHostAction],
   );
 
   const handleRemix = useMemo(
@@ -962,7 +945,6 @@ export function LibraryView({
       onRestore: handleRestore,
       onPermanentDelete: confirmPermanentDelete,
       onAddToChat: handleAddToChat,
-      onAddToWork: handleAddToWork,
       onOpenConversation: handleOpenConversation,
       onOpenProject: handleOpenProject,
       onAddToProject: handleChooseProject,
@@ -976,7 +958,6 @@ export function LibraryView({
       handleRestore,
       confirmPermanentDelete,
       handleAddToChat,
-      handleAddToWork,
       handleOpenConversation,
       handleOpenProject,
       handleChooseProject,
@@ -1493,7 +1474,6 @@ interface RowActions {
   onRestore: (id: string) => Promise<void>;
   onPermanentDelete: (item: LibraryItem) => void;
   onAddToChat?: (item: LibraryItem) => void;
-  onAddToWork?: (item: LibraryItem) => void;
   onOpenConversation?: (item: LibraryItem) => void;
   onOpenProject?: (item: LibraryItem) => void;
   onAddToProject?: (item: LibraryItem) => void;
@@ -1916,17 +1896,6 @@ function ItemMenu({
                 >
                   <MessageSquarePlus className="h-4 w-4" aria-hidden />
                   Add to chat
-                </button>
-              ) : null}
-              {actions.onAddToWork ? (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={MENU_ITEM_CLASS}
-                  onClick={choose(() => actions.onAddToWork?.(item))}
-                >
-                  <Briefcase className="h-4 w-4" aria-hidden />
-                  Add to Work
                 </button>
               ) : null}
               {actions.onOpenConversation && item.conversation_id ? (

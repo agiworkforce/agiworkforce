@@ -313,7 +313,7 @@ export function openSchedulesSurface(provider: TreeSource): Promise<void> {
 
 export function openWorkSurface(cloudTasks: TreeSource, schedules: TreeSource): Promise<void> {
   return showSurfaceQuickPick({
-    title: `${PRODUCT_NAMES.code}, Work`,
+    title: `${PRODUCT_NAMES.code}, Tasks`,
     placeholder: 'Cloud tasks and schedules…',
     provider: composeSurfaceSections([
       { label: 'Cloud tasks', provider: cloudTasks },

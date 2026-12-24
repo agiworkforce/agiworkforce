@@ -1,14 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { BrandedGreeting } from '@agiworkforce/unified-chat';
 import { NewChatWorkspace } from './NewChatWorkspace';
 import { useGreeting } from './useGreeting';
 
 interface GreetingBannerProps {
   showWorkspace?: boolean;
-  agiWork?: boolean;
 }
 
 const RESERVED_CELL = 'col-start-1 row-start-1';
@@ -42,16 +40,15 @@ function ReservedGreeting({
   );
 }
 
-export function GreetingBanner({ showWorkspace = false, agiWork = false }: GreetingBannerProps) {
+export function GreetingBanner({ showWorkspace = false }: GreetingBannerProps) {
   const { headline: greeting, nameResolved, candidateHeadlines } = useGreeting();
-  const { t } = useTranslation('v3');
   // A line that started out held keeps its reserved cell for the whole mount;
   // one that greeted at once from a known answer has nothing to reserve.
   const [heldOnMount] = useState(() => !nameResolved);
 
   const line =
-    agiWork || (!heldOnMount && nameResolved) ? (
-      <BrandedGreeting headline={agiWork ? t('agiWork.home.headline') : greeting} />
+    !heldOnMount && nameResolved ? (
+      <BrandedGreeting headline={greeting} />
     ) : (
       <ReservedGreeting
         headline={greeting}

@@ -51,7 +51,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Library | general_availability | Unverified | Present | Present | Absent | Absent | Absent | Present |
 | Memory | not in the feature registry | Present | Present | Present | Present | Present | Present | Present |
 | Search | general_availability | Unverified | Unverified | Unverified | Present | Unverified | Unverified | Present |
-| Work | general_availability | Present | Present | Present | Present | Present | Present | Present |
+| Multi-step tasks | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Settings | not in the feature registry | Present | Present | Present | Present | Unverified | Unverified | Present |
 | Media model preference | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Present |
 | Routing choice under Auto | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Present |
@@ -249,9 +249,9 @@ this document.
 - **chrome**: unverified. Settled by: A side-panel path that selects the search mode rather than the page tools. apps/extension/src/features/browser-tools reads the open page, which is a different capability. Ledger: 32 mapped (8 done, 17 missing, 7 n/a). Verified: no record.
 - **api**: present. `apps/web/app/api/search/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 32 mapped (3 done, 29 n/a). Verified: no record.
 
-### Work
+### Multi-step tasks
 
-- **web**: present. `apps/web/app/agi-work/page.tsx`, reached by `apps/web/app/layout.tsx` (route). Ledger: 34 mapped (28 done, 1 partial, 5 missing). Verified: no record.
+- **web**: present. `apps/web/app/tasks/page.tsx`, reached by `apps/web/app/layout.tsx` (route). Ledger: 34 mapped (28 done, 1 partial, 5 missing). Verified: no record.
 - **desktop**: present. `apps/desktop/src/features/tasks/DesktopTasks.tsx`, reached by `apps/desktop/src/features/v3/DesktopShellV3.tsx` (import). Ledger: 34 mapped (29 done, 1 partial, 4 missing). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/tasks.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 34 mapped (18 done, 13 missing, 3 n/a). Verified: partial on 2026-12-13 at 30fb0e42ba.
 - **cli**: present. `apps/cli/src/agents.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 34 mapped (23 done, 11 missing). Verified: no record.

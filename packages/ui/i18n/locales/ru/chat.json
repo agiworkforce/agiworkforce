@@ -87,7 +87,7 @@
   },
   "sidebar": {
     "activeConversation": "Активный чат",
-    "agiWork": "Work",
+    "agiWork": "Задача",
     "archive": "В архив",
     "archivedCount": "В архиве ({{count}})",
     "budgetResetDays_one": "Сброс через {{count}} день",
@@ -176,7 +176,6 @@
   },
   "composer": {
     "addAttachment": "Добавить вложение",
-    "agiWorkUnavailable": "Work недоступен. Чат проекта по-прежнему работает.",
     "analyzeAttachedFile": "Пожалуйста, проанализируй прикреплённый файл.",
     "analyzeAttachedFiles": "Пожалуйста, проанализируй прикреплённые файлы.",
     "chooseDifferentFolder": "Выбрать другую папку",
@@ -186,8 +185,6 @@
     "connectToChat": "Подключитесь, чтобы начать чат",
     "findingModels": "Поиск доступных моделей…",
     "messageInput": "Поле ввода сообщения",
-    "mode": "Режим композитора",
-    "modeChat": "Chat",
     "noProjectsYet": "Проектов пока нет",
     "project": "Проект",
     "projectOrFolder": "Проект или папка",
@@ -211,9 +208,6 @@
     "voiceStopping": "Остановка голосового действия",
     "voiceTranscribing": "Расшифровка голоса",
     "voiceUnsupported": "Голосовой ввод недоступен",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "Чат: быстрые вопросы и беседа",
-    "modeAgiWorkTitle": "Work: многошаговые задачи с инструментами, файлами и проверяемыми результатами",
     "style": "Стиль",
     "styleCustom": "Пользовательский",
     "responseStyle": "Стиль ответа",
@@ -237,7 +231,9 @@
     "voiceUnsupportedBrowser": "Голосовой ввод не поддерживается в этом браузере",
     "voiceUnsupportedHint": "Голосовой ввод не поддерживается в этом браузере. Попробуйте Chrome или Edge.",
     "expandInput": "Развернуть поле сообщения",
-    "collapseInput": "Свернуть поле сообщения"
+    "collapseInput": "Свернуть поле сообщения",
+    "taskRerunTitle": "Повторный запуск прошлой задачи",
+    "taskRerunCancel": "Отмена"
   },
   "bubble": {
     "assistantSaid": "AGI ответил:",
@@ -254,11 +250,6 @@
     "saveEdit": "Сохранить",
     "toolResult": "Результат",
     "userSaid": "Вы сказали:"
-  },
-  "goalHandoff": {
-    "action": "Запустить как задачу",
-    "offer": "Похоже на цель. Запустить как задачу агента?",
-    "submitted": "Отправлено в Задачи агента. Отслеживайте её на панели задач агента."
   },
   "header": {
     "cancelRename": "Отменить переименование",
@@ -726,7 +717,7 @@
   "streaming": {
     "reconnecting": "Переподключение…",
     "stopping": "Остановка…",
-    "stoppingTask": "Остановка задачи {{product}}…"
+    "stoppingTask": "Остановка задачи…"
   },
   "toolSummary": {
     "list": "{{items}} и {{last}}",

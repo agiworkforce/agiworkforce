@@ -84,8 +84,6 @@ export interface ImageVersion {
  * component state would reset every toggle from message 2 onward.
  */
 export interface ComposerToggleState {
-  /** Chat | Work. Stamped into send meta and enforced server-side. */
-  workMode: CloudWorkMode;
   webSearchEnabled: boolean;
   researchEnabled: boolean;
   codeExecutionEnabled: boolean;
@@ -105,7 +103,8 @@ export interface ComposerToggleState {
     modelId: string | null;
     aspectRatio: ManagedMediaImageAspectRatio | null;
   } | null;
-  agiWorkScope: AgiWorkComposerScope | null;
+  /** The limits of a past task whose goal is loaded to run again; null for every other draft. */
+  taskRerun: TaskRerunScope | null;
   deviceStepsEnabled?: boolean;
   /**
    * Image mode's model, shape and transparency. Held here, not in component
@@ -124,7 +123,7 @@ export interface ComposerImageSettings {
   transparent: boolean;
 }
 
-export interface AgiWorkComposerScope {
+export interface TaskRerunScope {
   constraints: string;
   deliverable: string;
   excludedTools: AgiWorkExcludableTool[];
@@ -139,7 +138,6 @@ export interface AgiWorkComposerScope {
  * honest search path for the selected model/deployment.
  */
 export const DEFAULT_COMPOSER_TOGGLES: ComposerToggleState = Object.freeze({
-  workMode: 'chat',
   webSearchEnabled: true,
   researchEnabled: false,
   codeExecutionEnabled: false,
@@ -148,7 +146,7 @@ export const DEFAULT_COMPOSER_TOGGLES: ComposerToggleState = Object.freeze({
   imageMode: false,
   videoMode: false,
   selectedSkillName: null,
-  agiWorkScope: null,
+  taskRerun: null,
   pendingImageSettings: null,
 });
 
@@ -591,9 +589,11 @@ export interface Message {
    * turn can say Auto picked its answer. Saved in the turn's metadata.
    */
   requestedModel?: string;
+  /** The server ran this turn as a task. Per-turn and not persisted. */
+  ranAsTask?: boolean;
   /**
-   * Whether this Work turn is running on the durable transport, from
-   * `X-AGI-Tool-Loop`. Set only for Work, where the run is presented as work
+   * Whether this task is running on the durable transport, from
+   * `X-AGI-Tool-Loop`. Set only for a task, where the run is presented as work
    * that continues without the tab; false means it does not, and the reader is
    * owed that correction. Per-turn and not persisted.
    */
@@ -647,8 +647,8 @@ export interface Conversation {
   isTemporary?: boolean;
   /**
    * The mode this conversation was started in, derived server-side from its
-   * earliest agent run. Absent until that run exists, so the live composer
-   * override in `workModeByConversation` is the other half of the answer.
+   * earliest agent run. Absent until that run exists, so the turn's own signal
+   * in `workModeByConversation` is the other half of the answer.
    */
   workMode?: CloudAgentWorkMode;
   needsYou?: boolean;
@@ -820,10 +820,9 @@ interface ChatState {
   memoryDisabledByConversation: Record<string, boolean>;
 
   /**
-   * Conversations a turn of which ran as Work, as the server reported it or
-   * the person asked for it. PERSISTED (see `partialize` below) so the Work
-   * label and panel survive a reload before the conversation list refetches.
-   * Never seeds the composer: the "run as a task" choice lasts one send.
+   * Conversations a turn of which ran as a task, as the server reported it.
+   * PERSISTED (see `partialize` below) so the task label and panel survive a
+   * reload before the conversation list refetches. Never seeds the composer.
    */
   workModeByConversation: Record<string, CloudWorkMode>;
 
@@ -1369,7 +1368,7 @@ export const useChatStore = create<ChatState>()(
               // Nor its Memory opt-out.
               const { [id]: _removedMemoryDisabled, ...memoryDisabledByConversation } =
                 state.memoryDisabledByConversation;
-              // Nor its persisted Chat/Work mode.
+              // Nor its persisted record of having run a task.
               const { [id]: _removedWorkMode, ...workModeByConversation } =
                 state.workModeByConversation;
               // A deleted conversation's leaf dies with its transcript, or a
@@ -2045,7 +2044,7 @@ export const useChatStore = create<ChatState>()(
          * and the new-chat surface writes into `PENDING_CONVERSATION_KEY`. But
          * the first send creates a real conversation and navigates to it, and
          * nothing moved the pending bucket across, so a chat started in Video
-         * (or Image, or Work) reverted to a plain text composer the instant
+         * (or Image) reverted to a plain text composer the instant
          * its own conversation existed, mid-generation (founder 2026-08-13).
          * Drafts were already migrated this way; toggles were simply forgotten.
          *
@@ -2058,13 +2057,6 @@ export const useChatStore = create<ChatState>()(
          * Also migrates the new-chat surface's disabled-connector set for the
          * same reason: a connector switched off before the first message is
          * sent must stay off once that message creates the real conversation.
-         *
-         * And migrates the pending work mode into `workModeByConversation`,
-         * the persisted mirror `getComposerToggles` falls back to after a
-         * reload: a chat's first send is the only point a real id's mode is
-         * ever set through this path, so skipping the mirror here would leave
-         * a conversation started in Work reverting to Chat on reload even
-         * though `setComposerToggles` handles every later mode switch fine.
          */
         adoptPendingComposerToggles: (conversationId) =>
           set(
@@ -2090,16 +2082,10 @@ export const useChatStore = create<ChatState>()(
                   ...rest,
                   [targetKey]: {
                     ...pending,
-                    workMode: DEFAULT_COMPOSER_TOGGLES.workMode,
+                    taskRerun: null,
                     ...(existingTargetToggles ?? {}),
                   },
                 };
-                if (pending.workMode === AGI_WORK_MODE) {
-                  update.workModeByConversation = {
-                    ...state.workModeByConversation,
-                    [targetKey]: AGI_WORK_MODE,
-                  };
-                }
               }
               if (pendingDisabledConnectors) {
                 const { [PENDING_CONVERSATION_KEY]: _pendingIds, ...rest } =
@@ -2235,9 +2221,8 @@ export const useChatStore = create<ChatState>()(
             // Same reasoning: a per-chat Memory opt-out is a standing decision
             // about that conversation, not a next-turn default.
             memoryDisabledByConversation: state.memoryDisabledByConversation,
-            // Same reasoning again: the Chat/Work axis is a standing fact
-            // about a conversation, not a next-turn default, so it is mirrored
-            // out of composerTogglesByConversation and persisted on its own.
+            // Same reasoning again: a conversation that ran a task is a
+            // standing fact, not a next-turn default.
             workModeByConversation: state.workModeByConversation,
             ...parkedSends,
           };
@@ -2358,9 +2343,9 @@ export const selectError = (state: ChatState) => state.error;
 export { AGI_WORK_MODE } from '@agiworkforce/types';
 
 /**
- * Whether a conversation is an Work task, from either half of the answer:
- * the server's derived mode (durable, survives a new device) or the persisted
- * composer override (present from the first keystroke, before any run exists).
+ * Whether a conversation ran a task, from either half of the answer: the
+ * server's derived mode (durable, survives a new device) or the persisted
+ * signal of the turn itself (present before the list refetches).
  * Returns a boolean so a subscriber re-renders only when the verdict changes.
  */
 export const selectIsAgiWorkConversation =

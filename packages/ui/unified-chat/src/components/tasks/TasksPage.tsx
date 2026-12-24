@@ -17,7 +17,7 @@ import {
   type CloudAgentRunSteer,
   type ManagedCloudAgentRunClient,
 } from '@agiworkforce/cloud-contracts';
-import { PRODUCT_NAMES, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { AgiMark, ApprovalCard, Button, SegmentedControl, Spinner } from '@agiworkforce/ui';
 import { cn } from '../../lib/utils';
 import { toUserMessageWithStatus } from '../../lib/network-error';
@@ -194,7 +194,7 @@ export interface TasksTransport {
    */
   conversationTitle?(conversationId: string): string | null | undefined;
   notifyError(message: string): void;
-  startWork?: () => void;
+  newChat?: () => void;
   rerunWork?(goal: AgiWorkRerunGoal): void;
   saveAsRoutine?(goal: AgiWorkRerunGoal): void;
   shareConversation?(conversationId: string): void;
@@ -557,16 +557,16 @@ export function TasksPage({
       <header className="mb-4 flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <ListChecks className="h-5 w-5 text-primary max-md:hidden" />
-          <h1 className="font-[var(--chat-font-sans)] text-display max-md:font-medium">
-            Work history
-          </h1>
+          <h1 className="font-[var(--chat-font-sans)] text-display max-md:font-medium">Tasks</h1>
         </div>
-        <p className="text-sm text-muted-foreground">Your Cloud work sessions</p>
+        <p className="text-sm text-muted-foreground">
+          The multi-step tasks your chats ran in the cloud
+        </p>
       </header>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl
-          aria-label="Filter work sessions"
+          aria-label="Filter tasks"
           options={FILTERS}
           value={filter}
           onValueChange={(next) => {
@@ -608,18 +608,18 @@ export function TasksPage({
           <p className="text-base font-semibold text-foreground">
             {filter === 'needs_you'
               ? 'Nothing needs you right now'
-              : `No ${filter === 'all' ? '' : `${filter} `}work sessions yet`}
+              : `No ${filter === 'all' ? '' : `${filter} `}tasks yet`}
           </p>
           <p className="max-w-sm text-sm text-muted-foreground">
             {filter === 'archived'
               ? 'Archived tasks stay here until you restore them.'
               : filter === 'needs_you'
                 ? 'Sessions waiting for your approval, an answer or a resume show up here.'
-                : 'Runs from Work, Research, and long tool sessions show up here.'}
+                : 'Ask for something with several steps in a chat, and its task shows up here. So do research and long tool sessions.'}
           </p>
-          {transport.startWork && filter !== 'archived' && filter !== 'needs_you' ? (
-            <Button size="sm" onClick={transport.startWork}>
-              Start {PRODUCT_NAMES.work}
+          {transport.newChat && filter !== 'archived' && filter !== 'needs_you' ? (
+            <Button size="sm" onClick={transport.newChat}>
+              New chat
             </Button>
           ) : null}
         </div>
@@ -896,7 +896,7 @@ export function TasksPage({
                       rows={2}
                       maxLength={TOOL_APPROVAL_GUIDANCE_MAX_LENGTH}
                       placeholder="Tell the agent what to change when it resumes (optional)"
-                      aria-label="Guidance for when this work session resumes"
+                      aria-label="Guidance for when this task resumes"
                       className="mt-3 w-full resize-none rounded-md border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground"
                     />
                   ) : null}
@@ -936,7 +936,7 @@ export function TasksPage({
                         rows={2}
                         maxLength={TOOL_APPROVAL_GUIDANCE_MAX_LENGTH}
                         placeholder="Add guidance to steer this run (optional)"
-                        aria-label="Guidance for this work session"
+                        aria-label="Guidance for this task"
                         className="mt-2.5 w-full resize-none rounded-md border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground"
                       />
                     </ApprovalCard>

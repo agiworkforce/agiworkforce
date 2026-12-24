@@ -117,7 +117,7 @@ export interface LiveVoiceSessionOptions {
 }
 
 const WORK_TASK_NOT_STARTED =
-  'The task did not start because the chat could not send it right now. Tell the user to type the request in the chat with Work mode on.';
+  'The task did not start because the chat could not send it right now. Tell the user to type the request in the chat and ask for it as a task.';
 
 interface CreateSessionResponse {
   sessionId: string;

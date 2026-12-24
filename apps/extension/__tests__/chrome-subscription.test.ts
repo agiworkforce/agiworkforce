@@ -79,16 +79,19 @@ describe('Chrome managed cloud follows the AGI Subscription', () => {
     },
   );
 
-  it.each(['free', 'basic'])('refuses AGI Work for %s before inference', async (tier) => {
-    const deps = dependencies(tier);
-    const result = await executeChromeManagedChat(
-      { id: 'stream-work', text: 'Hello', modelSelection: FREE_TRIAL_MODEL, workMode: 'agiwork' },
-      deps,
-    );
-    expect(result).toMatchObject({ status: 'error', code: 'plan_required' });
-    expect(deps.streamChat).not.toHaveBeenCalled();
-    showsNoUsageDashboard(result);
-  });
+  it.each(['free', 'basic'])(
+    'refuses a reviewed task plan for %s before inference',
+    async (tier) => {
+      const deps = dependencies(tier);
+      const result = await executeChromeManagedChat(
+        { id: 'stream-work', text: 'Hello', modelSelection: FREE_TRIAL_MODEL, workMode: 'agiwork' },
+        deps,
+      );
+      expect(result).toMatchObject({ status: 'error', code: 'plan_required' });
+      expect(deps.streamChat).not.toHaveBeenCalled();
+      showsNoUsageDashboard(result);
+    },
+  );
 
   it('refuses a model the account has not admitted before inference', async () => {
     const deps = dependencies('free');

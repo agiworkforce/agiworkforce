@@ -38,7 +38,7 @@ vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
 }));
 
 vi.mock('@/features/chat/components/WebChatRoot', () => ({
-  WebChatRoot: (props: { initialWorkMode?: string }) => {
+  WebChatRoot: (props: Record<string, unknown>) => {
     routeMocks.webChatRoot(props);
     return <div data-testid="web-chat-page">WebChatPage</div>;
   },
@@ -69,23 +69,17 @@ describe('/chat route', () => {
     expect(screen.queryByTestId('unified-chat-page')).toBeNull();
   });
 
-  it('leaves the work mode unset on a plain /chat visit', async () => {
-    routeMocks.headers.mockResolvedValue(new Headers({ 'x-agi-pathname': '/chat' }));
-    const { default: Page } = await import('../../../../app/chat/page');
+  it.each(['/chat', '/agi-work'])(
+    'chooses nothing for the person on a visit from %s',
+    async (path) => {
+      routeMocks.headers.mockResolvedValue(new Headers({ 'x-agi-pathname': path }));
+      const { default: Page } = await import('../../../../app/chat/page');
 
-    render(await Page());
+      render(await Page());
 
-    expect(routeMocks.webChatRoot).toHaveBeenCalledWith({ initialWorkMode: undefined });
-  });
-
-  it('preselects AGI Work when the proxy rewrote a signed-in /agi-work visit here', async () => {
-    routeMocks.headers.mockResolvedValue(new Headers({ 'x-agi-pathname': '/agi-work' }));
-    const { default: Page } = await import('../../../../app/chat/page');
-
-    render(await Page());
-
-    expect(routeMocks.webChatRoot).toHaveBeenCalledWith({ initialWorkMode: 'agiwork' });
-  });
+      expect(routeMocks.webChatRoot).toHaveBeenCalledWith({});
+    },
+  );
 
   it('preserves the requested chat session path when sending a lapsed session to recovery', async () => {
     routeMocks.auth.mockResolvedValue({ userId: null });

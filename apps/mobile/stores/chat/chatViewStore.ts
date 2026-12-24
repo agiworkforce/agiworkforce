@@ -69,11 +69,6 @@ interface ViewState {
    */
   runCodeByConversation: Record<string, true>;
   /**
-   * The composer's Run as task choice, per conversation, for the next send only.
-   * Without it a cloud turn asks the server to decide between chat and Work.
-   */
-  runAsTaskByConversation: Record<string, true>;
-  /**
    * Deep research chosen in a composer applies to that chat only, as on web.
    * `features.research` mirrors the entry of the composer on screen.
    */
@@ -95,7 +90,6 @@ interface ViewState {
   adoptStyleSelection: (fromKey: string, toKey: string) => void;
   toggleChatConnector: (key: string, connectorId: string) => void;
   setRunCode: (key: string, enabled: boolean) => void;
-  setRunAsTask: (key: string, enabled: boolean) => void;
   setFeature: (feature: keyof ChatFeatures, enabled: boolean) => void;
   setMediaMode: (mode: MediaMode) => void;
   setMediaModel: (kind: 'image' | 'video', modelId: string) => void;
@@ -393,7 +387,6 @@ export const useChatViewStore = create<ViewState>()(
       chatStyleByConversation: {},
       disabledConnectorIdsByConversation: {},
       runCodeByConversation: {},
-      runAsTaskByConversation: {},
       researchByConversation: {},
       features: {
         webSearch: true,
@@ -474,17 +467,9 @@ export const useChatViewStore = create<ViewState>()(
           const pendingSources = state.disabledConnectorIdsByConversation[fromKey];
           const pendingRunCode = state.runCodeByConversation[fromKey];
           const pendingResearch = state.researchByConversation[fromKey];
-          const pendingRunAsTask = state.runAsTaskByConversation[fromKey];
-          if (
-            !pending &&
-            !pendingSources &&
-            !pendingRunCode &&
-            !pendingResearch &&
-            !pendingRunAsTask
-          ) {
+          if (!pending && !pendingSources && !pendingRunCode && !pendingResearch) {
             return state;
           }
-          const { [fromKey]: _pendingRunAsTask, ...restRunAsTask } = state.runAsTaskByConversation;
           const { [fromKey]: _pendingResearch, ...restResearch } = state.researchByConversation;
           const { [fromKey]: _pending, ...rest } = state.chatStyleByConversation;
           const { [fromKey]: _pendingSources, ...restSources } =
@@ -503,9 +488,6 @@ export const useChatViewStore = create<ViewState>()(
             researchByConversation: pendingResearch
               ? { ...restResearch, [toKey]: pendingResearch }
               : state.researchByConversation,
-            runAsTaskByConversation: pendingRunAsTask
-              ? { ...restRunAsTask, [toKey]: pendingRunAsTask }
-              : state.runAsTaskByConversation,
             ...(state.styleConversationId === fromKey ? { styleConversationId: toKey } : {}),
           };
         }),
@@ -524,12 +506,6 @@ export const useChatViewStore = create<ViewState>()(
         set((state) => {
           const { [key]: _previous, ...rest } = state.runCodeByConversation;
           return { runCodeByConversation: enabled ? { ...rest, [key]: true } : rest };
-        }),
-      setRunAsTask: (key, enabled) =>
-        set((state) => {
-          if ((state.runAsTaskByConversation[key] === true) === enabled) return state;
-          const { [key]: _previous, ...rest } = state.runAsTaskByConversation;
-          return { runAsTaskByConversation: enabled ? { ...rest, [key]: true } : rest };
         }),
       setFeature: (feature, enabled) =>
         set((state) => {
@@ -570,7 +546,6 @@ export const useChatViewStore = create<ViewState>()(
             state.disabledConnectorIdsByConversation,
           ),
           runCodeByConversation: withoutCloud(state.runCodeByConversation),
-          runAsTaskByConversation: withoutCloud(state.runAsTaskByConversation),
           ...(state.styleConversationId !== null && cloudIds.has(state.styleConversationId)
             ? { styleConversationId: null, chatStyle: DEFAULT_CHAT_STYLE }
             : {}),

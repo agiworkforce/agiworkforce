@@ -107,7 +107,7 @@ async function waitForCheckpoint(
 }
 
 test.describe('background task continuation', () => {
-  test('an AGI Work run keeps executing on the server after its page closes', async ({ page }) => {
+  test('a task keeps executing on the server after its page closes', async ({ page }) => {
     test.setTimeout(300_000);
     const context = page.context();
 
@@ -121,15 +121,8 @@ test.describe('background task continuation', () => {
 
     await selectComposerModel(page, model.name);
 
-    const agiWorkToggle = page.getByRole('button', { name: 'AGI Work', exact: true });
-    await expect(agiWorkToggle).toBeVisible({ timeout: 20_000 });
-    if ((await agiWorkToggle.getAttribute('aria-pressed')) !== 'true') {
-      await agiWorkToggle.click();
-    }
-    await expect(agiWorkToggle).toHaveAttribute('aria-pressed', 'true');
-
     const marker = `bgtask-${Date.now()}`;
-    const prompt = `Background task continuation check ${marker}. Reply with exactly one short sentence acknowledging this instruction. Do not ask follow-up questions.`;
+    const prompt = `Run this as a task. Background task continuation check ${marker}. Reply with exactly one short sentence acknowledging this instruction. Do not ask follow-up questions.`;
     await composer.fill(prompt);
 
     const completionResponsePromise = page.waitForResponse(
@@ -145,13 +138,16 @@ test.describe('background task continuation', () => {
     ).toBe(200);
 
     const headers = completionResponse.headers();
+    expect(headers['x-agi-work-mode'], 'the server did not run the request as a task').toBe(
+      'agiwork',
+    );
     const runId = headers['x-agi-agent-run-id'];
     expect(runId, 'server accepted the turn but returned no durable run id header').toMatch(
       RUN_ID_PATTERN,
     );
     expect(
       headers['x-agi-tool-loop'],
-      'this AGI Work turn did not run on the durable Workflow transport, so closing the page would kill it',
+      'this task did not run on the durable Workflow transport, so closing the page would kill it',
     ).toBe('durable');
 
     const baseline = await fetchCloudAgentRun(context.request, runId!);
@@ -169,7 +165,7 @@ test.describe('background task continuation', () => {
 
     const reopened = await context.newPage();
     await reopened.goto('/tasks', { waitUntil: 'domcontentloaded' });
-    await expect(reopened.getByRole('heading', { name: 'Work history' })).toBeVisible({
+    await expect(reopened.getByRole('heading', { name: 'Tasks' })).toBeVisible({
       timeout: 20_000,
     });
 

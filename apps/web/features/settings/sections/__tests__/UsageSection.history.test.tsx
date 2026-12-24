@@ -130,7 +130,7 @@ describe('Settings > Usage history', () => {
 
     expect(screen.getByText('9 requests · 12.50 credits from your credits')).toBeTruthy();
     expect(screen.getByText('By day')).toBeTruthy();
-    expect(screen.getByText('AGI Work')).toBeTruthy();
+    expect(screen.getByText('Tasks')).toBeTruthy();
     expect(screen.getByText('Chat')).toBeTruthy();
     expect(screen.getByText('6 requests · 10 credits from your credits')).toBeTruthy();
     expect(screen.getByText('By model')).toBeTruthy();

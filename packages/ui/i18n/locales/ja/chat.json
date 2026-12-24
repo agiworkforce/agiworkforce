@@ -87,7 +87,7 @@
   },
   "sidebar": {
     "activeConversation": "アクティブな会話",
-    "agiWork": "Work",
+    "agiWork": "タスク",
     "archive": "アーカイブ",
     "archivedCount": "アーカイブ済み（{{count}}）",
     "budgetResetDays_other": "{{count}}日後にリセット",
@@ -170,7 +170,6 @@
   },
   "composer": {
     "addAttachment": "添付ファイルを追加",
-    "agiWorkUnavailable": "Work は現在利用できません。プロジェクトチャットは引き続き使用できます。",
     "analyzeAttachedFile": "添付されたファイルを分析してください。",
     "analyzeAttachedFiles": "添付されたファイルを分析してください。",
     "chooseDifferentFolder": "別のフォルダを選択",
@@ -180,8 +179,6 @@
     "connectToChat": "接続してチャットを開始",
     "findingModels": "利用可能なモデルを検索中…",
     "messageInput": "チャットメッセージ入力欄",
-    "mode": "コンポーザーモード",
-    "modeChat": "Chat",
     "noProjectsYet": "まだプロジェクトがありません",
     "project": "プロジェクト",
     "projectOrFolder": "プロジェクトまたはフォルダ",
@@ -205,9 +202,6 @@
     "voiceStopping": "音声アクションを停止中",
     "voiceTranscribing": "音声を文字起こし中",
     "voiceUnsupported": "音声入力は利用できません",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "チャット: 簡単な質問と会話",
-    "modeAgiWorkTitle": "Work: ツール、ファイル、確認できる成果物を使う複数ステップのタスク",
     "style": "スタイル",
     "styleCustom": "カスタム",
     "responseStyle": "応答スタイル",
@@ -231,7 +225,9 @@
     "voiceUnsupportedBrowser": "このブラウザでは音声入力に対応していません",
     "voiceUnsupportedHint": "このブラウザでは音声入力に対応していません。Chrome または Edge をお試しください。",
     "expandInput": "メッセージ入力欄を広げる",
-    "collapseInput": "メッセージ入力欄を元に戻す"
+    "collapseInput": "メッセージ入力欄を元に戻す",
+    "taskRerunTitle": "過去のタスクを再実行",
+    "taskRerunCancel": "キャンセル"
   },
   "bubble": {
     "assistantSaid": "AGIの発言:",
@@ -248,11 +244,6 @@
     "saveEdit": "保存",
     "toolResult": "結果",
     "userSaid": "あなたの発言:"
-  },
-  "goalHandoff": {
-    "action": "タスクとして実行",
-    "offer": "これは目標のようです。代わりにエージェントタスクとして実行しますか？",
-    "submitted": "エージェントタスクに送信しました。エージェントタスクパネルで進捗を確認できます。"
   },
   "header": {
     "cancelRename": "名前の変更をキャンセル",
@@ -576,7 +567,7 @@
   "streaming": {
     "reconnecting": "再接続中…",
     "stopping": "停止しています…",
-    "stoppingTask": "{{product}}タスクを停止しています…"
+    "stoppingTask": "タスクを停止しています…"
   },
   "toolSummary": {
     "list": "{{items}}、および{{last}}",

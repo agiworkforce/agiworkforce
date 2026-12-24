@@ -222,7 +222,7 @@ From reading the code. Not a test result.
 | Task still live or host cannot start a run | 'Re-run this task' hidden. | TaskDetailPanel.tsx:567; TasksPage.agiwork.test.tsx:155-166 |
 | Original request not found (mobile) | Alert 'Could not run it again' with 'The original request could not be found.' | CloudTasksScreen.tsx:608-610 |
 | Offline or load error (mobile) | Alert asking to check the connection. | CloudTasksScreen.tsx:617-622 |
-| Retry on a plan that was never started (awaiting approval) | The card shows the plan editor instead ('Start work', 'Cancel'), not retry. | AgiWorkPlanReview.tsx:55,85-139 |
+| Retry on a plan that was never started (awaiting approval) | The card shows the plan editor instead ('Start task', 'Cancel'), not retry. | AgiWorkPlanReview.tsx:55,85-139 |
 | Accessibility | Retry card has aria-label 'Retry a step'; each plan step textarea is labelled 'Step n'. | AgiWorkPlanReview.tsx:61,103 |
 
 ## 9. Verification

@@ -76,7 +76,6 @@
     },
     "modes": {
       "chat": "Chat",
-      "work": "Work",
       "code": "Code"
     },
     "nav": {
@@ -84,7 +83,7 @@
       "artifacts": "Artifacts",
       "code": "Code",
       "library": "Biblioteca",
-      "tasks": "Trabalho",
+      "tasks": "Tarefas",
       "customize": "Customize",
       "scheduled": "Scheduled",
       "liveArtifacts": "Live artifacts",
@@ -312,24 +311,8 @@
   },
   "agiWork": {
     "home": {
-      "headline": "Let's knock something off your list",
-      "learnLink": "Learn how to use Work safely.",
-      "placeholder": "How can I help you today?",
-      "startTask": "Start task",
-      "kbdHint": "to start a task and keep going",
       "active": "Active",
-      "clearActive": "Clear active",
-      "onboardingTitle": "Get to know Work",
-      "onboarding": {
-        "startTitle": "Start your first task",
-        "startDesc": "Describe a recurring work job above and let your AI team handle it.",
-        "connectTitle": "Connect a project",
-        "connectDesc": "Link a project to give tasks context, emails, docs, CRM, repo.",
-        "scheduleTitle": "Schedule a recurring task",
-        "scheduleDesc": "Run tasks automatically on a cron schedule, even while you sleep.",
-        "phoneTitle": "Send a task from your phone",
-        "phoneDesc": "Install the mobile app and dispatch work from anywhere via Dispatch."
-      }
+      "clearActive": "Clear active"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -401,26 +384,13 @@
       "ranLate": "A última execução ocorreu com atraso: estava prevista para {{when}}."
     },
     "compose": {
-      "scopeAdd": "Adicionar escopo (opcional)",
-      "scopeHide": "Ocultar escopo",
       "constraintsLabel": "Restrições",
       "constraintsPlaceholder": "Limites, coisas a evitar, fontes preferidas…",
       "deliverableLabel": "Entregável",
       "deliverablePlaceholder": "O resultado concreto que você espera (um arquivo, uma tabela, um resumo…)",
       "toolsLabel": "Ferramentas que esta tarefa pode usar",
       "toolWebSearch": "Pesquisa na web e navegação",
-      "toolCodeExecution": "Execução de código",
-      "palette": {
-        "label": "Ferramentas do AGI Work",
-        "searchPlaceholder": "Pesquisar plugins, pastas e habilidades",
-        "searchLabel": "Pesquisar na paleta do AGI Work",
-        "connectorsHeading": "Apps conectados",
-        "connectorsLoading": "Carregando apps conectados",
-        "skillsHeading": "Habilidades",
-        "foldersHeading": "Pastas",
-        "pluginsHeading": "Plugins",
-        "noMatches": "Nenhum resultado"
-      }
+      "toolCodeExecution": "Execução de código"
     }
   },
   "time": {

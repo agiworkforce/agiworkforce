@@ -351,7 +351,7 @@ export function WorkspaceUsageAnalytics() {
           />
           <BreakdownTable
             title="By product area"
-            caption="Chat, Work, Deep Research, Code and browser tasks. Older turns show as not attributed."
+            caption="Chat, tasks, Deep Research, Code and browser tasks. Older turns show as not attributed."
             rows={usage.byWorkload}
             omitted={usage.omitted.byWorkload}
             labelFor={usageWorkloadLabel}

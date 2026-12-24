@@ -73,7 +73,7 @@ const TAB_ORDER: readonly Tab[] = ['chats', 'artifacts', 'work', 'sources', 'sch
 const TAB_LABEL: Record<Tab, string> = {
   chats: 'Chats',
   artifacts: 'Artifacts',
-  work: 'Work',
+  work: 'Tasks',
   sources: 'Sources',
   scheduled: 'Scheduled',
 };
@@ -282,8 +282,8 @@ export default function ProjectDetailPage() {
           attachments,
           skillId,
           meta: {
-            // The composer sends 'auto' unless the person asked for a task, so
-            // the server decides; `projectId` is always this project.
+            // The server decides whether the turn runs as a task; `projectId`
+            // is always this project.
             ...(meta ?? { workMode: CLOUD_WORK_MODE_AUTO, projectId: project.id }),
             projectId: project.id,
           },
@@ -295,11 +295,11 @@ export default function ProjectDetailPage() {
         return false;
       }
       // The chat opens on the home composer's page, which starts from the
-      // shared new-chat choices: hand it the choices made here instead. Work,
-      // a skill and Deep Research belong to this one send, travel in the
+      // shared new-chat choices: hand it the choices made here instead. A
+      // skill and Deep Research belong to this one send, travel in the
       // handoff, and are cleared after it, as the composer clears its own.
       handOverComposerScope(projectComposerScope(project.id), {
-        workMode: 'chat',
+        taskRerun: null,
         selectedSkillName: null,
         researchEnabled: false,
       });

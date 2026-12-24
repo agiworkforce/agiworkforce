@@ -42,12 +42,11 @@ import { useAgentQuestionStore } from '../components/AgentQuestionCard';
 import { useTurnNoticeStore } from '../components/TurnNotices';
 import { CONTINUE_GENERATION_INSTRUCTION, isMessageContinuable } from '../lib/continue-generation';
 import {
-  PRODUCT_NAMES,
   classifyManagedQuotaErrorCode,
   getModelMetadataById,
   quotaUpgradeTier,
   type ChatExecutionMode,
-  type CloudWorkMode,
+  type CloudWorkModeRequest,
 } from '@agiworkforce/types';
 import { resolveThinkingSendPolicy } from '../lib/thinkingPolicy';
 import {
@@ -914,7 +913,7 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
       attachments?: File[],
       researchEnabled?: boolean,
       writingStyle?: WritingStyle,
-      workMode?: CloudWorkMode,
+      workMode?: CloudWorkModeRequest,
       projectId?: string | null,
       replacement?: SendReplacement,
       skillName?: string,
@@ -1169,7 +1168,7 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
                   agentActivity: startAgentActivityLocally({
                     sessionId: convId,
                     turnId: assistantMessageId,
-                    summary: `Starting ${PRODUCT_NAMES.work}`,
+                    summary: 'Starting the task',
                     startedAtMs,
                   }),
                 },

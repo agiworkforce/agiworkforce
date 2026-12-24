@@ -195,7 +195,7 @@
   "premiumSeatsUnavailable": "Premium seats are not available at checkout yet.",
   "premiumSeatsInSettings": "Premium seats are set for each member in Settings, Team.",
   "basicFeature5": "2 chats at once and up to 50 connector tools",
-  "premiumFeature5": "Deep Research, Work, image generation and Cloud API access",
+  "premiumFeature5": "Deep Research, multi-step tasks, image generation and Cloud API access",
   "maxFeature4": "Projects and custom MCP servers with no set limit, and {{storage}} of storage",
   "maxFeature5": "8 chats at once and up to 300 connector tools",
   "ultraFeature4": "Projects and custom MCP servers with no set limit, and {{storage}} of storage",

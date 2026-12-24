@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { useRouter } from 'expo-router';
-import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '@/stores/chat/chatViewStore';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useModelStore } from '@/src/features/model-picker/store';
@@ -16,17 +15,15 @@ export function useAppModeSwitch() {
   const cloudUnlocked = useWaitlistStore((s) => s.cloudUnlocked);
   const setModel = useModelStore((s) => s.setModel);
   const restoreNewChatModel = useModelStore((s) => s.restoreNewChatModel);
-  const setRunAsTask = useChatViewStore((s) => s.setRunAsTask);
 
   const switchToLocal = useCallback((): boolean => {
-    setRunAsTask(NEW_CHAT_STYLE_KEY, false);
     setAppMode('local');
     restoreNewChatModel();
     const remembered = useModelStore.getState().selectedModel;
     const ready = readyLocalModelIdOr(remembered);
     if (ready !== remembered) setModel(ready);
     return true;
-  }, [restoreNewChatModel, setAppMode, setModel, setRunAsTask]);
+  }, [restoreNewChatModel, setAppMode, setModel]);
 
   const switchToCloud = useCallback((): boolean => {
     if (!FEATURES.cloudChat || !DEFAULT_CLOUD_MODEL_ID) {

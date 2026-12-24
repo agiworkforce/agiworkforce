@@ -25,7 +25,7 @@ vi.mock('../services/cloud-tasks-client', () => ({
   setWebCloudTaskArchived: vi.fn(),
 }));
 
-import { AGENT_EVENT_SCHEMA_VERSION, PRODUCT_NAMES } from '@agiworkforce/types';
+import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 import { TasksPage } from './TasksPage';
 import { useChatStore, PENDING_CONVERSATION_KEY } from '@shared/stores/web-chat-store';
 import { agentsApi } from '@/features/agents/services/agents-client';
@@ -86,19 +86,53 @@ describe('web TasksPage empty state', () => {
     await waitFor(() => expect(getRun).toHaveBeenCalledWith(RUN_ID, expect.anything()));
   });
 
-  it('offers a way forward when there are no tasks', async () => {
+  it('opens a chat, with nothing chosen, when there are no tasks', async () => {
     render(<TasksPage />);
 
-    const start = await screen.findByRole('button', { name: `Start ${PRODUCT_NAMES.work}` });
-    await userEvent.click(start);
+    await userEvent.click(await screen.findByRole('button', { name: 'New chat' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/chat'));
     expect(
-      useChatStore.getState().composerTogglesByConversation[PENDING_CONVERSATION_KEY]?.workMode,
-    ).toBe('agiwork');
+      useChatStore.getState().composerTogglesByConversation[PENDING_CONVERSATION_KEY],
+    ).toBeUndefined();
   });
 
-  it(`saves a finished ${PRODUCT_NAMES.work} task as a routine by opening Schedules with its goal`, async () => {
+  it('loads a finished task with its limits into a new chat to run it again', async () => {
+    const RUN_ID = '0190a000-0000-7000-8000-00000000abcd';
+    search.value = `run=${RUN_ID}`;
+    const run = {
+      id: RUN_ID,
+      userId: 'user-1',
+      requestId: 'request-1',
+      conversationId: 'conversation-1',
+      originSurface: 'web',
+      workMode: 'agiwork',
+      state: 'completed',
+      provider: 'openai',
+      model: 'fixture-task-model',
+      lastEventSequence: 0,
+      cancellationRequestedAt: null,
+      completedAt: '2026-07-30T12:00:10.000Z',
+      createdAt: '2026-07-30T12:00:00.000Z',
+      updatedAt: '2026-07-30T12:00:10.000Z',
+    };
+    listRuns.mockResolvedValue({ runs: [run], nextCursor: null });
+    getRun.mockResolvedValue({ run, events: [GOAL_EVENT], nextAfterSequence: 0 });
+
+    render(<TasksPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Re-run this task' }));
+
+    expect(push).toHaveBeenCalledWith('/chat');
+    const state = useChatStore.getState();
+    expect(state.draftsByConversation[PENDING_CONVERSATION_KEY]).toBe('Watch competitor prices');
+    expect(state.getComposerToggles(PENDING_CONVERSATION_KEY).taskRerun).toEqual({
+      constraints: 'public sources only',
+      deliverable: 'a CSV',
+      excludedTools: [],
+    });
+  });
+
+  it('saves a finished task as a routine by opening Schedules with its goal', async () => {
     const RUN_ID = '0190a000-0000-7000-8000-00000000abce';
     search.value = `run=${RUN_ID}`;
     const run = {

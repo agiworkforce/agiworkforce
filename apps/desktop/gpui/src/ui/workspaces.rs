@@ -65,9 +65,9 @@ impl Desktop {
         {
             return;
         }
-        if let Some(work) = self.cloud.workspaces.pending_new.take() {
+        if std::mem::take(&mut self.cloud.workspaces.pending_new) {
             self.cloud.workspaces.pending_load = false;
-            self.new_cloud(work, window, cx);
+            self.new_cloud(window, cx);
         } else if std::mem::take(&mut self.cloud.workspaces.pending_load) {
             if self.cloud.projects.visible {
                 self.load_projects(false, cx);
@@ -324,7 +324,7 @@ impl Desktop {
             ));
         } else if self.cloud.work_selected.is_some() {
             panel = panel.child(gpui::text!(
-                "Return to the Work list before switching workspaces."
+                "Return to the Tasks list before switching workspaces."
             ));
         }
         panel

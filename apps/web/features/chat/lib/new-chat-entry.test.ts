@@ -26,19 +26,16 @@ describe('new chat deep link', () => {
 
     expect(entry).toEqual({
       draft: '> the quarterly number',
-      workMode: 'chat',
       source: { kind: 'message', id: MESSAGE_ID },
     });
   });
 
-  it('carries the work mode only when it is not the default', () => {
-    expect(buildNewChatHref({ draft: 'hi', workMode: 'chat' })).not.toContain('mode=');
-    expect(buildNewChatHref({ draft: 'hi', workMode: 'agiwork' })).toContain('mode=agiwork');
-  });
-
-  it('reads agiwork back out of the link', () => {
-    const entry = parseNewChatEntry(new URLSearchParams('q=plan%20it&mode=agiwork'));
-    expect(entry?.workMode).toBe('agiwork');
+  it('carries no mode, and ignores the one an older link carries', () => {
+    expect(buildNewChatHref({ draft: 'hi' })).not.toContain('mode=');
+    expect(parseNewChatEntry(new URLSearchParams('q=plan%20it&mode=agiwork'))).toEqual({
+      draft: 'plan it',
+      source: null,
+    });
   });
 
   it('returns nothing when the url carries neither a draft nor a source', () => {

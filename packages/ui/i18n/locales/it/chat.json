@@ -87,7 +87,7 @@
   },
   "sidebar": {
     "activeConversation": "Conversazione attiva",
-    "agiWork": "Work",
+    "agiWork": "Attività",
     "archive": "Archivia",
     "archivedCount": "Archiviate ({{count}})",
     "budgetResetDays_one": "Si reimposta tra {{count}} giorno",
@@ -172,7 +172,6 @@
   },
   "composer": {
     "addAttachment": "Aggiungi allegato",
-    "agiWorkUnavailable": "Work non è disponibile. La chat del progetto funziona ancora.",
     "analyzeAttachedFile": "Analizza il file allegato.",
     "analyzeAttachedFiles": "Analizza i file allegati.",
     "chooseDifferentFolder": "Scegli una cartella diversa",
@@ -182,8 +181,6 @@
     "connectToChat": "Connettiti per iniziare a chattare",
     "findingModels": "Ricerca dei modelli disponibili…",
     "messageInput": "Campo del messaggio di chat",
-    "mode": "Modalità del compositore",
-    "modeChat": "Chat",
     "noProjectsYet": "Ancora nessun progetto",
     "project": "Progetto",
     "projectOrFolder": "Progetto o cartella",
@@ -207,9 +204,6 @@
     "voiceStopping": "Interruzione dell'azione vocale",
     "voiceTranscribing": "Trascrizione della voce",
     "voiceUnsupported": "Input vocale non disponibile",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "Chat: domande rapide e conversazione",
-    "modeAgiWorkTitle": "Work: attività in più passaggi con strumenti, file e risultati verificabili",
     "style": "Stile",
     "styleCustom": "Personalizzato",
     "responseStyle": "Stile di risposta",
@@ -233,7 +227,9 @@
     "voiceUnsupportedBrowser": "Input vocale non supportato in questo browser",
     "voiceUnsupportedHint": "L’input vocale non è supportato in questo browser. Prova Chrome o Edge.",
     "expandInput": "Espandi il campo del messaggio",
-    "collapseInput": "Comprimi il campo del messaggio"
+    "collapseInput": "Comprimi il campo del messaggio",
+    "taskRerunTitle": "Ripetizione di un’attività precedente",
+    "taskRerunCancel": "Annulla"
   },
   "bubble": {
     "assistantSaid": "AGI ha detto:",
@@ -250,11 +246,6 @@
     "saveEdit": "Salva",
     "toolResult": "Risultato",
     "userSaid": "Hai detto:"
-  },
-  "goalHandoff": {
-    "action": "Esegui come attività",
-    "offer": "Questo sembra un obiettivo. Eseguirlo invece come attività dell'agente?",
-    "submitted": "Inviato ad Attività agente. Seguilo nel pannello Attività agente."
   },
   "header": {
     "cancelRename": "Annulla rinomina",
@@ -578,7 +569,7 @@
   "streaming": {
     "reconnecting": "Riconnessione…",
     "stopping": "Interruzione…",
-    "stoppingTask": "Interruzione dell'attività {{product}}…"
+    "stoppingTask": "Interruzione dell'attività…"
   },
   "toolSummary": {
     "list": "{{items}} e {{last}}",

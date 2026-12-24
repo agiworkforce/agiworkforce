@@ -131,7 +131,7 @@ impl Desktop {
         cx.spawn_in(window, async move |view, cx| {
             let result: Result<Option<CloudWorkPlanReview>> = async {
                 if decline {
-                    let prompt = cx.update(|window, cx| window.prompt(PromptLevel::Warning, "Dismiss this plan review?", Some("This closes the review and keeps its planning record. Any work already running must be stopped separately in Work."), &["Keep reviewing", "Dismiss review"], cx))?;
+                    let prompt = cx.update(|window, cx| window.prompt(PromptLevel::Warning, "Dismiss this plan review?", Some("This closes the review and keeps its planning record. Any work already running must be stopped separately in Tasks."), &["Keep reviewing", "Dismiss review"], cx))?;
                     if prompt.await? != 1 { return Ok(None); }
                 }
                 let params = CloudWorkPlanUpdateParams { workspace: view.read_with(cx, |view, _| view.cloud.workspaces.selector().cloned())?, scope, reviewed: plan, decline };

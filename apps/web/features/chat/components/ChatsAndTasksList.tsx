@@ -33,7 +33,7 @@ import {
   conversationDeleteConfirm,
   conversationHref,
 } from '@shared/components/layout/sidebar-session-actions';
-import { AGI_WORK_LABEL } from '@/features/chat/lib/agi-work';
+import { TASK_LABEL } from '@/features/chat/lib/agi-work';
 import {
   TITLE_SEARCH_RATE_LIMITED_MESSAGE,
   useConversationTitleSearch,
@@ -530,7 +530,7 @@ function ChatsAndTasksRow({
   const Icon = isTask ? ListChecks : MessageSquare;
   const hasActivity = isTask && (isRunning || needsYou || isUnread);
   const states = [
-    isTask ? AGI_WORK_LABEL : null,
+    isTask ? TASK_LABEL : null,
     needsYou ? 'Needs you' : null,
     isRunning ? 'Running' : null,
     isUnread ? 'Unread' : null,

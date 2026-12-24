@@ -66,7 +66,11 @@ const TIER_CONTENT: Partial<Record<UIPlanTier, TierContent>> = {
   },
   premium: {
     price: `${formatUsdAmount(getPublishedMonthlyPriceUsd('premium'))} / mo`,
-    bullets: ['AGI Work and developer surfaces', 'Image generation', 'Advanced agent features'],
+    bullets: [
+      'Multi-step tasks and developer surfaces',
+      'Image generation',
+      'Advanced agent features',
+    ],
     ctaLabel: `Upgrade to ${PLAN_LABEL.premium}`,
     ctaVariant: 'primary',
   },

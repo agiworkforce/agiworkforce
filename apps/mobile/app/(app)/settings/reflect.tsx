@@ -620,8 +620,8 @@ export default function ReflectScreen() {
         <Text
           style={{ fontSize: typeScale.caption, lineHeight: 16, color: c.textMuted, marginTop: 18 }}
         >
-          Excludes temporary chats and AGI Work runs. Topics are worked out on our servers from chat
-          titles and your first few messages, and are not shared with an AI model.
+          Excludes temporary chats and tasks. Topics are worked out on our servers from chat titles
+          and your first few messages, and are not shared with an AI model.
         </Text>
       </ScrollView>
     </SafeAreaView>

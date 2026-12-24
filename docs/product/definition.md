@@ -31,7 +31,7 @@ For the long-form PRD, serial surface order, per-surface release bars, and decis
 
 ## Product Definition
 
-Product and company names come from `packages/contracts/types/src/product-names.ts`: `PRODUCT_NAMES` holds the app names (AGI Chat, AGI Code, AGI Desktop, AGI Mobile, AGI CLI, AGI Extension, AGI Work; D-2026-12-02-15), `PRODUCT_COPYRIGHT_NAME` is the family name AGI, `PRODUCT_BRAND` (AGIWORKFORCE) is the website wordmark, and `COMPANY_SITE_NAME` (the company and the site) is AGI Workforce. Prose here that says "AGI" means the product. The repo, packages and crates use `agiworkforce`.
+Product and company names come from `packages/contracts/types/src/product-names.ts`: `PRODUCT_NAMES` holds the app names (AGI Chat, AGI Code, AGI Desktop, AGI Mobile, AGI CLI, AGI Extension; D-2026-12-02-15), `PRODUCT_COPYRIGHT_NAME` is the family name AGI, `PRODUCT_BRAND` (AGIWORKFORCE) is the website wordmark, and `COMPANY_SITE_NAME` (the company and the site) is AGI Workforce. Prose here that says "AGI" means the product. The repo, packages and crates use `agiworkforce`.
 
 AGI is a leading AI application suite across six first-class surfaces:
 
@@ -552,7 +552,7 @@ publicly obtainable until their verified releases are published. Free and Basic 
 CLI or VS Code access, and Free includes Chrome Cloud chat (E35; Basic's Chrome
 access is an open owner question); Local/BYOK developer use remains available
 inside its separate trust boundary. Skills and chat tools remain available in
-Free chat, while AGI Work and managed developer surfaces need Premium or a higher plan.
+Free chat, while multi-step tasks and managed developer surfaces need Premium or a higher plan.
 
 The billing catalog supports global acquisition with configured localized
 amounts and USD fallback, but the catalog does not open purchasing. The Website

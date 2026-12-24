@@ -39,7 +39,7 @@ function memoryStorage(): Storage {
  * `HANDOFF_CARRIES_EVERY_COMPOSER_FIELD` makes it one in the module.
  */
 const meta: Required<ComposerSendMeta> = {
-  workMode: 'agiwork',
+  workMode: 'auto',
   projectId: 'project-1',
   webSearchEnabled: true,
   thinkingEnabled: true,
@@ -128,6 +128,17 @@ describe('project chat handoff', () => {
       content: 'What is our launch date?',
       projectId: 'project-1',
       meta: { workMode: 'auto', projectId: 'project-1' },
+    });
+
+    expect(readProjectChatHandoff(storage, 'project-1', id)?.meta.workMode).toBe('auto');
+  });
+
+  it('drops the retired choice of a task and lets the server decide', () => {
+    const storage = memoryStorage();
+    const id = saveProjectChatHandoff(storage, {
+      content: 'What is our launch date?',
+      projectId: 'project-1',
+      meta: { workMode: 'agiwork', projectId: 'project-1' },
     });
 
     expect(readProjectChatHandoff(storage, 'project-1', id)?.meta.workMode).toBe('auto');

@@ -599,51 +599,29 @@ describe('retired per-send queue', () => {
   });
 });
 
-describe('a turn queued as a task', () => {
+describe('a turn an older build queued as a task', () => {
   const cloud = { scope: 'cloud' as const, ownerId: 'task-owner' };
   beforeEach(() => {
     __resetCloudAccountSessionForTests();
     activateCloudAccount('task-owner');
   });
 
-  it('keeps its work mode through a restart', () => {
-    offlineQueue.enqueue(
-      makeMsg({ content: 'do it as a task', provenance: cloud, workMode: 'agiwork' }),
-    );
-    const saved = storage.getString('offline_queue_v1')!;
-    offlineQueue.clear();
-    storage.set('offline_queue_v1', saved);
-    offlineQueue.restoreFromStorage();
-
-    expect(offlineQueue.getQueue()[0]).toMatchObject({
-      content: 'do it as a task',
-      workMode: 'agiwork',
-    });
-  });
-
-  it('replays as plain chat when the stored work mode is unknown or on a Local turn', () => {
+  it('is kept, and the server decides how it runs', () => {
     offlineQueue.enqueue(makeMsg({ content: 'cloud turn', provenance: cloud }));
     offlineQueue.enqueue(makeMsg({ content: 'local turn' }));
     const saved = JSON.parse(storage.getString('offline_queue_v1')!) as Record<string, unknown>[];
-    saved[0]!['workMode'] = 'something-else';
-    saved[1]!['workMode'] = 'agiwork';
+    for (const entry of saved) entry['workMode'] = 'agiwork';
     offlineQueue.clear();
     storage.set('offline_queue_v1', JSON.stringify(saved));
     offlineQueue.restoreFromStorage();
 
     const restored = offlineQueue.getQueue();
     expect(restored.map((entry) => entry.content)).toEqual(['cloud turn', 'local turn']);
-    expect(restored.every((entry) => entry.workMode === undefined)).toBe(true);
+    for (const entry of restored) expect(entry).not.toHaveProperty('workMode');
     const rewritten = JSON.parse(storage.getString('offline_queue_v1')!) as Record<
       string,
       unknown
     >[];
-    expect(rewritten.every((entry) => entry['workMode'] === undefined)).toBe(true);
-  });
-
-  it('refuses a task on a Local turn', () => {
-    expect(() => offlineQueue.enqueue(makeMsg({ workMode: 'agiwork' }))).toThrow(
-      'A queued task requires Cloud scope',
-    );
+    for (const entry of rewritten) expect(entry['workMode']).toBeUndefined();
   });
 });

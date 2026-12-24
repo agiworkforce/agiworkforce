@@ -249,11 +249,7 @@ impl Desktop {
                     view.cloud.accept_detail(page, more)
                 });
                 if result.is_ok() {
-                    view.cloud.compose_work = work_intent
-                        || view.cloud.detail.as_ref().is_some_and(|detail| {
-                            detail.conversation.work_mode.as_deref()
-                                == Some(view.contracts.work_mode.as_str())
-                        });
+                    view.cloud.compose_work = work_intent;
                 }
                 if result.is_ok()
                     && view.cloud.visible
@@ -763,11 +759,6 @@ impl Desktop {
                 UiAction::ReadCloud(detail.conversation.id.clone()),
                 palette,
                 cx,
-            ));
-        }
-        if self.cloud.compose_work && detail.messages.is_empty() && self.cloud.turn.is_none() {
-            footer = footer.child(gpui::text!(
-                "Describe the goal. A plan will be prepared for review before work starts."
             ));
         }
         footer = footer.child(crate::native_frame::composer(

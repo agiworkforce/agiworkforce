@@ -39,18 +39,8 @@ import {
 import { AVAILABLE_MODELS, useModelStore } from '@/shared/stores/model-store';
 import type { AIModel } from '@/shared/stores/model-store';
 import { normalizeModelId } from '@agiworkforce/types';
-import {
-  PENDING_CONVERSATION_KEY,
-  useChatStore,
-  type Conversation,
-} from '@shared/stores/web-chat-store';
-import {
-  AGI_WORK_LABEL,
-  WORK_HISTORY_LABEL,
-  WORK_HISTORY_ROUTE,
-} from '@/features/chat/lib/agi-work';
-import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@/features/chat/lib/agiwork-access';
-import { useAgiWorkAccess } from '@/features/chat/lib/use-agi-work-access';
+import { useChatStore, type Conversation } from '@shared/stores/web-chat-store';
+import { TASK_LABEL, TASKS_PAGE_LABEL, TASKS_PAGE_ROUTE } from '@/features/chat/lib/agi-work';
 import { planLockRowLabel } from '@/features/chat/lib/model-plan-admission';
 import { useModelPlanAdmission } from '@/features/chat/lib/use-model-plan-admission';
 import { resolvePlanLockLabel } from '@agiworkforce/unified-chat/model-picker';
@@ -134,7 +124,7 @@ function recentConversationCommands(
       subtitle: formatRelativeTime(conversation.updatedAt),
       group: 'Recents',
       icon: conversation.workMode === 'agiwork' ? ListChecks : MessageSquare,
-      typeLabel: conversation.workMode === 'agiwork' ? 'Work' : 'Chat',
+      typeLabel: conversation.workMode === 'agiwork' ? TASK_LABEL : 'Chat',
       action: () => router.push(`/chat/${encodeURIComponent(conversation.id)}`),
     }));
 }
@@ -153,10 +143,7 @@ function useCommands(
   const hiddenNavIds = useSettingsStore((state) => state.hiddenNavIds) ?? EMPTY_HIDDEN_NAV_IDS;
   const healthSpaceAvailable = useHealthSpaceAvailable();
   const admission = useModelPlanAdmission();
-  // The free plan is the composer's free trial, so New Work is judged the same way.
-  const agiWork = useAgiWorkAccess(admission.freePlan);
-  const upgrade = (detail?: Parameters<typeof openUpgrade>[1]) =>
-    openUpgrade((href) => router.push(href), detail);
+  const upgrade = () => openUpgrade((href) => router.push(href));
 
   const themeLabel = theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System';
   const nextTheme = theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light';
@@ -173,8 +160,8 @@ function useCommands(
     },
   ];
 
-  // Quick actions match the leaders' shape: starting a fresh chat or task is
-  // the first thing either palette offers, ahead of navigation.
+  // Quick actions match the leaders' shape: starting a fresh chat is the first
+  // thing either palette offers, ahead of navigation.
   const quickActions: CommandOption[] = [
     {
       id: 'new-chat',
@@ -183,37 +170,6 @@ function useCommands(
       icon: SquarePen,
       action: () => router.push('/chat'),
     },
-    ...(disabledFeatures.includes('work') || !(agiWork.canUse || agiWork.needsUpgrade)
-      ? []
-      : [
-          agiWork.canUse
-            ? {
-                id: 'new-agi-work',
-                title: `New ${AGI_WORK_LABEL}`,
-                group: 'Quick actions',
-                icon: ListChecks,
-                action: () => {
-                  useChatStore
-                    .getState()
-                    .setComposerToggles({ workMode: 'agiwork' }, PENDING_CONVERSATION_KEY);
-                  router.push('/chat');
-                },
-              }
-            : {
-                id: 'new-agi-work',
-                title: `New ${AGI_WORK_LABEL}`,
-                subtitle: agiWorkUpgradeReason(),
-                group: 'Quick actions',
-                icon: Lock,
-                action: () => {
-                  const targetTier = agiWorkLowestPlan();
-                  upgrade({
-                    ...(targetTier ? { targetTier } : {}),
-                    reason: agiWorkUpgradeReason(),
-                  });
-                },
-              },
-        ]),
   ];
 
   const recents = recentConversationCommands(conversations, router);
@@ -254,10 +210,10 @@ function useCommands(
         ]),
     {
       id: 'go-work-history',
-      title: WORK_HISTORY_LABEL,
+      title: TASKS_PAGE_LABEL,
       group: 'Actions',
       icon: ListChecks,
-      action: () => router.push(WORK_HISTORY_ROUTE),
+      action: () => router.push(TASKS_PAGE_ROUTE),
     },
     {
       id: 'go-settings',

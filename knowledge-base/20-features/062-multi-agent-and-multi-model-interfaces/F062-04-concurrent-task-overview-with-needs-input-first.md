@@ -2,7 +2,7 @@
 id: "F062-04"
 type: "feature"
 title: "Concurrent task overview with needs-input first"
-aliases: ["Work history", "Tasks page", "Needs you", "Cloud tasks", "AGI Work screen", "Cloud tasks tree", "Concurrent task view", "Inline unblock", "S62.09", "S62.10", "S62.11"]
+aliases: ["Tasks", "Tasks page", "Needs you", "Cloud tasks", "AGI Work screen", "Cloud tasks tree", "Concurrent task view", "Inline unblock", "S62.09", "S62.10", "S62.11"]
 area: "62 Multi-agent and multi-model interfaces"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "built", chrome: "partial"}
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F062-04 Concurrent task overview with needs-input first
 
-One overview of many Cloud agent runs. Runs that wait for the person (needs input, approval, paused) come first or have their own filter, and can be answered in place. Web and desktop: Work history page. Mobile: AGI Work screen. VS Code: Cloud tasks tree. Chrome: a Tasks sheet with Open and Stop only.
+One overview of many Cloud agent runs. Runs that wait for the person (needs input, approval, paused) come first or have their own filter, and can be answered in place. Web and desktop: Tasks page. Mobile: AGI Work screen. VS Code: Cloud tasks tree. Chrome: a Tasks sheet with Open and Stop only.
 
 Area: [62. Multi-agent and multi-model interfaces](README.md). Requirement items: [S62.09](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6209), [S62.10](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6210), [S62.11](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6211).
 
@@ -51,7 +51,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Open Work history on web, press 'Needs you', approve a pending tool call.
+- Open Tasks on web, press 'Needs you', approve a pending tool call.
 - On mobile, open AGI Work, filter 'Needs you', open a run and tap Approve.
 - In VS Code, see a run under 'Needs you' and approve it from the tree.
 - Switch web to Board layout to see runs by stage.
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: /tasks, heading 'Work history', subtitle 'Your Cloud work sessions' (apps/web/app/tasks/page.tsx; apps/web/features/chat/lib/agi-work.ts:5-7; TasksPage.tsx:548-552).
+- Web: /tasks, heading 'Tasks', subtitle 'Your Cloud work sessions' (apps/web/app/tasks/page.tsx; apps/web/features/chat/lib/agi-work.ts:5-7; TasksPage.tsx:548-552).
 - Desktop Tauri: DesktopTasks shows the same shared page after sign-in; signed-out text 'Sign in to see your tasks' (apps/desktop/src/features/tasks/DesktopTasks.tsx:34-46). Electron desktop: hosted web page, [inferred].
 - Mobile: AGI Work screen (title 'AGI Work', subtitle 'AGI Cloud') at route /(app)/tasks, drawer item 'tasks' when AGI Work is on (apps/mobile/src/features/tasks/CloudTasksScreen.tsx:67-68; apps/mobile/src/features/drawer/components/DrawerContent.tsx:567).
 - VS Code: Cloud tasks tree, command agi-workforce.showCloudTasks (apps/extension-vscode/package.json:533; cloudTasksTree.ts).
@@ -273,7 +273,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Needs you filter**
   1. Create an AGI Work run that reaches a tool approval.
-  2. Open Work history, press Needs you.
+  2. Open Tasks, press Needs you.
   - Expected: Only waiting runs listed; the pending approval card shows.
 - **Inline approve**
   1. On the card press approve with guidance text.

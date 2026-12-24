@@ -53,7 +53,6 @@ import {
   MessageSquare,
   Palette,
   PenTool,
-  Play,
   Redo2,
   TextCursorInput,
   Undo2,
@@ -182,7 +181,6 @@ import { buildArtifactPreviewDocument, buildArtifactRenderPayload } from './arti
 import { downloadGeneratedFile } from '../../utils/downloadArtifacts';
 import { toast } from 'sonner';
 import { useArtifactsStore } from '../../stores/artifacts-store';
-import { WORK_ENTRY_POINT_LABELS, startWork } from '@/features/work';
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatRelativeTime } from '@shared/utils/format';
 import { SiteViewersEditor } from '@features/sites/components/SiteViewersEditor';
@@ -2786,21 +2784,6 @@ export function ArtifactPreview({
             setViewedVersionIndex(null);
             toast.success('Duplicated. Edits here no longer touch the original.');
           },
-        },
-        {
-          id: 'start-work',
-          label: 'Start Work',
-          icon: Play,
-          ariaLabel: WORK_ENTRY_POINT_LABELS.artifact,
-          testId: 'artifact-start-work',
-          onSelect: () =>
-            startWork({
-              source: {
-                entryPoint: 'artifact',
-                title: artifact.title || 'Untitled artifact',
-                reference: `artifacts/${artifact.id}`,
-              },
-            }),
         },
       );
     }

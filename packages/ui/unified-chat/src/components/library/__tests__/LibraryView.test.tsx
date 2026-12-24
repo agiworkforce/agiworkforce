@@ -956,31 +956,25 @@ describe('shared LibraryView', () => {
     });
   });
 
-  describe('handing a file to chat, AGI Work and projects', () => {
+  describe('handing a file to chat and projects', () => {
     it('offers no hand-off actions for a host that supplies none', async () => {
       render(<LibraryView transport={makeTransport()} />);
       await screen.findByText('quarterly-report.pdf');
       openRowMenu('quarterly-report.pdf');
 
       expect(screen.queryByRole('menuitem', { name: 'Add to chat' })).toBeNull();
-      expect(screen.queryByRole('menuitem', { name: 'Add to Work' })).toBeNull();
       expect(screen.queryByRole('menuitem', { name: 'Add to project' })).toBeNull();
       expect(screen.queryByRole('menuitem', { name: 'Share link' })).toBeNull();
     });
 
-    it('hands the item itself to the host for chat and for AGI Work', async () => {
+    it('hands the item itself to the host for chat', async () => {
       const addToChat = vi.fn(async () => {});
-      const addToWork = vi.fn(async () => {});
-      render(<LibraryView transport={makeTransport({ addToChat, addToWork })} />);
+      render(<LibraryView transport={makeTransport({ addToChat })} />);
       await screen.findByText('quarterly-report.pdf');
 
       openRowMenu('quarterly-report.pdf');
       fireEvent.click(screen.getByRole('menuitem', { name: 'Add to chat' }));
       await waitFor(() => expect(addToChat).toHaveBeenCalledWith(ITEM));
-
-      openRowMenu('quarterly-report.pdf');
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Add to Work' }));
-      await waitFor(() => expect(addToWork).toHaveBeenCalledWith(ITEM));
     });
 
     it('shows a failed hand-off on the row instead of dropping it', async () => {
@@ -999,7 +993,6 @@ describe('shared LibraryView', () => {
     it('never offers hand-off actions from Recently deleted', async () => {
       const transport = makeTransport({
         addToChat: vi.fn(async () => {}),
-        addToWork: vi.fn(async () => {}),
       });
       render(<LibraryView transport={transport} />);
       await screen.findByText('quarterly-report.pdf');
@@ -1011,7 +1004,6 @@ describe('shared LibraryView', () => {
 
       expect(screen.getByRole('menuitem', { name: 'Restore' })).toBeTruthy();
       expect(screen.queryByRole('menuitem', { name: 'Add to chat' })).toBeNull();
-      expect(screen.queryByRole('menuitem', { name: 'Add to Work' })).toBeNull();
     });
 
     it('adds the file to the project picked from the host folder list', async () => {

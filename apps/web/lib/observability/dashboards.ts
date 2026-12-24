@@ -872,7 +872,7 @@ export const SERVICE_DASHBOARDS: readonly ServiceDashboard[] = [
   },
   {
     id: 'agi-work',
-    title: 'AGI Work plans',
+    title: 'Task plans',
     panels: [
       {
         id: 'work-plan-size',

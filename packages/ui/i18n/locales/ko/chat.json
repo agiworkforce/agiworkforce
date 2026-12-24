@@ -87,7 +87,7 @@
   },
   "sidebar": {
     "activeConversation": "활성 대화",
-    "agiWork": "Work",
+    "agiWork": "작업",
     "archive": "보관",
     "archivedCount": "보관됨 ({{count}})",
     "budgetResetDays_other": "{{count}}일 후 초기화",
@@ -170,7 +170,6 @@
   },
   "composer": {
     "addAttachment": "첨부 파일 추가",
-    "agiWorkUnavailable": "Work를 사용할 수 없습니다. 프로젝트 채팅은 계속 작동합니다.",
     "analyzeAttachedFile": "첨부된 파일을 분석해 주세요.",
     "analyzeAttachedFiles": "첨부된 파일들을 분석해 주세요.",
     "chooseDifferentFolder": "다른 폴더 선택",
@@ -180,8 +179,6 @@
     "connectToChat": "채팅을 시작하려면 연결하세요",
     "findingModels": "사용 가능한 모델 찾는 중…",
     "messageInput": "채팅 메시지 입력란",
-    "mode": "작성기 모드",
-    "modeChat": "Chat",
     "noProjectsYet": "아직 프로젝트가 없습니다",
     "project": "프로젝트",
     "projectOrFolder": "프로젝트 또는 폴더",
@@ -205,9 +202,6 @@
     "voiceStopping": "음성 작업 중지 중",
     "voiceTranscribing": "음성 변환 중",
     "voiceUnsupported": "음성 입력을 사용할 수 없습니다",
-    "modeAgiWork": "Work",
-    "modeChatTitle": "채팅: 빠른 질문과 대화",
-    "modeAgiWorkTitle": "Work: 도구, 파일, 검토 가능한 결과물이 있는 다단계 작업",
     "style": "스타일",
     "styleCustom": "사용자 지정",
     "responseStyle": "응답 스타일",
@@ -231,7 +225,9 @@
     "voiceUnsupportedBrowser": "이 브라우저에서는 음성 입력을 지원하지 않습니다",
     "voiceUnsupportedHint": "이 브라우저에서는 음성 입력을 지원하지 않습니다. Chrome 또는 Edge를 사용해 보세요.",
     "expandInput": "메시지 입력란 펼치기",
-    "collapseInput": "메시지 입력란 접기"
+    "collapseInput": "메시지 입력란 접기",
+    "taskRerunTitle": "이전 작업 다시 실행",
+    "taskRerunCancel": "취소"
   },
   "bubble": {
     "assistantSaid": "AGI의 답변:",
@@ -248,11 +244,6 @@
     "saveEdit": "저장",
     "toolResult": "결과",
     "userSaid": "내가 말한 내용:"
-  },
-  "goalHandoff": {
-    "action": "작업으로 실행",
-    "offer": "목표처럼 보입니다. 대신 에이전트 작업으로 실행할까요?",
-    "submitted": "에이전트 작업으로 전송되었습니다. 에이전트 작업 패널에서 추적하세요."
   },
   "header": {
     "cancelRename": "이름 변경 취소",
@@ -576,7 +567,7 @@
   "streaming": {
     "reconnecting": "재연결 중…",
     "stopping": "중지하는 중…",
-    "stoppingTask": "{{product}} 작업을 중지하는 중…"
+    "stoppingTask": "작업을 중지하는 중…"
   },
   "toolSummary": {
     "list": "{{items}} 및 {{last}}",

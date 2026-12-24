@@ -1,8 +1,4 @@
-import {
-  BILLING_PLAN_PRICING,
-  BILLING_PLAN_UNRECOGNIZED_CODE,
-  PRODUCT_NAMES,
-} from '@agiworkforce/types';
+import { BILLING_PLAN_PRICING, BILLING_PLAN_UNRECOGNIZED_CODE } from '@agiworkforce/types';
 import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import {
@@ -193,7 +189,7 @@ describe('getWorkModeEntitlementError', () => {
   it.each(['free', 'basic', 'local-only', 'byok'])('rejects AGI Work for %s', (planTier) => {
     expect(getWorkModeEntitlementError('agiwork', planTier)).toEqual({
       code: 'agi_work_plan_required',
-      message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.premium.label} or higher.`,
+      message: `Multi-step tasks require ${BILLING_PLAN_PRICING.premium.label} or higher.`,
       requiredTier: 'premium',
     });
   });

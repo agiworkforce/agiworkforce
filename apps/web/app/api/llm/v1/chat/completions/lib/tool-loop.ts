@@ -9240,7 +9240,7 @@ export async function* runToolLoop(
           eventStream.emit({
             type: 'error',
             message:
-              "AGI Work reached this invocation's time limit. Continue in the conversation to resume from the visible results.",
+              'This task reached the time limit for one run. Continue in the conversation to resume from the visible results.',
             code: TURN_TIME_BUDGET_CODE,
             retryable: true,
           }),

@@ -76,7 +76,6 @@
     },
     "modes": {
       "chat": "Chat",
-      "work": "Work",
       "code": "Code"
     },
     "nav": {
@@ -312,24 +311,8 @@
   },
   "agiWork": {
     "home": {
-      "headline": "Let's knock something off your list",
-      "learnLink": "Learn how to use Work safely.",
-      "placeholder": "How can I help you today?",
-      "startTask": "Start task",
-      "kbdHint": "to start a task and keep going",
       "active": "Active",
-      "clearActive": "Clear active",
-      "onboardingTitle": "Get to know Work",
-      "onboarding": {
-        "startTitle": "Start your first task",
-        "startDesc": "Describe a recurring work job above and let your AI team handle it.",
-        "connectTitle": "Connect a project",
-        "connectDesc": "Link a project to give tasks context, emails, docs, CRM, repo.",
-        "scheduleTitle": "Schedule a recurring task",
-        "scheduleDesc": "Run tasks automatically on a cron schedule, even while you sleep.",
-        "phoneTitle": "Send a task from your phone",
-        "phoneDesc": "Install the mobile app and dispatch work from anywhere via Dispatch."
-      }
+      "clearActive": "Clear active"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -401,26 +384,13 @@
       "ranLate": "마지막 실행이 늦었습니다. 예정 시각은 {{when}}이었습니다."
     },
     "compose": {
-      "scopeAdd": "범위 추가(선택)",
-      "scopeHide": "범위 숨기기",
       "constraintsLabel": "제약",
       "constraintsPlaceholder": "경계, 피해야 할 것, 우선할 출처…",
       "deliverableLabel": "산출물",
       "deliverablePlaceholder": "기대하는 구체적 결과물(파일, 표, 요약 등)",
       "toolsLabel": "이 작업에서 사용할 도구",
       "toolWebSearch": "웹 검색 및 탐색",
-      "toolCodeExecution": "코드 실행",
-      "palette": {
-        "label": "AGI Work 도구",
-        "searchPlaceholder": "플러그인, 폴더, 스킬 검색",
-        "searchLabel": "AGI Work 팔레트 검색",
-        "connectorsHeading": "연결된 앱",
-        "connectorsLoading": "연결된 앱 불러오는 중",
-        "skillsHeading": "스킬",
-        "foldersHeading": "폴더",
-        "pluginsHeading": "플러그인",
-        "noMatches": "일치 항목 없음"
-      }
+      "toolCodeExecution": "코드 실행"
     }
   },
   "time": {

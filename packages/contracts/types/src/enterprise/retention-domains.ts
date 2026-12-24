@@ -14,7 +14,7 @@ export type RetentionDomain = (typeof RETENTION_DOMAINS)[number];
 
 export const RETENTION_DOMAIN_LABELS: Readonly<Record<RetentionDomain, string>> = Object.freeze({
   projects: 'Projects',
-  work: 'Work runs',
+  work: 'Tasks',
   code_sessions: 'Code sessions',
   files: 'Files and generated media',
   artifacts: 'Artifacts',

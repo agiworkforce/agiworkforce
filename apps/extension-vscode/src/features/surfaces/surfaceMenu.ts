@@ -32,7 +32,7 @@ export const SURFACE_MENU_ITEMS: readonly SurfaceMenuItem[] = [
     icon: 'file-code',
     command: 'agi-workforce.showArtifacts',
   },
-  { id: 'work', label: 'Work', icon: 'cloud', command: 'agi-workforce.showWork' },
+  { id: 'work', label: 'Tasks', icon: 'cloud', command: 'agi-workforce.showWork' },
   { id: 'connectors', label: 'Connectors', icon: 'plug', command: 'agi-workforce.showConnectors' },
   { id: 'memory', label: 'Memory', icon: 'book', command: 'agi-workforce.memory' },
   {

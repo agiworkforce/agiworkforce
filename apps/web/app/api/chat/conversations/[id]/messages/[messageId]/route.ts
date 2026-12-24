@@ -114,7 +114,7 @@ async function handlePatchMessage(request: NextRequest, context: RouteContext) {
           (expected.declined && !review.declined) ||
           (!expected.awaitingApproval && review.awaitingApproval)))
     ) {
-      throw createError.conflict('The Work plan changed. Reopen it before deciding.');
+      throw createError.conflict('The plan changed. Reopen it before deciding.');
     }
     const [saved] = await db.query<{ id: string; review: unknown }>(UPDATE_WORK_PLAN_REVIEW_SQL, [
       JSON.stringify({
@@ -126,8 +126,7 @@ async function handlePatchMessage(request: NextRequest, context: RouteContext) {
       conversationId,
       JSON.stringify(expected),
     ]);
-    if (!saved)
-      throw createError.conflict('The saved Work plan changed. Reopen it before deciding.');
+    if (!saved) throw createError.conflict('The saved plan changed. Reopen it before deciding.');
     return NextResponse.json({ id: saved.id, review: saved.review });
   }
 

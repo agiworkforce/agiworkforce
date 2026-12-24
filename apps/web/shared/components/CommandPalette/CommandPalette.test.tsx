@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import type { SearchResult, SearchStats } from '@/features/chat/services/global-search-service';
 import { CommandPalette } from './CommandPalette';
-import { PRODUCT_NAMES, SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER } from '@agiworkforce/types';
+import { SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER } from '@agiworkforce/types';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 
 const TOP_SELF_SERVE_TIER = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.at(-1)!;
@@ -458,23 +458,18 @@ describe('CommandPalette', () => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it('reaches Work history, which has no rail entry by design', () => {
+    it('reaches Tasks, which has no rail entry by design', () => {
       renderPalette();
 
-      fireEvent.click(screen.getByText('Work history'));
+      fireEvent.click(screen.getByText('Tasks'));
       expect(mockPush).toHaveBeenCalledWith('/tasks');
     });
 
-    it(`starts ${PRODUCT_NAMES.work} in the chat composer instead of opening the marketing page`, () => {
+    it('offers a new chat and no separate way to start a task', () => {
       renderPalette();
 
-      fireEvent.click(screen.getByText(`New ${PRODUCT_NAMES.work}`));
-      expect(chatStoreState.setComposerToggles).toHaveBeenCalledWith(
-        { workMode: 'agiwork' },
-        '__new_conversation__',
-      );
-      expect(mockPush).toHaveBeenCalledWith('/chat');
-      expect(mockPush).not.toHaveBeenCalledWith('/agi-work');
+      expect(screen.getByText('New chat')).toBeInTheDocument();
+      expect(screen.queryByText(/^New (AGI )?(Work|task)$/i)).toBeNull();
     });
   });
 

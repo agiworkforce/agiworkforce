@@ -24,7 +24,7 @@ const LABEL = {
   explanation: 'Edit any step before you start. The agent follows this plan.',
   addStep: 'Add a step',
   removeStep: 'Remove this step',
-  start: 'Start work',
+  start: 'Start task',
   cancel: 'Cancel',
   empty: 'Add at least one step, or cancel.',
   retryFrom: 'Retry from this step',

@@ -68,16 +68,17 @@ import {
 } from '../lib/slashCommands';
 import {
   ALLOWED_ATTACHMENT_ACCEPT,
-  PRODUCT_NAMES,
   getModelMetadataById,
   resolveModelEffort,
   validateAttachmentFile,
-  type CloudWorkMode,
+  AGI_WORK_MODE,
+  CLOUD_WORK_MODE_AUTO,
+  type CloudWorkModeRequest,
 } from '@agiworkforce/types';
 
 registerBuiltinSlashCommands();
 
-export type ChatWorkMode = CloudWorkMode;
+export type ChatWorkMode = CloudWorkModeRequest;
 
 export interface ChatWorkScope {
   workMode: ChatWorkMode;
@@ -337,7 +338,7 @@ export function ChatInput({
   const [suggestedSkills, setSuggestedSkills] = useState<ComposerSkillSuggestion[]>([]);
   const [dismissedSkillNames, setDismissedSkillNames] = useState<string[]>([]);
 
-  const [workMode, setWorkMode] = useState<ChatWorkMode>('chat');
+  const [taskRerun, setTaskRerun] = useState(false);
   const [scopePickerOpen, setScopePickerOpen] = useState(false);
   const [projectQuery, setProjectQuery] = useState('');
   const scopePickerRef = useRef<HTMLDivElement>(null);
@@ -346,19 +347,15 @@ export function ChatInput({
   const activeProjectId = projectPicker?.activeProjectId ?? null;
 
   useEffect(() => {
-    setWorkMode(canUseAgiWork && activeProjectId ? 'agiwork' : 'chat');
-  }, [activeProjectId, canUseAgiWork, conversationId]);
+    setTaskRerun(false);
+  }, [conversationId]);
 
+  const pendingTaskRerun = useChatStore((s) => s.pendingTaskRerun);
   useEffect(() => {
-    if (canUseAgiWork && activeProjectId) setWorkMode('agiwork');
-  }, [activeProjectId, canUseAgiWork]);
-
-  const pendingWorkMode = useChatStore((s) => s.pendingWorkMode);
-  useEffect(() => {
-    if (!pendingWorkMode) return;
-    setWorkMode(canUseAgiWork ? pendingWorkMode : 'chat');
-    useChatStore.getState().setPendingWorkMode(null);
-  }, [pendingWorkMode, canUseAgiWork]);
+    if (!pendingTaskRerun) return;
+    setTaskRerun(canUseAgiWork);
+    useChatStore.getState().setPendingTaskRerun(false);
+  }, [pendingTaskRerun, canUseAgiWork]);
 
   const prevFolderLabelRef = useRef(currentFolderLabel);
   useEffect(() => {
@@ -431,18 +428,6 @@ export function ChatInput({
     closeScopePicker();
     onSelectFolder?.();
   }, [closeScopePicker, onSelectFolder]);
-
-  const handleWorkModeChange = useCallback(
-    (mode: ChatWorkMode) => {
-      setWorkMode(mode);
-      if (mode === 'chat') {
-        projectPicker?.onSelectProject(null);
-        onClearFolder?.();
-        closeScopePicker();
-      }
-    },
-    [projectPicker, onClearFolder, closeScopePicker],
-  );
 
   const selectedModelId = useModelStore((s) => s.selectedModelId);
   const models = useModelStore((s) => s.models);
@@ -936,7 +921,7 @@ export function ChatInput({
     const research = supportsResearch && researchEnabled;
     const workScope = projectPicker
       ? {
-          workMode: canUseAgiWork ? workMode : 'chat',
+          workMode: taskRerun ? AGI_WORK_MODE : CLOUD_WORK_MODE_AUTO,
           projectId: activeProjectId,
         }
       : undefined;
@@ -991,6 +976,7 @@ export function ChatInput({
     setSuggestedSkills([]);
     setDismissedSkillNames([]);
     setExplicitWebSearchEnabled(false);
+    setTaskRerun(false);
   }, [
     disabled,
     noModelSelected,
@@ -1012,8 +998,7 @@ export function ChatInput({
     explicitWebSearchEnabled,
     activeStyle,
     projectPicker,
-    canUseAgiWork,
-    workMode,
+    taskRerun,
     activeProjectId,
     selectedSkill,
     slashCommandHost,
@@ -1406,36 +1391,6 @@ export function ChatInput({
                 </AttachmentMenu>
               </div>
 
-              {/* Work-mode segmented toggle (Chat | Work), web parity,
-                  sitting immediately right of "+". Rendered only when the host
-                  feeds projectPicker. */}
-              {projectPicker && canUseAgiWork && (
-                <div
-                  role="group"
-                  aria-label={t('composer.mode', 'Composer mode')}
-                  className="flex shrink-0 items-center rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-hover)]/40 p-0.5 text-xs font-medium"
-                >
-                  {(['chat', 'agiwork'] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => handleWorkModeChange(mode)}
-                      disabled={disabled}
-                      aria-pressed={workMode === mode}
-                      className={cn(
-                        'flex h-7 items-center rounded-full px-3 transition-colors',
-                        workMode === mode
-                          ? 'bg-[var(--chat-surface-elevated)] text-[var(--chat-text-primary)] shadow-e1'
-                          : 'text-[var(--chat-text-secondary)] hover:text-[var(--chat-text-primary)]',
-                        disabled && 'cursor-not-allowed opacity-50',
-                      )}
-                    >
-                      {mode === 'chat' ? t('composer.modeChat', 'Chat') : PRODUCT_NAMES.work}
-                    </button>
-                  ))}
-                </div>
-              )}
-
               {conversationId && (
                 <ContextUsageMeter
                   conversationId={conversationId}
@@ -1558,12 +1513,28 @@ export function ChatInput({
         </div>
       </div>
 
-      {/* Work scope row, "Project or folder ▾" chip DIRECTLY BELOW the
-          composer (web ChatComposerNew / claude.ai Cowork reference layout).
-          Rendered only in Work mode with host-provided project data; the
+      {taskRerun && (
+        <div
+          data-testid="composer-task-rerun"
+          className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-hover)]/40 px-3 py-1 text-xs text-[var(--chat-text-secondary)]"
+        >
+          <span className="truncate">
+            {t('composer.taskRerunTitle', 'Running a past task again')}
+          </span>
+          <button
+            type="button"
+            onClick={() => setTaskRerun(false)}
+            className="min-h-6 shrink-0 rounded-md px-1.5 font-medium text-[var(--chat-text-primary)] hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
+          >
+            {t('composer.taskRerunCancel', 'Cancel')}
+          </button>
+        </div>
+      )}
+
+      {/* "Project or folder ▾" chip directly below the composer. The
           local-folder action appears only when the host feeds the folder seam
           (desktop, privacy-gated by the host). */}
-      {projectPicker && (workMode === 'agiwork' || !canUseAgiWork) && (
+      {projectPicker && (
         <div className="relative mt-2 flex flex-wrap items-center gap-2" ref={scopePickerRef}>
           <div
             className={cn(
@@ -1626,16 +1597,12 @@ export function ChatInput({
               aria-label={t('composer.projectOrFolder', 'Project or folder')}
               className="absolute bottom-full start-0 z-[var(--z-dropdown)] mb-2 w-72 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] p-1.5 shadow-e4"
             >
-              {!canUseAgiWork && (
+              {!canUseAgiWork && agiWorkUnavailableReason && (
                 <p
                   role="status"
                   className="mb-1.5 rounded-lg bg-[var(--chat-surface-hover)]/50 px-3 py-2 text-xs leading-5 text-[var(--chat-text-secondary)]"
                 >
-                  {agiWorkUnavailableReason ??
-                    t(
-                      'composer.agiWorkUnavailable',
-                      'Work is unavailable. Project chat still works.',
-                    )}
+                  {agiWorkUnavailableReason}
                 </p>
               )}
               <input

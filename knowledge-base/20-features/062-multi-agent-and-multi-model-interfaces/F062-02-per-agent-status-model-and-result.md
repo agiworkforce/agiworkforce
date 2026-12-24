@@ -55,7 +55,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - On mobile, type /compare in the chat input, send a prompt, and read both answers.
 - On web, pick models in the Models page and press 'Compare answers'.
 - In the CLI, run /tasks show subagent_<n> after a child finishes to see its cost.
-- On web Work history, open a run and read 'Cost and usage'.
+- On web Tasks, open a run and read 'Cost and usage'.
 
 ## 2. User experience
 
@@ -148,7 +148,7 @@ From reading the code. Not a test result.
 4. Mobile: when one answer fails, no Faster badge appears.
 5. Web: choosing fewer than two models disables send with 'Choose at least two models to compare.'
 6. CLI: /tasks show on a finished child prints model, in/out tokens and credits; on a running child prints 'Still running...'.
-7. Web Work history: a settled run shows its cost in credits.
+7. Web Tasks: a settled run shows its cost in credits.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
@@ -267,7 +267,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Type /tasks show subagent_<n> after it completes.
   - Expected: Model, in/out tokens and credits or 'on your subscription'.
 - **Cloud run cost**
-  1. Open Work history on web, select a completed run.
+  1. Open Tasks on web, select a completed run.
   - Expected: 'Cost and usage' shows credits and token counts.
 
 **Where to look when it fails**

@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import { PRODUCT_NAMES, type BillingPlanTier } from '@agiworkforce/types';
+import type { BillingPlanTier } from '@agiworkforce/types';
 import { resolvePlanLockLabel } from '@agiworkforce/unified-chat/model-picker';
 import { CommandPalette } from './CommandPalette';
 import { AVAILABLE_MODELS, useModelStore } from '@/shared/stores/model-store';
 import { modelLock, planLockRowLabel } from '@/features/chat/lib/model-plan-admission';
-import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@/features/chat/lib/agiwork-access';
-import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
+import { agiWorkLowestPlan } from '@/features/chat/lib/agiwork-access';
+import { useChatStore } from '@shared/stores/web-chat-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
-import { onAppCommand, upgradeCommandDetailFrom } from '@shared/lib/app-commands';
+import { onAppCommand } from '@shared/lib/app-commands';
 
 type ScanModule0 = typeof import('@agiworkforce/ui');
 
@@ -43,8 +43,6 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
     DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
   };
 });
-
-const NEW_WORK = `New ${PRODUCT_NAMES.work}`;
 
 function named(text: string): RegExp {
   return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -124,42 +122,14 @@ describe('the command palette applies the composer picker plan locks (WEB-COMMAN
   });
 });
 
-describe(`the command palette gates ${NEW_WORK} as the composer does`, () => {
-  it(`asks a plan without ${PRODUCT_NAMES.work} to upgrade instead of turning it on`, () => {
-    signInOn('free');
-    const openDialog = vi.fn();
-    const stop = onAppCommand('open-upgrade', openDialog);
-    try {
+describe('starting a task', () => {
+  it.each<BillingPlanTier>(['free', agiWorkLowestPlan()!])(
+    'has no entry of its own on the %s plan, since a task is asked for in a chat',
+    (tier) => {
+      signInOn(tier);
       render(<CommandPalette open onOpenChange={vi.fn()} />);
-      const row = screen.getByRole('option', { name: named(NEW_WORK) });
-      expect(row).toHaveTextContent(agiWorkUpgradeReason());
-      fireEvent.click(row);
-    } finally {
-      stop();
-    }
-    expect(upgradeCommandDetailFrom(openDialog.mock.calls[0]?.[0])).toEqual({
-      targetTier: agiWorkLowestPlan(),
-      reason: agiWorkUpgradeReason(),
-    });
-    expect(useChatStore.getState().getComposerToggles(PENDING_CONVERSATION_KEY).workMode).not.toBe(
-      'agiwork',
-    );
-    expect(push).not.toHaveBeenCalledWith('/chat');
-  });
-
-  it(`starts ${PRODUCT_NAMES.work} on the lowest plan that includes it`, () => {
-    signInOn(agiWorkLowestPlan()!);
-    render(<CommandPalette open onOpenChange={vi.fn()} />);
-    fireEvent.click(screen.getByRole('option', { name: named(NEW_WORK) }));
-    expect(useChatStore.getState().getComposerToggles(PENDING_CONVERSATION_KEY).workMode).toBe(
-      'agiwork',
-    );
-    expect(push).toHaveBeenCalledWith('/chat');
-  });
-
-  it(`hides ${NEW_WORK} while the plan is unknown`, () => {
-    useBillingStore.setState({ subscription: null, initialized: false, isLoading: true });
-    render(<CommandPalette open onOpenChange={vi.fn()} />);
-    expect(screen.queryByRole('option', { name: named(NEW_WORK) })).toBeNull();
-  });
+      expect(screen.getByRole('option', { name: /New chat/ })).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: /New (AGI )?(Work|task)/i })).toBeNull();
+    },
+  );
 });

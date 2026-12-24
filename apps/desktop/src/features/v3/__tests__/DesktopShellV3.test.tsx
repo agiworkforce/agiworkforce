@@ -964,7 +964,7 @@ describe('DesktopShellV3 duplication ownership', () => {
     expect(onNavigateView).toHaveBeenCalledWith('settings');
   });
 
-  it('projects Cloud AGI Work and image affordances from the hydrated account tier', () => {
+  it('projects Cloud task and image affordances from the hydrated account tier', () => {
     useAppModeStore.setState({ mode: 'cloud' });
     useUnifiedAuthStore.setState({
       plan: 'basic',

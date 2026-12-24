@@ -9641,6 +9641,12 @@ async function handleChatMessage(
               done: false,
               quotaWarning,
             }),
+          onWorkWithheld: () =>
+            publishManagedChatChunk(streamKey, activeStream, id, {
+              text: '',
+              done: false,
+              workWithheld: true,
+            }),
           beforeCallerAction: async (checkpoint, call) => {
             const saved = await readChromeCallerToolCustody(owner, checkpoint.run_id, () => {
               activeStream.controller.signal.throwIfAborted();

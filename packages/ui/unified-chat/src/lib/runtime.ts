@@ -86,7 +86,7 @@ export interface CloudRunReattachment {
   hasPersistedApproval?: boolean;
 }
 
-import type { AgentMode, CloudWorkMode } from '@agiworkforce/types';
+import type { AgentMode, CloudWorkModeRequest } from '@agiworkforce/types';
 import type { MediaKind } from '../stores/mediaModeStore';
 
 export interface SteeredMessage {
@@ -260,7 +260,7 @@ export interface SendMessageOptions {
   webSearch?: boolean;
   localToolScope?: LocalToolScope;
   research?: boolean;
-  workMode?: CloudWorkMode;
+  workMode?: CloudWorkModeRequest;
   skillName?: string;
   projectId?: string | null;
   codeExecution?: boolean;
@@ -288,7 +288,7 @@ export interface SendMessageParams {
   thinkingEnabled?: boolean;
   webSearch?: boolean;
   localToolScope?: LocalToolScope;
-  workMode?: CloudWorkMode;
+  workMode?: CloudWorkModeRequest;
   systemPrompt?: string;
   agentMode?: string;
   effort?: string;

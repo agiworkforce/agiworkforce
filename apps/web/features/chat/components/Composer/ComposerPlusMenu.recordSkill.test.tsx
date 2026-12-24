@@ -108,7 +108,6 @@ function baseProps(): Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'> {
     open: true,
     onRequestClose: vi.fn(),
     closeMenu: vi.fn(),
-    workPalette: false,
     onAddFiles: vi.fn(),
     onAttachLibraryFile: vi.fn(async () => true),
     mediaModeActive: false,
@@ -150,12 +149,6 @@ function baseProps(): Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'> {
     disabledConnectorIds: [],
     onSetConnectorEnabled: vi.fn(),
     webSearchEnabled: false,
-    showScopeRow: false,
-    scopeOpen: false,
-    scopeDisabled: false,
-    onToggleScope: vi.fn(),
-    runAsTask: null,
-    onToggleRunAsTask: vi.fn(),
     researchEnabled: false,
     researchDisabled: false,
     onToggleResearch: vi.fn(),
@@ -177,8 +170,6 @@ function baseProps(): Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'> {
     onEndTemporaryChat: vi.fn(),
     skills: [{ name: 'skill-creator', description: 'Draft a skill bundle', source: 'bundled' }],
     onSelectSkill: vi.fn(),
-    folders: [],
-    onSelectFolder: vi.fn(),
   };
 }
 
@@ -251,24 +242,13 @@ describe('Record a skill in the composer menu', () => {
     expect(screen.queryByRole('button', { name: 'Record a skill' })).not.toBeInTheDocument();
   });
 
-  it('sits under the attach row in the chat menu and the work palette', async () => {
+  it('sits under the attach row', async () => {
     installHost({ skill_capture_status: ok(IDLE) });
-    const { rerender } = renderMenu();
+    renderMenu();
 
     const row = await screen.findByRole('button', { name: 'Record a skill' });
     const attach = screen.getByRole('button', { name: /Add photos & files/ });
     expect(attach.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    const props = { ...baseProps(), workPalette: true };
-    const instance = createInstance();
-    void instance.use(initReactI18next).init({ ...baseInitOptions, lng: 'en' });
-    rerender(
-      <I18nextProvider i18n={instance}>
-        <Harness {...props} />
-      </I18nextProvider>,
-    );
-    const menu = screen.getByRole('menu', { name: `${PRODUCT_NAMES.work} tools` });
-    expect(within(menu).getByRole('menuitem', { name: 'Record a skill' })).toBeInTheDocument();
   });
 
   it('asks for consent first, and Cancel or Escape start nothing', async () => {

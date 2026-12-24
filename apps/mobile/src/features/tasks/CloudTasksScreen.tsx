@@ -21,9 +21,9 @@ import {
   Bot,
   Clock3,
   Cloud,
-  Plus,
   RefreshCw,
   Search,
+  SquarePen,
 } from 'lucide-react-native';
 import { MOBILE_REMOTE_SCREEN_LABEL } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
@@ -39,6 +39,7 @@ import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthI
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useChatStore } from '@/stores/chatStore';
+import { clearNewChatProjectScope } from '@/stores/projects/newChatProjectScope';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useTierStore } from '@/src/features/billing/store';
 import { useTheme, useThemeColors } from '@/src/ui/theme';
@@ -64,7 +65,7 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 export const CLOUD_TASK_LIST_POLL_INTERVAL_MS = 15_000;
 export const CLOUD_TASK_SEARCH_DEBOUNCE_MS = 300;
 
-const SCREEN_TITLE = 'AGI Work';
+const SCREEN_TITLE = 'Tasks';
 const SCREEN_SUBTITLE = 'AGI Cloud';
 const SCOPE_NOTE = FEATURES.companion
   ? `Every agent run on your AGI Cloud account; paired desktops are in ${MOBILE_REMOTE_SCREEN_LABEL}.`
@@ -277,14 +278,14 @@ function EmptyState({
   searchQuery,
   scanning,
   canStartWork,
-  onNewTask,
+  onNewChat,
   onConnectSources,
 }: {
   filtered: boolean;
   searchQuery: string;
   scanning: boolean;
   canStartWork: boolean;
-  onNewTask: () => void;
+  onNewChat: () => void;
   onConnectSources: () => void;
 }) {
   const colors = useThemeColors();
@@ -331,7 +332,7 @@ function EmptyState({
   }
 
   if (!filtered && canStartWork) {
-    return <WorkIntroCard onNewTask={onNewTask} onConnectSources={onConnectSources} />;
+    return <WorkIntroCard onNewChat={onNewChat} onConnectSources={onConnectSources} />;
   }
 
   return (
@@ -352,7 +353,7 @@ function EmptyState({
         {filtered ? 'No tasks match this filter' : 'No Cloud tasks yet'}
       </Text>
       <Text style={{ color: colors.textMuted, textAlign: 'center', lineHeight: 20, marginTop: 7 }}>
-        AGI Work and research runs from any device show up here.
+        Tasks and research from any device show up here.
       </Text>
     </View>
   );
@@ -556,10 +557,10 @@ export function CloudTasksScreen() {
     router.push('/(app)/customize' as Parameters<typeof router.push>[0]);
   }, [router]);
 
-  const handleOpenStartWork = useCallback(() => {
-    setStartWorkError(null);
-    setStartWorkVisible(true);
-  }, []);
+  const handleNewChat = useCallback(() => {
+    clearNewChatProjectScope();
+    router.push({ pathname: '/(app)/(tabs)/chat' as const });
+  }, [router]);
 
   const handleCloseStartWork = useCallback(() => {
     setStartWorkVisible(false);
@@ -776,7 +777,7 @@ export function CloudTasksScreen() {
               searchQuery={searchQuery}
               scanning={scanningForMatches}
               canStartWork={canStartWork}
-              onNewTask={handleOpenStartWork}
+              onNewChat={handleNewChat}
               onConnectSources={handleOpenCustomize}
             />
           }
@@ -814,11 +815,11 @@ export function CloudTasksScreen() {
 
       {canStartWork ? (
         <FloatingPrimaryAction
-          label="New task"
-          icon={Plus}
+          label="New chat"
+          icon={SquarePen}
           tone="ink"
           aboveSearchBar={false}
-          onPress={handleOpenStartWork}
+          onPress={handleNewChat}
         />
       ) : null}
 

@@ -232,7 +232,7 @@ describe('Mobile Cloud tasks screen', () => {
     );
 
     const { getByLabelText, queryByLabelText } = render(<CloudTasksScreen />);
-    const label = 'Open AGI work task. Waiting for input. Started on Mobile';
+    const label = 'Open Cloud task. Waiting for input. Started on Mobile';
     await waitFor(() => expect(getByLabelText(label)).toBeTruthy());
 
     await act(async () => {
@@ -270,27 +270,30 @@ describe('Mobile Cloud tasks screen', () => {
     expect(mockPush).toHaveBeenCalledWith('/(app)/schedules');
   });
 
-  it('floats a labelled New task pill for entitled accounts and opens the start sheet', async () => {
+  it('floats a labelled New chat pill for entitled accounts and opens an ordinary chat', async () => {
     useTierStore.setState({ grantedCapabilities: ['canUseAgiWork'] });
-    const { getByLabelText, getByText, getAllByLabelText } = render(<CloudTasksScreen />);
+    const { getByLabelText, getByText, getAllByLabelText, queryByLabelText } = render(
+      <CloudTasksScreen />,
+    );
     await waitFor(() => expect(mockListRuns).toHaveBeenCalledTimes(1));
 
-    expect(getAllByLabelText('New task')).toHaveLength(1);
-    expect(getByText('New task')).toBeTruthy();
-    expect(StyleSheet.flatten(getByLabelText('New task').props.style).position).toBe('absolute');
+    expect(getAllByLabelText('New chat')).toHaveLength(1);
+    expect(getByText('New chat')).toBeTruthy();
+    expect(StyleSheet.flatten(getByLabelText('New chat').props.style).position).toBe('absolute');
 
-    fireEvent.press(getByLabelText('New task'));
+    fireEvent.press(getByLabelText('New chat'));
 
-    await waitFor(() => expect(getByLabelText('Task objective')).toBeTruthy());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
+    expect(queryByLabelText('Task objective')).toBeNull();
     useTierStore.setState({ grantedCapabilities: [] });
   });
 
-  it('offers no New task pill to accounts without the work entitlement', async () => {
+  it('offers no New chat pill to accounts without the work entitlement', async () => {
     useTierStore.setState({ grantedCapabilities: [] });
     const { queryByLabelText } = render(<CloudTasksScreen />);
     await waitFor(() => expect(mockListRuns).toHaveBeenCalledTimes(1));
 
-    expect(queryByLabelText('New task')).toBeNull();
+    expect(queryByLabelText('New chat')).toBeNull();
   });
 
   it('uses semantic filters backed by the server state query', async () => {

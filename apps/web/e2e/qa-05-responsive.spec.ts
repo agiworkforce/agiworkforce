@@ -247,10 +247,10 @@ test.describe('QA responsive sweep', () => {
       await page.setViewportSize({ width, height: 1024 });
       await page.goto(`/chat/${conversation!.id}`);
       await expect(page.getByRole('textbox', { name: 'Message input' })).toBeVisible();
-      await page.getByRole('button', { name: /Open (AGI Work session dock|Chat details)/ }).click();
+      await page.getByRole('button', { name: /Open (Task details|Chat details)/ }).click();
 
       const main = page.locator('#main-content');
-      const dock = page.getByRole('complementary', { name: /AGI Work session dock|Chat details/ });
+      const dock = page.getByRole('complementary', { name: /Task details|Chat details/ });
       await expect(dock).toBeVisible();
       await expect
         .poll(async () => {
@@ -296,9 +296,7 @@ test.describe('QA responsive sweep', () => {
       expect(composerCollisions, `composer controls overlap at ${width}px`).toEqual([]);
       await page.screenshot({ path: path.join(OUT_DIR, `work-dock-open-${width}.png`) });
 
-      await dock
-        .getByRole('button', { name: /Close (AGI Work session dock|Chat details)/ })
-        .click();
+      await dock.getByRole('button', { name: /Close (Task details|Chat details)/ }).click();
       await expect(dock).toHaveCount(0);
       const restored = await main.boundingBox();
       expect(restored).not.toBeNull();

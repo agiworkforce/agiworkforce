@@ -29,7 +29,6 @@ import {
   Folder,
   FolderOpen,
   Telescope,
-  ListChecks,
   Brain,
   Maximize2,
   Minimize2,
@@ -43,7 +42,6 @@ import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { SlashCommandMenu, type SlashCommandMenuHandle } from './SlashCommandMenu';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
-import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@features/chat/lib/agiwork-access';
 import { useAgiWorkAccess } from '@features/chat/lib/use-agi-work-access';
 import type {
   UpgradeContext,
@@ -55,6 +53,7 @@ import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
 import { ImageMaskDialog, type ImageMaskResult } from './ImageMaskDialog';
 import { ComposerFooter } from './ComposerFooter';
 import { StyleMenu, useActiveStyleName } from './StyleMenu';
+import { TaskRerunPanel } from './TaskRerunPanel';
 import { PHONE_TOUCH_HIT_AREA_CLASS } from './touchHitArea';
 import { WorkUsageCard } from '../WorkUsageCard';
 import { freeQuotaSelection } from '../../lib/free-quota-selection';
@@ -199,7 +198,6 @@ import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-outp
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
-  billingPlanCapabilityUpgradeMessage,
   canUseBillingPlanCapability,
   connectorReleased,
   describeCapabilityDenial,
@@ -210,9 +208,7 @@ import {
   isFreeBillingPlanTier,
   normalizeBillingPlanTier,
   AGI_WORK_MODE,
-  PRODUCT_NAMES,
   CLOUD_WORK_MODE_AUTO,
-  type CloudWorkMode,
   type CloudWorkModeRequest,
   type SendPreviewPresentation,
 } from '@agiworkforce/types';
@@ -281,11 +277,7 @@ import {
   isCloudAgentRunSteerProgressId,
   type LibraryItem,
 } from '@agiworkforce/cloud-contracts';
-import {
-  buildAgiWorkGoalInput,
-  type AgiWorkExcludableTool,
-  type AgiWorkGoalInput,
-} from '@/features/chat/utils/agiwork-plan';
+import { buildAgiWorkGoalInput, type AgiWorkGoalInput } from '@/features/chat/utils/agiwork-plan';
 import {
   getImageAspectOptionsForModel,
   IMAGE_MODEL_AUTOMATIC,
@@ -339,8 +331,6 @@ type ImageEditOperation = (typeof IMAGE_EDIT_OPERATIONS)[number]['id'];
 const COMPOSER_MAX_CHARS = MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH;
 /** Show the counter only once the message is long enough for it to matter. */
 const COMPOSER_COUNTER_THRESHOLD = Math.floor(COMPOSER_MAX_CHARS * 0.75);
-
-export type ComposerWorkMode = CloudWorkMode;
 
 export interface ComposerStarterRequest {
   id: number;
@@ -410,10 +400,9 @@ const MEDIA_MODEL_NAME_CLASS = 'block break-words';
 // so the store selector returns a stable reference and cannot loop under
 // useSyncExternalStore (mirrors EMPTY_MESSAGES in the chat store).
 const EMPTY_DISABLED_CONNECTOR_IDS: string[] = [];
-const EMPTY_PALETTE_FOLDERS: ComposerProjectPicker['projects'] = [];
 
 export interface ComposerSendMeta {
-  /** 'agiwork' when the person asked to run it as a task; 'auto' lets the server decide. */
+  /** 'auto' lets the server decide; 'agiwork' only when the draft runs a past task again. */
   workMode: CloudWorkModeRequest;
   /** Project scoping the send (threads into conversation creation). */
   projectId: string | null;
@@ -438,7 +427,7 @@ export interface ComposerSendMeta {
   skillName?: string;
   /** Explicit user-selected MCP Prompt/Resources for this one turn. */
   mcpContext?: McpContextSelection;
-  /** Structured Work goal captured by the composer. */
+  /** The goal and limits of a past task this draft runs again. */
   agiWorkGoal?: AgiWorkGoalInput;
   /** Connector ids switched off for this conversation; their tools are not offered to the model. */
   disabledConnectorIds?: string[];
@@ -481,7 +470,7 @@ interface ChatComposerProps {
   /**
    * Where a new-chat composer keeps its mode and tool choices when it is not
    * the home composer (a project page's, for one). Without it every new-chat
-   * composer shares the home composer's choices, Work included.
+   * composer shares the home composer's choices.
    */
   toggleScope?: string;
   projectId?: string | null;
@@ -1004,13 +993,6 @@ const ChatComposerNewComponent = ({
   );
   // Reset per message so each new draft gets its own warning.
   const secretWarningAcknowledgedRef = useRef(false);
-  // Optional Work scope fields. Lightweight inline inputs shown
-  // only in Work mode; the composed message is the objective itself.
-  const [agiWorkConstraints, setAgiWorkConstraints] = useState('');
-  const [agiWorkDeliverable, setAgiWorkDeliverable] = useState('');
-  const [agiWorkExcludedTools, setAgiWorkExcludedTools] = useState<AgiWorkExcludableTool[]>([]);
-  const [agiWorkFieldsOpen, setAgiWorkFieldsOpen] = useState(false);
-  const { t: tAgiWork } = useTranslation('v3');
   const { t: tChat } = useTranslation('chat');
   const activeStyleName = useActiveStyleName();
   /**
@@ -1197,8 +1179,7 @@ const ChatComposerNewComponent = ({
   const imageDecision = useCapabilityDecision('canUseImages');
   const videoDecision = useCapabilityDecision('canUseVideoGeneration');
   const connectorsNeedUpgrade = useConnectorsNeedUpgrade();
-  const { canUse: canUseAgiWork, needsUpgrade: agiWorkNeedsUpgrade } =
-    useAgiWorkAccess(isFreeTrial);
+  const canUseAgiWork = useAgiWorkAccess(isFreeTrial);
   const canUseImageGeneration = useImageGenerationAllowed(isFreeTrial);
   const canUseVideoGeneration =
     billingPolicyReady &&
@@ -1234,7 +1215,6 @@ const ChatComposerNewComponent = ({
     [setComposerTogglesInStore, composerToggleKey],
   );
   const {
-    workMode,
     webSearchEnabled,
     researchEnabled,
     codeExecutionEnabled,
@@ -1243,14 +1223,10 @@ const ChatComposerNewComponent = ({
     imageMode,
     videoMode,
     selectedSkillName,
-    agiWorkScope,
+    taskRerun,
     pendingImageSettings,
     deviceStepsEnabled,
   } = composerToggles;
-  const setWorkMode = useCallback(
-    (mode: ComposerWorkMode) => setComposerToggles({ workMode: mode }),
-    [setComposerToggles],
-  );
   // The two media modes are mutually exclusive: the send path checks image
   // first, so leaving both on would silently send a video prompt to the image
   // route. Entering one always leaves the other.
@@ -1294,21 +1270,6 @@ const ChatComposerNewComponent = ({
   useEffect(() => {
     setLocalNotice((notice) => followAttachmentState(notice, attachmentSendBlock));
   }, [attachmentSendBlock]);
-
-  useEffect(() => {
-    if (!agiWorkScope) return;
-    setAgiWorkConstraints(agiWorkScope.constraints);
-    setAgiWorkDeliverable(agiWorkScope.deliverable);
-    setAgiWorkExcludedTools(agiWorkScope.excludedTools);
-    setAgiWorkFieldsOpen(
-      Boolean(
-        agiWorkScope.constraints ||
-        agiWorkScope.deliverable ||
-        agiWorkScope.excludedTools.length > 0,
-      ),
-    );
-    setComposerToggles({ agiWorkScope: null });
-  }, [agiWorkScope, setComposerToggles]);
 
   // Per-conversation connector opt-out (persisted, unlike the toggles above --
   // see `disabledConnectorIdsByConversation` in the chat store).
@@ -2404,16 +2365,11 @@ const ChatComposerNewComponent = ({
       clearParkedSend(restoredFingerprint);
     }
     clearAttachments();
-    setComposerToggles({ selectedSkillName: null, workMode: 'chat' });
+    setComposerToggles({ selectedSkillName: null, taskRerun: null });
     setSelectedMcpContext(null);
     setLocalNotice(null);
     // A new draft gets its own secret warning.
     secretWarningAcknowledgedRef.current = false;
-    // The Work scope fields belong to a single send, like the skill pick.
-    setAgiWorkConstraints('');
-    setAgiWorkDeliverable('');
-    setAgiWorkExcludedTools([]);
-    setAgiWorkFieldsOpen(false);
     // Aspect ratio and the chosen media model ride with the mode above: a user
     // shooting a sequence at 16:9 on a catalog-selected video model should stay
     // there, not have both snap back to defaults between sends. The mode pill's
@@ -3149,8 +3105,8 @@ const ChatComposerNewComponent = ({
   const pickerHasSelection = Boolean(activePickerProject || pickerFolderName);
   const pickerPlaceholder = canUseAgiWork ? 'Project or folder' : 'Project';
   const pickerLabel = activePickerProject?.name ?? pickerFolderName ?? pickerPlaceholder;
-  const agiWorkActive = canUseAgiWork && workMode === 'agiwork';
-  const workScopeBarVisible = agiWorkActive;
+  const activeTaskRerun = canUseAgiWork && !imageMode && !videoMode ? taskRerun : null;
+  const sendWorkMode = activeTaskRerun ? AGI_WORK_MODE : CLOUD_WORK_MODE_AUTO;
   const filteredPickerProjects = projectPicker
     ? projectPicker.projects.filter((p) =>
         p.name.toLowerCase().includes(projectQuery.trim().toLowerCase()),
@@ -3187,22 +3143,6 @@ const ChatComposerNewComponent = ({
       }
     });
   }, [closeProjectPicker, pickFolder, projectPicker]);
-
-  const handleLockedWorkPress = useCallback(() => {
-    if (onUpgradeRequest) {
-      onUpgradeRequest(agiWorkLowestPlan(), { reason: agiWorkUpgradeReason() });
-    } else {
-      setLocalNotice(billingPlanCapabilityUpgradeMessage('agi_work'));
-    }
-  }, [onUpgradeRequest]);
-
-  const handleToggleRunAsTask = useCallback(() => {
-    if (!canUseAgiWork) {
-      handleLockedWorkPress();
-      return;
-    }
-    setWorkMode(workMode === AGI_WORK_MODE ? 'chat' : AGI_WORK_MODE);
-  }, [canUseAgiWork, handleLockedWorkPress, setWorkMode, workMode]);
 
   const syncSlashMenu = useCallback((value: string) => {
     if (isSlashCommandDraft(value)) {
@@ -3792,7 +3732,6 @@ const ChatComposerNewComponent = ({
    */
   const activeToolLabels = useMemo(() => {
     const labels: string[] = [];
-    if (canUseAgiWork && workMode === 'agiwork') labels.push('Work');
     if (webSearchEnabled) labels.push('Web search');
     if (researchEnabled) labels.push('Deep Research');
     if (codeExecutionEnabled) labels.push('Run code');
@@ -3814,8 +3753,6 @@ const ChatComposerNewComponent = ({
     }
     return labels;
   }, [
-    canUseAgiWork,
-    workMode,
     webSearchEnabled,
     researchEnabled,
     codeExecutionEnabled,
@@ -4307,7 +4244,7 @@ const ChatComposerNewComponent = ({
         attachments.length > 0 ? attachments : undefined,
         selectedSkillName ?? undefined,
         {
-          workMode: agiWorkActive ? AGI_WORK_MODE : CLOUD_WORK_MODE_AUTO,
+          workMode: sendWorkMode,
           projectId: pickerActiveProjectId,
           webSearchEnabled: sendWebSearchEnabled,
           ...(sendSearchRequested ? { searchRequested: true } : {}),
@@ -4330,16 +4267,9 @@ const ChatComposerNewComponent = ({
                   (connector) => !disabledConnectorIds.includes(connector.toolId),
                 ),
           memoryEnabled: memoryEnabledForChat,
-          // Attach the structured goal on an Work send. The objective
-          // is the composed message; the optional scope fields ride alongside.
-          agiWorkGoal:
-            canUseAgiWork && workMode === 'agiwork'
-              ? buildAgiWorkGoalInput(outgoingContent, {
-                  constraints: agiWorkConstraints,
-                  deliverable: agiWorkDeliverable,
-                  excludedTools: agiWorkExcludedTools,
-                })
-              : undefined,
+          agiWorkGoal: activeTaskRerun
+            ? buildAgiWorkGoalInput(outgoingContent, activeTaskRerun)
+            : undefined,
         },
       ];
 
@@ -4386,7 +4316,8 @@ const ChatComposerNewComponent = ({
       }
     },
     [
-      agiWorkActive,
+      activeTaskRerun,
+      sendWorkMode,
       settleComposerSend,
       editedQueueAdmission,
       imageDecision,
@@ -4439,8 +4370,6 @@ const ChatComposerNewComponent = ({
       effectiveVideoDurationSecs,
       onGenerateVideo,
       conversationId,
-      workMode,
-      canUseAgiWork,
       pickerActiveProjectId,
       pendingSlashCommand,
       resolveSlashCommand,
@@ -4462,9 +4391,6 @@ const ChatComposerNewComponent = ({
       codeExecutionEnabled,
       officeCreationEnabled,
       officeOutputFormat,
-      agiWorkConstraints,
-      agiWorkDeliverable,
-      agiWorkExcludedTools,
       onSend,
       clearComposerState,
       writeComposerMessage,
@@ -5043,7 +4969,7 @@ const ChatComposerNewComponent = ({
     const { officeOutputFormat: _queuedOutputFormat, ...queuedMeta } = meta;
     pending.args[3] = {
       ...queuedMeta,
-      workMode: agiWorkActive ? AGI_WORK_MODE : CLOUD_WORK_MODE_AUTO,
+      workMode: sendWorkMode,
       webSearchEnabled,
       researchEnabled,
       codeExecutionEnabled,
@@ -5059,7 +4985,7 @@ const ChatComposerNewComponent = ({
     );
   }, [
     activeToolLabels,
-    agiWorkActive,
+    sendWorkMode,
     webSearchEnabled,
     researchEnabled,
     codeExecutionEnabled,
@@ -5358,12 +5284,6 @@ const ChatComposerNewComponent = ({
    * count here because neither is a + menu setting.
    */
   const overflowActiveOptions: Array<{ label: string; Icon: React.ElementType }> = [];
-  // Work is a + menu setting too. Elsewhere the Work greeting or the chat says
-  // it is on; a scoped new-chat composer (a project page's) has neither, so
-  // this is the only place it shows.
-  if (toggleScope && !conversationId && agiWorkActive && !mediaModeActive) {
-    overflowActiveOptions.push({ label: PRODUCT_NAMES.work, Icon: ListChecks });
-  }
   if (selectedSkillName) {
     overflowActiveOptions.push({ label: `Skill: ${selectedSkillName}`, Icon: BookOpen });
   }
@@ -5636,7 +5556,7 @@ const ChatComposerNewComponent = ({
         </ul>
       )}
 
-      {!trialExhausted && usageBlock && agiWorkActive && (
+      {!trialExhausted && usageBlock && activeTaskRerun && (
         <WorkUsageCard
           creditTopUpTier={usageBlock.creditTopUpTier}
           action={
@@ -6014,7 +5934,7 @@ const ChatComposerNewComponent = ({
             ? { action: { label: 'Upgrade', onClick: () => onUpgradeRequest() } }
             : {})}
         />
-      ) : usageBlock && !agiWorkActive ? (
+      ) : usageBlock && !activeTaskRerun ? (
         <div data-testid="composer-usage-block" className="mb-2">
           <TranscriptNotice
             role="alert"
@@ -6555,7 +6475,6 @@ const ChatComposerNewComponent = ({
                   open={showOverflowMenu}
                   onRequestClose={() => setShowOverflowMenu(false)}
                   closeMenu={closeMenu}
-                  workPalette={workScopeBarVisible}
                   onAddFiles={() => {
                     starterAttachArmedRef.current = false;
                     fileInputRef.current?.click();
@@ -6642,26 +6561,6 @@ const ChatComposerNewComponent = ({
                   disabledConnectorIds={disabledConnectorIds}
                   onSetConnectorEnabled={setConnectorEnabled}
                   webSearchEnabled={webSearchEnabled}
-                  showScopeRow={workScopeBarVisible && !mediaModeActive}
-                  scopeOpen={agiWorkFieldsOpen}
-                  scopeDisabled={isTurnActive || composerDisabled}
-                  onToggleScope={() => {
-                    setAgiWorkFieldsOpen((open) => !open);
-                    closeMenu();
-                  }}
-                  runAsTask={
-                    (canUseAgiWork || agiWorkNeedsUpgrade) && !mediaModeActive
-                      ? {
-                          checked: agiWorkActive,
-                          locked: !canUseAgiWork,
-                          disabled: isTurnActive || composerDisabled,
-                        }
-                      : null
-                  }
-                  onToggleRunAsTask={() => {
-                    handleToggleRunAsTask();
-                    closeMenu();
-                  }}
                   researchEnabled={researchEnabled}
                   researchDisabled={disabled || !researchAllowed || !researchAvailableForModel}
                   researchTitle={
@@ -6751,8 +6650,6 @@ const ChatComposerNewComponent = ({
                   }}
                   skills={availableSkills}
                   onSelectSkill={handleSkillSelect}
-                  folders={projectPicker?.projects ?? EMPTY_PALETTE_FOLDERS}
-                  onSelectFolder={handlePickProject}
                 />
                 <StyleMenu
                   open={showStylePanel}
@@ -7066,12 +6963,10 @@ const ChatComposerNewComponent = ({
               videoMode ? 'max-sm:me-0' : 'shrink',
             )}
           >
-            {/* Chat | Work sits on the face at every width and in an
-            existing chat, so the "+" menu carries no Mode row. */}
             {projectPicker && !videoMode && (
               <div className="relative -ms-1.5 min-w-0 shrink" ref={projectPickerRef}>
                 <div
-                  data-testid={workScopeBarVisible ? 'composer-work-bar' : 'composer-project-tab'}
+                  data-testid="composer-project-tab"
                   className="flex w-fit min-w-0 max-w-full items-center gap-0.5"
                 >
                   <button
@@ -7825,87 +7720,12 @@ const ChatComposerNewComponent = ({
         </div>
       </div>
 
-      {/* Work goal intake. The composed message is the objective;
-          these optional inline fields let the user pin down scope + deliverable
-          without a modal wall. Shown only in paid Work mode. */}
-      {canUseAgiWork && workMode === 'agiwork' && !imageMode && !videoMode && agiWorkFieldsOpen && (
-        <div className="mt-2">
-          <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/30 p-2.5">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <ListChecks className="h-4 w-4" />
-                {tAgiWork('agiWork.compose.constraintsLabel')} ·{' '}
-                {tAgiWork('agiWork.compose.deliverableLabel')}
-              </span>
-              <button
-                type="button"
-                onClick={() => setAgiWorkFieldsOpen(false)}
-                className="rounded-md px-1.5 py-0.5 text-caption text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-              >
-                {tAgiWork('agiWork.compose.scopeHide')}
-              </button>
-            </div>
-            <label className="flex flex-col gap-1">
-              <span className="text-caption font-medium text-muted-foreground">
-                {tAgiWork('agiWork.compose.constraintsLabel')}
-              </span>
-              <input
-                type="text"
-                value={agiWorkConstraints}
-                onChange={(e) => setAgiWorkConstraints(e.target.value.slice(0, 1000))}
-                placeholder={tAgiWork('agiWork.compose.constraintsPlaceholder')}
-                disabled={isTurnActive || composerDisabled}
-                className="w-full rounded-lg border border-border/40 bg-background/60 px-3 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[var(--chat-accent-primary)]/40"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-caption font-medium text-muted-foreground">
-                {tAgiWork('agiWork.compose.deliverableLabel')}
-              </span>
-              <input
-                type="text"
-                value={agiWorkDeliverable}
-                onChange={(e) => setAgiWorkDeliverable(e.target.value.slice(0, 1000))}
-                placeholder={tAgiWork('agiWork.compose.deliverablePlaceholder')}
-                disabled={isTurnActive || composerDisabled}
-                className="w-full rounded-lg border border-border/40 bg-background/60 px-3 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[var(--chat-accent-primary)]/40"
-              />
-            </label>
-            <fieldset className="flex flex-col gap-1">
-              <legend className="text-caption font-medium text-muted-foreground">
-                {tAgiWork('agiWork.compose.toolsLabel')}
-              </legend>
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {(
-                  [
-                    ['web_search', 'agiWork.compose.toolWebSearch'],
-                    ['code_execution', 'agiWork.compose.toolCodeExecution'],
-                  ] as const
-                ).map(([tool, labelKey]) => (
-                  <label
-                    key={tool}
-                    className="flex min-h-6 items-center gap-2 text-sm text-foreground"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={!agiWorkExcludedTools.includes(tool)}
-                      onChange={(event) =>
-                        setAgiWorkExcludedTools((current) =>
-                          event.target.checked
-                            ? current.filter((excluded) => excluded !== tool)
-                            : [...current, tool],
-                        )
-                      }
-                      disabled={isTurnActive || composerDisabled}
-                      className="h-4 w-4 accent-[var(--chat-accent-primary)]"
-                    />
-                    {tAgiWork(labelKey)}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-        </div>
+      {activeTaskRerun && (
+        <TaskRerunPanel
+          rerun={activeTaskRerun}
+          disabled={isTurnActive || composerDisabled}
+          onChange={(next) => setComposerToggles({ taskRerun: next })}
+        />
       )}
     </div>
   );

@@ -384,17 +384,16 @@ describe('the public chat window composer', () => {
     vi.unstubAllGlobals();
   });
 
-  it('keeps the typed draft when the task row is turned on, with no Chat or Work switch', () => {
+  it('keeps the typed draft when the + menu opens, and offers no way to choose a task', () => {
     openConversation();
     render(<WebChatPage />, { wrapper: PublicComposer });
 
     const draft = screen.getByRole('textbox', { name: /message input/i });
     fireEvent.change(draft, { target: { value: 'Keep this draft' } });
 
-    expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: PRODUCT_NAMES.chat })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
+    expect(screen.queryByRole('button', { name: /\bwork\b|run as (a )?task/i })).toBeNull();
 
     expect(screen.getByRole('textbox', { name: /message input/i })).toHaveValue('Keep this draft');
     expect(mocks.sendMessage).not.toHaveBeenCalled();

@@ -87,6 +87,35 @@ describe('resolveTurnWorkMode', () => {
   });
 });
 
+describe('a task asked for in words, in a language other than English', () => {
+  const REQUEST = '请把这个作为任务运行';
+  const REFUSAL = '不要把这个作为任务运行';
+
+  it('runs as a task on a plan that includes tasks', () => {
+    expect(resolveTurnWorkMode(input({ lastUserText: REQUEST }))).toMatchObject({
+      resolved: 'agiwork',
+      autoPromoted: true,
+      withheld: null,
+    });
+  });
+
+  it('answers in chat with the plan notice on Free', () => {
+    expect(resolveTurnWorkMode(input({ lastUserText: REQUEST, planTier: 'free' }))).toMatchObject({
+      resolved: 'chat',
+      autoPromoted: false,
+      withheld: 'plan_required',
+    });
+  });
+
+  it('stays in chat, with no notice, when the person asks not to', () => {
+    expect(resolveTurnWorkMode(input({ lastUserText: REFUSAL, planTier: 'free' }))).toMatchObject({
+      resolved: 'chat',
+      autoPromoted: false,
+      withheld: null,
+    });
+  });
+});
+
 describe('demoteAutoPromotedWork', () => {
   it('turns a promoted turn back into chat', () => {
     const demoted = demoteAutoPromotedWork(resolveTurnWorkMode(input({})));

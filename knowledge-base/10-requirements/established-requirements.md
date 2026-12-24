@@ -136,7 +136,7 @@ Each record is in its own file under docs/decisions unless noted. Memory-only it
 | 2026-09-04 | ADR | US-only data residency on a region-neutral design | docs/decisions/2026-09-04-region-neutral-data-residency.md |
 | 2026-09-05 | model | Living decision model; entries record question, evidence, options, decision, revisit trigger | docs/decisions/2026-09-05-living-decision-model.md |
 | 2026-09-06 | D-2026-09-06-17 | Bill official model price; company keeps routing saving; credits shown, top-up 50 per dollar | same file |
-| 2026-09-10 | D-2026-09-10-03 | Project chats keep opening in AGI Work (decided by the architect, status Decided) | docs/decisions/2026-09-10-managed-gateway-routes.md |
+| 2026-12-24 | D-2026-12-24-01 | No surface offers a choice of a task: one chat, the server decides, and a person asks for a task in words. Supersedes D-2026-09-10-03 (project chats opened in AGI Work) | docs/decisions/2026-12-13-chat-and-work-are-one.md |
 | 2026-09-15 | D-2026-09-15-01 to -26 | 26 decisions: governing rule (leaders as benchmark), tool approvals, auto-memory, localization, Electron as the public Desktop (04), CLI auth, managed gateways, Managed Cloud plan-tier gate with trusted surface claim (09), dispatch pairing, TLS pinning, minimum age (12), Stripe cutover, India, connectors, QA accounts, migrations, signed releases | docs/decisions/2026-09-15-founder-decisions.md |
 | 2026-09-21 | order | Serial surface order Web, Mobile, Desktop, Chrome, CLI, VS Code; paid upgrades stay gated | definition.md; requirements.md 2.2 |
 | 2026-09-27 | D-2026-09-27-01, -02 | Individual plans monthly only; features the leaders lack are not built | docs/decisions/2026-09-27-founder-decisions.md |

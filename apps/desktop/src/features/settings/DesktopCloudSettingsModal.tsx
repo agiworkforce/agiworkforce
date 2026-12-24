@@ -589,8 +589,8 @@ function DesktopCapabilitiesSection() {
         : 'Model-dependent',
     },
     {
-      label: 'AGI Work',
-      description: 'Run multi-step managed tasks with tools and reviewable deliverables.',
+      label: 'Multi-step tasks',
+      description: 'Ask in a chat for work with several steps, tools and reviewable deliverables.',
       status:
         plan === null
           ? 'Loading'

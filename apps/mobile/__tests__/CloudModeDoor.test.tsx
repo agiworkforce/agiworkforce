@@ -121,7 +121,6 @@ import {
 } from '@/src/features/chat/store/cloudModeFallback';
 import {
   STANDING_CLOUD_WORK_MAY_STILL_RUN,
-  enterCloudMode,
   installCloudModeDoor,
 } from '@/src/features/chat/store/cloudModeDoor';
 import { showToast } from '@/src/shared/components/Toast';
@@ -697,71 +696,6 @@ describe('the Cloud Mode door', () => {
     await settle();
 
     expect(mockRevokeSiri).not.toHaveBeenCalled();
-  });
-});
-
-describe('a screen that enters Cloud with a follow-up', () => {
-  function followUpSeeingMode(): { run: jest.Mock; modes: string[] } {
-    const modes: string[] = [];
-    return { run: jest.fn(() => modes.push(appMode())), modes };
-  }
-
-  it('runs the follow-up at once when this account allowed sharing', () => {
-    recordCloudProviderConsent();
-    const followUp = followUpSeeingMode();
-
-    expect(enterCloudMode(followUp.run)).toBe(true);
-
-    expect(followUp.modes).toEqual(['cloud']);
-    expect(alertSpy).not.toHaveBeenCalled();
-  });
-
-  it('runs the follow-up only after Allow, in Cloud', async () => {
-    const followUp = followUpSeeingMode();
-
-    expect(enterCloudMode(followUp.run)).toBe(false);
-    expect(appMode()).toBe('local');
-    expect(followUp.run).not.toHaveBeenCalled();
-    await settle();
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    await answer(CLOUD_PROVIDER_CONSENT_ALLOW_LABEL);
-
-    expect(followUp.modes).toEqual(['cloud']);
-  });
-
-  it('drops the follow-up on Not now', async () => {
-    const followUp = followUpSeeingMode();
-
-    enterCloudMode(followUp.run);
-    await settle();
-    await answer(CLOUD_PROVIDER_CONSENT_DECLINE_LABEL);
-
-    expect(appMode()).toBe('local');
-    expect(followUp.run).not.toHaveBeenCalled();
-  });
-
-  it('drops the follow-up when another way into Cloud asks after it', async () => {
-    const followUp = followUpSeeingMode();
-
-    enterCloudMode(followUp.run);
-    useChatAppModeStore.getState().setAppMode('cloud');
-    await settle();
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    await answer(CLOUD_PROVIDER_CONSENT_ALLOW_LABEL);
-
-    expect(appMode()).toBe('cloud');
-    expect(followUp.run).not.toHaveBeenCalled();
-  });
-
-  it('drops the follow-up when the person goes back to Local before answering', async () => {
-    const followUp = followUpSeeingMode();
-
-    enterCloudMode(followUp.run);
-    useChatAppModeStore.getState().setAppMode('local');
-    await settle();
-
-    expect(followUp.run).not.toHaveBeenCalled();
-    expect(appMode()).toBe('local');
   });
 });
 

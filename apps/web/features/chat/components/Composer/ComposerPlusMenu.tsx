@@ -1,14 +1,8 @@
 'use client';
 
 /**
- * The composer's "+" panel, in its two shapes.
- *
- * Chat mode keeps the entry-and-submenu shape: Skills, Connectors and Plugins
- * are rows that expand or open the settings pane. Work mode renders the
- * unified palette both leader products show in their own work mode, one flat
- * list of actions, then a row per connected connector carrying its capability
- * line, then a search field pinned last that filters everything above it and
- * reaches the skill, folder and plugin catalogs the account already has.
+ * The composer's "+" panel: Skills, Connectors and Plugins are rows that expand
+ * or open the settings pane.
  */
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -28,14 +22,12 @@ import {
   Globe,
   ImagePlus,
   LibraryBig,
-  ListChecks,
   Lock,
   Monitor,
   MonitorPlay,
   MoreHorizontal,
   Palette,
   Paperclip,
-  Search,
   ShieldCheck,
   Telescope,
   Terminal,
@@ -55,7 +47,6 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-  useMenuKeyboard,
 } from '@agiworkforce/ui';
 import { Portal as TooltipPortal } from '@radix-ui/react-tooltip';
 import { useTranslation } from 'react-i18next';
@@ -68,13 +59,9 @@ import {
   connectorsReleased,
   hasReleasedConnectors,
   interactionMode,
-  PRODUCT_NAMES,
   type SendPreviewPresentation,
 } from '@agiworkforce/types';
-import { AGIWORK_DESCRIPTION, agiWorkUpgradeReason } from '@/features/chat/lib/agiwork-access';
 import { planCapabilityEntitlementHint } from '@/features/billing/lib/plan-capability-release';
-import { ConnectorsComingSoonMenuItem } from '@/features/connectors/components/ConnectorsComingSoonMenuItem';
-import { OfficialConnectorLogo } from '@/features/connectors/components/OfficialConnectorLogo';
 import { buildSettingsBrowseHash, buildSettingsCustomConnectorHash } from '@/features/directory';
 import { SKILL_CREATOR_SKILL_NAME } from '@/features/directory/constants';
 import {
@@ -112,10 +99,6 @@ import {
 } from './ComposerFilesMenu';
 import type { SkillItem } from '@features/chat/hooks/use-skills-list';
 import {
-  loadPalettePlugins,
-  type PalettePlugin,
-} from '@features/chat/services/palette-plugin-catalog';
-import {
   loadInstalledPlugins,
   type InstalledPlugin,
 } from '@features/chat/services/installed-plugins';
@@ -145,8 +128,6 @@ import {
   type ToolApprovalPolicy,
   type ToolApprovalPreferences,
 } from '@shared/types/toolApprovalPolicy';
-
-export const COMPOSER_PALETTE_SEARCH_TESTID = 'composer-palette-search';
 
 const MENU_LABEL = 'More composer options';
 const ROW_LABEL_ATTACH = 'Add photos & files';
@@ -190,16 +171,12 @@ const ROW_LABEL_CONNECTORS = 'Connectors';
 
 const ROW_LABEL_PLUGINS = 'Plugins';
 const ROW_LABEL_RESEARCH = interactionMode('research').label;
-const ROW_LABEL_RUN_AS_TASK = PRODUCT_NAMES.work;
-const RUN_AS_TASK_TITLE = `Run this message as a task: ${AGIWORK_DESCRIPTION}`;
 const ROW_LABEL_STUDY = 'Study';
 const STUDY_PATH = '/chat/study';
 const ROW_LABEL_OUTPUT = 'Output';
 const ROW_LABEL_MEMORY = 'Memory';
 const ROW_LABEL_MORE = 'More';
-const ROW_LABEL_TEMPORARY = TEMPORARY_CHAT_LABEL;
 const ROW_LABEL_TEMPORARY_SAVING = `${TEMPORARY_CHAT_LABEL} · saving…`;
-const ROW_LABEL_MANAGE_CONNECTORS = 'Manage in Settings';
 const ROW_LABEL_OPEN_CONNECTORS = 'Manage connectors';
 const ROW_LABEL_ADD_CUSTOM_CONNECTOR = 'Add custom connector';
 const ROW_LABEL_MANAGE_SKILLS = 'Manage skills';
@@ -245,15 +222,7 @@ const BADGE_UPGRADE_CLASS = 'bg-primary/10 text-primary';
 const DIVIDER_CLASS = 'my-1 border-t border-border/30';
 const TEMPORARY_EXPLANATION_CLASS = 'px-3 pb-1 ps-10 text-caption text-muted-foreground';
 const MEDIA_OFFER_NOTE_CLASS = 'px-3 pb-1 ps-10 text-xs text-muted-foreground';
-const SECTION_HEADING_CLASS = 'px-3 pb-1 pt-2 text-caption font-semibold text-muted-foreground';
-const SEARCH_DOCK_CLASS =
-  'sticky -bottom-px z-[var(--z-control)] -mx-1.5 mt-1 border-t border-border/30 bg-popover px-1.5 pb-2 pt-1';
-const PALETTE_PANEL_CLASS = 'w-80 px-1.5 pt-1.5';
 const CHAT_PANEL_CLASS = 'w-64 p-1.5';
-const PALETTE_ITEM_SELECTOR =
-  '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [data-composer-palette-search]';
-const CATALOG_RESULT_LIMIT = 5;
-const PALETTE_SEARCH_DEBOUNCE_MS = 250;
 
 type SettingsBrowseSection = Parameters<typeof buildSettingsBrowseHash>[0];
 
@@ -287,11 +256,6 @@ export interface ComposerPlusMenuConnector {
 
 export function connectorToggleId(connector: ComposerPlusMenuConnector): string {
   return connector.toolId ?? connector.id;
-}
-
-export interface ComposerPlusMenuFolder {
-  id: string;
-  name: string;
 }
 
 interface MediaGate {
@@ -411,22 +375,6 @@ export function ConnectorsGlyph({ className }: { className?: string }) {
 }
 
 /** Toggle row used in the + menu for connected send options. */
-function RunAsTaskRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
-  if (!props.runAsTask) return null;
-  const { checked, locked, disabled } = props.runAsTask;
-  return (
-    <MenuToggleRow
-      icon={locked ? Lock : ListChecks}
-      label={ROW_LABEL_RUN_AS_TASK}
-      checked={checked && !locked}
-      onToggle={props.onToggleRunAsTask}
-      disabled={disabled}
-      title={locked ? agiWorkUpgradeReason() : RUN_AS_TASK_TITLE}
-      {...(role ? { role } : {})}
-    />
-  );
-}
-
 function MenuToggleRow({
   icon: Icon,
   label,
@@ -435,7 +383,6 @@ function MenuToggleRow({
   disabled,
   title,
   reason,
-  role,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -446,7 +393,6 @@ function MenuToggleRow({
   title?: string;
   /** Why the row is disabled, printed under it so touch and keyboard users read it too. */
   reason?: string;
-  role?: string;
 }) {
   const row = (
     <button
@@ -454,7 +400,6 @@ function MenuToggleRow({
       onClick={onToggle}
       disabled={disabled}
       title={title}
-      role={role}
       aria-pressed={checked}
       className={cn(ROW_CLASS, disabled ? ROW_DISABLED_CLASS : ROW_HOVER_CLASS)}
     >
@@ -512,7 +457,6 @@ function TemporaryChatRows({
   onToggleIncognito,
   canEndTemporaryChat,
   onEndTemporaryChat,
-  role,
 }: Pick<
   ComposerPlusMenuProps,
   | 'temporaryChatSaving'
@@ -521,12 +465,11 @@ function TemporaryChatRows({
   | 'onToggleIncognito'
   | 'canEndTemporaryChat'
   | 'onEndTemporaryChat'
-> & { role?: string }) {
+>) {
   return (
     <>
       <MenuToggleRow
         icon={EyeOff}
-        role={role}
         label={
           temporaryChatSaving
             ? ROW_LABEL_TEMPORARY_SAVING
@@ -543,7 +486,6 @@ function TemporaryChatRows({
       {canEndTemporaryChat && (
         <button
           type="button"
-          role={role}
           onClick={onEndTemporaryChat}
           className={cn(ROW_CLASS, ROW_HOVER_CLASS, 'text-muted-foreground')}
         >
@@ -569,80 +511,12 @@ function TemporaryChatRows({
  * which "next item" wins.
  */
 /** A connected connector as the Work palette shows it: mark, name, capability line. */
-function PaletteConnectorRow({
-  connector,
-  checked,
-  onToggle,
-}: {
-  connector: ComposerPlusMenuConnector;
-  checked: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitemcheckbox"
-      aria-checked={checked}
-      data-testid={`composer-palette-connector-${connector.id}`}
-      onClick={onToggle}
-      className={cn(ROW_CLASS, ROW_HOVER_CLASS, 'items-start text-start')}
-    >
-      <OfficialConnectorLogo
-        connector={connector}
-        className="mt-0.5 h-5 w-5 rounded-md shadow-none"
-      />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">{connector.label}</span>
-        {connector.description && (
-          <span className="truncate text-caption text-muted-foreground">
-            {connector.description}
-          </span>
-        )}
-      </span>
-      {checked && <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />}
-    </button>
-  );
-}
-
-/** A catalog hit under the palette's search field: skill, folder or plugin. */
-function PaletteCatalogRow({
-  icon: Icon,
-  label,
-  description,
-  onSelect,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  description?: string;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      onClick={onSelect}
-      className={cn(ROW_CLASS, ROW_HOVER_CLASS, 'items-start text-start')}
-    >
-      <Icon className={cn(GLYPH_CLASS, 'mt-0.5 text-muted-foreground')} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">{label}</span>
-        {description && (
-          <span className="truncate text-caption text-muted-foreground">{description}</span>
-        )}
-      </span>
-    </button>
-  );
-}
-
 export interface ComposerPlusMenuProps {
   anchorRef: React.RefObject<HTMLElement | null>;
   contentRef: React.RefObject<HTMLDivElement | null>;
   open: boolean;
   onRequestClose: () => void;
   closeMenu: () => void;
-  /** Work mode renders the unified palette instead of the entry-and-submenu menu. */
-  workPalette: boolean;
-
   onAddFiles: () => void;
   /** Resolves true when the draft took the file. */
   onAttachLibraryFile: (file: File) => Promise<boolean>;
@@ -712,15 +586,6 @@ export interface ComposerPlusMenuProps {
 
   webSearchEnabled: boolean;
 
-  showScopeRow: boolean;
-  scopeOpen: boolean;
-  scopeDisabled: boolean;
-  onToggleScope: () => void;
-
-  /** The one explicit way to run a message as a task; null hides the row. */
-  runAsTask: { checked: boolean; locked: boolean; disabled: boolean } | null;
-  onToggleRunAsTask: () => void;
-
   researchEnabled: boolean;
   researchDisabled: boolean;
   researchTitle?: string;
@@ -755,14 +620,12 @@ export interface ComposerPlusMenuProps {
 
   skills: SkillItem[];
   onSelectSkill: (skillName: string) => void;
-  folders: ComposerPlusMenuFolder[];
-  onSelectFolder: (folderId: string) => void;
 }
 
 type MenuProps = ComposerPlusMenuProps & { recordSkill: SkillRecorderEntry };
 
 export function ComposerPlusMenu(props: ComposerPlusMenuProps) {
-  const { anchorRef, contentRef, open, onRequestClose, workPalette } = props;
+  const { anchorRef, contentRef, open, onRequestClose } = props;
   const recordSkill = useSkillRecorderEntry();
   const { onAttachLibraryFile, onSelectSkill, skills } = props;
 
@@ -797,14 +660,10 @@ export function ComposerPlusMenu(props: ComposerPlusMenuProps) {
         onRequestClose={onRequestClose}
         align="start"
         contentRef={contentRef}
-        autoFocusFirstItem={!workPalette}
-        className={workPalette ? PALETTE_PANEL_CLASS : CHAT_PANEL_CLASS}
+        autoFocusFirstItem
+        className={CHAT_PANEL_CLASS}
       >
-        {workPalette ? (
-          <WorkPalette {...props} recordSkill={recordSkill} />
-        ) : (
-          <ChatMenu {...props} recordSkill={recordSkill} />
-        )}
+        <ChatMenu {...props} recordSkill={recordSkill} />
       </AnchoredComposerMenu>
       {recordSkill.hosted && (
         <SkillRecorder
@@ -819,12 +678,11 @@ export function ComposerPlusMenu(props: ComposerPlusMenuProps) {
   );
 }
 
-function RecordSkillRow({ props, role }: { props: MenuProps; role?: string }) {
+function RecordSkillRow({ props }: { props: MenuProps }) {
   const { recordSkill } = props;
   return (
     <button
       type="button"
-      role={role}
       onClick={() => {
         props.closeMenu();
         recordSkill.open();
@@ -839,7 +697,7 @@ function RecordSkillRow({ props, role }: { props: MenuProps; role?: string }) {
   );
 }
 
-function ResearchRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function ResearchRow({ props }: { props: ComposerPlusMenuProps }) {
   const action = props.onResearchRetryPlan
     ? {
         onSelect: props.onResearchRetryPlan,
@@ -857,7 +715,6 @@ function ResearchRow({ props, role }: { props: ComposerPlusMenuProps; role?: str
     return (
       <button
         type="button"
-        role={role}
         onClick={action.onSelect}
         title={action.title}
         className={cn(ROW_CLASS, ROW_HOVER_CLASS)}
@@ -877,12 +734,11 @@ function ResearchRow({ props, role }: { props: ComposerPlusMenuProps; role?: str
       disabled={props.researchDisabled}
       title={props.researchTitle}
       {...(props.researchDisabled && props.researchTitle ? { reason: props.researchTitle } : {})}
-      {...(role ? { role } : {})}
     />
   );
 }
 
-function ImageRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function ImageRow({ props }: { props: ComposerPlusMenuProps }) {
   const gate: MediaGate = {
     billingPolicyReady: props.billingPolicyReady,
     billingPolicyError: props.billingPolicyError,
@@ -900,7 +756,6 @@ function ImageRow({ props, role }: { props: ComposerPlusMenuProps; role?: string
     <>
       <button
         type="button"
-        role={role}
         onClick={props.onCreateImage}
         title={mediaGateTitle(gate)}
         aria-describedby={note ? noteId : undefined}
@@ -921,7 +776,7 @@ function ImageRow({ props, role }: { props: ComposerPlusMenuProps; role?: string
   );
 }
 
-function VideoRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function VideoRow({ props }: { props: ComposerPlusMenuProps }) {
   const gate: MediaGate = {
     billingPolicyReady: props.billingPolicyReady,
     billingPolicyError: props.billingPolicyError,
@@ -939,7 +794,6 @@ function VideoRow({ props, role }: { props: ComposerPlusMenuProps; role?: string
     <>
       <button
         type="button"
-        role={role}
         onClick={props.onCreateVideo}
         title={mediaGateTitle(gate)}
         aria-describedby={note ? noteId : undefined}
@@ -960,7 +814,7 @@ function VideoRow({ props, role }: { props: ComposerPlusMenuProps; role?: string
   );
 }
 
-function StyleRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function StyleRow({ props }: { props: ComposerPlusMenuProps }) {
   const { t } = useTranslation('chat');
   const activeName = useActiveStyleName();
   const label = t('composer.style', { defaultValue: 'Style' });
@@ -968,7 +822,6 @@ function StyleRow({ props, role }: { props: ComposerPlusMenuProps; role?: string
   return (
     <button
       type="button"
-      role={role}
       onClick={props.onOpenStyle}
       className={cn(ROW_CLASS, ROW_HOVER_CLASS, activeName && 'text-primary')}
     >
@@ -1001,11 +854,10 @@ function attachmentUnavailableReason(props: ComposerPlusMenuProps): string {
   return attachmentUnavailableNotice(props);
 }
 
-function AttachRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function AttachRow({ props }: { props: ComposerPlusMenuProps }) {
   return (
     <button
       type="button"
-      role={role}
       onClick={props.onAddFiles}
       disabled={props.attachmentsUnavailable}
       aria-keyshortcuts={attachShortcutAria()}
@@ -1072,7 +924,7 @@ const OUTPUT_GLYPH: Readonly<
   xlsx: FileSpreadsheet,
 };
 
-function OutputRows({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function OutputRows({ props }: { props: ComposerPlusMenuProps }) {
   const [expanded, setExpanded] = useState(false);
   const active = props.officeOutputFormat;
   const open = expanded && !props.officeCreationDisabled;
@@ -1080,7 +932,6 @@ function OutputRows({ props, role }: { props: ComposerPlusMenuProps; role?: stri
     <>
       <button
         type="button"
-        role={role}
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={open}
         disabled={props.officeCreationDisabled}
@@ -1219,11 +1070,10 @@ function LibraryRows({ props }: { props: ComposerPlusMenuProps }) {
   );
 }
 
-function LocalFolderRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function LocalFolderRow({ props }: { props: ComposerPlusMenuProps }) {
   return (
     <button
       type="button"
-      role={role}
       onClick={props.onAttachFromLocalFolder}
       disabled={props.attachmentsUnavailable}
       className={cn(ROW_CLASS, props.attachmentsUnavailable ? ROW_DISABLED_CLASS : ROW_HOVER_CLASS)}
@@ -1237,12 +1087,11 @@ function LocalFolderRow({ props, role }: { props: ComposerPlusMenuProps; role?: 
   );
 }
 
-function ClipboardRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function ClipboardRow({ props }: { props: ComposerPlusMenuProps }) {
   const unavailable = props.attachmentsUnavailable;
   return (
     <button
       type="button"
-      role={role}
       onClick={props.onAttachClipboard}
       disabled={unavailable || props.isReadingClipboard}
       className={cn(
@@ -1259,11 +1108,10 @@ function ClipboardRow({ props, role }: { props: ComposerPlusMenuProps; role?: st
   );
 }
 
-function LocalCommandRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function LocalCommandRow({ props }: { props: ComposerPlusMenuProps }) {
   return (
     <button
       type="button"
-      role={role}
       onClick={props.onRunLocalCommand}
       className={cn(ROW_CLASS, ROW_HOVER_CLASS)}
     >
@@ -1273,29 +1121,23 @@ function LocalCommandRow({ props, role }: { props: ComposerPlusMenuProps; role?:
   );
 }
 
-function BrowserRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function BrowserRow({ props }: { props: ComposerPlusMenuProps }) {
   return (
-    <button
-      type="button"
-      role={role}
-      onClick={props.onUseBrowser}
-      className={cn(ROW_CLASS, ROW_HOVER_CLASS)}
-    >
+    <button type="button" onClick={props.onUseBrowser} className={cn(ROW_CLASS, ROW_HOVER_CLASS)}>
       <Globe className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
       <span className="flex-1 text-start">{ROW_LABEL_BROWSER}</span>
     </button>
   );
 }
 
-function WorkingFolderRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+function WorkingFolderRow({ props }: { props: ComposerPlusMenuProps }) {
   const { folderName, canPickFolder } = props;
   const pickerRef = useRef<HTMLButtonElement>(null);
   return (
-    <div role={role ? 'none' : undefined} className="flex items-center gap-1">
+    <div className="flex items-center gap-1">
       <button
         ref={pickerRef}
         type="button"
-        role={role}
         disabled={!canPickFolder}
         title={
           canPickFolder
@@ -1327,7 +1169,6 @@ function WorkingFolderRow({ props, role }: { props: ComposerPlusMenuProps; role?
       {folderName && (
         <button
           type="button"
-          role={role}
           onClick={() => {
             props.onClearFolder();
             pickerRef.current?.focus();
@@ -1350,7 +1191,6 @@ function ChatMenu(props: MenuProps) {
   const connectors = props.connectors.filter((connector) =>
     connectorReleased(connectorToggleId(connector)),
   );
-  const { t } = useTranslation('v3');
   const enabledConnector = (connector: ComposerPlusMenuConnector) =>
     !props.disabledConnectorIds.includes(connectorToggleId(connector));
   const [skillsOpen, setSkillsOpen] = useState(false);
@@ -1548,8 +1388,6 @@ function ChatMenu(props: MenuProps) {
 
       <ResearchRow props={props} />
 
-      {props.runAsTask && <RunAsTaskRow props={props} />}
-
       {props.hostCanGenerateImage && <ImageRow props={props} />}
 
       <button
@@ -1690,331 +1528,10 @@ function ChatMenu(props: MenuProps) {
 
           <div className={DIVIDER_CLASS} />
 
-          {props.showScopeRow && (
-            <MenuToggleRow
-              icon={ListChecks}
-              label={t('agiWork.compose.scopeAdd')}
-              checked={props.scopeOpen}
-              onToggle={props.onToggleScope}
-              disabled={props.scopeDisabled}
-            />
-          )}
-
           {props.showTemporaryChat && <TemporaryChatRows {...props} />}
         </div>
       )}
-
-      {/* Last in the list and sticky to the panel's own scrollport, the same
-      treatment the Work palette uses for its search field, so the send
-      status a user opened the menu to check cannot be the part that scrolls
-      out of view: this panel is routinely taller than the space above the
-      composer. */}
     </>
-  );
-}
-
-function WorkPalette(props: MenuProps) {
-  const { t } = useTranslation('v3');
-  const { t: tChat } = useTranslation('chat');
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState('');
-  const [plugins, setPlugins] = useState<PalettePlugin[]>([]);
-
-  useMenuKeyboard({
-    open: props.open,
-    onClose: props.onRequestClose,
-    panelRef,
-    triggerRef: props.anchorRef,
-    itemSelector: PALETTE_ITEM_SELECTOR,
-  });
-
-  useEffect(() => {
-    if (!props.open) setQuery('');
-  }, [props.open]);
-
-  const searching = query.trim().length > 0;
-  const normalized = query.trim().toLowerCase();
-  const [debouncedTerm, setDebouncedTerm] = useState('');
-
-  useEffect(() => {
-    if (!searching) {
-      setDebouncedTerm('');
-      return undefined;
-    }
-    const id = window.setTimeout(() => setDebouncedTerm(normalized), PALETTE_SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(id);
-  }, [searching, normalized]);
-
-  useEffect(() => {
-    if (!debouncedTerm) return undefined;
-    let cancelled = false;
-    void loadPalettePlugins(debouncedTerm).then((entries) => {
-      if (!cancelled) setPlugins(entries);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [debouncedTerm]);
-
-  const matches = useCallback(
-    (...parts: (string | undefined)[]) =>
-      normalized.length === 0 ||
-      parts.some((part) => part !== undefined && part.toLowerCase().includes(normalized)),
-    [normalized],
-  );
-
-  const visibleConnectors = useMemo(
-    () =>
-      props.connectors.filter(
-        (connector) =>
-          connectorReleased(connectorToggleId(connector)) &&
-          matches(connector.label, connector.description),
-      ),
-    [props.connectors, matches],
-  );
-
-  const skillHits = useMemo(
-    () =>
-      searching
-        ? props.skills
-            .filter((skill) => matches(skill.name, skill.description))
-            .slice(0, CATALOG_RESULT_LIMIT)
-        : [],
-    [searching, props.skills, matches],
-  );
-
-  const folderHits = useMemo(
-    () =>
-      searching
-        ? props.folders.filter((folder) => matches(folder.name)).slice(0, CATALOG_RESULT_LIMIT)
-        : [],
-    [searching, props.folders, matches],
-  );
-
-  const pluginHits = useMemo(
-    () =>
-      searching
-        ? plugins
-            .filter((plugin) => matches(plugin.name, plugin.description))
-            .slice(0, CATALOG_RESULT_LIMIT)
-        : [],
-    [searching, plugins, matches],
-  );
-
-  const enabledConnector = (connector: ComposerPlusMenuConnector) =>
-    !props.disabledConnectorIds.includes(connectorToggleId(connector));
-
-  const openPlugin = useCallback(
-    (pluginId: string) => {
-      props.closeMenu();
-      window.location.hash = buildSettingsBrowseHash('plugins', pluginId);
-    },
-    [props],
-  );
-
-  const actionRows = [
-    matches(ROW_LABEL_ATTACH) && <AttachRow key="attach" props={props} role="menuitem" />,
-    props.recordSkill.available && matches(ROW_LABEL_RECORD_SKILL) && (
-      <RecordSkillRow key="record-skill" props={props} role="menuitem" />
-    ),
-    props.showLocalFolderRow && matches(ROW_LABEL_LOCAL_FOLDER) && (
-      <LocalFolderRow key="local-folder" props={props} role="menuitem" />
-    ),
-    props.showDesktopActionRows && matches(ROW_LABEL_CLIPBOARD) && (
-      <ClipboardRow key="clipboard" props={props} role="menuitem" />
-    ),
-    props.showDesktopActionRows && matches(ROW_LABEL_LOCAL_COMMAND) && (
-      <LocalCommandRow key="local-command" props={props} role="menuitem" />
-    ),
-    props.showDesktopActionRows && matches(ROW_LABEL_BROWSER) && (
-      <BrowserRow key="use-browser" props={props} role="menuitem" />
-    ),
-    props.showDesktopActionRows && matches(ROW_LABEL_DEVICE_STEPS) && (
-      <MenuToggleRow
-        key="device-steps"
-        role="menuitem"
-        icon={Monitor}
-        label={ROW_LABEL_DEVICE_STEPS}
-        checked={props.deviceStepsEnabled}
-        onToggle={props.onToggleDeviceSteps}
-        title={DEVICE_STEPS_TITLE}
-      />
-    ),
-    props.hostCanGenerateImage && matches(ROW_LABEL_IMAGE) && (
-      <ImageRow key="image" props={props} role="menuitem" />
-    ),
-    props.hostCanGenerateVideo && matches(ROW_LABEL_VIDEO) && (
-      <VideoRow key="video" props={props} role="menuitem" />
-    ),
-    props.showWorkingFolderRow && matches(ROW_LABEL_FOLDER, props.folderName ?? undefined) && (
-      <WorkingFolderRow key="folder" props={props} role="menuitem" />
-    ),
-    props.onOpenStyle && matches(tChat('composer.style', { defaultValue: 'Style' })) && (
-      <StyleRow key="style" props={props} role="menuitem" />
-    ),
-    matches(ROW_LABEL_RESEARCH) && <ResearchRow key="research" props={props} role="menuitem" />,
-    props.runAsTask && matches(ROW_LABEL_RUN_AS_TASK) && (
-      <RunAsTaskRow key="run-as-task" props={props} role="menuitem" />
-    ),
-    matches(
-      ROW_LABEL_OUTPUT,
-      ...CHAT_OUTPUT_FORMATS.map((format) => CHAT_OUTPUT_FORMAT_LABEL[format]),
-    ) && <OutputRows key="output" props={props} role="menuitem" />,
-    props.showScopeRow && matches(t('agiWork.compose.scopeAdd')) && (
-      <MenuToggleRow
-        key="scope"
-        role="menuitem"
-        icon={ListChecks}
-        label={t('agiWork.compose.scopeAdd')}
-        checked={props.scopeOpen}
-        onToggle={props.onToggleScope}
-        disabled={props.scopeDisabled}
-      />
-    ),
-    props.showTemporaryChat &&
-      matches(
-        USE_INCOGNITO_LABEL,
-        EXIT_INCOGNITO_LABEL,
-        ROW_LABEL_TEMPORARY,
-        TEMPORARY_CHAT_END_LABEL,
-      ) && <TemporaryChatRows key="temporary" {...props} role="menuitem" />,
-  ].filter(Boolean);
-
-  const hasResults =
-    actionRows.length > 0 ||
-    visibleConnectors.length > 0 ||
-    skillHits.length > 0 ||
-    folderHits.length > 0 ||
-    pluginHits.length > 0;
-
-  return (
-    <div
-      ref={panelRef}
-      role="menu"
-      aria-label={t('agiWork.compose.palette.label')}
-      data-testid="composer-work-palette"
-      className="space-y-0.5"
-    >
-      {actionRows}
-
-      <div className={DIVIDER_CLASS} />
-      <p className={SECTION_HEADING_CLASS}>{t('agiWork.compose.palette.connectorsHeading')}</p>
-      {!hasReleasedConnectors() ? (
-        <ConnectorsComingSoonMenuItem compact label={ROW_LABEL_CONNECTORS} />
-      ) : props.connectorsLoading ? (
-        <div className="flex items-center gap-3 px-3 py-2">
-          <Spinner size="sm" aria-label={t('agiWork.compose.palette.connectorsLoading')} />
-          <span className="text-caption text-muted-foreground">
-            {t('agiWork.compose.palette.connectorsLoading')}
-          </span>
-        </div>
-      ) : visibleConnectors.length === 0 ? (
-        <p className="px-3 py-2 text-caption text-muted-foreground">
-          {searching ? t('agiWork.compose.palette.noMatches') : CONNECTORS_EMPTY_COPY}
-        </p>
-      ) : (
-        visibleConnectors.map((connector) => (
-          <PaletteConnectorRow
-            key={connector.id}
-            connector={connector}
-            checked={enabledConnector(connector)}
-            onToggle={() =>
-              props.onSetConnectorEnabled(
-                connectorToggleId(connector),
-                !enabledConnector(connector),
-              )
-            }
-          />
-        ))
-      )}
-      {hasReleasedConnectors() ? (
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => openDirectorySettings(props, SETTINGS_SECTION_CONNECTORS)}
-          className={cn(ROW_CLASS, ROW_HOVER_CLASS, 'text-muted-foreground')}
-        >
-          <ConnectorsGlyph className={GLYPH_CLASS} />
-          <span className="flex-1 text-start">{ROW_LABEL_MANAGE_CONNECTORS}</span>
-        </button>
-      ) : null}
-
-      {skillHits.length > 0 && (
-        <>
-          <p className={SECTION_HEADING_CLASS}>{t('agiWork.compose.palette.skillsHeading')}</p>
-          {skillHits.map((skill) => (
-            <PaletteCatalogRow
-              key={skill.name}
-              icon={BookOpen}
-              label={skill.name}
-              description={skill.description}
-              onSelect={() => {
-                props.closeMenu();
-                props.onSelectSkill(skill.name);
-              }}
-            />
-          ))}
-        </>
-      )}
-
-      {folderHits.length > 0 && (
-        <>
-          <p className={SECTION_HEADING_CLASS}>{t('agiWork.compose.palette.foldersHeading')}</p>
-          {folderHits.map((folder) => (
-            <PaletteCatalogRow
-              key={folder.id}
-              icon={Folder}
-              label={folder.name}
-              onSelect={() => {
-                props.closeMenu();
-                props.onSelectFolder(folder.id);
-              }}
-            />
-          ))}
-        </>
-      )}
-
-      {pluginHits.length > 0 && (
-        <>
-          <p className={SECTION_HEADING_CLASS}>{t('agiWork.compose.palette.pluginsHeading')}</p>
-          {pluginHits.map((plugin) => (
-            <PaletteCatalogRow
-              key={plugin.id}
-              icon={PluginsGlyph}
-              label={plugin.name}
-              description={plugin.description}
-              onSelect={() => openPlugin(plugin.id)}
-            />
-          ))}
-        </>
-      )}
-
-      {searching && !hasResults && (
-        <p className="px-3 py-2 text-caption text-muted-foreground">
-          {t('agiWork.compose.palette.noMatches')}
-        </p>
-      )}
-
-      {/* Last in the list so Arrow navigation ends on the field, and sticky to
-      the panel's own scrollport so the field a user is typing into cannot be
-      the part that scrolls away: the palette is routinely taller than the
-      space above the composer. */}
-      <div className={SEARCH_DOCK_CLASS}>
-        <div className="flex items-center gap-3 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
-          <Search className={cn(GLYPH_CLASS, 'text-muted-foreground')} aria-hidden="true" />
-          <input
-            type="text"
-            value={query}
-            data-composer-palette-search=""
-            data-testid={COMPOSER_PALETTE_SEARCH_TESTID}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('agiWork.compose.palette.searchPlaceholder')}
-            aria-label={t('agiWork.compose.palette.searchLabel')}
-            className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          />
-        </div>
-      </div>
-    </div>
   );
 }
 

@@ -520,7 +520,7 @@ function getPlanMaxProjects(plan: string | null | undefined): number | null {
 
 export const USAGE_WORKLOAD_LABELS: Readonly<Record<string, string>> = Object.freeze({
   chat: 'Chat',
-  work: 'AGI Work',
+  work: 'Tasks',
   research: 'Deep Research',
   code: 'AGI Code',
   browser: 'Browser',

@@ -7,10 +7,10 @@ import type { AgiWorkPlanStep } from '@/features/chat/utils/agiwork-plan';
 
 const LABEL = {
   heading: 'Plan',
-  explanation: 'Edit any step before the work starts. The agent follows the plan you start here.',
+  explanation: 'Edit any step before the task starts. The agent follows the plan you start here.',
   addStep: 'Add a step',
   removeStep: 'Remove this step',
-  start: 'Start work',
+  start: 'Start task',
   cancel: 'Cancel',
   empty: 'Add at least one step, or cancel.',
   retryFrom: 'Retry from this step',

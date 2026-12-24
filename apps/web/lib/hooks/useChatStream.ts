@@ -2189,7 +2189,19 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   }
   let streamWorkWithheld: WorkWithheldReason | undefined;
   const applyWorkModeSignal = (mode: unknown, withheld: unknown) => {
-    if (readWorkModeSignal(mode) === AGI_WORK_MODE) store.markConversationWork(conversationId);
+    if (readWorkModeSignal(mode) === AGI_WORK_MODE) {
+      store.markConversationWork(conversationId);
+      updateMessage(
+        assistantMessageId,
+        {
+          ranAsTask: true,
+          // A task is presented as work that outlives the tab, so the reader is
+          // owed a correction when the server could not make it durable.
+          ...(runHandle ? { turnDetachable: runHandle.detachable } : {}),
+        },
+        conversationId,
+      );
+    }
     const reason = readWorkWithheldSignal(withheld);
     if (!reason || reason === streamWorkWithheld) return;
     streamWorkWithheld = reason;
@@ -4966,7 +4978,7 @@ export function useChatStream(
             turnId: assistantMessageId,
             summary:
               options.workMode === 'agiwork'
-                ? 'Starting AGI Work'
+                ? 'Starting the task'
                 : deriveAgentActivityLabel({
                     kind: 'idle',
                     modelName: getModelMetadataById(model)?.name,
@@ -5414,13 +5426,11 @@ export function useChatStream(
                   authority,
                   settlement: request,
                 });
-                // AGI Work is the only mode sold as work that outlives the tab,
-                // so it is the only one that owes the reader a correction when
-                // the server could not give it the durable transport.
+                // A task the caller asked for by mode gets no mode header back.
                 if (options.workMode === 'agiwork') {
                   updateMessage(
                     assistantMessageId,
-                    { turnDetachable: handle.detachable },
+                    { ranAsTask: true, turnDetachable: handle.detachable },
                     conversationId,
                   );
                 }

@@ -72,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Item action menu: Download, Add to chat, Add to Work, Open chat, Remix, Add to project, Delete, and in Recently deleted: Restore, Delete permanently. (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1770-1870)
+- Item action menu: Download, Add to chat, Open chat, Remix, Add to project, Delete, and in Recently deleted: Restore, Delete permanently. (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1770-1870)
 - Add to project dialog listing folders. (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1895-1930)
 - Toolbar 'Recently deleted' toggle, search box 'Search the library by name', sort (Modified, Name, Size, Type). (packages/ui/unified-chat/src/components/library/LibraryView.tsx:124-129,1003-1037)
 - Storage line '<used> of <limit> file storage used' and downloads line '<used> of <limit> file downloads used this month'. (packages/ui/unified-chat/src/components/library/LibraryView.tsx:945-962)

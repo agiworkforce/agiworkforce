@@ -8,10 +8,10 @@ import { useThemeColors } from '@/src/ui/theme';
 import { useWorkIntroSources } from '../useWorkIntroSources';
 
 export function WorkIntroCard({
-  onNewTask,
+  onNewChat,
   onConnectSources,
 }: {
-  onNewTask: () => void;
+  onNewChat: () => void;
   onConnectSources: () => void;
 }) {
   const colors = useThemeColors();
@@ -32,16 +32,16 @@ export function WorkIntroCard({
         variant="subheading"
         style={{ color: colors.textPrimary, textAlign: 'center', marginTop: 16 }}
       >
-        Hand off a task
+        Ask for a task in a chat
       </Text>
       {offered ? (
         <Text
           style={{ color: colors.textMuted, textAlign: 'center', lineHeight: 20, marginTop: 7 }}
         >
-          AGI Work can read your email and calendar when you connect them
+          A task can read your email and calendar when you connect them
         </Text>
       ) : null}
-      <Button title="New task" onPress={onNewTask} size="lg" style={{ marginTop: 24 }} />
+      <Button title="New chat" onPress={onNewChat} size="lg" style={{ marginTop: 24 }} />
       {offered && needsConnect ? (
         <Button
           title="Connect email and calendar"

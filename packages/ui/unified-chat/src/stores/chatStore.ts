@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import type { Conversation, ChatMessage } from '../lib/types';
-import type { CloudWorkMode } from '@agiworkforce/types';
 import { composerTextWithIncoming } from '@agiworkforce/utils/composer-incoming';
 import { getTemporalGroup } from '../lib/utils';
 
@@ -72,7 +71,8 @@ interface ChatState {
   draftsByConversation: Record<string, string>;
   activeMode: ActiveMode;
   webSearchEnabled: boolean;
-  pendingWorkMode: CloudWorkMode | null;
+  /** The next draft runs a past task again; the composer takes it once. */
+  pendingTaskRerun: boolean;
 
   setActiveConversation: (id: string | null) => void;
   addConversation: (conv: Conversation) => void;
@@ -100,7 +100,7 @@ interface ChatState {
   archiveConversation: (id: string) => void;
   getGroupedConversations: () => Record<string, Conversation[]>;
   setActiveMode: (mode: ActiveMode) => void;
-  setPendingWorkMode: (mode: CloudWorkMode | null) => void;
+  setPendingTaskRerun: (pending: boolean) => void;
 }
 
 export const useChatStore = create<ChatState>()(
@@ -119,7 +119,7 @@ export const useChatStore = create<ChatState>()(
       draftsByConversation: {},
       activeMode: null,
       webSearchEnabled: true,
-      pendingWorkMode: null,
+      pendingTaskRerun: false,
 
       setActiveConversation: (id) =>
         set((state) => {
@@ -310,7 +310,7 @@ export const useChatStore = create<ChatState>()(
 
       setActiveMode: (mode) => set({ activeMode: mode }),
 
-      setPendingWorkMode: (mode) => set({ pendingWorkMode: mode }),
+      setPendingTaskRerun: (pending) => set({ pendingTaskRerun: pending }),
 
       pinConversation: (id, pinned) =>
         set((state) => {
