@@ -182,7 +182,7 @@ const { uses, unresolved } = scanDisabledElements();
 describe('Code hover rules on natively disabled controls (WEB-CODE-DISABLED-ICON-HOVER-01)', () => {
   it('finds the disabled controls it is meant to check', () => {
     const classNames = new Set(uses.map((use) => use.className));
-    for (const known of ['controlIconButton', 'headerButton', 'chip', 'railRow', 'controlButton']) {
+    for (const known of ['controlIconButton', 'headerButton', 'chip', 'iconButton', 'trigger']) {
       expect(classNames).toContain(known);
     }
   });
@@ -213,7 +213,7 @@ describe('Code hover rules on natively disabled controls (WEB-CODE-DISABLED-ICON
       }
     }
     expect(failures).toEqual([]);
-    for (const known of ['controlIconButton', 'headerButton', 'chip', 'railRow', 'controlButton']) {
+    for (const known of ['controlIconButton', 'headerButton', 'chip', 'iconButton', 'trigger']) {
       expect(checkedClasses).toContain(known);
     }
   });

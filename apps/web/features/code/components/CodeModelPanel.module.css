@@ -1,0 +1,591 @@
+.trigger {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  height: 32px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: var(--chat-text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trigger:hover:where(:not(:disabled)),
+.trigger[data-state='open'] {
+  background: var(--chat-surface-hover);
+}
+
+.trigger:disabled {
+  color: var(--chat-text-muted);
+  cursor: not-allowed;
+}
+
+.trigger:focus-visible,
+.maker:focus-visible,
+.rowPick:focus-visible,
+.rowAction:focus-visible,
+.star:focus-visible,
+.level:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: -2px;
+}
+
+.triggerWarning,
+.triggerWarning:hover:where(:not(:disabled)) {
+  background: var(--chat-warning-bg);
+  color: var(--chat-warning-fg);
+}
+
+.triggerModel {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.triggerEffort {
+  text-transform: capitalize;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--chat-text-muted);
+  font-weight: 400;
+}
+
+.triggerWarning .triggerEffort {
+  color: inherit;
+}
+
+.chevron {
+  flex: none;
+  color: var(--chat-text-muted);
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+}
+
+.mark > span {
+  color: inherit;
+}
+
+.panel {
+  width: min(640px, calc(100vw - 16px));
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--chat-border-strong);
+  border-radius: var(--corner-surface);
+  background: var(--chat-surface-elevated);
+  box-shadow: var(--chat-shadow-lg);
+}
+
+.frame {
+  display: grid;
+  max-height: min(404px, var(--radix-popover-content-available-height, 404px));
+  grid-template-areas:
+    'makers models reasoning'
+    'keys keys keys';
+  grid-template-columns: 48px minmax(0, 1fr) 186px;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.makers {
+  display: flex;
+  overflow-y: auto;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-inline-end: 1px solid var(--chat-border-subtle);
+  background: var(--chat-sidebar-bg);
+  grid-area: makers;
+  scrollbar-width: none;
+}
+
+.maker {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: var(--chat-text-muted);
+  cursor: pointer;
+}
+
+.maker:hover {
+  background: var(--chat-surface-hover);
+}
+
+.maker[aria-pressed='true'] {
+  background: var(--chat-surface-selected);
+  color: var(--chat-text-primary);
+}
+
+.maker[aria-pressed='true']::after {
+  position: absolute;
+  inset-block: 9px;
+  inset-inline-end: -6px;
+  width: 3px;
+  border-radius: var(--corner-pill);
+  background: var(--chat-accent-primary);
+  content: '';
+}
+
+.maker[data-ready='false'] .mark {
+  opacity: 0.45;
+}
+
+.makerRule {
+  flex: none;
+  height: 1px;
+  margin: 2px 4px;
+  background: var(--chat-border-subtle);
+}
+
+.makerAdd {
+  margin-top: auto;
+}
+
+.starred,
+.star {
+  display: grid;
+  place-items: center;
+}
+
+.starred path,
+.star[aria-pressed='true'] path {
+  fill: currentColor;
+}
+
+.models {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  grid-area: models;
+}
+
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--chat-border-subtle);
+  color: var(--chat-text-muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  color: var(--chat-text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+
+.search input::placeholder {
+  color: var(--chat-text-placeholder);
+}
+
+.search:focus-within {
+  color: var(--chat-text-primary);
+}
+
+.note {
+  margin: 0;
+  padding: 10px 14px 4px;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.rows {
+  display: flex;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: var(--chat-radius-md);
+}
+
+.row[data-selected='true'],
+.row:not([data-blocked]):hover,
+.row:not([data-blocked]):focus-within {
+  background: var(--chat-surface-hover);
+}
+
+.row[data-blocked] {
+  gap: 10px;
+  padding: 8px;
+}
+
+.rowPick {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px 7px 8px;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: var(--chat-text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rowPick[aria-disabled] {
+  color: var(--chat-text-muted);
+  cursor: not-allowed;
+}
+
+.rowMark {
+  display: grid;
+  flex: none;
+  width: 18px;
+  place-items: center;
+}
+
+.row[data-blocked] {
+  align-items: flex-start;
+}
+
+.row[data-blocked] .mark {
+  opacity: 0.55;
+}
+
+.row[data-blocked] .rowMark {
+  height: 20px;
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.rowTop {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  line-height: 20px;
+}
+
+.rowName {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row[data-blocked] .rowName {
+  color: var(--chat-text-secondary);
+}
+
+.rowBadge {
+  flex: none;
+  color: var(--chat-text-muted);
+  font-size: 12px;
+}
+
+.rowHint {
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.rowRoute {
+  flex: none;
+  width: 82px;
+}
+
+.route {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--chat-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rowDigit,
+.keys kbd {
+  display: inline-grid;
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0 5px;
+  border: 1px solid var(--chat-border-strong);
+  border-radius: var(--corner-compact);
+  background: var(--chat-surface-elevated);
+  color: var(--chat-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.rowAction {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--chat-border-strong);
+  border-radius: var(--chat-radius-md);
+  background: var(--chat-surface-elevated);
+  color: var(--chat-text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rowAction:hover {
+  background: var(--chat-surface-hover);
+}
+
+/* A sentence and its step do not fit side by side here, so the step takes the
+   line of the maker's name and the sentence keeps the full width below both. */
+.row[data-blocked]:has(> .rowAction) {
+  position: relative;
+}
+
+.row[data-blocked]:has(> .rowAction) .rowTop {
+  min-height: 28px;
+  padding-inline-end: 190px;
+}
+
+.row[data-blocked]:has(> .rowAction) .rowMark {
+  height: 28px;
+}
+
+.row[data-blocked] > .rowAction {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+}
+
+.star {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: var(--chat-text-muted);
+  cursor: pointer;
+}
+
+.star:hover {
+  color: var(--chat-text-primary);
+}
+
+.tick {
+  display: inline-flex;
+  flex: none;
+  color: var(--chat-accent-primary-text);
+}
+
+.reasoning {
+  display: flex;
+  overflow-y: auto;
+  flex-direction: column;
+  padding: 0 6px 6px;
+  border-inline-start: 1px solid var(--chat-border-subtle);
+  grid-area: reasoning;
+}
+
+.reasoning > [role='radiogroup'] {
+  display: flex;
+  flex-direction: column;
+}
+
+.reasoningHeading {
+  display: flex;
+  flex: none;
+  height: 44px;
+  align-items: center;
+  margin: 0;
+  padding: 0 8px;
+  color: var(--chat-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reasoningNote {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.level {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: var(--chat-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.level:hover {
+  background: var(--chat-surface-hover);
+}
+
+.level[aria-checked='true'] {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+  font-weight: 500;
+}
+
+.levelName {
+  text-transform: capitalize;
+  flex: 1;
+}
+
+.levelDefault {
+  color: var(--chat-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.keys {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 14px;
+  border-top: 1px solid var(--chat-border-subtle);
+  color: var(--chat-text-muted);
+  font-size: 12px;
+  grid-area: keys;
+}
+
+.keys > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 640px) {
+  .frame {
+    overflow-y: auto;
+    max-height: min(560px, var(--radix-popover-content-available-height, 560px));
+    grid-template-areas:
+      'makers'
+      'models'
+      'reasoning';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+
+  .makers {
+    overflow-x: auto;
+    flex-direction: row;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--chat-border-subtle);
+  }
+
+  .maker[aria-pressed='true']::after {
+    inset-block: auto -6px;
+    inset-inline: 9px;
+    width: auto;
+    height: 3px;
+  }
+
+  .makerRule {
+    width: 1px;
+    height: auto;
+    margin: 4px 2px;
+  }
+
+  .makerAdd {
+    margin-top: 0;
+  }
+
+  .rows {
+    overflow-y: visible;
+  }
+
+  .reasoning {
+    border-top: 1px solid var(--chat-border-subtle);
+    border-inline-start: 0;
+  }
+
+  .reasoningNote {
+    padding-bottom: 8px;
+  }
+
+  .keys {
+    display: none;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .rowDigit,
+  .keys {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .trigger,
+  .rowPick,
+  .level {
+    min-height: 44px;
+  }
+
+  .maker,
+  .star {
+    width: 44px;
+    height: 44px;
+  }
+
+  .rowAction {
+    height: 44px;
+  }
+
+  .search input {
+    font-size: 16px;
+  }
+}

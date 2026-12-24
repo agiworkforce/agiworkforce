@@ -2,58 +2,51 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  DEVELOPER_REASONING_EFFORTS,
-  DEVELOPER_REASONING_EFFORT_LABELS,
-  type DeveloperReasoningEffort,
+  DEVELOPER_AGENT_MODES,
+  DEVELOPER_AGENT_MODE_LABELS,
 } from '@agiworkforce/local-runtime-contract';
-import { LOCAL_CODE_COPY } from '../local-code';
+import { LOCAL_AGENT_MODE_HINTS, LOCAL_CODE_COPY } from '../local-code';
 import { LocalTurnControls } from './LocalTurnControls';
 
-function renderControls(effortLevels: readonly DeveloperReasoningEffort[]) {
-  const onEffortChange = vi.fn();
-  render(
-    <LocalTurnControls
-      agentMode="ask"
-      reasoningEffort="medium"
-      effortLevels={effortLevels}
-      showMode={false}
-      showEffort
-      disabled={false}
-      onModeChange={vi.fn()}
-      onEffortChange={onEffortChange}
-    />,
+async function openMenu(agentMode: 'ask' | 'bypass' = 'ask') {
+  const user = userEvent.setup();
+  const onModeChange = vi.fn();
+  render(<LocalTurnControls agentMode={agentMode} disabled={false} onModeChange={onModeChange} />);
+  await user.click(
+    screen.getByRole('button', {
+      name: LOCAL_CODE_COPY.agentModeNow(DEVELOPER_AGENT_MODE_LABELS[agentMode]),
+    }),
   );
-  return { onEffortChange };
+  return { user, onModeChange };
 }
 
-async function openEffortMenu() {
-  await userEvent
-    .setup()
-    .click(
-      screen.getByRole('button', { name: new RegExp(`^${LOCAL_CODE_COPY.reasoningEffort}`, 'u') }),
-    );
-  return screen.getAllByRole('menuitemradio').map((item) => item.textContent);
-}
+describe('local permissions', () => {
+  it('gives every choice its name and the whole sentence of what it does', async () => {
+    await openMenu();
+    const rows = screen.getAllByRole('menuitemradio');
+    expect(rows).toHaveLength(DEVELOPER_AGENT_MODES.length);
+    DEVELOPER_AGENT_MODES.forEach((mode, index) => {
+      expect(rows[index]).toHaveTextContent(DEVELOPER_AGENT_MODE_LABELS[mode]);
+      expect(rows[index]).toHaveTextContent(LOCAL_AGENT_MODE_HINTS[mode]);
+    });
+    expect(screen.getByRole('menuitemradio', { checked: true })).toHaveTextContent('Ask first');
+  });
 
-describe('local turn effort levels', () => {
-  it('offers every level it is given, labelled from the shared ladder', async () => {
-    renderControls(DEVELOPER_REASONING_EFFORTS);
-    expect(await openEffortMenu()).toEqual(
-      DEVELOPER_REASONING_EFFORTS.map((effort) => DEVELOPER_REASONING_EFFORT_LABELS[effort]),
+  it('says Bypass is confirmed first', async () => {
+    await openMenu();
+    expect(screen.getByRole('menuitemradio', { name: /Bypass/ })).toHaveTextContent(
+      LOCAL_CODE_COPY.bypassConfirmedFirst,
     );
   });
 
-  it('offers only the levels the selected model takes', async () => {
-    renderControls(['none', 'medium', 'xhigh']);
-    expect(await openEffortMenu()).toEqual(['none', 'medium', 'xhigh']);
+  it('picks a row by its number', async () => {
+    const { user, onModeChange } = await openMenu();
+    await user.keyboard('3');
+    expect(onModeChange).toHaveBeenCalledExactlyOnceWith('auto');
   });
 
-  it('shows no effort control for a model that takes none', () => {
-    renderControls([]);
-    expect(
-      screen.queryByRole('button', {
-        name: new RegExp(`^${LOCAL_CODE_COPY.reasoningEffort}`, 'u'),
-      }),
-    ).toBeNull();
+  it('never calls a permission Auto', async () => {
+    await openMenu();
+    expect(screen.getByRole('menu').textContent).not.toMatch(/\bAuto\b/);
   });
 });

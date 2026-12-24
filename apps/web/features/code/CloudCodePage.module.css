@@ -759,6 +759,23 @@ svg + .menuRowLabel {
   padding: 16px;
 }
 
+/* A new session is one group: the question, then the message box right under it.
+   The auto margins centre it and still let a short screen scroll to all of it. */
+.column[data-start] {
+  overflow-y: auto;
+}
+
+.startCanvas {
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding: 24px 20px 20px;
+}
+
+.column[data-start] > :last-child {
+  margin-bottom: auto;
+  padding-bottom: max(20px, 6vh);
+}
+
 .homeGreeting {
   margin: 0;
   color: var(--chat-text-secondary);

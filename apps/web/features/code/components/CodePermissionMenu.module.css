@@ -1,0 +1,173 @@
+.trigger {
+  display: inline-flex;
+  min-width: 0;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: var(--chat-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trigger > svg {
+  flex: none;
+  color: var(--chat-text-muted);
+}
+
+.trigger:hover:where(:not(:disabled)),
+.trigger[data-state='open'] {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+}
+
+.trigger:disabled {
+  color: var(--chat-text-muted);
+  cursor: not-allowed;
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: -2px;
+}
+
+.triggerWarning,
+.triggerWarning:hover:where(:not(:disabled)) {
+  background: var(--chat-warning-bg);
+  color: var(--chat-warning-fg);
+}
+
+.triggerWarning > svg,
+.triggerWarning .chevron {
+  color: inherit;
+}
+
+.triggerText {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--chat-text-muted);
+}
+
+.menu {
+  width: min(440px, calc(100vw - 16px));
+  padding: 6px;
+  border-color: var(--chat-border-strong);
+  border-radius: var(--corner-surface);
+  background: var(--chat-surface-elevated);
+  box-shadow: var(--chat-shadow-lg);
+}
+
+.heading {
+  padding: 8px 10px 6px;
+  color: var(--chat-text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.row {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: var(--chat-radius-md);
+}
+
+/* The primitive marks the chosen row with a dot at the start; here the icon has
+   that place and a tick stands at the end. */
+.row > span:first-child {
+  display: none;
+}
+
+.row[data-state='checked'],
+.row[data-highlighted] {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+}
+
+.glyph {
+  flex: none;
+  margin-top: 2px;
+  color: var(--chat-text-muted);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.label {
+  color: var(--chat-text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.hint {
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.tick {
+  display: inline-flex;
+  flex: none;
+  margin-top: 2px;
+  color: var(--chat-accent-primary-text);
+}
+
+.key {
+  display: inline-grid;
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  margin: 0;
+  padding: 0 5px;
+  border: 1px solid var(--chat-border-strong);
+  border-radius: var(--corner-compact);
+  background: var(--chat-surface-elevated);
+  color: var(--chat-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+  line-height: 1;
+  opacity: 1;
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 8px 10px 6px;
+  border-top: 1px solid var(--chat-border-subtle);
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .row > .key,
+  .shortcut {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .trigger {
+    height: 44px;
+  }
+}

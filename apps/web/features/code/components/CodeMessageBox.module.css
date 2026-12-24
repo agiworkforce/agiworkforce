@@ -1,0 +1,370 @@
+.area {
+  flex: 0 0 auto;
+  padding: 8px 0 20px;
+}
+
+.box {
+  position: relative;
+  border: 1px solid var(--chat-border-strong);
+  border-radius: var(--corner-panel);
+  background: var(--chat-input-bg);
+}
+
+.box:has(> .input:focus-visible:not([data-pointer-focused])) {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: 1px;
+}
+
+.box[data-image-drop-active] {
+  border-style: dashed;
+}
+
+.input {
+  display: block;
+  overflow-y: auto;
+  width: 100%;
+  min-height: 44px;
+  max-height: 240px;
+  padding: 14px 16px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--chat-text-primary);
+  font: inherit;
+  font-size: 15px;
+  line-height: 24px;
+  resize: none;
+  field-sizing: content;
+}
+
+.inputTall {
+  min-height: 92px;
+}
+
+.input:focus,
+.input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.input::placeholder {
+  color: var(--chat-text-placeholder);
+}
+
+.controls {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px 8px;
+}
+
+.spacer {
+  flex: 1;
+  min-width: 4px;
+}
+
+.iconButton {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: var(--chat-text-muted);
+  cursor: pointer;
+}
+
+.iconButton:hover:where(:not(:disabled)),
+.iconButton[data-state='open'] {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+}
+
+.iconButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.iconButton:focus-visible,
+.send:focus-visible,
+.stop:focus-visible,
+.segment:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: 2px;
+}
+
+.send,
+.stop {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  margin-inline-start: 4px;
+  border: 0;
+  border-radius: var(--corner-pill);
+  background: var(--chat-accent-primary);
+  color: var(--chat-accent-on-primary);
+  cursor: pointer;
+}
+
+.stop {
+  background: var(--chat-text-primary);
+  color: var(--chat-bg);
+}
+
+.stopMark {
+  width: 11px;
+  height: 11px;
+  border-radius: var(--corner-detail);
+  background: currentColor;
+}
+
+.send:disabled {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-muted);
+  cursor: not-allowed;
+}
+
+.stop:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.model {
+  display: flex;
+  min-width: 0;
+}
+
+.route {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0 8px;
+}
+
+.menu {
+  width: min(348px, calc(100vw - 16px));
+  padding: 6px;
+  border-color: var(--chat-border-strong);
+  border-radius: var(--corner-surface);
+  background: var(--chat-surface-elevated);
+  box-shadow: var(--chat-shadow-lg);
+}
+
+.menuRow {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: var(--chat-radius-md);
+}
+
+.menuRow[data-highlighted] {
+  background: var(--chat-surface-hover);
+}
+
+.menuRow > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--chat-text-muted);
+}
+
+.menuText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.menuLabel {
+  color: var(--chat-text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.menuHint {
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.keys {
+  display: inline-grid;
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  margin: 0;
+  padding: 0 5px;
+  border: 1px solid var(--chat-border-strong);
+  border-radius: var(--corner-compact);
+  background: var(--chat-surface-elevated);
+  color: var(--chat-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+  line-height: 1;
+  opacity: 1;
+}
+
+.place {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 12px;
+  border-top: 1px solid var(--chat-border-subtle);
+}
+
+.placeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.placeHint {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--chat-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.segments {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  padding: 2px;
+  border-radius: var(--chat-radius-md);
+  background: var(--chat-surface-hover);
+}
+
+.segment {
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--chat-radius-sm);
+  background: transparent;
+  color: var(--chat-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segment[aria-checked='true'] {
+  background: var(--chat-surface-elevated);
+  box-shadow: 0 0 0 1px var(--chat-border-subtle);
+  color: var(--chat-text-primary);
+}
+
+:global(.dark) .segment[aria-checked='true'] {
+  background: var(--chat-border-strong);
+  box-shadow: none;
+}
+
+.segment:hover:where(:not(:disabled)) {
+  color: var(--chat-text-primary);
+}
+
+.segment:disabled {
+  cursor: not-allowed;
+}
+
+.placeControl {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--chat-radius-md);
+  background: transparent;
+  color: var(--chat-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.placeControl > svg {
+  flex: none;
+  color: var(--chat-text-muted);
+}
+
+.placeControl > span {
+  overflow: hidden;
+  min-width: 0;
+  max-width: 14rem;
+  text-overflow: ellipsis;
+}
+
+.placeControl:hover:where(:not(:disabled)),
+.placeControl[data-state='open'] {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+}
+
+.placeControl:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: -2px;
+}
+
+.placeControl:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.placeBranch {
+  font-family: var(--chat-font-mono);
+}
+
+@media (max-width: 640px) {
+  .area {
+    padding-bottom: 12px;
+  }
+
+  .controls {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+}
+
+@media (pointer: coarse) {
+  .input {
+    font-size: 16px;
+  }
+
+  .iconButton,
+  .send,
+  .stop {
+    width: 44px;
+    height: 44px;
+  }
+
+  .segment,
+  .placeControl {
+    height: 44px;
+  }
+
+  .keys {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .input {
+    border: 0 !important;
+    outline: none !important;
+  }
+
+  .stopMark {
+    background: CanvasText;
+  }
+}

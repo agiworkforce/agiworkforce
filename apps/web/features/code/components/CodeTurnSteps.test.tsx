@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CloudCodeAgentStep } from '@agiworkforce/types';
@@ -36,19 +36,44 @@ const RUN: CloudCodeAgentStep = {
 };
 
 describe('CodeTurnSteps', () => {
-  it('folds a turn into one line that opens into plain steps', async () => {
+  it('folds a turn into one line that opens into a verb, an object and a result', async () => {
     const user = userEvent.setup();
-    render(<CodeTurnSteps steps={[WRITE, RUN]} verbose={false} />);
+    render(<CodeTurnSteps steps={[WRITE, RUN]} durationMs={134_000} verbose={false} />);
 
-    const summary = screen.getByRole('button', { name: /Wrote hello\.py, ran a command/ });
-    expect(summary).toHaveTextContent('+12');
+    const fold = screen.getByRole('button', { name: 'Worked for 2m 14s' });
+    expect(fold).toHaveAccessibleDescription('Wrote hello.py, ran a command');
     expect(screen.queryByText('python3 hello.py')).not.toBeInTheDocument();
 
-    await user.click(summary);
-    expect(screen.getByRole('button', { name: /^Wrote hello\.py\s*\+12/ })).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Ran python3 hello\.py and showed its output/ }),
-    ).toBeInTheDocument();
+    await user.click(fold);
+    expect(screen.getByRole('button', { name: /^Wrote\s*hello\.py\s*12 added/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Ran\s*python3 hello\.py/ })).toBeVisible();
+  });
+
+  it.each([
+    [null, 'Worked'],
+    [0, 'Worked for less than a second'],
+    [999, 'Worked for less than a second'],
+    [3_900_000, 'Worked for 1h 5m'],
+  ])('says %s milliseconds as "%s"', (durationMs, label) => {
+    render(<CodeTurnSteps steps={[RUN]} durationMs={durationMs} verbose={false} />);
+    expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+  });
+
+  it('keeps a failed step in view while the turn is folded', async () => {
+    const user = userEvent.setup();
+    const failed = {
+      ...RUN,
+      index: 3,
+      label: 'pnpm test',
+      output: 'boom\n[exit 1]',
+      isError: true,
+    };
+    render(<CodeTurnSteps steps={[WRITE, failed]} verbose={false} />);
+
+    const row = screen.getByRole('button', { name: /^Ran\s*pnpm test\s*Failed, exit code 1/ });
+    expect(screen.queryByText('hello.py')).not.toBeInTheDocument();
+    await user.click(row);
+    expect(screen.getByText('boom')).toBeInTheDocument();
   });
 
   it('opens a file step to its diff and a command step to what it printed', async () => {
@@ -59,8 +84,6 @@ describe('CodeTurnSteps', () => {
     expect(screen.getByText('+print(11)')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open hello.py' }));
     expect(onOpenFile).toHaveBeenCalledWith('hello.py');
-
-    expect(screen.getByText(/\$ python3 hello\.py/)).toBeInTheDocument();
     expect(screen.queryByText(/\[exit 0\]/)).not.toBeInTheDocument();
   });
 });
@@ -140,7 +163,7 @@ describe('CodeChangeChip', () => {
     const chip = screen.getByRole('group', { name: 'Changes from this turn' });
     expect(within(chip).getByText('+12')).toBeInTheDocument();
     expect(within(chip).queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
-    await user.click(within(chip).getByRole('button', { name: 'hello.py' }));
+    await user.click(within(chip).getByRole('button', { name: /hello\.py/ }));
     expect(onOpenFile).toHaveBeenCalledWith('hello.py');
   });
 
@@ -269,12 +292,13 @@ describe('CodeTranscriptBody', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 
-  it('keeps the raw rows for steps the plain-verb table does not know', () => {
+  it('keeps the name of a tool nobody described', async () => {
+    const user = userEvent.setup();
     const local: CloudCodeAgentStep = {
       index: 0,
-      toolName: 'shell',
-      label: 'ls -la',
-      output: 'total 0',
+      toolName: 'lsp_diagnostics',
+      label: null,
+      output: 'no problems',
       isError: false,
     };
     render(
@@ -284,7 +308,40 @@ describe('CodeTranscriptBody', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'ls -la' })).toBeInTheDocument();
-    expect(screen.queryByTestId('code-turn-steps')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Worked' }));
+    expect(screen.getByRole('button', { name: 'lsp_diagnostics' })).toBeInTheDocument();
+  });
+
+  it('shows one line for a running turn and says it without the clock', async () => {
+    const running: CodeTranscriptItem[] = [
+      items[0]!,
+      { kind: 'steps', id: 'a-steps', at: '1', steps: [WRITE, RUN], runningStep: 2 },
+    ];
+    render(
+      <CodeTranscriptBody {...base} items={running} busy busySince={new Date().toISOString()} />,
+    );
+
+    expect(screen.getByTestId('code-live-line')).toHaveTextContent(
+      /^Running\s*python3 hello\.py\s*0s/,
+    );
+    expect(screen.queryByRole('group', { name: 'Changes from this turn' })).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByTestId('code-live-status')).toHaveTextContent(
+        /^Running python3 hello\.py$/,
+      ),
+    );
+  });
+
+  it('claims no time when the clock went backwards', () => {
+    const steps: CodeTranscriptItem = {
+      kind: 'steps',
+      id: 'a-steps',
+      at: '1',
+      steps: [RUN],
+      startedAt: '2026-12-24T10:02:00.000Z',
+      endedAt: '2026-12-24T10:01:00.000Z',
+    };
+    render(<CodeTranscriptBody {...base} items={[items[0]!, steps, items[2]!]} />);
+    expect(screen.getByRole('button', { name: 'Worked' })).toBeInTheDocument();
   });
 });

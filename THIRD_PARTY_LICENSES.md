@@ -322,6 +322,47 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## T3 Code
+
+- **Upstream**: [pingdotgg/t3code](https://github.com/pingdotgg/t3code), commit `34ac4de3`
+- **License**: MIT
+- **Copyright**: Copyright (c) 2026 T3 Tools Inc.
+- **Imported into**: `apps/web/features/code/`
+- **Files derived from T3 Code**:
+  - `apps/web/features/code/pending-user-input.ts`
+    ← `packages/client-runtime/src/state/pendingUserInput.ts` (drafts and answers to the agent's questions, without attachments and prefilled answers)
+  - `apps/web/features/code/pending-user-input.test.ts`
+    ← `packages/client-runtime/src/state/pendingUserInput.test.ts`
+  - `apps/web/features/code/components/EffortBars.tsx`
+    ← `apps/web/src/components/chat/EffortGlyph.tsx` (the rising bars, reading this product's effort ladder, without the Fast glyph)
+- **Not used**: the T3 Code name, logo, icons and other marks (its `TRADEMARK.md`).
+
+### MIT License (T3 Code)
+
+```
+MIT License
+
+Copyright (c) 2026 T3 Tools Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Playwright CLI skill
 
 - **Upstream**: [`@playwright/cli`](https://www.npmjs.com/package/@playwright/cli/v/0.1.19) 0.1.19, which ships the skill inside its bundled `playwright-core` at `lib/tools/skills/playwright-cli`

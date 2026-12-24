@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   CLOUD_CODE_AGENT_TURN_REQUEST_LIMIT_MS,
   type CloudCodeAgentStep,
+  type CloudCodeAgentTurnRecord,
   type CloudCodeTerminalEntry,
 } from '@agiworkforce/types';
 import {
   buildCodeTranscript,
   isCloudCodeTurnLive,
+  toCodeTurnRecord,
   type CodeTurnRecord,
 } from '../cloud-code-transcript';
 
@@ -178,5 +180,50 @@ describe('isCloudCodeTurnLive', () => {
 
   it('takes a record without an update time at its word', () => {
     expect(isCloudCodeTurnLive({ stopReason: null }, now)).toBe(true);
+  });
+});
+
+describe('how long a stored turn took', () => {
+  const stored: CloudCodeAgentTurnRecord = {
+    turnId: 'turn-1',
+    goal: 'run the tests',
+    mode: 'agent',
+    stopReason: 'done',
+    stepsUsed: 1,
+    inputTokens: 0,
+    outputTokens: 0,
+    cancelRequestedAt: null,
+    finalMessage: 'Done.',
+    errorMessage: null,
+    createdAt: '2026-12-24T10:00:00.000Z',
+    updatedAt: '2026-12-24T10:02:14.000Z',
+    steps: [step(0, 'pnpm test', 'ok')],
+  };
+  const stepsOf = (record: CloudCodeAgentTurnRecord) =>
+    buildCodeTranscript([], [toCodeTurnRecord(record)]).find((item) => item.kind === 'steps');
+
+  it('carries the start and the end the server recorded', () => {
+    expect(stepsOf(stored)).toMatchObject({
+      startedAt: stored.createdAt,
+      endedAt: stored.updatedAt,
+    });
+  });
+
+  it('ends a stopped turn when the reader stopped it', () => {
+    const stopped = { ...stored, stopReason: 'cancelled' as const };
+    expect(stepsOf({ ...stopped, cancelRequestedAt: '2026-12-24T10:01:00.000Z' })).toMatchObject({
+      endedAt: '2026-12-24T10:01:00.000Z',
+    });
+  });
+
+  it.each([
+    ['is still running', { stopReason: null }],
+    ['was closed by a later sweep', { stopReason: 'timeout' as const }],
+    ['came from a server that sends no update time', { updatedAt: undefined }],
+  ])('gives no end for a turn that %s', (_name, change) => {
+    const { updatedAt, ...rest } = { ...stored, ...change };
+    const item = stepsOf(updatedAt === undefined ? rest : { ...rest, updatedAt });
+    expect(item).toBeDefined();
+    expect(item).not.toHaveProperty('endedAt');
   });
 });

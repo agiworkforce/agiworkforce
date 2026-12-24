@@ -31,13 +31,19 @@ import {
   localTurnChanges,
   localTurnIsRunning,
   type LocalApproval,
+  type LocalFinishedTurn,
   type LocalQuestion,
+  type LocalQuestionAnswer,
   type LocalQueuedMessage,
   type LocalTurnChanges,
   type LocalToolRun,
   type LocalTurn,
 } from '../local-code';
-import { localSessionMemory, newLocalSessionMemory } from '../local-session-memory';
+import {
+  localSessionMemory,
+  newLocalSessionMemory,
+  rememberFinishedTurn,
+} from '../local-session-memory';
 
 export type { LocalApproval, LocalQuestion } from '../local-code';
 
@@ -66,6 +72,8 @@ export interface LocalSessionState {
   messages: DeveloperMessage[];
   truncated: boolean;
   turn: LocalTurn;
+  /** What the turns that ended while the page was open did, by the steps they took. */
+  finishedTurns: readonly LocalFinishedTurn[];
   /** What the latest turn changed, kept after the turn itself is folded into the transcript. */
   changes: LocalTurnChanges | null;
   approvals: LocalApproval[];
@@ -117,7 +125,7 @@ export interface LocalSessionState {
    */
   approvalError: { requestId: string; message: string } | null;
   /** Answer a question, or pass null to skip it, which the agent reads as no answer. */
-  answerQuestion: (question: LocalQuestion, answer: string | null) => Promise<void>;
+  answerQuestion: (question: LocalQuestion, answer: LocalQuestionAnswer | null) => Promise<void>;
   /** Read the stored transcript again, as after a rewind cut it short. */
   reload: () => Promise<void>;
   retryRead: () => Promise<void>;
@@ -129,6 +137,10 @@ function asMessage(message: string | LocalMessage): LocalMessage {
 
 function isEmpty(message: LocalMessage): boolean {
   return message.text.trim() === '' && message.images.length === 0;
+}
+
+function isoTime(milliseconds: number | undefined): string | null {
+  return milliseconds === undefined ? null : new Date(milliseconds).toISOString();
 }
 
 /** A send that failed clears the turn it opened, never one the CLI is running. */
@@ -605,6 +617,7 @@ export function useLocalSession(
             turnId: event.turnId,
             outcome: null,
             failure: null,
+            startedAt: isoTime(event.startedAt),
           };
           turnRef.current = next;
           return next;
@@ -727,6 +740,11 @@ export function useLocalSession(
             ? { proposedCommandPrefix: event.proposedCommandPrefix }
             : {}),
           ...(event.question ? { question: event.question } : {}),
+          ...(event.askReason ? { askReason: event.askReason } : {}),
+          ...(event.agentMode ? { agentMode: event.agentMode } : {}),
+          ...(event.sessionAllowSaved === undefined
+            ? {}
+            : { sessionAllowSaved: event.sessionAllowSaved }),
         };
         setApprovals((current) =>
           current.some((pending) => pending.requestId === approval.requestId)
@@ -746,6 +764,7 @@ export function useLocalSession(
           turnId: event.turnId,
           requestId: event.requestId,
           question: event.question,
+          ...(event.questions ? { questions: event.questions } : {}),
         };
         setQuestions((current) =>
           current.some((pending) => pending.requestId === question.requestId)
@@ -774,12 +793,19 @@ export function useLocalSession(
         } else if (event.outcome === 'completed') {
           setContextTokens(null);
         }
-        setTurn((current) => ({
-          ...current,
-          outcome: event.outcome,
-          reply: event.response || current.reply,
-          failure: event.failure,
-        }));
+        setTurn((current) => {
+          const ended = {
+            ...current,
+            outcome: event.outcome,
+            reply: event.response || current.reply,
+            failure: event.failure,
+            endedAt: isoTime(event.endedAt),
+          };
+          // Kept from inside the update, where every tool event before this one
+          // has been applied; keeping the same turn twice keeps it once.
+          rememberFinishedTurn(memory, { ...ended, turnId: event.turnId });
+          return ended;
+        });
         // A completed turn is in the store, so the transcript is read again and
         // the live copy dropped. A turn that failed or was stopped is not: its
         // reply, its reason and its error exist only here, and clearing it
@@ -819,7 +845,7 @@ export function useLocalSession(
       if (event.type !== 'runtime-stopped' && event.threadId !== threadId) return;
       receive(event);
     });
-  }, [rootId, threadId, load, queue, pauseQueue, returnUnsentSteers, sendNextQueued]);
+  }, [rootId, threadId, load, memory, queue, pauseQueue, returnUnsentSteers, sendNextQueued]);
 
   const enqueue = useCallback(
     (message: LocalMessage) => {
@@ -964,7 +990,7 @@ export function useLocalSession(
   );
 
   const answerQuestion = useCallback(
-    async (question: LocalQuestion, answer: string | null) => {
+    async (question: LocalQuestion, answer: LocalQuestionAnswer | null) => {
       if (!rootId || !threadId) return;
       try {
         await answerDeveloperUserInput({
@@ -972,7 +998,9 @@ export function useLocalSession(
           threadId,
           turnId: question.turnId,
           requestId: question.requestId,
-          answer,
+          ...(answer === null || typeof answer === 'string'
+            ? { answer }
+            : { answer: null, answers: answer }),
         });
       } catch (cause: unknown) {
         setError(toUserMessage(cause, LOCAL_CODE_COPY.turnFailed));
@@ -986,6 +1014,7 @@ export function useLocalSession(
     messages,
     truncated,
     turn,
+    finishedTurns: memory.finishedTurns,
     changes,
     approvals,
     questions,

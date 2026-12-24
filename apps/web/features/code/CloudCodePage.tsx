@@ -109,6 +109,8 @@ import {
   approvedRootId,
   localSessionFromSearch,
   localSessionPath,
+  type DeveloperAgentMode,
+  type DeveloperReasoningEffort,
   type DeveloperSessionGroup,
   type LocalDeveloperSession,
 } from '@agiworkforce/local-runtime-contract';
@@ -151,6 +153,7 @@ import {
   type LocalPlacement,
 } from './local-code';
 import { useLocalSessions } from './hooks/use-local-sessions';
+import { rememberLocalAgentMode } from './hooks/use-local-turn-options';
 import { codeImageDataUrl } from './hooks/use-code-images';
 import { forgetLocalSession } from './local-session-memory';
 import { LocalSessionsSection } from './components/LocalSessionsSection';
@@ -162,10 +165,14 @@ import { CodeRail } from './components/CodeRail';
 import {
   CodeComposer,
   EMPTY_CODE_DRAFT,
+  draftHasRepository,
+  draftRepositoryLabel,
+  localFolderMenu,
   type CodeDraft,
   type CodeLocalState,
   type CodeRepositoryEntry,
 } from './components/CodeComposer';
+import { CodeStartHeading } from './components/CodeStartHeading';
 import { CodeTranscript } from './components/CodeTranscript';
 import { CodeSessionAside } from './components/CodeSessionAside';
 import { securityScanPagePath } from '@/features/security-scan/routes';
@@ -420,6 +427,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     (LocalOpeningPrompt & { sessionId: string }) | null
   >(null);
   const [localPlacement, setLocalPlacement] = useState<LocalPlacement>('local');
+  const [localAgentMode, setLocalAgentMode] = useState<DeveloperAgentMode | null>(null);
+  const [localReasoningEffort, setLocalReasoningEffort] = useState<DeveloperReasoningEffort | null>(
+    null,
+  );
   const [localDeletion, setLocalDeletion] = useState<{
     rootId: string;
     threadId: string;
@@ -1405,15 +1416,14 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         if (!started || !owner.isCurrent()) return false;
         if (stayHere) {
           const runtime = local.modelsFor(started.rootId) ?? local.modelsFor(rootId);
+          const turnEffort = localReasoningEffort ?? runtime?.defaultReasoningEffort;
           try {
             await startDeveloperTurn({
               rootId: started.rootId,
               threadId: started.id,
               text,
-              agentMode: runtime?.defaultAgentMode ?? LOCAL_FALLBACK_AGENT_MODE,
-              ...(runtime?.defaultReasoningEffort
-                ? { reasoningEffort: runtime.defaultReasoningEffort }
-                : {}),
+              agentMode: localAgentMode ?? runtime?.defaultAgentMode ?? LOCAL_FALLBACK_AGENT_MODE,
+              ...(turnEffort ? { reasoningEffort: turnEffort } : {}),
               ...(model ? { model } : {}),
               ...(images.length > 0 ? { images } : {}),
             });
@@ -1447,10 +1457,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           return true;
         }
         setTask('');
+        if (localAgentMode) rememberLocalAgentMode(started.id, localAgentMode);
         setLocalPrompt({
           sessionId: started.id,
           message: { text, images, contextFiles: [] },
           pictures,
+          ...(localReasoningEffort ? { reasoningEffort: localReasoningEffort } : {}),
         });
         openLocalSession(started);
         setRailDrawerOpen(false);
@@ -1459,7 +1471,16 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         setBusy(false);
       }
     },
-    [captureView, guardedRouter, local, openLocalSession, localPlacement, setTask],
+    [
+      captureView,
+      guardedRouter,
+      local,
+      localAgentMode,
+      localReasoningEffort,
+      openLocalSession,
+      localPlacement,
+      setTask,
+    ],
   );
 
   const waitForReady = useCallback(
@@ -2404,7 +2425,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       </button>
     );
   const composerLocal: CodeLocalState = {
-    agentMode: draftRuntime?.defaultAgentMode ?? LOCAL_FALLBACK_AGENT_MODE,
+    agentMode: localAgentMode ?? draftRuntime?.defaultAgentMode ?? LOCAL_FALLBACK_AGENT_MODE,
     supported: local.supported,
     worktrees: local.worktrees,
     folders: folderChoices,
@@ -2412,12 +2433,16 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     setups: localProviderSetups(draftRuntime, local.cliProgram),
     modelId: localModelId,
     modelTrustMode: commandAccessGroup ? null : localModelTrustMode(draftRuntime, localModelId),
+    routeOf: (modelId) => localModelTrustMode(draftRuntime, modelId),
     modelUnreachable: localModelSetup(draftRuntime, localModelId) !== null,
     adding: local.adding,
     placement: local.worktrees ? localPlacement : 'local',
-    primaryRootId: draft.localRootId,
-    onMakePrimary: (rootId) => handleDraftChange({ environment: 'local', localRootId: rootId }),
+    reasoningEffort: localReasoningEffort,
+    defaultReasoningEffort: draftRuntime?.defaultReasoningEffort ?? null,
+    onAgentModeChange: setLocalAgentMode,
+    onReasoningEffortChange: setLocalReasoningEffort,
     onAddFolder: () => void local.addFolder(),
+    onAddRepository: () => void local.addFolder('repository'),
     onModelChange: (modelId) => handleDraftChange({ localModelId: modelId }),
     onBranchSwitched: local.refresh,
     onPlacementChange: (placement) => {
@@ -2996,6 +3021,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                         : 'column'
                     ]
                   }
+                  data-start={codeDraft && !planUpgradeRequired ? true : undefined}
                 >
                   {selectedSession ? (
                     <div
@@ -3102,7 +3128,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       )}
                     </div>
                   ) : (
-                    <div className={styles['draftCanvas']} data-testid="code-home">
+                    <div
+                      className={`${styles['draftCanvas']} ${styles['startCanvas']}`}
+                      data-testid="code-home"
+                    >
                       {firstRun.state === 'show' ? (
                         <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
                           <DialogTrigger asChild>
@@ -3143,7 +3172,15 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                         !pageLoading &&
                         firstRun.state !== 'checking' &&
                         (!checkGitHub || githubSetupNeeded !== null) && (
-                          <p className={styles['homeGreeting']}>{CODE_COPY.homeGreeting}</p>
+                          <CodeStartHeading
+                            folder={isLocalDraft ? draftFolder : null}
+                            repository={
+                              !isLocalDraft && draftHasRepository(draft)
+                                ? draftRepositoryLabel(draft)
+                                : null
+                            }
+                            folders={localFolderMenu(composerLocal, handleDraftChange)}
+                          />
                         )
                       )}
                     </div>

@@ -18,7 +18,7 @@ function readRememberedMode(threadId: string): DeveloperAgentMode | null {
   }
 }
 
-function rememberMode(threadId: string, mode: DeveloperAgentMode): void {
+export function rememberLocalAgentMode(threadId: string, mode: DeveloperAgentMode): void {
   const kept = rememberableAgentMode(mode);
   if (kept === null) return;
   try {
@@ -49,15 +49,18 @@ export interface LocalTurnOptionsState {
 export function useLocalTurnOptions(
   threadId: string,
   runtime: DeveloperRuntimeModels | null,
+  /** The level picked before the session existed, read once when it opens. */
+  openingEffort: DeveloperReasoningEffort | null = null,
 ): LocalTurnOptionsState {
+  const opening = useRef({ threadId, effort: openingEffort });
   const [chosenMode, setChosenMode] = useState<DeveloperAgentMode | null>(() =>
     readRememberedMode(threadId),
   );
-  const [chosenEffort, setChosenEffort] = useState<DeveloperReasoningEffort | null>(null);
+  const [chosenEffort, setChosenEffort] = useState<DeveloperReasoningEffort | null>(openingEffort);
 
   useEffect(() => {
     setChosenMode(readRememberedMode(threadId));
-    setChosenEffort(null);
+    setChosenEffort(opening.current.threadId === threadId ? opening.current.effort : null);
   }, [threadId]);
 
   const beforeBypass = useRef<DeveloperAgentMode | null>(null);
@@ -68,7 +71,7 @@ export function useLocalTurnOptions(
         if (mode === 'bypass' && current !== 'bypass') beforeBypass.current = current;
         return mode;
       });
-      rememberMode(threadId, mode);
+      rememberLocalAgentMode(threadId, mode);
     },
     [threadId],
   );

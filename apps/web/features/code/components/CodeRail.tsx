@@ -1,13 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type Ref } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type Ref,
+} from 'react';
 import {
   Archive,
+  ArchiveRestore,
   CalendarClock,
   ChevronDown,
   ChevronRight,
   Code2,
+  GitBranch,
   LibraryBig,
   Link2,
   MonitorPlay,
@@ -19,9 +31,9 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
+  SquarePen,
   TerminalSquare,
   Trash2,
-  ArchiveRestore,
   X,
 } from '@agiworkforce/icons';
 import {
@@ -33,13 +45,12 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  shortcutLabel,
   Spinner,
 } from '@agiworkforce/ui';
 import {
-  CLOUD_CODE_SESSION_STATE_LABELS,
   CLOUD_CODE_SESSION_STATUS_FILTER_LABELS,
   cloudCodeRepositoryLabel,
-  cloudCodeSessionIsBusy,
   type CloudCodeNetworkAccess,
   type CloudCodeSession,
 } from '@agiworkforce/types';
@@ -54,12 +65,19 @@ import {
   DEFAULT_CODE_FILTERS,
   codeRailItemPinned,
   filtersAreDefault,
-  groupCodeSessions,
   type CodeRailItemId,
   type CodeSessionFilters,
   type CodeSortOption,
   type CodeStatusFilter,
 } from '../code-surface';
+import {
+  cloudRail,
+  cloudRailState,
+  compactAge,
+  railStateWaits,
+  railTone,
+} from '../code-rail-model';
+import { newSessionLabel } from '../local-code';
 import { ContinueOnDesktop, useDesktopHost } from '@/features/desktop-host';
 import { REMOTE_COMPUTER_PATH } from '@/features/remote-dispatch/lib/browser-pairing';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
@@ -67,12 +85,16 @@ import { useAccountFooter } from '@shared/components/layout/AccountFooter';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { emitAppCommand } from '@shared/lib/app-commands';
 import { CodeCustomizeSidebarModal, type CodeRailItem } from './CodeCustomizeSidebarModal';
-import styles from '../CloudCodePage.module.css';
+import { CodeRailNeedsYou } from './CodeRailNeedsYou';
+import { CodeRailRow } from './CodeRailRow';
+import frame from '../CloudCodePage.module.css';
+import styles from './CodeRail.module.css';
 
 const RAIL_GLYPH_SIZE = 16;
 const SECTION_GLYPH_SIZE = 14;
 const ENVIRONMENT_FILTER_ALL = 'all';
-const RAIL_SESSION_DETAIL_PREFIX = 'code-rail-session-detail-';
+const SEARCH_KEY = 'K';
+const SEARCH_KEY_SHORTCUTS = 'Meta+K Control+K';
 
 const RAIL_ITEMS: Readonly<Record<CodeRailItemId, CodeRailItem>> = {
   artifacts: {
@@ -112,7 +134,6 @@ function MoreMenu({
   const { openSettings } = useSettingsModal();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const afterMenuClose = useRef<(() => void) | null>(null);
-  const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -120,18 +141,17 @@ function MoreMenu({
         <button
           ref={triggerRef}
           type="button"
-          className={`${styles['railRow']} ${open ? styles['railRowActive'] : ''}`}
+          className={styles['iconButton']}
+          aria-label={CODE_COPY.more}
+          title={CODE_COPY.more}
         >
-          <span className={styles['railRowGlyph']}>
-            <Chevron size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-          </span>
-          <span className={styles['railRowLabel']}>{CODE_COPY.more}</span>
+          <MoreHorizontal size={RAIL_GLYPH_SIZE} aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        side="right"
-        align="start"
-        className={styles['moreMenu']}
+        side="top"
+        align="end"
+        className={frame['moreMenu']}
         onCloseAutoFocus={(event) => {
           const action = afterMenuClose.current;
           if (!action) return;
@@ -145,7 +165,7 @@ function MoreMenu({
           settings !== undefined ? (
             <DropdownMenuItem
               key={id}
-              className={styles['moreMenuItem']}
+              className={frame['moreMenuItem']}
               onSelect={() => {
                 afterMenuClose.current = () => openSettings(settings);
               }}
@@ -154,7 +174,7 @@ function MoreMenu({
               <span>{label}</span>
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem key={id} asChild className={styles['moreMenuItem']}>
+            <DropdownMenuItem key={id} asChild className={frame['moreMenuItem']}>
               <Link href={href}>
                 <Glyph size={RAIL_GLYPH_SIZE} aria-hidden="true" />
                 <span>{label}</span>
@@ -162,19 +182,19 @@ function MoreMenu({
             </DropdownMenuItem>
           ),
         )}
-        <DropdownMenuItem asChild className={styles['moreMenuItem']}>
+        <DropdownMenuItem asChild className={frame['moreMenuItem']}>
           <Link href={CODE_ROUTES.cli}>
             <TerminalSquare size={RAIL_GLYPH_SIZE} aria-hidden="true" />
             <span>{CODE_COPY.useTerminal}</span>
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild className={styles['moreMenuItem']}>
+        <DropdownMenuItem asChild className={frame['moreMenuItem']}>
           <Link href={CODE_ROUTES.editorExtension}>
             <Code2 size={RAIL_GLYPH_SIZE} aria-hidden="true" />
             <span>{CODE_COPY.editorExtension}</span>
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild className={styles['moreMenuItem']}>
+        <DropdownMenuItem asChild className={frame['moreMenuItem']}>
           <ContinueOnDesktop
             label={CODE_COPY.desktop}
             fallbackHref={CODE_ROUTES.desktop}
@@ -183,7 +203,7 @@ function MoreMenu({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          className={styles['moreMenuItem']}
+          className={frame['moreMenuItem']}
           onSelect={() => {
             afterMenuClose.current = onCustomize;
           }}
@@ -208,8 +228,8 @@ function FilterMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={`${styles['railIconButton']} ${
-            filtersAreDefault(filters) ? '' : styles['railIconButtonActive']
+          className={`${styles['iconButton']} ${
+            filtersAreDefault(filters) ? '' : styles['iconButtonSet']
           }`}
           aria-label={CODE_COPY.filterMenu}
         >
@@ -296,12 +316,8 @@ function SessionSearchField({
   useEffect(() => inputRef.current?.focus(), []);
 
   return (
-    <div className="mx-1 mb-2 flex h-9 shrink-0 items-center gap-2 rounded-[var(--chat-radius-md)] border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] pl-2 pr-1 focus-within:ring-2 focus-within:ring-focus-ring [&_input]:outline-none">
-      <Search
-        size={SECTION_GLYPH_SIZE}
-        className="shrink-0 text-[var(--chat-text-secondary)]"
-        aria-hidden="true"
-      />
+    <div className={styles['search']}>
+      <Search size={SECTION_GLYPH_SIZE} aria-hidden="true" />
       <input
         ref={inputRef}
         type="search"
@@ -314,11 +330,11 @@ function SessionSearchField({
         }}
         placeholder={CODE_COPY.searchSessionsPlaceholder}
         aria-label={CODE_COPY.searchSessions}
-        className="min-w-0 flex-1 bg-transparent text-[14px] text-[var(--chat-text-primary)] placeholder:text-[var(--chat-text-muted)] [&::-webkit-search-cancel-button]:appearance-none"
+        className={styles['searchInput']}
       />
       <button
         type="button"
-        className={styles['railIconButton']}
+        className={styles['iconButton']}
         aria-label={CODE_COPY.closeSearch}
         onClick={onClose}
       >
@@ -351,7 +367,7 @@ function SessionRowMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={styles['railRowMenuButton']}
+          className={`${styles['iconButton']} ${styles['menuButton']}`}
           aria-label={`${CODE_COPY.sessionOptions}: ${session.title}`}
         >
           <MoreHorizontal size={SECTION_GLYPH_SIZE} aria-hidden="true" />
@@ -375,7 +391,7 @@ function SessionRowMenu({
           }}
         >
           <Pencil size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-          <span className={styles['menuRowLabel']}>{CODE_COPY.rename}</span>
+          <span className={frame['menuRowLabel']}>{CODE_COPY.rename}</span>
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
@@ -383,7 +399,7 @@ function SessionRowMenu({
           }}
         >
           <Link2 size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-          <span className={styles['menuRowLabel']}>{CODE_COPY.share}</span>
+          <span className={frame['menuRowLabel']}>{CODE_COPY.share}</span>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => actions.onSetArchived(session, !archived)}>
           {archived ? (
@@ -391,28 +407,75 @@ function SessionRowMenu({
           ) : (
             <Archive size={SECTION_GLYPH_SIZE} aria-hidden="true" />
           )}
-          <span className={styles['menuRowLabel']}>
+          <span className={frame['menuRowLabel']}>
             {archived ? CODE_COPY.unarchiveSession : CODE_COPY.archiveSession}
           </span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           disabled={!deletable}
-          className={styles['menuRowDestructive']}
+          className={frame['menuRowDestructive']}
           onSelect={() => {
             afterMenuClose.current = () => actions.onDelete(session);
           }}
         >
           <Trash2 size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-          <span className={styles['menuRowLabel']}>{CODE_COPY.deleteSession}</span>
+          <span className={frame['menuRowLabel']}>{CODE_COPY.deleteSession}</span>
         </DropdownMenuItem>
         {!deletable && (
-          <DropdownMenuLabel className={styles['menuHint']}>
+          <DropdownMenuLabel className={frame['menuHint']}>
             {CODE_COPY.deleteNeedsClosed}
           </DropdownMenuLabel>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+interface CloudRowProps {
+  session: CloudCodeSession;
+  selected: boolean;
+  age: string;
+  tone: ReturnType<typeof railTone>;
+  actions?: CodeRailSessionActions | undefined;
+  onSelect: (sessionId: string, options: { split: boolean }) => void;
+}
+
+const CloudRow = memo(function CloudRow({
+  session,
+  selected,
+  age,
+  tone,
+  actions,
+  onSelect,
+}: CloudRowProps) {
+  const state = cloudRailState(session);
+  const repository = session.repositoryUrl ? cloudCodeRepositoryLabel(session.repositoryUrl) : null;
+  return (
+    <CodeRailRow
+      title={session.title}
+      hint={repository ?? undefined}
+      state={state}
+      updatedAt={session.updatedAt}
+      age={age}
+      tone={tone}
+      selected={selected}
+      archived={session.archivedAt != null}
+      place={railStateWaits(state) ? repository : (session.workingBranch ?? repository)}
+      placeIsCode
+      onSelect={(event) => onSelect(session.id, { split: event.metaKey || event.ctrlKey })}
+      menu={actions && <SessionRowMenu session={session} actions={actions} />}
+    />
+  );
+});
+
+const noSubscription = () => () => undefined;
+
+function useSearchKeyLabel(): string | null {
+  return useSyncExternalStore(
+    noSubscription,
+    () => shortcutLabel(SEARCH_KEY),
+    () => null,
   );
 }
 
@@ -425,6 +488,8 @@ export interface CodeRailProps {
   filters: CodeSessionFilters;
   onFiltersChange: (patch: Partial<CodeSessionFilters>) => void;
   onNewSession: (() => void) | null;
+  /** Starts a session in one repository; absent where the page cannot begin with one chosen. */
+  onNewSessionInRepository?: ((repositoryUrl: string) => void) | undefined;
   onSelectSession: (sessionId: string, options?: { split: boolean }) => void;
   sessionActions?: CodeRailSessionActions;
   onCollapse?: () => void;
@@ -442,6 +507,7 @@ export function CodeRail({
   filters,
   onFiltersChange,
   onNewSession,
+  onNewSessionInRepository,
   onSelectSession,
   sessionActions,
   onCollapse,
@@ -457,9 +523,10 @@ export function CodeRail({
   const filterHidesSessions = filters.status === 'open' && hiddenSessionsExist;
   const accountFooter = useAccountFooter();
   const { openSettings } = useSettingsModal();
+  const searchKey = useSearchKeyLabel();
   const [searchOpen, setSearchOpen] = useState(filters.query.length > 0);
-  const [recentsCollapsed, setRecentsCollapsed] = useState(false);
-  const recentsId = useId();
+  const [cloudCollapsed, setCloudCollapsed] = useState(false);
+  const cloudListId = useId();
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const searching = filters.query.trim().length > 0;
   const closeSearch = () => {
@@ -468,15 +535,51 @@ export function CodeRail({
     searchButtonRef.current?.focus();
   };
 
+  const { waiting, repositories } = useMemo(() => cloudRail(sessions), [sessions]);
+  const latest = useRef({ onSelectSession, sessionActions });
+  latest.current = { onSelectSession, sessionActions };
+  const select = useCallback(
+    (sessionId: string, options: { split: boolean }) =>
+      latest.current.onSelectSession(sessionId, options),
+    [],
+  );
+  const hasActions = sessionActions !== undefined;
+  const actions = useMemo<CodeRailSessionActions | undefined>(
+    () =>
+      hasActions
+        ? {
+            onRename: (session) => latest.current.sessionActions?.onRename(session),
+            onShare: (session) => latest.current.sessionActions?.onShare(session),
+            onSetArchived: (session, archived) =>
+              latest.current.sessionActions?.onSetArchived(session, archived),
+            onDelete: (session) => latest.current.sessionActions?.onDelete(session),
+          }
+        : undefined,
+    [hasActions],
+  );
+  const now = Date.now();
+  const cloudRow = (session: CloudCodeSession) => (
+    <CloudRow
+      key={session.id}
+      session={session}
+      selected={selectedId === session.id}
+      age={compactAge(session.updatedAt, now)}
+      tone={railTone(cloudRailState(session), session.updatedAt, now)}
+      actions={actions}
+      onSelect={select}
+    />
+  );
+  const shownWaiting = loading ? [] : waiting;
+
   return (
     <>
-      <div className={styles['railTop']} data-sidebar-region="header-first-row">
-        <div className={styles['railTitleGroup']}>
+      <div className={frame['railTop']} data-sidebar-region="header-first-row">
+        <div className={frame['railTitleGroup']}>
           {onCollapse && (
             <button
               ref={collapseButtonRef}
               type="button"
-              className={styles['railIconButton']}
+              className={styles['iconButton']}
               aria-label={CODE_COPY.collapseRail}
               title={CODE_COPY.collapseRail}
               onClick={onCollapse}
@@ -484,245 +587,198 @@ export function CodeRail({
               <PanelLeft size={RAIL_GLYPH_SIZE} aria-hidden="true" />
             </button>
           )}
-          <h2 className={styles['railTitle']}>{CODE_COPY.surface}</h2>
+          <h2 className={frame['railTitle']}>{CODE_COPY.surface}</h2>
         </div>
       </div>
 
-      <div role="group" aria-label={CODE_COPY.surfaceSwitch} className={styles['surfaceSwitch']}>
-        <Link href={CODE_ROUTES.chat} className={styles['surfaceSegment']}>
+      <div role="group" aria-label={CODE_COPY.surfaceSwitch} className={styles['switch']}>
+        <Link href={CODE_ROUTES.chat} className={styles['segment']}>
           {CODE_COPY.home}
         </Link>
-        <span
-          className={`${styles['surfaceSegment']} ${styles['surfaceSegmentActive']}`}
-          aria-current="page"
-        >
+        <span className={`${styles['segment']} ${styles['segmentCurrent']}`} aria-current="page">
           {CODE_COPY.toCode}
         </span>
       </div>
 
       {onNewSession && (
-        <button
-          type="button"
-          className={`${styles['railRow']} ${styles['railRowPrimary']}`}
-          onClick={onNewSession}
-        >
-          <span className={styles['railRowGlyph']}>
-            <Plus size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-          </span>
-          <span className={styles['railRowLabel']}>{CODE_COPY.newSession}</span>
+        <button type="button" className={styles['action']} onClick={onNewSession}>
+          <SquarePen size={RAIL_GLYPH_SIZE} aria-hidden="true" />
+          <span className={styles['actionLabel']}>{CODE_COPY.newSessionTitle}</span>
         </button>
       )}
 
       <button
         type="button"
-        className={styles['railRow']}
+        className={styles['action']}
+        aria-keyshortcuts={SEARCH_KEY_SHORTCUTS}
         onClick={() => emitAppCommand('open-search')}
       >
-        <span className={styles['railRowGlyph']}>
-          <Search size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-        </span>
-        <span className={styles['railRowLabel']}>{CODE_COPY.search}</span>
+        <Search size={RAIL_GLYPH_SIZE} aria-hidden="true" />
+        <span className={styles['actionLabel']}>{CODE_COPY.search}</span>
+        {searchKey !== null && (
+          <kbd className={styles['key']} aria-hidden="true">
+            {searchKey}
+          </kbd>
+        )}
       </button>
 
-      {pinnedItems.map(({ id, href, settings, label, glyph: Glyph }) => {
-        const content = (
-          <>
-            <span className={styles['railRowGlyph']}>
-              <Glyph size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-            </span>
-            <span className={styles['railRowLabel']}>{label}</span>
-          </>
-        );
-        return settings !== undefined ? (
-          <button
-            key={id}
-            id={`code-rail-settings-${id}`}
-            type="button"
-            className={styles['railRow']}
-            onClick={() => openSettings(settings)}
-          >
-            {content}
-          </button>
-        ) : (
-          <Link key={id} href={href} className={styles['railRow']}>
-            {content}
-          </Link>
-        );
-      })}
+      <div className={styles['list']} data-testid="code-rail-session-scroll">
+        <CodeRailNeedsYou cloudCount={shownWaiting.length} cloudRows={shownWaiting.map(cloudRow)}>
+          {localSection}
 
-      <MoreMenu items={morePinnable} onCustomize={() => setCustomizeOpen(true)} />
+          <section className={styles['section']} aria-label={CODE_COPY.cloudSessions}>
+            <div className={styles['heading']}>
+              <h3 className="contents">
+                <button
+                  type="button"
+                  className={styles['toggle']}
+                  aria-expanded={!cloudCollapsed}
+                  aria-controls={cloudListId}
+                  onClick={() => setCloudCollapsed((collapsed) => !collapsed)}
+                >
+                  <span className={styles['headingText']}>{CODE_COPY.cloudSessions}</span>
+                  {cloudCollapsed ? (
+                    <ChevronRight size={SECTION_GLYPH_SIZE} aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={SECTION_GLYPH_SIZE} aria-hidden="true" />
+                  )}
+                </button>
+              </h3>
+              <span className={styles['tools']}>
+                <button
+                  ref={searchButtonRef}
+                  type="button"
+                  className={`${styles['iconButton']} ${searchOpen ? styles['iconButtonSet'] : ''}`}
+                  aria-label={CODE_COPY.searchSessions}
+                  title={CODE_COPY.searchSessions}
+                  aria-expanded={searchOpen}
+                  onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+                >
+                  <Search size={SECTION_GLYPH_SIZE} aria-hidden="true" />
+                </button>
+                <FilterMenu filters={filters} onChange={onFiltersChange} />
+              </span>
+            </div>
+
+            {searchOpen && (
+              <SessionSearchField
+                query={filters.query}
+                onQueryChange={(query) => onFiltersChange({ query })}
+                onClose={closeSearch}
+              />
+            )}
+
+            <nav
+              id={cloudListId}
+              aria-label={CODE_COPY.cloudSessions}
+              hidden={cloudCollapsed && !searching}
+            >
+              {loading && (
+                <div className={styles['note']}>
+                  <Spinner size="sm" aria-label={CODE_COPY.loadingSessions} />
+                </div>
+              )}
+
+              {!loading &&
+                repositories.map(({ url, name, fullName, sessions: rows }) => (
+                  <div
+                    key={fullName ?? ''}
+                    role="group"
+                    aria-label={name ?? CODE_COPY.noRepository}
+                  >
+                    {(name !== null || repositories.length > 1) && (
+                      <div className={styles['folder']} title={fullName ?? undefined}>
+                        {name !== null && (
+                          <GitBranch size={SECTION_GLYPH_SIZE} aria-hidden="true" />
+                        )}
+                        <span className={styles['headingText']}>
+                          {name ?? CODE_COPY.noRepository}
+                        </span>
+                        {url !== null && name !== null && onNewSessionInRepository && (
+                          <span className={styles['tools']}>
+                            <button
+                              type="button"
+                              className={styles['iconButton']}
+                              aria-label={newSessionLabel(name)}
+                              title={newSessionLabel(name)}
+                              onClick={() => onNewSessionInRepository(url)}
+                            >
+                              <Plus size={SECTION_GLYPH_SIZE} aria-hidden="true" />
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {rows.map(cloudRow)}
+                  </div>
+                ))}
+
+              {!loading && sessions.length === 0 && searching && !showLocalSearchSection && (
+                <p className={styles['note']} role="status">
+                  {CODE_COPY.noSearchMatches}
+                </p>
+              )}
+
+              {!loading && sessions.length === 0 && !searching && (
+                <div className={styles['note']}>
+                  <span>
+                    {filterHidesSessions ? CODE_COPY.noOpenSessions : CODE_COPY.noSessions}
+                  </span>
+                  {filterHidesSessions && (
+                    <button
+                      type="button"
+                      className={styles['textButton']}
+                      onClick={() => onFiltersChange({ status: 'all' })}
+                    >
+                      {CODE_COPY.showClosed}
+                    </button>
+                  )}
+                </div>
+              )}
+            </nav>
+          </section>
+        </CodeRailNeedsYou>
+      </div>
+
+      <div
+        className={styles['footer']}
+        data-testid={accountFooter ? 'code-rail-account-footer' : 'code-rail-footer'}
+      >
+        {accountFooter && <div className={styles['footerAccount']}>{accountFooter}</div>}
+        <div className={styles['footerTools']}>
+          {pinnedItems.map(({ id, href, settings, label, glyph: Glyph }) =>
+            settings !== undefined ? (
+              <button
+                key={id}
+                id={`code-rail-settings-${id}`}
+                type="button"
+                className={styles['iconButton']}
+                aria-label={label}
+                title={label}
+                onClick={() => openSettings(settings)}
+              >
+                <Glyph size={RAIL_GLYPH_SIZE} aria-hidden="true" />
+              </button>
+            ) : (
+              <Link
+                key={id}
+                href={href}
+                className={styles['iconButton']}
+                aria-label={label}
+                title={label}
+              >
+                <Glyph size={RAIL_GLYPH_SIZE} aria-hidden="true" />
+              </Link>
+            ),
+          )}
+          <MoreMenu items={morePinnable} onCustomize={() => setCustomizeOpen(true)} />
+        </div>
+      </div>
       <CodeCustomizeSidebarModal
         open={customizeOpen}
         onOpenChange={setCustomizeOpen}
         items={railItems}
       />
-
-      <div className={styles['railList']} data-testid="code-rail-session-scroll">
-        {localSection}
-
-        <div className={styles['railSectionHeader']}>
-          <button
-            type="button"
-            className={styles['railSectionToggle']}
-            aria-expanded={!recentsCollapsed}
-            aria-controls={recentsId}
-            onClick={() => setRecentsCollapsed((collapsed) => !collapsed)}
-          >
-            <span className={styles['railSectionLabel']}>{CODE_COPY.recents}</span>
-            {recentsCollapsed ? (
-              <ChevronRight size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-            ) : (
-              <ChevronDown size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-            )}
-          </button>
-          <span className={styles['railSectionActions']}>
-            <button
-              ref={searchButtonRef}
-              type="button"
-              className={`${styles['railIconButton']} ${searchOpen ? styles['railIconButtonActive'] : ''}`}
-              aria-label={CODE_COPY.searchSessions}
-              title={CODE_COPY.searchSessions}
-              aria-expanded={searchOpen}
-              onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-            >
-              <Search size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-            </button>
-            <FilterMenu filters={filters} onChange={onFiltersChange} />
-          </span>
-        </div>
-
-        {searchOpen && (
-          <SessionSearchField
-            query={filters.query}
-            onQueryChange={(query) => onFiltersChange({ query })}
-            onClose={closeSearch}
-          />
-        )}
-
-        <nav id={recentsId} aria-label={CODE_COPY.recents} hidden={recentsCollapsed && !searching}>
-          {loading && (
-            <div className={styles['railEmpty']}>
-              <Spinner size="sm" aria-label={CODE_COPY.loadingSessions} />
-            </div>
-          )}
-
-          {!loading &&
-            groupCodeSessions(sessions).map((group) => (
-              <section
-                key={group.id}
-                className="mb-2 flex flex-col gap-0.5"
-                aria-label={group.label}
-                data-testid={`code-rail-group-${group.id}`}
-              >
-                <h3 className="m-0 px-2 pb-0.5 pt-1 text-[14px] font-medium text-[var(--chat-text-secondary)]">
-                  {group.label}
-                </h3>
-                {group.sessions.map((session) => {
-                  const repositoryId = `${RAIL_SESSION_DETAIL_PREFIX}repository-${session.id}`;
-                  const badgeId = `${RAIL_SESSION_DETAIL_PREFIX}open-${session.id}`;
-                  const busy = cloudCodeSessionIsBusy(session);
-                  const failed = session.state === 'failed';
-                  const details = [
-                    session.repositoryUrl ? repositoryId : null,
-                    busy ? badgeId : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' ');
-                  return (
-                    <div
-                      key={session.id}
-                      className={`${styles['railSessionRow']} ${
-                        selectedId === session.id ? styles['railRowActive'] : ''
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        className={styles['railRow']}
-                        aria-label={
-                          failed
-                            ? `${session.title} ${CLOUD_CODE_SESSION_STATE_LABELS[session.state]}`
-                            : session.title
-                        }
-                        aria-describedby={details || undefined}
-                        aria-current={selectedId === session.id ? 'true' : undefined}
-                        onClick={(event) =>
-                          onSelectSession(session.id, { split: event.metaKey || event.ctrlKey })
-                        }
-                      >
-                        {busy && (
-                          <span className={styles['railRowGlyph']}>
-                            <span
-                              className={styles['railRunningDot']}
-                              role="img"
-                              aria-label={CODE_COPY.runningSession}
-                            />
-                          </span>
-                        )}
-                        <span className="flex min-w-0 flex-1 flex-col py-1">
-                          <span className={styles['railRowLabel']}>{session.title}</span>
-                          {session.repositoryUrl && (
-                            <span
-                              id={repositoryId}
-                              className="truncate font-[family-name:var(--chat-font-mono)] text-[14px] text-[var(--chat-text-muted)]"
-                            >
-                              {cloudCodeRepositoryLabel(session.repositoryUrl)}
-                            </span>
-                          )}
-                        </span>
-                        {busy && (
-                          <span
-                            id={badgeId}
-                            className="shrink-0 rounded-[var(--chat-radius-sm)] bg-[color-mix(in_srgb,var(--chat-success)_16%,transparent)] px-2 font-[family-name:var(--chat-font-mono)] text-[14px] text-[var(--chat-success-text)]"
-                          >
-                            {CODE_COPY.sessionOpenBadge}
-                          </span>
-                        )}
-                        {failed && (
-                          <span className={styles['railRowState']}>
-                            {CLOUD_CODE_SESSION_STATE_LABELS[session.state]}
-                          </span>
-                        )}
-                      </button>
-                      {sessionActions && (
-                        <SessionRowMenu session={session} actions={sessionActions} />
-                      )}
-                    </div>
-                  );
-                })}
-              </section>
-            ))}
-
-          {!loading && sessions.length === 0 && searching && !showLocalSearchSection && (
-            <div className={styles['railEmpty']} role="status">
-              <span>{CODE_COPY.noSearchMatches}</span>
-            </div>
-          )}
-
-          {!loading && sessions.length === 0 && !searching && (
-            <div className={styles['railEmpty']}>
-              <span>{filterHidesSessions ? CODE_COPY.noOpenSessions : CODE_COPY.noSessions}</span>
-              {filterHidesSessions && (
-                <button
-                  type="button"
-                  className={styles['railEmptyAction']}
-                  onClick={() => onFiltersChange({ status: 'all' })}
-                >
-                  {CODE_COPY.showClosed}
-                </button>
-              )}
-            </div>
-          )}
-        </nav>
-      </div>
-
-      {accountFooter && (
-        <div
-          className="shrink-0 border-t border-[var(--chat-border-subtle)] pt-1"
-          data-testid="code-rail-account-footer"
-        >
-          {accountFooter}
-        </div>
-      )}
     </>
   );
 }
