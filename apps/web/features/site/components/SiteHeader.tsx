@@ -44,7 +44,7 @@ export function SiteHeader({
         {minimal ? null : <SiteNav />}
         <div className={styles['end']}>
           {minimal ? null : <SiteFind />}
-          <ThemeSwitch className={styles['icon']} />
+          <ThemeSwitch className={styles['icon'] ?? ''} />
           {minimal ? null : (
             <>
               <Link href={CONTACT_SALES_HREF} className={`${styles['link']} ${styles['quiet']}`}>

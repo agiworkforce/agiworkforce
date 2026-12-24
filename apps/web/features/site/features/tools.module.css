@@ -150,9 +150,10 @@
   border-radius: 0.625rem;
   background: var(--chat-code-bg);
   font:
-    400 0.8125rem/1.55 var(--font-geist-mono),
+    400 0.8125rem/1.55 var(--font-mona-mono),
     ui-monospace,
     monospace;
+  font-variant-ligatures: none;
 }
 
 .cardBody p {
@@ -431,6 +432,7 @@
   background: var(--s-cloud);
   color: var(--s-ink);
   font: 460 0.875em/1.5 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .closeLinks {

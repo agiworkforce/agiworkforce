@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono, JetBrains_Mono, Mona_Sans, Newsreader } from 'next/font/google';
+import localFont from 'next/font/local';
 import { headers } from 'next/headers';
 import { THEME_INIT_SCRIPT } from '@/shared/components/seo/theme-init-script';
 import {
@@ -36,6 +37,15 @@ const monaSans = Mona_Sans({
   subsets: ['latin'],
   axes: ['wdth'],
   display: 'swap',
+});
+
+const monaMono = localFont({
+  src: './fonts/mona-sans-mono/MonaSansMono.woff2',
+  variable: '--font-mona-mono',
+  weight: '200 900',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: false,
 });
 
 const geistMono = Geist_Mono({
@@ -128,7 +138,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${monaSans.variable} ${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+      className={`${monaSans.variable} ${monaMono.variable} ${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
     >
       <body className="antialiased">
         {/*

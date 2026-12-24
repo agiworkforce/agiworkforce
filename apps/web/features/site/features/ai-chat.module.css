@@ -285,6 +285,7 @@
 
 [data-site] .commands :global(.s-seg-item) {
   font-family: var(--s-code);
+  font-variant-ligatures: none;
 }
 
 /* All four meanings share one line, so changing command never moves the page. */

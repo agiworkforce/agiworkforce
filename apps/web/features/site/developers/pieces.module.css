@@ -47,6 +47,7 @@
 
 [data-site] .chips li {
   font-family: var(--s-code);
+  font-variant-ligatures: none;
   font-weight: 460;
 }
 
@@ -84,6 +85,7 @@
   grid-template-columns: minmax(7.5rem, 1fr) repeat(5, clamp(1.75rem, 12%, 3rem));
   align-items: center;
   font: 460 0.875rem / 1.4 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .branch i {

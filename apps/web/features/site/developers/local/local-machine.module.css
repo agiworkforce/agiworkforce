@@ -132,6 +132,7 @@
 
 [data-site] .model {
   font-family: var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .commands {

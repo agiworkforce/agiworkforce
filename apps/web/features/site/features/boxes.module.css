@@ -252,6 +252,7 @@
   padding: 1.75rem var(--s-box-inset) 0;
   color: var(--s-ink);
   font: 400 0.8125rem/1.85 var(--s-code);
+  font-variant-ligatures: none;
   overflow: clip;
 }
 
@@ -381,6 +382,7 @@
   padding-block: 0.625rem;
   color: var(--s-ink);
   font: 450 0.8125rem/1.4 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .permissions li + li,
@@ -449,6 +451,7 @@
   margin: 0;
   color: var(--s-ink);
   font: 450 0.8125rem/1.8 var(--s-code);
+  font-variant-ligatures: none;
   white-space: pre-wrap;
 }
 
@@ -480,6 +483,7 @@
   border-radius: 0.4375rem;
   background: var(--s-chip);
   font: 560 0.875rem/1 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 @media (max-width: 699px) {

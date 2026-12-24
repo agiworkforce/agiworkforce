@@ -199,6 +199,7 @@
 .use code {
   overflow-wrap: anywhere;
   font-family: var(--s-code);
+  font-variant-ligatures: none;
   font-size: 0.875rem;
 }
 
@@ -282,6 +283,7 @@
   overflow-wrap: anywhere;
   color: var(--s-ink);
   font-family: var(--s-code);
+  font-variant-ligatures: none;
   font-size: 0.875em;
 }
 
@@ -390,6 +392,7 @@
   padding: 1.5rem var(--s-box-inset) 0;
   color: var(--s-ink);
   font: 440 0.875rem / 1.7 var(--s-code);
+  font-variant-ligatures: none;
   white-space: pre-wrap;
 }
 

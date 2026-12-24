@@ -298,6 +298,7 @@
 
 [data-site] .tool code {
   font: 460 var(--s-t-tiny) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }
 

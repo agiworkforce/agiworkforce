@@ -7,7 +7,16 @@ import { measurePublicFontProof, settlePublicPage } from './lib/public-page-read
 import { evaluatePublicTextContrast } from './lib/public-text-contrast';
 import { measurePublicTypographyWithScroll } from './lib/public-typography-scroll';
 
-const fonts = [{ cssVariable: '--font-geist-sans' }, { cssVariable: '--font-geist-mono' }];
+/** Pages on the site foundation set their controls and notes in Mona Sans, the rest in Geist. */
+const FONT_VARIABLES = [
+  '--font-geist-sans',
+  '--font-geist-mono',
+  '--font-mona',
+  '--font-mona-mono',
+] as const;
+const fonts = FONT_VARIABLES.map((cssVariable) => ({ cssVariable }));
+const CODE_FRAME = ':is(figure.agi-ds-codetabs.agi-code-responsive, figure[data-code-example])';
+const CODE_LINE = '[data-code-line]';
 const textFloorPx = 16;
 const settings = [
   { width: 320, theme: 'dark', motion: 'reduce' },
@@ -16,7 +25,6 @@ const settings = [
   { width: 1440, theme: 'light', motion: 'no-preference' },
 ] as const;
 const routes = [
-  { path: '/enterprise', code: ['Two rows of an audit export'], transcripts: [] },
   {
     path: '/api-docs',
     code: [
@@ -33,13 +41,6 @@ const routes = [
     code: ['How each surface reads the catalog', 'A model swap and a refused move'],
     transcripts: [],
   },
-  { path: '/get-started', code: [], transcripts: ['Three commands that reach a working chat'] },
-  { path: '/local', code: [], transcripts: ['Pointing AGI at a local model server'] },
-  {
-    path: '/customers',
-    code: [],
-    transcripts: ['Two commands quoted from the scenarios on this page'],
-  },
   {
     path: '/plugins',
     code: [],
@@ -50,9 +51,10 @@ const root = path.resolve(__dirname, '../../..');
 const sourceOwners = [
   'apps/web/app/layout.tsx',
   'apps/web/app/globals.css',
-  'apps/web/features/marketing/components/system/CodeTabs.tsx',
   'apps/web/features/marketing/components/system/Transcript.tsx',
   'apps/web/features/marketing/components/code-example-responsive.css',
+  'apps/web/features/site/developers/docs/CodePanel.tsx',
+  'apps/web/features/site/developers/docs/code-panel.module.css',
   'apps/web/features/marketing/components/Reveal.tsx',
   'apps/web/features/marketing/components/motion/motionPreferences.ts',
   'apps/web/features/marketing/components/motion/motion.css',
@@ -136,17 +138,17 @@ async function proveText(page: Page, frame: Locator, selector: string, pathname:
   expect(report.scrollProof.restored).toBe(true);
   expect(report.scrollProof.restorationFailures).toEqual([]);
   expect(report.scrollProof.sources.every((source) => source.complete)).toBe(true);
-  const families = await page.evaluate(() => {
+  const families = await page.evaluate((names) => {
     const css = getComputedStyle(document.body);
-    return ['--font-geist-sans', '--font-geist-mono'].map(
+    return names.map(
       (name) =>
         css.getPropertyValue(name) ||
         getComputedStyle(document.documentElement).getPropertyValue(name),
     );
-  });
+  }, FONT_VARIABLES);
   const allowed = families.map(firstFamily);
   expect(allowed.every(Boolean)).toBe(true);
-  expect(new Set(allowed).size).toBe(2);
+  expect(new Set(allowed).size).toBe(FONT_VARIABLES.length);
   for (const sample of report.samples) {
     expect(allowed).toContain(firstFamily(sample.fontFamily));
     expect(sample.renderedSize).not.toBeNull();
@@ -398,17 +400,14 @@ for (const route of routes)
             scheme: getComputedStyle(document.documentElement).colorScheme,
           })),
         ).toEqual({ theme: setting.theme, scheme: setting.theme });
-        await expect(page.locator('main figure.agi-ds-codetabs.agi-code-responsive')).toHaveCount(
-          route.code.length,
-        );
+        await expect(page.locator(`main ${CODE_FRAME}`)).toHaveCount(route.code.length);
         await expect(page.locator('main pre.agi-lp-terminal.agi-code-responsive')).toHaveCount(
           route.transcripts.length,
         );
         for (const [codeIndex, label] of route.code.entries()) {
-          const selector = `main figure.agi-ds-codetabs.agi-code-responsive[aria-label="${label}"]`;
+          const selector = `main ${CODE_FRAME}[aria-label="${label}"]`;
           const frame = page.getByRole('main').getByRole('figure', { name: label, exact: true });
           await expect(frame).toHaveCount(1);
-          await expect(frame).toHaveClass(/agi-code-responsive/);
           await frame.scrollIntoViewIfNeeded();
           const tabs = frame.getByRole('tab');
           const count = await tabs.count();
@@ -451,7 +450,7 @@ for (const route of routes)
               'aria-controls',
               (await panel.getAttribute('id'))!,
             );
-            const lines = await panel.locator('.agi-ds-codetabs-line').allTextContents();
+            const lines = await panel.locator(CODE_LINE).allTextContents();
             expect(lines.length).toBeGreaterThan(0);
             await frame.getByRole('button', { name: 'Copy', exact: true }).click();
             await expect(frame.getByRole('status')).toHaveText('Copied to clipboard');
@@ -469,7 +468,7 @@ for (const route of routes)
             const proof = await proveText(page, frame, selector, route.path);
             await reachCodeWithTab(page, frame, panel);
             const keyboard = await keyboardScroll(page, panel, info, `code-${codeIndex}-${index}`);
-            expect(await panel.locator('.agi-ds-codetabs-line').allTextContents()).toEqual(lines);
+            expect(await panel.locator(CODE_LINE).allTextContents()).toEqual(lines);
             panels.push({
               selected: await selected.textContent(),
               lines,

@@ -127,6 +127,14 @@ SOFTWARE.
 - **Used by**: `apps/web/public/fonts/opendyslexic/` — self-hosted binaries backing the "Dyslexic friendly" chat font option, wired via `@font-face` in `apps/web/app/globals.css`
 - **Adoption**: Runtime font asset only; no source code was ported. Regular, Bold, Italic, and Bold-Italic styles (`.woff2` + `.woff`) are taken unmodified from the upstream GitHub release. Full OFL license text is preserved verbatim at `apps/web/public/fonts/opendyslexic/OFL.txt`.
 
+## Mona Sans Mono
+
+- **Upstream**: [github/mona-sans](https://github.com/github/mona-sans), commit `4bc6ba8`
+- **License**: OFL-1.1
+- **Copyright**: Copyright 2022 The Mona Sans Project Authors, with Reserved Font Name "Mona"
+- **Used by**: `apps/web/app/fonts/mona-sans-mono/`, the code face of the public website, loaded in `apps/web/app/layout.tsx`
+- **Adoption**: Runtime font asset only; no source code was ported. `MonaSansMono.woff2` is the upstream variable file `MonaSansMonoVF[wght].woff2`, byte for byte. Do not subset or convert it: the reserved name forbids a modified file under the name Mona. The full OFL text is at `apps/web/app/fonts/mona-sans-mono/OFL.txt`.
+
 ## pdf.js
 
 - **Upstream**: [mozilla/pdf.js](https://github.com/mozilla/pdf.js), release `6.5.438`, taken from the installed `pdfjs-dist` package (`legacy/build/pdf.min.mjs` and `pdf.worker.min.mjs`)

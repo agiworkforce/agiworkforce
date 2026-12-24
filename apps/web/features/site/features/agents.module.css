@@ -28,6 +28,7 @@
 .fileRun code {
   color: var(--s-ink);
   font: 460 0.875rem/1.5 var(--s-code);
+  font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }
 
@@ -56,6 +57,7 @@
   padding: clamp(1rem, 0.4rem + 1.8vw, 2rem) 0;
   color: var(--s-ink);
   font: 420 clamp(0.875rem, 0.7rem + 0.62vw, 1.3125rem) / 1.8 var(--s-code);
+  font-variant-ligatures: none;
   white-space: pre-wrap;
   counter-reset: line;
 }
@@ -140,6 +142,7 @@
   background: var(--s-card);
   color: var(--s-ink);
   font: 460 1rem/1.4 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .fileKeys > fieldset {
@@ -161,6 +164,7 @@
   border-radius: var(--s-r-control);
   color: var(--s-soft);
   font: 460 0.8125rem/1 var(--s-code);
+  font-variant-ligatures: none;
   cursor: pointer;
 }
 
@@ -239,6 +243,7 @@
   padding-block: 0.625rem;
   color: var(--s-ink);
   font: 500 0.8125rem/1.4 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .lanes b {
@@ -392,6 +397,7 @@
 .prompt {
   color: var(--s-ink);
   font: 460 var(--s-t-lead) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .prompt i {

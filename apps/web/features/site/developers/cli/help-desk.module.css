@@ -33,6 +33,7 @@
 .list code {
   color: var(--s-ink);
   font: 560 var(--s-t-small) / 1.4 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .list span {
@@ -71,6 +72,7 @@
   color: var(--s-on-coal);
   caret-color: var(--term-accent);
   font: 560 max(1em, 1rem) / 1.7 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 [data-site] .prompt input:focus-visible {
@@ -87,6 +89,7 @@
   background: var(--s-coal-raised);
   color: var(--s-on-coal);
   font: 460 0.8125rem / 1.2 var(--s-code);
+  font-variant-ligatures: none;
   cursor: pointer;
 }
 

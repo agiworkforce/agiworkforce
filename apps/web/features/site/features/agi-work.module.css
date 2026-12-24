@@ -11,6 +11,10 @@
   text-align: center;
 }
 
+.brief :global(.s-actions) {
+  justify-content: center;
+}
+
 .brief h1 {
   max-inline-size: 12em;
 }

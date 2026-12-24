@@ -206,6 +206,7 @@
 .date {
   color: var(--s-soft);
   font: 440 var(--s-t-tiny) / 1.6 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .group summary svg {

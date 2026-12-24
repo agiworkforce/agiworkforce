@@ -25,6 +25,7 @@
 
 .bar span:first-child {
   font-family: var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .bar span:last-child {

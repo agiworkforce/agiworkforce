@@ -58,6 +58,7 @@
 .name {
   color: var(--s-ink);
   font: 600 var(--s-t-small) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .app ul {

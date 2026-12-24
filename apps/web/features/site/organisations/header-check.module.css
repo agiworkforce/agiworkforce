@@ -28,6 +28,7 @@
 .check dt,
 .check dd {
   font: 460 var(--s-t-tiny) / 1.65 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .check dt {

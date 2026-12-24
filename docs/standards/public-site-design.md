@@ -44,7 +44,7 @@ neutral step lighter (`--c-black-*`); near-black is for words and buttons on whi
 **Type.** Mona Sans at normal width, 600 for headings, set tight. The scale is moderate, because the
 product is the loud part: about 66px for a first heading in one size, 46px for a chapter, 34px and 19px below
 it, 16px and 15px for text. Use the `--s-t-*` tokens; nothing on a page is larger than the first
-heading. Geist appears only inside product windows. Geist Mono is for code, commands and dates.
+heading. Geist appears only inside product windows. Mona Sans Mono, its code version, is for code, commands and dates,
 
 **Windows.** The coded product previews (`app-preview/`, `scenes/`) are the main visual asset. They
 are shown at the width of the page, whole, in `Window`: never cropped, tilted, covered by text or

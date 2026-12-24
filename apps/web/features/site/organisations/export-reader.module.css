@@ -40,6 +40,7 @@
 .reader td {
   color: var(--s-ink);
   font-family: var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .reader td[data-empty] {
@@ -65,6 +66,7 @@
   gap: 0.75rem 1.5rem;
   color: var(--s-ink);
   font: 460 var(--s-t-small) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }
 
@@ -82,11 +84,13 @@
 .file li::marker {
   color: var(--s-soft);
   font: 460 var(--s-t-tiny) / 1.6 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .file code,
 .query pre {
   font: 440 var(--s-t-tiny) / 1.7 var(--s-code);
+  font-variant-ligatures: none;
   word-break: break-all;
 }
 

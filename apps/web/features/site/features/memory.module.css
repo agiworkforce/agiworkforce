@@ -102,6 +102,12 @@
   stroke-width: 1.75;
 }
 
+@media (hover: none) {
+  .fact svg {
+    margin-inline-start: auto;
+  }
+}
+
 .drop {
   display: grid;
   flex: none;

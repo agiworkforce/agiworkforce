@@ -85,11 +85,11 @@ describe('the local commands', () => {
       />,
     );
     fireEvent.change(screen.getByLabelText(/model’s name/), { target: { value: 'my-model' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Copy command: one pull my-model' }));
+    fireEvent.click(screen.getByRole('button', { name: 'one pull my-model Copy' }));
     expect(writeText).toHaveBeenCalledWith('one pull my-model');
     fireEvent.click(screen.getByRole('radio', { name: 'Two' }));
     expect(
-      screen.getByRole('button', { name: 'Copy command: agi --provider two --model my-model' }),
+      screen.getByRole('button', { name: 'agi --provider two --model my-model Copy' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /pull/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('switch', { name: /Network/ }));

@@ -10,11 +10,13 @@
 
 [data-site] .tabs button {
   font-family: var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .panel p code {
   color: var(--s-ink);
   font: 560 1em / 1.5 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 @media (min-width: 1000px) {

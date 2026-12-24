@@ -131,7 +131,7 @@ for (const { width, theme } of cases) {
           await expect(line.locator('[data-part="default"]')).toHaveText(
             provider.defaultModel ? [provider.defaultModel] : [],
           );
-          await expect(line.getByRole('button', { name: /^Copy command: agi / })).toBeVisible();
+          await expect(line.getByRole('button', { name: /^agi .* Copy$/ })).toBeVisible();
           if (provider.modelNames.length > 0) {
             await expect(
               line.getByRole('list', { name: `Models under ${provider.label}` }).locator('li'),

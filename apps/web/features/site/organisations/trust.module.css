@@ -74,6 +74,7 @@
 .change time {
   color: var(--s-ink);
   font: 460 var(--s-t-tiny) / 1.8 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .earlier {

@@ -34,7 +34,7 @@ export function CopyLine({ command, label }: { command: string; label?: string }
       type="button"
       className="s-copyline"
       data-copied={copied || undefined}
-      aria-label={`${label ?? 'Copy command'}: ${command}`}
+      aria-description={label}
       onClick={copy}
     >
       <code>
@@ -44,7 +44,7 @@ export function CopyLine({ command, label }: { command: string; label?: string }
             <span>{word}</span>
           </Fragment>
         ))}
-      </code>
+      </code>{' '}
       <span className="s-copyline-state">
         <Icon aria-hidden="true" key={String(copied)} />
         <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>

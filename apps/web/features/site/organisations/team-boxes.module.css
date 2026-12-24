@@ -118,6 +118,7 @@
   gap: 0.75rem;
   color: var(--s-ink);
   font: 460 var(--s-t-tiny) / 1.6 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 .terminal b {

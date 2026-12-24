@@ -103,7 +103,7 @@ for (const profile of PROFILES) {
       ).toBeInViewport({ ratio: 0.3 });
       await page.getByRole('radio', { name: /Plan only/ }).check();
       await expect(
-        page.getByRole('button', { name: /Copy the command: .*--permission-mode plan/ }),
+        page.getByRole('button', { name: /--permission-mode plan Copy$/ }),
       ).toBeVisible();
     });
   });

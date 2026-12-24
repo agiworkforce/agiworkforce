@@ -6,8 +6,11 @@ vi.mock('next/font/google', () => ({
   Geist: () => ({ variable: '--font-geist-sans' }),
   Geist_Mono: () => ({ variable: '--font-geist-mono' }),
   JetBrains_Mono: () => ({ variable: '--font-jetbrains' }),
+  Mona_Sans: () => ({ variable: '--font-mona' }),
   Newsreader: () => ({ variable: '--font-newsreader' }),
 }));
+
+vi.mock('next/font/local', () => ({ default: () => ({ variable: '--font-mona-mono' }) }));
 
 vi.mock('next/headers', () => ({
   headers: vi.fn(async () => ({

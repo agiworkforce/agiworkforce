@@ -88,7 +88,6 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const { violations } = await new AxeBuilder({ page: page as never })
         .include('main')
-        .exclude('.s-copyline')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
       expect(
@@ -198,7 +197,7 @@ test('/contact-sales: the answers become a message, and an email alone is enough
 
 test('/integrations: each connection has its command', async ({ page }) => {
   await open(page, '/integrations');
-  const command = page.getByRole('button', { name: /^Copy command/u });
+  const command = page.getByRole('button', { name: / Copy$/u });
   await page.getByRole('radio', { name: 'OpenAI' }).check();
   await expect(command).toContainText('agi login openai');
   await page.getByRole('radio', { name: 'LM Studio' }).check();

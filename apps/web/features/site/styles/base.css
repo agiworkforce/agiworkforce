@@ -19,6 +19,8 @@
 }
 
 [data-site] {
+  /* `body` turns contextual alternates on for the app's face, which would outrank the rule below. */
+  font-feature-settings: normal;
   color: var(--s-text);
   font-family: var(--s-body);
   font-size: var(--s-t-body);
@@ -161,6 +163,14 @@
 
 [data-site] .s-soft {
   color: var(--s-soft);
+}
+
+/*
+ * The code face joins `--` and `!==` into one mark, which misreads a command someone copies. A `font`
+ * shorthand resets this, so every rule that sets the code face repeats it; code-font.test.ts checks.
+ */
+[data-site] :is(code, pre, kbd, samp) {
+  font-variant-ligatures: none;
 }
 
 [data-site] .s-mono {
@@ -381,6 +391,7 @@
 
 [data-site] .s-copyline code {
   font: 460 var(--s-t-small) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
 }
 
 [data-site] .s-copyline-state {
