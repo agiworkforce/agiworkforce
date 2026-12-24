@@ -420,6 +420,38 @@
       ]
     },
     {
+      "id": "agi-work-has-no-separate-mode",
+      "doc": "agi-work",
+      "section": "What AGI Work is",
+      "kind": "prose",
+      "sentence": "There is no separate mode.",
+      "implementation": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ChatComposerNew.test.tsx",
+          "name": "lets the server decide a new chat in a project, with no Chat or Work control"
+        }
+      ]
+    },
+    {
+      "id": "agi-work-run-as-task-applies-to-one-message",
+      "doc": "agi-work",
+      "section": "What AGI Work is",
+      "kind": "prose",
+      "sentence": "It applies to the next message only.",
+      "implementation": [
+        "apps/web/features/chat/components/Composer/ChatComposerNew.tsx#handleToggleRunAsTask"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ChatComposerNew.test.tsx",
+          "name": "runs one message as a task from the + menu, then lets the server decide again"
+        }
+      ]
+    },
+    {
       "id": "approvals-per-tool-panel-overrides",
       "doc": "tool-approvals",
       "section": "Per-tool permissions",
