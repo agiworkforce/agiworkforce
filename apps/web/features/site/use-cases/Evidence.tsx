@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { CLI_LOCAL_RUNTIMES } from '@/lib/marketing-constants';
 import { publicModelGroups } from '@/lib/models/public-models';
 import { CompanyMark } from '@/features/site/components/CompanyMark';
-import { ProjectPiece } from '@/features/site/features/boxes';
+import { ProjectPiece } from '@/features/site/features/Boxes';
 import styles from './evidence.module.css';
 
 /*

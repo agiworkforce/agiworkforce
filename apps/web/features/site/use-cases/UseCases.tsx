@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Action } from '@/features/site/components/Action';
-import { More } from '@/features/site/features/kit';
+import { More } from '@/features/site/features/Kit';
 import { UseCaseRail, type RailPanel } from './UseCaseRail';
 import styles from './use-cases.module.css';
 

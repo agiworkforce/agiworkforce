@@ -4,7 +4,7 @@ import { MemoryScenePreview } from '@/features/marketing/components/app-preview/
 import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
-import { More, type PageAction } from './kit';
+import { More, type PageAction } from './Kit';
 import { MemoryList, type MemoryWords } from './MemoryList';
 import styles from './memory.module.css';
 

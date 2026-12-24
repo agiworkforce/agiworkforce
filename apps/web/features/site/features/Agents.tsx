@@ -6,8 +6,8 @@ import { Box } from '@/features/site/components/Box';
 import { Reveal } from '@/features/site/components/Reveal';
 import { Window } from '@/features/site/components/Window';
 import { AgentFile } from './AgentFile';
-import { AgentFilePiece } from './boxes';
-import { More, type PageAction } from './kit';
+import { AgentFilePiece } from './Boxes';
+import { More, type PageAction } from './Kit';
 import styles from './agents.module.css';
 
 const order = (index: number) => ({ '--s-i': index }) as CSSProperties;

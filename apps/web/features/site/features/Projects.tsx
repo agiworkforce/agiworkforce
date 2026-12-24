@@ -8,7 +8,7 @@ import { Action } from '@/features/site/components/Action';
 import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
-import { More, type PageAction } from './kit';
+import { More, type PageAction } from './Kit';
 import { ContextStack, PresetPicker, type ContextSource, type Preset } from './ProjectDesk';
 import styles from './projects.module.css';
 

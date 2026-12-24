@@ -4,8 +4,8 @@ import { Box } from '@/features/site/components/Box';
 import { CopyLine } from '@/features/site/components/CopyLine';
 import { Reveal } from '@/features/site/components/Reveal';
 import { Window } from '@/features/site/components/Window';
-import { Ask, More } from '@/features/site/features/kit';
-import { EVIDENCE } from './evidence';
+import { Ask, More } from '@/features/site/features/Kit';
+import { EVIDENCE } from './Evidence';
 import styles from './brief.module.css';
 
 const order = (index: number) => ({ '--s-i': index }) as CSSProperties;

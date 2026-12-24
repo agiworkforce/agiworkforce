@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { AlertCircle, Check, Hand, X } from 'lucide-react';
-import { Piece } from './kit';
+import { Piece } from './Kit';
 import styles from './tools.module.css';
 
 export interface PolicyChoice {

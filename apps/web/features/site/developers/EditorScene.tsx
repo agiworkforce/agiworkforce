@@ -22,7 +22,7 @@ import {
   TrafficLights,
 } from '@/features/marketing/components/app-preview/AppPreviews';
 import { AgiMark } from '@shared/components/agi/AgiMark';
-import { CodeLine } from './code-tokens';
+import { CodeLine } from './CodeTokens';
 import styles from './editor-scene.module.css';
 
 export interface EditorLine {

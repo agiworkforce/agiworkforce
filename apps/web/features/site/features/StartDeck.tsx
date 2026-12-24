@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { FileText, ImageIcon, ListChecks, MessageSquare, Telescope } from 'lucide-react';
-import { Ask } from './kit';
+import { Ask } from './Kit';
 import styles from './hub.module.css';
 
 const GLYPH = {

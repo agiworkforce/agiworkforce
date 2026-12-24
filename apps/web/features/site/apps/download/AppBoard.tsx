@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { AVAILABLE_NOW_LABEL, type SurfaceId } from '@/lib/surface-status';
-import { More } from '@/features/site/features/kit';
+import { More } from '@/features/site/features/Kit';
 import { Window } from '@/features/site/components/Window';
 import styles from './app-board.module.css';
 

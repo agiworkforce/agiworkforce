@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { SLASH_SCENES } from '../vscode/slash-scenes';
+import { SLASH_SCENES } from '../vscode/SlashScenes';
 
 const WEB = path.resolve(__dirname, '../../../..');
 const EXTENSION = path.resolve(WEB, '../extension-vscode');

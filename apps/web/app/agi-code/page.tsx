@@ -7,11 +7,11 @@ import { Box } from '@/features/site/components/Box';
 import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import styles from '@/features/site/developers/code/code.module.css';
-import { RUN_FRAMES } from '@/features/site/developers/code/run-frames';
+import { RUN_FRAMES } from '@/features/site/developers/code/RunFrames';
 import { RunStrip } from '@/features/site/developers/code/RunStrip';
 import { StartCommand, type StartQuestion } from '@/features/site/developers/code/StartCommand';
-import { AccessLine, Branch, Chips, Cmd, Finding, Lines } from '@/features/site/developers/pieces';
-import { More } from '@/features/site/developers/parts';
+import { AccessLine, Branch, Chips, Cmd, Finding, Lines } from '@/features/site/developers/Pieces';
+import { More } from '@/features/site/developers/Parts';
 import { SURFACE_STATUS, surfaceCta } from '../../lib/marketing-constants';
 
 const DEVELOPER_SURFACE_PLANS = billingPlanCapabilityPlanLabels('developer_surfaces');

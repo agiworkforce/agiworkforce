@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowUp, ChevronDown, FileText, Globe, Mic, Palette, Plus, X } from 'lucide-react';
 import { AgiMark } from '@shared/components/agi/AgiMark';
-import { Piece } from './kit';
+import { Piece } from './Kit';
 import styles from './ai-chat.module.css';
 
 export type ComposerPart = 'attach' | 'dictate' | 'search' | 'model';

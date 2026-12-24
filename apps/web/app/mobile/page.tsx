@@ -13,8 +13,8 @@ import {
   LocalPiece,
   ModelsPiece,
   SettingsPiece,
-} from '@/features/site/apps/mobile/pieces';
-import { DocumentPiece, FactsPiece } from '@/features/site/features/boxes';
+} from '@/features/site/apps/mobile/Pieces';
+import { DocumentPiece, FactsPiece } from '@/features/site/features/Boxes';
 import { LAUNCH, NOTIFY_CTA, SURFACE_STATUS } from '../../lib/marketing-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
 import styles from '@/features/site/apps/mobile/mobile.module.css';

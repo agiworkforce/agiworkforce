@@ -2,7 +2,7 @@ import { AlertTriangle, ArrowRight, Clock, Laptop } from 'lucide-react';
 import { PRODUCT_NAMES, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { AgiMark } from '@shared/components/agi/AgiMark';
 import { AppComposer } from '@/features/marketing/components/app-preview/AppPreviews';
-import { Piece } from '@/features/site/features/kit';
+import { Piece } from '@/features/site/features/Kit';
 import type { DeskShortcut } from './MacDesk';
 import styles from './pieces.module.css';
 

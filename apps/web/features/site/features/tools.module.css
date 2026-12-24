@@ -150,7 +150,7 @@
   border-radius: 0.625rem;
   background: var(--chat-code-bg);
   font:
-    400 0.8125rem/1.55 var(--font-mona-mono),
+    400 0.8125rem/1.55 var(--font-mona-mono, ui-monospace),
     ui-monospace,
     monospace;
   font-variant-ligatures: none;

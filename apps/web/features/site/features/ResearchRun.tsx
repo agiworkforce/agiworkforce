@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Check, Plus, Telescope, X } from 'lucide-react';
-import { Piece } from './kit';
+import { Piece } from './Kit';
 import styles from './deep-research.module.css';
 
 type Phase = 'plan' | 'running' | 'done';

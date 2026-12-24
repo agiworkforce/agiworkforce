@@ -17,9 +17,9 @@ import {
   ReportPiece,
   SkillsPiece,
   VoicePiece,
-} from './boxes';
+} from './Boxes';
 import { StartDeck, type Starter } from './StartDeck';
-import { More, type PageAction } from './kit';
+import { More, type PageAction } from './Kit';
 import styles from './hub.module.css';
 
 const order = (index: number) => ({ '--s-i': index }) as CSSProperties;

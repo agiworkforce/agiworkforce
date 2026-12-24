@@ -1,7 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { formatPrivacyModeLabel, PRODUCT_NAMES } from '@agiworkforce/types';
 import { SitePage } from '@/features/site/components/SitePage';
-import { More } from '@/features/site/features/kit';
+import { More } from '@/features/site/features/Kit';
 import { FirstMessage } from '@/features/site/apps/start/FirstMessage';
 import {
   StartCli,

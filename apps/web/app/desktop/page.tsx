@@ -20,7 +20,7 @@ import {
   SchedulePiece,
   ScreenPiece,
   ShortcutPiece,
-} from '@/features/site/apps/desktop/pieces';
+} from '@/features/site/apps/desktop/Pieces';
 import { DesktopAppPreview } from '@/features/marketing/components/app-preview/AppPreviews';
 import { SURFACE_STATUS } from '@/lib/surface-status';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';

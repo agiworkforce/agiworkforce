@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, FileText, MessageSquare } from 'lucide-react';
-import { Piece } from './kit';
+import { Piece } from './Kit';
 import styles from './projects.module.css';
 
 export interface Preset {

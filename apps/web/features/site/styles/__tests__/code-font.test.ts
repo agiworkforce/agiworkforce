@@ -4,7 +4,7 @@ import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const WEB_ROOT = resolve(__dirname, '../../../..');
-const SETS_CODE_FACE = /font(?:-family)?:[^;]*var\(--(?:s-code|font-mona-mono)\)/u;
+const SETS_CODE_FACE = /font(?:-family)?:[^;]*var\(--(?:s-code|font-mona-mono)\b/u;
 
 function stylesheets(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

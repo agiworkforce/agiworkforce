@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Ask } from './kit';
+import { Ask } from './Kit';
 import styles from './ai-chat.module.css';
 
 export interface SlashCommand {

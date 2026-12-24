@@ -3,7 +3,7 @@
 import { startTransition, useId, useState, ViewTransition } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { BoatPicture, type BoatScene } from './BoatPicture';
-import { Ask } from './kit';
+import { Ask } from './Kit';
 import styles from './images.module.css';
 
 /** A style is a phrase added to the prompt. Pick one and the prompt below has it, ready to send. */

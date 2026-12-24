@@ -3,7 +3,7 @@ import { AgiMark } from '@shared/components/agi/AgiMark';
 import { WaitlistTrigger } from '@/features/marketing/components/WaitlistModal';
 import { Action, Arrow } from '@/features/site/components/Action';
 import { Box } from '@/features/site/components/Box';
-import { More } from '@/features/site/features/kit';
+import { More } from '@/features/site/features/Kit';
 import { Reveal } from '@/features/site/components/Reveal';
 import styles from './desktop.module.css';
 

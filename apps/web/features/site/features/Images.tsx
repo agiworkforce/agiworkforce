@@ -6,7 +6,7 @@ import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { BoatPicture } from './BoatPicture';
 import { ImageBench, StylePrompt, type ReviseWay } from './ImageBench';
-import { More, type PageAction } from './kit';
+import { More, type PageAction } from './Kit';
 import styles from './images.module.css';
 
 const order = (index: number) => ({ '--s-i': index }) as CSSProperties;

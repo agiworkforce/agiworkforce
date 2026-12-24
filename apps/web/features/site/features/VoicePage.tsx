@@ -5,7 +5,7 @@ import { Action } from '@/features/site/components/Action';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
-import { More, type PageAction } from './kit';
+import { More, type PageAction } from './Kit';
 import { VoiceDesk, type VoiceControl, type VoiceWords } from './VoiceDesk';
 import { Wave } from './Wave';
 import styles from './voice.module.css';

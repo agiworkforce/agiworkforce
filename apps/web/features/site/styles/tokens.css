@@ -86,9 +86,9 @@
   --s-light-minimise: #febc2e;
   --s-light-zoom: #28c840;
 
-  --s-display: var(--font-mona), system-ui, sans-serif;
-  --s-body: var(--font-mona), system-ui, sans-serif;
-  --s-code: var(--font-mona-mono), ui-monospace, monospace;
+  --s-display: var(--font-mona, 'Mona Sans'), system-ui, sans-serif;
+  --s-body: var(--font-mona, 'Mona Sans'), system-ui, sans-serif;
+  --s-code: var(--font-mona-mono, ui-monospace), ui-monospace, monospace;
 
   --s-t-hero: clamp(2.375rem, 1.5rem + 3.1vw, 4.125rem);
   --s-t-1: clamp(1.875rem, 1.35rem + 1.75vw, 2.875rem);

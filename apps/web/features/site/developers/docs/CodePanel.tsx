@@ -3,7 +3,7 @@
 import { createContext, useContext, useId, useMemo, useState, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { useTablistKeyboard } from '@agiworkforce/ui';
-import { CodeLine, type CodeLanguage } from '../code-tokens';
+import { CodeLine, type CodeLanguage } from '../CodeTokens';
 import styles from './code-panel.module.css';
 
 export interface CodeSample {

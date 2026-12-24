@@ -7,9 +7,9 @@ import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
-import { DocumentPiece, FactsPiece, PermissionsPiece, ProjectPiece } from './boxes';
+import { DocumentPiece, FactsPiece, PermissionsPiece, ProjectPiece } from './Boxes';
 import { ChatAnatomy, type AnatomyNote } from './ChatAnatomy';
-import { type PageAction } from './kit';
+import { type PageAction } from './Kit';
 import { SlashDeck, type SlashCommand } from './SlashDeck';
 import styles from './ai-chat.module.css';
 

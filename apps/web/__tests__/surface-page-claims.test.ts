@@ -839,9 +839,9 @@ describe('/support chrome-extension, managed chat is on every cloud plan', () =>
 describe('/about, the colophon names every face the page is set in', () => {
   it('sets the public site in Mona Sans and its code and dates in Mona Sans Mono', () => {
     const tokens = readFileSync(join(WEB_ROOT, 'features', 'site', 'styles', 'tokens.css'), 'utf8');
-    expect(tokens).toMatch(/--s-display: var\(--font-mona\)/u);
-    expect(tokens).toMatch(/--s-body: var\(--font-mona\)/u);
-    expect(tokens).toMatch(/--s-code: var\(--font-mona-mono\)/u);
+    expect(tokens).toMatch(/--s-display: var\(--font-mona\b/u);
+    expect(tokens).toMatch(/--s-body: var\(--font-mona\b/u);
+    expect(tokens).toMatch(/--s-code: var\(--font-mona-mono\b/u);
     const about = readFileSync(
       join(WEB_ROOT, 'features', 'site', 'company', 'about.module.css'),
       'utf8',

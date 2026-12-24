@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Check, CheckCheck, Undo2, X } from 'lucide-react';
-import { CodeLine } from '../code-tokens';
+import { CodeLine } from '../CodeTokens';
 import styles from './diff-review.module.css';
 
 type Verdict = 'open' | 'accepted' | 'rejected';

@@ -1,7 +1,7 @@
 import { Check, Cloud, Cpu, Download, FolderOpen, Lock, MessageSquare, Plus } from 'lucide-react';
 import { ChevronDown, ChevronRight, Mic, Send } from 'lucide-react';
 import { AgiMark } from '@shared/components/agi/AgiMark';
-import { Piece } from '@/features/site/features/kit';
+import { Piece } from '@/features/site/features/Kit';
 import styles from './pieces.module.css';
 
 /* Parts of the phone app at the size a hand meets them. */

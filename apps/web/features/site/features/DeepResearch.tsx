@@ -10,7 +10,7 @@ import { Action } from '@/features/site/components/Action';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
-import { Ask, More, type PageAction } from './kit';
+import { Ask, More, type PageAction } from './Kit';
 import { PlanDesk, ReportStage, ResearchRun } from './ResearchRun';
 import styles from './deep-research.module.css';
 

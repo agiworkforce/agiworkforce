@@ -11,7 +11,7 @@ import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
-import { Ask, type PageAction } from './kit';
+import { Ask, type PageAction } from './Kit';
 import { SourceSplit } from './SourceSplit';
 import { VersionDesk, type VersionRule } from './VersionDesk';
 import styles from './artifacts.module.css';
