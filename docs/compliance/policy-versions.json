@@ -109,6 +109,12 @@
       "served": "236ade61fcd59c4b87622b7bd2bd89b0f4d5612c",
       "main": "3441bc73d8746a2c1aa1ab894b92619e5e1805f2",
       "note": "Production read on 2026-12-19 with public requests: /api/version named no application commit (it returned \"unknown\") and returned deployment dpl_6K5AXXLki5qGHg4WUacv82G4dX7N, migration sequence 473 (0473_product_analytics_client_dimensions.sql, applied 2026-12-11) and a model registry digest of 6b1ca33b589d over 264 models. /privacy printed Last updated 2026-12-08, /terms, /data-use, /privacy/india and /subprocessors 2026-12-04, /dpa and /trust 2026-11-21, and /supported-countries and /legal/government-requests 2026-10-08, the dates POLICY_LAST_UPDATED gives at the served commit. Because the endpoint named no commit, the served commit is identified by what it did report: on main's first-parent line the four commits from bb46bb9aae to 236ade61fc, all of 2026-12-11, are the only ones whose generated registry has that digest together with migration 0473, and all four print these dates; 236ade61fc is the newest of them. The privacy policy dated 2026-12-08 was therefore published and applied until its replacement ships, as were the terms and data use versions of 2026-12-04, the DPA of 2026-11-21 and the supported countries and government requests pages of 2026-10-08. 3441bc73d8 is the commit on this branch that moves those six policies to 2026-12-19; it has to reach main by a merge commit, not a squash or a rebase. No email notice is asserted."
+    },
+    {
+      "checkedOn": "2026-12-24",
+      "served": "808f2b7a1f006ef2b4eab78654cbe25009065d98",
+      "main": "954f55e5946a1c2cec9c8c3faa88c410538c3988",
+      "note": "Production read on 2026-12-24 (UTC) with public requests: /api/version returned application commit e6a9340529e8ec1d392103af3b220e92fcc36218 and deployment dpl_6Ye5cJTeAZcxLcbqUof2HMZcJG1J with migration sequence 486, and /privacy and /subprocessors printed Last updated 2026-12-21, the dates POLICY_LAST_UPDATED gives at that commit. The history rewrite of 2026-12-22 changed that commit's id; 808f2b7a1f is the same commit on main today, with the same dates. The privacy policy and the subprocessors page of 2026-12-21 were therefore published and apply until their replacements ship. 954f55e594 is the commit on this branch that moves both to 2026-12-24; it has to reach main by a merge commit, not a squash or a rebase. No email notice is asserted."
     }
   ],
   "documents": {
