@@ -494,12 +494,20 @@ describe('SupportWidgetMount', () => {
 });
 
 describe('route visibility rules', () => {
-  it('shows the launcher on public pages where people come to solve a problem', () => {
-    for (const route of ['/help', '/help/getting-started', '/support', '/pricing']) {
-      expect(isSupportWidgetVisible(route)).toBe(true);
+  it('shows the launcher only on the pages people open to ask for help', () => {
+    for (const route of ['/help', '/help/getting-started', '/support', '/contact']) {
+      expect(isSupportWidgetVisible(route), route).toBe(true);
     }
-    expect(isSupportWidgetVisible('/refund-policy')).toBe(true);
-    expect(isSupportWidgetVisible('/status')).toBe(false);
+    for (const route of [
+      '/pricing',
+      '/refund-policy',
+      '/sla',
+      '/contact-sales',
+      '/status',
+      '/faq',
+    ]) {
+      expect(isSupportWidgetVisible(route), route).toBe(false);
+    }
     expect(isSupportWidgetVisible(null)).toBe(false);
   });
 
@@ -522,7 +530,7 @@ describe('route visibility rules', () => {
   it('does not treat a prefix collision as a match', () => {
     expect(isSupportWidgetVisible('/helpful')).toBe(false);
     expect(isSupportWidgetVisible('/supporting')).toBe(false);
-    expect(isSupportWidgetVisible('/pricing-old')).toBe(false);
+    expect(isSupportWidgetVisible('/contact-us')).toBe(false);
   });
 
   it('lists only absolute paths', () => {

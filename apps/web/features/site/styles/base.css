@@ -245,7 +245,8 @@
 }
 
 [data-site] .s-btn[data-kind='text'] {
-  padding-inline: 0.25rem;
+  border-inline-width: 0;
+  padding-inline: 0;
   background: transparent;
   box-shadow: none;
   color: var(--s-ink);
