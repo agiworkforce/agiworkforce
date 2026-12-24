@@ -22,7 +22,7 @@ concurrency:
 jobs:
   scope:
     name: CodeQL Rust scope
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     # Always runs, so this release-gate workflow never concludes `skipped`.
     # On a push to main the Rust analysis runs when a Rust or Cargo file (or a
@@ -57,12 +57,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
         run: node scripts/production-deploy-scope.mjs --ci-lanes codeql-analysis.yml >> "$GITHUB_OUTPUT"
 
   interpreted:
     name: CodeQL (${{ matrix.language }})
     if: github.event.repository.private == false
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 60
     permissions:
       contents: read
@@ -85,7 +86,7 @@ jobs:
     name: CodeQL (rust)
     needs: scope
     if: needs.scope.outputs.rust == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 60
     permissions:
       contents: read

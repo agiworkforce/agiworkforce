@@ -443,7 +443,11 @@ const deployScopeInput = (key) => (file) => classifyDeployScope([file])[key];
 
 // `job` is the workflow job id, `jobs` the display name of every job it
 // expands to. `laptopProof` marks the test lanes the owner accepted the laptop
-// as judge for (scripts/ci-lane-proof.mjs); no other lane reads a proof. A lane succeeded on a run only when every one of those names is
+// as judge for (scripts/ci-lane-proof.mjs); no other lane reads a proof.
+// `whenPrivate` moves a lane while the repository is private and its checks run
+// on our own machines: 'main' takes it off pull requests, 'release' runs it only
+// on a manual CI run, which --release-lanes-ready then demands of a release. A
+// public repository ignores it. A lane succeeded on a run only when every one of those names is
 // present and concluded success. production-deploy-scope.test.mjs holds both
 // against the workflow files.
 export const CI_LANES = {
@@ -499,6 +503,7 @@ export const CI_LANES = {
     {
       // Dependency audit and Semgrep read every source file and manifest.
       id: 'security',
+      whenPrivate: 'main',
       job: 'security',
       jobs: ['Security scans'],
       inputs: (file) => !isDocumentationOnly(file),
@@ -545,6 +550,7 @@ export const CI_LANES = {
     },
     {
       id: 'mobile_e2e',
+      whenPrivate: 'main',
       job: 'mobile-e2e',
       jobs: ['Mobile E2E (iOS simulator)'],
       inputs: deployScopeInput('mobile'),
@@ -557,6 +563,7 @@ export const CI_LANES = {
     },
     {
       id: 'web_a11y',
+      whenPrivate: 'main',
       job: 'web-a11y',
       jobs: [
         'Web E2E and accessibility audit (1 of 2)',
@@ -566,18 +573,21 @@ export const CI_LANES = {
     },
     {
       id: 'clippy_all_features',
+      whenPrivate: 'main',
       job: 'clippy-all-features',
       jobs: ['Clippy (all features)'],
       inputs: deployScopeInput('native'),
     },
     {
       id: 'macos_smoke',
+      whenPrivate: 'main',
       job: 'macos-smoke',
       jobs: ['macOS Rust smoke (cargo check + clippy)'],
       inputs: deployScopeInput('native'),
     },
     {
       id: 'windows_smoke',
+      whenPrivate: 'release',
       job: 'windows-smoke',
       jobs: ['Windows Rust smoke (cargo check + tests, --skip linux-only)'],
       inputs: deployScopeInput('native'),
@@ -585,13 +595,21 @@ export const CI_LANES = {
     {
       id: 'native_gpui',
       job: 'native-gpui',
-      jobs: ['Native GPUI desktop (ubuntu-24.04)', 'Native GPUI desktop (windows-latest)'],
+      jobs: ['Native GPUI desktop (ubuntu-24.04)'],
+      inputs: deployScopeInput('native'),
+    },
+    {
+      id: 'native_gpui_windows',
+      whenPrivate: 'release',
+      job: 'native-gpui-windows',
+      jobs: ['Native GPUI desktop (windows-latest)'],
       inputs: deployScopeInput('native'),
     },
   ],
   'test-l1.yml': [
     {
       id: 'test_l1',
+      whenPrivate: 'main',
       job: 'test-l1',
       jobs: [
         'test-l1 (web 1 of 4)',
@@ -647,6 +665,7 @@ export const CI_LANES = {
       // apps/web/Dockerfile copies the whole context and builds web with its
       // workspace dependencies; the DAST run also applies the migrations.
       id: 'web_image_scan',
+      whenPrivate: 'main',
       job: 'web-image-scan-and-dast',
       jobs: ['Container scan and DAST, web image'],
       inputs: (file) =>
@@ -686,6 +705,18 @@ export const CI_LANES = {
 // The result's `base` is the commit an incremental turbo selection measures
 // from, or 'all' when the lane must run its whole graph.
 export function decideCiLane(lane, workflow, context) {
+  if (context.manual === true) {
+    if (context.laneSet === 'windows' && lane.whenPrivate !== 'release') {
+      return {
+        run: false,
+        base: 'all',
+        reason: 'this manual run asked for the Windows lanes only',
+      };
+    }
+  } else if (context.private === true) {
+    const moved = decideWhilePrivate(lane, context);
+    if (moved) return moved;
+  }
   const decision = decideFromChanges(lane, workflow, context);
   // A laptop proof stands in for a run only for an eligible lane, only on a
   // main push or pull request, and only when it was recorded for the exact
@@ -705,6 +736,20 @@ export function decideCiLane(lane, workflow, context) {
     };
   }
   return decision;
+}
+
+function decideWhilePrivate(lane, context) {
+  if (lane.whenPrivate === 'release') {
+    return {
+      run: false,
+      base: 'all',
+      reason: 'runs before a release while the repository is private',
+    };
+  }
+  if (lane.whenPrivate === 'main' && context.mode === 'pull_request') {
+    return { run: false, base: 'all', reason: 'runs on main while the repository is private' };
+  }
+  return null;
 }
 
 function decideFromChanges(lane, workflow, context) {
@@ -896,6 +941,12 @@ export async function selectCiLanes(workflow, environment = process.env, options
     head: options.head ?? (() => gitText(['rev-parse', 'HEAD']).trim()),
   };
   const event = environment.GITHUB_EVENT_NAME;
+  const isPrivate = environment.REPOSITORY_PRIVATE === 'true';
+  const visibility = {
+    private: isPrivate,
+    manual: event === 'workflow_dispatch',
+    laneSet: environment.CI_LANE_SET || 'all',
+  };
   const contexts = new Map();
   const filesFor = new Map();
   const changedSince = (base) => {
@@ -963,7 +1014,7 @@ export async function selectCiLanes(workflow, environment = process.env, options
       }
       baselines = await findLaneBaselines({
         workflow,
-        lanes,
+        lanes: isPrivate ? lanes.filter((lane) => lane.whenPrivate !== 'release') : lanes,
         repository: environment.GITHUB_REPOSITORY,
         token: environment.GITHUB_TOKEN,
         runId: environment.GITHUB_RUN_ID,
@@ -1026,7 +1077,10 @@ export async function selectCiLanes(workflow, environment = process.env, options
   for (const lane of lanes) {
     const context = contexts.get(lane.id);
     const proof = lane.laptopProof ? proven.get(lane.id) : undefined;
-    decisions.set(lane.id, decideCiLane(lane, workflow, proof ? { ...context, proof } : context));
+    decisions.set(
+      lane.id,
+      decideCiLane(lane, workflow, { ...context, ...visibility, ...(proof ? { proof } : {}) }),
+    );
   }
   return decisions;
 }
@@ -1149,7 +1203,9 @@ export async function githubJson(pathAndQuery, token, options = {}) {
     ...options.request,
   });
   if (!response.ok) {
-    throw new Error(`GitHub API ${pathAndQuery} returned ${response.status}`);
+    throw Object.assign(new Error(`GitHub API ${pathAndQuery} returned ${response.status}`), {
+      status: response.status,
+    });
   }
   let body;
   try {
@@ -1281,6 +1337,79 @@ export async function requireZeroOpenAlerts(candidate, options = {}) {
   if (alerts.length) throw new Error('Open code scanning alerts block deployment');
 }
 
+// A private repository without a code scanning licence has no alerts to read: GitHub answers 403
+// or 404. Only that repository's own API answer may waive the read, and Semgrep, which runs inside
+// CI, stays the analysis that gates the candidate.
+async function isPrivateRepository(candidate, options) {
+  const repository = await githubJson(`/repos/${candidate.repository}`, candidate.token, options);
+  if (repository?.full_name !== candidate.repository || typeof repository.private !== 'boolean') {
+    throw new Error('GitHub did not state the visibility of the repository');
+  }
+  return repository.private;
+}
+
+async function requireScanningAccepted(candidate, options) {
+  try {
+    await requireZeroOpenAlerts(candidate, options);
+  } catch (error) {
+    if (![403, 404].includes(error?.status)) throw error;
+    if (!(await isPrivateRepository(candidate, options))) throw error;
+  }
+}
+
+// Required reviewers and environment branch rules do not apply to a private repository on the
+// Free plan, so there the owner names the one commit that may be deployed.
+export async function requireDeployApproval(candidate, environment, options = {}) {
+  if (!(await isPrivateRepository(candidate, options))) return;
+  if (environment.DEPLOY_APPROVED_SHA !== candidate.sha) {
+    throw new Error(
+      `The owner has not approved ${candidate.sha} for deployment. Set the repository variable ` +
+        'AGI_DEPLOY_APPROVED_SHA to that full commit, then run this job again',
+    );
+  }
+}
+
+// The lanes a private repository keeps for releases must have passed on this exact commit, in a
+// manual CI run.
+export async function requireReleaseLanes(environment = process.env, options = {}) {
+  const candidate = requireCandidate(environment);
+  if (!(await isPrivateRepository(candidate, options))) return false;
+  const query = new URLSearchParams({
+    event: 'workflow_dispatch',
+    head_sha: candidate.sha,
+    per_page: '100',
+  });
+  const runs = await githubPages(
+    `/repos/${candidate.repository}/actions/workflows/ci.yml/runs?${query}`,
+    candidate.token,
+    'workflow_runs',
+    options,
+  );
+  const missing = new Set(CI_LANES['ci.yml'].filter((lane) => lane.whenPrivate === 'release'));
+  for (const run of runs) {
+    if (
+      run?.head_sha !== candidate.sha ||
+      run.event !== 'workflow_dispatch' ||
+      run.head_repository?.full_name !== candidate.repository ||
+      run.path?.split('@')[0] !== '.github/workflows/ci.yml'
+    ) {
+      throw new Error('GitHub returned an invalid release lane run');
+    }
+    const jobs = await githubPages(
+      `/repos/${candidate.repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`,
+      candidate.token,
+      'jobs',
+      options,
+    );
+    for (const lane of missing) if (laneSucceeded(lane, jobs)) missing.delete(lane);
+    if (!missing.size) return true;
+  }
+  throw new Error(
+    `No manual CI run passed ${[...missing].flatMap((lane) => lane.jobs).join(' and ')} on ` +
+      `${candidate.sha}. Run the CI workflow by hand on this commit with lanes set to windows`,
+  );
+}
+
 async function relayVerdictState(candidate, environment, options) {
   const statuses = await githubPages(
     `/repos/${candidate.repository}/commits/${candidate.sha}/status?per_page=100`,
@@ -1356,6 +1485,7 @@ export async function requireReleaseReady(environment = process.env, options = {
   const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const timeoutMs = options.timeoutMs ?? RELEASE_READINESS.timeoutSeconds * 1000;
   const deadline = now() + timeoutMs;
+  await requireDeployApproval(candidate, environment, options);
   options = {
     ...options,
     signal: globalThis.AbortSignal.timeout(
@@ -1369,7 +1499,7 @@ export async function requireReleaseReady(environment = process.env, options = {
       ),
     );
     if (workflows.every(Boolean)) {
-      await requireZeroOpenAlerts(candidate, options);
+      await requireScanningAccepted(candidate, options);
       if (!options.requireRelay || (await relayVerdictState(candidate, environment, options))) {
         if (options.requireRelay) {
           await verifyRelayCommit(environment.SIGNALING_DEPLOY_URL, candidate.sha, {
@@ -1377,7 +1507,7 @@ export async function requireReleaseReady(environment = process.env, options = {
             fetchImpl: options.relayFetchImpl ?? options.fetchImpl,
             attempts: 1,
           });
-          await requireZeroOpenAlerts(candidate, options);
+          await requireScanningAccepted(candidate, options);
         }
         return;
       }
@@ -1522,6 +1652,15 @@ async function main() {
       noWait: process.argv.includes('--no-wait'),
     });
     console.log('The candidate is release ready');
+    return;
+  }
+  if (process.argv.includes('--release-lanes-ready')) {
+    const checked = await requireReleaseLanes();
+    console.log(
+      checked
+        ? 'The Windows lanes passed on this commit'
+        : 'The repository is public, so CI runs the Windows lanes on main',
+    );
     return;
   }
   if (process.argv.includes('--publish-relay-verdict')) {

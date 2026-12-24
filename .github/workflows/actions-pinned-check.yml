@@ -22,7 +22,7 @@ on:
 jobs:
   check:
     name: All third-party actions are SHA-pinned
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     permissions:
       contents: read
     steps:

@@ -6,6 +6,8 @@ import { spawnSync } from 'node:child_process';
 import { parse as parseYaml } from 'yaml';
 import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
 import { CI_LANES, RELEASE_READINESS } from './production-deploy-scope.mjs';
+import { checkRunners } from './lib/ci-runners.mjs';
+import { downloadsBaseErrors } from './lib/release-downloads.mjs';
 import { tauriCargoFeatureMismatches } from './lib/tauri-cargo-features.mjs';
 
 const root = process.cwd();
@@ -308,6 +310,8 @@ function requireCiLanesWired() {
 }
 
 requireOperabilityChainCoveredByCi();
+errors.push(...checkRunners(root));
+errors.push(...downloadsBaseErrors(root));
 
 requireIncludes('.github/workflows/ci.yml', 'python3 scripts/check-no-conflict-markers.py');
 requireIncludes('.github/workflows/ci.yml', 'fetch-depth: 0');
@@ -633,7 +637,7 @@ requireIncludes('.github/workflows/release-desktop.yml', 'uploadUpdaterJson: fal
 requireIncludes('.github/workflows/release-desktop.yml', 'Verify Linux release artifacts');
 requireIncludes('.github/workflows/release-desktop.yml', 'minisign -Vm');
 requireIncludes('.github/workflows/release-desktop.yml', 'dpkg-deb --info');
-requireIncludes('.github/workflows/release-desktop.yml', 'runs-on: macos-15');
+requireIncludes('.github/workflows/release-desktop.yml', "'agi-macos' || 'macos-15' }}");
 requireIncludes('.github/workflows/release-desktop.yml', 'name: macos-release');
 requireIncludes(
   '.github/workflows/release-desktop.yml',
@@ -703,7 +707,7 @@ requireIncludes(
 );
 requireIncludes(
   '.github/workflows/release-desktop.yml',
-  'needs: [prepare-release, build-linux, build-macos, publish-release]',
+  'needs: [prepare-release, build-linux, build-macos, publish-release, downloads]',
 );
 requireNotIncludes(
   '.github/workflows/release-desktop.yml',
@@ -984,13 +988,10 @@ requireIncludes(
 );
 /**
  * The native lanes run on pull requests that change a native input (decided
- * 2026-12-01). They used to carry `github.ref == 'refs/heads/main'`, so a pull
- * request showed green while main later ran Rust, macOS and Windows for the
- * first time. The repository is public and its runners cost nothing, so a pull
- * request now proves what main will run. If the repository goes private the
- * macOS and Windows minutes are billed, and this is the decision to revisit:
- * change NATIVE_LANES' conditions here and the policy in
- * scripts/production-deploy-scope.mjs in the same commit.
+ * 2026-12-01), so a pull request proves what main will run. While the
+ * repository is private some of them move to main or to releases; that decision
+ * lives only in `whenPrivate` in scripts/production-deploy-scope.mjs, never in
+ * a condition here.
  */
 const NATIVE_LANES = {
   'rust-desktop-cli': 'rust_desktop_cli',
@@ -998,6 +999,7 @@ const NATIVE_LANES = {
   'macos-smoke': 'macos_smoke',
   'windows-smoke': 'windows_smoke',
   'native-gpui': 'native_gpui',
+  'native-gpui-windows': 'native_gpui_windows',
 };
 
 function requireNativeLanesAgree() {

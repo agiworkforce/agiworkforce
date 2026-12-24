@@ -43,7 +43,7 @@ concurrency:
 
 jobs:
   guardian:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     # Draft PRs are skipped until ready_for_review (config: review_drafts).
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
@@ -81,7 +81,7 @@ jobs:
         with:
           name: guardian-report-${{ github.event.pull_request.head.sha || github.sha }}
           path: .guardian/
-          retention-days: 30
+          retention-days: ${{ github.event.repository.private == true && 1 || 30 }}
 
       - name: Publish Check Runs and PR summary
         # Fork PRs carry a read-only token; publishing is skipped and the

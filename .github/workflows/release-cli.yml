@@ -36,7 +36,10 @@ env:
 jobs:
   validate-version:
     name: Validate CLI release version
-    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 20
     outputs:
       version: ${{ steps.release-metadata.outputs.version }}
@@ -55,6 +58,12 @@ jobs:
           node --test scripts/lib/rollout/release-guards.test.mjs
           node --test scripts/lib/rollout/channels.test.mjs
           node --test scripts/release/install-script.test.mjs
+
+      - name: Require the Windows checks a private repository runs by hand
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/production-deploy-scope.mjs --release-lanes-ready
 
       - name: Require a pinned release signing key
         if: github.event_name == 'push'
@@ -132,7 +141,7 @@ jobs:
   validate:
     name: Validate CLI source
     needs: validate-version
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -197,12 +206,12 @@ jobs:
       matrix:
         include:
           - target: aarch64-apple-darwin
-            os: macos-15
+            os: &macos ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'macos-15' }}
             platform: darwin-arm64
             archive: tar.gz
             smoke: true
           - target: x86_64-apple-darwin
-            os: macos-15
+            os: *macos
             platform: darwin-x64
             archive: tar.gz
             smoke: false
@@ -533,12 +542,24 @@ jobs:
           draft: false
           prerelease: ${{ needs.validate-version.outputs.prerelease }}
 
+  downloads:
+    name: Offer the release from the downloads address
+    needs: github-release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/publish-downloads.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      AGI_DOWNLOADS_ACCESS_KEY_ID: ${{ secrets.AGI_DOWNLOADS_ACCESS_KEY_ID }}
+      AGI_DOWNLOADS_SECRET_ACCESS_KEY: ${{ secrets.AGI_DOWNLOADS_SECRET_ACCESS_KEY }}
+
   # npm resolves this install fresh from the registry, so it runs in a job of
   # its own, after the release is published, holding only a read token.
   sentry-release:
     name: Register the CLI release in Sentry
     needs: [validate-version, github-release]
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 15
     permissions:
       contents: read

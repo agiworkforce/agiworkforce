@@ -4,6 +4,7 @@ import {
   resolveDesktopCloudReleaseRepository,
   resolveDesktopReleaseRepository,
 } from './github-desktop-releases';
+import { isReleaseDownloadUrl } from './release-index';
 
 const EXTERNAL_URL_ALLOWED_HOSTS = new Set<string>([
   'downloads.agiworkforce.com',
@@ -21,6 +22,7 @@ function trustedGitHubReleases(): ReadonlyArray<{ owner: string; repo: string }>
 }
 
 export function isTrustedReleaseAssetUrl(rawUrl: string): boolean {
+  if (isReleaseDownloadUrl(rawUrl)) return true;
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);

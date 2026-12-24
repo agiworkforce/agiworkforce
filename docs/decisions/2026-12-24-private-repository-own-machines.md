@@ -44,6 +44,10 @@ Last updated: 2026-12-24
 
 - The `main-protection` and `release-tags` rulesets, and the required reviewers on the production
   environments, are features of public repositories on this plan. A deploy needs another gate.
+- Environment secrets are ignored in a private repository on GitHub Free, so signing, store and
+  deploy keys are missing and those jobs stop. GitHub Team brings them, the rulesets and protected
+  branches back. The free way, repository secrets, lets anyone who can push read the keys. The
+  recommendation is Team for the one seat; it is a new monthly cost, so the founder decides.
 - Public forks stay public and are detached. One is known. What was already copied stays copied.
 - Windows checks have no machine of ours; they run for releases, within the included amount.
 
@@ -56,3 +60,5 @@ Last updated: 2026-12-24
 - <https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility>
 - <https://github.blog/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/>
 - <https://developers.cloudflare.com/r2/pricing/>
+- <https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments>
+- <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets>

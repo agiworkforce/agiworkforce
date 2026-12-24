@@ -13,12 +13,21 @@ on:
   # merge_group takes no path filter, so a group always reports the check.
   merge_group:
     types: [checks_requested]
+  # `windows` runs only the lanes a private repository keeps for releases.
+  workflow_dispatch:
+    inputs:
+      lanes:
+        description: 'Which lanes to run'
+        required: true
+        default: all
+        type: choice
+        options: [all, windows]
 
 # Each merge group has its own ref. A cancelled group run reports a failed
 # `CI complete` and ejects its pull request from the queue, so only pull
 # request and main runs cancel the run they supersede.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-manual' || '' }}
   cancel-in-progress: ${{ github.event_name != 'merge_group' }}
 
 # Limit GITHUB_TOKEN permissions to minimum required
@@ -28,7 +37,7 @@ permissions:
 jobs:
   scope:
     name: Change scope
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     # Reads this workflow's earlier main runs to find, per lane, the last commit
     # on which that lane passed. It always runs and succeeds, so the workflow
@@ -57,6 +66,7 @@ jobs:
       macos_smoke_changed: ${{ steps.scope.outputs.macos_smoke }}
       windows_smoke_changed: ${{ steps.scope.outputs.windows_smoke }}
       native_gpui_changed: ${{ steps.scope.outputs.native_gpui }}
+      native_gpui_windows_changed: ${{ steps.scope.outputs.native_gpui_windows }}
       js_lint_base: ${{ steps.scope.outputs.js_lint_base }}
       js_typecheck_base: ${{ steps.scope.outputs.js_typecheck_base }}
       js_build_base: ${{ steps.scope.outputs.js_build_base }}
@@ -91,11 +101,13 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+          CI_LANE_SET: ${{ inputs.lanes }}
         run: node scripts/production-deploy-scope.mjs --ci-lanes ci.yml >> "$GITHUB_OUTPUT"
 
   repo-guards:
     name: Repository guards
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -188,7 +200,7 @@ jobs:
 
   database:
     name: Postgres migrations and RLS
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.database_changed == 'true'
     timeout-minutes: 30
@@ -249,7 +261,7 @@ jobs:
 
   js-lint:
     name: JS lint
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.js_lint_changed == 'true'
     timeout-minutes: 30
@@ -263,7 +275,7 @@ jobs:
           filter: blob:none
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -297,7 +309,7 @@ jobs:
 
   js-typecheck:
     name: JS typecheck
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.js_typecheck_changed == 'true'
     timeout-minutes: 30
@@ -311,7 +323,7 @@ jobs:
           filter: blob:none
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -357,7 +369,7 @@ jobs:
 
   js-verify:
     name: JS tests (${{ matrix.label }})
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     # A job-level `if` cannot read `matrix`, so the scope job emits the matrix
     # itself: only the selected test lanes, each with the base it measures
@@ -393,7 +405,7 @@ jobs:
           fetch-depth: 0
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -556,7 +568,7 @@ jobs:
 
   js-build:
     name: JS build and release packaging
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.js_build_changed == 'true'
     timeout-minutes: 45
@@ -584,7 +596,7 @@ jobs:
           filter: blob:none
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -670,7 +682,7 @@ jobs:
 
   security:
     name: Security scans
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.security_changed == 'true'
     timeout-minutes: 60
@@ -784,7 +796,7 @@ jobs:
             semgrep-results.json
             ${{ runner.temp }}/semgrep-analysis/rules.json
             ${{ runner.temp }}/semgrep-analysis/source-context.json
-          retention-days: 14
+          retention-days: ${{ github.event.repository.private == true && 1 || 14 }}
 
       - name: Semgrep gate (unaccepted findings block the merge)
         shell: bash
@@ -797,7 +809,7 @@ jobs:
 
   contracts:
     name: Contracts and schemas
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.contracts_changed == 'true'
     # One stage for every declared shape the product is held to: the model
@@ -866,10 +878,10 @@ jobs:
 
   rust-desktop-cli:
     name: Rust desktop and CLI (default features)
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     # Runs on pull requests too when a native input changed, so a pull
-    # request proves what main will run (public runners cost nothing). On
+    # request proves what main will run (docs/development/ci-and-deploys.md). On
     # main it runs when a native input changed since it last passed.
     if: needs.scope.outputs.rust_desktop_cli_changed == 'true'
     timeout-minutes: 120
@@ -1066,7 +1078,7 @@ jobs:
 
   desktop-e2e:
     name: Desktop E2E (deterministic mocks)
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.desktop_e2e_changed == 'true'
     timeout-minutes: 30
@@ -1162,7 +1174,7 @@ jobs:
         with:
           name: playwright-report
           path: apps/desktop/playwright-report
-          retention-days: 14
+          retention-days: ${{ github.event.repository.private == true && 1 || 14 }}
 
       - name: Stop Vite dev server
         if: always()
@@ -1173,7 +1185,7 @@ jobs:
 
   browser-extension-e2e:
     name: Chrome extension E2E (real Chromium)
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.browser_extension_e2e_changed == 'true'
     timeout-minutes: 30
@@ -1215,7 +1227,7 @@ jobs:
 
   vscode-extension-e2e:
     name: VS Code + CLI clean-profile E2E
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.vscode_extension_e2e_changed == 'true'
     timeout-minutes: 45
@@ -1275,7 +1287,7 @@ jobs:
     # macos-15 pins Xcode 16.4, whose Swift tools version cannot read
     # clerk-ios >= 1.2.0 (tools 6.2), so SPM resolution fails before the app
     # ever builds. macos-26 ships the Xcode 26 line that understands it.
-    runs-on: macos-26
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'macos-26' }}
     needs: scope
     if: needs.scope.outputs.mobile_e2e_changed == 'true'
     timeout-minutes: 75
@@ -1320,9 +1332,11 @@ jobs:
       # not recommended and slated for removal.
       - name: Install Detox simulator utilities
         run: |
-          brew tap wix/brew
-          brew trust --formula wix/brew/applesimutils
-          brew install applesimutils
+          if ! command -v applesimutils >/dev/null; then
+            brew tap wix/brew
+            brew trust --formula wix/brew/applesimutils
+            brew install applesimutils
+          fi
           pnpm --filter @agiworkforce/mobile exec detox build-framework-cache
 
       - name: Select an available iPhone simulator
@@ -1358,11 +1372,11 @@ jobs:
         with:
           name: mobile-detox-artifacts
           path: apps/mobile/artifacts/mobile-e2e
-          retention-days: 14
+          retention-days: ${{ github.event.repository.private == true && 1 || 14 }}
 
   web-renderer-e2e:
     name: Web renderer fixtures
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.web_renderer_e2e_changed == 'true'
     timeout-minutes: 20
@@ -1394,7 +1408,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -1459,7 +1473,7 @@ jobs:
             ${{ runner.temp }}/renderer-evidence
             ${{ runner.temp }}/renderer-sandbox.log
           if-no-files-found: error
-          retention-days: 14
+          retention-days: ${{ github.event.repository.private == true && 1 || 14 }}
 
       - name: Stop the owned sandbox fixture
         if: always()
@@ -1470,7 +1484,7 @@ jobs:
 
   web-a11y:
     name: Web E2E and accessibility audit (${{ matrix.shard }} of ${{ strategy.job-total }})
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     if: needs.scope.outputs.web_a11y_changed == 'true'
     timeout-minutes: 90
@@ -1532,7 +1546,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -1727,15 +1741,16 @@ jobs:
         if: failure()
         run: tail -n 300 apps/web/app.log
 
+      # A private repository has 500 MB of artifact storage in all, and this report is about 45 MB.
       - name: Upload Web Playwright report
-        if: always()
+        if: ${{ failure() || (always() && github.event.repository.private != true) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web-playwright-report-${{ matrix.shard }}
           path: |
             apps/web/playwright-report
             apps/web/test-results
-          retention-days: 14
+          retention-days: ${{ github.event.repository.private == true && 1 || 14 }}
 
       - name: Upload accessibility report
         if: always()
@@ -1743,7 +1758,7 @@ jobs:
         with:
           name: web-accessibility-report-${{ matrix.shard }}
           path: apps/web/reports/a11y-report.json
-          retention-days: 14
+          retention-days: ${{ github.event.repository.private == true && 1 || 14 }}
 
       - name: Stop Web app
         if: always()
@@ -1754,10 +1769,10 @@ jobs:
 
   clippy-all-features:
     name: Clippy (all features)
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     needs: scope
     # Runs on pull requests too when a native input changed, so a pull
-    # request proves what main will run (public runners cost nothing). On
+    # request proves what main will run (docs/development/ci-and-deploys.md). On
     # main it runs when a native input changed since it last passed.
     if: needs.scope.outputs.clippy_all_features_changed == 'true'
     timeout-minutes: 75
@@ -1850,10 +1865,10 @@ jobs:
   # this lane's evidence.
   macos-smoke:
     name: macOS Rust smoke (cargo check + clippy)
-    runs-on: macos-15
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'macos-15' }}
     needs: scope
     # Runs on pull requests too when a native input changed, so a pull
-    # request proves what main will run (public runners cost nothing). On
+    # request proves what main will run (docs/development/ci-and-deploys.md). On
     # main it runs when a native input changed since it last passed.
     if: needs.scope.outputs.macos_smoke_changed == 'true'
     timeout-minutes: 60
@@ -1909,7 +1924,7 @@ jobs:
     runs-on: windows-latest
     needs: scope
     # Runs on pull requests too when a native input changed, so a pull
-    # request proves what main will run (public runners cost nothing). On
+    # request proves what main will run (docs/development/ci-and-deploys.md). On
     # main it runs when a native input changed since it last passed.
     if: needs.scope.outputs.windows_smoke_changed == 'true'
     timeout-minutes: 90
@@ -1956,18 +1971,14 @@ jobs:
         run: cargo clippy --locked --workspace --lib -- -D warnings -D unsafe-code
 
   native-gpui:
-    name: Native GPUI desktop (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Native GPUI desktop (ubuntu-24.04)
+    runs-on: *linux
     needs: scope
     # Same policy as the other Rust lanes. macOS is covered by macos-smoke,
     # whose workspace check builds this crate with its default native UI.
     if: needs.scope.outputs.native_gpui_changed == 'true'
     timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest]
-    steps:
+    steps: &native-gpui-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # apt-get update fails for every job when packages.microsoft.com answers 403, and no
@@ -2008,9 +2019,17 @@ jobs:
       - name: cargo check (native UI)
         run: cargo check --locked -p agiworkforce-desktop-gpui --all-targets
 
+  native-gpui-windows:
+    name: Native GPUI desktop (windows-latest)
+    runs-on: windows-latest
+    needs: scope
+    if: needs.scope.outputs.native_gpui_windows_changed == 'true'
+    timeout-minutes: 90
+    steps: *native-gpui-steps
+
   ci-complete:
     name: CI complete
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     if: always()
     needs:
       - scope
@@ -2033,6 +2052,7 @@ jobs:
       - macos-smoke
       - windows-smoke
       - native-gpui
+      - native-gpui-windows
     steps:
       - name: Fail if any lane failed or was cancelled
         run: |

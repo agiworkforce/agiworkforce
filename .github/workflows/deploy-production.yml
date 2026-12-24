@@ -4,6 +4,7 @@ on:
   workflow_run:
     workflows: ['CI']
     types: [completed]
+    branches: [main]
   # A promotion that never runs is silent: when CI is not green on a main push
   # the jobs below evaluate their `if` to false and the whole run reports
   # `skipped`, which GitHub does not alert on. This schedule is the alarm, it
@@ -46,7 +47,7 @@ jobs:
   production-drift:
     name: Alarm when production is not serving main
     if: github.event_name != 'workflow_run'
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     env:
       PRODUCTION_WEB_URL: ${{ vars.PRODUCTION_WEB_URL || 'https://agiworkforce.com' }}
@@ -118,7 +119,7 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 5
     outputs:
       web: ${{ steps.scope.outputs.web }}
@@ -189,7 +190,7 @@ jobs:
     name: Wait for staging to accept this artifact
     needs: scope
     if: needs.scope.outputs.web == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 30
     steps:
       - name: Wait for the staging verdict on this commit
@@ -236,7 +237,7 @@ jobs:
     name: Require the candidate release gates
     needs: scope
     if: needs.scope.outputs.web == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 95
     permissions:
       contents: read
@@ -252,6 +253,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
+          DEPLOY_APPROVED_SHA: ${{ vars.AGI_DEPLOY_APPROVED_SHA }}
           SIGNALING_DEPLOY_URL: ${{ vars.FLY_PUBLIC_URL }}
         run: node scripts/production-deploy-scope.mjs --release-ready --require-relay
 
@@ -316,6 +318,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
+          DEPLOY_APPROVED_SHA: ${{ vars.AGI_DEPLOY_APPROVED_SHA }}
           SIGNALING_DEPLOY_URL: ${{ vars.FLY_PUBLIC_URL }}
         run: node scripts/production-deploy-scope.mjs --release-ready --require-relay --no-wait
 
@@ -395,6 +398,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
+          DEPLOY_APPROVED_SHA: ${{ vars.AGI_DEPLOY_APPROVED_SHA }}
           SIGNALING_DEPLOY_URL: ${{ vars.FLY_PUBLIC_URL }}
         run: node scripts/production-deploy-scope.mjs --release-ready --require-relay --no-wait
 
@@ -451,6 +455,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
+          DEPLOY_APPROVED_SHA: ${{ vars.AGI_DEPLOY_APPROVED_SHA }}
           SIGNALING_DEPLOY_URL: ${{ vars.FLY_PUBLIC_URL }}
         run: node scripts/production-deploy-scope.mjs --release-ready --require-relay --no-wait
 
@@ -500,6 +505,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
+          DEPLOY_APPROVED_SHA: ${{ vars.AGI_DEPLOY_APPROVED_SHA }}
           SIGNALING_DEPLOY_URL: ${{ vars.FLY_PUBLIC_URL }}
         run: node scripts/production-deploy-scope.mjs --release-ready --require-relay --no-wait
 
@@ -767,6 +773,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
+          DEPLOY_APPROVED_SHA: ${{ vars.AGI_DEPLOY_APPROVED_SHA }}
         run: node scripts/production-deploy-scope.mjs --release-ready --no-wait
 
       # The Worker is assets only: the bundle holds index.html and a _headers

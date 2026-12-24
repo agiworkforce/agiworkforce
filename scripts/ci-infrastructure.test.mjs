@@ -198,7 +198,10 @@ test('every affected small-runner job prepares memory after checkout and before 
     const prepare = steps.findIndex((step) => step.uses === `./${ACTION}`);
     const install = steps.findIndex((step) => step.run === 'pnpm install --frozen-lockfile');
     assert.ok(prepare > checkout && prepare < install, `${name}:${id}`);
-    assert.equal(steps[prepare].if, 'github.event.repository.private == true');
+    assert.equal(
+      steps[prepare].if,
+      "github.event.repository.private == true && runner.environment == 'github-hosted'",
+    );
   }
 });
 

@@ -9,6 +9,7 @@ import {
   type ReleaseChannel,
 } from '@/lib/feature-flags/flag-definition';
 import { getOptionalEnv } from '@shared/utils/env';
+import { fetchIndexedReleases, isReleaseDownloadUrl, releasesComeFromIndex } from './release-index';
 
 export const DESKTOP_RELEASE_PLATFORMS = [
   'darwin-aarch64',
@@ -261,8 +262,14 @@ export async function fetchLatestDesktopRelease(
   options: FetchDesktopReleaseOptions = {},
 ): Promise<StableDesktopRelease | null> {
   const { owner, repo } = resolveDesktopReleaseRepository(options);
+  const tagPrefix = options.tagPrefix ?? DESKTOP_TAG_PREFIX;
 
   try {
+    if (releasesComeFromIndex()) {
+      const indexed = await fetchIndexedReleases(tagPrefix, options.revalidateSeconds ?? 300);
+      return selectLatestDesktopRelease(indexed, channel, tagPrefix);
+    }
+
     const releases: unknown[] = [];
     for (let page = 1; page <= MAX_RELEASE_PAGES; page += 1) {
       const response = await fetch(
@@ -302,7 +309,7 @@ export async function fetchLatestDesktopRelease(
 
     return null;
   } catch (error) {
-    logger.warn({ error }, 'GitHub desktop release request failed');
+    logger.warn({ error, tagPrefix }, 'Release lookup failed');
     if (options.throwOnError) {
       throw error instanceof DesktopReleaseLookupError ? error : new DesktopReleaseLookupError();
     }
@@ -320,7 +327,7 @@ function hasX64Marker(name: string): boolean {
   return /(?:x86_64|x64|amd64)/i.test(name);
 }
 
-export function isTrustedGitHubReleaseAssetUrl(rawUrl: string): boolean {
+function isGitHubReleaseFileUrl(rawUrl: string): boolean {
   try {
     const url = new URL(rawUrl);
     return (
@@ -331,6 +338,10 @@ export function isTrustedGitHubReleaseAssetUrl(rawUrl: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function isTrustedReleaseFileUrl(rawUrl: string): boolean {
+  return isGitHubReleaseFileUrl(rawUrl) || isReleaseDownloadUrl(rawUrl);
 }
 
 function hasAnyArchMarker(name: string): boolean {
@@ -378,8 +389,8 @@ export function selectSignedDesktopUpdaterAsset(
   const signature = release.assets.find((asset) => asset.name === `${binary.name}.sig`);
   if (
     !signature ||
-    !isTrustedGitHubReleaseAssetUrl(binary.browserDownloadUrl) ||
-    !isTrustedGitHubReleaseAssetUrl(signature.browserDownloadUrl)
+    !isTrustedReleaseFileUrl(binary.browserDownloadUrl) ||
+    !isTrustedReleaseFileUrl(signature.browserDownloadUrl)
   ) {
     return null;
   }
@@ -389,16 +400,18 @@ export function selectSignedDesktopUpdaterAsset(
 export async function fetchDesktopAssetSignature(
   signatureAsset: DesktopReleaseAsset,
 ): Promise<string | null> {
-  if (!isTrustedGitHubReleaseAssetUrl(signatureAsset.browserDownloadUrl)) {
+  if (!isTrustedReleaseFileUrl(signatureAsset.browserDownloadUrl)) {
     logger.warn(
       { assetName: signatureAsset.name },
-      'Desktop signature URL is outside the trusted GitHub release boundary',
+      'Desktop signature URL is outside the trusted release boundary',
     );
     return null;
   }
   try {
     const response = await fetch(signatureAsset.browserDownloadUrl, {
-      headers: githubHeaders(),
+      ...(isGitHubReleaseFileUrl(signatureAsset.browserDownloadUrl) && {
+        headers: githubHeaders(),
+      }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return null;

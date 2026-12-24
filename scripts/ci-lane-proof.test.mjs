@@ -119,8 +119,10 @@ test('the command is the job definition CI runs, cut without a YAML parser', () 
   assert.match(text, /^ {2}js-lint:\n/);
   assert.match(text, /pnpm exec turbo run lint\n/);
   assert.doesNotMatch(text, /^ {2}js-typecheck:/m);
-  const parsed = parseYaml(`jobs:\n${text}\n`).jobs['js-lint'];
-  assert.deepEqual(parsed, parseYaml(WORKFLOW_TEXT).jobs['js-lint']);
+  // The runner expression is an anchor the first job defines, so the cut text holds its alias.
+  const job = parseYaml(WORKFLOW_TEXT).jobs['js-lint'];
+  const anchor = `anchor: &linux ${job['runs-on']}`;
+  assert.deepEqual(parseYaml(`${anchor}\njobs:\n${text}\n`).jobs['js-lint'], job);
 });
 
 test('the proof runner reproduces each lane job and refuses what it cannot', () => {

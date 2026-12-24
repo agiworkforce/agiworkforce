@@ -43,7 +43,9 @@ concurrency:
 jobs:
   rust-security:
     name: Rust Security (cargo audit + clippy)
-    runs-on: ubuntu-24.04
+    # A private repository runs this on main and weekly; ci.yml keeps cargo deny and clippy on pull requests.
+    if: github.event_name != 'pull_request' || github.event.repository.private != true
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     permissions:
       contents: read
       checks: write

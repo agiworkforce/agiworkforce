@@ -2,10 +2,11 @@ import 'server-only';
 
 import {
   fetchLatestDesktopRelease,
-  isTrustedGitHubReleaseAssetUrl,
+  isTrustedReleaseFileUrl,
   resolveDesktopReleaseRepository,
   type StableDesktopRelease,
 } from './github-desktop-releases';
+import { releasesComeFromIndex } from './release-index';
 
 export const CLI_RELEASE_TAG_PREFIX = 'v-cli-';
 
@@ -70,7 +71,10 @@ function summarizeCliReleaseNotes(markdown: string | undefined): string | null {
   return `${cut.slice(0, wordEnd > 0 ? wordEnd : cut.length)}…`;
 }
 
+const CHANGELOG_URL = 'https://agiworkforce.com/changelog';
+
 function cliReleaseNotes(release: StableDesktopRelease): CliReleaseNotes {
+  if (releasesComeFromIndex()) return { summary: null, url: CHANGELOG_URL };
   const { owner, repo } = resolveDesktopReleaseRepository();
   return {
     summary: summarizeCliReleaseNotes(release.notes),
@@ -94,7 +98,7 @@ export function selectCliReleaseDownloads(release: StableDesktopRelease): CliRel
     const asset = release.assets.find((candidate) =>
       ARCHIVE_BASENAMES[platform].includes(candidate.name),
     );
-    if (!asset || !isTrustedGitHubReleaseAssetUrl(asset.browserDownloadUrl)) continue;
+    if (!asset || !isTrustedReleaseFileUrl(asset.browserDownloadUrl)) continue;
     downloads.push({
       platform,
       assetName: asset.name,
@@ -112,7 +116,10 @@ const REACHABILITY_TIMEOUT_MS = 6000;
 const reachability = new Map<string, { publiclyRetrievable: boolean; checkedAt: number }>();
 
 async function isPubliclyRetrievable(url: string): Promise<boolean> {
-  if (!isTrustedGitHubReleaseAssetUrl(url)) return false;
+  if (!isTrustedReleaseFileUrl(url)) return false;
+  // The index is written after its files, so what it offers is there; asking each file again would
+  // count as a download of every archive.
+  if (releasesComeFromIndex()) return true;
   const cached = reachability.get(url);
   if (cached && Date.now() - cached.checkedAt < REACHABILITY_TTL_MS) {
     return cached.publiclyRetrievable;
@@ -145,7 +152,7 @@ function signedManifestUrls(release: StableDesktopRelease): string[] | null {
   const urls: string[] = [];
   for (const name of CLI_SIGNED_MANIFEST_ASSETS) {
     const asset = release.assets.find((candidate) => candidate.name === name);
-    if (!asset || !isTrustedGitHubReleaseAssetUrl(asset.browserDownloadUrl)) return null;
+    if (!asset || !isTrustedReleaseFileUrl(asset.browserDownloadUrl)) return null;
     urls.push(asset.browserDownloadUrl);
   }
   return urls;

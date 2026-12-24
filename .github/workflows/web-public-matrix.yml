@@ -21,7 +21,7 @@ concurrency:
 jobs:
   public-runtime-proof:
     name: Build and observe the public runtime once
-    runs-on: ubuntu-24.04
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 120
     services:
       postgres:
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -142,7 +142,7 @@ jobs:
   public-matrix:
     name: Public pages at ${{ matrix.width }}px
     needs: public-runtime-proof
-    runs-on: ubuntu-24.04
+    runs-on: *linux
     timeout-minutes: 240
     strategy:
       fail-fast: false
@@ -159,7 +159,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare memory for private-repository checks
-        if: github.event.repository.private == true
+        if: github.event.repository.private == true && runner.environment == 'github-hosted'
         uses: ./.github/actions/prepare-runner-memory
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

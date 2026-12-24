@@ -11,6 +11,7 @@ import {
   resolveDesktopCloudReleaseRepository,
   type StableDesktopRelease,
 } from '@/lib/releases/github-desktop-releases';
+import { releasesComeFromIndex } from '@/lib/releases/release-index';
 import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
 
 type MacArchitecture = 'arm64' | 'x64';
@@ -162,6 +163,12 @@ async function handleDownload(request: NextRequest) {
   const downloadUrl = asset.browserDownloadUrl;
   if (!isTrustedReleaseAssetUrl(downloadUrl)) {
     throw createError.serviceUnavailable('Release asset URL is not trusted');
+  }
+
+  if (releasesComeFromIndex()) {
+    const response = NextResponse.redirect(downloadUrl, 302);
+    response.headers.set('Cache-Control', LATEST_CACHE_CONTROL);
+    return response;
   }
 
   const transfer = new AbortController();

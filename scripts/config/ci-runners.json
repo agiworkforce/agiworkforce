@@ -1,0 +1,118 @@
+{
+  "$comment": "Where a workflow job may run. scripts/lib/ci-runners.mjs builds the one runs-on expression from this file and scripts/check-ci-guardrails.mjs holds every job to it. Setup and the switch itself: docs/runbooks/private-repository.md.",
+  "variable": "AGI_RUNNERS",
+  "ownValue": "own",
+  "images": {
+    "ubuntu-24.04": { "own": "agi-linux", "anchor": "linux" },
+    "ubuntu-22.04": { "own": "agi-linux", "anchor": "linux-22" },
+    "ubuntu-latest": { "own": "agi-linux", "anchor": "linux-latest" },
+    "macos-15": { "own": "agi-macos", "anchor": "macos" },
+    "macos-26": { "own": "agi-macos", "anchor": "macos-26" }
+  },
+  "hostedOnly": [
+    {
+      "id": "build-windows-release.yml:build-windows:windows-latest",
+      "reason": "no machine of ours runs Windows"
+    },
+    {
+      "id": "ci.yml:native-gpui-windows:windows-latest",
+      "reason": "no machine of ours runs Windows"
+    },
+    {
+      "id": "ci.yml:windows-smoke:windows-latest",
+      "reason": "no machine of ours runs Windows"
+    },
+    {
+      "id": "deploy-production.yml:deploy-sandbox:ubuntu-24.04",
+      "reason": "holds a production credential, so it gets a machine no other job of ours has touched"
+    },
+    {
+      "id": "deploy-production.yml:deploy-web:ubuntu-24.04",
+      "reason": "holds production credentials, and the prebuilt output must carry x64 binaries"
+    },
+    {
+      "id": "deploy-production.yml:rollback-web:ubuntu-24.04",
+      "reason": "holds production credentials, and must work while our own machine is off"
+    },
+    {
+      "id": "deploy-signaling-server.yml:deploy-fly:ubuntu-24.04",
+      "reason": "holds a production credential"
+    },
+    {
+      "id": "deploy-signaling-server.yml:deploy-railway:ubuntu-24.04",
+      "reason": "holds a production credential"
+    },
+    {
+      "id": "deploy-staging.yml:deploy:ubuntu-24.04",
+      "reason": "holds deployment credentials, and the prebuilt output must carry x64 binaries"
+    },
+    {
+      "id": "public-export.yml:export:ubuntu-latest",
+      "reason": "holds the token that writes to a public repository"
+    },
+    {
+      "id": "publish-downloads.yml:publish:ubuntu-24.04",
+      "reason": "holds the credential that writes the public download store"
+    },
+    {
+      "id": "release-chrome-extension.yml:publish:ubuntu-24.04",
+      "reason": "publishes to the Chrome Web Store"
+    },
+    {
+      "id": "release-cli.yml:build:ubuntu-22.04",
+      "reason": "builds the x64 archive against the glibc floor of Ubuntu 22.04; our virtual machine is arm64 and newer"
+    },
+    {
+      "id": "release-cli.yml:build:ubuntu-24.04",
+      "reason": "cross publishes its build images for x64 hosts only"
+    },
+    {
+      "id": "release-cli.yml:build:windows-latest",
+      "reason": "no machine of ours runs Windows"
+    },
+    {
+      "id": "release-cli.yml:github-release:ubuntu-24.04",
+      "reason": "publishes the signed release"
+    },
+    {
+      "id": "release-cli.yml:sign-release-assets:ubuntu-24.04",
+      "reason": "holds the release signing key"
+    },
+    {
+      "id": "release-desktop.yml:build-linux:ubuntu-22.04",
+      "reason": "builds and signs the x64 packages against Ubuntu 22.04"
+    },
+    {
+      "id": "release-desktop.yml:clean-install-linux:ubuntu-24.04",
+      "reason": "installs the x64 package on a clean x64 machine"
+    },
+    {
+      "id": "release-desktop.yml:update-database:ubuntu-24.04",
+      "reason": "holds the production database credential"
+    },
+    {
+      "id": "release-desktop.yml:upgrade-from-previous-linux:ubuntu-24.04",
+      "reason": "installs and starts the x64 packages"
+    },
+    {
+      "id": "release-mobile.yml:release-android:ubuntu-24.04",
+      "reason": "holds the Play Store credential"
+    },
+    {
+      "id": "release-mobile.yml:release-ios:ubuntu-24.04",
+      "reason": "holds the App Store credential"
+    },
+    {
+      "id": "release-vscode-extension.yml:publish:ubuntu-24.04",
+      "reason": "publishes to the VS Code Marketplace"
+    },
+    {
+      "id": "release-vscode-extension.yml:publish-open-vsx:ubuntu-24.04",
+      "reason": "publishes to Open VSX"
+    },
+    {
+      "id": "verify-desktop-candidate.yml:intel-package:macos-26-intel",
+      "reason": "proves the Intel package on an Intel Mac"
+    }
+  ]
+}
