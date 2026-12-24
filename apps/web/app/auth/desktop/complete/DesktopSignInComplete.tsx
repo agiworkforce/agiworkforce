@@ -83,7 +83,7 @@ export function DesktopSignInComplete({
   if (errorMessage === null) {
     return (
       <AuthStepFrame heading={SIGNING_IN}>
-        <div role="status" className="flex items-center justify-center">
+        <div role="status" className="flex items-center">
           <Spinner size="sm" aria-label={SIGNING_IN} />
         </div>
       </AuthStepFrame>

@@ -43,13 +43,8 @@ export default async function SignupCompletePage({
   }
 
   return (
-    <main
-      id="main-content"
-      className="mx-auto flex min-h-[60vh] w-full max-w-md items-center justify-center p-6"
-    >
-      <div className="w-full">
-        <RecordTermsAcceptance redirectTo={redirectTo} />
-      </div>
-    </main>
+    <AuthLayout scene>
+      <RecordTermsAcceptance redirectTo={redirectTo} />
+    </AuthLayout>
   );
 }

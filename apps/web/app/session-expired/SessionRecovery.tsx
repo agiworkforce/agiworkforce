@@ -114,7 +114,7 @@ async function readSessionStatus(isCancelled: () => boolean): Promise<SessionSta
 function SessionExpiredMessage({ returnPath }: { returnPath: string | null }) {
   return (
     <>
-      <h1 className="agi-ds-h1">Your session expired.</h1>
+      <h1 className="s-h2">Your session expired.</h1>
       <SessionExpiredActions returnPath={returnPath} />
     </>
   );

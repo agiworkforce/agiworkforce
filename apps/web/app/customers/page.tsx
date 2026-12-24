@@ -1,19 +1,12 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Eyebrow,
-  Ledger,
-  Prose,
-  Section,
-  Stack,
-  Transcript,
-  WEB_ENTRY_HREF,
-  type TranscriptLine,
-} from '@/features/marketing/components/system';
-import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
+import type { TranscriptLine } from '@/features/marketing/components/system/Transcript';
+import { Action } from '@/features/site/components/Action';
+import { Reveal } from '@/features/site/components/Reveal';
+import { SitePage } from '@/features/site/components/SitePage';
+import { Row, StatusLine, Term } from '@/features/site/developers/Term';
+import { NameWall } from '@/features/site/entry/NameWall';
+import styles from '@/features/site/entry/customers.module.css';
 import { BILLING_PLAN_PRICING, BILLING_PLAN_PRODUCT_LIMITS } from '@agiworkforce/types';
 import {
   CLI_AVAILABILITY_NOTE,
@@ -175,96 +168,128 @@ const SCENARIOS: Scenario[] = [
   },
 ];
 
+const ROW_KIND = { cmd: 'command', out: 'plain', dim: 'soft' } as const;
+
 export default function CustomersPage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <PageHero
-          id="agi-customers-title"
-          eyebrow="Customers"
-          title="Only written permission puts a name on this page."
-          lede={`Nobody has given us that permission yet, so there are no logos here, no testimonials, and no anonymised "a leading bank". What stands in their place is three situations built entirely out of what the CLI does in the repository, with the part AGI declines to do written next to the part it does. ${CLI_AVAILABILITY_NOTE}`}
-          ctas={[
-            { href: WEB_ENTRY_HREF, label: 'Try chat' },
-            { href: '/pricing', label: 'See what a plan includes', variant: 'secondary' },
-          ]}
-          visual={
-            <Transcript
-              label={HERO_TRANSCRIPT_LABEL}
-              lines={HERO_TRANSCRIPT}
-              style={{ alignSelf: 'start' }}
-            />
-          }
-        />
+    <SitePage>
+      <section className={`s-wrap ${styles['hero']}`} aria-labelledby="agi-customers-title">
+        <div className={styles['heroWords']}>
+          <p className="s-small s-soft">Customers</p>
+          <h1 className="s-hero" id="agi-customers-title">
+            Only written permission puts a name on this page.
+          </h1>
+          <p className="s-lead">
+            Nobody has given us that permission yet, so there are no logos here, no testimonials,
+            and no anonymised &ldquo;a leading bank&rdquo;.
+          </p>
+          <div className="s-actions">
+            <Action href={WEB_ENTRY_HREF}>Try chat</Action>
+            <Action href="/pricing" kind="line">
+              See what a plan includes
+            </Action>
+          </div>
+        </div>
+        <NameWall subject={REFERENCE_PERMISSION_SUBJECT} />
+      </section>
 
-        <Section id="scenarios" labelledBy="agi-customers-scenarios-title" rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-customers-scenarios-title">
-                Example workflows
-              </h2>
-              <Prose>
-                {`None of these is a customer. Each is a configuration we have built, named down to the command that proves it: the surface it runs on, the mechanics underneath, the plan limit it meets, and the work it hands back to you. All three run on the CLI. ${CLI_AVAILABILITY_NOTE} The link under each scenario goes to the page that describes the behaviour in full.`}
-              </Prose>
-            </Stack>
-
-            {SCENARIOS.map((scenario) => (
-              <Stack gap="base" key={scenario.title}>
-                <Eyebrow>{scenario.sector}</Eyebrow>
-                <h3 className="agi-ds-h3">{scenario.title}</h3>
-                <Prose>{scenario.problem}</Prose>
-                <Ledger caption={scenario.title} rows={scenario.mechanics} />
-                <Prose>
-                  <strong>What it does not do.</strong> {scenario.caveat}
-                </Prose>
-                <Prose size="sm">
-                  {scenario.surface} · {scenario.status} · {scenario.note}
-                </Prose>
-                <ButtonRow>
-                  <Button href={scenario.href} variant="secondary">
-                    {scenario.hrefLabel}
-                  </Button>
-                </ButtonRow>
-              </Stack>
+      <section id="scenarios" aria-labelledby="agi-customers-scenarios-title">
+        <div className={`s-wrap ${styles['intro']}`}>
+          <h2 className="s-h1" id="agi-customers-scenarios-title">
+            Example workflows
+          </h2>
+          <div className={styles['introWords']}>
+            <p>
+              What stands in their place is three situations built entirely out of what the CLI does
+              in the repository, with the part AGI declines to do written next to the part it does.
+            </p>
+            <p>
+              {`None of these is a customer. Each is a configuration we have built, named down to the command that proves it: the surface it runs on, the mechanics underneath, the plan limit it meets, and the work it hands back to you. All three run on the CLI. ${CLI_AVAILABILITY_NOTE} The link under each scenario goes to the page that describes the behaviour in full.`}
+            </p>
+          </div>
+        </div>
+        <Reveal className={`s-wrap ${styles['terminal']}`}>
+          <Term
+            label={HERO_TRANSCRIPT_LABEL}
+            shared
+            status={<StatusLine access="Local" hints={false} />}
+          >
+            {HERO_TRANSCRIPT.map((line) => (
+              <Row kind={ROW_KIND[line.kind]} key={line.text} indent={line.kind === 'cmd' ? 0 : 2}>
+                {line.text}
+              </Row>
             ))}
-          </Stack>
-        </Section>
+          </Term>
+        </Reveal>
 
-        <Section id="names-policy" labelledBy="agi-customers-policy-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-customers-policy-title">
-              A name appears here only after someone has put it in writing.
-            </h2>
-            <Prose>
-              We publish a customer name only with written permission, and we do not fall back on
-              anonymised descriptions specific enough to identify someone who never agreed to be
-              identified. Until a customer says yes in writing, this page stays exactly as you are
-              reading it.
-            </Prose>
-          </Stack>
-        </Section>
+        {SCENARIOS.map((scenario) => (
+          <article className={styles['case']} key={scenario.title}>
+            <div className={`s-wrap ${styles['caseInner']}`}>
+              <header className={styles['caseHead']}>
+                <p className="s-small s-soft">{scenario.sector}</p>
+                <h3 className="s-h2">{scenario.title}</h3>
+                <p>{scenario.problem}</p>
+                <p className="s-small s-soft">
+                  {scenario.surface} · {scenario.status} · {scenario.note}
+                </p>
+                <Action href={scenario.href} kind="line" arrow>
+                  {scenario.hrefLabel}
+                </Action>
+              </header>
+              <div className={styles['caseFacts']}>
+                <dl>
+                  {scenario.mechanics.map((mechanic) => (
+                    <div key={mechanic.label}>
+                      <dt>{mechanic.label}</dt>
+                      <dd>{mechanic.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className={styles['limit']}>
+                  <strong>What it does not do.</strong> {scenario.caveat}
+                </p>
+              </div>
+            </div>
+          </article>
+        ))}
+      </section>
 
-        <Section id="customers-close" labelledBy="agi-customers-close-title" rule>
-          <Stack gap="loose">
-            <Stack gap="tight">
-              <h2 className="agi-ds-h2" id="agi-customers-close-title">
-                We will ask you before your name ever appears here.
-              </h2>
-              <Prose>
-                {`Chat is ${SURFACE_STATUS.web.toLowerCase()}. ${CLI_AVAILABILITY_NOTE} The download page shows what is published. If AGI earns a place in how you work and you are willing to say so in writing, this page will finally carry something other than worked examples.`}
-              </Prose>
-              <Prose size="sm">Nothing on this page is a customer reference.</Prose>
-            </Stack>
-            <ButtonRow>
-              <Button href={contactMailto(REFERENCE_PERMISSION_SUBJECT)}>
-                Tell us we can use your name
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+      <section
+        id="names-policy"
+        className={styles['policy']}
+        aria-labelledby="agi-customers-policy-title"
+      >
+        <div className={`s-wrap ${styles['policyInner']}`}>
+          <h2 className="s-h1" id="agi-customers-policy-title">
+            A name appears here only after someone has put it in writing.
+          </h2>
+          <p className="s-lead">
+            We publish a customer name only with written permission, and we do not fall back on
+            anonymised descriptions specific enough to identify someone who never agreed to be
+            identified. Until a customer says yes in writing, this page stays exactly as you are
+            reading it.
+          </p>
+        </div>
+      </section>
+
+      <section
+        id="customers-close"
+        className={`s-wrap ${styles['close']}`}
+        aria-labelledby="agi-customers-close-title"
+      >
+        <h2 className="s-h2" id="agi-customers-close-title">
+          We will ask you before your name ever appears here.
+        </h2>
+        <div className={styles['closeWords']}>
+          <p>
+            {`Chat is ${SURFACE_STATUS.web.toLowerCase()}. ${CLI_AVAILABILITY_NOTE} The download page shows what is published. If AGI earns a place in how you work and you are willing to say so in writing, this page will finally carry something other than worked examples.`}
+          </p>
+          <a className="s-btn" data-kind="dark" href={contactMailto(REFERENCE_PERMISSION_SUBJECT)}>
+            Tell us we can use your name
+          </a>
+          <p className="s-small s-soft">Nothing on this page is a customer reference.</p>
+        </div>
+      </section>
+    </SitePage>
   );
 }

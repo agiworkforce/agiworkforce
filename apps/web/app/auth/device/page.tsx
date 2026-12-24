@@ -1,15 +1,16 @@
 'use client';
 
 import { useCurrentUser, useSignOut } from '@/lib/identity/client';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Header } from '@shared/components/layout/Header';
-import { SuccessState } from '@shared/components/SuccessState';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Eyebrow, Prose, Stack } from '@/features/marketing/components/system';
+import { Arrow } from '@/features/site/components/Action';
+import { EntryPage } from '@/features/site/entry/EntryPage';
+import { LinkedCard, type LinkState } from '@/features/site/entry/LinkedCard';
+import { AGI_END, DESKTOP_END } from '@/features/site/entry/EndMarks';
+import { Settled } from '@/features/site/entry/Settled';
+import styles from '@/features/site/entry/entry.module.css';
 import { toUserMessage } from '@/lib/user-error-message';
 import { apiErrorMessage } from '@shared/utils/api-error';
 import { buildLoginUrl, buildSignupUrl, type AuthRouteContext } from '@/features/auth/authRoutes';
@@ -193,118 +194,100 @@ function DeviceForm() {
     }
   }
 
-  const cardStyle = { maxWidth: '30rem', width: '100%', marginInline: 'auto' } as const;
+  const card = (state: LinkState, children: ReactNode) => (
+    <LinkedCard from={DESKTOP_END} to={AGI_END} state={state} labelledBy="device-auth-title">
+      {children}
+    </LinkedCard>
+  );
 
   if (approved) {
-    return (
-      <section aria-labelledby="device-auth-title" style={cardStyle}>
+    return card(
+      'joined',
+      <>
         <h1 id="device-auth-title" className="sr-only">
           {t('auth:device.approvedTitle')}
         </h1>
-        <SuccessState
+        <Settled
           title={t('auth:device.approvedTitle')}
           description={t('auth:device.approvedDetail')}
-          action={{
-            label: t('auth:device.approvedManage'),
-            onClick: () => {
+        >
+          <button
+            type="button"
+            className="s-btn"
+            data-kind="line"
+            onClick={() => {
               router.push('/settings#account');
-            },
-          }}
-        />
-      </section>
+            }}
+          >
+            {t('auth:device.approvedManage')}
+            <Arrow />
+          </button>
+        </Settled>
+      </>,
     );
   }
 
   if (declined) {
-    return (
-      <section aria-labelledby="device-auth-title" style={cardStyle}>
+    return card(
+      'apart',
+      <>
         <h1 id="device-auth-title" className="sr-only">
           {t('auth:device.declinedTitle')}
         </h1>
-        <SuccessState
-          icon={X}
+        <Settled
           title={t('auth:device.declinedTitle')}
           description={t('auth:device.declinedDetail')}
         />
-      </section>
+      </>,
     );
   }
 
-  return (
-    <section aria-labelledby="device-auth-title" style={cardStyle}>
-      <Stack gap="loose">
-        <div>
-          <Eyebrow>{t('auth:device.eyebrow')}</Eyebrow>
-          <h1 className="agi-ds-h1" id="device-auth-title">
-            {t('auth:device.title')}
-          </h1>
-        </div>
-        <Prose>
-          {t('auth:device.lede')} <strong>{t('auth:device.ledeWarning')}</strong>
-        </Prose>
-        {isLoaded && !isSignedIn ? (
-          <div
-            role="alert"
-            style={{
-              border: '1px solid var(--agi-rule)',
-              borderRadius: 'var(--agi-radius-frame)',
-              color: 'var(--agi-error)',
-              padding: 'var(--agi-space-2)',
-              fontSize: 'var(--agi-text-sm)',
-            }}
-          >
+  return card(
+    'waiting',
+    <>
+      <div>
+        <p className={styles['kicker']}>{t('auth:device.eyebrow')}</p>
+        <h1 className="s-h2" id="device-auth-title">
+          {t('auth:device.title')}
+        </h1>
+      </div>
+      <p className="s-copy">
+        {t('auth:device.lede')} <strong>{t('auth:device.ledeWarning')}</strong>
+      </p>
+      {isLoaded && !isSignedIn ? (
+        <div role="alert" className={styles['panel']}>
+          <p>
             {t('auth:device.signInFirst')}{' '}
-            <Link href={signInHref} className="agi-ds-link">
+            <Link href={signInHref} className="s-link">
               {t('common:navSignIn')}
             </Link>
             {' · '}
-            <Link href={signUpHref} className="agi-ds-link">
+            <Link href={signUpHref} className="s-link">
               {t('auth:createAccount')}
             </Link>
+          </p>
+        </div>
+      ) : null}
+      {isLoaded && isSignedIn ? (
+        <div className={styles['account']} aria-label={t('auth:device.accountRegion')}>
+          <div>
+            <span className={styles['kicker']}>{t('auth:device.approvingAs')}</span>
+            <strong>{accountName || accountEmail || t('auth:device.signedInFallback')}</strong>
+            {accountEmail && accountEmail !== accountName ? <small>{accountEmail}</small> : null}
           </div>
-        ) : null}
-        {isLoaded && isSignedIn ? (
-          <div className="agi-ds-account-row" aria-label={t('auth:device.accountRegion')}>
-            <div>
-              <span
-                style={{
-                  display: 'block',
-                  fontSize: 'var(--agi-text-xs)',
-                  color: 'var(--agi-ink-2)',
-                }}
-              >
-                {t('auth:device.approvingAs')}
-              </span>
-              <strong style={{ color: 'var(--agi-ink)' }}>
-                {accountName || accountEmail || t('auth:device.signedInFallback')}
-              </strong>
-              {accountEmail && accountEmail !== accountName ? (
-                <small style={{ display: 'block', color: 'var(--agi-ink-2)' }}>
-                  {accountEmail}
-                </small>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={() => void onSwitchAccount()}
-              disabled={switchingAccount}
-              className="relative before:absolute before:-inset-2 before:content-[''] agi-ds-link"
-              style={{ background: 'none', border: 'none', font: 'inherit', cursor: 'pointer' }}
-            >
-              {switchingAccount ? t('auth:device.switching') : t('auth:device.useDifferentAccount')}
-            </button>
-          </div>
-        ) : null}
-        <form
-          onSubmit={onSubmit}
-          style={{ display: 'grid', gap: 'var(--agi-space-2)', width: '100%' }}
-        >
-          <label
-            htmlFor="device-code"
-            style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-ink-2)' }}
+          <button
+            type="button"
+            onClick={() => void onSwitchAccount()}
+            disabled={switchingAccount}
+            className={`s-link ${styles['button']}`}
           >
-            {t('auth:device.codeLabel')}
-          </label>
+            {switchingAccount ? t('auth:device.switching') : t('auth:device.useDifferentAccount')}
+          </button>
+        </div>
+      ) : null}
+      <form onSubmit={onSubmit} className={styles['stack']}>
+        <div className={`s-field ${styles['wide']}`}>
+          <label htmlFor="device-code">{t('auth:device.codeLabel')}</label>
           <input
             id="device-code"
             name="user_code"
@@ -321,65 +304,50 @@ function DeviceForm() {
             inputMode="text"
             pattern="[A-Z0-9]{4}-[A-Z0-9]{4}"
             maxLength={9}
-            className="agi-ds-code-input"
+            className={`s-input ${styles['code']}`}
           />
-          {lookupState === 'loading' ? (
-            <p role="status" style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-ink-2)' }}>
-              {t('auth:device.verifyingApp')}
-            </p>
-          ) : null}
-          {lookupState === 'error' && lookupError ? (
-            <p role="alert" style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-error)' }}>
-              {lookupError}
-            </p>
-          ) : null}
-          {lookupState === 'ready' && details ? (
-            <section
-              aria-labelledby="device-auth-request-title"
-              style={{
-                display: 'grid',
-                gap: 'var(--agi-space-1)',
-                padding: 'var(--agi-space-2) var(--agi-space-3)',
-                border: '1px solid var(--agi-rule)',
-                borderRadius: 'var(--agi-radius-frame)',
-              }}
-            >
-              <span style={{ fontSize: 'var(--agi-text-xs)', color: 'var(--agi-ink-2)' }}>
-                {t('auth:device.verifiedRequestingApp')}
-              </span>
-              <h2 id="device-auth-request-title" className="agi-ds-h3">
-                {details.client.name}
-              </h2>
-              <p style={{ fontSize: 'var(--agi-text-sm)', color: 'var(--agi-ink-2)' }}>
-                {t('auth:device.approvalGrants')}
-              </p>
-              <ul style={{ display: 'grid', gap: 'var(--agi-space-1)', margin: 0, padding: 0 }}>
-                {details.scopes.map((scope) => (
-                  <li key={scope.id} style={{ listStyle: 'none' }}>
-                    <strong style={{ color: 'var(--agi-ink)' }}>{scope.label}</strong>{' '}
-                    <small style={{ color: 'var(--agi-ink-2)' }}>{scope.description}</small>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {message && (
-            <p
-              role={message.type === 'error' ? 'alert' : 'status'}
-              data-message-type={message.type}
-              style={{
-                fontSize: 'var(--agi-text-sm)',
-                color: message.type === 'error' ? 'var(--agi-error)' : 'var(--agi-ink)',
-              }}
-            >
-              {message.text}
-            </p>
-          )}
-          {termsReviewHref ? (
-            <Link href={termsReviewHref} className="agi-ds-link">
-              Review current policies
-            </Link>
-          ) : null}
+        </div>
+        {lookupState === 'loading' ? (
+          <p role="status" className="s-small s-soft">
+            {t('auth:device.verifyingApp')}
+          </p>
+        ) : null}
+        {lookupState === 'error' && lookupError ? (
+          <p role="alert" className="s-error">
+            {lookupError}
+          </p>
+        ) : null}
+        {lookupState === 'ready' && details ? (
+          <section aria-labelledby="device-auth-request-title" className={styles['panel']}>
+            <span className={styles['kicker']}>{t('auth:device.verifiedRequestingApp')}</span>
+            <h2 id="device-auth-request-title" className="s-h3">
+              {details.client.name}
+            </h2>
+            <p>{t('auth:device.approvalGrants')}</p>
+            <ul role="list" className={styles['scopes']}>
+              {details.scopes.map((scope) => (
+                <li key={scope.id}>
+                  <strong>{scope.label}</strong> <small>{scope.description}</small>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {message && (
+          <p
+            role={message.type === 'error' ? 'alert' : 'status'}
+            data-message-type={message.type}
+            className={message.type === 'error' ? 's-error' : 's-small'}
+          >
+            {message.text}
+          </p>
+        )}
+        {termsReviewHref ? (
+          <Link href={termsReviewHref} className="s-link">
+            Review current policies
+          </Link>
+        ) : null}
+        <div className={styles['pair']}>
           <button
             type="submit"
             disabled={
@@ -389,8 +357,7 @@ function DeviceForm() {
               (isLoaded && !isSignedIn) ||
               lookupState !== 'ready'
             }
-            className="agi-ds-btn"
-            data-variant="primary"
+            className="s-btn"
           >
             {!isLoaded
               ? t('auth:device.checking')
@@ -402,53 +369,44 @@ function DeviceForm() {
                     : t('auth:device.approve')
                 : t('auth:device.signInRequired')}
           </button>
-        </form>
-        <Prose size="sm">
-          <strong style={{ color: 'var(--agi-ink)' }}>{t('auth:device.cloudNoteHeading')}</strong>{' '}
-          {t('auth:device.cloudNoteBody')}
-          {!isDesktopSurface ? (
-            <>
-              {' '}
-              <Link href="/pricing" className="agi-ds-link">
-                {t('auth:device.comparePlans')}
-              </Link>
-            </>
-          ) : null}
-        </Prose>
-        <p style={{ fontSize: 'var(--agi-text-sm)', textAlign: 'center' }}>
           <button
             type="button"
-            className="agi-ds-link"
+            className="s-btn"
+            data-kind="line"
             onClick={() => void submitDecision('deny')}
             disabled={
               loading || !hasCompleteCode || !isLoaded || !isSignedIn || lookupState !== 'ready'
             }
-            style={{
-              background: 'none',
-              border: 0,
-              padding: 0,
-              font: 'inherit',
-              cursor: 'pointer',
-            }}
           >
             {declining ? t('auth:device.declining') : t('common:decline')}
           </button>
+        </div>
+      </form>
+      <div className={styles['foot']}>
+        <p>
+          <strong>{t('auth:device.cloudNoteHeading')}</strong> {t('auth:device.cloudNoteBody')}
+          {!isDesktopSurface ? (
+            <>
+              {' '}
+              <Link href="/pricing" className="s-link">
+                {t('auth:device.comparePlans')}
+              </Link>
+            </>
+          ) : null}
         </p>
-        <p
-          style={{ fontSize: 'var(--agi-text-xs)', color: 'var(--agi-ink-2)', textAlign: 'center' }}
-        >
+        <p>
           {t('auth:device.legalPrefix')}{' '}
-          <Link href="/terms" className="agi-ds-link">
+          <Link href="/terms" className="s-link">
             {t('auth:device.termsLink')}
           </Link>{' '}
           {t('auth:and')}{' '}
-          <Link href="/privacy" className="agi-ds-link">
+          <Link href="/privacy" className="s-link">
             {t('auth:device.privacyLink')}
           </Link>
           .
         </p>
-      </Stack>
-    </section>
+      </div>
+    </>,
   );
 }
 
@@ -458,47 +416,29 @@ function DeviceAuthContent() {
 
   if (isDesktopSurface) {
     return (
-      <main
-        id="main-content"
-        style={{
-          minHeight: '100vh',
-          display: 'grid',
-          placeItems: 'center',
-          padding: 'var(--agi-space-4) var(--agi-gutter)',
-          background: 'var(--agi-ground)',
-        }}
-        data-testid="desktop-device-auth-shell"
-      >
-        <DeviceForm />
-      </main>
+      <div data-site="page">
+        <main
+          id="main-content"
+          className={styles['appWindow']}
+          data-testid="desktop-device-auth-shell"
+        >
+          <DeviceForm />
+        </main>
+      </div>
     );
   }
 
   return (
-    <>
-      <Header minimal />
-      <main id="main-content">
-        <div
-          style={{
-            display: 'grid',
-            placeItems: 'center',
-            padding: 'var(--agi-section-y-md) var(--agi-gutter)',
-          }}
-        >
-          <DeviceForm />
-        </div>
-      </main>
-      <MarketingFooter />
-    </>
+    <EntryPage>
+      <DeviceForm />
+    </EntryPage>
   );
 }
 
 export default function AuthDevicePage() {
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Suspense fallback={null}>
-        <DeviceAuthContent />
-      </Suspense>
-    </div>
+    <Suspense fallback={null}>
+      <DeviceAuthContent />
+    </Suspense>
   );
 }

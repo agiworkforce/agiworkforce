@@ -8,16 +8,15 @@ import {
   createSceneStore,
 } from '@agiworkforce/ui/auth-scene';
 import '@agiworkforce/ui/auth-scene.css';
+import { Squares } from '@/features/site/components/Squares';
+import { EntryBar } from '@/features/site/entry/EntryBar';
+import '@/features/site/styles/tokens.css';
+import '@/features/site/styles/base.css';
+import { useEmbeddedPage } from '@shared/components/layout/EmbeddedPage';
 
 import './auth.css';
 import { AuthBrand } from './AuthBrand';
-import {
-  AUTH_COLUMN_CLASS,
-  AUTH_FORM_PANEL_CLASS,
-  AUTH_PAGE_CLASS,
-  AUTH_SPLIT_COLUMN_CLASS,
-  AUTH_SPLIT_PAGE_CLASS,
-} from './authStyles';
+import { AUTH_COLUMN_CLASS, AUTH_PAGE_CLASS } from './authStyles';
 
 export function AuthShell({
   children,
@@ -30,33 +29,32 @@ export function AuthShell({
 }) {
   const [store] = useState(createSceneStore);
   useEffect(() => () => store.dispose(), [store]);
+  const inApp = useEmbeddedPage() || embedded;
   const split = scene && !embedded;
 
   return (
     <AuthSceneBridgeProvider value={store}>
-      <div
-        className={split ? AUTH_SPLIT_PAGE_CLASS : AUTH_PAGE_CLASS}
-        data-auth-column=""
-        data-auth-shell={split ? 'split' : 'plain'}
-        data-testid="auth-layout"
-        data-embedded={String(embedded)}
-      >
-        {split ? (
+      <div data-site="page" className="auth-paper">
+        {inApp ? null : (
           <>
-            <AuthCharacterScene store={store} />
-            <div className={AUTH_FORM_PANEL_CLASS}>
-              <main id="main-content" className={AUTH_SPLIT_COLUMN_CLASS}>
-                <AuthBrand />
-                {children}
-              </main>
-            </div>
+            <Squares className="s-ground" />
+            <EntryBar home={<AuthBrand inBar />} />
           </>
-        ) : (
+        )}
+        <div
+          className={AUTH_PAGE_CLASS}
+          data-auth-column=""
+          data-auth-shell={split ? 'split' : 'plain'}
+          data-auth-bar={inApp ? undefined : ''}
+          data-testid="auth-layout"
+          data-embedded={String(embedded)}
+        >
+          {split ? <AuthCharacterScene store={store} /> : null}
           <main id="main-content" className={AUTH_COLUMN_CLASS}>
-            <AuthBrand />
+            {inApp ? <AuthBrand /> : null}
             {children}
           </main>
-        )}
+        </div>
       </div>
     </AuthSceneBridgeProvider>
   );

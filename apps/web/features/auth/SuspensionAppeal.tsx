@@ -19,10 +19,8 @@ import {
   AUTH_INPUT_CLASS,
   AUTH_LABEL_CLASS,
   AUTH_PRIMARY_BUTTON_CLASS,
+  AUTH_TEXTAREA_CLASS,
 } from './authStyles';
-
-const TEXTAREA_CLASS =
-  'auth-field mt-2 w-full rounded-2xl border border-rule bg-transparent px-4 py-3 text-base text-text-primary placeholder:text-text-muted';
 
 type LoadState =
   | { kind: 'loading' }
@@ -32,17 +30,17 @@ type LoadState =
 function AppealThread({ appeal }: { appeal: SupportTicketThread }) {
   const { ticket, replies } = appeal;
   return (
-    <section aria-label="Your appeal" className="mt-8 flex flex-col gap-3 text-sm">
-      <p className="text-center text-text-muted">
+    <section aria-label="Your appeal" className="flex flex-col gap-3 text-sm">
+      <p className="text-text-secondary">
         Reference {ticket.id} · {TICKET_STATUS_LABEL[ticket.status]}
       </p>
       <ol className="flex flex-col gap-3">
-        <li className="rounded-2xl border border-rule px-4 py-3">
+        <li className="rounded-xl border border-rule px-4 py-3">
           <p className="font-medium text-text-primary">You</p>
           <p className="mt-1 whitespace-pre-wrap text-text-primary">{ticket.message}</p>
         </li>
         {replies.map((reply) => (
-          <li key={reply.id} className="rounded-2xl border border-rule px-4 py-3">
+          <li key={reply.id} className="rounded-xl border border-rule px-4 py-3">
             <p className="font-medium text-text-primary">{reply.isStaff ? 'Support' : 'You'}</p>
             <p className="mt-1 whitespace-pre-wrap text-text-primary">{reply.message}</p>
           </li>
@@ -102,7 +100,7 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
 
   if (received) {
     return (
-      <p role="status" className={`${AUTH_HINT_CLASS} mt-8`}>
+      <p role="status" className={AUTH_HINT_CLASS}>
         If that address belongs to a suspended account, your appeal is recorded and a receipt with
         its reference is on its way there. Replies come to the same address.
       </p>
@@ -139,9 +137,9 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
   return (
     <>
       {appeal ? <AppealThread appeal={appeal} /> : null}
-      <form onSubmit={handleSubmit} noValidate className="mt-8">
+      <form onSubmit={handleSubmit} noValidate className={appeal ? 'mt-6' : undefined}>
         {signedIn ? null : (
-          <div className="mb-6">
+          <div className="mb-5">
             <label htmlFor={emailId} className={AUTH_LABEL_CLASS}>
               Email address of the suspended account
             </label>
@@ -168,7 +166,7 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
           value={message}
           disabled={sending}
           onChange={(event) => setMessage(event.target.value)}
-          className={TEXTAREA_CLASS}
+          className={AUTH_TEXTAREA_CLASS}
         />
         {error ? (
           <p role="alert" className={AUTH_ERROR_CLASS}>

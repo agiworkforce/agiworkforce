@@ -31,7 +31,7 @@ export function TermsReviewSignOut() {
     <>
       <button
         type="button"
-        className={`${AUTH_FOOTER_LINK_CLASS} min-h-11 px-4 text-sm underline disabled:opacity-50`}
+        className={`${AUTH_FOOTER_LINK_CLASS} min-h-11 text-sm underline disabled:opacity-50`}
         onClick={() => void leave()}
         disabled={pending}
       >

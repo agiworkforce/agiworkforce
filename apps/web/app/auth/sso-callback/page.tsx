@@ -39,8 +39,8 @@ export default async function SsoCallbackPage({
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-surface-page">
-      <p className="flex items-center gap-3 text-sm text-text-muted">
+    <AuthLayout embedded={context.desktopSurface}>
+      <p className="flex items-center gap-3 text-base text-text-secondary">
         <Spinner size="sm" />
         Finishing sign-in
       </p>
@@ -51,6 +51,6 @@ export default async function SsoCallbackPage({
         signUpCompleteUrl={buildSignUpCompleteUrl(context)}
       />
       <IdentityBotProtection />
-    </div>
+    </AuthLayout>
   );
 }

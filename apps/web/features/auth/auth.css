@@ -1,99 +1,304 @@
-[data-auth-column] .auth-control:focus-visible {
-  outline: 2px solid var(--focus-ring);
+/*
+ * The way in, on the site's own paper: one white card, and the four characters standing beside it on
+ * the same line. The app's colour roles are pointed at the site's inside this column, so every step,
+ * notice and form written against them takes the site's colours in both themes.
+ */
+/* A card is shorter than a sheet of the paper, which must not make the page scroll. */
+.auth-paper {
+  overflow: clip;
+}
+
+/* On its own layer the paper is not drawn again for every frame the characters move over it. */
+.auth-paper > .s-ground {
+  will-change: transform;
+}
+
+[data-auth-column] {
+  --surface-elevated: var(--s-card);
+  --text-primary: var(--s-ink);
+  --text-secondary: var(--s-text);
+  --text-muted: var(--s-soft);
+  --accent-text: var(--s-link);
+  --danger-text: var(--s-danger);
+  --rule: var(--s-line);
+  --focus-ring: var(--s-mark);
+  --auth-primary-fill: var(--s-blue);
+  --auth-primary-fill-hover: var(--s-blue-press);
+  --auth-primary-on-fill: var(--s-on-blue);
+  --auth-provider-fill: var(--s-card);
+  --auth-provider-fill-hover: var(--s-mist);
+  --auth-field-line: var(--s-field);
+
+  --color-surface-elevated: var(--surface-elevated);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent-text: var(--accent-text);
+  --color-danger-text: var(--danger-text);
+  --color-rule: var(--rule);
+
+  /* The consent banner is fixed over the foot of the page, so the page ends above it. */
+  grid-template-columns: minmax(0, 27rem);
+  align-content: center;
+  justify-content: center;
+  padding-block: 1.5rem calc(2rem + var(--agi-consent-inset, 0px));
+  font-family: var(--s-body);
+}
+
+/* The floating bar lies over the head of the page instead of pushing the card down. */
+[data-auth-column][data-auth-bar] {
+  margin-block-start: calc(-1 * var(--s-header));
+  padding-block-start: calc(var(--s-header) + 0.75rem);
+}
+
+[data-auth-column] .auth-card {
+  padding: 1.75rem 1.25rem 1.25rem;
+  border-radius: var(--s-r-box);
+}
+
+[data-auth-column][data-auth-bar] .auth-card {
+  position: relative;
+  box-shadow: var(--s-lift-card);
+}
+
+@media (min-width: 30rem) {
+  [data-auth-column] .auth-card {
+    padding: 2.25rem 2.25rem 1.5rem;
+  }
+}
+
+/* ---- the characters, standing on the card's own line ---- */
+
+[data-auth-column] .auth-scene-panel {
+  justify-self: end;
+  block-size: 6rem;
+  margin-inline-end: 1.5rem;
+}
+
+[data-auth-column] .auth-scene {
+  display: block;
+  inline-size: auto;
+  block-size: 100%;
+  overflow: visible;
+}
+
+@media (max-height: 40rem) {
+  [data-auth-column] .auth-scene-panel {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  [data-auth-shell='split'] {
+    grid-template-columns: minmax(0, 23rem) minmax(0, 27rem);
+    align-items: end;
+  }
+
+  [data-auth-column] .auth-scene-panel {
+    display: block;
+    justify-self: stretch;
+    block-size: auto;
+    margin-inline-end: -0.25rem;
+    border-block-end: 1px solid var(--s-line-strong);
+  }
+
+  [data-auth-column] .auth-scene {
+    inline-size: 100%;
+    block-size: auto;
+  }
+}
+
+/* On the black ground the dark one of the four would be a pair of floating eyes. */
+[data-theme='dark'] [data-auth-column] {
+  --auth-scene-black: var(--c-black-line-strong);
+}
+
+/* ---- controls ---- */
+
+[data-auth-column] .auth-control {
+  border-radius: var(--s-r-control);
+  letter-spacing: -0.01em;
+  transition:
+    background-color var(--s-quick) linear,
+    box-shadow var(--s-quick) linear,
+    transform var(--s-move) var(--s-out);
+}
+
+[data-auth-column] .auth-control:not(.auth-provider) {
+  box-shadow: var(--s-press-edge);
+}
+
+[data-auth-column] .auth-control:active:not(:disabled) {
+  transform: scale(0.985);
+  transition-duration: 60ms;
+}
+
+[data-auth-column] .auth-control:not(.auth-provider):disabled:not([aria-busy='true']) {
+  background: var(--s-cloud);
+  box-shadow: none;
+  color: var(--s-text);
+}
+
+[data-auth-column] .auth-provider {
+  box-shadow:
+    inset 0 0 0 1px var(--s-line-strong),
+    0 1px 2px rgb(17 24 39 / 0.05);
+}
+
+[data-auth-column] .auth-control:focus-visible,
+[data-auth-column] .auth-inline:focus-visible {
+  outline: 2px solid var(--s-mark);
   outline-offset: 2px;
 }
 
 [data-auth-column] .auth-inline:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--corner-control);
+  border-radius: var(--s-r-small);
 }
+
+/* ---- fields ---- */
 
 [data-auth-column] .auth-field {
-  border-bottom-color: var(--auth-field-line);
+  display: block;
+  min-block-size: 3rem;
+  padding: 0.6875rem 0.875rem;
+  border: 1px solid var(--auth-field-line);
+  border-radius: var(--s-r-control);
+  background: var(--s-paper);
+  transition:
+    border-color var(--s-quick) linear,
+    box-shadow var(--s-move) var(--s-out);
 }
 
-[data-auth-column] .auth-field:focus-visible {
-  outline: none;
-  border-bottom-color: var(--text-primary);
-  box-shadow: 0 1px 0 0 var(--text-primary);
+[data-auth-column] .auth-field:focus {
+  border-color: var(--s-mark);
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-blue) 26%, transparent);
 }
 
 [data-auth-column] .auth-field[aria-invalid='true'] {
-  border-bottom-color: var(--danger-text);
-  box-shadow: 0 1px 0 0 var(--danger-text);
+  border-color: var(--s-danger);
 }
 
+[data-auth-column] .auth-field[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-danger) 22%, transparent);
+}
+
+[data-auth-column] .auth-field-long {
+  min-block-size: 8rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* A one-time code is read digit by digit, so it is set wide and in even figures. */
+[data-auth-column] .auth-field[name='code'] {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.22em;
+}
+
+/* The label rests where the text will be and steps up out of its way. */
 [data-auth-column] .auth-field-float {
-  height: 3.75rem;
-  padding-top: 1.75rem;
+  min-block-size: 3.5rem;
+  padding-block: 1.5rem 0.4375rem;
 }
 
 [data-auth-column] .auth-field-float::placeholder {
   color: transparent;
-  transition: color var(--duration-quick) var(--curve-standard);
+  transition: color var(--s-quick) linear;
 }
 
 [data-auth-column] .auth-field-float:focus::placeholder {
-  color: var(--text-muted);
+  color: var(--s-soft);
 }
 
 [data-auth-column] .auth-field-label {
   position: absolute;
-  inset-inline-start: 0;
-  top: 1.75rem;
+  inset-block-start: 1rem;
+  inset-inline-start: 0.9375rem;
+  color: var(--s-text);
   font-size: 1rem;
   line-height: 1.5rem;
-  color: var(--text-secondary);
   pointer-events: none;
   transform-origin: 0 0;
-  transition:
-    transform var(--duration-quick) var(--curve-standard),
-    color var(--duration-quick) var(--curve-standard);
+  transition: transform var(--s-move) var(--s-out);
+}
+
+[data-auth-column]:dir(rtl) .auth-field-label {
+  transform-origin: 100% 0;
 }
 
 [data-auth-column] .auth-field-float:focus ~ .auth-field-label,
 [data-auth-column] .auth-field-float:not(:placeholder-shown) ~ .auth-field-label {
-  transform: translateY(-1.5rem) scale(0.9375);
-}
-
-[data-auth-column] .auth-field-float:focus ~ .auth-field-label {
-  color: var(--text-primary);
+  transform: translateY(-0.6875rem) scale(0.8125);
 }
 
 [data-auth-column] .auth-field-float[aria-invalid='true'] ~ .auth-field-label {
-  color: var(--danger-text);
+  color: var(--s-danger);
+}
+
+/* ---- choices ---- */
+
+[data-auth-column] .auth-options {
+  overflow: clip;
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--s-r-control);
+}
+
+[data-auth-column] .auth-option {
+  padding: 0.625rem 0.875rem;
+  transition: background-color var(--s-quick) linear;
+}
+
+[data-auth-column] .auth-option + .auth-option {
+  border-block-start: 1px solid var(--s-line);
+}
+
+[data-auth-column] .auth-option:has(:checked) {
+  background: var(--s-blue-wash);
+}
+
+[data-auth-column] .auth-option:has(:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: -2px;
+}
+
+[data-auth-column] .auth-radio {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--s-blue);
 }
 
 [data-auth-column] .auth-checkbox {
   appearance: none;
   display: inline-grid;
   place-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
   margin: 0;
   border: 1px solid var(--auth-field-line);
-  border-radius: var(--corner-control);
-  background: transparent;
+  border-radius: var(--s-r-small);
+  background: var(--s-paper);
   transition:
-    background-color var(--duration-quick) var(--curve-standard),
-    border-color var(--duration-quick) var(--curve-standard);
+    background-color var(--s-quick) linear,
+    border-color var(--s-quick) linear;
 }
 
 [data-auth-column] .auth-checkbox::after {
   content: '';
-  width: 0.375rem;
-  height: 0.6875rem;
-  margin-top: -0.125rem;
-  border: solid var(--auth-primary-on-fill);
+  inline-size: 0.375rem;
+  block-size: 0.6875rem;
+  margin-block-start: -0.125rem;
+  border: solid var(--s-on-blue);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg) scale(0);
-  transition: transform var(--duration-quick) var(--curve-standard);
+  transition: transform var(--s-move) var(--s-out);
 }
 
 [data-auth-column] .auth-checkbox:checked {
-  border-color: var(--auth-primary-fill);
-  background: var(--auth-primary-fill);
+  border-color: var(--s-blue);
+  background: var(--s-blue);
 }
 
 [data-auth-column] .auth-checkbox:checked::after {
@@ -101,12 +306,12 @@
 }
 
 [data-auth-column] .auth-checkbox[aria-invalid='true'] {
-  border-color: var(--danger-text);
-  box-shadow: 0 0 0 1px var(--danger-text);
+  border-color: var(--s-danger);
+  box-shadow: 0 0 0 1px var(--s-danger);
 }
 
 [data-auth-column] .auth-checkbox:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--s-mark);
   outline-offset: 2px;
 }
 
@@ -126,70 +331,44 @@
   }
 }
 
+/* ---- the step ---- */
+
+/* A notice takes focus to its heading so that it is read out; the heading is not a control. */
+[data-auth-column] .auth-step > h1:focus-visible {
+  outline: 0;
+}
+
+/* The site sets paragraphs without margins, so the gaps between a control and its words live here. */
+[data-auth-column] .auth-note {
+  margin-block-start: 0.5rem;
+}
+
+[data-auth-column] .auth-note:empty {
+  margin: 0;
+}
+
+[data-auth-column] .auth-agreement {
+  margin-block-start: 0.875rem;
+}
+
+[data-auth-column] .auth-check-note {
+  margin-block-start: 0.25rem;
+  margin-inline-start: 2rem;
+}
+
+[data-auth-column] .auth-tail {
+  margin-block-start: 1.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--s-line);
+}
+
 [data-auth-column] .auth-step {
-  animation: auth-step-enter var(--duration-moved) var(--curve-standard) both;
+  animation: auth-step-enter 420ms var(--s-out) both;
 }
 
 @keyframes auth-step-enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-[data-auth-column] .auth-scene-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  height: clamp(13.75rem, 28svh, 20rem);
-  padding: 1.5rem 1.5rem 0;
-  overflow: hidden;
-}
-
-[data-auth-column] .auth-scene {
-  display: block;
-  width: auto;
-  height: 100%;
-  max-width: 100%;
-  overflow: visible;
-}
-
-@media (max-width: 63.99rem) and (max-height: 40rem) {
-  [data-auth-column] .auth-scene-panel {
-    display: none;
-  }
-}
-
-/* The consent banner is fixed over the bottom of the page and body padding
-   adds no scroll room under a 100%-height body, so the column itself has to
-   end above the banner or its last controls sit under it until it is answered. */
-[data-auth-shell='plain'] {
-  padding-bottom: var(--agi-consent-inset, 0px);
-}
-
-[data-auth-column] .auth-form-panel {
-  padding-bottom: calc(2rem + var(--agi-consent-inset, 0px));
-}
-
-@media (min-width: 64rem) {
-  [data-auth-column] .auth-form-panel {
-    padding-top: clamp(1.5rem, 4svh, 3.5rem);
-    padding-bottom: calc(clamp(1.5rem, 4svh, 3.5rem) + var(--agi-consent-inset, 0px));
-  }
-
-  [data-auth-column] .auth-scene-panel {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    height: 100svh;
-    padding: 0 clamp(2rem, 6vw, 6rem) max(16svh, calc(var(--agi-consent-inset, 0px) + 2rem));
-    transition: padding-bottom var(--duration-moved) var(--curve-standard);
-  }
-
-  [data-auth-column] .auth-scene {
-    width: min(100%, 41rem);
-    height: auto;
-    max-height: 60svh;
+    transform: translate3d(0, 8px, 0);
   }
 }

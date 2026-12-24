@@ -1,0 +1,53 @@
+.page[data-site] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 100svh;
+  overflow: clip;
+}
+
+.body {
+  display: grid;
+  grid-row: 2;
+  align-content: center;
+  justify-items: start;
+  gap: 1.5rem;
+  inline-size: min(100% - 2 * var(--s-gutter), 44rem);
+  margin-inline: auto;
+  padding-block: 3rem 5rem;
+}
+
+.words {
+  display: grid;
+  gap: 0.5rem;
+  max-inline-size: 34em;
+  font-size: var(--s-t-lead);
+  line-height: 1.5;
+}
+
+/* Something a person reads out to support, so it is set as the code it is. */
+.reference {
+  max-inline-size: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--s-r-small);
+  background: var(--s-chip);
+  color: var(--s-text);
+  font: 440 var(--s-t-tiny) / 1.5 var(--s-code);
+  font-variant-ligatures: none;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.foot {
+  grid-row: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  inline-size: min(100% - 2 * var(--s-gutter), var(--s-wide));
+  margin-inline: auto;
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--s-line);
+  color: var(--s-soft);
+  font-size: var(--s-t-tiny);
+}
