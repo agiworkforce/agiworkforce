@@ -1428,23 +1428,32 @@ describe('Free output budgeting', () => {
         completionTokens: 1,
         totalTokens: promptTokens + 1,
       });
-      expect(minimumMicrousd).toBeLessThanOrEqual(Math.ceil(plain * 1.26));
+      const metadata = getModelMetadataById(model);
+      const shortWrite = Math.max(1.25, (metadata?.cached_write ?? 0) / (metadata?.inputCost || 1));
+      expect(minimumMicrousd).toBeLessThanOrEqual(Math.ceil(plain * (shortWrite + 0.01)));
     },
   );
 
-  it('holds more for a cached call than for one that writes no cache', () => {
-    const uncached = FREE_TRIAL_MODELS.filter(
-      (model) => getModelMetadataById(model)?.provider === 'anthropic',
-    );
-    expect(uncached.length).toBeGreaterThan(0);
+  it('holds the write price of any model that bills one, whether or not the call asks to cache', () => {
+    const billed = FREE_TRIAL_MODELS.filter((model) => getModelMetadataById(model)?.cachePolicy);
+    expect(billed.length).toBeGreaterThan(0);
     const messages = [{ role: 'user', content: 'Hello '.repeat(2_000) }];
     const hold = (model: string, usePromptCache: boolean) =>
       estimateFreeTurnHoldMicrousd({
-        provider: 'anthropic',
+        provider: getModelMetadataById(model)?.provider ?? '',
         model,
         request: { model, messages, max_tokens: 100, usePromptCache },
       }).minimumMicrousd;
-    for (const model of uncached) expect(hold(model, true)).toBeGreaterThan(hold(model, false));
+    for (const model of billed) {
+      const promptTokens = estimateConservativeFreeInputTokens({ model, messages });
+      const plain = LLMCostCalculator.calculateCostMicrousd(
+        getModelMetadataById(model)?.provider ?? '',
+        model,
+        { promptTokens, completionTokens: 1, totalTokens: promptTokens + 1 },
+      );
+      expect(hold(model, false)).toBe(hold(model, true));
+      expect(hold(model, false)).toBeGreaterThan(plain);
+    }
   });
 
   it('keeps a promoted turn off the prompt cache its reservation does not price', () => {

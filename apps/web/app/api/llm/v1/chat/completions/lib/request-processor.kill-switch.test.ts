@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { listCanonicalModels } from '@agiworkforce/types';
 import { modelWithFastTier } from '@agiworkforce/types/synthetic-traits';
 import { modelRegistry } from '@agiworkforce/model-registry';
 type ScanModule0 = typeof import('@/lib/server/neon-db');

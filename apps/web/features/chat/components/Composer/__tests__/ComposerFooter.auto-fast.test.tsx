@@ -7,7 +7,6 @@ import {
   getDefaultAutoRoutingProfile,
   getMinimumRequiredTier,
   PLAN_LABEL,
-  getModelMetadataById,
   listCanonicalModels,
 } from '@agiworkforce/types';
 import { modelWithFastTier } from '@agiworkforce/types/synthetic-traits';

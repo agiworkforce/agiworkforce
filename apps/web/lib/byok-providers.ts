@@ -56,7 +56,7 @@ export const SELF_HOSTED_KEY_PROVIDERS: ReadonlyArray<ProviderKey> = [
   { id: 'deepseek', label: 'DeepSeek', envVar: 'DEEPSEEK_API_KEY' },
   { id: 'minimax', label: 'MiniMax', envVar: 'MINIMAX_API_KEY' },
   { id: 'perplexity', label: 'Perplexity', envVar: 'PERPLEXITY_API_KEY' },
-  { id: 'qwen', label: 'Qwen', envVar: 'QWEN_API_KEY' },
+  { id: 'qwen', label: 'Qwen', envVar: 'QWEN_US_API_KEY' },
   { id: 'moonshot', label: 'Moonshot', envVar: 'MOONSHOT_API_KEY' },
   { id: 'zhipu', label: 'Zhipu', envVar: 'ZHIPU_API_KEY' },
   { id: 'openrouter', label: 'OpenRouter', envVar: 'OPENROUTER_API_KEY' },

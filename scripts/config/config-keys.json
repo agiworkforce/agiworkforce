@@ -62,6 +62,10 @@
     {
       "key": "AGI_MAINTENANCE_WINDOW",
       "reason": "read through getOptionalEnv in apps/web/lib/server/service-notices.ts, which this guard's process.env pattern does not see"
+    },
+    {
+      "key": "QWEN_US_API_KEY",
+      "reason": "read by its provider's prefix in apps/web/lib/services/provider-adapter-service.ts, which this guard's literal process.env pattern does not see"
     }
   ]
 }

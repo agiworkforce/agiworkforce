@@ -295,14 +295,16 @@ export function estimateConservativeFreeInputTokens(input: {
 /**
  * The tokens of a request's system text and tools, the only part a provider's
  * cache keeps at a long lifetime, or undefined when the call writes no cache.
- * The OpenAI adapter marks its breakpoints whatever the request's flag says,
- * so a call to it always counts as writing.
+ * An adapter may mark its breakpoints whatever the request's flag says, so a
+ * model the catalog gives a write price always counts as writing.
  */
 function cachePrefixTokens(
-  provider: string,
+  modelId: string,
   request: { messages: unknown; tools?: unknown; usePromptCache?: boolean },
 ): number | undefined {
-  if (request.usePromptCache !== true && provider !== 'openai') return undefined;
+  if (request.usePromptCache !== true && !getModelMetadataById(modelId)?.cachePolicy) {
+    return undefined;
+  }
   const messages: unknown[] = Array.isArray(request.messages) ? request.messages : [];
   const system = messages.filter(
     (message) => (message as { role?: unknown } | null)?.role === 'system',
@@ -418,7 +420,7 @@ export function estimateFreeTurnHoldMicrousd(input: {
     {
       provider: input.provider,
       model: input.model,
-      cachePrefixTokens: cachePrefixTokens(input.provider, input.request),
+      cachePrefixTokens: cachePrefixTokens(input.request.model, input.request),
     },
     stepUsage,
   );
@@ -468,7 +470,7 @@ export function applyFreeTrialProviderBudget(input: {
         }),
         requestedMaxOutputTokens: input.request.max_tokens,
         priorCostMicrousd: input.priorCostMicrousd,
-        cachePrefixTokens: cachePrefixTokens(input.provider, input.request),
+        cachePrefixTokens: cachePrefixTokens(input.request.model, input.request),
       });
   if (result.ok) {
     input.request.max_tokens = result.maxOutputTokens;
