@@ -6,14 +6,13 @@ import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { BoatPicture } from './BoatPicture';
 import { ImageBench, StylePrompt, type ReviseWay } from './ImageBench';
-import { Crumbs, More, type PageAction } from './kit';
+import { More, type PageAction } from './kit';
 import styles from './images.module.css';
 
 const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
 
 export function Images({
   ids,
-  crumbs,
   title,
   lead,
   slate,
@@ -25,7 +24,6 @@ export function Images({
   close,
 }: {
   ids: Record<'hero' | 'create' | 'bounds' | 'revise' | 'close', string>;
-  crumbs: readonly { label: string; href?: string }[];
   title: string;
   lead: string;
   slate: string;
@@ -49,9 +47,7 @@ export function Images({
   return (
     <>
       <section className={styles['hero']} aria-labelledby={ids.hero}>
-        <div className="s-wrap">
-          <Crumbs items={crumbs} />
-        </div>
+        <div className="s-wrap"></div>
         <figure className={`s-wrap s-wrap--full ${styles['hung']}`}>
           <BoatPicture scene={{ ratio: [28, 10] }} title={picture} />
         </figure>

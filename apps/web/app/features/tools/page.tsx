@@ -125,7 +125,6 @@ export default function FeaturesToolsPage() {
     <SitePage>
       <Tools
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'Tool permissions' }]}
         status={CONNECTORS_STATUS_LABEL || undefined}
         title="Decide what AI tools may do on their own"
         lead={

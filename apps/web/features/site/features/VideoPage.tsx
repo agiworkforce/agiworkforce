@@ -6,7 +6,7 @@ import {
 import { Action } from '@/features/site/components/Action';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
-import { Crumbs, More, type PageAction } from './kit';
+import { More, type PageAction } from './kit';
 import { Reel, type ReelStage } from './Reel';
 import styles from './video.module.css';
 
@@ -14,7 +14,6 @@ const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
 
 export function VideoPage({
   ids,
-  crumbs,
   title,
   lead,
   slate,
@@ -25,7 +24,6 @@ export function VideoPage({
   close,
 }: {
   ids: Record<'hero' | 'wait' | 'turn' | 'bounds' | 'close', string>;
-  crumbs: readonly { label: string; href?: string }[];
   title: string;
   lead: string;
   slate: string;
@@ -40,7 +38,6 @@ export function VideoPage({
     <>
       <section className={`s-coal ${styles['hero']}`} aria-labelledby={ids.hero}>
         <div className="s-wrap">
-          <Crumbs items={crumbs} />
           <div className={styles['heroHead']}>
             <h1 id={ids.hero} className="s-hero s-arrive">
               {title}

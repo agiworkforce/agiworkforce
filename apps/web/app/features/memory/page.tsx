@@ -47,7 +47,6 @@ export default function MemoryFeaturePage() {
     <SitePage>
       <Memory
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'Memory' }]}
         title="AI memory you can read and edit"
         lead="The assistant keeps short facts about you and your work in a list. Open it, change a line or delete it whenever you like."
         slate={`Settings in ${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The facts are an example.`}

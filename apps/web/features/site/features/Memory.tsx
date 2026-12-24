@@ -4,7 +4,7 @@ import { MemoryScenePreview } from '@/features/marketing/components/app-preview/
 import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
-import { Crumbs, More, type PageAction } from './kit';
+import { More, type PageAction } from './kit';
 import { MemoryList, type MemoryWords } from './MemoryList';
 import styles from './memory.module.css';
 
@@ -38,7 +38,6 @@ export interface Origin {
 
 export function Memory({
   ids,
-  crumbs,
   title,
   lead,
   slate,
@@ -50,7 +49,6 @@ export function Memory({
   close,
 }: {
   ids: Record<'hero' | 'pane' | 'origins' | 'recall' | 'close', string>;
-  crumbs: readonly { label: string; href?: string }[];
   title: string;
   lead: string;
   slate: string;
@@ -77,7 +75,6 @@ export function Memory({
     <>
       <section className={styles['hero']} aria-labelledby={ids.hero}>
         <div className="s-wrap">
-          <Crumbs items={crumbs} />
           <h1 id={ids.hero} className="s-hero s-arrive">
             {title}
           </h1>

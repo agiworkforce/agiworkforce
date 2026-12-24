@@ -11,7 +11,7 @@ import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
-import { Ask, Crumbs, type PageAction } from './kit';
+import { Ask, type PageAction } from './kit';
 import { SourceSplit } from './SourceSplit';
 import { VersionDesk, type VersionRule } from './VersionDesk';
 import styles from './artifacts.module.css';
@@ -59,7 +59,6 @@ function Source() {
 
 export function Artifacts({
   ids,
-  crumbs,
   title,
   lead,
   slate,
@@ -75,7 +74,6 @@ export function Artifacts({
     'hero' | 'renderers' | 'isolation' | 'versions' | 'exports' | 'gallery' | 'close',
     string
   >;
-  crumbs: readonly { label: string; href?: string }[];
   title: string;
   lead: string;
   slate: string;
@@ -101,7 +99,6 @@ export function Artifacts({
     <>
       <section className={styles['hero']} aria-labelledby={ids.hero}>
         <div className="s-wrap">
-          <Crumbs items={crumbs} />
           <h1 id={ids.hero} className={`s-hero s-arrive ${styles['title']}`}>
             {title}
           </h1>

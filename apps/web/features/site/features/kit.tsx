@@ -9,20 +9,6 @@ export interface PageAction {
   label: string;
 }
 
-export function Crumbs({ items }: { items: readonly { label: string; href?: string }[] }) {
-  return (
-    <nav aria-label="Breadcrumb" className={styles['crumbs']}>
-      <ol>
-        {items.map((item) => (
-          <li key={item.label} aria-current={item.href ? undefined : 'page'}>
-            {item.href ? <Link href={item.href}>{item.label}</Link> : item.label}
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
-
 export function More({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link href={href} className={styles['more']}>

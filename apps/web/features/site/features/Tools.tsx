@@ -4,7 +4,7 @@ import { Action } from '@/features/site/components/Action';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
-import { Crumbs, More, type PageAction } from './kit';
+import { More, type PageAction } from './kit';
 import {
   ApprovalCard,
   GateRun,
@@ -20,7 +20,6 @@ const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
 
 export function Tools({
   ids,
-  crumbs,
   status,
   title,
   lead,
@@ -34,7 +33,6 @@ export function Tools({
   close,
 }: {
   ids: Record<'hero' | 'gate' | 'standing' | 'saved' | 'close', string>;
-  crumbs: readonly { label: string; href?: string }[];
   status?: string;
   title: string;
   lead: ReactNode;
@@ -75,7 +73,6 @@ export function Tools({
     <>
       <section className={styles['hero']} aria-labelledby={ids.hero}>
         <div className="s-wrap">
-          <Crumbs items={crumbs} />
           {status ? <p className={styles['status']}>{status}</p> : null}
           <h1 id={ids.hero} className="s-hero s-arrive">
             {title}

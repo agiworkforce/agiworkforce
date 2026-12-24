@@ -50,7 +50,6 @@ export default function VideoFeaturePage() {
     <SitePage>
       <VideoPage
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'Video generation' }]}
         title="Make a short video from a prompt"
         lead="Describe the scene, choose the options the model offers and let it render while you do something else. The result comes back to the chat."
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The video on this page is a drawn example.`}

@@ -4,7 +4,7 @@ import { AgentRunScenePreview } from '@/features/marketing/components/app-previe
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
-import { Ask, Crumbs, More, type PageAction } from './kit';
+import { Ask, More, type PageAction } from './kit';
 import { Action } from '@/features/site/components/Action';
 import styles from './agi-work.module.css';
 
@@ -23,7 +23,6 @@ export type TaskState =
 
 export function AgiWork({
   ids,
-  crumbs,
   title,
   lead,
   slate,
@@ -35,7 +34,6 @@ export function AgiWork({
   close,
 }: {
   ids: Record<'hero' | 'how' | 'asks' | 'states' | 'close', string>;
-  crumbs: readonly { label: string; href?: string }[];
   title: string;
   lead: string;
   slate: string;
@@ -60,7 +58,6 @@ export function AgiWork({
     <>
       <section className={styles['hero']} aria-labelledby={ids.hero}>
         <div className="s-wrap">
-          <Crumbs items={crumbs} />
           <div className={styles['brief']}>
             <h1 id={ids.hero} className="s-hero s-arrive">
               {title}

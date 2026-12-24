@@ -47,7 +47,6 @@ export default function AgiWorkPage() {
     <SitePage>
       <AgiWork
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'Multi-step tasks' }]}
         title="Give a chat a goal and let it do the steps"
         lead="Ask for something that takes several steps and the same chat plans it, uses tools, and then asks before destructive or unknown actions. There is no separate mode to switch to."
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The task is an example.`}

@@ -44,7 +44,6 @@ export default function VoiceFeaturePage() {
     <SitePage>
       <VoicePage
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'Voice' }]}
         title="Talk to AI, or dictate a message"
         lead="Start a spoken conversation from the composer, or record a message and edit it before you send. What you say is added to the chat as text."
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The conversation is an example.`}

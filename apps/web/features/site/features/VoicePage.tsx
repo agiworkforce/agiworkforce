@@ -5,7 +5,7 @@ import { Action } from '@/features/site/components/Action';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
-import { Crumbs, More, type PageAction } from './kit';
+import { More, type PageAction } from './kit';
 import { VoiceDesk, type VoiceControl, type VoiceWords } from './VoiceDesk';
 import { Wave } from './Wave';
 import styles from './voice.module.css';
@@ -14,7 +14,6 @@ const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
 
 export function VoicePage({
   ids,
-  crumbs,
   title,
   lead,
   slate,
@@ -25,7 +24,6 @@ export function VoicePage({
   close,
 }: {
   ids: Record<'hero' | 'dictation' | 'session' | 'settings' | 'close', string>;
-  crumbs: readonly { label: string; href?: string }[];
   title: string;
   lead: string;
   slate: string;
@@ -52,7 +50,6 @@ export function VoicePage({
     <>
       <section className={styles['hero']} aria-labelledby={ids.hero}>
         <div className="s-wrap">
-          <Crumbs items={crumbs} />
           <h1 id={ids.hero} className="s-hero s-arrive">
             {title}
           </h1>

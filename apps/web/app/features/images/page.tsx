@@ -36,7 +36,6 @@ export default function ImageGenerationPage() {
     <SitePage>
       <Images
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'Image generation' }]}
         title="Create and edit images in a chat"
         lead="Describe a picture, choose its shape and style, then ask for changes in plain words. Every image you make is kept in your Library."
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The pictures on this page are drawn examples.`}

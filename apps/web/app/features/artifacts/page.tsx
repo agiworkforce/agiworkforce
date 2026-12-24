@@ -55,7 +55,6 @@ export default function ArtifactsFeaturePage() {
     <SitePage>
       <Artifacts
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'Artifacts' }]}
         title="Artifacts open your work beside the chat"
         lead="When a reply is a document, a page, a chart or code, it opens in its own panel. Preview it, read the source, go back a version or download it."
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The request and the pages are an example.`}

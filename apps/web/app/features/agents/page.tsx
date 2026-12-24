@@ -44,7 +44,6 @@ export default function FeaturesAgentsPage() {
     <SitePage>
       <Agents
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'Coding agents' }]}
         title="Coding agents you define in a file"
         lead="In the agi command line, an agent is a markdown file that names the tools it may use. It can run subagents beside you, and it stops to ask when a call needs permission."
         actions={[

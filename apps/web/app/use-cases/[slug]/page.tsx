@@ -96,7 +96,6 @@ export default async function UseCaseDetailPage({ params }: Props) {
       <UseCaseBrief
         slug={entry.slug}
         ids={IDS}
-        crumbs={[{ label: 'Use cases', href: '/use-cases' }, { label: entry.crumb }]}
         opening={opening.opening}
         audience={entry.eyebrow}
         title={entry.title}

@@ -50,17 +50,6 @@ export default async function ComparisonPage({ params }: PageProps) {
   return (
     <SitePage>
       <section className={`s-wrap ${styles.head}`} aria-labelledby="versus-title">
-        <nav className={styles.crumbs} aria-label="Breadcrumb">
-          <ol>
-            <li>
-              <PageLink href="/">Home</PageLink>
-            </li>
-            <li>
-              <PageLink href="/compare">Compare AI apps</PageLink>
-            </li>
-            <li aria-current="page">{product.name}</li>
-          </ol>
-        </nav>
         <h1 className="s-hero" id="versus-title">
           {comparison.heading}
         </h1>

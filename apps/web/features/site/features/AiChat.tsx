@@ -9,7 +9,7 @@ import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
 import { DocumentPiece, FactsPiece, PermissionsPiece, ProjectPiece } from './boxes';
 import { ChatAnatomy, type AnatomyNote } from './ChatAnatomy';
-import { Crumbs, type PageAction } from './kit';
+import { type PageAction } from './kit';
 import { SlashDeck, type SlashCommand } from './SlashDeck';
 import styles from './ai-chat.module.css';
 
@@ -23,7 +23,6 @@ const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
 
 export function AiChat({
   ids,
-  crumbs,
   title,
   lead,
   slate,
@@ -35,7 +34,6 @@ export function AiChat({
   close,
 }: {
   ids: { hero: string; moment: string; commands: string; links: string; close: string };
-  crumbs: readonly { label: string; href?: string }[];
   title: string;
   lead: string;
   slate: string;
@@ -60,7 +58,6 @@ export function AiChat({
     <>
       <section className={styles['hero']} aria-labelledby={ids.hero}>
         <div className="s-wrap">
-          <Crumbs items={crumbs} />
           <div className={styles['heroHead']}>
             <h1 id={ids.hero} className="s-hero s-arrive">
               {title}

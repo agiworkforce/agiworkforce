@@ -60,7 +60,6 @@ export default function AiChatFeaturePage() {
     <SitePage>
       <AiChat
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'AI chat' }]}
         title="What you can do in a chat"
         lead="Attach files, dictate, search the web and switch models. The reply shows the tools it used, its reasoning and its sources."
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The question and answer are an example.`}

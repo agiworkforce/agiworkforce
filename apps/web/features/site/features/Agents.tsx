@@ -7,7 +7,7 @@ import { Reveal } from '@/features/site/components/Reveal';
 import { Window } from '@/features/site/components/Window';
 import { AgentFile } from './AgentFile';
 import { AgentFilePiece } from './boxes';
-import { Crumbs, More, type PageAction } from './kit';
+import { More, type PageAction } from './kit';
 import styles from './agents.module.css';
 
 const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
@@ -57,7 +57,6 @@ function HooksPiece() {
 
 export function Agents({
   ids,
-  crumbs,
   title,
   lead,
   actions,
@@ -69,7 +68,6 @@ export function Agents({
   close,
 }: {
   ids: Record<'hero' | 'anatomy' | 'defaults' | 'containment' | 'close', string>;
-  crumbs: readonly { label: string; href?: string }[];
   title: string;
   lead: string;
   actions: readonly [PageAction, PageAction];
@@ -89,7 +87,6 @@ export function Agents({
     <>
       <section className={styles['hero']} aria-labelledby={ids.hero}>
         <div className="s-wrap">
-          <Crumbs items={crumbs} />
           <h1 id={ids.hero} className="s-hero s-arrive">
             {title}
           </h1>

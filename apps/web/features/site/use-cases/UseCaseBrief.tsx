@@ -4,7 +4,7 @@ import { Box } from '@/features/site/components/Box';
 import { CopyLine } from '@/features/site/components/CopyLine';
 import { Reveal } from '@/features/site/components/Reveal';
 import { Window } from '@/features/site/components/Window';
-import { Ask, Crumbs, More } from '@/features/site/features/kit';
+import { Ask, More } from '@/features/site/features/kit';
 import { EVIDENCE } from './evidence';
 import styles from './brief.module.css';
 
@@ -44,7 +44,6 @@ function Ctas({ items }: { items: readonly Cta[] }) {
 export function UseCaseBrief({
   slug,
   ids,
-  crumbs,
   opening,
   audience,
   title,
@@ -58,7 +57,6 @@ export function UseCaseBrief({
 }: {
   slug: string;
   ids: Record<'hero' | 'facts' | 'ledger' | 'close', string>;
-  crumbs: readonly { label: string; href?: string }[];
   opening: BriefOpening;
   audience: string;
   title: string;
@@ -102,7 +100,6 @@ export function UseCaseBrief({
         aria-labelledby={ids.hero}
       >
         <div className="s-wrap">
-          <Crumbs items={crumbs} />
           <div className={styles['opening']}>
             {heading}
             <div className={`s-arrive ${styles['begin']}`} style={order(2)}>

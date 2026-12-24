@@ -51,7 +51,6 @@ export default function ProjectsFeaturePage() {
     <SitePage>
       <Projects
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'Projects' }]}
         title="Projects keep chats, files and instructions together"
         lead="Give a piece of work its own space. Every chat you start in a project can use its files and follow its instructions."
         slate={`Project settings in ${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The project is an example.`}

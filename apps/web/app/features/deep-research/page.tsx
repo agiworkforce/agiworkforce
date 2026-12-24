@@ -35,7 +35,6 @@ export default function DeepResearchPage() {
     <SitePage>
       <DeepResearch
         ids={IDS}
-        crumbs={[{ label: 'Features', href: '/features' }, { label: 'Deep research' }]}
         title="Deep research that shows its sources"
         lead="Ask a question that needs real reading. You approve the plan, it gathers from the web, and you get a report with links you can check."
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The question and the plan are an example.`}
