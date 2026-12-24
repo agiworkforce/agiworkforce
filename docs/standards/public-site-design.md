@@ -36,7 +36,10 @@ of them. Words use these colours and no others: near-black headings, dark grey t
 Blue is also the main button, the mark on a current choice, and focus. Full colour is welcome where
 something real carries it: company logos, the product inside its window, pictures. The page does not
 fill itself with blue gradients, glows or drawn backdrops. Medium grey is too light for small text on white; there it is for icons.
-`.s-coal` is the near-black band, and remaps the tokens inside it.
+The dark ground is pure black,
+`#000000`, in the dark theme and in every dark area of the light one, with boxes, chips and lines a
+neutral step lighter (`--c-black-*`); near-black is for words and buttons on white, never a ground.
+`.s-coal` is the black band, and remaps the tokens inside it.
 
 **Type.** Mona Sans at normal width, 600 for headings, set tight. The scale is moderate, because the
 product is the loud part: about 66px for the first heading, 46px for a chapter, 34px and 19px below
@@ -58,7 +61,7 @@ Droxy. It lives in `styles/surfaces.css` and `components/Box.tsx`.
   into the floor. Under it, one line in two tones: the name in ink with a full stop, then one quieter
   sentence, and a small round arrow in the corner. The whole box is the link.
 - **The surface is one step off the ground**: white on off-white, with a hairline ring and a wide,
-  soft shadow; near-black a shade lighter than its band, with a lit top edge. No borders in colour, no
+  soft shadow; on black a shade lighter than its band, with a lit top edge. No borders in colour, no
   icons in tinted squares, no gradients.
 - **A group is composed.** Boxes in one group have different widths, because their contents do.
   Things that belong together share one frame divided by hairlines (`data-joined`).

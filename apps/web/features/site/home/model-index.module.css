@@ -16,7 +16,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  color: color-mix(in srgb, var(--c-medium-grey) 58%, var(--c-near-black));
+  color: color-mix(in srgb, var(--c-medium-grey) 66%, var(--c-black));
   cursor: pointer;
   transition: color 260ms linear;
 }

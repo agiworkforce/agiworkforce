@@ -2,7 +2,7 @@
  * The public site's foundation. Seven colours, by their exact values: white, off-white, light grey,
  * medium grey, dark grey, near-black and blue. Everything else is a mix of two of them.
  * Medium grey is too light for small text on white, so there it is for icons and large figures;
- * on near-black it carries secondary text. Words use these colours and no others, with blue kept
+ * on black it carries secondary text. Words use these colours and no others, with blue kept
  * for links. Full colour belongs to logos, product windows and pictures.
  */
 [data-site] {
@@ -13,6 +13,14 @@
   --c-dark-grey: #374151;
   --c-near-black: #111827;
   --c-blue: #2563eb;
+
+  /* The dark ground is pure black, and what lies on it is a neutral step lighter. */
+  --c-black: #000000;
+  --c-black-mist: #070707;
+  --c-black-card: #0f0f0f;
+  --c-black-chip: #212121;
+  --c-black-line: #242424;
+  --c-black-line-strong: #3a3a3a;
 
   --s-paper: var(--c-white);
   --s-mist: var(--c-off-white);
@@ -44,9 +52,9 @@
   --s-solid-press: var(--c-dark-grey);
   --s-on-solid: var(--c-white);
 
-  --s-coal: var(--c-near-black);
-  --s-coal-raised: color-mix(in srgb, var(--c-dark-grey) 38%, var(--c-near-black));
-  --s-coal-line: color-mix(in srgb, var(--c-dark-grey) 80%, var(--c-near-black));
+  --s-coal: var(--c-black);
+  --s-coal-raised: var(--c-black-card);
+  --s-coal-line: var(--c-black-line);
   --s-on-coal: var(--c-off-white);
   --s-on-coal-soft: color-mix(in srgb, var(--c-medium-grey) 60%, var(--c-light-grey));
   --s-on-coal-blue: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
@@ -107,33 +115,31 @@
 
 [data-theme='dark'] [data-site],
 [data-theme='dark'][data-site] {
-  --s-paper: var(--c-near-black);
-  --s-mist: color-mix(in srgb, var(--c-dark-grey) 22%, var(--c-near-black));
-  --s-cloud: color-mix(in srgb, var(--c-dark-grey) 48%, var(--c-near-black));
-  --s-line: color-mix(in srgb, var(--c-dark-grey) 72%, var(--c-near-black));
-  --s-line-strong: color-mix(in srgb, var(--c-medium-grey) 30%, var(--c-dark-grey));
+  --s-paper: var(--c-black);
+  --s-mist: var(--c-black-mist);
+  --s-cloud: var(--c-black-chip);
+  --s-line: var(--c-black-line);
+  --s-line-strong: var(--c-black-line-strong);
   --s-field: color-mix(in srgb, var(--c-medium-grey) 62%, var(--c-dark-grey));
   --s-ink: var(--c-off-white);
   --s-text: color-mix(in srgb, var(--c-medium-grey) 30%, var(--c-light-grey));
-  --s-card: color-mix(in srgb, var(--c-dark-grey) 34%, var(--c-near-black));
-  --s-chip: color-mix(in srgb, var(--c-dark-grey) 62%, var(--c-near-black));
+  --s-card: var(--c-black-card);
+  --s-chip: var(--c-black-chip);
   --s-tone: var(--c-medium-grey);
   --s-soft: color-mix(in srgb, var(--c-medium-grey) 78%, var(--c-light-grey));
 
   --s-link: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
   --s-mark: color-mix(in srgb, var(--c-blue) 72%, var(--c-white));
-  --s-blue-wash: color-mix(in srgb, var(--c-blue) 20%, var(--c-near-black));
-  --s-blue-line: color-mix(in srgb, var(--c-blue) 60%, var(--c-near-black));
+  --s-blue-wash: color-mix(in srgb, var(--c-blue) 20%, var(--c-black));
+  --s-blue-line: color-mix(in srgb, var(--c-blue) 60%, var(--c-black));
 
   --s-danger: #fca5a5;
 
   --s-solid: var(--c-off-white);
   --s-solid-press: var(--c-light-grey);
-  --s-on-solid: var(--c-near-black);
+  --s-on-solid: var(--c-black);
 
-  --s-coal: color-mix(in srgb, var(--c-near-black) 62%, #000000);
-
-  --s-lift-window: 0 0 0 1px rgb(255 255 255 / 0.05), 0 56px 112px -48px rgb(0 0 0 / 0.85);
+  --s-lift-window: 0 0 0 1px rgb(255 255 255 / 0.13), 0 56px 112px -48px rgb(0 0 0 / 0.85);
   --s-lift-panel: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.7);
   --s-lift-card:
     inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.06),

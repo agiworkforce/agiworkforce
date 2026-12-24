@@ -52,15 +52,15 @@
   --s-ink: var(--s-on-coal);
   --s-text: var(--s-on-coal-soft);
   --s-soft: var(--s-on-coal-soft);
-  --s-card: color-mix(in srgb, var(--c-dark-grey) 34%, var(--c-near-black));
-  --s-chip: color-mix(in srgb, var(--c-dark-grey) 62%, var(--c-near-black));
+  --s-card: var(--c-black-card);
+  --s-chip: var(--c-black-chip);
   --s-tone: var(--c-medium-grey);
   --s-danger: #fca5a5;
   --s-link: color-mix(in srgb, var(--c-blue) 48%, var(--c-white));
   --s-mark: color-mix(in srgb, var(--c-blue) 72%, var(--c-white));
   --s-solid: var(--c-white);
   --s-solid-press: var(--c-light-grey);
-  --s-on-solid: var(--c-near-black);
+  --s-on-solid: var(--c-black);
   background: var(--s-coal);
   color: var(--s-text);
   --s-lift-card:
