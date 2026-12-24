@@ -35,7 +35,7 @@ feature here is promised to anyone, and the owners it cites win on detail.
   Enterprise SSO on a paid identity tier) say Coming soon and are refused by the server
   (D-2026-12-01-12). Decided. Implemented for Remote Control
   (`packages/contracts/types/src/remote-control-release.ts`); for Enterprise SSO it is a Coming
-  soon label on `/enterprise` and `/business` and a server refusal in
+  soon label on `/enterprise` and a server refusal in
   `apps/web/lib/server/sso/sso-route-guard.ts` (`packages/contracts/types/src/sso-release.ts`).
 - Uploads ship with basic checks and no malware scan (D-2026-12-01-10). Decided.
 

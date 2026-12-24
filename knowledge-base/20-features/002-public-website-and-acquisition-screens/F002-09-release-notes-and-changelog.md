@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F002-09 Release notes and changelog
 
-The web app publishes a dated list of releases at /changelog and /release-notes (the same page), one page per release at /release-notes/<date-slug>, plus an Atom feed of releases and policy changes. The CLI separately reads a GitHub-based release feed to tell users an update exists and print the install command.
+The web app publishes a dated list of releases at /release-notes (/changelog redirects there), one page per release at /release-notes/<date-slug>, plus an Atom feed of releases and policy changes. The CLI separately reads a GitHub-based release feed to tell users an update exists and print the install command.
 
 Area: [2. Public website and acquisition screens](README.md). Requirement items: [S2.28](../../10-requirements/capabilities/002-public-website-and-acquisition-screens.md#s228), [S2.29](../../10-requirements/capabilities/002-public-website-and-acquisition-screens.md#s229).
 
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Resources > Release notes in the header menu and footer (apps/web/features/marketing/components/system/nav.ts:141, 210). /changelog is not in the nav lists [inferred from grep].
+- Web: Resources > Release notes in the header menu and footer (apps/web/features/marketing/components/system/nav.ts:141, 210). /changelog redirects here.
 - Web: also linked from /about as 'All release notes →' and from /status (about/page.tsx; status/page.tsx:564).
 - CLI: command `agi update` with `--check` and `--install` (apps/cli/src/lib.rs:6559-6585); startup notice in the TUI (update_check.rs:135-160); the `/release-notes` TUI text (apps/cli/src/claude_parity.rs:1893-1915).
 - Desktop, mobile, VS Code, Chrome: none found.
@@ -101,7 +101,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Both /changelog and /release-notes render the same component (apps/web/app/changelog/page.tsx; apps/web/app/release-notes/page.tsx; test e2e 'changelog serves the same ledger').
+- /changelog redirects permanently to /release-notes (apps/web/next.config.ts; test e2e 'changelog sends a reader to the ledger').
 - Release entries are a hand-written list; each date must have a maturity and surface record or the build throws (apps/web/lib/changelog-entries.ts:8; apps/web/app/release-notes/release-notes-data.ts:27-47).
 - Slug is the date lowercased with other characters replaced by dashes; /release-notes/<slug> is statically generated and an unknown slug gives not found (changelog-entries.ts:104-113; slug/page.tsx:24-40).
 - Billing-only releases are hidden in the in-app embedded view (ReleaseNotesPage.tsx:55; slug/page.tsx:72).
@@ -136,7 +136,7 @@ From reading the code. Not a test result.
 **Acceptance criteria**
 
 1. Every RELEASES date has a state record; adding one without it fails.
-2. /changelog and /release-notes show identical releases.
+2. /changelog leads to /release-notes.
 3. Each release slug opens a page; an unknown slug returns not found.
 4. No release is called generally available when all its surfaces are unreleased.
 5. The Atom feed validates and lists every release and policy change.
@@ -150,13 +150,12 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Generate the web release entry for a CLI release from the same release record.
-- [proposed] Add /changelog to navigation or redirect it.
 
 ## 5. Implementation map
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| screen | ChangelogPage | `apps/web/app/changelog/page.tsx` | Renders ReleaseNotesPage. |
+| config | Redirect | `apps/web/next.config.ts` | Sends /changelog to /release-notes; the Atom feed keeps its address. |
 | screen | ReleaseNotesPage | `apps/web/app/release-notes/ReleaseNotesPage.tsx` | Releases, forthcoming, policy changes ledgers. |
 | screen | ReleaseAnnouncementPage | `apps/web/app/release-notes/[slug]/page.tsx` | One announcement per release. |
 | config | RELEASES | `apps/web/lib/changelog-entries.ts` | Hand-written release list, slug and path helpers. |

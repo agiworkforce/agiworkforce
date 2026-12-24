@@ -108,6 +108,7 @@ its own, and any bought or exchanged link.
 | Date       | Change                                                                                                                                                                                                                                                                                 |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-24 | Rebuilt the home page around a visible heading and answer; gave about 30 pages a visible heading; merged six overlapping pages with redirects; added the model list, calculator and comparisons; one registry for public pages; linked structured data; `/llms.txt`; crawl audit in CI |
+| 2026-12-24 | Redesigned every public page on one design system. Addresses, redirects and structured data stayed as they were; the rules are in `docs/standards/public-site-design.md`                                                                                                               |
 | 2026-12-12 | Segment-boundary robots rules and noindex on token pages                                                                                                                                                                                                                               |
 
 ## Measuring

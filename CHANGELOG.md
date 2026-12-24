@@ -2,9 +2,26 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-21
+Last updated: 2026-12-24
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased, public website], 2026-12-24
+
+### Added
+
+- A list of every AI model with its context window, API price and the plans that include it, and a calculator for the monthly API cost of your own workload.
+- Side-by-side comparisons with ChatGPT, Claude, TypingMind and Open WebUI, each with sources and the date they were read.
+- The home page opens with a model switcher, so you can compare models before you sign up.
+
+### Changed
+
+- The whole public website has a new black and white design, with larger type, simpler navigation, and layouts that fit phones, tablets and wide screens.
+- Business, Solutions, AI skills, Changelog and Community moved into Teams, Use cases, Skills, Release notes and Contact. The old addresses still work.
+
+### Fixed
+
+- An address that does not exist in the documentation or release notes now says so, instead of showing an empty page.
 
 ## [Unreleased, Library project files and terms acceptance], 2026-12-21
 

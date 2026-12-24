@@ -202,7 +202,7 @@ is not recorded it is listed under "Open founder questions", not inferred.
   advertised until infrastructure, agreements and code support it (D-2026-11-30-05).
 - Enterprise single sign-on needs paid always-on infrastructure, so D-2026-12-01-12 makes it Coming soon on every surface
   and refused by the server: implemented on Web (`packages/contracts/types/src/sso-release.ts`,
-  `apps/web/lib/server/sso/sso-route-guard.ts`, the `/enterprise` and `/business` pages; CX-012).
+  `apps/web/lib/server/sso/sso-route-guard.ts`, the `/enterprise` page; CX-012).
 - No public enterprise claim is made before organization policy, audit logs, support workflow,
   usage ledger, cost snapshots, managed-credit controls and release-fix traceability exist
   (`docs/decisions/README.md` decision 13). The full launch list is "Enterprise Path" in
