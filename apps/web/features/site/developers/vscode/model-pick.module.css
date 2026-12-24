@@ -1,0 +1,50 @@
+.pick {
+  position: absolute;
+  inset-block-start: calc(var(--u) * 12);
+  inset-inline: calc(var(--u) * 40);
+  z-index: 1;
+  display: grid;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 8);
+  border: 1px solid var(--chat-border-strong);
+  border-radius: calc(var(--u) * 10);
+  background: var(--chat-surface-elevated);
+  box-shadow: var(--s-lift-panel);
+  color: var(--chat-text-primary);
+}
+
+.search,
+.row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  min-block-size: calc(var(--u) * 34);
+  padding-inline: calc(var(--u) * 10);
+  border-radius: calc(var(--u) * 6);
+}
+
+.search {
+  margin-block-end: calc(var(--u) * 4);
+  border: 1px solid var(--chat-border-strong);
+  color: var(--chat-text-muted);
+}
+
+.row i {
+  margin-inline-start: auto;
+  color: var(--chat-text-muted);
+  font-style: normal;
+}
+
+.row[data-on] {
+  background: var(--chat-surface-hover);
+}
+
+@container (max-width: 34rem) {
+  .pick {
+    inset-inline: calc(var(--u) * 8);
+  }
+
+  .row:nth-child(n + 5) {
+    display: none;
+  }
+}

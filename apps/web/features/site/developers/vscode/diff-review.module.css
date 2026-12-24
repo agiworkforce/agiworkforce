@@ -1,0 +1,135 @@
+.review {
+  overflow: clip;
+  border: 1px solid var(--s-line-strong);
+  border-radius: var(--s-r-window);
+  background: var(--s-paper);
+  box-shadow: var(--s-lift-panel);
+  color: var(--s-ink);
+}
+
+.bar,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.25rem;
+  padding: 0.75rem 1.125rem;
+  background: var(--s-mist);
+  font-size: 0.875rem;
+}
+
+.bar {
+  border-block-end: 1px solid var(--s-line);
+}
+
+.bar span:first-child {
+  font-family: var(--s-code);
+}
+
+.bar span:last-child {
+  color: var(--s-soft);
+}
+
+.foot {
+  justify-content: flex-start;
+  border-block-start: 1px solid var(--s-line);
+}
+
+.code {
+  min-block-size: 21rem;
+  padding-block: 0.875rem;
+  font: 440 clamp(0.8125rem, 0.7rem + 0.4vw, 0.9375rem) / 1.85 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  padding-inline: 0.5rem 1rem;
+}
+
+.line b {
+  font-weight: 400;
+  text-align: center;
+}
+
+.line code {
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.line[data-change='add'] {
+  background: color-mix(in srgb, var(--chat-success) 14%, transparent);
+}
+
+.line[data-change='remove'] {
+  background: color-mix(in srgb, var(--chat-destructive) 12%, transparent);
+}
+
+.line [data-token='keyword'] {
+  color: color-mix(in srgb, var(--chat-code-syntax-keyword) 84%, var(--s-ink));
+}
+
+.line [data-token='function'] {
+  color: color-mix(in srgb, var(--chat-code-syntax-function) 84%, var(--s-ink));
+}
+
+.line [data-token='type'] {
+  color: color-mix(in srgb, var(--chat-code-syntax-type) 84%, var(--s-ink));
+}
+
+.line [data-token='string'] {
+  color: var(--chat-code-syntax-string);
+}
+
+.hunk {
+  padding-block: 0.375rem;
+}
+
+.lens {
+  display: flex;
+  gap: 0.25rem 1rem;
+  padding-inline: 2.25rem 1rem;
+}
+
+.lens button,
+.foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--s-link);
+  font: 500 0.8125rem / 1.2 var(--s-body);
+  cursor: pointer;
+}
+
+.lens svg,
+.foot svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.foot button:disabled {
+  color: var(--s-tone);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .lens button:hover,
+  .foot button:not(:disabled):hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
+
+@media (pointer: coarse) {
+  .lens button,
+  .foot button {
+    min-block-size: 2.75rem;
+  }
+}

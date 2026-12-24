@@ -1,0 +1,111 @@
+.strip {
+  --frame: min(100vw - 2 * var(--s-gutter), 68rem);
+  --edge: max(var(--s-gutter), (100vw - var(--s-wide)) / 2);
+
+  display: grid;
+  gap: 1.5rem;
+}
+
+[data-site] .names {
+  display: flex;
+  gap: 0 clamp(1.25rem, 0.5rem + 2vw, 2.5rem);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.names button {
+  position: relative;
+  flex: none;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--s-soft);
+  font: 520 var(--s-t-body) / 1.2 var(--s-body);
+  letter-spacing: -0.014em;
+  cursor: pointer;
+  transition: color var(--s-quick) linear;
+}
+
+.names button::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0.25rem;
+  block-size: 2px;
+  background: var(--s-mark);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 420ms var(--s-out);
+}
+
+.names button[aria-selected='true'] {
+  color: var(--s-ink);
+}
+
+.names button[aria-selected='true']::after {
+  transform: none;
+}
+
+.track {
+  position: relative;
+  display: grid;
+  grid-auto-columns: var(--frame);
+  grid-auto-flow: column;
+  gap: clamp(1rem, 2vw, 2rem);
+  padding: 0.5rem var(--edge) 4rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--edge);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.frame {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 1.125rem;
+  min-inline-size: 0;
+  scroll-snap-align: start;
+}
+
+.frame:last-child {
+  scroll-snap-align: end;
+}
+
+.scene {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.frame > p {
+  max-inline-size: 38rem;
+  font-size: var(--s-t-small);
+}
+
+/* A frame waits a step back and comes forward as it takes the stage. */
+@supports (animation-timeline: view(inline)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scene {
+      animation: stage linear both;
+      animation-timeline: view(inline);
+    }
+  }
+}
+
+@keyframes stage {
+  0%,
+  100% {
+    transform: scale(0.94);
+  }
+  45%,
+  60% {
+    transform: none;
+  }
+}
+
+@media (hover: hover) {
+  .names button:hover {
+    color: var(--s-ink);
+  }
+}

@@ -1,0 +1,206 @@
+.fill {
+  display: grid;
+}
+
+.term {
+  --term-line: var(--s-coal-line);
+  --term-soft: var(--s-on-coal-soft);
+  --term-accent: color-mix(in srgb, var(--chat-code-syntax-number) 88%, var(--c-white));
+
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  border: 1px solid var(--term-line);
+  border-radius: var(--s-r-window);
+  background: var(--s-coal);
+  box-shadow: var(--agi-shadow-lift);
+  color: var(--s-on-coal);
+  color-scheme: dark;
+  font-family: var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border-block-end: 1px solid var(--term-line);
+  color: var(--term-soft);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+.lights {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.lights i {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 50%;
+  background: var(--s-light-close);
+}
+
+.lights i:nth-child(2) {
+  background: var(--s-light-minimise);
+}
+
+.lights i:nth-child(3) {
+  background: var(--s-light-zoom);
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tools {
+  justify-self: end;
+}
+
+.body {
+  --term-size: clamp(0.8125rem, 0.56rem + 0.62cqi, 1.0625rem);
+  --term-row: 1.7;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: clamp(1rem, 2.2cqi, 1.875rem) clamp(0.875rem, 2.4cqi, 2rem);
+  font-size: var(--term-size);
+  line-height: var(--term-row);
+}
+
+.row {
+  display: flex;
+  gap: 1ch;
+  margin-inline-start: var(--indent, 0);
+}
+
+.row > b {
+  flex: none;
+  inline-size: 1ch;
+  color: var(--term-soft);
+  font-weight: 400;
+}
+
+.row > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.row strong {
+  color: var(--s-on-coal);
+  font-weight: 640;
+}
+
+.row i {
+  color: var(--term-soft);
+  font-style: normal;
+}
+
+.row[data-kind='user'] > b,
+.row[data-kind='command'] > b {
+  color: var(--term-accent);
+  font-weight: 640;
+}
+
+.row[data-kind='soft'] {
+  color: var(--term-soft);
+}
+
+.row[data-kind='done'] > b,
+.row[data-kind='add'],
+.row[data-kind='add'] > b {
+  color: var(--chat-success-text);
+}
+
+.row[data-kind='stop'] > b,
+.row[data-kind='remove'],
+.row[data-kind='remove'] > b {
+  color: var(--chat-destructive-text);
+}
+
+.row[data-kind='add'],
+.row[data-kind='remove'] {
+  margin-inline: calc(var(--indent, 0ch) - 0.75ch) 0;
+  padding-inline: 0.75ch;
+}
+
+.row[data-kind='add'] {
+  background: color-mix(in srgb, var(--chat-success) 14%, transparent);
+}
+
+.row[data-kind='remove'] {
+  background: color-mix(in srgb, var(--chat-destructive) 18%, transparent);
+}
+
+.box {
+  position: relative;
+  padding: 1.35em clamp(0.75rem, 1.8cqi, 1.5rem) 1em;
+  border: 1px solid color-mix(in srgb, var(--term-soft) 55%, var(--term-line));
+}
+
+.boxTitle {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 1ch;
+  padding-inline: 1ch;
+  background: var(--s-coal);
+  color: var(--s-on-coal);
+  font-weight: 600;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.composer {
+  margin-block-start: auto;
+  padding-block-start: 1.75em;
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  padding: 0.75rem clamp(0.875rem, 2.4cqi, 2rem);
+  border-block-start: 1px solid var(--term-line);
+  color: var(--term-soft);
+  font-size: clamp(0.8125rem, 0.56rem + 0.5cqi, 0.9375rem);
+  line-height: 1.5;
+}
+
+.mode {
+  color: var(--s-on-coal);
+}
+
+.access {
+  color: var(--term-accent);
+  font-weight: 640;
+}
+
+.access[data-access='Local'] {
+  color: var(--chat-success-text);
+}
+
+/* Lines print in order, once. The document already holds the finished screen. */
+@media (prefers-reduced-motion: no-preference) {
+  .row[data-in] {
+    animation: print 260ms steps(12, end) both;
+    animation-delay: calc(var(--at) * 90ms + var(--term-from, 0ms));
+  }
+}
+
+@keyframes print {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 -1ch 0 -1ch);
+  }
+}

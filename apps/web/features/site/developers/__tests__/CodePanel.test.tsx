@@ -1,27 +1,27 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CodeTabs, type CodeTab } from '../CodeTabs';
+import { CodePanel, type CodeSample } from '../docs/CodePanel';
 
-const TABS: readonly CodeTab[] = [
-  { label: 'Rust', language: 'rust', code: 'fn main() {}' },
-  { label: 'TypeScript', language: 'ts', code: 'const a = 1;' },
-  { label: 'CLI', language: 'sh', code: 'agi run' },
+const TABS: readonly CodeSample[] = [
+  { label: 'Python', language: 'python', code: 'print(1)' },
+  { label: 'TypeScript', language: 'typescript', code: 'const a = 1;' },
+  { label: 'CLI', language: 'shell', code: 'agi run' },
 ];
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('CodeTabs keyboard contract', () => {
+describe('CodePanel keyboard contract', () => {
   it('puts only the selected tab in the tab order', () => {
-    render(<CodeTabs tabs={TABS} title="Examples" />);
+    render(<CodePanel tabs={TABS} title="Examples" />);
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((tab) => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
   });
 
   it('moves focus, selection and the panel label with the arrow keys', () => {
-    render(<CodeTabs tabs={TABS} title="Examples" />);
+    render(<CodePanel tabs={TABS} title="Examples" />);
     const list = screen.getByRole('tablist');
     fireEvent.keyDown(list, { key: 'ArrowRight' });
     const second = screen.getByRole('tab', { name: 'TypeScript' });
@@ -32,22 +32,22 @@ describe('CodeTabs keyboard contract', () => {
   });
 
   it('wraps with ArrowLeft and supports End and Home', () => {
-    render(<CodeTabs tabs={TABS} title="Examples" />);
+    render(<CodePanel tabs={TABS} title="Examples" />);
     const list = screen.getByRole('tablist');
     fireEvent.keyDown(list, { key: 'ArrowLeft' });
     expect(screen.getByRole('tab', { name: 'CLI' })).toHaveFocus();
     fireEvent.keyDown(list, { key: 'Home' });
-    expect(screen.getByRole('tab', { name: 'Rust' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Python' })).toHaveFocus();
     fireEvent.keyDown(list, { key: 'End' });
     expect(screen.getByRole('tab', { name: 'CLI' })).toHaveAttribute('aria-selected', 'true');
   });
 });
 
-describe('CodeTabs copy announcement', () => {
+describe('CodePanel copy announcement', () => {
   it('announces the copy politely and clears it afterwards', async () => {
     vi.useFakeTimers();
     Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
-    render(<CodeTabs tabs={TABS} title="Examples" />);
+    render(<CodePanel tabs={TABS} title="Examples" />);
     const status = screen.getByRole('status');
     expect(status).toHaveAttribute('aria-live', 'polite');
     expect(status).toHaveTextContent('');

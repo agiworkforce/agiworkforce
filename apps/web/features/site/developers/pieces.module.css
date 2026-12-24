@@ -1,0 +1,161 @@
+.lines {
+  display: grid;
+  gap: 0.75rem;
+  padding: var(--s-box-inset, 1.5rem) var(--s-box-inset, 1.5rem) 0.75rem;
+  color: var(--s-ink);
+}
+
+.cmd,
+.json,
+.access,
+.finding {
+  font: 460 0.875rem / 1.65 var(--s-code);
+  font-variant-ligatures: none;
+}
+
+.cmd {
+  display: flex;
+  gap: 1ch;
+  padding: 0.6875rem 0.875rem;
+  border-radius: 10px;
+  background: var(--s-chip);
+}
+
+.cmd > b {
+  color: var(--s-tone);
+  font-weight: 460;
+}
+
+.cmd > span,
+.json {
+  overflow-wrap: anywhere;
+}
+
+.json {
+  color: var(--s-tone);
+}
+
+.json i {
+  color: var(--s-text);
+  font-style: normal;
+}
+
+.json b {
+  color: var(--s-link);
+  font-weight: 460;
+}
+
+[data-site] .chips li {
+  font-family: var(--s-code);
+  font-weight: 460;
+}
+
+.access {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding: 0.6875rem 0.875rem;
+  border-radius: 10px;
+  background: var(--s-chip);
+}
+
+.access b {
+  color: var(--s-link);
+  font-weight: 640;
+}
+
+.access[data-access='Local'] b {
+  color: var(--chat-success-text);
+}
+
+.access span {
+  color: var(--s-tone);
+}
+
+.branch {
+  display: grid;
+  gap: 1.25rem;
+  padding-block: 0.75rem;
+}
+
+.branch p {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 1fr) repeat(5, clamp(1.75rem, 12%, 3rem));
+  align-items: center;
+  font: 460 0.875rem / 1.4 var(--s-code);
+}
+
+.branch i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: 1rem;
+}
+
+.branch i::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - 0.75px);
+  block-size: 1.5px;
+  background: var(--s-line-strong);
+}
+
+.branch i:nth-of-type(1)::before {
+  inset-inline-start: 50%;
+}
+
+.branch i:last-child::before {
+  inset-inline-end: 50%;
+}
+
+.branch i[data-on]::after,
+.branch i[data-next]::after {
+  content: '';
+  position: relative;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 50%;
+  background: var(--s-ink);
+}
+
+.branch p:last-child i[data-on]::after,
+.branch p:last-child i[data-next]::after {
+  background: var(--s-mark);
+}
+
+.branch p:last-child i:not([data-on], [data-next], [data-turn])::before {
+  display: none;
+}
+
+.branch i[data-turn]::before {
+  inset-inline: 50% 0;
+}
+
+.branch i[data-turn]::after {
+  content: '';
+  position: absolute;
+  inset-block: -1.75rem 50%;
+  inset-inline-start: calc(50% - 0.75px);
+  inline-size: 1.5px;
+  background: var(--s-line-strong);
+}
+
+.finding {
+  padding: 0.75rem 0.875rem;
+  border-radius: 10px;
+  background: var(--s-chip);
+}
+
+.finding p:last-child {
+  color: var(--s-tone);
+}
+
+.finding b {
+  font-weight: 640;
+}
+
+.finding[data-severity='MAJOR'] b {
+  color: var(--s-danger);
+}

@@ -224,7 +224,7 @@ describe('the pages that print a scope keep the scope and its definition reachab
   it('renders the definitions block on /providers from the scope order', () => {
     const page = pageSource('app/providers/page.tsx');
 
-    expect(page).toMatch(/<Section id="definitions"/);
+    expect(page).toMatch(/<section[^>]*id="definitions"/);
     expect(page).toMatch(/rows=\{CATALOG_SCOPE_ORDER\.map\(/);
     expect(page).toMatch(/label: CATALOG_SCOPES\[id\]\.text/);
     expect(page).toMatch(/value: CATALOG_SCOPES\[id\]\.definition/);

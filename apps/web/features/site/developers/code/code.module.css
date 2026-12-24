@@ -1,0 +1,143 @@
+.opening {
+  display: grid;
+  gap: 1.75rem;
+  padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) clamp(2rem, 1.5rem + 2vw, 3rem);
+}
+
+.opening h1 {
+  max-inline-size: 12.5em;
+}
+
+.start {
+  padding-block-start: var(--s-chapter);
+}
+
+.startHead {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 48rem;
+  margin-block-end: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
+}
+
+.startMore {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2rem;
+  margin-block-start: 1.75rem;
+}
+
+.pairHead {
+  max-inline-size: 46rem;
+  margin-block-end: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+}
+
+.pairHead p {
+  margin-block-start: 1rem;
+}
+
+.pair {
+  display: grid;
+  gap: 3.5rem;
+}
+
+.app {
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+}
+
+.app h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.app > p {
+  max-inline-size: 32rem;
+}
+
+.name {
+  color: var(--s-ink);
+  font: 600 var(--s-t-small) / 1.5 var(--s-code);
+}
+
+.app ul {
+  margin-block-start: 0.75rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.app li {
+  padding-block: 0.6875rem;
+  border-block-start: 1px solid var(--s-line);
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+}
+
+.app small {
+  font-size: var(--s-t-small);
+}
+
+.doesTitle {
+  margin-block-end: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+}
+
+.boxes {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.apps {
+  padding: var(--s-box-inset) var(--s-box-inset) 0.5rem;
+}
+
+.startNote {
+  margin-block-start: 0.75rem;
+  font-size: var(--s-t-small);
+}
+
+.appLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  min-block-size: 2.75rem;
+}
+
+@media (min-width: 760px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .app:first-child {
+    padding-inline-end: clamp(2rem, 5vw, 5rem);
+    border-inline-end: 1px solid var(--s-line);
+  }
+
+  .app:last-child {
+    padding-inline-start: clamp(2rem, 5vw, 5rem);
+  }
+}
+
+@media (min-width: 1000px) {
+  .opening {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 4rem;
+  }
+
+  .boxes {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .tall {
+    grid-column: span 6;
+    grid-row: span 2;
+  }
+
+  .half {
+    grid-column: span 6;
+  }
+
+  .third {
+    grid-column: span 4;
+  }
+}

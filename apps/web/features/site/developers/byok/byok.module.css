@@ -1,0 +1,101 @@
+.opening {
+  display: grid;
+  justify-items: start;
+  gap: 1.5rem;
+  padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) clamp(2.5rem, 2rem + 2vw, 4rem);
+}
+
+.scope {
+  display: grid;
+  gap: 2rem 5rem;
+}
+
+.scopeText {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.table {
+  margin-block-start: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  border-block-start: 1px solid var(--s-line);
+}
+
+.table > div {
+  display: grid;
+  gap: 0.25rem 3rem;
+  padding-block: 1.375rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.table dt {
+  color: var(--s-ink);
+  font-weight: 580;
+}
+
+.table dt span {
+  color: var(--s-tone);
+  font-weight: 460;
+}
+
+.table dd {
+  max-inline-size: 46rem;
+  font-size: var(--s-t-small);
+  text-wrap: pretty;
+}
+
+.scopeText .table {
+  margin: 0;
+}
+
+.commands {
+  padding-block: var(--s-chapter);
+}
+
+.commandsHead {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 46rem;
+}
+
+.commands ul {
+  display: grid;
+  gap: 1.5rem;
+  margin-block-start: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+}
+
+.commands li {
+  display: grid;
+  gap: 0.625rem 2rem;
+}
+
+[data-site] .commands li button {
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+  background: var(--s-paper);
+}
+
+.commands li p {
+  font-size: var(--s-t-small);
+}
+
+@media (min-width: 760px) {
+  .table > div {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .commands li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+@media (min-width: 1000px) {
+  .scope {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .scopeText .table > div {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+}
