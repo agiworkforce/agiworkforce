@@ -243,7 +243,7 @@ export function MarketingLanding() {
             title: 'Hand over a multi-step task',
             body: 'Give the chat a goal. It plans, uses tools and asks before sensitive steps.',
             href: '/agi-work',
-            more: `About ${PRODUCT_NAMES.work}`,
+            more: 'About multi-step tasks',
             scene: <AgentRunScenePreview />,
           },
           {

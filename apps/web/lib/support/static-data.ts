@@ -37,13 +37,20 @@ const PREMIUM_HEADLINE_CAPABILITIES: readonly BillingPlanCapability[] = [
 
 const HEADLINE_LIST = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
 
+/** Inside a sentence "Image generation" is lowercase, while a name such as "Deep Research" is not. */
+function withinSentence(label: string): string {
+  return /^[A-Z][a-z-]+ [a-z]/u.test(label)
+    ? label.charAt(0).toLowerCase() + label.slice(1)
+    : label;
+}
+
 function headlineCapabilities(capabilities: readonly BillingPlanCapability[]): string[] {
   return capabilities
     .filter(
       (capability) =>
         PREMIUM_HEADLINE_CAPABILITIES.includes(capability) && planCapabilityReleased(capability),
     )
-    .map((capability) => planCapabilityLabel(capability));
+    .map((capability) => withinSentence(planCapabilityLabel(capability)));
 }
 
 const BASIC_HEADLINES = headlineCapabilities(billingPlanCapabilities('basic'));

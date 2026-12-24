@@ -15,7 +15,6 @@ import {
   detectFileDiff,
   getToolDisplayLabel,
   PRODUCT_NAMES,
-  productNameWithArticle,
   TOOL_APPROVAL_ACTION_LABELS,
 } from '@agiworkforce/types';
 import {
@@ -146,7 +145,7 @@ export function AgentRunScenePreview({ className }: { className?: string }) {
   return (
     <WorkShell
       scene="work-run"
-      label={`Authored example of ${productNameWithArticle('work')} run in ${PRODUCT_NAMES.chat}`}
+      label={`Authored example of a multi-step task in ${PRODUCT_NAMES.chat}`}
       className={className}
       chats={RUN_SIDEBAR_CHATS}
       composer={<WorkComposer />}

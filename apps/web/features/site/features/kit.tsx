@@ -70,6 +70,7 @@ export function Ask({
         {label}
       </label>
       <textarea
+        data-composer-textarea=""
         key={value}
         id={id}
         name="starterPrompt"

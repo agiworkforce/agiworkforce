@@ -26,7 +26,7 @@ const IDS = {
 const STEPS = [
   {
     title: 'Describe the result you want',
-    body: 'Write the goal in the ordinary chat box. If the message needs several steps, the chat can run it as a task by itself. To ask for one directly, choose Run as task in the + menu.',
+    body: 'Write the goal in the ordinary chat box. If the message needs several steps, the chat can run it as a task by itself. To ask for one directly, say so: “Run this as a task.”',
   },
   {
     title: 'Read the plan',

@@ -47,5 +47,5 @@ are deliberately kept out of the Library.
 ## Files AGI creates
 
 Generated images, documents and other outputs appear in the conversation and in
-the Library alongside your uploads. In an AGI Work session they also collect in
+the Library alongside your uploads. In a multi-step task they also collect in
 the session dock under **Outputs**, with **Open** and **Download** on each one.

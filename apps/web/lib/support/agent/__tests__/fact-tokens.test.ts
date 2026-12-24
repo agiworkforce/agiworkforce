@@ -291,11 +291,11 @@ describe('help articles follow the plan catalogue', () => {
     expect(article('install-the-cli')).not.toMatch(/part of the higher paid tiers/);
   });
 
-  it('states AGI Work as a paid-plan feature and names the plans from the catalogue', () => {
+  it('states multi-step tasks as a paid-plan feature and names the plans from the catalogue', () => {
     expect(canUseBillingPlanCapability('free', 'agi_work')).toBe(false);
     expect(canUseBillingPlanCapability('basic', 'agi_work')).toBe(false);
     expect(article('agi-work')).toContain(
-      'AGI Work is a paid-plan feature, included on {{PLANS.agi_work}}.',
+      'Multi-step tasks are a paid-plan feature, included on {{PLANS.agi_work}}.',
     );
     expect(article('agi-work')).not.toMatch(/higher-capacity work is a paid-plan feature/);
   });
@@ -325,15 +325,15 @@ describe('static support answers follow the catalogue and the registry', () => {
     const basic = getBillingPlanPricing('basic').label;
     const pro = getBillingPlanPricing('premium').label;
     expect(answer).toContain(`What is the difference between ${basic} and ${pro}?`);
-    // Owner decision 2026-12-01: Deep Research and images start at Basic; AGI Work at Premium.
+    // Owner decision 2026-12-01: Deep Research and images start at Basic; multi-step tasks at Premium.
     for (const capability of ['deep_research', 'image_generation'] as const) {
       expect(canUseBillingPlanCapability('basic', capability), capability).toBe(true);
     }
     expect(canUseBillingPlanCapability('basic', 'agi_work')).toBe(false);
     expect(canUseBillingPlanCapability('premium', 'agi_work')).toBe(true);
     expect(answer).toContain(`${basic} includes `);
-    expect(answer).toContain('plus Deep Research and Image generation.');
-    expect(answer).toContain(`${pro} adds higher usage and AGI Work.`);
+    expect(answer).toContain('plus Deep Research and image generation.');
+    expect(answer).toContain(`${pro} adds higher usage and multi-step tasks.`);
     expect(getPlanCreditAllowance('premium').monthly).toBeGreaterThan(
       getPlanCreditAllowance('basic').monthly,
     );

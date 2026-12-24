@@ -250,9 +250,7 @@ describe('the pages that print a scope keep the scope and its definition reachab
   it('prints no provider count on the /cli BYOK card', () => {
     const page = pageSource('app/cli/page.tsx');
 
-    expect(page).toContain(
-      "'Provider keys for the built-in providers, plus custom OpenAI-compatible endpoints'",
-    );
+    expect(page).toContain("'The built-in providers, plus custom OpenAI-compatible endpoints'");
     expect(page).not.toMatch(/CATALOG_SCOPES|BYOK_PROVIDER_IDS/);
   });
 

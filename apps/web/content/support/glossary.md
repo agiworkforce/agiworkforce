@@ -92,8 +92,8 @@ without asking**, which runs reads, searches and changes inside AGI without aski
 still asks before sends, changes in connected apps, unknown tools, spending money and
 deletes that cannot be undone.
 
-**AGI Work** is the mode for a multi-step task rather than a question: the
-session plans, works, and produces files.
+**Multi-step task** is a message that asks for a job rather than an answer: the
+chat plans, works, and produces files.
 
 ## Platform and surface names
 

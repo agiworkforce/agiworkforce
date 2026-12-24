@@ -1,5 +1,4 @@
 import {
-  BILLING_PLAN_CAPABILITY_LABELS,
   billingPlanCapabilityPlanLabels,
   connectorsAvailabilityNote,
   connectorsReleased,
@@ -68,7 +67,7 @@ const FEATURES: readonly HubEntry[] = [
   {
     id: 'feature-agents',
     name: 'Agents',
-    body: `Delegated work that stops to ask: allow once, always, or deny per tool. Agent files, subagents, hooks and the OS sandbox belong to the agi CLI.${CLI_NOTE} In the browser, the agent mode is ${BILLING_PLAN_CAPABILITY_LABELS.agi_work}.`,
+    body: `Delegated work that stops to ask: allow once, always, or deny per tool. Agent files, subagents, hooks and the OS sandbox belong to the agi CLI.${CLI_NOTE} In the browser, the chat itself runs multi-step tasks.`,
     href: '/features/agents',
   },
 ];

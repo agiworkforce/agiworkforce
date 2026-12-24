@@ -170,12 +170,13 @@
     },
     {
       "id": "agi-work",
-      "title": "Run a task with AGI Work",
+      "title": "Run a multi-step task",
       "path": "/agi-work",
       "category": "work",
       "tags": [
         "agi work",
         "work",
+        "multi-step",
         "agent",
         "task",
         "autonomous",
@@ -187,7 +188,7 @@
         "work history",
         "deliverables"
       ],
-      "description": "How AGI Work runs a multi-step task, shows progress, asks for approvals and keeps past sessions.",
+      "description": "How a chat runs a multi-step task, shows progress, asks for approvals and keeps past sessions.",
       "updated": "2026-12-24",
       "source": "content/support/agi-work.md",
       "onPhone": true,
@@ -195,38 +196,38 @@
         {
           "id": "agi-work#0",
           "ordinal": 0,
-          "heading": "What AGI Work is",
-          "headingPath": "Run a task with AGI Work › What AGI Work is",
-          "text": "AGI Work is for a task rather than a question: you describe a multi-step job and\nwhat it should deliver, and the session plans, works and produces files. There\nis no separate mode. Write the goal in the ordinary composer and a message that\nneeds several steps can run as a task by itself. To ask for one directly, open\nthe **+** menu and choose **Run as task**. It applies to the next message only."
+          "heading": "What a multi-step task is",
+          "headingPath": "Run a multi-step task › What a multi-step task is",
+          "text": "A chat can take on a task as well as a question: you describe a multi-step job\nand what it should deliver, and the session plans, works and produces files.\nThere is no separate mode. Write the goal in the ordinary composer and a message\nthat needs several steps can run as a task by itself. To ask for one directly,\nwrite **Run this as a task** in your message."
         },
         {
           "id": "agi-work#1",
           "ordinal": 1,
           "heading": "Watching a session",
-          "headingPath": "Run a task with AGI Work › Watching a session",
-          "text": "A running session opens a dock beside the conversation with four sections:\n\n- **Progress**: the steps the session planned. Before it plans, the section says\n  steps appear once the session plans its work.\n- **Sources**: the pages the session reads as it searches.\n- **Outputs**: the files the session produced, each with **Open** and\n  **Download**.\n- **Context**: the connectors the session used, empty until one is called.\n\nA plain chat gets the same dock titled **Chat details**, listing the files\ncreated in that chat, and does not claim to be a Work session."
+          "headingPath": "Run a multi-step task › Watching a session",
+          "text": "A running session opens a dock beside the conversation with four sections:\n\n- **Progress**: the steps the session planned. Before it plans, the section says\n  steps appear once the session plans its work.\n- **Sources**: the pages the session reads as it searches.\n- **Outputs**: the files the session produced, each with **Open** and\n  **Download**.\n- **Context**: the connectors the session used, empty until one is called.\n\nA plain chat gets the same dock titled **Chat details**, listing the files\ncreated in that chat, and does not claim to be a task."
         },
         {
           "id": "agi-work#2",
           "ordinal": 2,
           "heading": "Approvals during a session",
-          "headingPath": "Run a task with AGI Work › Approvals during a session",
+          "headingPath": "Run a multi-step task › Approvals during a session",
           "text": "What a session may do on its own follows your Tool Approvals setting. The\nwebsite starts with **Run actions without asking** for eligible tools. You can choose\n**Ask before every action** or **Run read-only actions without asking** instead.\nWhen automatic approvals are active, the session shows a notice and a link to\nreview them. Sends and posts, changes in connected apps, unknown tools, spending\nmoney, deletes that cannot be undone, saved Ask and Deny choices, and workspace\nrestrictions still apply."
         },
         {
           "id": "agi-work#3",
           "ordinal": 3,
           "heading": "Finding past sessions",
-          "headingPath": "Run a task with AGI Work › Finding past sessions",
-          "text": "**Work history** at the tasks page lists previous sessions. Opening one and\nchoosing to run it again loads that session's goal into a new AGI Work chat for\nyou to review and send, rather than re-running it unattended."
+          "headingPath": "Run a multi-step task › Finding past sessions",
+          "text": "**Work history** at the tasks page lists previous sessions. Opening one and\nchoosing to run it again loads that session's goal into a new chat for\nyou to review and send, rather than re-running it unattended."
         },
         {
           "id": "agi-work#4",
           "ordinal": 4,
           "heading": "Availability",
-          "headingPath": "Run a task with AGI Work › Availability",
-          "text": "AGI Work is a paid-plan feature, included on {{PLANS.agi_work}}.\n\nA workspace administrator can turn AGI Work off for a managed workspace.\n\nThe pricing page carries the current details.",
-          "phoneText": "A workspace administrator can turn AGI Work off for a managed workspace."
+          "headingPath": "Run a multi-step task › Availability",
+          "text": "Multi-step tasks are a paid-plan feature, included on {{PLANS.agi_work}}.\n\nA workspace administrator can turn multi-step tasks off for a managed workspace.\n\nThe pricing page carries the current details.",
+          "phoneText": "A workspace administrator can turn multi-step tasks off for a managed workspace."
         }
       ]
     },
@@ -1282,7 +1283,7 @@
           "ordinal": 4,
           "heading": "Files AGI creates",
           "headingPath": "Attach files to a chat › Files AGI creates",
-          "text": "Generated images, documents and other outputs appear in the conversation and in\nthe Library alongside your uploads. In an AGI Work session they also collect in\nthe session dock under **Outputs**, with **Open** and **Download** on each one."
+          "text": "Generated images, documents and other outputs appear in the conversation and in\nthe Library alongside your uploads. In a multi-step task they also collect in\nthe session dock under **Outputs**, with **Open** and **Download** on each one."
         }
       ]
     },
@@ -1440,7 +1441,7 @@
           "ordinal": 4,
           "heading": "Tools and connectors",
           "headingPath": "Glossary of AGI terms › Tools and connectors",
-          "text": "**Connector** lets AGI call an external system on your behalf. Every connector\nis scoped to your own account.\n\n{{AVAILABILITY.connectors}}\n\n**MCP**, the Model Context Protocol, is the open protocol a connector can use to\nexpose tools. A custom MCP endpoint is a connector too, added with its own URL.\n\n**Tool approval** is the verdict that decides whether a tool may run without\nasking. On the website, an account that has never chosen one defaults to **Run actions\nwithout asking**, which runs reads, searches and changes inside AGI without asking and\nstill asks before sends, changes in connected apps, unknown tools, spending money and\ndeletes that cannot be undone.\n\n**AGI Work** is the mode for a multi-step task rather than a question: the\nsession plans, works, and produces files."
+          "text": "**Connector** lets AGI call an external system on your behalf. Every connector\nis scoped to your own account.\n\n{{AVAILABILITY.connectors}}\n\n**MCP**, the Model Context Protocol, is the open protocol a connector can use to\nexpose tools. A custom MCP endpoint is a connector too, added with its own URL.\n\n**Tool approval** is the verdict that decides whether a tool may run without\nasking. On the website, an account that has never chosen one defaults to **Run actions\nwithout asking**, which runs reads, searches and changes inside AGI without asking and\nstill asks before sends, changes in connected apps, unknown tools, spending money and\ndeletes that cannot be undone.\n\n**Multi-step task** is a message that asks for a job rather than an answer: the\nchat plans, works, and produces files."
         },
         {
           "id": "glossary#5",

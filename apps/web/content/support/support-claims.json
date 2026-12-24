@@ -71,7 +71,7 @@
     },
     {
       "doc": "files-and-attachments",
-      "sha256": "3a24078968a9ed87be4c6a8f4f94128084762a03c012494cece3fe4eaa0a018a"
+      "indexed": true
     },
     {
       "doc": "getting-started",
@@ -422,7 +422,7 @@
     {
       "id": "agi-work-has-no-separate-mode",
       "doc": "agi-work",
-      "section": "What AGI Work is",
+      "section": "What a multi-step task is",
       "kind": "prose",
       "sentence": "There is no separate mode.",
       "implementation": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"],
@@ -431,23 +431,6 @@
           "kind": "test",
           "file": "apps/web/features/chat/components/Composer/ChatComposerNew.test.tsx",
           "name": "lets the server decide a new chat in a project, with no Chat or Work control"
-        }
-      ]
-    },
-    {
-      "id": "agi-work-run-as-task-applies-to-one-message",
-      "doc": "agi-work",
-      "section": "What AGI Work is",
-      "kind": "prose",
-      "sentence": "It applies to the next message only.",
-      "implementation": [
-        "apps/web/features/chat/components/Composer/ChatComposerNew.tsx#handleToggleRunAsTask"
-      ],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/web/features/chat/components/Composer/ChatComposerNew.test.tsx",
-          "name": "runs one message as a task from the + menu, then lets the server decide again"
         }
       ]
     },
@@ -1606,6 +1589,102 @@
       ]
     },
     {
+      "id": "attachments-preview-and-remove",
+      "doc": "files-and-attachments",
+      "section": "Attaching a file",
+      "kind": "prose",
+      "sentence": "Attachments appear as previews above the composer, and each one can be removed before you send.",
+      "implementation": ["apps/web/features/chat/components/Composer/AttachmentPreview.tsx"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ChatComposerNew.attachmentSources.test.tsx",
+          "name": "attaches what the device file picker returns"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ChatComposerNew.attachmentSources.test.tsx",
+          "name": "removes one attachment without disturbing the others"
+        }
+      ]
+    },
+    {
+      "id": "attachments-refusal-is-named-in-the-turn",
+      "doc": "files-and-attachments",
+      "section": "When a file does not go with the message",
+      "kind": "prose",
+      "sentence": "The composer refuses a file rather than sending your message without it, and the outgoing turn carries a line naming the file and the reason, so the model knows an attachment is missing instead of inventing its contents.",
+      "implementation": [
+        "apps/web/features/chat/hooks/use-attachments.ts",
+        "apps/web/lib/chat-attachment-policy.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/lib/__tests__/attachment-metadata.test.ts",
+          "name": "is refused rather than sent as it was"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/lib/__tests__/attachment-metadata.test.ts",
+          "name": "is named in the turn, in plain words, next to the other refusals"
+        }
+      ]
+    },
+    {
+      "id": "attachments-removed-from-library-reason",
+      "doc": "files-and-attachments",
+      "section": "When a file does not go with the message",
+      "kind": "prose",
+      "sentence": "removed from your Library, so attach it again",
+      "implementation": ["apps/web/lib/chat-attachment-policy.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/chat-attachment-hydration.test.ts",
+          "name": "degrades a soft-deleted owned attachment to a placeholder instead of failing the turn"
+        }
+      ]
+    },
+    {
+      "id": "attachments-kept-in-the-library",
+      "doc": "files-and-attachments",
+      "section": "Where attachments end up",
+      "kind": "prose",
+      "sentence": "Files you attach in an ordinary chat are stored in your **Library**, where you can find, preview, re-attach or delete them.",
+      "implementation": [
+        "apps/web/features/library/components/LibraryView.tsx",
+        "apps/web/app/api/uploads/chat-attachment/complete/route.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/uploads/__tests__/chat-attachment-temporary-chat.test.ts",
+          "name": "keeps an ordinary upload in the Library"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/library/components/__tests__/LibraryView.test.tsx",
+          "name": "sends the debounced search query as q"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/library/components/__tests__/LibraryView.test.tsx",
+          "name": "adds the stored file to a new chat as a real attachment"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/library/components/__tests__/LibraryView.test.tsx",
+          "name": "keeps Delete behind the row menu and a confirm"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/library/components/__tests__/LibraryView.unsafeUri.test.tsx",
+          "name": "fetches and opens a file the library serves"
+        }
+      ]
+    },
+    {
       "id": "delete-typed-confirmation",
       "doc": "delete-your-account",
       "section": "How deletion works",
@@ -1897,7 +1976,7 @@
         {
           "kind": "copy",
           "file": "apps/web/app/privacy/page.tsx",
-          "text": "from your account address with the subject line"
+          "text": "your account address with the subject line"
         },
         {
           "kind": "copy",
@@ -7814,7 +7893,7 @@
       "doc": "agi-work",
       "section": "Watching a session",
       "kind": "prose",
-      "sentence": "A plain chat gets the same dock titled **Chat details**, listing the files created in that chat, and does not claim to be a Work session.",
+      "sentence": "A plain chat gets the same dock titled **Chat details**, listing the files created in that chat, and does not claim to be a task.",
       "implementation": [
         "apps/web/features/chat/lib/agi-work.ts#CHAT_DOCK_PANEL_LABEL",
         "apps/web/features/chat/components/work-session/WorkSessionPanel.tsx"
@@ -9942,6 +10021,15 @@
       "kind": "prose",
       "sentence": "If replies stall in every chat, check the status page, then try another model.",
       "implementation": ["apps/web/app/status/page.tsx"],
+      "why": "reader-instruction"
+    },
+    {
+      "id": "attachments-what-to-do-when-refused",
+      "doc": "files-and-attachments",
+      "section": "When a file does not go with the message",
+      "kind": "prose",
+      "sentence": "If a file is refused for size, convert or split it; if it is refused for type, paste the contents as text instead.",
+      "implementation": ["apps/web/lib/chat-attachment-policy.ts"],
       "why": "reader-instruction"
     }
   ]

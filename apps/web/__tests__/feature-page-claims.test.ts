@@ -100,7 +100,7 @@ describe('landing, the Tools and Connectors card', () => {
       "const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${connectorsAvailabilityNote()}`;",
     );
     expect(source).toContain(
-      'body: `MCP servers and OAuth apps, behind explicit permissions.${CONNECTORS_NOTE}`,',
+      'words={`MCP servers and OAuth apps, behind explicit permissions.${CONNECTORS_NOTE}`}',
     );
     for (const sentence of [CONNECTORS_COMING_SOON_MESSAGE, CONNECTORS_COMING_SOON_DETAIL]) {
       expect(source).not.toContain(sentence);
@@ -123,7 +123,7 @@ describe('/features/ai-chat, the memory card', () => {
   });
 
   it('keeps the slash-command ledger to the commands the menu builds', () => {
-    const ledger = /caption="Slash commands"[\s\S]*?\]\}/u.exec(read(AI_CHAT));
+    const ledger = /label: 'Slash commands',[\s\S]*?\n {10}\],/u.exec(read(AI_CHAT));
     expect(ledger, 'slash command ledger not found').not.toBeNull();
     expect(ledger![0]).not.toMatch(/\/memory|\/plan|\/rewind|\/clear|\/model|\/help/u);
   });
@@ -222,7 +222,7 @@ describe('/agi-work, the plan', () => {
 
   /**
    * packages/contracts/types/src/billing-catalog.ts maps `agi_work` to
-   * PREMIUM_AND_ABOVE_TIERS, and ChatComposerNew.tsx renders the Chat | AGI Work control only
+   * PREMIUM_AND_ABOVE_TIERS, and ChatComposerNew.tsx offers Run as task only
    * when `canUseBillingPlanCapability(tier, 'agi_work')` holds.
    */
   it('keeps the plan gate on the entry paid plan and above', () => {
@@ -232,22 +232,22 @@ describe('/agi-work, the plan', () => {
   });
 
   /**
-   * apps/web/app/chat/page.tsx preselects AGI Work only when the proxy stamps
+   * apps/web/app/chat/page.tsx preselects a task only when the proxy stamps
    * the requested path as /agi-work, so a link to /chat opens plain chat.
    */
   it('describes one composer, with no Chat and Work switch (D-2026-12-13-01)', () => {
     const source = collapsed(AGI_WORK);
     expect(source).toContain('There is no separate mode to switch to');
-    expect(source).toContain('choose Run as task in the + menu');
+    expect(source).toContain('say so: “Run this as a task.”');
     expect(source).not.toMatch(/switch Chat to Work|segmented control|mode of the composer/iu);
   });
 
-  it(`sends Open ${PRODUCT_NAMES.work} through sign-in back to /agi-work, not to plain chat`, () => {
+  it('sends Start a task through sign-in back to /agi-work, not to plain chat', () => {
     expect(read('app/chat/page.tsx')).toMatch(/requestedPath === AGI_WORK_PATH/u);
     const source = collapsed(AGI_WORK);
     expect(source).toContain("const TASK_ENTRY_HREF = '/login?redirectTo=%2Fagi-work';");
-    expect(source).toContain('<Button href={TASK_ENTRY_HREF}>Start a task</Button>');
-    expect(source).not.toMatch(/<Button href="\/chat">/u);
+    expect(source).toContain("{ href: TASK_ENTRY_HREF, label: 'Start a task' }");
+    expect(source).not.toMatch(/href(?:=|: )["']\/chat["']/u);
   });
 });
 

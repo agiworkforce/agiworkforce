@@ -1,5 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { BILLING_PLAN_CAPABILITY_LABELS, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { AgentRunWindow } from '@/features/marketing/components/FeatureScenes';
 import { SitePage } from '@/features/site/components/SitePage';
 import { Agents } from '@/features/site/features/Agents';
@@ -13,8 +13,7 @@ export const metadata = buildMetadata({
 });
 
 const CLI_CTA = surfaceCta('cli');
-const AGI_WORK = BILLING_PLAN_CAPABILITY_LABELS.agi_work;
-const AGI_WORK_NOTE = `In the browser, the agent mode is ${AGI_WORK}.`;
+const BROWSER_TASKS_NOTE = 'In the browser, the chat itself runs multi-step tasks.';
 
 const IDS = {
   hero: 'agi-features-agents-title',
@@ -63,7 +62,7 @@ export default function FeaturesAgentsPage() {
             <>
               The preview above shows a tool waiting for approval in {PRODUCT_NAMES.chat}. The agent
               files, subagents, hooks and sandbox described below belong to the agi CLI.{' '}
-              {CLI_AVAILABILITY_NOTE} {AGI_WORK_NOTE}
+              {CLI_AVAILABILITY_NOTE} {BROWSER_TASKS_NOTE}
             </>
           ),
         }}
@@ -115,12 +114,12 @@ export default function FeaturesAgentsPage() {
             <>
               Agent definitions, parallel subagents, lifecycle hooks, the approval overlay, and the
               OS sandbox are all in the agi CLI source today. {CLI_AVAILABILITY_NOTE}{' '}
-              {AGI_WORK_NOTE}
+              {BROWSER_TASKS_NOTE}
             </>
           ),
           actions: [
             { href: CLI_CTA.href, label: CLI_CTA.label },
-            { href: '/agi-work', label: `See ${AGI_WORK}` },
+            { href: '/agi-work', label: 'See multi-step tasks' },
           ],
         }}
       />

@@ -209,7 +209,7 @@ describe('copy that reads the registry', () => {
     expect(BYOK_SURFACES.label).toBe('CLI and VS Code');
     expect(BYOK_SURFACES).not.toHaveProperty('shipped');
     expect(readFileSync(join(WEB_ROOT, 'app/api-docs/page.tsx'), 'utf8')).toContain(
-      '`BYOK on ${BYOK_SURFACES.label} never touches this gateway`',
+      'BYOK on {BYOK_SURFACES.label} never touches this gateway',
     );
   });
 
