@@ -10,6 +10,18 @@ Last updated: 2026-12-24
   to remove the Basic Plan completely from everywhere in our code and keep only Free, Premium, Max,
   Ultra". Team, Team Premium and Enterprise stay. It supersedes `2026-11-28-basic-price-8-usd.md`
   and the Basic parts of `2026-12-01-free-and-plan-limits.md`.
+- **D-2026-12-24-06 Pay per use takes Basic's place.** The founder, the same day: "instead of Basic
+  plan we should keep pay per use or something like they by credits and then they use it and its
+  valid for 12 months". A person on Free may buy credits without a subscription and use them until
+  they run out or 12 months after purchase.
+  - It is the credit system that exists (`packages/contracts/types/src/billing-topups.ts`,
+    `commercial.md`, Allowance And Purchased Balance). It is not a plan: the person stays on Free,
+    nothing renews, and nothing is charged again unless they turn auto reload on.
+  - What changes: the top-up route stops refusing Free accounts, and bought credits open the models
+    and tools that Free does not include while a balance is left. AGI Code stays Premium and up.
+  - The web rule stays: 12 months, 6 in Japan, with a reminder 30 days before.
+  - The minimum purchase and what a dollar buys are the founder's figures and are still open. A
+    subscription must stay the better value for someone who uses AGI every week.
 
 ## Why
 
