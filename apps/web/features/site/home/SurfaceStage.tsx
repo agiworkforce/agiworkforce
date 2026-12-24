@@ -6,10 +6,10 @@ import {
   useId,
   useRef,
   useState,
-  ViewTransition,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { ViewTransition } from '@/features/site/components/view-transition';
 import { Arrow } from '@/features/site/components/Action';
 import { Window } from '@/features/site/components/Window';
 import styles from './surface-stage.module.css';

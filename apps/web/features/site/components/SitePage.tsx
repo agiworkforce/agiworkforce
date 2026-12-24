@@ -1,4 +1,5 @@
-import { ViewTransition, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { ViewTransition } from '@/features/site/components/view-transition';
 import { Header } from '@shared/components/layout/Header';
 import '../styles/tokens.css';
 import '../styles/base.css';

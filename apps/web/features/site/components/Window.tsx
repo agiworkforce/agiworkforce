@@ -1,4 +1,5 @@
-import { ViewTransition, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { ViewTransition } from '@/features/site/components/view-transition';
 import './window.css';
 
 /**

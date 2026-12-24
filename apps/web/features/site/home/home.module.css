@@ -17,14 +17,14 @@
   font-size: clamp(2.75rem, 1.35rem + 5.9vw, 6.25rem);
   font-weight: 620;
   line-height: 0.98;
-  letter-spacing: -0.058em;
+  letter-spacing: -0.052em;
 }
 
 .title > span + span {
   font-size: 0.46em;
   font-weight: 560;
   line-height: 1.12;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.036em;
 }
 
 .heroLead {

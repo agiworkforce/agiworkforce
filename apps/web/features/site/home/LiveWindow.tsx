@@ -1,6 +1,7 @@
 'use client';
 
-import { startTransition, useEffect, useId, useRef, useState, ViewTransition } from 'react';
+import { startTransition, useEffect, useId, useRef, useState } from 'react';
+import { ViewTransition } from '@/features/site/components/view-transition';
 import {
   ArrowUp,
   AudioLines,

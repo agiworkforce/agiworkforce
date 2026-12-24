@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { flushSync } from 'react-dom';
+import Link from 'next/link';
 import { ArrowUpRight, CornerDownLeft, Search } from 'lucide-react';
 import { CHAT_ROOT_HREF } from '@/features/marketing/components/system/nav';
 import type { FoundPage } from './find-pages';
@@ -14,9 +15,9 @@ const askHref = (question: string) =>
 
 /** One box for the whole site: type to go to a page, or send what was typed to a chat. */
 export function SiteFind() {
-  const router = useRouter();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const way = useRef<HTMLAnchorElement>(null);
   const [find, setFind] = useState<Finder | null>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -47,9 +48,11 @@ export function SiteFind() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const go = (href: string) => {
+  /** Follows a real link, so the page changes the way it does everywhere else on the site. */
+  const go = (index: number) => {
+    flushSync(() => setActive(index));
+    way.current?.click();
     dialog.current?.close();
-    router.push(href);
   };
 
   const onInputKey = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -60,11 +63,8 @@ export function SiteFind() {
       return;
     }
     if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-      const option = options[current];
-      if (option) {
-        event.preventDefault();
-        go(option.href);
-      }
+      event.preventDefault();
+      if (options.length) go(current);
     }
   };
 
@@ -123,7 +123,7 @@ export function SiteFind() {
                   if (node && index === current) node.scrollIntoView({ block: 'nearest' });
                 }}
                 onPointerMove={() => setActive(index)}
-                onClick={() => go(option.href)}
+                onClick={() => go(index)}
               >
                 {option.page ? (
                   <>
@@ -141,6 +141,15 @@ export function SiteFind() {
               </li>
             ))}
           </ul>
+          <Link
+            ref={way}
+            href={options[current]?.href ?? '/'}
+            prefetch={false}
+            hidden
+            tabIndex={-1}
+          >
+            {options[current]?.page?.label ?? 'Ask in chat'}
+          </Link>
           <p className={styles.hint} aria-hidden="true">
             <CornerDownLeft /> opens the highlighted line
           </p>

@@ -232,8 +232,8 @@ export function MarketingLanding() {
   return (
     <SitePage>
       <HomeHero
-        title={['One AI workspace', 'for GPT, Claude, Gemini and more']}
-        lead={`${COMPANY_SITE_NAME} is where you chat, research, write and code with models from OpenAI, Anthropic, Google and others. Pick the model for each chat, or let Auto pick, and keep every project in one place.`}
+        title={['Stop switching AI apps', 'The model changes, your work stays']}
+        lead={`${COMPANY_SITE_NAME} is one AI workspace for GPT, Claude, Gemini and more. Chat, research, write and code with the model you pick, or let Auto pick, and keep every project in one place.`}
         note={`Free to start in your browser. ${surfaceAvailabilitySummary()}`}
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The question and answer are an example; the models are the real list.`}
         start={{ href: WEB_ENTRY_HREF, label: 'Try it free' }}

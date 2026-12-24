@@ -4,11 +4,17 @@ import { PUBLIC_PAGES } from '@/lib/seo/public-pages';
 import { findPages } from '../find-pages';
 import { SiteFind } from '../SiteFind';
 
-const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const followed: string[] = [];
+const follow = (event: MouseEvent) => {
+  const link = (event.target as Element).closest('a');
+  if (!link) return;
+  event.preventDefault();
+  followed.push(link.getAttribute('href') ?? '');
+};
 
 beforeEach(() => {
-  push.mockClear();
+  followed.length = 0;
+  document.addEventListener('click', follow, true);
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true;
   };
@@ -17,7 +23,10 @@ beforeEach(() => {
   };
   Element.prototype.scrollIntoView = vi.fn();
 });
-afterEach(cleanup);
+afterEach(() => {
+  document.removeEventListener('click', follow, true);
+  cleanup();
+});
 
 describe('findPages', () => {
   it('puts the page with that name first', () => {
@@ -52,7 +61,7 @@ describe('SiteFind', () => {
     expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
     fireEvent.keyDown(box, { key: 'ArrowUp' });
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(push).toHaveBeenCalledWith('/pricing');
+    expect(followed).toEqual(['/pricing']);
   });
 
   it('sends a question it has no page for to a chat', async () => {
@@ -62,6 +71,6 @@ describe('SiteFind', () => {
     fireEvent.change(box, { target: { value: 'zzzz & what now?' } });
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(push).toHaveBeenCalledWith('/chat?starterPrompt=zzzz%20%26%20what%20now%3F');
+    expect(followed).toEqual(['/chat?starterPrompt=zzzz%20%26%20what%20now%3F']);
   });
 });
