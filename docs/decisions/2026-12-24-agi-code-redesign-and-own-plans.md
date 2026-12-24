@@ -45,3 +45,8 @@ subscription", and, after seeing the drawn screens, "Build AGI Code".
   up". The Basic plan ends the same day (D-2026-12-24-05), so the browser follows. It is the
   existing `developer_surfaces` entitlement. Local models, a person's own API key and a plan they
   already pay for need no AGI plan on Desktop.
+- **D-2026-12-24-07 The CLI and AGI Code stay closed source.** Offered a move to open source after a
+  security review, the founder chose "Keep them private". The MIT license of the T3 Code part allows
+  it; its notice stays with the code and in the app. A person's ChatGPT plan therefore waits for
+  OpenAI's answer to the interest form, because the route without a waitlist is for open-source apps
+  (`docs/research/subscription-agents-in-agi-code-2026-12-24.md`).

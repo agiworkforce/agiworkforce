@@ -39,6 +39,22 @@ below differ for it.
   without paying the app. Not confirmed on OpenAI's own page; read the terms before setting a price.
 - Not researched: Grok, Kiro, Cursor, OpenCode and other agents.
 
+## If the CLI and AGI Code were open source
+
+Read the same day, after the founder asked whether to open the CLI.
+
+- OpenAI documents ChatGPT plan usage "for open-source and locally hosted apps" that needs no waitlist:
+  the app registers itself when the person signs in, and its own agent then sends Responses API
+  requests on that person's plan. A "paid or remotely hosted app" completes the interest form. Whether
+  a free open-source app from a company that also sells plans counts as the first kind is not stated;
+  ask OpenAI before relying on it.
+- Limits of that preview: text, images and files only; no hosted image generation, file search, code
+  interpreter or computer use; `store: false` and `stream: true` on every request.
+- Licenses on GitHub that day: openai/codex Apache-2.0, google-gemini/gemini-cli Apache-2.0,
+  pingdotgg/t3code MIT, anthropics/claude-code no open license.
+- Before ours could be opened: the CLI crates are marked Proprietary, and `apps/cli/src/plans.rs` reads
+  each plan's usage in credits, which D-2026-12-01-09 keeps from clients.
+
 ## Sources
 
 - <https://code.claude.com/docs/en/legal-and-compliance>
@@ -48,3 +64,6 @@ below differ for it.
 - <https://openai.com/form/sign-in-with-chatgpt-interest/>
 - <https://antigravity.google/terms>
 - <https://antigravity.google/docs/faq>
+- <https://developers.openai.com/siwc/token-sharing-open-source>
+- <https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations>
+- <https://developers.openai.com/siwc/request-client-id>
