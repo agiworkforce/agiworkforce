@@ -36,6 +36,6 @@ https://chat.agiworkforce.com/*,https://agiworkforce.com/*,308,308,Retired host,
 /settings/skills,/skills,307,307,Signed-in app,yes,n/a,next.config.ts
 /connectors/new,/connectors,307,307,Signed-in app,yes,n/a,next.config.ts
 /docs/{unknown},(none),200 indexable,404,A loading boundary sent 200 before notFound,none exists,n/a,production build crawl
-/gallery/{unknown},(none),200 indexable,404,Same cause,none exists,n/a,production build crawl
+/gallery/{unknown},(none),200 indexable,200 with noindex,The identity provider's Suspense boundary still sends 200 first; open item in docs/marketing/seo.md,none exists,n/a,production build request
 /release-notes/{unknown},(none),200 indexable,404,Same cause,none exists,n/a,production build crawl
-/plugins/{unknown},(none),200 with noindex,404,Same cause,none exists,n/a,production build crawl
+/plugins/{unknown},(none),200 with noindex,200 with noindex,The identity provider's Suspense boundary still sends 200 first; open item in docs/marketing/seo.md,none exists,n/a,production build request
