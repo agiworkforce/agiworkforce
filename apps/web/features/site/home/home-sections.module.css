@@ -84,18 +84,20 @@
 
 .questions {
   display: grid;
-  gap: 2rem 4rem;
+  justify-items: center;
+  gap: var(--s-beat);
   padding-block-end: var(--s-chapter);
 }
 
 .questionsHead {
   display: grid;
   gap: 0.75rem;
-  align-content: start;
-  justify-items: start;
+  justify-items: center;
+  text-align: center;
 }
 
 .asked {
+  inline-size: min(100%, 48rem);
   border-block-start: 1px solid var(--s-line);
 }
 
@@ -167,16 +169,6 @@
   .plansHead,
   .plansFoot {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  }
-
-  .questions {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  }
-
-  .questionsHead {
-    position: sticky;
-    inset-block-start: calc(var(--s-header) + 2rem);
-    align-self: start;
   }
 
   .release {

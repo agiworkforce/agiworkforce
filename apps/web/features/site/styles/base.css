@@ -1,6 +1,21 @@
 [data-site='page'] {
-  background: var(--s-paper);
+  display: flow-root;
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(var(--s-mist), var(--s-paper)) 0 0 / 100% 72rem no-repeat
+    var(--s-paper);
   overflow-x: clip;
+}
+
+/* The squared paper at the head of every page, and behind a section that asks for it. */
+[data-site='page'] > .s-ground {
+  inset: 0 0 auto;
+  block-size: 62rem;
+}
+
+[data-site] .s-on-squares {
+  position: relative;
+  isolation: isolate;
 }
 
 [data-site] {
@@ -320,6 +335,9 @@
   border: 1px solid var(--s-line-strong);
   border-radius: 28%;
   color: var(--s-ink);
+}
+
+[data-site] .s-initial > span {
   font: 600 calc(var(--mark-size) * 0.62) / 1 var(--s-body);
 }
 

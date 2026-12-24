@@ -4,7 +4,9 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/motion.css';
 import { ContactBand } from './ContactBand';
+import { GreatName } from './GreatName';
 import { SiteFooter } from './SiteFooter';
+import { Squares } from './Squares';
 
 /** The frame every public page stands in. What happens between header and footer is the page's own. */
 export function SitePage({
@@ -19,11 +21,13 @@ export function SitePage({
 }) {
   return (
     <div data-site="page">
+      <Squares className="s-ground" />
       <Header minimal={minimal} />
       <ViewTransition enter="s-page" exit="s-page" default="none">
         <main id="main-content">{children}</main>
       </ViewTransition>
       {contact ? <ContactBand /> : null}
+      {minimal ? null : <GreatName />}
       <SiteFooter condensed={minimal} />
     </div>
   );

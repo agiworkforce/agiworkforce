@@ -47,7 +47,7 @@ export function CompanyMark({
       style={{ '--mark-size': `${size}px` } as CSSProperties}
       aria-hidden="true"
     >
-      {(known ? PROVIDER_DISPLAY[known].label : company).charAt(0)}
+      <span>{(known ? PROVIDER_DISPLAY[known].label : company).charAt(0)}</span>
     </span>
   );
 }

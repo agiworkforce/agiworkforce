@@ -38,7 +38,7 @@
 .title {
   display: flex;
   align-items: center;
-  min-block-size: var(--s-header);
+  min-block-size: 4rem;
   padding-inline: var(--s-gutter);
   color: var(--s-ink);
   font: 560 var(--s-t-body) / 1 var(--s-body);

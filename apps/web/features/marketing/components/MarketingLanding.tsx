@@ -25,6 +25,7 @@ import { AgentRunScenePreview } from '@/features/marketing/components/app-previe
 import { ROUTES } from '@/features/marketing/components/landing/landing-content';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { Reveal } from '@/features/site/components/Reveal';
+import { Squares } from '@/features/site/components/Squares';
 import { SitePage } from '@/features/site/components/SitePage';
 import { ApiBox, AppsBox, CodeBox, ServersBox } from '@/features/site/home/HomeBoxes';
 import { HomeHero } from '@/features/site/home/HomeHero';
@@ -39,6 +40,7 @@ import { HomeStory } from '@/features/site/home/HomeStory';
 import { OWN_MARK } from '@/features/site/components/CompanyMark';
 import { AUTO_ID, type LiveModelGroup } from '@/features/site/home/LiveWindow';
 import { ModelIndex, type IndexedModel } from '@/features/site/home/ModelIndex';
+import { ModelRibbon } from '@/features/site/home/ModelRibbon';
 import { RouteBench } from '@/features/site/home/RouteBench';
 import { SurfaceStage } from '@/features/site/home/SurfaceStage';
 import boxes from '@/features/site/home/home-boxes.module.css';
@@ -107,6 +109,10 @@ const MODEL_MENU: readonly LiveModelGroup[] = [
 const firstOf = (id: string) => GROUPS.find((group) => group.id === id)?.models[0]?.id;
 const TOUR = [AUTO_ID, firstOf('everyday'), firstOf('balanced'), firstOf('flagship')].filter(
   (id): id is string => Boolean(id),
+);
+
+const MAKERS = [...new Map(CATALOG.map(({ model }) => [model.developerId, model.developer]))].map(
+  ([id, name]) => ({ id, name }),
 );
 
 const INDEX: readonly IndexedModel[] = CATALOG.map(({ group, model }) => ({
@@ -226,7 +232,7 @@ export function MarketingLanding() {
   return (
     <SitePage>
       <HomeHero
-        title={['One AI workspace for GPT,', 'Claude, Gemini and more']}
+        title={['One AI workspace', 'for GPT, Claude, Gemini and more']}
         lead={`${COMPANY_SITE_NAME} is where you chat, research, write and code with models from OpenAI, Anthropic, Google and others. Pick the model for each chat, or let Auto pick, and keep every project in one place.`}
         note={`Free to start in your browser. ${surfaceAvailabilitySummary()}`}
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The question and answer are an example; the models are the real list.`}
@@ -235,6 +241,8 @@ export function MarketingLanding() {
         groups={MODEL_MENU}
         tour={TOUR}
       />
+
+      <ModelRibbon label="Models from" makers={MAKERS} />
 
       <HomeStory
         title="What you can do with it"
@@ -484,7 +492,8 @@ export function MarketingLanding() {
         </div>
       </section>
 
-      <section className="s-mist s-chapter" aria-labelledby="home-control">
+      <section className="s-mist s-chapter s-on-squares" aria-labelledby="home-control">
+        <Squares />
         <div className="s-wrap">
           <div className={boxes.head}>
             <h2 className="s-h1" id="home-control">

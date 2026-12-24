@@ -166,26 +166,27 @@ export function SiteNav() {
       >
         Pricing
       </Link>
-      <div
-        className={styles.panel}
-        data-open={openIndex !== null || undefined}
-        style={{ '--panel-height': `${height}px` } as CSSProperties}
-        onMouseEnter={keepOpen}
-      >
-        {NAV_GROUPS.map((group, index) => (
-          <div
-            key={group.label}
-            id={`${baseId}-${index}`}
-            ref={(node) => {
-              groups.current[index] = node;
-            }}
-            className={styles.sheet}
-            data-from={openIndex === index ? (from ?? undefined) : undefined}
-            hidden={openIndex !== index}
-          >
-            <Group group={group} pathname={pathname} onNavigate={close} />
-          </div>
-        ))}
+      <div className={styles.drop} onMouseEnter={keepOpen}>
+        <div
+          className={styles.panel}
+          data-open={openIndex !== null || undefined}
+          style={{ '--panel-height': `${height}px` } as CSSProperties}
+        >
+          {NAV_GROUPS.map((group, index) => (
+            <div
+              key={group.label}
+              id={`${baseId}-${index}`}
+              ref={(node) => {
+                groups.current[index] = node;
+              }}
+              className={styles.sheet}
+              data-from={openIndex === index ? (from ?? undefined) : undefined}
+              hidden={openIndex !== index}
+            >
+              <Group group={group} pathname={pathname} onNavigate={close} />
+            </div>
+          ))}
+        </div>
       </div>
     </nav>
   );

@@ -1,0 +1,42 @@
+/*
+ * Squared paper. The lines carry the page; a few blocks of squares are a shade lighter or darker, the
+ * way paper takes the light unevenly. Sizes are odd numbers of squares, so blocks stay on the lines.
+ */
+.squares {
+  --q: 2.5rem;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(var(--s-square-line) 1px, transparent 1px) 50% -1px / var(--q) var(--q),
+    linear-gradient(90deg, var(--s-square-line) 1px, transparent 1px) 50% -1px / var(--q) var(--q);
+  mask-image: linear-gradient(#000 55%, transparent);
+  pointer-events: none;
+}
+
+.squares::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  --lit: linear-gradient(var(--s-square-lit), var(--s-square-lit)) no-repeat;
+  --dim: linear-gradient(var(--s-square-dim), var(--s-square-dim)) no-repeat;
+  background:
+    var(--lit) calc(50% - 15 * var(--q)) calc(4 * var(--q)) / calc(5 * var(--q)) calc(3 * var(--q)),
+    var(--lit) calc(50% + 14 * var(--q)) calc(11 * var(--q)) / calc(7 * var(--q)) calc(3 * var(--q)),
+    var(--lit) calc(50% - 5 * var(--q)) calc(3 * var(--q)) / calc(11 * var(--q)) calc(3 * var(--q)),
+    var(--lit) calc(50% + 9 * var(--q)) calc(15 * var(--q)) / calc(3 * var(--q)) var(--q),
+    var(--dim) calc(50% + 11 * var(--q)) calc(6 * var(--q)) / calc(5 * var(--q)) calc(6 * var(--q)),
+    var(--dim) calc(50% + 16 * var(--q)) calc(2 * var(--q)) / calc(7 * var(--q)) calc(5 * var(--q)),
+    var(--dim) calc(50% - 14 * var(--q)) calc(10 * var(--q)) / calc(7 * var(--q)) calc(4 * var(--q)),
+    var(--dim) calc(50% - 18 * var(--q)) calc(13 * var(--q)) / calc(5 * var(--q)) calc(5 * var(--q)),
+    var(--dim) calc(50% + 7 * var(--q)) calc(12 * var(--q)) / calc(3 * var(--q)) calc(3 * var(--q));
+}
+
+.squares canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  color: var(--s-square-here);
+}

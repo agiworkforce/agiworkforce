@@ -53,16 +53,14 @@ export function HomeHero({
       </div>
       <div className="s-wrap">
         <div className={styles.heroStage}>
-          <div className={styles.heroWindow}>
-            <Window shared>
-              <LiveWindow
-                groups={groups}
-                tour={tour}
-                question="Compare the EU AI Act duties for providers versus deployers."
-                label="A working example of the chat app: pick a model, then send the question"
-              />
-            </Window>
-          </div>
+          <Window shared>
+            <LiveWindow
+              groups={groups}
+              tour={tour}
+              question="Compare the EU AI Act duties for providers versus deployers."
+              label="A working example of the chat app: pick a model, then send the question"
+            />
+          </Window>
         </div>
         <Slate>{slate}</Slate>
       </div>

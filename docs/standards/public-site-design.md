@@ -42,7 +42,7 @@ neutral step lighter (`--c-black-*`); near-black is for words and buttons on whi
 `.s-coal` is the black band, and remaps the tokens inside it.
 
 **Type.** Mona Sans at normal width, 600 for headings, set tight. The scale is moderate, because the
-product is the loud part: about 66px for the first heading, 46px for a chapter, 34px and 19px below
+product is the loud part: about 66px for a first heading in one size, 46px for a chapter, 34px and 19px below
 it, 16px and 15px for text. Use the `--s-t-*` tokens; nothing on a page is larger than the first
 heading. Geist appears only inside product windows. Geist Mono is for code, commands and dates.
 
@@ -51,6 +51,21 @@ are shown at the width of the page, whole, in `Window`: never cropped, tilted, c
 set as a thumbnail beside a paragraph. On a phone `window.css` lays the interface out again at a
 phone's width. One window on a page may be `shared`, which is what turns it into the next page's.
 No authored answer sits beside the name of a real model: example answers run on Auto.
+
+## The page
+
+The founder's closest reference is onesuperbrain.com, its typeface aside.
+
+- **Squared paper.** Every page opens on faint squares with a few blocks a shade lighter or darker,
+  and the squares under the pointer light up and go out (`Squares`, placed by `SitePage`). A later
+  section may ask for it with `s-on-squares`. A hero leaves its own ground transparent so it shows.
+- **The bar floats**, white on the page, with its mark on the page's left edge. Anything that sticks
+  does so at `--s-header`, which counts the bar and the gaps around it.
+- **A first heading may have two sizes**: a few words very large, about 100px, then the rest at under
+  half of that. Two lines at most, and only on a page's first heading.
+- **The main window stands on a sheet of coloured paper** where a page wants warmth: a soft tone with
+  a fine grain, never a wash, a glow or blue.
+- **The company's name closes the page** at full width, fading into the footer (`GreatName`).
 
 ## Boxes, chips and controls
 
