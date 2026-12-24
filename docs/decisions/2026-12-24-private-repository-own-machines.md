@@ -25,6 +25,9 @@ Last updated: 2026-12-24
    for public repositories", because anyone can open a pull request that runs code on them.
 2. **Downloads move first.** `apps/web/public/install.sh`, the Homebrew formula and the release
    workflows fetch from this repository's releases, which answer 404 to the public once it is private.
+   They move to Cloudflare, the founder's suggestion the same day: an R2 bucket of its own at
+   `downloads.agiworkforce.com`, where downloads are free and 10 GB is included. The domain already
+   uses Cloudflare's name servers.
 3. **The founder limits GitHub-hosted use to the included amount**, then the repository goes private.
 4. **The Mac Studio joins**, with the Linux jobs inside a virtual machine: jobs with service
    containers need Linux, and a check must not be able to read the founder's own files.
@@ -44,3 +47,4 @@ Last updated: 2026-12-24
 - <https://docs.github.com/en/actions/reference/security/secure-use>
 - <https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility>
 - <https://github.blog/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/>
+- <https://developers.cloudflare.com/r2/pricing/>
