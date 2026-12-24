@@ -64,7 +64,9 @@ describe('VoiceFeaturePage sections', () => {
   it('renders the hero, dictation, voice mode, settings and plan sections', () => {
     render(<VoiceFeaturePage />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Voice' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Talk to AI, or dictate a message' }),
+    ).toBeTruthy();
     for (const name of [
       'Dictate a message into the composer.',
       'A spoken conversation that stays in the chat.',
@@ -76,17 +78,14 @@ describe('VoiceFeaturePage sections', () => {
     expect(screen.getByRole('list', { name: 'Controls in a voice session' })).toBeTruthy();
   });
 
-  it('keeps the hero to the label, the preview and the buttons', () => {
+  it('opens with a visible heading, one line, two buttons and the preview', () => {
     const { container } = render(<VoiceFeaturePage />);
 
-    const hero = container.querySelector('section.agi-lp-hero');
-    const copy = hero?.querySelector('.agi-lp-hero-copy');
-    expect(copy?.querySelector('h1')?.className).toBe('sr-only');
-    expect(copy?.querySelectorAll('p')).toHaveLength(1);
-    expect(copy?.querySelectorAll('a')).toHaveLength(2);
-    expect(
-      hero?.querySelector('.agi-lp-hero-stage figure.agi-dev.agi-app[data-scene="voice-session"]'),
-    ).toBeTruthy();
+    const hero = container.querySelector('section.agi-ds-pagehead');
+    expect(hero?.querySelector('h1')).not.toHaveClass('sr-only');
+    expect(hero?.querySelectorAll('.agi-ds-pagehead-lede')).toHaveLength(1);
+    expect(hero?.querySelectorAll('a.agi-ds-btn')).toHaveLength(2);
+    expect(hero?.querySelector('figure.agi-dev.agi-app[data-scene="voice-session"]')).toBeTruthy();
     expect(
       container.querySelector('.agi-lp-moment figure[data-scene="voice-dictation"]'),
     ).toBeTruthy();

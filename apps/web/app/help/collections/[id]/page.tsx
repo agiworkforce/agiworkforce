@@ -79,7 +79,7 @@ export default async function HelpCollectionPage({ params, searchParams }: Colle
             lede={HELP_UNAVAILABLE_ON_PHONE_BODY}
             ctas={[]}
           />
-          <Section id="articles" labelledBy="agi-help-collection-title" rule>
+          <Section id="articles" rule>
             <PageLink href="/help" className="agi-ds-link">
               {HELP_UNAVAILABLE_ON_PHONE_LINK}
             </PageLink>
@@ -112,7 +112,7 @@ export default async function HelpCollectionPage({ params, searchParams }: Colle
           lede={`${count} ${count === 1 ? 'article' : 'articles'}`}
           ctas={[]}
         />
-        <Section id="articles" labelledBy="agi-help-collection-title" rule>
+        <Section id="articles" rule>
           <Stack gap="loose">
             <Ledger
               caption={`${collection.label} articles`}

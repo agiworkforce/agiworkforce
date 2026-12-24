@@ -47,7 +47,7 @@ const CHAT_PAGE_SOURCE = source('features/chat/pages/WebChatPage.tsx');
 const UNSHIPPED_LANGUAGE =
   /rolling out|coming soon|on the roadmap|in preview|early access|when it lands/i;
 const SECTION_HEADINGS = [
-  'Image generation',
+  'Create and edit images in a chat',
   'Start from the composer, or ask in a chat.',
   'Each request is checked before an image is made.',
   'Change the result without starting over.',
@@ -106,14 +106,13 @@ describe('ImageGenerationPage sections', () => {
     expect(within(revise).getAllByRole('listitem')).toHaveLength(6);
   });
 
-  it('keeps the hero to the label, the preview and the buttons', () => {
+  it('opens with a visible heading, one line, two buttons and the preview', () => {
     const { container } = render(<ImageGenerationPage />);
 
-    const hero = container.querySelector('section.agi-lp-hero');
-    const copy = hero?.querySelector('.agi-lp-hero-copy');
-    expect(copy?.querySelector('h1')?.className).toBe('sr-only');
-    expect(copy?.querySelectorAll('p')).toHaveLength(1);
-    expect(copy?.querySelectorAll('a')).toHaveLength(2);
+    const hero = container.querySelector('section.agi-ds-pagehead');
+    expect(hero?.querySelector('h1')).not.toHaveClass('sr-only');
+    expect(hero?.querySelectorAll('.agi-ds-pagehead-lede')).toHaveLength(1);
+    expect(hero?.querySelectorAll('a.agi-ds-btn')).toHaveLength(2);
     expect(hero?.querySelector('figure.agi-dev.agi-app[data-scene="image"]')).toBeTruthy();
   });
 

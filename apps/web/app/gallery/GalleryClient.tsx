@@ -1419,10 +1419,9 @@ export function GalleryClient({ chrome = 'marketing' }: GalleryClientProps) {
                   <button
                     type="button"
                     className="agi-ds-btn"
-                    aria-label={`Filter by: ${filterSummary}`}
                     style={{ background: 'var(--agi-bg-3)', color: 'var(--agi-ink)' }}
                   >
-                    <span style={{ color: 'var(--agi-ink-quiet)' }}>Filter by</span>
+                    <span style={{ color: 'var(--agi-ink-quiet)' }}>Filter by:</span>{' '}
                     <span>{filterSummary}</span>
                     <ChevronDown size={14} aria-hidden="true" />
                   </button>

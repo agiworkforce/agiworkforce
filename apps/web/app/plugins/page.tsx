@@ -7,6 +7,9 @@ import {
   Prose,
   Section,
   Stack,
+  TitledSection,
+  Transcript,
+  type TranscriptLine,
 } from '@/features/marketing/components/system';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { LinkGrid } from '@/features/marketing/components/pages/features/Shared';
@@ -62,6 +65,16 @@ const INSTALL_CHECKS = [
   },
 ] as const;
 
+const INSTALL_TRANSCRIPT: TranscriptLine[] = [
+  { kind: 'cmd', text: 'agi plugin install ./my-plugin --integrity sha256:<hex>' },
+  { kind: 'out', text: 'Installed to ~/.agiworkforce/plugins/my-plugin (agi manifest), unsigned' },
+  { kind: 'cmd', text: 'agi plugin install ./other-plugin' },
+  {
+    kind: 'dim',
+    text: 'no integrity claim: an unsigned plugin needs --integrity sha256:<hex> (or --unsafe-no-integrity)',
+  },
+];
+
 function sourceLabel(source: PluginRegistryEntry['source']): string {
   if (source === 'builtin') return 'Built-in';
   if (source === 'marketplace') return 'Marketplace';
@@ -86,79 +99,54 @@ export default async function PluginsPage() {
           ]}
         />
 
-        <section className="agi-lp-section" aria-labelledby="agi-plugins-model-title">
-          <div className="agi-ds-container">
-            <div className="agi-lp-heading">
-              <h2 className="agi-ds-h2" id="agi-plugins-model-title">
-                {pluginModelHeading()}
-              </h2>
-            </div>
-            <div className="agi-ds-grid-2">
-              {[
-                {
-                  title: 'Bundled skills',
-                  body: 'Each pack ships skill prompts written for one workflow.',
-                },
-                {
-                  title: 'Connector wiring',
-                  body: pluginConnectorWiringNote(),
-                },
-                {
-                  title: 'What a status means',
-                  body: pluginStatusMeaningNote(),
-                },
-              ].map((item) => (
-                <div className="agi-ds-card" style={{ padding: '1.5rem' }} key={item.title}>
-                  <h3 className="agi-ds-h3">{item.title}</h3>
-                  <Prose size="sm">{item.body}</Prose>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <TitledSection id="agi-plugins-model-title" title={pluginModelHeading()}>
+          <Ledger
+            caption="What a pack brings"
+            rows={[
+              {
+                label: 'Bundled skills',
+                value: 'Each pack ships skill prompts written for one workflow.',
+              },
+              { label: 'Connector wiring', value: pluginConnectorWiringNote() },
+              { label: 'What a status means', value: pluginStatusMeaningNote() },
+            ]}
+          />
+        </TitledSection>
 
-        <section
-          className="agi-lp-section"
-          id="catalogue"
-          aria-labelledby="agi-plugins-catalog-title"
+        <TitledSection
+          id="agi-plugins-catalog-title"
+          sectionId="catalogue"
+          title="Packs in the catalogue"
+          wide
         >
-          <div className="agi-ds-container">
-            <div className="agi-lp-heading">
-              <h2 className="agi-ds-h2" id="agi-plugins-catalog-title">
-                Packs in the catalogue
-              </h2>
-            </div>
-
-            {catalog.status !== 'ok' ? (
-              <p className="agi-ds-prose" role="status">
-                The plugin registry is temporarily unreachable, so the catalogue cannot be shown
-                right now. Nothing is wrong with your account. Reload in a moment.
-              </p>
-            ) : entries.length === 0 ? (
-              <Prose>
-                No packs are published to the registry yet. This page will list them as soon as the
-                first one lands.
-              </Prose>
-            ) : (
-              <LinkGrid
-                items={entries.map((entry) => ({
-                  meta: `${entry.category} · ${sourceLabel(entry.source)} · ${pluginStatusLabel(entry)}`,
-                  title: entry.name,
-                  href: `/plugins/${entry.id}`,
-                  body:
-                    entry.declaredSkills.length > 0 ? (
-                      <>
-                        {entry.description}{' '}
-                        <code>{entry.declaredSkills.slice(0, 3).join(', ')}</code>
-                      </>
-                    ) : (
-                      entry.description
-                    ),
-                }))}
-              />
-            )}
-          </div>
-        </section>
+          {catalog.status !== 'ok' ? (
+            <p className="agi-ds-prose" role="status">
+              The plugin registry is temporarily unreachable, so the catalogue cannot be shown right
+              now. Nothing is wrong with your account. Reload in a moment.
+            </p>
+          ) : entries.length === 0 ? (
+            <Prose>
+              No packs are published to the registry yet. This page will list them as soon as the
+              first one lands.
+            </Prose>
+          ) : (
+            <LinkGrid
+              items={entries.map((entry) => ({
+                meta: `${entry.category} · ${sourceLabel(entry.source)} · ${pluginStatusLabel(entry)}`,
+                title: entry.name,
+                href: `/plugins/${entry.id}`,
+                body:
+                  entry.declaredSkills.length > 0 ? (
+                    <>
+                      {entry.description} <code>{entry.declaredSkills.slice(0, 3).join(', ')}</code>
+                    </>
+                  ) : (
+                    entry.description
+                  ),
+              }))}
+            />
+          )}
+        </TitledSection>
 
         <Section id="inside" labelledBy="agi-plugins-inside-title" rule>
           <Stack gap="loose">
@@ -180,6 +168,10 @@ export default async function PluginsPage() {
             <h2 className="agi-ds-h2" id="agi-plugins-checks-title">
               How an install is checked
             </h2>
+            <Transcript
+              label={`A plugin install in the ${PRODUCT_NAMES.cli}`}
+              lines={INSTALL_TRANSCRIPT}
+            />
             <Ledger caption="Plugin install checks" rows={INSTALL_CHECKS} />
             <Prose>
               Once loaded, a plugin&rsquo;s tools follow the same{' '}

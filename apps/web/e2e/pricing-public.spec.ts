@@ -211,7 +211,7 @@ async function openPricing(page: Page, hash = '') {
 
 async function openPricingComparison(page: Page) {
   await openPricing(page, '#pricing-compare-title');
-  const section = page.locator('section[aria-labelledby="pricing-compare-title"]');
+  const section = page.locator('section:has(> #pricing-compare-title)');
   await expect(section.getByRole('heading', { name: 'Compare plans' })).toBeVisible();
   return {
     section,

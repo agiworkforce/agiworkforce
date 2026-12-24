@@ -478,7 +478,7 @@ html
 }
 
 [data-design='agi'][data-public-reference='pricing'] .agi-tier-price-num {
-  font-size: clamp(2.25rem, 1.8rem + 1vw, 2.75rem);
+  font-size: var(--agi-text-figure);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.045em;
@@ -558,7 +558,7 @@ html
 [data-design='agi'][data-public-reference='pricing'] .agi-tier-body {
   flex: none;
   margin: 0;
-  font-size: var(--public-text-control);
+  font-size: var(--public-text-body);
   line-height: 1.5;
   color: var(--public-ink-secondary);
   text-wrap: pretty;
@@ -572,7 +572,7 @@ html
 
 [data-design='agi'][data-public-reference='pricing'] .agi-tier-features {
   gap: 0.625rem;
-  font-size: var(--agi-text-label);
+  font-size: var(--public-text-body);
   line-height: 1.5;
   color: var(--public-ink-secondary);
   overflow-wrap: anywhere;

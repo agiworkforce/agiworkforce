@@ -26,6 +26,7 @@ export function DataTable({
   columns,
   rows,
   fixed = false,
+  stackOnTablet = false,
 }: {
   caption: string;
   rowHeading: string;
@@ -33,9 +34,15 @@ export function DataTable({
   rows: readonly DataTableRow[];
   /** Equal columns, so tables stacked on one page line up. */
   fixed?: boolean;
+  /** Uses the phone layout on a tablet as well, for many columns of sentences. */
+  stackOnTablet?: boolean;
 }) {
   return (
-    <div className="agi-ds-datatable" data-fixed={fixed ? 'true' : undefined}>
+    <div
+      className="agi-ds-datatable"
+      data-fixed={fixed ? 'true' : undefined}
+      data-stack={stackOnTablet ? 'tablet' : undefined}
+    >
       <table>
         <caption className="sr-only">{caption}</caption>
         <thead>

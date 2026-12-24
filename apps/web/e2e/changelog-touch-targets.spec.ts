@@ -40,14 +40,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
               inside,
               tapHeight: bottom - top,
               underlineGap: box.bottom - words.getBoundingClientRect().bottom,
-              underlineImage: style.backgroundImage,
-              underlinePosition: style.backgroundPositionY,
+              underline: style.textDecorationLine,
             };
           }, HIT_STEP_PX);
 
           expect(geometry.inside, where).toBe(true);
-          expect(geometry.underlineImage, where).toMatch(/^linear-gradient\(/);
-          expect(geometry.underlinePosition, where).toBe('100%');
+          expect(geometry.underline, where).toBe('underline');
           expect(geometry.tapHeight, where).toBeGreaterThanOrEqual(MIN_TARGET_PX);
           expect(geometry.underlineGap, where).toBeLessThanOrEqual(MAX_UNDERLINE_GAP_PX);
         }

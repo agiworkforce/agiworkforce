@@ -146,10 +146,12 @@ const MEDIA = [
 
 const EXTEND = [
   {
-    title: 'Tools and connectors',
+    title: CONNECTORS_RELEASED ? 'Tools and connectors' : 'Tools',
     body: `MCP servers and OAuth apps, added one explicit permission at a time, with a default of asking first.${CONNECTORS_NOTE}`,
     href: '/features/tools',
-    linkLabel: 'Learn more about tools and connectors',
+    linkLabel: CONNECTORS_RELEASED
+      ? 'Learn more about tools and connectors'
+      : 'Learn more about tools',
   },
   {
     title: 'Plugins',

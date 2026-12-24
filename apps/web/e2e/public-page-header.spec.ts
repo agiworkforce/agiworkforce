@@ -4,7 +4,7 @@ import { LANE_NAMES } from '../features/marketing/components/system/lanes';
 const HEADER = 'main > section.agi-ds-pagehead';
 const LABEL_MIN_PX = 14;
 const LEDE_MIN_PX = 17;
-const LEDE_MAX_PX = 19;
+const LEDE_MAX_PX = 21;
 const TITLE_MIN_WEIGHT = 600;
 const CONTAINER_GAP_TOLERANCE_PX = 1;
 
@@ -19,34 +19,31 @@ const VIEWPORTS = [
     name: '1180x757',
     width: 1180,
     height: 757,
-    reference: { title: { min: 32, max: 48 }, header: { top: 80, bottom: 48 }, section: 80 },
-    company: { title: { min: 36, max: 36 }, header: { top: 40, bottom: 48 }, section: 56 },
+    limits: { title: { min: 48, max: 64 }, header: { top: 80, bottom: 72 }, section: 96 },
   },
   {
     name: '390x844',
     width: 390,
     height: 844,
-    reference: { title: { min: 28, max: 36 }, header: { top: 48, bottom: 32 }, section: 56 },
-    company: { title: { min: 30, max: 30 }, header: { top: 32, bottom: 40 }, section: 40 },
+    limits: { title: { min: 36, max: 40 }, header: { top: 48, bottom: 48 }, section: 64 },
   },
-] as const satisfies readonly ({ name: string; width: number; height: number } & Record<
-  'reference' | 'company',
-  Limits
->)[];
+] as const satisfies readonly { name: string; width: number; height: number; limits: Limits }[];
 
-const PAGES = [
-  { route: '/security', layout: 'reference', label: 'Security' },
-  { route: '/about', layout: 'company', label: 'About AGI' },
-  { route: '/blog', layout: 'company', label: 'Writing' },
-  { route: '/careers', layout: 'company', label: 'Careers' },
-  { route: '/contact', layout: 'company', label: 'Contact' },
-  { route: '/beta', layout: 'company', label: 'Beta programme' },
-  { route: '/founder', layout: 'company', label: 'The founder' },
-  { route: '/press', layout: 'company', label: 'Press' },
-  { route: '/partners', layout: 'company', label: 'Partners' },
-  { route: '/trust', layout: 'company', label: 'Trust' },
-  { route: '/waitlist', layout: 'company', label: LANE_NAMES.cloud },
-] as const;
+const PAGES: readonly { route: string; label: string | null }[] = [
+  { route: '/security', label: 'Security' },
+  { route: '/about', label: null },
+  { route: '/blog', label: null },
+  { route: '/careers', label: 'Careers' },
+  { route: '/contact', label: null },
+  { route: '/beta', label: 'Beta programme' },
+  { route: '/founder', label: 'The founder' },
+  { route: '/press', label: 'Press' },
+  { route: '/partners', label: 'Partners' },
+  { route: '/trust', label: 'Trust' },
+  { route: '/waitlist', label: LANE_NAMES.cloud },
+  { route: '/ai-models', label: null },
+  { route: '/compare', label: null },
+];
 
 function firstFamily(fontFamily: string): string {
   return (fontFamily.split(',')[0] ?? '').trim().replace(/^["']|["']$/g, '');
@@ -74,8 +71,8 @@ function measure(page: Page) {
     const lede = header.querySelector<HTMLElement>('.agi-ds-pagehead-lede');
     const headerContainer = header.querySelector<HTMLElement>('.agi-ds-container');
     const nextContainer = next.querySelector<HTMLElement>('.agi-ds-container');
-    if (!title || !label || !lede || !headerContainer || !nextContainer) {
-      throw new Error('page header is missing its title, label, lede or container');
+    if (!title || !lede || !headerContainer || !nextContainer) {
+      throw new Error('page header is missing its title, lede or container');
     }
     const headerStyle = getComputedStyle(header);
     const titleStyle = getComputedStyle(title);
@@ -95,7 +92,7 @@ function measure(page: Page) {
         weight: Number(titleStyle.fontWeight),
         left: title.getBoundingClientRect().left,
       },
-      label: { size: px(getComputedStyle(label).fontSize) },
+      label: label ? { size: px(getComputedStyle(label).fontSize) } : null,
       lede: { size: px(getComputedStyle(lede).fontSize) },
       header: { top: px(headerStyle.paddingTop), bottom: px(headerStyle.paddingBottom) },
       next: { top: px(nextStyle.paddingTop), bottom: px(nextStyle.paddingBottom) },
@@ -124,12 +121,12 @@ for (const viewport of VIEWPORTS) {
   test.describe(`public page header at ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
-    for (const { route, layout, label } of PAGES) {
+    for (const { route, label } of PAGES) {
       test(`${route} sets a visible sans title block on the section grid`, async ({ page }) => {
         await openRoute(page, route);
-        const limits = viewport[layout];
+        const { limits } = viewport;
         const header = page.locator(HEADER);
-        await expect(header.locator('.agi-ds-pagehead-label')).toHaveText(label);
+        await expect(header.locator('.agi-ds-pagehead-label')).toHaveText(label ? [label] : []);
         await expect(header.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(header.getByRole('heading', { level: 1 })).not.toHaveClass(/sr-only/u);
         await expect(header.locator('.agi-ds-pagehead-lede')).toBeVisible();
@@ -143,7 +140,7 @@ for (const viewport of VIEWPORTS) {
         expect(measured.title.size).toBeGreaterThanOrEqual(limits.title.min);
         expect(measured.title.size).toBeLessThanOrEqual(limits.title.max);
 
-        expect(measured.label.size).toBeGreaterThanOrEqual(LABEL_MIN_PX);
+        if (measured.label) expect(measured.label.size).toBeGreaterThanOrEqual(LABEL_MIN_PX);
         expect(measured.lede.size).toBeGreaterThanOrEqual(LEDE_MIN_PX);
         expect(measured.lede.size).toBeLessThanOrEqual(LEDE_MAX_PX);
 

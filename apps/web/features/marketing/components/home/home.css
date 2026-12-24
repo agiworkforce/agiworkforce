@@ -79,7 +79,7 @@
 
 [data-design='agi'] .agi-bench-name {
   margin: 0;
-  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  font-size: var(--agi-text-figure);
   font-weight: 600;
   line-height: 1.05;
   letter-spacing: -0.035em;
@@ -117,7 +117,7 @@
 
 [data-design='agi'] .agi-bench-readings dd {
   margin: 0.25rem 0 0;
-  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  font-size: var(--agi-text-lg);
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -369,7 +369,7 @@
 
 [data-design='agi'] .agi-home-panel-title {
   margin: 0;
-  font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
+  font-size: var(--agi-text-title);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: var(--agi-tracking-heading);
@@ -469,7 +469,7 @@
 
 [data-design='agi'] .agi-home-plan-price {
   margin: var(--agi-space-1) 0 0;
-  font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem);
+  font-size: var(--agi-text-figure);
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.035em;

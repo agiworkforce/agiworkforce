@@ -377,7 +377,7 @@ body > [data-state]:has(+ .dx-nav-drawer) {
 }
 
 .dx-body .agi-ds-crumb {
-  margin: 0 0 var(--space-2) -0.7rem;
+  margin: 0 0 var(--space-2);
 }
 
 .dx-head {

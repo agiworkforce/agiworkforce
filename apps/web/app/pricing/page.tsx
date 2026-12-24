@@ -1120,7 +1120,7 @@ export default function PricingPage() {
     <div data-design="agi" data-public-reference="pricing">
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell">
-        <section className="agi-pricing-pagehead" aria-labelledby="pricing-hero-title">
+        <section className="agi-pricing-pagehead">
           <h1 id="pricing-hero-title" className="agi-pricing-title">
             {t('pageTitle')}
           </h1>
@@ -1414,7 +1414,7 @@ export default function PricingPage() {
           </div>
         </section>
 
-        <section className="agi-fl-section" aria-labelledby="pricing-compare-title">
+        <section className="agi-fl-section">
           <h2 id="pricing-compare-title" className="agi-fl-h2">
             {t('compareHeading')}
           </h2>

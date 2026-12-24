@@ -69,11 +69,14 @@ beforeAll(() => {
 });
 
 describe('VideoFeaturePage', () => {
-  it('renders the hero heading for assistive technology and every section heading', () => {
+  it('renders a visible page heading and every section heading', () => {
     render(<VideoFeaturePage />);
 
-    const hero = screen.getByRole('heading', { level: 1, name: 'Video generation' });
-    expect(hero).toHaveClass('sr-only');
+    const hero = screen.getByRole('heading', {
+      level: 1,
+      name: 'Make a short video from a prompt',
+    });
+    expect(hero).not.toHaveClass('sr-only');
     for (const heading of SECTION_HEADINGS) {
       expect(
         screen.getByRole('heading', { level: 2, name: (name) => spaced(name) === heading }),
@@ -150,7 +153,7 @@ describe('VideoFeaturePage coded previews', () => {
 
     const generating = container.querySelector('figure[data-scene="video-generating"]');
     const ready = container.querySelector('figure[data-scene="video-ready"]');
-    expect(generating?.closest('.agi-lp-hero-stage')).not.toBeNull();
+    expect(generating?.closest('.agi-ds-pagehead')).not.toBeNull();
     expect(ready?.closest('.agi-lp-moment')).not.toBeNull();
     expect(generating?.textContent ?? '').toContain('Creating your video');
     expect(generating?.textContent ?? '').toContain('Stop generating');

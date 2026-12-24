@@ -9,7 +9,7 @@ const SHEET_GROUPS = ['Products', 'Solutions', 'Resources'];
 const SHEET_LINKS = [
   'Features',
   'Downloads',
-  'All solutions',
+  'All use cases',
   'Pricing',
   'Contact sales',
   'Sign in',
@@ -80,12 +80,15 @@ for (const route of ROUTES) {
       const sheet = page.getByRole('dialog');
       const close = sheet.getByRole('button', { name: 'Close', exact: true });
       const before = await close.boundingBox();
-      const body = sheet.locator('.agi-ds-mobile-nav-body');
-      await body.evaluate((el) => {
+      const list = sheet.locator('.agi-ds-mobile-nav-list');
+      await list.evaluate((el) => {
         el.scrollTop = el.scrollHeight;
       });
-      expect(await body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
       await expect(close).toBeInViewport();
+      await expect(
+        sheet.getByRole('link', { name: HERO.primary.label, exact: true }),
+      ).toBeInViewport();
       expect((await close.boundingBox())?.y).toBe(before?.y);
       await close.click();
       await expect(sheet).toBeHidden();

@@ -147,13 +147,10 @@ for (const viewport of [
           await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), scroll);
           if (scroll) await expect(header).toHaveAttribute('data-scrolled', 'true');
           else await expect(header).not.toHaveAttribute('data-scrolled');
-          const rule = await surface.evaluate((element) => {
-            const style = getComputedStyle(element);
-            return { width: style.borderBottomWidth, color: style.borderBottomColor };
-          });
-          expect(rule.width).toBe('1px');
-          if (scroll) expect(rule.color).not.toBe('rgba(0, 0, 0, 0)');
-          else expect(rule.color).toBe('rgba(0, 0, 0, 0)');
+          const rule = await surface.evaluate((element) => getComputedStyle(element).boxShadow);
+          expect(rule).toMatch(/ 0px 1px 0px 0px$/u);
+          if (scroll) expect(rule).not.toMatch(/^rgba\(0, 0, 0, 0\)/u);
+          else expect(rule).toMatch(/^rgba\(0, 0, 0, 0\)/u);
           const accessibility = await new AxeBuilder({ page })
             .include('.agi-ds-header-surface')
             .withRules(['color-contrast'])

@@ -1,7 +1,6 @@
 {
   "features/docs/components/DocsCodeBlock.tsx": 1,
   "features/marketing/components/DeviceMockups.tsx": 8,
-  "features/marketing/components/FlagshipSections.tsx": 1,
   "features/marketing/components/ProductFrame.tsx": 7,
   "features/marketing/components/Reveal.tsx": 1,
   "features/marketing/components/SurfaceSections.tsx": 1,
@@ -14,11 +13,8 @@
   "features/marketing/components/app-preview/work-scene-preview.css": 2,
   "features/marketing/components/landing/LandingPage.tsx": 3,
   "features/marketing/components/landing/landing.css": 3,
-  "features/marketing/components/legacy-landing.css": 110,
-  "features/marketing/components/legacy-pages.css": 217,
+  "features/marketing/components/legacy-pages.css": 18,
   "features/marketing/components/motion/DrawOnView.tsx": 1,
-  "features/marketing/components/motion/Stage.tsx": 1,
-  "features/marketing/components/pricing/pricing.css": 1,
   "features/marketing/components/route-flow.css": 1,
   "features/marketing/components/system/ActiveNavLink.tsx": 1,
   "features/marketing/components/system/Container.tsx": 1,
@@ -29,5 +25,5 @@
   "features/marketing/components/system/Stack.tsx": 1,
   "features/marketing/components/system/ThemeToggle.tsx": 2,
   "features/marketing/components/system/Transcript.tsx": 1,
-  "features/marketing/components/system/system.css": 22
+  "features/marketing/components/system/system.css": 5
 }

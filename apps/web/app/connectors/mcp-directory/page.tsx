@@ -150,8 +150,8 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
       <main id="main-content">
         <PageHero
           id="agi-mcp-directory-title"
-          eyebrow="Connectors · MCP directory"
-          title="Find a connector for your work."
+          eyebrow="Connectors"
+          title="MCP server directory"
           lede={HERO_LEDE}
           ctas={[
             { href: cta.href, label: cta.label },

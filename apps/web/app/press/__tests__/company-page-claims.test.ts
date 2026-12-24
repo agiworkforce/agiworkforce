@@ -130,29 +130,28 @@ describe('/customers, every scenario carries the state of the surface it runs on
   });
 });
 
-describe('/business, surfaces and routes carry their state', () => {
-  const source = page('business');
-
-  it('takes surface state from the registry', () => {
-    expect(source).toContain('surfaceAvailabilitySummary()');
-    expect(source).toContain('SURFACE_STATUS.cli.toLowerCase()');
-    expect(source).toContain('SURFACE_STATUS.vscode.toLowerCase()');
-    expect(source).not.toMatch(/across CLI, Desktop, and VS Code/u);
-    expect(source).not.toMatch(/spans web, mobile, desktop, terminal, browser, and IDE/u);
-  });
+describe('/teams, plans and routes carry their state', () => {
+  const source = page('teams');
 
   it('starts adoption where a new account starts, and offers no per-seat BYOK', () => {
-    expect(source).toMatch(/\$\{PAID_UPGRADE_ACCESS_NOTE\}/u);
+    expect(source).toContain('{PAID_UPGRADE_ACCESS_NOTE}');
     expect(source).not.toContain('Adoption starts with free Local and BYOK modes');
     expect(source).not.toMatch(/adoption can start before managed compute spend/iu);
     expect(source).not.toMatch(/per-seat BYOK/iu);
   });
 
-  it('places local tool servers in the CLI, the only surface that runs them', () => {
+  it('places local models and provider keys in the command line, which is what runs them', () => {
     expect(source).toMatch(
-      /local tool servers run by the CLI, behind explicit permission boundaries\.\$\{CONNECTORS_NOTE\} \$\{CLI_AVAILABILITY_NOTE\}/u,
+      /The command line runs on a provider key or a local \$\{CLI_LOCAL_RUNTIMES\.label\} model/u,
     );
     expect(source).not.toMatch(/local desktop extensions/iu);
+    expect(source).not.toMatch(/across CLI, Desktop, and VS Code/u);
+    expect(source).not.toMatch(/spans web, mobile, desktop, terminal, browser, and IDE/u);
+  });
+
+  it('says connectors are not open yet while the registry says so', () => {
+    expect(source).toContain('connectorsReleased() ?');
+    expect(source).toContain('${CONNECTORS_RELEASE_NOTE}');
   });
 });
 
@@ -180,7 +179,7 @@ describe('company pages describe Local mode as the enterprise help article does'
 });
 
 describe('company pages state the catalogue through its scopes', () => {
-  it.each(['press', 'about', 'business'])(
+  it.each(['press', 'about'])(
     '/%s counts catalogue entries and provider records, not integrations',
     (route) => {
       const source = page(route);

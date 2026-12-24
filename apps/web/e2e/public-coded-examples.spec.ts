@@ -54,7 +54,6 @@ const sourceOwners = [
   'apps/web/features/marketing/components/system/Transcript.tsx',
   'apps/web/features/marketing/components/code-example-responsive.css',
   'apps/web/features/marketing/components/Reveal.tsx',
-  'apps/web/features/marketing/components/motion/Stage.tsx',
   'apps/web/features/marketing/components/motion/motionPreferences.ts',
   'apps/web/features/marketing/components/motion/motion.css',
   'apps/web/features/marketing/components/legacy-pages.css',
@@ -97,8 +96,6 @@ async function frameState(frame: Locator) {
       )
         masks.push(owner.localName);
     }
-    const stage = root.closest('.agi-mx-stage');
-    const body = stage?.querySelector(':scope > .agi-mx-body');
     return {
       index: [...document.querySelectorAll('*')].indexOf(root),
       connected: root.isConnected,
@@ -112,13 +109,6 @@ async function frameState(frame: Locator) {
       },
       masks,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      stage:
-        stage && body
-          ? {
-              perspective: getComputedStyle(stage).perspective,
-              transform: getComputedStyle(body).transform,
-            }
-          : null,
     };
   });
 }

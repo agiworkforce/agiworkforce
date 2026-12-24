@@ -245,6 +245,7 @@ export default function EnterprisePage() {
         <Section id="audit-artifact" labelledBy="agi-enterprise-export-title" rule>
           <SplitFeature
             id="agi-enterprise-export-title"
+            titleAs="h2"
             title="Your reviewer can read the export line by line."
             body={
               <p>

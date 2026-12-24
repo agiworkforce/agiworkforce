@@ -37,7 +37,7 @@ import {
 
 export const metadata = buildMetadata({
   title: 'Service status',
-  description: `Live checks of the hosted services behind the product, each shown with its age. A result is marked stale after ${STALE_AFTER_SECONDS} seconds.`,
+  description: `Live checks of the services behind the product. A result is reused for up to ${RENDER_CACHE_SECONDS.liveSignal} seconds, shown with its age, and marked stale past ${STALE_AFTER_SECONDS} seconds.`,
   path: '/status',
 });
 

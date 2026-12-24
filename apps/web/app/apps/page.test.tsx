@@ -99,9 +99,7 @@ describe('/apps is decided on the server', () => {
     expect(body.querySelector('a[href="/login?redirectTo=%2Fapps"]')?.textContent).toBe(
       'Sign in to install apps',
     );
-    expect(body.querySelector('main a[href="/features/plugins"]')?.textContent).toBe(
-      'How apps and plugins work',
-    );
+    expect(body.querySelector('main a[href="/plugins"]')?.textContent).toBe('How plugins work');
     expect(body.querySelector('[data-testid="settings-modal-redirect"]')).toBeNull();
     expect(mocks.logger.error).not.toHaveBeenCalled();
   });

@@ -6,6 +6,7 @@ export interface SplitFeatureProps {
   id: string;
   eyebrow?: string;
   title: string;
+  titleAs?: 'h2' | 'h3';
   body: ReactNode;
   points?: readonly string[];
   visual: ReactNode;
@@ -17,6 +18,7 @@ export function SplitFeature({
   id,
   eyebrow,
   title,
+  titleAs: Title = 'h3',
   body,
   points,
   visual,
@@ -27,9 +29,9 @@ export function SplitFeature({
     <article className="agi-ds-split" data-flip={flip ? 'true' : undefined} aria-labelledby={id}>
       <div className="agi-ds-split-copy">
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <h3 className="agi-ds-split-title" id={id}>
+        <Title className="agi-ds-split-title" id={id}>
           {title}
-        </h3>
+        </Title>
         <div className="agi-ds-split-body">{body}</div>
         {points ? <Checklist items={points} /> : null}
         {cta ? <div className="agi-ds-split-cta">{cta}</div> : null}

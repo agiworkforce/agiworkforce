@@ -72,6 +72,7 @@ export default function ComparePage() {
                 ),
               }))}
               fixed
+              stackOnTablet
             />
           </Stack>
         </Section>

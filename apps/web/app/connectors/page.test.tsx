@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-const HEADING = 'Connectors bring your own tools into a thread';
+const HEADING = 'Connect your apps to AI chat';
 const SIGN_IN_HREF = '/login?redirectTo=%2Fconnectors';
 const SIGN_IN_LABEL_BY_RELEASE_STATE = {
   released: 'Sign in to add a connector',
@@ -68,7 +68,9 @@ describe('/connectors is decided on the server', () => {
     const body = await firstResponse();
 
     expect(body.querySelector('h1')?.textContent).toBe(HEADING);
-    expect(body.textContent).toContain('a scoped way to read from and act in a service');
+    expect(body.textContent).toContain(
+      'A connector lets the assistant read from an app you already use',
+    );
     expect(body.querySelector(`a[href="${SIGN_IN_HREF}"]`)?.textContent).toBe(
       SIGN_IN_LABEL_BY_RELEASE_STATE[CONNECTOR_RELEASE_STATE],
     );

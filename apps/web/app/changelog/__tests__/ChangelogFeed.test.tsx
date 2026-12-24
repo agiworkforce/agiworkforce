@@ -14,9 +14,8 @@ vi.mock('@/features/marketing/components/MarketingFooter', () => ({
   MarketingFooter: () => null,
 }));
 
-import ChangelogPage, { metadata as changelogMetadata } from '../page';
 import { GET } from '../feed.xml/route';
-import { metadata as releaseNotesMetadata } from '../../release-notes/page';
+import ReleaseNotesPage, { metadata as releaseNotesMetadata } from '../../release-notes/page';
 import { metadata as subprocessorsMetadata } from '../../subprocessors/page';
 import {
   CHANGELOG_FEED_PATH,
@@ -259,7 +258,7 @@ describe('/changelog/feed.xml', () => {
     expect(text(feed, 'updated')).toMatch(RFC_3339);
     expect(text(atomChild(feed, 'author'), 'name')).not.toBe('');
     expect(new URL(linkHref(feed, 'self')).pathname).toBe('/changelog/feed.xml');
-    expect(new URL(linkHref(feed, 'alternate')).pathname).toBe('/changelog');
+    expect(new URL(linkHref(feed, 'alternate')).pathname).toBe('/release-notes');
   });
 
   it('gives every entry a unique absolute id, a title, an update time, a link and HTML content', async () => {
@@ -420,9 +419,9 @@ describe('/changelog/feed.xml', () => {
   });
 });
 
-describe('/changelog advertises its feed', () => {
-  it('declares the feed as an Atom alternate in the head of both changelog pages and the subprocessor list', () => {
-    for (const metadata of [changelogMetadata, releaseNotesMetadata, subprocessorsMetadata]) {
+describe('/release-notes advertises its feed', () => {
+  it('declares the feed as an Atom alternate in the head of the release notes and the subprocessor list', () => {
+    for (const metadata of [releaseNotesMetadata, subprocessorsMetadata]) {
       expect(metadata.alternates?.types).toEqual({
         'application/atom+xml': [{ url: '/changelog/feed.xml', title: CHANGELOG_FEED_TITLE }],
       });
@@ -431,7 +430,7 @@ describe('/changelog advertises its feed', () => {
   });
 
   it('shows a subscribe link to the feed', () => {
-    render(<ChangelogPage />);
+    render(<ReleaseNotesPage />);
 
     const subscribe = screen.getByText(/^Subscribe/).closest('a');
     expect(subscribe).toHaveAttribute('href', CHANGELOG_FEED_PATH);
@@ -439,9 +438,9 @@ describe('/changelog advertises its feed', () => {
   });
 });
 
-describe('/changelog lists policy changes', () => {
+describe('/release-notes lists policy changes', () => {
   function policyRows() {
-    render(<ChangelogPage />);
+    render(<ReleaseNotesPage />);
     return within(screen.getByRole('list', { name: 'Policy changes' }))
       .getAllByRole('listitem')
       .map((row) => {
@@ -636,7 +635,7 @@ describe('/changelog lists policy changes', () => {
   });
 
   it('does not claim its dates are never earlier than publication, or that it never pre-announces while it lists forthcoming items', () => {
-    render(<ChangelogPage />);
+    render(<ReleaseNotesPage />);
     const copy = document.body.textContent ?? '';
     const forthcoming = within(screen.getByRole('list', { name: 'Forthcoming' })).queryAllByRole(
       'listitem',
@@ -648,7 +647,7 @@ describe('/changelog lists policy changes', () => {
   });
 
   it('speaks of a target quarter only when every forthcoming row shows one', () => {
-    render(<ChangelogPage />);
+    render(<ReleaseNotesPage />);
     const rows = within(screen.getByRole('list', { name: 'Forthcoming' })).getAllByRole('listitem');
     const targets = rows.flatMap(
       (row) => FORTHCOMING_TARGET.exec(row.textContent ?? '')?.slice(1, 2) ?? [],
@@ -661,7 +660,7 @@ describe('/changelog lists policy changes', () => {
   });
 
   it('makes no promise to list only what is actively maintained while it lists releases of the retired Tauri build', () => {
-    render(<ChangelogPage />);
+    render(<ReleaseNotesPage />);
     const releases = within(screen.getByRole('list', { name: 'Releases' }))
       .getAllByRole('listitem')
       .map((row) => row.textContent ?? '');
@@ -671,7 +670,7 @@ describe('/changelog lists policy changes', () => {
   });
 
   it("promises no 'in progress' items while no row shows that state", () => {
-    render(<ChangelogPage />);
+    render(<ReleaseNotesPage />);
     const rows = screen.getAllByRole('listitem').map((row) => row.textContent ?? '');
 
     if (!rows.some((row) => IN_PROGRESS.test(row))) {
@@ -680,7 +679,7 @@ describe('/changelog lists policy changes', () => {
   });
 
   it('says a policy date can precede publication, when the listed versions were first published, and when the objection window starts', () => {
-    render(<ChangelogPage />);
+    render(<ReleaseNotesPage />);
     const section = screen.getByRole('region', { name: 'Policy changes, newest first.' });
     const prose = section.textContent ?? '';
     const { label } = POLICY_PUBLICATION_FLOOR;

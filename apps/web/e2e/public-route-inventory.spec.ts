@@ -63,6 +63,7 @@ test('canonical content owners and their path helpers populate current generated
   ).toBe(true);
   expect(new Set(result.routes.map((route) => route.path)).size).toBe(result.routes.length);
   expect(result.unresolvedDynamic.map((route) => route.pattern)).toContain(
+    '/compare/[slug]',
     '/connectors/mcp-directory/[...id]',
   );
   expect(result.unavailableDynamic.map((route) => route.pattern)).toEqual([]);
@@ -97,6 +98,7 @@ test('runtime samples distinguish handler guards from execution requiring local 
       .map((sample) => sample.pattern)
       .sort(),
   ).toEqual([
+    '/compare/[slug]',
     '/connectors/mcp-directory/[...id]',
     '/plugins/[id]',
     '/share/[token]',

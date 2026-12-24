@@ -70,7 +70,7 @@ describe('PluginsPage heading', () => {
 
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading).toHaveTextContent(
-      'Plugins are workflow packs that bundle skills and connectors.',
+      'Plugins add skills, commands and connections in one install',
     );
     expect(heading).not.toHaveClass('sr-only');
   });
@@ -210,7 +210,6 @@ describe('PluginsPage status labels', () => {
 
     expect(screen.queryByText('Installable')).not.toBeInTheDocument();
     expect(screen.queryByText(/· Installable$/)).not.toBeInTheDocument();
-    expect(screen.getByText(pluginStatusLabel(cliPack))).toBeInTheDocument();
     expect(
       screen.getByText(`Developer · Built-in · ${pluginStatusLabel(cliPack)}`),
     ).toBeInTheDocument();

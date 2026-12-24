@@ -15,7 +15,7 @@ const PAGES: PublicIdentityPage[] = [
   },
   {
     path: '/connectors',
-    heading: 'Connectors bring your own tools into a thread',
+    heading: 'Connect your apps to AI chat',
     signInLabel: connectorsReleased() ? 'Sign in to add a connector' : 'Sign in to see connectors',
   },
   {

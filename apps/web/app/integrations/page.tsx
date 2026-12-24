@@ -112,7 +112,7 @@ export default function IntegrationsPage() {
             </div>
             <div className="agi-ds-grid-2">
               {PATTERNS.map((item) => (
-                <div className="agi-ds-card" style={{ padding: '1.5rem' }} key={item.title}>
+                <div className="agi-ds-card" key={item.title}>
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                 </div>

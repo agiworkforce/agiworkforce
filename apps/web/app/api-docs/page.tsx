@@ -179,6 +179,7 @@ export default function ApiDocsPage() {
           <SplitFeature
             id="agi-api-docs-quickstart-title"
             title="Two credentials, and only one of them is refused anywhere."
+            titleAs="h2"
             body={
               <p>
                 A session bearer token, the same one the apps hold, is accepted on every operation.

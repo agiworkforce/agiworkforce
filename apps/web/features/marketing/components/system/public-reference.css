@@ -93,8 +93,7 @@ body:has([data-design='agi'][data-public-reference]) nav[aria-label='Skip links'
   line-height: var(--public-leading-control);
 }
 
-[data-design='agi'][data-public-reference]
-  :is(.agi-ds-btn, .agi-ds-navlink, .agi-ds-navgroup-trigger, .agi-ds-mobile-nav-link) {
+[data-design='agi'][data-public-reference] :is(.agi-ds-btn, .agi-ds-mobile-nav-link) {
   min-block-size: var(--public-control-desktop);
   min-inline-size: var(--public-control-desktop);
   font-family: var(--public-font-text);

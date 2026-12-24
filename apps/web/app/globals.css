@@ -1392,6 +1392,8 @@ html[data-contrast='more'] *:focus-visible {
   --agi-text-label: 0.9375rem;
   --agi-text-md: 1.0625rem;
   --agi-text-lg: 1.1875rem;
+  --agi-text-title: clamp(1.25rem, 1.12rem + 0.7vw, 1.75rem);
+  --agi-text-figure: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
   --agi-text-xl: clamp(1.625rem, 1.32rem + 1.3vw, 2.375rem);
   --agi-text-2xl: clamp(2.25rem, 1.55rem + 3vw, 4rem);
   --agi-text-3xl: clamp(2.5rem, 1.35rem + 4.9vw, 5.25rem);
@@ -1684,12 +1686,6 @@ html[data-contrast='more'] *:focus-visible {
     transition: none;
   }
 }
-@media (max-width: 767px) {
-  [data-design='agi'] {
-    --agi-text-2xl: 2rem;
-    --agi-text-3xl: 2.75rem;
-  }
-}
 /* ──────────────────────────────────────────────────────────────────────
  * Waitlist modal: marketing surface, portal-mounted.
  * Carries data-design="agi" + .agi-modal-scope on the dialog content so
@@ -1959,7 +1955,8 @@ html[data-contrast='more'] *:focus-visible {
 
 /* The third action beside two buttons is a link, so it never competes. */
 [data-design='agi'] .agi-fl-cta--ghost {
-  padding-inline: 0.5rem;
+  padding-inline: 0;
+  margin-inline-start: 0.375rem;
   color: var(--agi-ink);
   text-decoration: underline;
   text-decoration-color: var(--agi-rule-strong);

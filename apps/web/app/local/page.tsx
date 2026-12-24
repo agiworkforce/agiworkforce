@@ -79,10 +79,12 @@ export default function LocalPage() {
 
         <section className="agi-lp-section" aria-labelledby="agi-local-cost-title">
           <div className="agi-ds-container">
-            <h2 className="agi-ds-h2" id="agi-local-cost-title">
-              What local mode costs you.
-            </h2>
-            <div style={{ marginTop: '2rem' }}>
+            <div className="agi-lp-heading">
+              <h2 className="agi-ds-h2" id="agi-local-cost-title">
+                What local mode costs you.
+              </h2>
+            </div>
+            <div>
               <Ledger
                 caption="Local mode cost"
                 rows={[
@@ -104,7 +106,7 @@ export default function LocalPage() {
             </div>
             <div className="agi-ds-grid-2">
               {SURFACE_FACTS.map((item) => (
-                <div className="agi-ds-card" style={{ padding: '1.5rem' }} key={item.title}>
+                <div className="agi-ds-card" key={item.title}>
                   <Eyebrow>{item.meta}</Eyebrow>
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>

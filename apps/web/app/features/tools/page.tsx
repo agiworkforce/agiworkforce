@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import {
+  CONNECTORS_COMING_SOON_LABEL,
   TOOL_APPROVAL_ACTION_LABELS,
   TOOL_APPROVAL_HIGH_RISK_NOTICE,
   connectorsAvailabilityNote,
+  hasReleasedConnectors,
 } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { CLI_AVAILABILITY_NOTE } from '@/lib/surface-status';
@@ -40,6 +42,9 @@ const IDS = {
   close: 'agi-features-tools-close-title',
 } as const;
 
+const CONNECTORS_STATUS_LABEL = hasReleasedConnectors()
+  ? ''
+  : `Connectors: ${CONNECTORS_COMING_SOON_LABEL.toLowerCase()}`;
 const CONNECTORS_AVAILABILITY = connectorsAvailabilityNote();
 const CONNECTORS_NOTE = CONNECTORS_AVAILABILITY ? ` ${CONNECTORS_AVAILABILITY}` : '';
 const CLI_NOTE = CLI_AVAILABILITY_NOTE ? ` ${CLI_AVAILABILITY_NOTE}` : '';
@@ -59,6 +64,7 @@ export default function FeaturesToolsPage() {
         <PageHero
           id={IDS.hero}
           crumbs={[{ label: 'Features', href: '/features' }, { label: 'Tool permissions' }]}
+          eyebrow={CONNECTORS_STATUS_LABEL || undefined}
           title="Decide what AI tools may do on their own"
           lede={
             <>

@@ -215,6 +215,7 @@ export default function ProvidersPage() {
         <Section id="source" labelledBy="agi-providers-source-title" rule ground="2">
           <SplitFeature
             id="agi-providers-source-title"
+            titleAs="h2"
             title="The CLI compiles this catalog; the web app imports it."
             body={
               <p>
@@ -231,6 +232,7 @@ export default function ProvidersPage() {
         <Section id="session" labelledBy="agi-providers-session-title" rule>
           <SplitFeature
             id="agi-providers-session-title"
+            titleAs="h2"
             title="Swapping a model is not the same as moving a session."
             flip
             body={

@@ -270,9 +270,7 @@ describe('McpDirectoryPage', () => {
     expect(document.body.textContent).toContain(CLI_AVAILABILITY_NOTE);
     expect(document.body.textContent).not.toMatch(/released CLI/i);
     expect(document.body.textContent).not.toMatch(/public Desktop/i);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Find a connector for your work.',
-    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('MCP server directory');
   });
 
   it('offers to connect only once connectors are released, and says so until then', async () => {
