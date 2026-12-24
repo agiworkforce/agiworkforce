@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use agiworkforce_protocol::developer_session::ApprovalAskReason;
 use anyhow::Result;
 
 use super::common::describe_command;
@@ -66,6 +67,8 @@ async fn worktree_approval_denial(
                     prompt,
                     vec![describe_command(permission_command)],
                 )
+                .because(ApprovalAskReason::PermissionMode)
+                .saving_session_allow()
                 .saving_always_allow(true),
             )
             .await

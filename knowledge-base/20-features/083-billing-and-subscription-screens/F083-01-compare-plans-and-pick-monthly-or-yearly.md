@@ -112,7 +112,7 @@ From reading the code. Not a test result.
 - A price entry is checkoutReady only when the Stripe price exists, its amount equals the catalog amount and its tax behaviour matches the currency (apps/web/lib/server/localized-pricing-service.ts:121-130).
 - The annual toggle shows only when the yearly Team price is checkoutReady (apps/web/features/billing/lib/localized-pricing.ts:119-128; page.tsx:377-380).
 - The saving percent is computed as round((1 - yearly/12/monthly) x 100) from catalog prices (page.tsx:151-154).
-- Individual plans always use monthly: selectedInterval returns monthly unless the plan is per seat (page.tsx:446-448). Docs agree: Basic, Premium, Max and Ultra are billed monthly only, Team monthly or yearly (doc: docs/product/definition.md:313).
+- Individual plans always use monthly: selectedInterval returns monthly unless the plan is per seat (page.tsx:446-448). Docs agree: Premium, Max and Ultra are billed monthly only, Team monthly or yearly (doc: docs/product/definition.md:313).
 - While account state is unknown the plan button reads 'Checking account…' and is disabled (page.tsx:494-500).
 - Signed-out click sends the user to sign-in with return to /pricing or to the Team anchor with seats kept (page.tsx:602-607).
 - Desktop (Electron) shows this same page (doc: AGENTS.md section 5).
@@ -131,7 +131,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Yearly billing for Basic, Premium, Max and Ultra on every app (doc: docs/product/definition.md:313).
+- Yearly billing for Premium, Max and Ultra on every app (doc: docs/product/definition.md:313).
 - A comparison screen inside CLI and Chrome.
 
 ## 4. Required behaviour
@@ -141,7 +141,7 @@ From reading the code. Not a test result.
 - A plan-comparison view lets the user compare price, usage and features before choosing. (source: S83.01)
 - A monthly/annual toggle changes displayed prices and the cadence charged. (source: S83.02)
 - Prices and the comparison table come from the shared catalog and localized prices, not hardcoded numbers. (source: doc: AGENTS.md section 4)
-- Only Team is sold yearly; Basic, Premium, Max and Ultra are monthly only. (source: doc: docs/product/definition.md:313)
+- Only Team is sold yearly; Premium, Max and Ultra are monthly only. (source: doc: docs/product/definition.md:313)
 - India prices include 18% GST; every other price excludes tax, which is added at checkout. (source: doc: docs/product/definition.md:318-320)
 - Local and own-key use are free and first-class; paid plans apply to Cloud. (source: doc: docs/product/definition.md:100)
 
@@ -177,7 +177,7 @@ From reading the code. Not a test result.
 | service | Localized pricing service | `apps/web/lib/server/localized-pricing-service.ts` | Reads Stripe prices, caches 10 minutes, sets checkoutReady. |
 | service | Plan card copy | `apps/web/features/billing/lib/plan-card-copy.ts` | Feature lines, CTA labels, usage copy for cards. |
 | config | Billing plan catalog | `packages/contracts/types/src/billing-catalog.ts` | Plan ids, labels, USD prices, intervals, currency tax terms. |
-| component | PlanComparisonTable | `apps/web/features/marketing/components/pricing/PlanComparisonTable.tsx` | Renders the comparison grid. |
+| component | PlanComparisonTable | apps/web/features/marketing/components/pricing/PlanComparisonTable.tsx (not found) (not found) | Renders the comparison grid. |
 | component | UpgradePlanDialog | `apps/web/features/chat/components/dialogs/UpgradePlanDialog.tsx` | Chat dialog that compares plans and starts upgrade. |
 | screen | Upgrade chooser | `apps/web/app/upgrade/UpgradeChooser.tsx` | Shows current plan, next plan, what changes, proration note. |
 | screen | Mobile plans screen | `apps/mobile/src/features/settings/plans/index.tsx` | Read-only plan list; current plan only when purchases are off. |
@@ -250,7 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/upgrade/UpgradeChooser.test.tsx`: Recommended plan, price, renewal wording on /upgrade.
 - `apps/web/e2e/pricing-public.spec.ts`: Layout, contrast and billing toggle at several viewports.
 - `apps/web/e2e/checkout.spec.ts`: Signed-out paid click goes to sign-up and returns to pricing.
-- `apps/web/features/marketing/components/pricing/PlanComparisonTable.test.tsx`: Comparison table rendering.
+- apps/web/features/marketing/components/pricing/PlanComparisonTable.test.tsx (not found) (not found): Comparison table rendering.
 - `apps/extension-vscode/src/__tests__/planComparison.test.ts`: VS Code plan rows in catalog order.
 - `apps/mobile/__tests__/NoPurchasesBilling.test.tsx`: Mobile ships with purchases off and shows the plan without a buy control.
 

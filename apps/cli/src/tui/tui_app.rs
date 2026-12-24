@@ -1814,13 +1814,10 @@ fn approval_modal_key(
 fn run_tui_question_modal(
     terminal: &mut Terminal<CrosstermBackend<Stdout>>,
     ctx: &FrameCtx,
-    question: &str,
-    options: &[String],
+    mut overlay: crate::tui::widgets::question_overlay::QuestionOverlayState,
 ) -> Result<Option<String>> {
     use crate::tui::widgets::interactive::{InteractiveView, ViewAction};
 
-    let mut overlay =
-        crate::tui::widgets::question_overlay::QuestionOverlayState::new(question, options);
     loop {
         terminal.draw(|frame| {
             let chat_area = draw_turn_chrome(frame, ctx);
@@ -8727,14 +8724,20 @@ async fn send_message_with_prompt(
                             keybindings: &app.keybindings,
                         };
                         if let crate::tui::approval_broker::ApprovalRequestKind::Question {
+                            header,
                             question,
                             options,
+                            multi_select,
                         } = &req.kind
                         {
-                            let labels: Vec<_> =
-                                options.iter().map(|option| option.label.clone()).collect();
-                            let answer =
-                                run_tui_question_modal(terminal, &approval_ctx, question, &labels)?;
+                            let overlay =
+                                crate::tui::widgets::question_overlay::QuestionOverlayState::from_agent(
+                                    header.as_deref(),
+                                    question,
+                                    options,
+                                    *multi_select,
+                                );
+                            let answer = run_tui_question_modal(terminal, &approval_ctx, overlay)?;
                             terminal.clear()?;
                             let decision = if answer.is_some() {
                                 crate::tui::approval_broker::ApprovalDecision::AllowOnce

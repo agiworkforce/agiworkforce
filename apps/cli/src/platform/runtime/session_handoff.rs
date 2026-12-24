@@ -463,6 +463,9 @@ mod tests {
             requires_explicit_decision: false,
             proposed_execpolicy_amendment: None,
             question: None,
+            ask_reason: None,
+            agent_mode: None,
+            session_allow_saved: None,
         }];
 
         let admitted = developer_session_handoff(&session, context)

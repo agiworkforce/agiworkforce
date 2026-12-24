@@ -2,7 +2,7 @@
 id: "F026-08"
 type: "feature"
 title: "Library, projects, copies, and handoff to another chat"
-aliases: ["Library, projects, copies, and handoff to another chat", "Duplicate (menu item, testid artifact-fork)", "Rename", "Save to Library", "Save to project", "Add to chat / Add to project (Library)", "Open chat", "Run <title> in this chat on the web (Chrome)", "Fork artifact"]
+aliases: ["Library, projects, copies, and handoff to another chat", "Duplicate (menu item, testid artifact-fork)", "Rename", "Save to Library", "Save to project", "Start Work", "Add to chat / Add to Work / Add to project (Library)", "Open chat", "Run <title> in this chat on the web (Chrome)", "Fork artifact"]
 area: "26 Artifact container and panel"
 available_on: ["web", "desktop", "mobile", "cli", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "missing", chrome: "partial"}
@@ -61,9 +61,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web viewer 'more' menu (accessible name 'More artifact actions'), group 'Organize': 'Rename', 'Duplicate'; group 'Save': 'Save to Library' and one 'Save to project: <project name>' per project (ArtifactPreview.tsx:2494-2559).
+- Web viewer 'more' menu (accessible name 'More artifact actions'), group 'Organize': 'Rename', 'Duplicate', 'Start Work'; group 'Save': 'Save to Library' and one 'Save to project: <project name>' per project (ArtifactPreview.tsx:2494-2559).
 - Web title: click the artifact title to rename inline (accessible name '<title>. Rename'; input 'Artifact name') (apps/web/features/chat/components/artifacts/ArtifactTitleField.tsx:10,72-97; ArtifactPreview.tsx:2633).
-- Web Library: item menu 'Actions for <file>' with 'Add to chat', 'Add to project', 'Open chat', 'Share link' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1776-1864).
+- Web Library: item menu 'Actions for <file>' with 'Add to chat', 'Add to Work', 'Add to project', 'Open chat', 'Share link' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1776-1864).
 - Web gallery detail panel: 'Open chat' link when the artifact has a conversation id (apps/web/app/gallery/GalleryClient.tsx:931-946).
 - Mobile artifact full screen action sheet: 'Save to Library' (ArtifactFullScreen.tsx:1240); mobile Library item menu: 'Add to chat', 'Remix', 'Open chat', 'Share' (apps/mobile/src/features/library/index.tsx:625-648).
 - CLI: 'agi artifacts open <id> --chat' (apps/cli/src/lib.rs:1388-1398,3971).
@@ -73,7 +73,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Rename and Duplicate show only for a stored artifact in the panel (ArtifactPreview.tsx:2490-2493 condition 'variant === panel && isStoredArtifact').
+- Rename, Duplicate and Start Work show only for a stored artifact in the panel (ArtifactPreview.tsx:2490-2493 condition 'variant === panel && isStoredArtifact').
 - Save to Library is hidden for generated-file, image, PDF and Word artifacts (ArtifactPreview.tsx:2537).
 - 'Save to project' items show only when the person has at least one project (ArtifactPreview.tsx:2549-2551).
 - Mobile Save to Library needs a Cloud artifact (apps/mobile/src/features/artifacts/libraryService.ts:10-12).
@@ -92,6 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 3. Save to Library: choose 'Save to Library'; toast 'Saved to your Library'. Find it in Library with the other files.
 4. Project: choose 'Save to project: <project name>' under 'Save'; toast 'Saved to <project>'.
 5. Continue elsewhere: from Library choose 'Add to chat' (opens a new chat with the file attached) or 'Open chat' (opens the source chat when known).
+6. Start Work: choose 'Start Work'; the composer of the current chat switches to Work with an objective drafted from the artifact (apps/web/features/work/launch.ts:66-73).
 
 **What the person sees and gets**
 
@@ -113,7 +114,7 @@ From reading the code. Not a test result.
 - Rename: renameArtifact normalises the title, updates artifact and its current version, marks it so it syncs (artifacts-store.ts:955-975; ArtifactTitleField.tsx).
 - Save to Library on web posts file name and content to /api/library, stored as a saved_artifact file (ArtifactPreview.tsx:1443-1465; apps/web/app/api/library/route.ts:234-275).
 - Save to project uploads the artifact source file to the project's knowledge (ArtifactPreview.tsx:1468-1480; apps/web/features/projects/services/project-knowledge-upload.ts:50-60; ArtifactsPanel.tsx:355-361).
-- Library 'Add to chat', 'Add to project', 'Open chat' work from the Library view on web (apps/web/features/library/components/LibraryView.tsx:205-232; library-chat-handoff.ts).
+- Library 'Add to chat', 'Add to Work', 'Add to project', 'Open chat' work from the Library view on web (apps/web/features/library/components/LibraryView.tsx:205-232; library-chat-handoff.ts).
 - Web gallery 'Open chat'; CLI 'open --chat'; Chrome open-on-web button; mobile Library 'Open chat' (see where_to_find_it).
 - Mobile Save to Library (ArtifactFullScreen.tsx:1030-1060). The brief marks it missing; the code has it.
 
@@ -173,13 +174,14 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | ArtifactPreview more menu (Organize, Save) | `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx` | Menu items Rename, Duplicate, Save to Library, project items (:2490-2559). |
+| component | ArtifactPreview more menu (Organize, Save) | `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx` | Menu items Rename, Duplicate, Start Work, Save to Library, project items (:2490-2559). |
 | component | ArtifactTitleField | `apps/web/features/chat/components/artifacts/ArtifactTitleField.tsx` | Inline rename input and button. |
 | store | artifacts-store (forkArtifact, renameArtifact) | `apps/web/features/chat/stores/artifacts-store.ts` | Fork (:929), rename (:955), local persistence key 'agi-artifacts-store' (:591) and cloud push (:1060-1100). |
 | service | project-knowledge-upload | `apps/web/features/projects/services/project-knowledge-upload.ts` | uploadProjectKnowledgeFile (:50). |
 | component | ArtifactsPanel project wiring | `apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx` | projectLink (:349) and projectSave (:355) passed to the viewer. |
 | endpoint | POST /api/library | `apps/web/app/api/library/route.ts` | Saves an artifact as a Library file (:216-277). |
-| component | Unified Library view | `packages/ui/unified-chat/src/components/library/LibraryView.tsx` | Add to chat, Add to project, Open chat, Share link. |
+| service | launch (startWork) | apps/web/features/work/launch.ts (not found) (not found) | Sets Work mode and merges an objective into the draft (:66-73). |
+| component | Unified Library view | `packages/ui/unified-chat/src/components/library/LibraryView.tsx` | Add to chat, Add to Work, Add to project, Open chat, Share link. |
 | component | Web Library host | `apps/web/features/library/components/LibraryView.tsx` | Host actions: openConversation, addToChat, addToWork, addToProject (:205-240). |
 | service | library-chat-handoff | `apps/web/features/library/lib/library-chat-handoff.ts` | Stages a Library file as an attachment for a new chat. |
 | screen | Gallery detail | `apps/web/app/gallery/GalleryClient.tsx` | 'Open chat' link (:931-946). |
@@ -212,7 +214,7 @@ From reading the code. Not a test result.
 | Library file from the artifact | Account file storage via persistGeneratedFileBytes (origin saved_artifact) | Yes, server-side | Library 'Recently deleted' flow exists in the list API (route.ts:160-167); retention period unknown. |
 | Project knowledge file | Project knowledge store on the server | Yes | Removable from project; retention unknown. |
 
-**Models and providers.** None for copy, rename, library, project. Project knowledge extraction may use server models; not read.
+**Models and providers.** None for copy, rename, library, project. 'Start Work' only fills the composer; the later turn uses whatever model the chat is set to. Project knowledge extraction may use server models; not read.
 
 ## 7. Access and usage rules
 
@@ -252,6 +254,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/chat/components/artifacts/ArtifactPreview.rename.test.tsx`: Rename from the title without adding a version.
 - `apps/web/features/chat/components/artifacts/ArtifactPreview.forkAndProjectSave.test.tsx`: Duplicate and Save to project.
 - `apps/web/features/chat/components/artifacts/ArtifactMoreMenu.test.tsx`: The menu behaviour.
+- apps/web/features/chat/components/artifacts/ArtifactPreview.startWork.test.tsx (not found) (not found): Start Work item.
 - `apps/web/app/api/library/__tests__/route.test.ts`: Library route.
 - `apps/web/features/library/lib/__tests__/library-chat-handoff.test.ts`: Staging a Library file for a new chat.
 - `apps/web/features/library/components/__tests__/LibraryView.test.tsx`: Web Library host.

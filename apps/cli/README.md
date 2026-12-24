@@ -367,8 +367,22 @@ tree into `assets/THIRD_PARTY_NOTICES.txt`; after changing dependencies run
 
 `agi acp` serves the Agent Client Protocol on stdio. The editor starts the
 process in the project folder and talks to it over stdin and stdout; nothing
-listens on the network and approvals appear in the editor. The folder must
-already be trusted, so run `agi` there once.
+listens on the network and approvals appear in the editor.
+
+The editor can choose, as ACP session options, the model (grouped by maker, with
+where it runs: Cloud, Your key or Local), its reasoning effort where the model
+has one, and the permission mode: Plan, Ask first (the default) or Edit and run.
+Bypass permissions is offered only when the editor starts `agi` with
+`--allow-dangerously-skip-permissions`. A choice applies to the next message. A
+model that runs somewhere else can be chosen until the first message; after it,
+a new session is needed, so what was said does not leave where it was said.
+
+In a folder you have not trusted, the session opens restricted: commands are off
+and the folder's instructions, hooks, MCP servers and permission rules are not
+loaded. At your first message `agi` asks whether you trust the folder, in an ACP
+form. It never uses a permission request for this, because some editors approve
+those by themselves. An editor that draws no forms keeps the session restricted;
+run `agi init` in the folder and start a new session to trust it.
 
 Zed: add the agent to `settings.json`, then pick it in the Agent Panel.
 

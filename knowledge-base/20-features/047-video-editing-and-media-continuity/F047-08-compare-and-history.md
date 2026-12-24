@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Not built for video. Proposed: Compare, Details, Versions [proposed from the brief's wording].
-- Library item actions today: Download, Add to chat, Open chat, Remix, Add to project, Share link (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1795-1850); none shows versions or parent.
+- Library item actions today: Download, Add to chat, Add to Work, Open chat, Remix, Add to project, Share link (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1795-1850); none shows versions or parent.
 
 **Journey**
 

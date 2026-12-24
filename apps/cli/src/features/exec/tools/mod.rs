@@ -26,6 +26,7 @@ mod git;
 mod memory_tool;
 pub mod registry;
 mod task_registry;
+pub(crate) mod user_questions;
 mod web;
 
 #[cfg(unix)]
@@ -68,6 +69,7 @@ pub(crate) use web::{
 };
 
 use crate::tui::approval_broker::{ApprovalDecision, ApprovalRequest};
+use agiworkforce_protocol::developer_session::ApprovalAskReason;
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -305,13 +307,19 @@ pub(crate) fn interactive_questions_enabled() -> bool {
 /// A question `ask_user` puts to whoever is driving the session.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserInputRequest {
+    /// Everything asked, as text.
     pub question: String,
+    pub questions: Vec<agiworkforce_protocol::developer_session::UserInputQuestion>,
 }
 
 /// Resolves to the answer, or `None` when the question was cancelled or
 /// nobody answered in time.
 pub type UserInputCallback = Arc<
-    dyn Fn(UserInputRequest) -> Pin<Box<dyn Future<Output = Option<String>> + Send>> + Send + Sync,
+    dyn Fn(
+            UserInputRequest,
+        ) -> Pin<Box<dyn Future<Output = Option<user_questions::UserInputReply>> + Send>>
+        + Send
+        + Sync,
 >;
 
 static STDIN_CARRIES_PROTOCOL: std::sync::atomic::AtomicBool =
@@ -652,6 +660,7 @@ pub(crate) async fn workspace_policy_gate(
                 ],
             )
             .with_tool_subject(canonical_name, serde_json::to_value(args)?)
+            .because(ApprovalAskReason::PolicyRule)
             .requiring_explicit_decision();
             let allowed = if let Some(decision) = request_approval(approval_callback, request).await
             {
@@ -854,6 +863,11 @@ async fn execute_tool_with_scoped_permissions(
             },
         )
         .with_tool_subject(canonical_name, serde_json::to_value(&call.args)?)
+        .because(if pending_input.is_some() || shell_prompt {
+            ApprovalAskReason::AlwaysAsks
+        } else {
+            ApprovalAskReason::SavedRule
+        })
         .requiring_explicit_decision();
         let allowed = match request_approval(opts.approval_callback.as_ref(), request).await {
             Some(decision) => approval_allows(decision),
@@ -993,7 +1007,8 @@ async fn execute_tool_with_scoped_permissions(
                 summary.clone(),
                 details,
             )
-            .with_tool_subject(canonical_name, serde_json::to_value(&call.args)?);
+            .with_tool_subject(canonical_name, serde_json::to_value(&call.args)?)
+            .because(ApprovalAskReason::ProtectedPath);
             let allowed = match request_approval(opts.approval_callback.as_ref(), request).await {
                 Some(decision) => approval_allows(decision),
                 None if !std::io::stdin().is_terminal() => false,
@@ -1459,14 +1474,17 @@ fn trust_boundary_approval(
             .filter(|value| !value.is_empty())
     };
     let computer_use = |target: String, summary: &str| {
-        Some(ApprovalRequest::new(
-            ApprovalRequestKind::ComputerUse {
-                action: tool_name.to_string(),
-                target: target.clone(),
-            },
-            summary,
-            vec![format!("target: {target}")],
-        ))
+        Some(
+            ApprovalRequest::new(
+                ApprovalRequestKind::ComputerUse {
+                    action: tool_name.to_string(),
+                    target: target.clone(),
+                },
+                summary,
+                vec![format!("target: {target}")],
+            )
+            .because(ApprovalAskReason::PermissionMode),
+        )
     };
     match tool_name {
         "browser_read_page" => computer_use(
@@ -1511,7 +1529,8 @@ fn trust_boundary_approval(
                 },
                 "The agent wants to fill in these fields in your signed-in Chrome.",
                 detail,
-            ))
+            )
+            .because(ApprovalAskReason::PermissionMode))
         }
         "browser_history" => computer_use(
             argument("direction").unwrap_or_default(),
@@ -1540,8 +1559,7 @@ fn trust_boundary_approval(
                     "The agent wants to fetch a page from {destination}. Anything in the address is sent to that site."
                 )
             };
-            Some(
-                ApprovalRequest::new(
+            let request = ApprovalRequest::new(
                     ApprovalRequestKind::Network {
                         tool_name: tool_name.to_string(),
                         destination: destination.clone(),
@@ -1549,9 +1567,13 @@ fn trust_boundary_approval(
                     summary,
                     vec![format!("destination: {destination}"), format!("address: {url}")],
                 )
-                .saving_always_allow(
-                    crate::permissions::website_allow_error(&destination).is_none(),
-                ),
+                .because(ApprovalAskReason::PermissionMode);
+            Some(
+                if crate::permissions::website_allow_error(&destination).is_none() {
+                    request.saving_session_allow().saving_always_allow(true)
+                } else {
+                    request
+                },
             )
         }
         _ => None,
@@ -1677,7 +1699,8 @@ async fn execute_resolve_conflict(
                 resolutions.len()
             ),
             vec![format!("repository: {}", root.display())],
-        );
+        )
+        .because(ApprovalAskReason::PermissionMode);
         let allowed = match request_approval(approval_callback, request.clone()).await {
             Some(decision) => approval_allows(decision),
             None => crate::output::confirm(format!("{} Allow it?", request.summary), false),
@@ -1709,6 +1732,7 @@ async fn execute_resolve_conflict(
             // The hooks run on the host with the user's full permissions, so a
             // grant for the rest of the turn does not answer for them
             // (CLI-RESOLVE-CONFLICT-HOOK-PROMPT-MEDIUM-01).
+            .because(ApprovalAskReason::AlwaysAsks)
             .requiring_explicit_decision();
             let allowed = match request_approval(approval_callback, request.clone()).await {
                 Some(decision) => approval_allows(decision),
@@ -1746,7 +1770,8 @@ async fn execute_resolve_conflict(
             },
             format!("Run post-resolution tests: {test}"),
             vec![format!("repository: {}", root.display())],
-        );
+        )
+        .because(ApprovalAskReason::AlwaysAsks);
         let allowed = match request_approval(approval_callback, request.clone()).await {
             Some(decision) => approval_allows(decision),
             None => crate::output::confirm(format!("{} Allow it?", request.summary), false),
@@ -1788,7 +1813,7 @@ fn policy_primary_argument(tool_name: &str, args: &HashMap<String, String>) -> S
         | "lsp_format" => &["file"],
         "web_fetch" => &["url"],
         "web_search" | "search_files" | "grep_files" => &["query", "pattern"],
-        "advisor" | "ask_user" => &["question"],
+        "advisor" | "ask_user" => &["question", "questions"],
         _ => &["path", "command", "query", "url", "question", "name"],
     };
     preferred_keys
@@ -1819,6 +1844,19 @@ pub(crate) fn effective_workspace_policy_decision(
         (decision, _) => decision,
     }
 }
+
+/// The tools that run a program: a shell command, input to one that is
+/// running, or a language server the project's own files configure.
+pub(crate) const COMMAND_TOOLS: [&str; 8] = [
+    "run_command",
+    "powershell",
+    "command_output",
+    "lsp_definition",
+    "lsp_hover",
+    "lsp_completion",
+    "lsp_document_symbols",
+    "lsp_format",
+];
 
 /// Refuse a shell tool in a workspace that has not been trusted, unless the
 /// user approves this one command. No auto-approval mode waives it: a
@@ -1863,7 +1901,8 @@ async fn untrusted_shell_refusal(
             format!("command: {command}"),
             format!("trust: {}", status.state.label()),
         ],
-    );
+    )
+    .because(ApprovalAskReason::UntrustedFolder);
     let allowed = match request_approval(approval_callback, request).await {
         Some(decision) => approval_allows(decision),
         None => false,
@@ -1968,7 +2007,9 @@ fn approval_request_tool(kind: &ApprovalRequestKind) -> (&'static str, serde_jso
         ApprovalRequestKind::AskUser { question } => {
             ("ask_user", serde_json::json!({ "question": question }))
         }
-        ApprovalRequestKind::Question { question, options } => (
+        ApprovalRequestKind::Question {
+            question, options, ..
+        } => (
             "ask_user",
             serde_json::json!({
                 "question": question,
@@ -2562,6 +2603,8 @@ async fn execute_powershell(
                         "Allow this PowerShell command?",
                         vec![describe_command(&permission_command)],
                     )
+                    .because(ApprovalAskReason::PermissionMode)
+                    .saving_session_allow()
                     .saving_always_allow(true),
                 )
                 .await
@@ -2767,7 +2810,8 @@ async fn execute_notebook_edit(
             },
             title,
             vec![validated_path.display().to_string()],
-        );
+        )
+        .because(ApprovalAskReason::PermissionMode);
         let confirmed = match request_approval(approval_callback, request).await {
             Some(decision) => approval_allows(decision),
             None => crate::interactive::can_prompt() && crate::output::confirm(title, true),

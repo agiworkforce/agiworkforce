@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use agiworkforce_protocol::developer_session::ApprovalAskReason;
 use anyhow::Result;
 
 use crate::safety::argv::parse_simple_command;
@@ -162,10 +163,7 @@ pub(super) async fn execute_run_command(
                 return Ok(ToolResult {
                     tool_name: "run_command".to_string(),
                     success: false,
-                    output: format!(
-                        "Sandbox unavailable ({}). Re-run with --no-sandbox only if you accept unrestricted command execution.",
-                        msg,
-                    ),
+                    output: sandbox_unavailable_output(&msg),
                 });
             }
         }
@@ -283,6 +281,51 @@ fn exit_description(status: std::process::ExitStatus) -> String {
     "none".to_string()
 }
 
+/// What the model reads when no command can run here. It cannot start this
+/// program again, so it is told to stop trying and what the user can change.
+fn sandbox_unavailable_output(cause: &str) -> String {
+    sandbox_unavailable_text(
+        cause,
+        crate::sandbox::SandboxType::detect() == crate::sandbox::SandboxType::None,
+        std::env::consts::OS,
+        crate::output::stdout_is_protocol(),
+    )
+}
+
+fn sandbox_unavailable_text(
+    cause: &str,
+    nothing_installed: bool,
+    os: &str,
+    behind_an_editor: bool,
+) -> String {
+    let mut text = String::from("This command did not run");
+    if nothing_installed {
+        text.push_str(
+            ": commands run only inside a sandbox, and this computer has none. Do not try another command; go on with the file tools, and tell the user that commands cannot run here.",
+        );
+        if os == "linux" {
+            text.push_str(
+                " To allow them, the user installs bubblewrap (`bwrap`) and starts this session again.",
+            );
+        }
+    } else {
+        text.push_str(&format!(" because its sandbox failed to start: {cause}."));
+    }
+    text.push_str(unsandboxed_run_hint(behind_an_editor));
+    text
+}
+
+/// The flag that runs commands without a sandbox, for a session whose user
+/// started it at a terminal. An editor starts this program itself, so there
+/// is no one to pass it.
+fn unsandboxed_run_hint(behind_an_editor: bool) -> &'static str {
+    if behind_an_editor {
+        ""
+    } else {
+        " The user can instead start `agi` with --no-sandbox, which runs commands with their full rights."
+    }
+}
+
 fn internal_destination_refusal(command: &str) -> Option<ToolResult> {
     let host = command_requests_network(command)
         .then(|| internal_destination(command))
@@ -291,9 +334,10 @@ fn internal_destination_refusal(command: &str) -> Option<ToolResult> {
         tool_name: "run_command".to_string(),
         success: false,
         output: format!(
-            "Command '{}' targets {}, which the sandbox blocks: a request the model composes must name a fixed external host, never a service on this machine or a cloud instance-metadata endpoint. Re-run with --no-sandbox only if you accept unrestricted command execution.",
+            "Command '{}' targets {}, which the sandbox blocks: a request the model composes must name a fixed external host, never a service on this machine or a cloud instance-metadata endpoint.{}",
             redact_tool_output(command),
             host,
+            unsandboxed_run_hint(crate::output::stdout_is_protocol()),
         ),
     })
 }
@@ -337,11 +381,7 @@ async fn start_in_background(
             sandbox_network_policy(command, require_confirmation, approval_callback).await;
         match crate::sandbox::SandboxManager::for_agent_command(cwd, network) {
             Ok(manager) => Some(manager),
-            Err(error) => {
-                return Ok(refuse(format!(
-                    "Sandbox unavailable ({error}). Re-run with --no-sandbox only if you accept unrestricted command execution."
-                )))
-            }
+            Err(error) => return Ok(refuse(sandbox_unavailable_output(&error.to_string()))),
         }
     };
     let invocation = match &structured {
@@ -483,6 +523,11 @@ pub(super) async fn execute_command_output(
                 "Allow sending input to this running command?",
                 vec![background.id.clone()],
             )
+            .because(if require_confirmation {
+                ApprovalAskReason::PermissionMode
+            } else {
+                ApprovalAskReason::PolicyRule
+            })
             .with_tool_subject("command_output", serde_json::json!({"id": background.id}))
             .requiring_explicit_decision();
             let allowed = match request_approval(approval_callback, request).await {
@@ -1033,6 +1078,7 @@ async fn approve_command_under_policy(
         ShellReading::AsWritten | ShellReading::Unreadable => None,
     };
     let policy_requires_approval;
+    let mode_asks = require_confirmation;
     {
         use crate::features::exec::exec_policy::evaluate_command;
         use agiworkforce_execpolicy::Decision;
@@ -1152,6 +1198,19 @@ async fn approve_command_under_policy(
                         details.push(git_hook_bypass_reason().to_string());
                     }
 
+                    let ask_reason = if policy_requires_approval {
+                        ApprovalAskReason::PolicyRule
+                    } else if !mode_asks {
+                        ApprovalAskReason::AlwaysAsks
+                    } else if !site.reads_sensitive.is_empty() {
+                        ApprovalAskReason::SensitiveFile
+                    } else if !site.reads_outside.is_empty() {
+                        ApprovalAskReason::OutsideFolder
+                    } else if perms.asks_before(command) {
+                        ApprovalAskReason::SavedRule
+                    } else {
+                        ApprovalAskReason::PermissionMode
+                    };
                     let request = ApprovalRequest::new(
                         ApprovalRequestKind::Exec {
                             command: command.to_string(),
@@ -1159,6 +1218,7 @@ async fn approve_command_under_policy(
                         prompt_msg,
                         details,
                     )
+                    .because(ask_reason)
                     .saving_always_allow(
                         !policy_requires_approval
                             && site.reads_sensitive.is_empty()
@@ -1171,7 +1231,11 @@ async fn approve_command_under_policy(
                     // commands for session" must not answer it unseen.
                     let request =
                         if site.reads_outside.is_empty() && site.reads_sensitive.is_empty() {
-                            request
+                            if policy_requires_approval || site.git_below_the_root {
+                                request
+                            } else {
+                                request.saving_session_allow()
+                            }
                         } else {
                             request.requiring_explicit_decision()
                         };
@@ -1342,7 +1406,8 @@ async fn sandbox_network_policy(
         },
         summary,
         vec![describe_command(command)],
-    );
+    )
+    .because(ApprovalAskReason::PermissionMode);
     let allowed = match request_approval(approval_callback, request).await {
         Some(decision) => approval_allows(decision),
         None => crate::output::confirm(format!("{summary} Allow it to reach {scope}?"), false),
@@ -2951,6 +3016,76 @@ mod tests {
             .expect("approval");
             assert!(at_the_root.is_ok());
             assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+        }
+    }
+
+    #[test]
+    fn a_missing_sandbox_is_explained_to_whoever_can_change_it() {
+        let cause = "sandbox not available on this platform or host";
+        let terminal = sandbox_unavailable_text(cause, true, "linux", false);
+        assert!(terminal.contains("bwrap") && terminal.contains("--no-sandbox"));
+        let editor = sandbox_unavailable_text(cause, true, "linux", true);
+        assert!(editor.contains("bwrap") && editor.contains("Do not try another command"));
+        assert!(!editor.contains("--no-sandbox"), "{editor}");
+        let failed = sandbox_unavailable_text("bwrap: no permission", false, "linux", true);
+        assert!(
+            failed.contains("bwrap: no permission") && !failed.contains("this computer has none")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_command_prompt_names_the_check_that_stopped_it() {
+        use agiworkforce_execpolicy::Decision;
+        let mut asking = agiworkforce_execpolicy::Policy::empty();
+        asking
+            .add_prefix_rule(
+                &["cargo".to_string(), "publish".to_string()],
+                Decision::Prompt,
+            )
+            .expect("prompt rule");
+        for (command, site, reason, keeps_session) in [
+            (
+                "cargo publish",
+                RunSite::default(),
+                ApprovalAskReason::PolicyRule,
+                false,
+            ),
+            (
+                "cargo test --workspace",
+                RunSite::default(),
+                ApprovalAskReason::PermissionMode,
+                true,
+            ),
+            (
+                "cargo test --workspace",
+                RunSite {
+                    reads_outside: vec![std::path::PathBuf::from("/etc/hosts")],
+                    ..RunSite::default()
+                },
+                ApprovalAskReason::OutsideFolder,
+                false,
+            ),
+        ] {
+            let seen = std::sync::Arc::new(std::sync::Mutex::new(None));
+            let recorded = seen.clone();
+            let deny: ApprovalCallback = std::sync::Arc::new(move |request: ApprovalRequest| {
+                *recorded.lock().expect("record") = Some(request);
+                Box::pin(async { ApprovalDecision::Deny })
+            });
+            let _ = approve_command_under_policy(
+                &asking,
+                "run_command",
+                command,
+                Vec::new(),
+                true,
+                site,
+                Some(&deny),
+            )
+            .await
+            .expect("approval");
+            let request = seen.lock().expect("read").take().expect("asked");
+            assert_eq!(request.ask_reason, Some(reason), "{command}");
+            assert_eq!(request.saves_session_allow, keeps_session, "{command}");
         }
     }
 

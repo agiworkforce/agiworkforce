@@ -1,3 +1,4 @@
+use agiworkforce_protocol::developer_session::ApprovalAskReason;
 use anyhow::Result;
 
 use crate::mcp;
@@ -166,9 +167,11 @@ async fn request_mcp_tool_approval(
     );
     // A turn-wide grant never covers a tool a rule asks about.
     let request = if explicit_decision {
-        request.requiring_explicit_decision()
-    } else {
         request
+            .because(ApprovalAskReason::PolicyRule)
+            .requiring_explicit_decision()
+    } else {
+        request.because(ApprovalAskReason::PermissionMode)
     };
 
     if let Some(decision) = tools::request_approval(approval_callback, request).await {

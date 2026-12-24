@@ -929,7 +929,9 @@ enum Command {
     ///
     /// The editor starts this process in the project folder and talks to it over
     /// stdin and stdout; nothing listens on the network. Approvals appear in the
-    /// editor. The folder must already be trusted: run `agi` there once.
+    /// editor. In a folder you have not trusted yet, commands stay off and nothing
+    /// the folder supplies is loaded until you answer the question at your first
+    /// message, or run `agi init` there.
     ///
     /// Zed: add to settings.json, then pick the agent in the Agent Panel:
     ///
@@ -6035,6 +6037,22 @@ fn enter_repo_directory(repo: &str) -> Result<std::path::PathBuf> {
     Ok(canonical)
 }
 
+/// The parts of a loaded configuration the whole process shares: how commands
+/// are contained, and the user-defined `[providers.<name>]` blocks (OpenRouter,
+/// NVIDIA NIM, Groq, Together, Fireworks, etc.). Reserved provider names are
+/// ignored, see `models::register_custom_providers`.
+fn apply_launch_config(no_sandbox_requested: bool, config: &config::CliConfig) {
+    let user_sandbox_mode = config::CliConfig::load()
+        .ok()
+        .and_then(|config| config.default.sandbox_mode);
+    sandbox::set_sandbox_mode(sandbox::launch_mode(
+        no_sandbox_requested,
+        user_sandbox_mode.as_deref(),
+        config.default.sandbox_mode.as_deref(),
+    ));
+    models::register_custom_providers(config);
+}
+
 /// Main async entry point, called from `main.rs`.
 pub async fn run_main() -> Result<()> {
     let cli = parse_cli();
@@ -6289,7 +6307,14 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
         trust::grant_for_process(root, *consent_at)?;
     }
     let mut project_trusted = trusted_during_first_run;
-    if invocation_requires_project_trust(&cli) {
+    if matches!(cli.command, Some(Command::Acp)) {
+        // An editor starts this in folders the user has not decided about, so
+        // the decision is asked for in the editor, at the first prompt.
+        project_trusted = onboarding::is_current_directory_trusted().unwrap_or(false);
+        if !project_trusted {
+            trust::open_restricted();
+        }
+    } else if invocation_requires_project_trust(&cli) {
         if !project_trusted {
             if interactive::can_prompt() {
                 match onboarding::ensure_current_directory_trusted() {
@@ -6314,7 +6339,11 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
 
     // A trusted project's own MCP file still names servers the user has not
     // approved; ask here, on the terminal, before any session can start one.
-    if project_trusted && invocation_requires_project_trust(&cli) && interactive::can_prompt() {
+    if project_trusted
+        && invocation_requires_project_trust(&cli)
+        && !matches!(cli.command, Some(Command::Acp))
+        && interactive::can_prompt()
+    {
         if let Ok(cwd) = std::env::current_dir() {
             mcp::consent::review_project_servers(&cwd);
         }
@@ -6338,20 +6367,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
     if app_config.default.keep_history == Some(false) {
         cli_options::set_session_persistence_enabled(false);
     }
-    let user_sandbox_mode = config::CliConfig::load()
-        .ok()
-        .and_then(|config| config.default.sandbox_mode);
-    sandbox::set_sandbox_mode(sandbox::launch_mode(
-        no_sandbox_requested,
-        user_sandbox_mode.as_deref(),
-        app_config.default.sandbox_mode.as_deref(),
-    ));
-
-    // Pull any user-defined `[providers.<name>]` blocks into the runtime
-    // OpenAI-compatible registry (OpenRouter, NVIDIA NIM, Groq, Together,
-    // Fireworks, etc.). Reserved provider names are ignored, see
-    // `models::register_custom_providers`.
-    models::register_custom_providers(&app_config);
+    apply_launch_config(no_sandbox_requested, &app_config);
 
     // Validate configuration, warn but continue with defaults on failure
     if let Err(e) = app_config.validate() {
@@ -6722,22 +6738,32 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
             Command::Acp => {
                 crate::tools::forbid_terminal_questions();
                 let workspace_root = std::env::current_dir()?;
-                let host = std::sync::Arc::new(
-                    app_server::CliDeveloperSessionHost::new(app_config.clone(), workspace_root)?
-                        .with_bypass_permissions_available(
-                            cli.allow_dangerously_skip_permissions
-                                || normalized_cli_options
-                                    .effective_permissions(
-                                        cli.mode,
-                                        cli.dangerously_skip_permissions,
-                                        cli.yes,
-                                        None,
-                                    )
-                                    .skip_permissions,
-                        ),
-                );
+                let offers_bypass = cli.allow_dangerously_skip_permissions
+                    || normalized_cli_options
+                        .effective_permissions(
+                            cli.mode,
+                            cli.dangerously_skip_permissions,
+                            cli.yes,
+                            None,
+                        )
+                        .skip_permissions;
+                let folder = workspace_root.clone();
+                let open = move |config: config::CliConfig| {
+                    app_server::CliDeveloperSessionHost::new(config, folder.clone())
+                        .map(|host| host.with_bypass_permissions_available(offers_bypass))
+                        .map_err(anyhow::Error::from)
+                };
+                let host = std::sync::Arc::new(open(app_config.clone())?);
                 host.prepare().await;
-                app_server::run_acp_stdio(host).await
+                let folder = app_server::CliFolderTrust::new(
+                    workspace_root,
+                    Box::new(move || {
+                        let config = config::CliConfig::load_merged()?;
+                        apply_launch_config(no_sandbox_requested, &config);
+                        open(config)
+                    }),
+                );
+                app_server::run_acp_stdio(host, offers_bypass, folder).await
             }
             Command::RemoteControl => {
                 let workspace_root = std::env::current_dir()?;

@@ -191,6 +191,15 @@ Move the file to {} (or run `agi migrate`) to keep using it going forward.",
             });
         }
 
+        let folder = self
+            .local_path
+            .as_deref()
+            .or(self.project_path.as_deref())
+            .and_then(Path::parent);
+        if folder.is_some_and(crate::trust::withholds_folder_content) {
+            return entries;
+        }
+
         let project_root = self.project_path.as_deref().and_then(Path::parent);
         if let Some(ref pp) = self.project_path {
             if let Some(content) = read_project_memory(project_root, pp) {
@@ -415,7 +424,7 @@ pub fn load_rules(cwd: &Path) -> Vec<Rule> {
     let mut rules = Vec::new();
 
     // Project-level rules
-    let project_root = find_git_root(cwd);
+    let project_root = find_git_root(cwd).filter(|_| !crate::trust::withholds_folder_content(cwd));
     if let Some(ref root) = project_root {
         load_rules_from_dir(
             &root.join(".agiworkforce").join("rules"),

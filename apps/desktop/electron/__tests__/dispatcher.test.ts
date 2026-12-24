@@ -3560,6 +3560,33 @@ describe('dispatch, developer turns', () => {
     ]);
     expect(refused).toMatchObject({ ok: false });
   });
+
+  it('passes answers by question, and refuses ones that are oversized or not answers', async () => {
+    const ids = { ...turn, turnId: 'turn-1', requestId: 'q-1', answer: null };
+
+    await dispatch(window, 'developer_user_input_answer', { ...ids, answers: { q1: ['main'] } });
+    for (const answers of [
+      { q1: 'main' },
+      { q1: [3] },
+      { q1: ['x'.repeat(1_000_000)] },
+      Object.fromEntries(Array.from({ length: 50 }, (_, index) => [`q${index}`, ['main']])),
+      ['main'],
+      null,
+    ]) {
+      expect(
+        await dispatch(window, 'developer_user_input_answer', { ...ids, answers }),
+      ).toMatchObject({ ok: false });
+    }
+    expect(
+      await dispatch(window, 'developer_user_input_answer', {
+        ...ids,
+        answer: 'main',
+        answers: { q1: ['main'] },
+      }),
+    ).toMatchObject({ ok: false });
+
+    expect(answerDeveloperUserInput.mock.calls).toEqual([[{ ...ids, answers: { q1: ['main'] } }]]);
+  });
 });
 
 describe('skill capture', () => {

@@ -2,6 +2,7 @@ use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+use agiworkforce_protocol::developer_session::ApprovalAskReason;
 use anyhow::Result;
 use colored::Colorize;
 use tokio::io::AsyncReadExt;
@@ -903,6 +904,8 @@ pub(super) async fn execute_write_file(
                         file_write_detail(&shown_path, content, file_path, line_count),
                     )
                     .with_proposal(content.clone())
+                    .because(ApprovalAskReason::PermissionMode)
+                    .saving_session_allow()
                     .saving_always_allow(true),
                 )
                 .await
@@ -1222,6 +1225,8 @@ pub(super) async fn execute_edit_file(
                         ),
                     )
                     .with_proposal(new_contents.clone())
+                    .because(ApprovalAskReason::PermissionMode)
+                    .saving_session_allow()
                     .saving_always_allow(true),
                 )
                 .await
@@ -1368,6 +1373,8 @@ pub(super) async fn execute_apply_patch(
                             patch.lines().map(str::to_string).collect(),
                         ),
                     )
+                    .because(ApprovalAskReason::PermissionMode)
+                    .saving_session_allow()
                     .saving_always_allow(true),
                 )
                 .await
@@ -1575,6 +1582,8 @@ pub(super) async fn execute_multiedit(
                         ),
                     )
                     .with_proposal(updated.clone())
+                    .because(ApprovalAskReason::PermissionMode)
+                    .saving_session_allow()
                     .saving_always_allow(true),
                 )
                 .await

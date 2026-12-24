@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F100-01 Plans, prices and what a plan allows
 
-One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. One server resolver then answers what an account may use right now. Checkout, usage limits and every app read these two sources.
+One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. One server resolver then answers what an account may use right now. Checkout, usage limits and every app read these two sources.
 
 Area: [100. Commercial and administrative components](README.md). Requirement items: [S100.01](../../10-requirements/capabilities/100-commercial-and-administrative-components.md#s10001), [S100.02](../../10-requirements/capabilities/100-commercial-and-administrative-components.md#s10002), [S100.03](../../10-requirements/capabilities/100-commercial-and-administrative-components.md#s10003).
 
@@ -103,7 +103,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Catalog of ten tiers (local-only, byok, free, basic, pro, max, max_15x, team, team_premium, enterprise) with labels Local Mode, Local Mode + BYOK, Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise (billing-catalog.ts:5-14, 166-231).
+- Catalog of ten tiers (local-only, byok, free, pro, max, max_15x, team, team_premium, enterprise) with labels Local Mode, Local Mode + BYOK, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise (billing-catalog.ts:5-14, 166-231).
 - Sellability is computed per plan: withdrawn, contract_only, seat_upgrade, self_serve or free_of_charge (billing-plan-catalog.ts:61-67). Catalog version is 4 (billing-plan-catalog.ts:18).
 - Pro yearly billing is withdrawn for new sales as of 2026-09-27 and existing yearly subscribers are grandfathered (billing-plan-catalog.ts:43-59).
 - Legacy tier names hobby and pro_plus fold into basic and max (billing-catalog.ts:1029-1041).

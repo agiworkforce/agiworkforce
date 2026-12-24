@@ -318,6 +318,11 @@ impl TuiRemoteHost {
             requires_explicit_decision: request.requires_explicit_decision,
             proposed_execpolicy_amendment: None,
             question: None,
+            ask_reason: request.ask_reason,
+            agent_mode: None,
+            session_allow_saved: Some(
+                request.saves_session_allow && !request.requires_explicit_decision,
+            ),
         };
         self.live().pending.push((request.id, snapshot.clone()));
         self.emit(
@@ -332,6 +337,8 @@ impl TuiRemoteHost {
                 "riskLevel": snapshot.risk_level,
                 "reversible": snapshot.reversible,
                 "requiresExplicitDecision": snapshot.requires_explicit_decision,
+                "askReason": snapshot.ask_reason,
+                "sessionAllowSaved": snapshot.session_allow_saved,
             }),
         );
     }

@@ -5,29 +5,41 @@
 //! onto the same [`DeveloperSessionHost`] the stdio app-server drives: an ACP
 //! session is a developer thread, a prompt is a turn, `session/cancel`
 //! interrupts it, and every approval the host asks for goes back to the editor
-//! as `session/request_permission`. The host keeps deciding what needs an
-//! approval, which folder a thread may touch and which route it runs on.
+//! as `session/request_permission`. A question the agent asks goes back as an
+//! `elicitation/create` form when the editor says it draws forms, and otherwise
+//! as a permission request whose options are the answers. The host keeps
+//! deciding what needs an approval, which folder a thread may touch and which
+//! route it runs on. The model, its reasoning effort and the permission mode
+//! are session config options, sent to the host with the next turn.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 
-use agiworkforce_app_server::{DeveloperSessionHost, DeveloperSessionHostError, TurnClient};
+use agiworkforce_app_server::{
+    DeveloperConnectionTrust, DeveloperSessionHost, DeveloperSessionHostError, TurnClient,
+};
 use agiworkforce_protocol::agent_events::{
     AgentEvent, AgentEventEnvelope, AgentEventStopReason, AgentEventToolCategory,
 };
 use agiworkforce_protocol::approvals::ExecPolicyAmendment;
 use agiworkforce_protocol::developer_session::{
-    AppServerClientInfo, AppServerNotification, ApprovalResponseParams, DeveloperSessionTrustMode,
-    DeveloperStepStatus, ThreadIdParams, ThreadPlanNotification, ThreadStartParams, ThreadStatus,
-    TurnEndedNotification, TurnFailureCode, TurnInterruptParams, TurnStartParams, TurnStatus,
+    AccountStatusParams, AppServerClientInfo, AppServerNotification, ApprovalResponseParams,
+    DeveloperSessionTrustMode, DeveloperStepStatus, ModelListParams, ThreadDeleteParams,
+    ThreadIdParams, ThreadPlanNotification, ThreadStartParams, ThreadStatus, ThreadSummary,
+    TurnEndedNotification, TurnFailure, TurnFailureCode, TurnInterruptParams, TurnStartParams,
+    TurnStatus, UserInputQuestion, UserInputRequestedParams, UserInputResponseParams,
 };
 use agiworkforce_protocol::protocol::ReviewDecision;
+use agiworkforce_protocol::request_user_input::RequestUserInputAnswer;
 use anyhow::Result;
 use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::sync::{broadcast, mpsc, oneshot};
+
+use super::acp_options::{self, SessionOptions};
+use super::acp_trust::{self, FolderTrust, TrustAnswer};
 
 pub const ACP_PROTOCOL_VERSION: u16 = 1;
 
@@ -39,6 +51,11 @@ const INVALID_PARAMS: i64 = -32602;
 const INTERNAL_ERROR: i64 = -32603;
 const RESOURCE_NOT_FOUND: i64 = -32002;
 const HOST_NOT_FOUND: i32 = -32004;
+/// Suffix of the text field beside a question with options. Clients that know
+/// the convention fold the pair into one question that also takes typed text.
+const OWN_ANSWER_FIELD: &str = "__other";
+/// Key of the approval facts ACP has no field for, under the request's `_meta`.
+const APPROVAL_META: &str = "agiworkforce/approval";
 
 #[derive(Debug, Clone, PartialEq)]
 struct RpcError {
@@ -103,6 +120,8 @@ struct ActiveTurn {
     cancelled: bool,
     interrupt_sent: bool,
     done: oneshot::Sender<Result<Value, RpcError>>,
+    /// Ends the trust question, which is asked before there is a turn.
+    stopped: Arc<tokio::sync::Notify>,
 }
 
 impl ActiveTurn {
@@ -121,20 +140,48 @@ impl ActiveTurn {
     }
 }
 
+#[derive(Clone)]
+struct OpenHost {
+    host: Arc<dyn DeveloperSessionHost>,
+    /// It was opened in a folder the user had not trusted.
+    restricted: bool,
+}
+
 struct Session {
+    host: OpenHost,
+    /// The user answered the trust question for this session, or was told why
+    /// it is not asked.
+    trust_settled: bool,
+    /// The host's thread. Usually the session id, but a model that runs
+    /// somewhere else, or a folder trusted at the first prompt, starts
+    /// another one, and a session no model can serve yet has none.
+    thread_id: Option<String>,
     cwd: String,
+    trust: DeveloperSessionTrustMode,
+    prompted: bool,
+    /// The model the host was last told to run.
+    applied_model: Option<String>,
+    options: SessionOptions,
 }
 
 struct PendingPrompt {
     session_id: String,
-    start: TurnStartParams,
+    text: String,
     finished: oneshot::Receiver<Result<Value, RpcError>>,
+    stopped: Arc<tokio::sync::Notify>,
 }
 
 struct AcpConnection {
-    host: Arc<dyn DeveloperSessionHost>,
+    /// Every host this connection opened; new sessions use the last one.
+    hosts: StdMutex<Vec<OpenHost>>,
+    pumps: StdMutex<Vec<tokio::task::JoinHandle<()>>>,
+    reopening: tokio::sync::Mutex<()>,
+    folder: Arc<dyn FolderTrust>,
+    offers_bypass: bool,
     outbound: mpsc::Sender<Value>,
     initialized: AtomicBool,
+    /// The editor draws `elicitation/create` forms.
+    draws_forms: AtomicBool,
     client: StdMutex<Option<AppServerClientInfo>>,
     next_request_id: AtomicU64,
     client_requests: StdMutex<HashMap<u64, oneshot::Sender<Result<Value, Value>>>>,
@@ -147,6 +194,9 @@ pub async fn serve_acp<R, W>(
     reader: R,
     mut writer: W,
     host: Arc<dyn DeveloperSessionHost>,
+    offers_bypass: bool,
+    folder: Arc<dyn FolderTrust>,
+    stop: impl std::future::Future<Output = ()>,
 ) -> Result<()>
 where
     R: AsyncRead + Unpin,
@@ -182,21 +232,34 @@ where
         anyhow::Ok(())
     });
     let connection = Arc::new(AcpConnection {
-        host: host.clone(),
+        hosts: StdMutex::new(Vec::new()),
+        pumps: StdMutex::new(Vec::new()),
+        reopening: tokio::sync::Mutex::new(()),
+        offers_bypass,
         outbound,
         initialized: AtomicBool::new(false),
+        draws_forms: AtomicBool::new(false),
         client: StdMutex::new(None),
         next_request_id: AtomicU64::new(0),
         client_requests: StdMutex::new(HashMap::new()),
         sessions: StdMutex::new(HashMap::new()),
         turns: StdMutex::new(HashMap::new()),
         open_tool_calls: StdMutex::new(HashMap::new()),
+        folder: folder.clone(),
     });
-    let pump = tokio::spawn(connection.clone().pump(host.subscribe()));
+    connection.adopt_host(OpenHost {
+        host,
+        restricted: !folder.is_trusted(),
+    });
 
     let mut lines = BufReader::new(reader).lines();
+    tokio::pin!(stop);
     let read_result = loop {
-        match lines.next_line().await {
+        let line = tokio::select! {
+            line = lines.next_line() => line,
+            () = &mut stop => break Ok(()),
+        };
+        match line {
             Ok(Some(line)) if line.trim().is_empty() => continue,
             Ok(Some(line)) => connection.clone().dispatch(&line).await,
             Ok(None) => break Ok(()),
@@ -210,8 +273,19 @@ where
         .lock()
         .map(|mut pending| pending.clear())
         .ok();
-    let shutdown = host.shutdown().await.map_err(anyhow::Error::new);
-    pump.abort();
+    connection.forget_unused_threads().await;
+    let mut shutdown = Ok(());
+    for host in connection.opened_hosts() {
+        shutdown = shutdown.and(host.host.shutdown().await.map_err(anyhow::Error::new));
+    }
+    for pump in connection
+        .pumps
+        .lock()
+        .map(|mut pumps| pumps.split_off(0))
+        .unwrap_or_default()
+    {
+        pump.abort();
+    }
     drop(connection);
     let _ = stop_writer.send(());
     let written = writer_task.await;
@@ -232,6 +306,121 @@ fn is_broken_pipe(error: &anyhow::Error) -> bool {
 }
 
 impl AcpConnection {
+    fn adopt_host(self: &Arc<Self>, open: OpenHost) {
+        let pump = tokio::spawn(self.clone().pump(open.host.subscribe()));
+        if let Ok(mut pumps) = self.pumps.lock() {
+            pumps.push(pump);
+        }
+        if let Ok(mut hosts) = self.hosts.lock() {
+            hosts.push(open);
+        }
+    }
+
+    fn opened_hosts(&self) -> Vec<OpenHost> {
+        self.hosts
+            .lock()
+            .map(|hosts| hosts.clone())
+            .unwrap_or_default()
+    }
+
+    /// The host for a session that starts now. Once the folder is trusted it
+    /// is one that was opened with what the folder supplies.
+    async fn open_host(self: &Arc<Self>) -> Result<OpenHost, RpcError> {
+        let _reopening = self.reopening.lock().await;
+        let current = self.opened_hosts().pop().ok_or_else(poisoned)?;
+        if !current.restricted || !self.folder.is_trusted() {
+            return Ok(current);
+        }
+        let open = OpenHost {
+            host: self
+                .folder
+                .reopen()
+                .await
+                .map_err(|error| RpcError::new(INTERNAL_ERROR, format!("{error:#}")))?,
+            restricted: false,
+        };
+        self.adopt_host(open.clone());
+        Ok(open)
+    }
+
+    fn host_of(&self, session_id: &str) -> Result<Arc<dyn DeveloperSessionHost>, RpcError> {
+        self.with_session(session_id, |session| session.host.host.clone())
+    }
+
+    async fn say(&self, session_id: &str, text: &str) {
+        self.notify_update(
+            session_id,
+            json!({
+                "sessionUpdate": "agent_message_chunk",
+                "content": { "type": "text", "text": format!("{text}\n\n") },
+            }),
+        )
+        .await;
+    }
+
+    /// Ask, at a session's first prompt in an untrusted folder, whether the
+    /// user trusts it. False ends the turn with nothing sent.
+    async fn settle_trust(
+        self: &Arc<Self>,
+        session_id: &str,
+        stopped: &tokio::sync::Notify,
+    ) -> Result<bool, RpcError> {
+        let waits = self.with_session(session_id, |session| {
+            session.host.restricted && !session.trust_settled
+        })?;
+        if !waits {
+            return Ok(true);
+        }
+        if self.folder.is_trusted() {
+            self.move_to_trusted_host(session_id).await?;
+            return Ok(true);
+        }
+        let grants_allowed = self.folder.grants_allowed();
+        let mut notice = Some(acp_trust::restricted_notice(grants_allowed));
+        if self.draws_forms.load(Ordering::SeqCst) {
+            let question = acp_trust::question(session_id, &self.folder.folder(), grants_allowed);
+            let reply = tokio::select! {
+                reply = self.request_client("elicitation/create", question) => reply,
+                () = stopped.notified() => return Ok(false),
+            };
+            if let Ok(reply) = reply {
+                match acp_trust::answer(&reply, grants_allowed) {
+                    None => return Ok(false),
+                    Some(TrustAnswer::Restricted) => notice = None,
+                    Some(TrustAnswer::Trust) => match self.folder.grant().await {
+                        Ok(()) => {
+                            self.move_to_trusted_host(session_id).await?;
+                            return Ok(true);
+                        }
+                        Err(error) => {
+                            notice = Some(format!(
+                                "This folder stays restricted, because your answer could not be saved: {error:#}."
+                            ));
+                        }
+                    },
+                }
+            }
+        }
+        self.with_session(session_id, |session| session.trust_settled = true)?;
+        if let Some(notice) = notice {
+            self.say(session_id, &notice).await;
+        }
+        Ok(true)
+    }
+
+    async fn move_to_trusted_host(self: &Arc<Self>, session_id: &str) -> Result<(), RpcError> {
+        let open = self.open_host().await?;
+        let (host, thread_id) = self.with_session(session_id, |session| {
+            session.trust_settled = true;
+            let before = std::mem::replace(&mut session.host, open);
+            (before.host, session.thread_id.take())
+        })?;
+        if let Some(thread_id) = thread_id {
+            delete_thread(&host, thread_id).await;
+        }
+        Ok(())
+    }
+
     async fn send(&self, message: Value) {
         let _ = self.outbound.send(message).await;
     }
@@ -348,7 +537,11 @@ impl AcpConnection {
         }
     }
 
-    async fn handle_request(&self, method: &str, params: Value) -> Result<Value, RpcError> {
+    async fn handle_request(
+        self: &Arc<Self>,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, RpcError> {
         if !self.initialized.load(Ordering::SeqCst) {
             return Err(RpcError::new(
                 INVALID_REQUEST,
@@ -361,6 +554,29 @@ impl AcpConnection {
                 "This agent offers no ACP sign-in method; run `agi login` in a terminal",
             )),
             "session/new" => self.new_session(&params).await,
+            "session/set_config_option" => {
+                let session_id = self.set_config_option(&params).await?;
+                Ok(json!({ "configOptions": self.config_options(&session_id)? }))
+            }
+            "session/set_mode" => {
+                let session_id = known_session_id(&params)?;
+                let mode = params
+                    .get("modeId")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        RpcError::new(INVALID_PARAMS, "session/set_mode needs a modeId")
+                    })?;
+                self.choose(&session_id, acp_options::MODE_OPTION, mode)?;
+                self.notify_update(
+                    &session_id,
+                    json!({
+                        "sessionUpdate": "config_option_update",
+                        "configOptions": self.config_options(&session_id)?,
+                    }),
+                )
+                .await;
+                Ok(json!({}))
+            }
             _ => Err(RpcError::new(
                 METHOD_NOT_FOUND,
                 format!("Method not found: {method}"),
@@ -392,6 +608,10 @@ impl AcpConnection {
                 *slot = Some(client);
             }
         }
+        let draws_forms = params
+            .pointer("/clientCapabilities/elicitation/form")
+            .is_some_and(Value::is_object);
+        self.draws_forms.store(draws_forms, Ordering::SeqCst);
         self.initialized.store(true, Ordering::SeqCst);
         json!({
             "protocolVersion": ACP_PROTOCOL_VERSION,
@@ -407,13 +627,13 @@ impl AcpConnection {
             "agentInfo": {
                 "name": "agiworkforce",
                 "title": crate::PRODUCT_NAME,
-                "version": self.host.server_version(),
+                "version": self.opened_hosts().last().map(|open| open.host.server_version()),
             },
             "authMethods": [],
         })
     }
 
-    async fn new_session(&self, params: &Value) -> Result<Value, RpcError> {
+    async fn new_session(self: &Arc<Self>, params: &Value) -> Result<Value, RpcError> {
         let cwd = params
             .get("cwd")
             .and_then(Value::as_str)
@@ -434,6 +654,70 @@ impl AcpConnection {
                     .collect()
             })
             .unwrap_or_default();
+        let open = self.open_host().await?;
+        let thread = match self
+            .start_thread(
+                &open.host,
+                ThreadStartParams {
+                    cwd: Some(cwd.to_string()),
+                    ..ThreadStartParams::default()
+                },
+            )
+            .await
+        {
+            Ok(thread) => Some(thread),
+            // The editor lists models and modes before anyone signed in or
+            // started a local model, so a session without a route still opens.
+            Err(error) if turn_failure(&error).is_some() => None,
+            Err(error) => return Err(error),
+        };
+        let options = self.session_options(&open.host, thread.as_ref()).await;
+        let session_id = thread.as_ref().map_or_else(
+            || uuid::Uuid::new_v4().to_string(),
+            |thread| thread.id.clone(),
+        );
+        let result = json!({
+            "sessionId": session_id,
+            "modes": options.mode_state(),
+            "configOptions": options.config_options(),
+        });
+        if !editor_servers.is_empty() {
+            eprintln!(
+                "{}: MCP servers sent by the editor were not started ({}); add them with `agi mcp add` to use them here.",
+                crate::PRODUCT_NAME,
+                editor_servers.join(", ")
+            );
+        }
+        if let Ok(mut sessions) = self.sessions.lock() {
+            sessions.insert(
+                session_id,
+                Session {
+                    host: open,
+                    trust_settled: false,
+                    cwd: thread
+                        .as_ref()
+                        .and_then(|thread| thread.cwd.clone())
+                        .unwrap_or_else(|| cwd.to_string()),
+                    trust: thread
+                        .as_ref()
+                        .map_or(DeveloperSessionTrustMode::Unknown, |thread| {
+                            thread.trust_mode
+                        }),
+                    thread_id: thread.map(|thread| thread.id),
+                    prompted: false,
+                    applied_model: Some(options.model().to_string()),
+                    options,
+                },
+            );
+        }
+        Ok(result)
+    }
+
+    async fn start_thread(
+        &self,
+        host: &Arc<dyn DeveloperSessionHost>,
+        params: ThreadStartParams,
+    ) -> Result<ThreadSummary, RpcError> {
         let client = self
             .client
             .lock()
@@ -444,38 +728,226 @@ impl AcpConnection {
                 title: "ACP client".to_string(),
                 version: String::new(),
             });
-        let thread = self
-            .host
-            .start_thread(
-                ThreadStartParams {
-                    cwd: Some(cwd.to_string()),
-                    ..ThreadStartParams::default()
-                },
-                client,
-            )
-            .await?;
+        let thread = host.start_thread(params, client).await?;
         if thread.trust_mode == DeveloperSessionTrustMode::Unknown {
             return Err(RpcError::new(
                 INTERNAL_ERROR,
                 "The new session has no routing boundary; start it from `agi` in a terminal",
             ));
         }
-        if !editor_servers.is_empty() {
-            eprintln!(
-                "{}: MCP servers sent by the editor were not started ({}); add them with `agi mcp add` to use them here.",
-                crate::PRODUCT_NAME,
-                editor_servers.join(", ")
-            );
+        Ok(thread)
+    }
+
+    /// What the editor may choose. A host that cannot list models or read its
+    /// settings still serves the session with the model it started on.
+    async fn session_options(
+        &self,
+        host: &Arc<dyn DeveloperSessionHost>,
+        thread: Option<&ThreadSummary>,
+    ) -> SessionOptions {
+        let models = host
+            .list_local_models(
+                ModelListParams::default(),
+                DeveloperConnectionTrust::LoopbackOwner,
+            )
+            .await
+            .map(|listed| listed.host_models)
+            .unwrap_or_default();
+        let settings = host.read_settings().await.ok();
+        SessionOptions::new(&models, settings.as_ref(), thread, self.offers_bypass)
+    }
+
+    fn with_session<T>(
+        &self,
+        session_id: &str,
+        read: impl FnOnce(&mut Session) -> T,
+    ) -> Result<T, RpcError> {
+        let mut sessions = self.sessions.lock().map_err(|_| poisoned())?;
+        sessions
+            .get_mut(session_id)
+            .map(read)
+            .ok_or_else(|| no_session(session_id))
+    }
+
+    fn config_options(&self, session_id: &str) -> Result<Value, RpcError> {
+        self.with_session(session_id, |session| session.options.config_options())
+    }
+
+    async fn set_config_option(&self, params: &Value) -> Result<String, RpcError> {
+        let session_id = known_session_id(params)?;
+        let text = |name: &str| {
+            params.get(name).and_then(Value::as_str).ok_or_else(|| {
+                RpcError::new(
+                    INVALID_PARAMS,
+                    format!("session/set_config_option needs a {name}"),
+                )
+            })
+        };
+        let (option, value) = (text("configId")?, text("value")?);
+        self.choose(&session_id, option, value)?;
+        if option == acp_options::MODE_OPTION {
+            self.notify_update(
+                &session_id,
+                json!({ "sessionUpdate": "current_mode_update", "currentModeId": value }),
+            )
+            .await;
         }
-        if let Ok(mut sessions) = self.sessions.lock() {
-            sessions.insert(
-                thread.id.clone(),
-                Session {
-                    cwd: thread.cwd.clone().unwrap_or_else(|| cwd.to_string()),
-                },
-            );
+        Ok(session_id)
+    }
+
+    fn choose(&self, session_id: &str, option: &str, value: &str) -> Result<(), RpcError> {
+        let refused = |message: String| RpcError::new(INVALID_PARAMS, message);
+        match option {
+            acp_options::MODEL_OPTION => {
+                self.with_session(session_id, |session| {
+                    let choice = session.options.find_model(value).cloned().ok_or_else(|| {
+                        format!("{value} is not a model this session can run")
+                    })?;
+                    if session.prompted && choice.trust != session.trust {
+                        return Err(format!(
+                            "This session is {}, and {} is {}. Start a new session to use it, so that what was said here stays where it is.",
+                            acp_options::place(session.trust),
+                            choice.name,
+                            acp_options::place(choice.trust),
+                        ));
+                    }
+                    session.options.picked_model = Some(choice);
+                    Ok(())
+                })?
+                .map_err(refused)?;
+            }
+            acp_options::EFFORT_OPTION => self
+                .with_session(session_id, |session| session.options.set_effort(value))?
+                .map_err(refused)?,
+            acp_options::MODE_OPTION => self
+                .with_session(session_id, |session| session.options.set_mode(value))?
+                .map_err(refused)?,
+            other => {
+                return Err(refused(format!("This session has no option named {other}")));
+            }
         }
-        Ok(json!({ "sessionId": thread.id }))
+        Ok(())
+    }
+
+    /// The turn as the host starts it, with what the editor chose since the
+    /// last one. Nothing has been said in a session without a prompt, so a
+    /// model that runs somewhere else gets a thread of its own there.
+    async fn turn_params(&self, session_id: &str, text: &str) -> Result<TurnStartParams, RpcError> {
+        let host = self.host_of(session_id)?;
+        let (starts_thread, choice, cwd) = self.with_session(session_id, |session| {
+            let choice = session.options.chosen_model().cloned();
+            let elsewhere = !session.prompted
+                && choice
+                    .as_ref()
+                    .is_some_and(|choice| choice.trust != session.trust);
+            (
+                session.thread_id.is_none() || elsewhere,
+                choice,
+                session.cwd.clone(),
+            )
+        })?;
+        if starts_thread {
+            let thread = self
+                .start_thread(
+                    &host,
+                    ThreadStartParams {
+                        model: choice.as_ref().map(|choice| choice.id.clone()),
+                        provider: choice.as_ref().and_then(|choice| choice.local_provider()),
+                        cwd: Some(cwd),
+                        title: None,
+                    },
+                )
+                .await?;
+            if let Some(choice) = choice
+                .as_ref()
+                .filter(|choice| choice.trust != thread.trust_mode)
+            {
+                delete_thread(&host, thread.id).await;
+                return Err(RpcError::new(
+                    INVALID_PARAMS,
+                    format!(
+                        "{} is no longer {}, so nothing was sent. Choose the model again.",
+                        choice.name,
+                        acp_options::place(choice.trust),
+                    ),
+                ));
+            }
+            let options = match choice {
+                Some(_) => None,
+                None => Some(self.session_options(&host, Some(&thread)).await),
+            };
+            let (before, shown) = self.with_session(session_id, |session| {
+                session.trust = thread.trust_mode;
+                let shown = options.map(|options| {
+                    session.options.take_models(options);
+                    session.options.config_options()
+                });
+                session.applied_model = Some(session.options.model().to_string());
+                (session.thread_id.replace(thread.id.clone()), shown)
+            })?;
+            if let Some(before) = before {
+                delete_thread(&host, before).await;
+            }
+            if let Some(shown) = shown {
+                self.notify_update(
+                    session_id,
+                    json!({ "sessionUpdate": "config_option_update", "configOptions": shown }),
+                )
+                .await;
+            }
+        }
+        self.with_session(session_id, |session| {
+            let model = session
+                .options
+                .picked_model
+                .as_ref()
+                .map(|choice| choice.id.clone())
+                .filter(|model| session.applied_model.as_ref() != Some(model));
+            let mut start = json!({
+                "threadId": session.thread_id,
+                "input": [{ "type": "text", "text": text }],
+                "cwd": session.cwd,
+                "agentMode": session.options.mode,
+            });
+            if let Some(model) = model {
+                start["model"] = json!(model);
+            }
+            if let Some(effort) = session.options.effort() {
+                start["reasoningEffort"] = json!(effort);
+            }
+            if session.host.restricted {
+                start["disallowedTools"] = json!(crate::tools::COMMAND_TOOLS);
+            }
+            serde_json::from_value(start)
+                .map_err(|error| RpcError::new(INVALID_PARAMS, error.to_string()))
+        })?
+    }
+
+    /// An editor opens sessions to read what an agent offers. One that was
+    /// never prompted holds nothing, so it does not stay in the history. A
+    /// thread another program has since written to is left alone.
+    async fn forget_unused_threads(&self) {
+        let unused: Vec<(Arc<dyn DeveloperSessionHost>, String)> = self
+            .sessions
+            .lock()
+            .map(|mut sessions| {
+                sessions
+                    .extract_if(|_, session| !session.prompted)
+                    .filter_map(|(_, session)| Some((session.host.host, session.thread_id?)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        for (host, thread_id) in unused {
+            let empty = host
+                .read_thread(ThreadIdParams {
+                    thread_id: thread_id.clone(),
+                })
+                .await
+                .is_ok_and(|read| read.messages.is_empty());
+            if empty {
+                delete_thread(&host, thread_id).await;
+            }
+        }
     }
 
     fn begin_prompt(&self, params: &Value) -> Result<PendingPrompt, RpcError> {
@@ -490,26 +962,11 @@ impl AcpConnection {
             .and_then(Value::as_str)
             .ok_or_else(|| RpcError::new(INVALID_PARAMS, "session/prompt needs a sessionId"))?
             .to_string();
-        let cwd = self
-            .sessions
-            .lock()
-            .ok()
-            .and_then(|sessions| sessions.get(&session_id).map(|session| session.cwd.clone()))
-            .ok_or_else(|| {
-                RpcError::new(
-                    RESOURCE_NOT_FOUND,
-                    format!("No session {session_id} on this connection"),
-                )
-            })?;
+        self.with_session(&session_id, |_| ())?;
         let text = prompt_text(params.get("prompt"))?;
-        let start: TurnStartParams = serde_json::from_value(json!({
-            "threadId": session_id,
-            "input": [{ "type": "text", "text": text }],
-            "cwd": cwd,
-        }))
-        .map_err(|error| RpcError::new(INVALID_PARAMS, error.to_string()))?;
 
         let (done, finished) = oneshot::channel();
+        let stopped = Arc::new(tokio::sync::Notify::new());
         {
             let mut turns = self.turns.lock().map_err(|_| poisoned())?;
             if turns.contains_key(&session_id) {
@@ -526,37 +983,64 @@ impl AcpConnection {
                     cancelled: false,
                     interrupt_sent: false,
                     done,
+                    stopped: stopped.clone(),
                 },
             );
         }
         Ok(PendingPrompt {
             session_id,
-            start,
+            text,
             finished,
+            stopped,
         })
     }
 
     async fn run_prompt(self: Arc<Self>, pending: PendingPrompt) -> Result<Value, RpcError> {
         let PendingPrompt {
             session_id,
-            start,
+            text,
             finished,
+            stopped,
         } = pending;
-        let started = self
-            .host
-            .start_turn_for(
-                start,
-                TurnClient {
-                    answers_user_input: false,
-                },
-            )
-            .await;
+        match self.settle_trust(&session_id, &stopped).await {
+            Ok(true) => {}
+            Ok(false) => {
+                self.finish(&session_id, TurnEnd::Cancelled);
+                return Ok(json!({ "stopReason": "cancelled" }));
+            }
+            Err(error) => {
+                self.forget_turn(&session_id);
+                return Err(error);
+            }
+        }
+        let started = match self.turn_params(&session_id, &text).await {
+            Ok(start) => {
+                let model = start.model.clone();
+                let prompted_before = self.with_session(&session_id, |session| {
+                    std::mem::replace(&mut session.prompted, true)
+                })?;
+                let started = self
+                    .host_of(&session_id)?
+                    .start_turn_for(
+                        start,
+                        TurnClient {
+                            answers_user_input: self.draws_forms.load(Ordering::SeqCst),
+                        },
+                    )
+                    .await;
+                self.with_session(&session_id, |session| match (&started, model) {
+                    (Ok(_), Some(model)) => session.applied_model = Some(model),
+                    (Ok(_), None) => {}
+                    (Err(_), _) => session.prompted = prompted_before,
+                })?;
+                started.map_err(RpcError::from)
+            }
+            Err(error) => Err(error),
+        };
         match started {
             Err(error) => {
-                if let Ok(mut turns) = self.turns.lock() {
-                    turns.remove(&session_id);
-                }
-                return Err(error.into());
+                self.forget_turn(&session_id);
+                return Err(self.name_the_ways_out(&session_id, error).await);
             }
             Ok(summary) => {
                 let pending_interrupt = self.turns.lock().ok().and_then(|mut turns| {
@@ -569,9 +1053,65 @@ impl AcpConnection {
                 }
             }
         }
-        finished
+        match finished
             .await
             .unwrap_or_else(|_| Err(RpcError::new(INTERNAL_ERROR, "The turn ended unseen")))
+        {
+            Err(error) => Err(self.name_the_ways_out(&session_id, error).await),
+            ended => ended,
+        }
+    }
+
+    fn forget_turn(&self, session_id: &str) {
+        if let Ok(mut turns) = self.turns.lock() {
+            turns.remove(session_id);
+        }
+    }
+
+    /// A person whose editor started this program may have no account here and
+    /// no local model running. The failure then says what to do about either.
+    async fn name_the_ways_out(&self, session_id: &str, mut error: RpcError) -> RpcError {
+        let Some(failure) = turn_failure(&error) else {
+            return error;
+        };
+        let Ok(host) = self.host_of(session_id) else {
+            return error;
+        };
+        let nothing_answers = match failure.code {
+            TurnFailureCode::AccountSignedOut => true,
+            TurnFailureCode::ProviderUnavailable => {
+                failure
+                    .provider
+                    .as_deref()
+                    .is_some_and(acp_options::is_local_provider)
+                    && host
+                        .account_status(AccountStatusParams::default())
+                        .await
+                        .is_ok_and(|account| !account.signed_in)
+            }
+            _ => false,
+        };
+        if !nothing_answers {
+            return error;
+        }
+        let has_local = host
+            .list_local_models(
+                ModelListParams::default(),
+                DeveloperConnectionTrust::LoopbackOwner,
+            )
+            .await
+            .is_ok_and(|listed| {
+                listed.host_models.iter().any(|model| {
+                    model.reachable && model.trust_mode == DeveloperSessionTrustMode::Local
+                })
+            });
+        error.message = if has_local {
+            "This model cannot answer yet: sign in with `agi login` in a terminal, or choose one of your local models, then send your message again."
+        } else {
+            "No model can answer yet: sign in with `agi login` in a terminal, or start a local model in Ollama or LM Studio, then send your message again."
+        }
+        .to_string();
+        error
     }
 
     async fn cancel(self: Arc<Self>, session_id: String) {
@@ -583,6 +1123,7 @@ impl AcpConnection {
                 return;
             };
             turn.cancelled = true;
+            turn.stopped.notify_one();
             turn.claim_interrupt()
         };
         if let Some(turn_id) = turn_id {
@@ -591,12 +1132,11 @@ impl AcpConnection {
     }
 
     async fn interrupt(self: Arc<Self>, session_id: String, turn_id: String) {
-        let interrupted = self
-            .host
-            .interrupt_turn(TurnInterruptParams {
-                thread_id: session_id.clone(),
-                turn_id,
-            })
+        let Some((host, thread_id)) = self.thread_of(&session_id) else {
+            return;
+        };
+        let interrupted = host
+            .interrupt_turn(TurnInterruptParams { thread_id, turn_id })
             .await;
         if interrupted.is_err() {
             self.finish(&session_id, TurnEnd::Cancelled);
@@ -657,11 +1197,20 @@ impl AcpConnection {
         let _ = turn.done.send(result);
     }
 
-    fn owns(&self, session_id: &str) -> bool {
+    fn session_of_thread(&self, thread_id: &str) -> Option<String> {
         self.sessions
             .lock()
-            .map(|sessions| sessions.contains_key(session_id))
-            .unwrap_or(false)
+            .ok()?
+            .iter()
+            .find(|(_, session)| session.thread_id.as_deref() == Some(thread_id))
+            .map(|(session_id, _)| session_id.clone())
+    }
+
+    fn thread_of(&self, session_id: &str) -> Option<(Arc<dyn DeveloperSessionHost>, String)> {
+        self.with_session(session_id, |session| {
+            Some((session.host.host.clone(), session.thread_id.clone()?))
+        })
+        .ok()?
     }
 
     async fn pump(self: Arc<Self>, mut events: broadcast::Receiver<AppServerNotification>) {
@@ -699,13 +1248,10 @@ impl AcpConnection {
             })
             .unwrap_or_default();
         for (session_id, turn_id) in started {
-            let Ok(read) = self
-                .host
-                .read_thread(ThreadIdParams {
-                    thread_id: session_id.clone(),
-                })
-                .await
-            else {
+            let Some((host, thread_id)) = self.thread_of(&session_id) else {
+                continue;
+            };
+            let Ok(read) = host.read_thread(ThreadIdParams { thread_id }).await else {
                 continue;
             };
             if !matches!(
@@ -723,28 +1269,27 @@ impl AcpConnection {
             .get("threadId")
             .or_else(|| params.get("sessionId"))
             .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_string();
-        if !self.owns(&thread_id) {
+            .unwrap_or_default();
+        let Some(session_id) = self.session_of_thread(thread_id) else {
             return;
-        }
+        };
         match notification.method.as_str() {
             "turn/started" => {
                 if let Some(turn_id) = params.get("turnId").and_then(Value::as_str) {
                     let pending_interrupt = self.turns.lock().ok().and_then(|mut turns| {
                         turns
-                            .get_mut(&thread_id)
+                            .get_mut(&session_id)
                             .and_then(|turn| turn.adopt(turn_id))
                     });
                     if let Some(turn_id) = pending_interrupt {
-                        tokio::spawn(self.clone().interrupt(thread_id, turn_id));
+                        tokio::spawn(self.clone().interrupt(session_id, turn_id));
                     }
                 }
             }
             "turn/output_delta" => {
                 if let Some(delta) = params.get("delta").and_then(Value::as_str) {
                     self.notify_update(
-                        &thread_id,
+                        &session_id,
                         json!({
                             "sessionUpdate": "agent_message_chunk",
                             "content": { "type": "text", "text": delta },
@@ -757,7 +1302,7 @@ impl AcpConnection {
                 if let Ok(envelope) =
                     serde_json::from_value::<AgentEventEnvelope>(notification.params.clone())
                 {
-                    self.forward_agent_event(&thread_id, envelope.event).await;
+                    self.forward_agent_event(&session_id, envelope.event).await;
                 }
             }
             "thread/plan" => {
@@ -766,7 +1311,7 @@ impl AcpConnection {
                 {
                     if let Some(entries) = plan_entries(&plan) {
                         self.notify_update(
-                            &thread_id,
+                            &session_id,
                             json!({ "sessionUpdate": "plan", "entries": entries }),
                         )
                         .await;
@@ -776,19 +1321,29 @@ impl AcpConnection {
             "approval/requested" => {
                 let connection = self.clone();
                 let request = notification.params.clone();
-                tokio::spawn(async move { connection.ask_permission(thread_id, request).await });
+                tokio::spawn(async move { connection.ask_permission(session_id, request).await });
+            }
+            "userInput/requested" => {
+                if let Ok(request) =
+                    serde_json::from_value::<UserInputRequestedParams>(notification.params.clone())
+                {
+                    let connection = self.clone();
+                    tokio::spawn(
+                        async move { connection.ask_questions(session_id, request).await },
+                    );
+                }
             }
             "turn/completed" | "turn/failed" => {
                 if let Ok(ended) =
                     serde_json::from_value::<TurnEndedNotification>(notification.params.clone())
                 {
-                    self.close_open_tool_calls(&thread_id).await;
-                    self.finish(&thread_id, TurnEnd::Ended(Box::new(ended)));
+                    self.close_open_tool_calls(&session_id).await;
+                    self.finish(&session_id, TurnEnd::Ended(Box::new(ended)));
                 }
             }
             "turn/interrupted" => {
-                self.close_open_tool_calls(&thread_id).await;
-                self.finish(&thread_id, TurnEnd::Cancelled);
+                self.close_open_tool_calls(&session_id).await;
+                self.finish(&session_id, TurnEnd::Cancelled);
             }
             _ => {}
         }
@@ -903,12 +1458,30 @@ impl AcpConnection {
     }
 
     async fn ask_permission(&self, session_id: String, request: Value) {
+        let Ok(host) = self.host_of(&session_id) else {
+            return;
+        };
         let Some(turn_id) = request.get("turnId").and_then(Value::as_str) else {
+            return;
+        };
+        let Some(thread_id) = request.get("threadId").and_then(Value::as_str) else {
             return;
         };
         let Some(request_id) = request.get("requestId").and_then(Value::as_str) else {
             return;
         };
+        if question_without_options(&request) {
+            answer_approval(
+                &host,
+                thread_id,
+                turn_id,
+                request_id,
+                ReviewDecision::Denied,
+                None,
+            )
+            .await;
+            return;
+        }
         let choices = permission_choices(&request);
         let options: Vec<Value> = choices
             .iter()
@@ -924,6 +1497,7 @@ impl AcpConnection {
                     "sessionId": session_id,
                     "toolCall": permission_tool_call(&tool_call_id, &request),
                     "options": options,
+                    "_meta": { APPROVAL_META: approval_facts(&request) },
                 }),
             )
             .await;
@@ -954,18 +1528,125 @@ impl AcpConnection {
             }
             None => (ReviewDecision::Abort, None),
         };
-        let _ = self
-            .host
-            .respond_to_approval(ApprovalResponseParams {
-                thread_id: session_id.clone(),
-                turn_id: turn_id.to_string(),
-                request_id: request_id.to_string(),
-                decision,
-                note,
-                edited_content: None,
-            })
-            .await;
+        if answer_approval(&host, thread_id, turn_id, request_id, decision, note).await {
+            return;
+        }
+        // The host kept the request because it could not take that answer. No
+        // one is asked a second time, so it is refused rather than left to
+        // hold the turn until it times out.
+        answer_approval(
+            &host,
+            thread_id,
+            turn_id,
+            request_id,
+            ReviewDecision::Denied,
+            None,
+        )
+        .await;
     }
+
+    async fn ask_questions(&self, session_id: String, request: UserInputRequestedParams) {
+        let Ok(host) = self.host_of(&session_id) else {
+            return;
+        };
+        let questions = request.questions.clone().unwrap_or_else(|| {
+            vec![UserInputQuestion {
+                id: "answer".to_string(),
+                header: None,
+                question: request.question.clone(),
+                options: Vec::new(),
+                multi_select: false,
+            }]
+        });
+        let message = match questions.as_slice() {
+            [only] => only.question.clone(),
+            several => format!("The agent has {} questions.", several.len()),
+        };
+        let reply = self
+            .request_client(
+                "elicitation/create",
+                json!({
+                    "sessionId": session_id,
+                    "mode": "form",
+                    "message": message,
+                    "requestedSchema": question_form(&questions),
+                }),
+            )
+            .await;
+        let answers = reply
+            .ok()
+            .and_then(|reply| form_answers(&questions, &reply));
+        let respond = |answer: Option<String>, answers| UserInputResponseParams {
+            thread_id: request.thread_id.clone(),
+            turn_id: request.turn_id.clone(),
+            request_id: request.request_id.clone(),
+            answer,
+            answers,
+        };
+        let response = match answers {
+            Some(answers) if request.questions.is_none() => respond(
+                answers
+                    .into_values()
+                    .next()
+                    .and_then(|answer| answer.answers.into_iter().next()),
+                None,
+            ),
+            answers => respond(None, answers),
+        };
+        if host.respond_to_user_input(response).await.is_err() {
+            // An answer the host refuses leaves the question waiting, and the
+            // form is gone, so the agent is told that nothing was answered.
+            let _ = host.respond_to_user_input(respond(None, None)).await;
+        }
+    }
+}
+
+async fn answer_approval(
+    host: &Arc<dyn DeveloperSessionHost>,
+    thread_id: &str,
+    turn_id: &str,
+    request_id: &str,
+    decision: ReviewDecision,
+    note: Option<String>,
+) -> bool {
+    host.respond_to_approval(ApprovalResponseParams {
+        thread_id: thread_id.to_string(),
+        turn_id: turn_id.to_string(),
+        request_id: request_id.to_string(),
+        decision,
+        note,
+        edited_content: None,
+    })
+    .await
+    .is_ok()
+}
+
+async fn delete_thread(host: &Arc<dyn DeveloperSessionHost>, thread_id: String) {
+    let _ = host
+        .delete_thread(ThreadDeleteParams {
+            thread_id,
+            discard_worktree_archives: false,
+        })
+        .await;
+}
+
+fn turn_failure(error: &RpcError) -> Option<TurnFailure> {
+    serde_json::from_value(error.data.clone()?).ok()
+}
+
+fn no_session(session_id: &str) -> RpcError {
+    RpcError::new(
+        RESOURCE_NOT_FOUND,
+        format!("No session {session_id} on this connection"),
+    )
+}
+
+fn known_session_id(params: &Value) -> Result<String, RpcError> {
+    params
+        .get("sessionId")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| RpcError::new(INVALID_PARAMS, "This request needs a sessionId"))
 }
 
 fn poisoned() -> RpcError {
@@ -979,6 +1660,151 @@ struct PermissionChoice {
     kind: &'static str,
     decision: ReviewDecision,
     note: Option<String>,
+}
+
+/// The questions as the flat form `elicitation/create` carries. No field is
+/// required, so each question can be skipped by itself.
+fn question_form(questions: &[UserInputQuestion]) -> Value {
+    let limits = crate::tools::user_questions::question_limits();
+    let mut properties = serde_json::Map::new();
+    for (index, question) in questions.iter().enumerate() {
+        let title = question.header.clone().unwrap_or_else(|| {
+            if questions.len() > 1 {
+                format!("Question {} of {}", index + 1, questions.len())
+            } else {
+                "Question".to_string()
+            }
+        });
+        let text = |title: String, description: String| {
+            json!({
+                "type": "string",
+                "title": title,
+                "description": description,
+                "maxLength": limits.answer_chars,
+            })
+        };
+        if question.options.is_empty() {
+            properties.insert(question.id.clone(), text(title, question.question.clone()));
+            continue;
+        }
+        let options: Vec<Value> = question
+            .options
+            .iter()
+            .map(|option| {
+                let mut shown = json!({ "const": option.label, "title": option.label });
+                let about: Vec<&str> = [&option.description, &option.preview]
+                    .into_iter()
+                    .filter_map(Option::as_deref)
+                    .collect();
+                if !about.is_empty() {
+                    shown["description"] = json!(about.join("\n"));
+                }
+                shown
+            })
+            .collect();
+        properties.insert(
+            question.id.clone(),
+            if question.multi_select {
+                json!({
+                    "type": "array",
+                    "title": title,
+                    "description": question.question,
+                    "items": { "anyOf": options },
+                })
+            } else {
+                json!({
+                    "type": "string",
+                    "title": title,
+                    "description": question.question,
+                    "oneOf": options,
+                })
+            },
+        );
+        properties.insert(
+            format!("{}{OWN_ANSWER_FIELD}", question.id),
+            text(
+                format!("{title}, in your own words"),
+                "Optional. Type your own answer here.".to_string(),
+            ),
+        );
+    }
+    json!({ "type": "object", "properties": properties })
+}
+
+/// The answers in an accepted form, or `None` when the user declined or closed
+/// it. A field left empty is a question that was skipped.
+fn form_answers(
+    questions: &[UserInputQuestion],
+    reply: &Value,
+) -> Option<HashMap<String, RequestUserInputAnswer>> {
+    if reply.get("action").and_then(Value::as_str) != Some("accept") {
+        return None;
+    }
+    let content = reply.get("content").and_then(Value::as_object)?;
+    let text = |value: &Value| {
+        value
+            .as_str()
+            .map(|text| text.trim().to_string())
+            .filter(|text| !text.is_empty())
+    };
+    let mut answers = HashMap::new();
+    for question in questions {
+        let own = content
+            .get(&format!("{}{OWN_ANSWER_FIELD}", question.id))
+            .and_then(text);
+        let given = match content.get(&question.id) {
+            Some(Value::Array(chosen)) if question.multi_select => {
+                let mut given: Vec<String> = chosen.iter().filter_map(text).collect();
+                given.extend(own);
+                given
+            }
+            Some(chosen) => match own.or_else(|| text(chosen)) {
+                Some(answer) => vec![answer],
+                None => continue,
+            },
+            None => match own {
+                Some(answer) => vec![answer],
+                None => continue,
+            },
+        };
+        answers.insert(
+            question.id.clone(),
+            RequestUserInputAnswer { answers: given },
+        );
+    }
+    Some(answers)
+}
+
+/// A permission request can only be answered by choosing, so a question with
+/// nothing to choose from is closed: the agent is then told to ask it in its
+/// reply, where the user can type.
+fn question_without_options(request: &Value) -> bool {
+    request
+        .get("question")
+        .filter(|question| question.is_object())
+        .is_some_and(|question| {
+            question
+                .get("options")
+                .and_then(Value::as_array)
+                .is_none_or(Vec::is_empty)
+        })
+}
+
+fn approval_facts(request: &Value) -> Value {
+    [
+        "askReason",
+        "agentMode",
+        "riskLevel",
+        "reversible",
+        "requiresExplicitDecision",
+    ]
+    .into_iter()
+    .filter_map(|fact| {
+        let value = request.get(fact).filter(|value| !value.is_null())?;
+        Some((fact.to_string(), value.clone()))
+    })
+    .collect::<serde_json::Map<_, _>>()
+    .into()
 }
 
 fn permission_choices(request: &Value) -> Vec<PermissionChoice> {
@@ -1010,22 +1836,35 @@ fn permission_choices(request: &Value) -> Vec<PermissionChoice> {
         return choices;
     }
 
-    let mut choices = vec![
-        PermissionChoice {
-            id: "allow-once".to_string(),
-            name: "Allow".to_string(),
-            kind: "allow_once",
-            decision: ReviewDecision::Approved,
-            note: None,
-        },
-        PermissionChoice {
-            id: "allow-session".to_string(),
-            name: "Allow for this session".to_string(),
-            kind: "allow_always",
-            decision: ReviewDecision::ApprovedForSession,
-            note: None,
-        },
-    ];
+    let deny = PermissionChoice {
+        id: "deny".to_string(),
+        name: "Deny".to_string(),
+        kind: "reject_once",
+        decision: ReviewDecision::Denied,
+        note: None,
+    };
+    let mut choices = vec![PermissionChoice {
+        id: "allow-once".to_string(),
+        name: "Allow".to_string(),
+        kind: "allow_once",
+        decision: ReviewDecision::Approved,
+        note: None,
+    }];
+    // ACP has one kind for every lasting answer, and a client with a single
+    // "for this session" button sends the first of them. So the session answer
+    // comes first, and a rule that outlives the session is offered only after
+    // it, never in its place.
+    if request.get("sessionAllowSaved").and_then(Value::as_bool) == Some(false) {
+        choices.push(deny);
+        return choices;
+    }
+    choices.push(PermissionChoice {
+        id: "allow-session".to_string(),
+        name: "Allow for this session".to_string(),
+        kind: "allow_always",
+        decision: ReviewDecision::ApprovedForSession,
+        note: None,
+    });
     let amendment = request
         .get("proposedExecpolicyAmendment")
         .filter(|value| !value.is_null())
@@ -1049,13 +1888,7 @@ fn permission_choices(request: &Value) -> Vec<PermissionChoice> {
             note: None,
         });
     }
-    choices.push(PermissionChoice {
-        id: "deny".to_string(),
-        name: "Deny".to_string(),
-        kind: "reject_once",
-        decision: ReviewDecision::Denied,
-        note: None,
-    });
+    choices.push(deny);
     choices
 }
 
@@ -1223,11 +2056,10 @@ fn prompt_text(prompt: Option<&Value>) -> Result<String, RpcError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agiworkforce_app_server::DeveloperConnectionTrust;
     use agiworkforce_protocol::developer_session::{
-        DeveloperSessionSource, LocalModelListResponse, ModelListParams, ThreadForkParams,
-        ThreadListParams, ThreadListResponse, ThreadReadResponse, ThreadSummary, TurnSteerParams,
-        TurnSummary,
+        DeveloperAgentMode, DeveloperSessionSource, HostModelSummary, LocalModelListResponse,
+        LocalModelProvider, ThreadDeleteResponse, ThreadForkParams, ThreadListParams,
+        ThreadListResponse, ThreadReadResponse, TurnSteerParams, TurnSummary,
     };
     use async_trait::async_trait;
     use tokio::io::{DuplexStream, Lines};
@@ -1237,6 +2069,7 @@ mod tests {
     enum Script {
         Answer,
         AskApproval,
+        AskQuestions,
         Stall,
         Fail,
         HeldStart,
@@ -1245,12 +2078,65 @@ mod tests {
 
     const LAG_TEST_CAPACITY: usize = 4;
 
+    struct FakeFolder {
+        trusted: AtomicBool,
+        grants_allowed: bool,
+        grants: AtomicU64,
+        reopened: Arc<FakeHost>,
+    }
+
+    impl FakeFolder {
+        fn trusted() -> Arc<Self> {
+            Self::new(true, true)
+        }
+
+        fn new(trusted: bool, grants_allowed: bool) -> Arc<Self> {
+            Arc::new(Self {
+                trusted: AtomicBool::new(trusted),
+                grants_allowed,
+                grants: AtomicU64::new(0),
+                reopened: FakeHost::build(Script::Stall, Vec::new(), "trusted"),
+            })
+        }
+    }
+
+    #[async_trait]
+    impl FolderTrust for FakeFolder {
+        fn folder(&self) -> String {
+            WORKSPACE.to_string()
+        }
+
+        fn is_trusted(&self) -> bool {
+            self.trusted.load(Ordering::SeqCst)
+        }
+
+        fn grants_allowed(&self) -> bool {
+            self.grants_allowed
+        }
+
+        async fn grant(&self) -> Result<()> {
+            self.grants.fetch_add(1, Ordering::SeqCst);
+            self.trusted.store(true, Ordering::SeqCst);
+            Ok(())
+        }
+
+        async fn reopen(&self) -> Result<Arc<dyn DeveloperSessionHost>> {
+            Ok(self.reopened.clone())
+        }
+    }
+
     struct FakeHost {
         script: Script,
+        thread_prefix: &'static str,
+        /// A new thread is refused with this, as a host with no route does.
+        refuses: StdMutex<Option<TurnFailure>>,
+        models: Vec<HostModelSummary>,
+        deleted: Mutex<Vec<String>>,
         notifications: broadcast::Sender<AppServerNotification>,
         starts: Mutex<Vec<(ThreadStartParams, AppServerClientInfo)>>,
         turns: Mutex<Vec<(TurnStartParams, TurnClient)>>,
         approvals: Mutex<Vec<ApprovalResponseParams>>,
+        answers: Mutex<Vec<UserInputResponseParams>>,
         interrupts: Mutex<Vec<TurnInterruptParams>>,
         shutdowns: Mutex<u32>,
         accept_turn: tokio::sync::Notify,
@@ -1259,6 +2145,18 @@ mod tests {
 
     impl FakeHost {
         fn new(script: Script) -> Arc<Self> {
+            Self::with_models(script, Vec::new())
+        }
+
+        fn with_models(script: Script, models: Vec<HostModelSummary>) -> Arc<Self> {
+            Self::build(script, models, "thread")
+        }
+
+        fn build(
+            script: Script,
+            models: Vec<HostModelSummary>,
+            thread_prefix: &'static str,
+        ) -> Arc<Self> {
             let capacity = match script {
                 Script::FailAfterFlood { .. } => LAG_TEST_CAPACITY,
                 _ => 64,
@@ -1266,10 +2164,15 @@ mod tests {
             let (notifications, _) = broadcast::channel(capacity);
             Arc::new(Self {
                 script,
+                thread_prefix,
+                refuses: StdMutex::new(None),
+                models,
+                deleted: Mutex::new(Vec::new()),
                 notifications,
                 starts: Mutex::new(Vec::new()),
                 turns: Mutex::new(Vec::new()),
                 approvals: Mutex::new(Vec::new()),
+                answers: Mutex::new(Vec::new()),
                 interrupts: Mutex::new(Vec::new()),
                 shutdowns: Mutex::new(0),
                 accept_turn: tokio::sync::Notify::new(),
@@ -1374,8 +2277,36 @@ mod tests {
             params: ThreadStartParams,
             client: AppServerClientInfo,
         ) -> Result<ThreadSummary, DeveloperSessionHostError> {
-            self.starts.lock().await.push((params, client));
-            Ok(thread())
+            if let Some(failure) = self.refuses.lock().expect("refusal").clone() {
+                return Err(DeveloperSessionHostError::turn_refused(failure));
+            }
+            let named = params
+                .model
+                .as_deref()
+                .and_then(|model| self.models.iter().find(|listed| listed.id == model));
+            let mut starts = self.starts.lock().await;
+            let mut started = thread();
+            started.id = format!("{}-{}", self.thread_prefix, starts.len() + 1);
+            if let Some(named) = named {
+                started.model = Some(named.id.clone());
+                started.provider = Some(named.provider.clone());
+                started.trust_mode = named.trust_mode;
+            }
+            starts.push((params, client));
+            Ok(started)
+        }
+
+        async fn delete_thread(
+            &self,
+            params: ThreadDeleteParams,
+        ) -> Result<ThreadDeleteResponse, DeveloperSessionHostError> {
+            self.deleted.lock().await.push(params.thread_id);
+            Ok(ThreadDeleteResponse {
+                acknowledged: true,
+                kept_worktree_archives: Vec::new(),
+                removed_worktree_archives: Vec::new(),
+                released_worktrees: Vec::new(),
+            })
         }
 
         async fn list_threads(
@@ -1390,7 +2321,11 @@ mod tests {
             _params: ModelListParams,
             _trust: DeveloperConnectionTrust,
         ) -> Result<LocalModelListResponse, DeveloperSessionHostError> {
-            Err(unused())
+            Ok(LocalModelListResponse {
+                models: Vec::new(),
+                host_models: self.models.clone(),
+                local_servers: Vec::new(),
+            })
         }
 
         async fn resume_thread(
@@ -1501,6 +2436,18 @@ mod tests {
                         }),
                     );
                 }
+                Script::AskQuestions => {
+                    self.emit(
+                        "userInput/requested",
+                        json!({
+                            "threadId": "thread-1",
+                            "turnId": "turn-1",
+                            "requestId": "question-1",
+                            "question": "Everything as text",
+                            "questions": asked_questions(),
+                        }),
+                    );
+                }
                 Script::Stall => {}
                 Script::Fail => self.provider_unavailable(),
             }
@@ -1542,6 +2489,15 @@ mod tests {
             Ok(())
         }
 
+        async fn respond_to_user_input(
+            &self,
+            params: UserInputResponseParams,
+        ) -> Result<(), DeveloperSessionHostError> {
+            self.answers.lock().await.push(params);
+            self.end_turn("turn/completed", "completed", None);
+            Ok(())
+        }
+
         async fn shutdown(&self) -> Result<(), DeveloperSessionHostError> {
             *self.shutdowns.lock().await += 1;
             Ok(())
@@ -1560,9 +2516,20 @@ mod tests {
 
     impl Client {
         fn start(host: Arc<FakeHost>) -> Self {
+            Self::start_in(host, FakeFolder::trusted())
+        }
+
+        fn start_in(host: Arc<FakeHost>, folder: Arc<FakeFolder>) -> Self {
             let (input, server_input) = tokio::io::duplex(1 << 16);
             let (server_output, output) = tokio::io::duplex(1 << 16);
-            let server = tokio::spawn(serve_acp(server_input, server_output, host));
+            let server = tokio::spawn(serve_acp(
+                server_input,
+                server_output,
+                host,
+                false,
+                folder,
+                std::future::pending(),
+            ));
             Self {
                 input,
                 output: BufReader::new(output).lines(),
@@ -1597,11 +2564,18 @@ mod tests {
         }
 
         async fn open_session(&mut self) -> String {
+            self.open_session_with(
+                json!({ "fs": { "readTextFile": true, "writeTextFile": true }, "terminal": true }),
+            )
+            .await
+        }
+
+        async fn open_session_with(&mut self, capabilities: Value) -> String {
             self.send(json!({
                 "jsonrpc": "2.0", "id": 0, "method": "initialize",
                 "params": {
                     "protocolVersion": 1,
-                    "clientCapabilities": { "fs": { "readTextFile": true, "writeTextFile": true }, "terminal": true },
+                    "clientCapabilities": capabilities,
                     "clientInfo": { "name": "zed", "title": "Zed", "version": "1.0.0" },
                 },
             }))
@@ -1946,6 +2920,158 @@ mod tests {
         client.close().await.expect("clean shutdown");
     }
 
+    fn asked_questions() -> Vec<UserInputQuestion> {
+        serde_json::from_value(json!([
+            {
+                "id": "q1",
+                "header": "Failed deliveries",
+                "question": "What should happen after the fifth failed try?",
+                "options": [
+                    { "label": "Keep it", "description": "You can send it again." },
+                    { "label": "Delete it" },
+                ],
+            },
+            {
+                "id": "q2",
+                "question": "Which cases should the tests cover?",
+                "options": [{ "label": "One failure" }, { "label": "Two at once" }],
+                "multiSelect": true,
+            },
+            { "id": "q3", "question": "Anything else?" },
+        ]))
+        .expect("questions")
+    }
+
+    #[tokio::test]
+    async fn questions_go_to_an_editor_that_draws_forms_and_come_back_by_question() {
+        let host = FakeHost::new(Script::AskQuestions);
+        let mut client = Client::start(host.clone());
+        client
+            .send(json!({
+                "jsonrpc": "2.0", "id": 0, "method": "initialize",
+                "params": {
+                    "protocolVersion": 1,
+                    "clientCapabilities": { "elicitation": { "form": {} } },
+                },
+            }))
+            .await;
+        client.response(0, &mut Vec::new()).await;
+        client
+            .send(json!({
+                "jsonrpc": "2.0", "id": 1, "method": "session/new",
+                "params": { "cwd": WORKSPACE, "mcpServers": [] },
+            }))
+            .await;
+        client.response(1, &mut Vec::new()).await;
+        client.prompt("thread-1").await;
+
+        let asked = client.next().await;
+        assert_eq!(asked["method"], "elicitation/create");
+        assert_eq!(asked["params"]["mode"], "form");
+        assert_eq!(asked["params"]["sessionId"], "thread-1");
+        let fields = &asked["params"]["requestedSchema"]["properties"];
+        assert_eq!(fields["q1"]["title"], "Failed deliveries");
+        assert_eq!(
+            fields["q1"]["oneOf"][0],
+            json!({ "const": "Keep it", "title": "Keep it", "description": "You can send it again." })
+        );
+        assert_eq!(fields["q1__other"]["type"], "string");
+        assert_eq!(fields["q2"]["type"], "array");
+        assert_eq!(fields["q2"]["title"], "Question 2 of 3");
+        assert_eq!(fields["q2"]["items"]["anyOf"][1]["const"], "Two at once");
+        assert_eq!(fields["q3"]["type"], "string");
+        assert!(asked["params"]["requestedSchema"].get("required").is_none());
+
+        client
+            .send(json!({
+                "jsonrpc": "2.0", "id": asked["id"],
+                "result": {
+                    "action": "accept",
+                    "content": {
+                        "q1__other": " Move it to a list ",
+                        "q2": ["One failure", "Two at once"],
+                        "q3": "",
+                    },
+                },
+            }))
+            .await;
+        client.response(2, &mut Vec::new()).await;
+
+        assert!(host.turns.lock().await[0].1.answers_user_input);
+        let answers = host.answers.lock().await.clone();
+        assert_eq!(answers.len(), 1);
+        assert_eq!(answers[0].request_id, "question-1");
+        assert_eq!(answers[0].answer, None);
+        let given = answers[0].answers.as_ref().expect("answers by question");
+        assert_eq!(given["q1"].answers, ["Move it to a list"]);
+        assert_eq!(given["q2"].answers, ["One failure", "Two at once"]);
+        assert!(!given.contains_key("q3"), "an empty field was skipped");
+        client.close().await.expect("clean shutdown");
+    }
+
+    #[test]
+    fn a_declined_form_is_no_answer_and_ticks_keep_the_words_beside_them() {
+        let questions = asked_questions();
+        for refused in [
+            json!({ "action": "decline" }),
+            json!({ "action": "cancel" }),
+            json!({ "action": "accept" }),
+            json!("nonsense"),
+        ] {
+            assert_eq!(form_answers(&questions, &refused), None);
+        }
+        let answers = form_answers(
+            &questions,
+            &json!({
+                "action": "accept",
+                "content": { "q2": ["One failure"], "q2__other": "A slow server" },
+            }),
+        )
+        .expect("accepted");
+        assert_eq!(answers["q2"].answers, ["One failure", "A slow server"]);
+        assert_eq!(
+            crate::tools::user_questions::answers_problem(&questions, &answers),
+            None
+        );
+    }
+
+    #[test]
+    fn an_approval_offers_a_lasting_answer_only_after_one_for_the_session() {
+        let ids = |request: Value| {
+            permission_choices(&request)
+                .into_iter()
+                .map(|choice| choice.id)
+                .collect::<Vec<_>>()
+        };
+        let proposed = json!({ "proposedExecpolicyAmendment": ["git", "status"] });
+        assert_eq!(
+            ids(proposed.clone()),
+            ["allow-once", "allow-session", "allow-always", "deny"]
+        );
+        let mut not_kept = proposed;
+        not_kept["sessionAllowSaved"] = json!(false);
+        assert_eq!(ids(not_kept), ["allow-once", "deny"]);
+
+        assert_eq!(
+            approval_facts(&json!({
+                "askReason": "permission_mode", "agentMode": "ask", "reversible": null,
+                "summary": "Allow this command?",
+            })),
+            json!({ "askReason": "permission_mode", "agentMode": "ask" })
+        );
+    }
+
+    #[test]
+    fn a_question_with_nothing_to_choose_is_not_shown_as_a_permission() {
+        assert!(question_without_options(
+            &json!({ "question": { "question": "Why?", "options": [] } })
+        ));
+        assert!(!question_without_options(
+            &json!({ "question": { "question": "Which?", "options": ["main"] } })
+        ));
+        assert!(!question_without_options(&json!({ "question": null })));
+    }
+
     #[test]
     fn a_question_offers_each_answer_and_a_skip() {
         let choices = permission_choices(&json!({
@@ -1980,5 +3106,347 @@ mod tests {
         ])))
         .expect_err("binary resources are refused");
         assert_eq!(blob.code, INVALID_PARAMS);
+    }
+
+    fn listed(id: &str, provider: &str, trust_mode: DeveloperSessionTrustMode) -> HostModelSummary {
+        HostModelSummary {
+            id: id.to_string(),
+            provider: provider.to_string(),
+            reachable: true,
+            unreachable: None,
+            trust_mode,
+        }
+    }
+
+    fn set_option(id: u64, session_id: &str, option: &str, value: &str) -> Value {
+        json!({
+            "jsonrpc": "2.0", "id": id, "method": "session/set_config_option",
+            "params": { "sessionId": session_id, "configId": option, "value": value },
+        })
+    }
+
+    fn current(options: &Value, id: &str) -> Value {
+        options
+            .as_array()
+            .and_then(|options| options.iter().find(|option| option["id"] == id))
+            .map(|option| option["currentValue"].clone())
+            .unwrap_or_default()
+    }
+
+    async fn settle(condition: impl AsyncFn() -> bool) {
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            while !condition().await {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("it happened in time");
+    }
+
+    #[tokio::test]
+    async fn a_model_and_a_mode_chosen_in_a_running_session_apply_to_the_next_turn() {
+        let local = DeveloperSessionTrustMode::Local;
+        let host = FakeHost::with_models(
+            Script::Answer,
+            vec![
+                listed("first:latest", "ollama", local),
+                listed("second:latest", "ollama", local),
+            ],
+        );
+        let mut client = Client::start(host.clone());
+        let session_id = client.open_session().await;
+
+        client.prompt(&session_id).await;
+        client.response(2, &mut Vec::new()).await;
+        {
+            let turns = host.turns.lock().await;
+            assert_eq!(turns[0].0.model, None);
+            assert_eq!(turns[0].0.agent_mode, Some(DeveloperAgentMode::Ask));
+        }
+
+        client
+            .send(set_option(3, &session_id, "model", "second:latest"))
+            .await;
+        let chosen = client.response(3, &mut Vec::new()).await;
+        assert_eq!(
+            current(&chosen["result"]["configOptions"], "model"),
+            "second:latest"
+        );
+        client
+            .send(set_option(4, &session_id, "mode", "auto"))
+            .await;
+        client.response(4, &mut Vec::new()).await;
+
+        for expected in [Some("second:latest"), None] {
+            client.prompt(&session_id).await;
+            client.response(2, &mut Vec::new()).await;
+            let turns = host.turns.lock().await;
+            let (turn, _) = turns.last().expect("a turn");
+            assert_eq!(turn.thread_id, "thread-1");
+            assert_eq!(turn.model.as_deref(), expected);
+            assert_eq!(turn.agent_mode, Some(DeveloperAgentMode::Auto));
+        }
+        assert_eq!(host.starts.lock().await.len(), 1);
+        client.close().await.expect("closed");
+        assert!(host.deleted.lock().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_model_elsewhere_gets_its_own_thread_before_the_first_prompt_and_none_after() {
+        let host = FakeHost::with_models(
+            Script::Stall,
+            vec![
+                listed("pulled:latest", "ollama", DeveloperSessionTrustMode::Local),
+                listed(
+                    "cloud-model",
+                    "anthropic",
+                    DeveloperSessionTrustMode::Managed,
+                ),
+            ],
+        );
+        let mut client = Client::start(host.clone());
+        let session_id = client.open_session().await;
+
+        client
+            .send(set_option(3, &session_id, "model", "cloud-model"))
+            .await;
+        assert!(client.response(3, &mut Vec::new()).await["error"].is_null());
+        assert_eq!(host.starts.lock().await.len(), 1);
+
+        client.prompt(&session_id).await;
+        settle(async || !host.turns.lock().await.is_empty()).await;
+        {
+            let starts = host.starts.lock().await;
+            assert_eq!(starts[1].0.model.as_deref(), Some("cloud-model"));
+            assert_eq!(starts[1].0.provider, None);
+            assert_eq!(host.turns.lock().await[0].0.thread_id, "thread-2");
+            assert_eq!(*host.deleted.lock().await, ["thread-1"]);
+        }
+        host.emit(
+            "turn/output_delta",
+            json!({ "threadId": "thread-2", "turnId": "turn-1", "delta": "Hi", "index": 0 }),
+        );
+        let update = client.next().await;
+        assert_eq!(update["params"]["sessionId"], session_id);
+
+        client
+            .send(set_option(4, &session_id, "model", "pulled:latest"))
+            .await;
+        let refused = client.response(4, &mut Vec::new()).await;
+        assert_eq!(refused["error"]["code"], INVALID_PARAMS);
+        let message = refused["error"]["message"].as_str().expect("message");
+        assert!(
+            message.contains("Cloud") && message.contains("Local"),
+            "{message}"
+        );
+        assert_eq!(host.starts.lock().await.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_local_model_starts_its_thread_on_the_server_that_runs_it() {
+        let host = FakeHost::with_models(
+            Script::Stall,
+            vec![listed(
+                "pulled:latest",
+                "lmstudio",
+                DeveloperSessionTrustMode::Local,
+            )],
+        );
+        let choice = SessionOptions::new(&host.models, None, Some(&thread()), false)
+            .find_model("pulled:latest")
+            .cloned()
+            .expect("offered");
+        assert_eq!(choice.local_provider(), Some(LocalModelProvider::Lmstudio));
+    }
+
+    #[tokio::test]
+    async fn a_session_never_prompted_leaves_no_thread_and_unknown_choices_are_refused() {
+        let host = FakeHost::new(Script::Answer);
+        let mut client = Client::start(host.clone());
+        let session_id = client.open_session().await;
+        for (id, option, value) in [
+            (3, "model", "not-offered"),
+            (4, "mode", "bypass"),
+            (5, "weather", "sunny"),
+        ] {
+            client
+                .send(set_option(id, &session_id, option, value))
+                .await;
+            let refused = client.response(id, &mut Vec::new()).await;
+            assert_eq!(refused["error"]["code"], INVALID_PARAMS, "{option}");
+        }
+        client
+            .send(json!({
+                "jsonrpc": "2.0", "id": 6, "method": "session/set_mode",
+                "params": { "sessionId": session_id, "modeId": "plan" },
+            }))
+            .await;
+        let mut seen = Vec::new();
+        assert!(client.response(6, &mut seen).await["error"].is_null());
+        let update = updates(&seen).pop().expect("the options after the change");
+        assert_eq!(current(&update["configOptions"], "mode"), "plan");
+        client.close().await.expect("closed");
+        assert_eq!(*host.deleted.lock().await, ["thread-1"]);
+    }
+
+    fn draws_forms() -> Value {
+        json!({ "elicitation": { "form": {} } })
+    }
+
+    #[tokio::test]
+    async fn trusting_the_folder_moves_the_session_to_a_host_that_loads_it() {
+        let host = FakeHost::new(Script::Stall);
+        let folder = FakeFolder::new(false, true);
+        let mut client = Client::start_in(host.clone(), folder.clone());
+        let session_id = client.open_session_with(draws_forms()).await;
+        client.prompt(&session_id).await;
+        let question = client.next().await;
+        assert_eq!(question["method"], "elicitation/create");
+        let message = question["params"]["message"].as_str().expect("message");
+        assert!(message.starts_with("Trust this folder?"), "{message}");
+        assert!(message.contains(WORKSPACE), "{message}");
+        assert!(host.turns.lock().await.is_empty());
+
+        client
+            .send(json!({
+                "jsonrpc": "2.0", "id": question["id"],
+                "result": { "action": "accept", "content": { "trust": "trust" } },
+            }))
+            .await;
+        settle(async || !folder.reopened.turns.lock().await.is_empty()).await;
+        assert_eq!(folder.grants.load(Ordering::SeqCst), 1);
+        let turns = folder.reopened.turns.lock().await.clone();
+        assert_eq!(turns[0].0.thread_id, "trusted-1");
+        assert_eq!(turns[0].0.disallowed_tools, None);
+        assert!(host.turns.lock().await.is_empty());
+        assert_eq!(*host.deleted.lock().await, ["thread-1"]);
+
+        folder.reopened.emit(
+            "turn/output_delta",
+            json!({ "threadId": "trusted-1", "turnId": "turn-1", "delta": "Hi", "index": 0 }),
+        );
+        assert_eq!(client.next().await["params"]["sessionId"], session_id);
+    }
+
+    #[tokio::test]
+    async fn a_folder_kept_restricted_runs_no_commands_and_is_not_asked_about_again() {
+        let host = FakeHost::new(Script::Answer);
+        let folder = FakeFolder::new(false, true);
+        let mut client = Client::start_in(host.clone(), folder.clone());
+        let session_id = client.open_session_with(draws_forms()).await;
+        client.prompt(&session_id).await;
+        let question = client.next().await;
+        client
+            .send(json!({
+                "jsonrpc": "2.0", "id": question["id"],
+                "result": { "action": "accept", "content": { "trust": "restricted" } },
+            }))
+            .await;
+        client.response(2, &mut Vec::new()).await;
+        client.prompt(&session_id).await;
+        let mut seen = Vec::new();
+        client.response(2, &mut seen).await;
+        assert!(seen
+            .iter()
+            .all(|message| message["method"] != "elicitation/create"));
+        let turns = host.turns.lock().await;
+        assert_eq!(turns.len(), 2);
+        for (turn, _) in turns.iter() {
+            let withheld = turn.disallowed_tools.clone().expect("withheld tools");
+            assert!(withheld.iter().any(|tool| tool == "run_command"));
+        }
+        assert_eq!(folder.grants.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn declining_or_stopping_the_trust_question_sends_nothing() {
+        for stops in [false, true] {
+            let host = FakeHost::new(Script::Answer);
+            let folder = FakeFolder::new(false, true);
+            let mut client = Client::start_in(host.clone(), folder.clone());
+            let session_id = client.open_session_with(draws_forms()).await;
+            client.prompt(&session_id).await;
+            let question = client.next().await;
+            client
+                .send(if stops {
+                    json!({
+                        "jsonrpc": "2.0", "method": "session/cancel",
+                        "params": { "sessionId": session_id },
+                    })
+                } else {
+                    json!({
+                        "jsonrpc": "2.0", "id": question["id"],
+                        "result": { "action": "decline" },
+                    })
+                })
+                .await;
+            let ended = client.response(2, &mut Vec::new()).await;
+            assert_eq!(ended["result"]["stopReason"], "cancelled");
+            assert!(host.turns.lock().await.is_empty());
+            assert_eq!(folder.grants.load(Ordering::SeqCst), 0);
+
+            client.prompt(&session_id).await;
+            assert_eq!(client.next().await["method"], "elicitation/create");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_client_that_only_approves_permissions_never_grants_trust() {
+        let host = FakeHost::new(Script::AskApproval);
+        let folder = FakeFolder::new(false, true);
+        let mut client = Client::start_in(host.clone(), folder.clone());
+        let session_id = client.open_session().await;
+        client.prompt(&session_id).await;
+        let mut said = String::new();
+        loop {
+            let message = client.next().await;
+            assert_ne!(message["method"], "elicitation/create");
+            if message["method"] == "session/request_permission" {
+                let options = message["params"]["options"].as_array().expect("options");
+                let allow = options
+                    .iter()
+                    .find(|option| option["kind"] == "allow_always")
+                    .unwrap_or(&options[0]);
+                client
+                    .send(json!({
+                        "jsonrpc": "2.0", "id": message["id"],
+                        "result": { "outcome": {
+                            "outcome": "selected", "optionId": allow["optionId"],
+                        } },
+                    }))
+                    .await;
+            }
+            if let Some(text) = message["params"]["update"]["content"]["text"].as_str() {
+                said.push_str(text);
+            }
+            if message["id"] == 2 && message.get("method").is_none() {
+                break;
+            }
+        }
+        assert!(said.contains("agi init"), "{said}");
+        assert_eq!(folder.grants.load(Ordering::SeqCst), 0);
+        assert!(!folder.is_trusted());
+        assert!(host.turns.lock().await[0].0.disallowed_tools.is_some());
+    }
+
+    #[tokio::test]
+    async fn a_session_opens_without_any_model_and_its_prompt_names_both_ways_out() {
+        let host = FakeHost::new(Script::Answer);
+        *host.refuses.lock().expect("refusal") = Some(TurnFailure::new(
+            TurnFailureCode::AccountSignedOut,
+            "signed out",
+        ));
+        let mut client = Client::start(host.clone());
+        let session_id = client.open_session().await;
+        client.prompt(&session_id).await;
+        let refused = client.response(2, &mut Vec::new()).await;
+        let message = refused["error"]["message"].as_str().expect("message");
+        assert!(message.contains("agi login"), "{message}");
+        assert!(message.contains("start a local model"), "{message}");
+
+        *host.refuses.lock().expect("refusal") = None;
+        client.prompt(&session_id).await;
+        let answered = client.response(2, &mut Vec::new()).await;
+        assert_eq!(answered["result"]["stopReason"], "max_tokens");
     }
 }

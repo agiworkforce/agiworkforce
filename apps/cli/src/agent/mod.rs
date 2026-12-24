@@ -1187,6 +1187,12 @@ impl AgentSession {
                 mcp_tool_definitions.as_deref(),
             );
 
+        if self.on_user_input.is_some() {
+            tool_definitions.extend(crate::runtime::tool_catalog::offered_ask_user_definition(
+                self.allowed_tools.as_deref(),
+            ));
+        }
+
         if !planning_locked
             && self.privacy_mode == PrivacyMode::Managed
             && crate::tier_cache::capability_allowed(crate::tier_cache::IMAGES_CAPABILITY)
@@ -1355,7 +1361,11 @@ impl AgentSession {
         }
     }
 
-    fn switch_to_discovered_local_model(&mut self, model: &str, provider_name: &str) -> Result<()> {
+    pub(crate) fn switch_to_discovered_local_model(
+        &mut self,
+        model: &str,
+        provider_name: &str,
+    ) -> Result<()> {
         let provider = models::provider_from_name(provider_name)
             .filter(|provider| provider_privacy_mode(provider) == PrivacyMode::Local)
             .with_context(|| format!("'{provider_name}' is not a local model provider"))?;
@@ -6021,6 +6031,30 @@ mod tests {
             .collect::<Vec<_>>();
 
         assert!(names.iter().any(|name| name == "run_command"));
+    }
+
+    #[test]
+    fn a_question_tool_is_offered_from_the_start_only_where_someone_can_answer() {
+        let ctx = test_context();
+        let mut session = AgentSession::new("test-model", &ctx, None);
+        let offers = |session: &AgentSession| {
+            session
+                .effective_tool_definitions()
+                .into_iter()
+                .filter(|tool| tool.name == "ask_user")
+                .count()
+        };
+        assert_eq!(offers(&session), 0);
+
+        session.on_user_input = Some(UserInputSink(std::sync::Arc::new(|_| {
+            Box::pin(async { None })
+        })));
+        assert_eq!(offers(&session), 1);
+        session.plan_mode = true;
+        assert_eq!(offers(&session), 1);
+
+        session.apply_tool_filters(&[], &["ask_user".to_string()]);
+        assert_eq!(offers(&session), 0);
     }
 
     #[test]

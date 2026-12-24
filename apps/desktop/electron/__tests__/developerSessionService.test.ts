@@ -2424,6 +2424,43 @@ describe('developer session runtime', () => {
     expect(events[1]?.event).not.toHaveProperty('proposedCommandPrefix');
   });
 
+  it('relays why the CLI asks, and leaves out what it does not know', async () => {
+    const { service, children, events } = await loadService();
+
+    await service.startDeveloperTurn({ rootId: root.id, threadId: thread.id, text: 'test it' });
+    const request = {
+      threadId: thread.id,
+      turnId: 'turn-1',
+      kind: 'Exec { command: "pnpm test" }',
+      summary: 'Allow this command?',
+      detail: '',
+    };
+    children[0]?.notify('approval/requested', {
+      ...request,
+      requestId: 'ask-1',
+      askReason: 'permission_mode',
+      agentMode: 'ask',
+      sessionAllowSaved: true,
+    });
+    children[0]?.notify('approval/requested', {
+      ...request,
+      requestId: 'ask-2',
+      askReason: 'a reason from a newer CLI',
+      agentMode: 'a mode from a newer CLI',
+      sessionAllowSaved: true,
+      requiresExplicitDecision: true,
+    });
+
+    expect(events[0]?.event).toMatchObject({
+      askReason: 'permission_mode',
+      agentMode: 'ask',
+      sessionAllowSaved: true,
+    });
+    expect(events[1]?.event).not.toHaveProperty('askReason');
+    expect(events[1]?.event).not.toHaveProperty('agentMode');
+    expect(events[1]?.event).toMatchObject({ sessionAllowSaved: false });
+  });
+
   it('surfaces an approval request and sends the answer back', async () => {
     const { service, children, events } = await loadService();
 
@@ -2734,6 +2771,87 @@ describe('developer session runtime', () => {
       { type: 'user-input-answered', ...ids, cancelled: false },
       { type: 'user-input-answered', ...ids, cancelled: true },
     ]);
+  });
+
+  it('relays several questions with their options and sends the answers by question', async () => {
+    const { service, children, events } = await loadService();
+    const ids = { threadId: thread.id, turnId: 'turn-1', requestId: 'q-1' };
+    const questions = [
+      {
+        id: 'q1',
+        header: 'Tests',
+        question: 'Which cases?',
+        options: [{ label: 'One', description: 'The first' }, { label: 'Two' }],
+        multiSelect: true,
+      },
+      { id: 'q2', question: 'Anything else?', options: [], multiSelect: false },
+    ];
+
+    await service.startDeveloperTurn({ rootId: root.id, threadId: thread.id, text: 'go' });
+    children[0]?.notify('userInput/requested', { ...ids, question: 'As text', questions });
+    await service.answerDeveloperUserInput({
+      rootId: root.id,
+      ...ids,
+      answer: null,
+      answers: { q1: ['One', 'Two'] },
+    });
+
+    expect(events[0]?.event).toEqual({
+      type: 'user-input-requested',
+      ...ids,
+      question: 'As text',
+      questions,
+    });
+    expect(
+      children[0]?.written.find((entry) => entry.method === 'userInput/respond')?.params,
+    ).toEqual({ ...ids, answers: { q1: { answers: ['One', 'Two'] } } });
+    expect(events[1]?.event).toEqual({ type: 'user-input-answered', ...ids, cancelled: false });
+  });
+
+  it('falls back to the text of a request whose questions are oversized or malformed', async () => {
+    const { service, children, events } = await loadService();
+    const ids = { threadId: thread.id, turnId: 'turn-1' };
+    const question = { id: 'q1', question: 'Which?', options: [], multiSelect: false };
+
+    await service.startDeveloperTurn({ rootId: root.id, threadId: thread.id, text: 'go' });
+    for (const [index, questions] of [
+      Array.from({ length: 500 }, (_, id) => ({ ...question, id: `q${id}` })),
+      [{ ...question, options: [{ label: 'x'.repeat(100_000) }] }],
+      [{ ...question, options: 'main' }],
+      'not a list',
+    ].entries()) {
+      children[0]?.notify('userInput/requested', {
+        ...ids,
+        requestId: `q-${index}`,
+        question: 'As text',
+        questions,
+      });
+      expect(events.at(-1)?.event).toEqual({
+        type: 'user-input-requested',
+        ...ids,
+        requestId: `q-${index}`,
+        question: 'As text',
+      });
+    }
+  });
+
+  it('takes a question off the page when the CLI has stopped waiting for it', async () => {
+    const { service, events } = await loadService((method) => {
+      if (method === 'userInput/respond') {
+        return new RpcFailure({
+          code: -32004,
+          message: 'That question is no longer waiting for an answer',
+        });
+      }
+      return defaultResponder(method);
+    });
+    const ids = { threadId: thread.id, turnId: 'turn-1', requestId: 'q-1' };
+
+    await service.startDeveloperTurn({ rootId: root.id, threadId: thread.id, text: 'go' });
+    await expect(
+      service.answerDeveloperUserInput({ rootId: root.id, ...ids, answer: 'main' }),
+    ).rejects.toThrow('no longer waiting');
+    expect(events.at(-1)?.event).toEqual({ type: 'user-input-answered', ...ids, cancelled: true });
   });
 
   // A page from before questions existed cannot show one, and the CLI would

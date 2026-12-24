@@ -1160,8 +1160,10 @@ pub fn discover_servers(project_dir: &std::path::Path) -> Vec<DiscoveredMcpServe
             .collect();
     }
     let mut project = HashMap::new();
-    for filename in [".mcp.json", "mcp.json"] {
-        load_mcp_config_file_into(&project_dir.join(filename), &mut project, true);
+    if !crate::trust::withholds_folder_content(project_dir) {
+        for filename in [".mcp.json", "mcp.json"] {
+            load_mcp_config_file_into(&project_dir.join(filename), &mut project, true);
+        }
     }
     let mut plugins = crate::plugins::PluginsManager::new();
     let plugin_scopes = plugins
@@ -2203,7 +2205,8 @@ impl McpManager {
         let mut problems = Vec::new();
         let project = project
             .map(std::path::Path::to_path_buf)
-            .or_else(|| std::env::current_dir().ok());
+            .or_else(|| std::env::current_dir().ok())
+            .filter(|project| !crate::trust::withholds_folder_content(project));
         if let Some(project) = project {
             for filename in consent::PROJECT_CONFIG_FILES {
                 problems.extend(config_file_problems(&project.join(filename)));

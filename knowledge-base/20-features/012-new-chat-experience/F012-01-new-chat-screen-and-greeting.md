@@ -238,6 +238,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/web/features/chat/components/GreetingBanner/useGreeting.test.ts`: Time-band boundaries and use of the canonical account preferred name on first render.
+- apps/web/features/chat/components/__tests__/GreetingBanner.agiWork.test.tsx (not found) (not found): Work-mode headline in the banner (name suggests it; body not opened).
 - `packages/platform/utils/src/__tests__/greeting.test.ts`: Band grouping, variant rotation, named template, first-token and length rules, control-character stripping.
 - `apps/mobile/src/features/chat/hooks/__tests__/useGreetingName.test.tsx`: Mobile name selection (body not opened).
 - `apps/desktop/src/features/v3/__tests__/Gap195205255EmptyChat.test.tsx`: Tauri EmptyChat (body not opened).

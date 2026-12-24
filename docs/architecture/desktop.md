@@ -123,6 +123,18 @@ conversation and a developer session requires a previewed, secret-scanned,
 provenance-preserving handoff and creates a destination record appropriate to
 the new trust boundary.
 
+When a running agent needs the person, the CLI sends a question or an approval
+and the turn waits. A question (`userInput/requested`) carries its text and,
+beside it, up to four questions with a header, options and whether several may be
+chosen; the page answers by question id, or in plain text when the CLI sent only
+text. An approval (`approval/requested`) may also say which check stopped it, the
+permission mode of the turn, and whether an answer for the session is remembered;
+the page states a reason only when the CLI gave one. The limits are in
+`packages/contracts/local-runtime/src/developer-session-limits.json`, which the
+CLI reads too. The shell drops oversized or malformed questions to their text, and
+the CLI refuses an answer that does not fit what it asked. Every added field is
+optional, so an older CLI, shell or page still completes the turn.
+
 The executable owners are:
 
 - `apps/desktop/electron/config.ts` for the hosted web origin, allowed origins,

@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use agiworkforce_protocol::developer_session::ApprovalAskReason;
 use anyhow::Result;
 
 use super::{approval_allows, request_approval, ApprovalCallback, ToolResult};
@@ -47,7 +48,8 @@ async fn confirmed(
         ApprovalRequestKind::FileEdit { path },
         title.clone(),
         vec![detail],
-    );
+    )
+    .because(ApprovalAskReason::PermissionMode);
     if let Some(decision) = request_approval(approval_callback, request).await {
         return approval_allows(decision);
     }

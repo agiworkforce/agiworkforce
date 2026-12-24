@@ -1,5 +1,7 @@
 import type {
   AgentEventApprovalRiskLevel,
+  ApprovalAskReason,
+  ApprovalQuestionOption,
   CheckpointSection,
   DeveloperAgentMode,
   DeveloperMessage,
@@ -13,6 +15,7 @@ import type {
   ThreadStatus,
   TurnFailureAction,
   TurnFailureCode,
+  UserInputQuestion,
   WorktreeCleanupFailure,
   WorktreeSetupStream,
   WorktreeStartPoint,
@@ -21,6 +24,9 @@ import type { MessageKind } from '@agiworkforce/types';
 import developerSessionLimits from './developer-session-limits.json' with { type: 'json' };
 
 export const DEVELOPER_SESSION_MAX_FRAME_BYTES = developerSessionLimits.maxFrameBytes;
+
+/** What one request may ask and one answer may say. The CLI reads the same file. */
+export const DEVELOPER_USER_INPUT_LIMITS = Object.freeze(developerSessionLimits.userInput);
 
 export const GUARD_LIFTING_ENVIRONMENT: readonly string[] = [
   'AGIWORKFORCE_NO_SANDBOX',
@@ -402,7 +408,13 @@ export const DEVELOPER_FILE_CHANGE_LABELS: Record<DeveloperFileChange, string> =
 };
 
 type DeveloperSessionEventBody =
-  | { type: 'turn-started'; threadId: string; turnId: string }
+  | {
+      type: 'turn-started';
+      threadId: string;
+      turnId: string;
+      /** When the shell heard the turn begin, in epoch milliseconds. Absent from a shell that predates it. */
+      startedAt?: number;
+    }
   | { type: 'output-delta'; threadId: string; turnId: string; delta: string; index?: number }
   /** What the model thought before or between its replies, where the provider sends it. */
   | { type: 'reasoning-delta'; threadId: string; turnId: string; delta: string }
@@ -419,6 +431,8 @@ type DeveloperSessionEventBody =
       unsentSteers?: number;
       /** Tokens the conversation occupies in the context window after the turn; absent when the CLI did not measure it. */
       contextTokens?: number;
+      /** When the shell heard the turn end, on the same clock as `startedAt`. */
+      endedAt?: number;
     }
   | {
       type: 'tool-queued';
@@ -563,21 +577,142 @@ export interface DeveloperApprovalRequest {
   proposedCommandPrefix?: string[];
   /** Present when the agent asks the user to choose, not to allow a step. */
   question?: DeveloperApprovalQuestion;
+  /** Which check stopped to ask. Absent when the CLI did not say. */
+  askReason?: ApprovalAskReason;
+  /** The permission mode the turn was in when it asked. Absent when the CLI did not say. */
+  agentMode?: DeveloperAgentMode;
+  /**
+   * Whether an "allow for this session" answer is remembered. When it is false
+   * that answer allows this one request, or is refused, so no surface offers
+   * it. Absent when the CLI did not say.
+   */
+  sessionAllowSaved?: boolean;
 }
+
+export const DEVELOPER_APPROVAL_ASK_REASONS = [
+  'permission_mode',
+  'policy_rule',
+  'saved_rule',
+  'untrusted_folder',
+  'protected_path',
+  'outside_folder',
+  'sensitive_file',
+  'repeated_action',
+  'agent_request',
+  'always_asks',
+] as const satisfies readonly ApprovalAskReason[];
+
+export type DeveloperApprovalAskReason = ApprovalAskReason;
+export type DeveloperUserInputQuestion = UserInputQuestion;
+export type DeveloperUserInputOption = ApprovalQuestionOption;
+
+/** The answers by question id: chosen labels, or the reader's own words. No entry means skipped. */
+export type DeveloperUserInputAnswers = Record<string, string[]>;
 
 /** A question the agent asked mid-turn, which it waits on until answered or cancelled. */
 export interface DeveloperUserInputRequest {
   requestId: string;
+  /** Everything that was asked, as text, for a surface that shows nothing else. */
   question: string;
+  /** The same request as questions with options. Absent from a CLI that sends only text. */
+  questions?: DeveloperUserInputQuestion[];
 }
 
-/** The reader's answer, or `answer: null` to cancel, which the agent reads as no answer. */
+/**
+ * The reader's answer, or `answer: null` to cancel, which the agent reads as no
+ * answer. `answers` replaces the text for a request that carried `questions`.
+ */
 export interface DeveloperUserInputAnswer {
   rootId: string;
   threadId: string;
   turnId: string;
   requestId: string;
   answer: string | null;
+  answers?: DeveloperUserInputAnswers;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function boundedText(value: unknown, limit: number): string | null {
+  return typeof value === 'string' && value.trim() !== '' && value.length <= limit ? value : null;
+}
+
+function readUserInputOption(value: unknown): DeveloperUserInputOption | null {
+  if (!isPlainRecord(value)) return null;
+  const limits = DEVELOPER_USER_INPUT_LIMITS;
+  const label = boundedText(value['label'], limits.labelChars);
+  if (label === null) return null;
+  const option: DeveloperUserInputOption = { label };
+  for (const [field, limit] of [
+    ['description', limits.descriptionChars],
+    ['preview', limits.previewChars],
+  ] as const) {
+    if (value[field] === undefined || value[field] === null) continue;
+    const text = boundedText(value[field], limit);
+    if (text === null) return null;
+    option[field] = text;
+  }
+  return option;
+}
+
+function readUserInputQuestion(value: unknown): DeveloperUserInputQuestion | null {
+  if (!isPlainRecord(value)) return null;
+  const limits = DEVELOPER_USER_INPUT_LIMITS;
+  const id = boundedText(value['id'], limits.idChars);
+  const question = boundedText(value['question'], limits.questionChars);
+  const offered = value['options'] ?? [];
+  const multiSelect = value['multiSelect'] ?? false;
+  if (id === null || question === null || typeof multiSelect !== 'boolean') return null;
+  if (!Array.isArray(offered) || offered.length > limits.options) return null;
+  const options = offered.map(readUserInputOption);
+  if (options.some((option) => option === null)) return null;
+  const labels = new Set(options.map((option) => option?.label));
+  if (labels.size !== options.length) return null;
+  const header = value['header'];
+  if (header !== undefined && header !== null && boundedText(header, limits.headerChars) === null) {
+    return null;
+  }
+  return {
+    id,
+    question,
+    options: options as DeveloperUserInputOption[],
+    multiSelect,
+    ...(typeof header === 'string' ? { header } : {}),
+  };
+}
+
+/**
+ * The questions of a request, or null when any part of them is missing, over a
+ * limit or not what was agreed. Nothing is cut to fit: a surface that gets null
+ * shows the request's text, which any answer still reaches.
+ */
+export function readDeveloperUserInputQuestions(
+  value: unknown,
+): DeveloperUserInputQuestion[] | null {
+  if (!Array.isArray(value)) return null;
+  if (value.length === 0 || value.length > DEVELOPER_USER_INPUT_LIMITS.questions) return null;
+  const questions = value.map(readUserInputQuestion);
+  if (questions.some((question) => question === null)) return null;
+  const ids = new Set(questions.map((question) => question?.id));
+  return ids.size === questions.length ? (questions as DeveloperUserInputQuestion[]) : null;
+}
+
+/** Answers a page sent, or null when they are over a limit or not answers at all. */
+export function readDeveloperUserInputAnswers(value: unknown): DeveloperUserInputAnswers | null {
+  if (!isPlainRecord(value)) return null;
+  const limits = DEVELOPER_USER_INPUT_LIMITS;
+  const entries = Object.entries(value);
+  if (entries.length > limits.questions) return null;
+  const answers: [string, string[]][] = [];
+  for (const [id, given] of entries) {
+    if (boundedText(id, limits.idChars) === null) return null;
+    if (!Array.isArray(given) || given.length > limits.options + 1) return null;
+    if (given.some((text) => boundedText(text, limits.answerChars) === null)) return null;
+    answers.push([id, [...(given as string[])]]);
+  }
+  return Object.fromEntries(answers);
 }
 
 /**

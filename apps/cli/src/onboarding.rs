@@ -369,6 +369,7 @@ pub fn ensure_current_directory_trusted() -> Result<bool> {
             Ok(false)
         }
         TrustChoice::OpenRestricted => {
+            crate::trust::open_restricted();
             if let Err(err) = crate::trust::decline(&target) {
                 eprintln!(
                     "  {} Failed to record trust decision: {}",

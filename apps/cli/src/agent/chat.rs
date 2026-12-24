@@ -11,6 +11,7 @@ use agiworkforce_agent_core::{
     Prepared, PreparedCall, ResultBlock, RunawayTracker, StreamEvent, ToolCancellation, ToolClass,
     TurnEvent, TurnHost, TurnParams, TurnPhase, MAX_AGENTIC_ITERATIONS,
 };
+use agiworkforce_protocol::developer_session::ApprovalAskReason;
 use anyhow::{Context as _, Result};
 use async_trait::async_trait;
 use colored::Colorize;
@@ -2104,7 +2105,8 @@ impl TurnHostAdapter<'_> {
             crate::tui::approval_broker::ApprovalRequestKind::LoopDetection { repeated_action },
             question,
             Vec::new(),
-        );
+        )
+        .because(ApprovalAskReason::RepeatedAction);
         if let Some(decision) = crate::tools::request_approval(approval.as_ref(), request).await {
             return crate::tools::approval_allows(decision);
         }

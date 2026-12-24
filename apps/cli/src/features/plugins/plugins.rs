@@ -730,7 +730,7 @@ impl PluginsManager {
         if self.global_dir.exists() {
             self.load_from_dir(&self.global_dir.clone(), false)?;
         }
-        if let Some(p) = project_dir {
+        if let Some(p) = project_dir.filter(|dir| !crate::trust::withholds_folder_content(dir)) {
             let pp = p.join(".agiworkforce").join("plugins");
             if pp.exists() {
                 // HIGH-2: project-local plugins are tagged as untrusted for hook execution.

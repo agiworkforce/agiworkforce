@@ -172,7 +172,7 @@ From reading the code. Not a test result.
 | component | Mobile AgentActivityTimeline | `apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx` | Native timeline rows with accessibilityRole, label, state and hint (lines 417-422,729-730,1034-1044). |
 | component | Mobile ApprovalModal | `apps/mobile/src/shared/components/ApprovalModal.tsx` | Approve and reject controls with labels (line 222); lacks accessibilityViewIsModal. |
 | component | DispatchTaskReply / CodeSessionParts / AgentDashboard | `apps/mobile/src/features/companion/components/DispatchTaskReply.tsx` | Companion approve and deny controls named after the step (lines 304,313); siblings CodeSessionParts.tsx:268,293 and AgentDashboard.tsx:422,434. |
-| component | Mobile settings screen frame | apps/mobile/src/features/settings/common.tsx (not found) | Settings screen container; header roles are applied across mobile screens (152 uses of accessibilityRole header). |
+| component | Mobile settings screen frame | apps/mobile/src/features/settings/common.tsx (not found) (not found) | Settings screen container; header roles are applied across mobile screens (152 uses of accessibilityRole header). |
 | component | VS Code sidebar webview | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | HTML for the sidebar: aria-labelled buttons, hidden h2 'Conversation', onboarding dialog headings (lines 2928-2942,3070-3103,3161,3365). |
 | component | Chrome side panel | `apps/extension/src/side_panel.ts` | Builds composer, tabs and menus with aria attributes. |
 | component | Chrome schedules section | `apps/extension/src/features/side-panel/schedulesSection.ts` | Schedules panel styles and markup in the side panel. |

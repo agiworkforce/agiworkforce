@@ -35,6 +35,22 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - The AGI Work choice in the composer, the + menu, the command palette, the Library, artifacts and Tasks. Tasks you already ran, and running one again, stay as they were.
 
+## [Unreleased, AGI CLI in editors and AGI Code], 2026-12-24
+
+### Added
+
+- In an editor that speaks the Agent Client Protocol you can choose the model, its reasoning level and the permission mode, and each model says whether it runs in the Cloud, on your key or on your computer.
+- The agent can ask up to four questions at once, with choices, several answers or your own words, in the terminal, in AGI Code and in such an editor.
+- `agi acp` opens in a folder you have not trusted yet, reads nothing the folder supplies, and asks you once before the first task.
+
+### Changed
+
+- "Open restricted" now leaves out the folder's own instructions and rules as well.
+
+### Fixed
+
+- A new session no longer leaves an extra copy of itself behind, and closing an editor no longer leaves empty sessions in the history.
+
 ## [Unreleased, Library project files and terms acceptance], 2026-12-21
 
 ### Added

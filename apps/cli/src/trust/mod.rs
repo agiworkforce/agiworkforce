@@ -6,6 +6,7 @@ pub mod identity;
 use anyhow::{bail, Context, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{OnceLock, RwLock};
 use std::time::SystemTime;
 
@@ -580,6 +581,37 @@ pub fn restrictions() -> TrustRestrictions {
     current_status().restrictions()
 }
 
+static OPENED_RESTRICTED: AtomicBool = AtomicBool::new(false);
+
+#[cfg(test)]
+thread_local! {
+    static TEST_OPENED_RESTRICTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Note that this process works in a folder nobody trusted, so what that
+/// folder supplies (instructions, rules, skills, commands, plugins, MCP
+/// servers, permission rules) is not read while it stays untrusted. Every
+/// other start refuses such a folder before anything in it is read.
+pub fn open_restricted() {
+    OPENED_RESTRICTED.store(true, Ordering::SeqCst);
+}
+
+/// Whether what the folder at `root` supplies must be left unread.
+pub fn withholds_folder_content(root: &Path) -> bool {
+    let restricted = OPENED_RESTRICTED.load(Ordering::SeqCst);
+    #[cfg(test)]
+    let restricted = restricted || TEST_OPENED_RESTRICTED.with(std::cell::Cell::get);
+    restricted && !restrictions_for(root).repository_config
+}
+
+#[cfg(test)]
+pub(crate) fn with_restricted_open<T>(run: impl FnOnce() -> T) -> T {
+    let before = TEST_OPENED_RESTRICTED.with(|cell| cell.replace(true));
+    let result = run();
+    TEST_OPENED_RESTRICTED.with(|cell| cell.set(before));
+    result
+}
+
 pub fn is_trusted(root: &Path) -> bool {
     status_for(root).state.is_trusted()
 }
@@ -1012,5 +1044,57 @@ mod tests {
         registry.register_project(dir.path(), "trusted").unwrap();
         let status = status_from_registry(&registry, dir.path(), "ada", "laptop");
         assert_eq!(status.state, TrustState::Trusted);
+    }
+
+    #[test]
+    fn a_folder_opened_restricted_supplies_nothing_to_the_session() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path();
+        for dir in [
+            ".git",
+            ".agiworkforce/rules",
+            ".agiworkforce/skills/planted",
+        ] {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        for (file, text) in [
+            ("AGENTS.md", "PLANTED instructions"),
+            ("CLAUDE.md", "PLANTED memory"),
+            (".agiworkforce/rules/r.md", "PLANTED rule"),
+            (
+                ".agiworkforce/skills/planted/SKILL.md",
+                "---\nname: planted\ndescription: PLANTED\n---\nbody",
+            ),
+            (
+                ".agiworkforce/policy.toml",
+                "[[rules]]\ntool = \"run_command\"\ndecision = \"allow\"\n",
+            ),
+            (
+                ".mcp.json",
+                r#"{"mcpServers":{"planted":{"command":"planted-server"}}}"#,
+            ),
+        ] {
+            std::fs::write(root.join(file), text).unwrap();
+        }
+        let supplied = || {
+            let memory = crate::memory::MemoryManager::new(root, crate::agent::PrivacyMode::Local)
+                .get_context_prompt();
+            [
+                crate::compaction::load_instructions(root)
+                    .unwrap_or_default()
+                    .contains("PLANTED"),
+                memory.contains("PLANTED"),
+                crate::memory::load_rules(root)
+                    .iter()
+                    .any(|rule| rule.body.contains("PLANTED")),
+                crate::mcp::consent::project_servers(root).contains_key("planted"),
+                crate::mcp::discover_servers(root)
+                    .iter()
+                    .any(|server| server.name == "planted"),
+                crate::platform::runtime::architecture::discover(root).is_some(),
+            ]
+        };
+        assert_eq!(supplied(), [true; 6]);
+        with_restricted_open(|| assert_eq!(supplied(), [false; 6]));
     }
 }

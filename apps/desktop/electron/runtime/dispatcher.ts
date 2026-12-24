@@ -26,6 +26,7 @@ import {
   ShellCommandRefused,
   approvedRootId,
   developerApprovalAllows,
+  readDeveloperUserInputAnswers,
   isBackgroundWorkKind,
   isDesktopCapability,
   isSshEnvironmentId,
@@ -3154,12 +3155,18 @@ async function execute(
       if (answer !== null && typeof answer !== 'string') {
         throw new InvalidArguments('"answer" must be a string, or null to cancel.');
       }
+      const answers =
+        args['answers'] === undefined ? undefined : readDeveloperUserInputAnswers(args['answers']);
+      if (answers === null || (answers && answer !== null)) {
+        throw new InvalidArguments('"answers" must be a list of answers for each question.');
+      }
       return answerDeveloperUserInput({
         rootId: requireString(args, 'rootId'),
         threadId: requireString(args, 'threadId'),
         turnId: requireString(args, 'turnId'),
         requestId: requireString(args, 'requestId'),
         answer,
+        ...(answers ? { answers } : {}),
       });
     }
     case 'developer_account_report': {

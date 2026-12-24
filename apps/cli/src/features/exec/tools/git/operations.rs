@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use agiworkforce_protocol::developer_session::ApprovalAskReason;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde_json::{json, Value};
@@ -90,7 +91,8 @@ impl PushApprover for SurfaceApprover<'_> {
                 },
                 prompt.summary(),
                 prompt.detail().to_vec(),
-            ),
+            )
+            .because(ApprovalAskReason::AlwaysAsks),
         )
         .await
     }
@@ -296,6 +298,11 @@ async fn consent_for_operation(
         }
     }
 
+    let ask_reason = if class.always_asks() || bypasses_hooks || !confirming_a_write {
+        ApprovalAskReason::AlwaysAsks
+    } else {
+        ApprovalAskReason::PermissionMode
+    };
     let mut request = ApprovalRequest::new(
         ApprovalRequestKind::Git {
             tool_name: tool_name.to_string(),
@@ -303,7 +310,8 @@ async fn consent_for_operation(
         },
         format!("Run {tool_name} in {}?", git.root().display()),
         detail,
-    );
+    )
+    .because(ask_reason);
     // Hooks run on the host with the user's full permissions, so a grant for
     // the rest of the turn never answers for them; neither does a discard
     // list nobody could read.
@@ -563,6 +571,7 @@ async fn run_push(
                     format!("Run the push hooks in {}?", git.root().display()),
                     hooks,
                 )
+                .because(ApprovalAskReason::AlwaysAsks)
                 .requiring_explicit_decision(),
             )
             .await;
