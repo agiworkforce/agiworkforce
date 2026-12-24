@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { isAuthPath, isProductPath } from '@agiworkforce/types/product-routes';
 import { docsPages } from '../features/docs/site/docs-site';
 import { supportCollectionIndex } from '../app/help/collections';
+import { COMPARISONS, comparisonPath } from '../lib/comparisons/comparisons';
 import { INSPIRATION, inspirationPath } from '../app/gallery/inspiration';
 import { blogArticlePath, publishedBlogArticles } from '../lib/blog/articles';
 import { RELEASES, releasePath } from '../lib/changelog-entries';
@@ -23,6 +24,7 @@ test('canonical content owners and their path helpers populate current generated
       .filter((route) => route.pattern === pattern)
       .map((route) => route.path)
       .sort();
+  expect(pathsFor('/compare/[slug]')).toEqual(COMPARISONS.map(comparisonPath).sort());
   expect(pathsFor('/gallery/[templateId]')).toEqual(
     INSPIRATION.map((template) => inspirationPath(template.id)).sort(),
   );
@@ -63,7 +65,6 @@ test('canonical content owners and their path helpers populate current generated
   ).toBe(true);
   expect(new Set(result.routes.map((route) => route.path)).size).toBe(result.routes.length);
   expect(result.unresolvedDynamic.map((route) => route.pattern)).toContain(
-    '/compare/[slug]',
     '/connectors/mcp-directory/[...id]',
   );
   expect(result.unavailableDynamic.map((route) => route.pattern)).toEqual([]);
@@ -98,7 +99,6 @@ test('runtime samples distinguish handler guards from execution requiring local 
       .map((sample) => sample.pattern)
       .sort(),
   ).toEqual([
-    '/compare/[slug]',
     '/connectors/mcp-directory/[...id]',
     '/plugins/[id]',
     '/share/[token]',

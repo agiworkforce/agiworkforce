@@ -8,7 +8,6 @@ import {
   isByokPlanTier,
   isLocalOnlyPlanTier,
   type BillingPlanTier,
-  PRODUCT_NAMES,
   PRIVACY_MODE_DISPLAY,
 } from '@agiworkforce/types';
 import { describe, expect, it } from 'vitest';

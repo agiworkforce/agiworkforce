@@ -6,6 +6,7 @@ import { isAuthPath, isProductPath } from '@agiworkforce/types/product-routes';
 import { supportCollectionIndex } from '../../app/help/collections';
 import { blogArticlePath, publishedBlogArticles } from '../../lib/blog/articles';
 import { INSPIRATION, inspirationPath } from '../../app/gallery/inspiration';
+import { COMPARISONS, comparisonPath } from '../../lib/comparisons/comparisons';
 import { RELEASES, releasePath } from '../../lib/changelog-entries';
 import {
   archivedPolicyText,
@@ -1123,6 +1124,13 @@ export function getPublicRouteInventory(
       );
       paths = INSPIRATION.map((template) => inspirationPath(template.id));
       dataSource = 'app/gallery/inspiration.ts: INSPIRATION and inspirationPath';
+    } else if (primary.relativeFile === 'compare/[slug]/page.tsx') {
+      assertParameterProjection(
+        source,
+        'COMPARISONS.map((comparison) => ({ slug: comparison.slug }))',
+      );
+      paths = COMPARISONS.map(comparisonPath);
+      dataSource = 'lib/comparisons/comparisons.ts: COMPARISONS and comparisonPath';
     } else if (primary.relativeFile === 'release-notes/[slug]/page.tsx') {
       assertParameterProjection(
         source,
