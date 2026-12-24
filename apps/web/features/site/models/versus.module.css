@@ -1,0 +1,521 @@
+/* ---- the question ---- */
+
+.head {
+  padding-block: 1.75rem clamp(2.5rem, 2rem + 2vw, 4.5rem);
+}
+
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.625rem;
+  margin: 0;
+  padding: 0;
+  color: var(--s-soft);
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.crumbs li + li::before {
+  content: '/';
+  padding-inline-end: 0.625rem;
+  color: var(--s-quiet);
+}
+
+.crumbs a {
+  display: inline-block;
+  padding-block: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.head > h1 {
+  max-inline-size: 13em;
+  padding-block: 1.75rem 1.75rem;
+}
+
+.halves {
+  display: grid;
+  gap: 1.5rem 4.5rem;
+}
+
+.aside {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.aside p {
+  max-inline-size: 28rem;
+}
+
+/* ---- two halves and a spine ---- */
+
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.table :is(th, td) {
+  text-align: start;
+  vertical-align: top;
+}
+
+.table thead th {
+  position: sticky;
+  inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
+  z-index: 2;
+  padding-block: 1.125rem;
+  border-block-end: 1px solid var(--s-ink);
+  background: var(--s-paper);
+  color: var(--s-ink);
+  font-size: var(--s-t-2);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.table thead td {
+  position: sticky;
+  inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
+  z-index: 2;
+  border-block-end: 1px solid var(--s-ink);
+  background: var(--s-paper);
+}
+
+.app {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app > :first-child {
+  flex: none;
+}
+
+.table tbody :is(th, td) {
+  padding-block: 1.625rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.table tbody td {
+  color: var(--s-ink);
+  font-size: var(--s-t-lead);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.table tbody th {
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+  font-weight: 540;
+  line-height: 1.5;
+}
+
+@media (min-width: 860px) {
+  .halves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .table thead td {
+    inline-size: 13rem;
+  }
+
+  .table tr > :first-child {
+    padding-inline-end: 2.5rem;
+  }
+
+  .table tr > :last-child {
+    padding-inline-start: 2.5rem;
+  }
+
+  .table tbody th {
+    padding-inline: 1rem;
+    border-inline: 1px solid var(--s-line);
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 859.98px) {
+  .table,
+  .table :is(thead, tbody) {
+    display: block;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.25rem;
+  }
+
+  .table thead {
+    position: sticky;
+    inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
+    z-index: 2;
+    background: var(--s-paper);
+  }
+
+  .table thead td {
+    display: none;
+  }
+
+  .table thead th {
+    position: static;
+    border: 0;
+    font-size: var(--s-t-body);
+    letter-spacing: -0.02em;
+  }
+
+  .table thead tr {
+    border-block-end: 1px solid var(--s-ink);
+  }
+
+  .table tbody tr {
+    padding-block: 1.25rem;
+    border-block-end: 1px solid var(--s-line);
+  }
+
+  .table tbody :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+
+  .table tbody th {
+    grid-area: 1 / 1 / auto / -1;
+    padding-block-end: 0.5rem;
+  }
+
+  .table tbody td {
+    font-size: var(--s-t-small);
+  }
+}
+
+/* At rest the page's squared paper shows through; once stuck it covers the rows passing beneath. */
+@supports (container-type: scroll-state) {
+  @media (min-width: 860px) {
+    .table thead :is(td, th) {
+      container-type: scroll-state;
+      background: transparent;
+    }
+
+    .table thead :is(td, th)::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+    }
+
+    @container scroll-state(stuck: top) {
+      .table thead :is(td, th)::before {
+        inset-block-start: calc(-1 * var(--s-header));
+        background: var(--s-paper);
+      }
+    }
+  }
+
+  @media (max-width: 859.98px) {
+    .table thead th {
+      background: transparent;
+    }
+
+    .table thead {
+      container-type: scroll-state;
+      background: transparent;
+    }
+
+    .table thead::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+    }
+
+    @container scroll-state(stuck: top) {
+      .table thead::before {
+        inset-block-start: calc(-1 * var(--s-header));
+        background: var(--s-paper);
+      }
+    }
+  }
+}
+
+/* ---- our side, shown ---- */
+
+.window {
+  padding-block: var(--s-chapter);
+}
+
+/* ---- which one fits ---- */
+
+.fitHead {
+  padding-block-end: 2.5rem;
+}
+
+.balance {
+  position: relative;
+  display: grid;
+  overflow: clip;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+.side {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 1.5rem 1.5rem 0.75rem;
+  border: 0;
+}
+
+.side + .side {
+  border-block-start: 1px solid var(--s-line);
+}
+
+.side legend {
+  display: flex;
+  align-items: center;
+  float: inline-start;
+  inline-size: 100%;
+  gap: 0.75rem;
+  padding: 0 0 1.25rem;
+}
+
+.reason {
+  clear: both;
+}
+
+.reason {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.375rem minmax(0, 1fr);
+  gap: 0.875rem;
+  padding-block: 1.125rem;
+  border-block-start: 1px solid var(--s-line);
+  color: var(--s-text);
+  line-height: 1.5;
+  text-wrap: pretty;
+  cursor: pointer;
+  transition: color var(--s-quick) linear;
+}
+
+.reason input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.box {
+  display: grid;
+  place-items: center;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  border: 1px solid var(--s-field);
+  border-radius: var(--s-r-small);
+  color: var(--s-on-blue);
+  transition:
+    background-color var(--s-quick) linear,
+    border-color var(--s-quick) linear;
+}
+
+.box svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--s-quick) linear,
+    transform var(--s-move) var(--s-out);
+}
+
+.reason:has(:checked) {
+  color: var(--s-ink);
+}
+
+.reason:has(:checked) .box {
+  border-color: var(--s-blue);
+  background: var(--s-blue);
+}
+
+.reason:has(:checked) svg {
+  opacity: 1;
+  transform: none;
+}
+
+.reason:has(:focus-visible) {
+  outline: 2px solid var(--s-mark);
+  outline-offset: 2px;
+  border-radius: var(--s-r-small);
+}
+
+@media (hover: hover) {
+  .reason:hover {
+    color: var(--s-ink);
+  }
+
+  .reason:hover .box {
+    border-color: var(--s-ink);
+  }
+
+  .reason:hover:has(:checked) .box {
+    border-color: var(--s-blue);
+  }
+}
+
+.verdict {
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 540;
+}
+
+/* The mark leans toward the side with more ticks. */
+.beam {
+  position: relative;
+  order: 3;
+  display: block;
+  block-size: 1px;
+  background: var(--s-line-strong);
+  container-type: inline-size;
+}
+
+.beam::before,
+.beam::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+}
+
+.beam::before {
+  inset-block-start: -4px;
+  inline-size: 1px;
+  block-size: 9px;
+  background: var(--s-field);
+}
+
+.beam::after {
+  inset-block-start: -1px;
+  inline-size: 7.5rem;
+  block-size: 3px;
+  margin-inline-start: -3.75rem;
+  background: var(--s-mark);
+  transform: translate3d(calc(var(--lean) * (50cqi - 3.75rem)), 0, 0);
+  transition: transform 520ms var(--s-out);
+}
+
+.verdict {
+  order: 4;
+  padding: 1.125rem 1.5rem 1.25rem;
+}
+
+@media (min-width: 860px) {
+  .balance {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .side {
+    padding: 1.75rem 2rem 1rem;
+  }
+
+  .side + .side {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--s-line);
+  }
+
+  .beam,
+  .verdict {
+    grid-column: 1 / -1;
+  }
+
+  .verdict {
+    text-align: center;
+  }
+}
+
+/* ---- before switching ---- */
+
+.questions {
+  display: grid;
+  gap: 2rem 4.5rem;
+  padding-block: var(--s-chapter) 4.5rem;
+}
+
+.questions dl {
+  display: grid;
+  gap: 2rem;
+}
+
+.questions dt {
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.questions dd {
+  max-inline-size: 38rem;
+  padding-block-start: 0.5rem;
+  text-wrap: pretty;
+}
+
+.asideNote {
+  max-inline-size: 24rem;
+  padding-block-start: 1rem;
+}
+
+/* ---- sources ---- */
+
+.sources {
+  display: grid;
+  gap: 1.5rem 4.5rem;
+  padding-block: 4rem var(--s-chapter);
+  border-block-start: 1px solid var(--s-line);
+}
+
+.sources > div {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+}
+
+.sources ul {
+  display: grid;
+  gap: 0.5rem;
+  padding-block-start: 0.75rem;
+}
+
+.sources li {
+  font-size: var(--s-t-small);
+}
+
+.sources .foot {
+  grid-column: 1 / -1;
+  max-inline-size: 48rem;
+  padding-block-start: 0.5rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+}
+
+@media (min-width: 860px) {
+  .questions,
+  .sources {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sources > h2 {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam::after,
+  .box svg {
+    transition: none;
+  }
+}

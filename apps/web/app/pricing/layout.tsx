@@ -1,6 +1,5 @@
 import { BILLING_PLAN_PRICING, COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
-import '@/features/marketing/components/system/public-reference.css';
 import QueryRuntimeProvider from '../QueryRuntimeProvider';
 
 const { free, basic, premium, max, ultra, team } = BILLING_PLAN_PRICING;

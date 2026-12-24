@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PlanComparisonTable } from './PlanComparisonTable';
@@ -8,7 +9,7 @@ import {
   textCell,
   type PlanComparisonGroup,
   type PlanComparisonPlan,
-} from './PlanComparisonValue';
+} from './plan-comparison-cell';
 
 type ReactI18nextModule = typeof import('react-i18next');
 
@@ -49,11 +50,24 @@ const GROUPS: PlanComparisonGroup[] = [
   },
 ];
 
+function PickableTable({ plans }: { plans: PlanComparisonPlan[] }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  return (
+    <PlanComparisonTable
+      labelledBy="compare-title"
+      plans={plans}
+      groups={GROUPS}
+      pickedPlanId={picked}
+      onPick={setPicked}
+    />
+  );
+}
+
 function renderTable(plans = PLANS) {
   render(
     <>
       <h2 id="compare-title">Compare plans</h2>
-      <PlanComparisonTable labelledBy="compare-title" plans={plans} groups={GROUPS} />
+      <PickableTable plans={plans} />
     </>,
   );
   return screen.getByRole('table', { name: 'Compare plans' });
@@ -82,14 +96,14 @@ describe('PlanComparisonTable', () => {
     const bodies = [...table.querySelectorAll('tbody')];
     expect(bodies).toHaveLength(GROUPS.length);
     bodies.forEach((body, index) => {
-      const heading = body.querySelector('tr.agi-compare-group th');
+      const heading = body.querySelector('tr[data-part="compare-group"] th');
       expect(heading).toHaveTextContent(GROUPS[index]!.label);
       expect(heading).toHaveAttribute('scope', 'rowgroup');
       expect(heading).toHaveAttribute('colspan', String(PLANS.length + 1));
-      expect(body.firstElementChild).toHaveClass('agi-compare-group');
-      const rows = [...body.querySelectorAll('tr:not(.agi-compare-group)')];
+      expect(body.firstElementChild).toHaveAttribute('data-part', 'compare-group');
+      const rows = [...body.querySelectorAll('tr:not([data-part="compare-group"])')];
       expect(
-        rows.map((row) => row.querySelector('th .agi-compare-row-label')?.textContent),
+        rows.map((row) => row.querySelector('th [data-part="row-label"]')?.textContent),
       ).toEqual(GROUPS[index]!.rows.map((row) => row.label));
       for (const row of rows) {
         expect(row.firstElementChild).toHaveAttribute('scope', 'row');
@@ -106,13 +120,13 @@ describe('PlanComparisonTable', () => {
     const [usageFree, usageTeam] = [...rowOf('Managed usage').querySelectorAll('td')];
     expect(usageFree).toHaveTextContent('A small allowance');
     expect(
-      [...(usageTeam?.querySelector('.agi-compare-value')?.children ?? [])].map(
+      [...(usageTeam?.querySelector('[data-value]')?.children ?? [])].map(
         (line) => line.textContent,
       ),
     ).toEqual(['Per session', 'Weekly']);
 
     const fast = rowOf('Fast models');
-    expect(fast.querySelector('th .agi-compare-row-note')).toHaveTextContent('Model A, Model B');
+    expect(fast.querySelector('th [data-part="row-note"]')).toHaveTextContent('Model A, Model B');
     const [fastFree, fastTeam] = [...fast.querySelectorAll('td')];
     expect(fastFree?.querySelector('[aria-hidden="true"]')).toHaveTextContent('–');
     expect(fastFree?.querySelector('.sr-only')).toHaveTextContent('notIncluded');
@@ -120,7 +134,7 @@ describe('PlanComparisonTable', () => {
     expect(fastTeam?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(fastTeam?.querySelector('.sr-only')).toHaveTextContent('included');
 
-    expect(rowOf('Managed usage').querySelector('th .agi-compare-row-note')).toBeNull();
+    expect(rowOf('Managed usage').querySelector('th [data-part="row-note"]')).toBeNull();
   });
 
   it('marks a plan the row says nothing about as not included', () => {
@@ -133,8 +147,18 @@ describe('PlanComparisonTable', () => {
     expect(team?.querySelector('.sr-only')).toHaveTextContent('included');
   });
 
+  it('marks the answers that change from the plan before, and nothing in the first column', () => {
+    const table = renderTable();
+    const differs = (column: number) =>
+      [...table.querySelectorAll(`td[data-column="${column}"]`)].map((cell) =>
+        cell.hasAttribute('data-differs'),
+      );
+    expect(differs(0)).toEqual([false, false, false]);
+    expect(differs(1)).toEqual([true, true, true]);
+  });
+
   it('renders nothing when there are no plans to compare', () => {
-    render(<PlanComparisonTable labelledBy="compare-title" plans={[]} groups={GROUPS} />);
+    render(<PickableTable plans={[]} />);
     expect(screen.queryByRole('table')).toBeNull();
   });
 });

@@ -1,0 +1,330 @@
+.head {
+  display: grid;
+  gap: 1.5rem 4rem;
+  padding-block: clamp(3rem, 2rem + 3vw, 5.5rem) 2.5rem;
+}
+
+.head > h1 {
+  max-inline-size: 12em;
+}
+
+.head > div {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 1.25rem 4rem;
+  align-items: end;
+}
+
+/* ---- who to read against ---- */
+
+.choice {
+  position: sticky;
+  inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
+  z-index: 3;
+  padding-block: 0.75rem;
+  background: var(--s-paper);
+}
+
+/* At rest the page's squared paper shows through; once stuck it covers the rows passing beneath. */
+@supports (container-type: scroll-state) {
+  .choice {
+    container-type: scroll-state;
+    background: transparent;
+  }
+
+  .choice::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+  }
+
+  @container scroll-state(stuck: top) {
+    .choice::before {
+      inset-block-start: calc(-1 * var(--s-header));
+      background: var(--s-paper);
+    }
+  }
+}
+
+/* ---- the answers ---- */
+
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.table :is(th, td) {
+  text-align: start;
+  vertical-align: top;
+}
+
+.table tbody th,
+.table tfoot th {
+  color: var(--s-ink);
+  font-size: var(--s-t-body);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.fact {
+  display: block;
+  color: var(--s-text);
+  font-size: var(--s-t-small);
+  line-height: 1.55;
+  text-wrap: pretty;
+  --s-rise: 6px;
+  animation: s-rise var(--s-move) var(--s-out);
+}
+
+.table[data-apps='2'] .fact {
+  max-inline-size: 26rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-lead);
+  line-height: 1.5;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 560;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .more:hover {
+    color: var(--s-link);
+  }
+}
+
+@media (max-width: 899.98px) {
+  .kinds :global(.s-box-show) {
+    max-block-size: 18rem;
+  }
+
+  .choice {
+    margin-inline: calc(var(--s-gutter) * -1);
+    padding-inline: var(--s-gutter);
+    border-block-end: 1px solid var(--s-line);
+  }
+
+  .table,
+  .table tbody,
+  .table tfoot {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.125rem 1.5rem;
+    padding-block: 1.75rem;
+    border-block-end: 1px solid var(--s-line);
+  }
+
+  .table tr > th {
+    grid-column: 1 / -1;
+    font-size: var(--s-t-3);
+  }
+
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block-end: 0.25rem;
+    color: var(--s-ink);
+    font-size: 0.875rem;
+    font-weight: 560;
+    letter-spacing: -0.01em;
+  }
+
+  .table tfoot td:empty {
+    display: none;
+  }
+}
+
+@media (max-width: 559.98px) {
+  .table:not([data-apps='2']) tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .table[data-apps='2'] .fact {
+    font-size: var(--s-t-body);
+  }
+
+  .table tfoot td {
+    margin-block: -0.25rem;
+  }
+
+  .more {
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .who {
+    display: none;
+  }
+
+  .table :is(th, td) {
+    padding: 1.375rem 1.5rem 1.625rem 0;
+    border-block-end: 1px solid var(--s-line);
+  }
+
+  .table thead :is(td, th) {
+    position: sticky;
+    inset-block-start: calc(var(--s-header) - var(--s-bar-gap) + 4.25rem);
+    z-index: 2;
+    padding-block: 1.25rem 1rem;
+    border-block-end-color: var(--s-line-strong);
+    background: var(--s-paper);
+    color: var(--s-ink);
+    font-size: var(--s-t-body);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+
+  .table thead td {
+    inline-size: 17%;
+  }
+
+  .table[data-apps='2'] thead td {
+    inline-size: 26%;
+  }
+
+  .table thead svg,
+  .table thead img,
+  .table thead :global(.s-initial) {
+    display: grid;
+    margin-block-end: 0.625rem;
+  }
+
+  .table tfoot :is(th, td) {
+    border-block-end: 0;
+  }
+
+  .table tbody td {
+    transition: opacity var(--s-quick) linear;
+  }
+}
+
+/* The names follow the choice, and are covered with it. */
+@media (min-width: 900px) {
+  @supports (container-type: scroll-state) {
+    .table thead :is(td, th) {
+      container-type: scroll-state;
+      background: transparent;
+    }
+
+    .table thead :is(td, th)::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+    }
+
+    @container scroll-state(stuck: top) {
+      .table thead :is(td, th)::before {
+        background: var(--s-paper);
+      }
+    }
+  }
+}
+
+/* ---- which kind of app: a box holds the first answers of its comparison ---- */
+
+.sectionHead {
+  padding-block-end: 2.5rem;
+}
+
+.piece {
+  display: grid;
+  gap: 1.25rem;
+  block-size: 100%;
+  padding: 1.5rem var(--s-box-inset) 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.5rem;
+}
+
+.pair > :global(.s-chip) {
+  justify-self: start;
+}
+
+.asked {
+  grid-column: 1 / -1;
+  padding-block: 0.875rem 0.25rem;
+  border-block-start: 1px solid var(--s-line);
+  color: var(--s-soft);
+  font-size: 0.875rem;
+}
+
+.answered {
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* ---- how we compare ---- */
+
+.method {
+  display: grid;
+  gap: 1.5rem 4rem;
+}
+
+.method > div {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .head > div {
+    grid-template-columns: minmax(0, 38rem) auto;
+    justify-content: space-between;
+  }
+
+  .kinds {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .kinds > * {
+    grid-column: span 7;
+    block-size: 29rem;
+  }
+
+  .kinds > :nth-child(4n + 2),
+  .kinds > :nth-child(4n + 3) {
+    grid-column: span 5;
+  }
+
+  .method {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fact {
+    animation: none;
+  }
+}

@@ -1,0 +1,326 @@
+/* ---- shared by the table and the phone's single column ---- */
+
+.planName {
+  display: block;
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.planPrice {
+  display: block;
+  color: var(--s-soft);
+  font-size: 0.875rem;
+  font-weight: 440;
+  line-height: 1.4;
+}
+
+.action {
+  display: inline-block;
+  margin-block-start: 0.5rem;
+  color: var(--s-link);
+  font-size: 0.875rem;
+  font-weight: 560;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.rowLabel {
+  display: block;
+  color: var(--s-ink);
+  font-size: var(--s-t-small);
+  font-weight: 540;
+  line-height: 1.45;
+}
+
+.rowNote {
+  display: block;
+  max-inline-size: 24rem;
+  padding-block-start: 0.125rem;
+  color: var(--s-soft);
+  font-size: 0.875rem;
+  font-weight: 420;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.value {
+  display: inline-grid;
+  gap: 0.125rem;
+  color: var(--value, var(--s-text));
+  font-size: var(--s-t-small);
+  font-weight: var(--value-weight, 440);
+  line-height: 1.45;
+}
+
+.value svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-block: 0.1rem;
+  color: var(--value-mark, var(--s-ink));
+}
+
+.value[data-value='excluded'] {
+  color: var(--s-soft);
+}
+
+@media (hover: hover) {
+  .action:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+/*
+ * ---- the table ----
+ * No column is spent on the questions: each runs across its row, and the answers stand below it in
+ * the same places as the cards above.
+ */
+.table {
+  --columns: repeat(5, minmax(0, 1fr));
+  display: block;
+  inline-size: 100%;
+  text-align: start;
+}
+
+.table[data-plans='2'] {
+  --columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.table :is(thead, tbody) {
+  display: block;
+}
+
+.table tr {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 0 var(--plan-gap, 0.75rem);
+}
+
+.table :is(th, td) {
+  padding: 0;
+  text-align: start;
+}
+
+.table thead {
+  position: sticky;
+  inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
+  z-index: 2;
+  border-block-end: 1px solid var(--s-ink);
+  background: var(--s-paper);
+}
+
+.table thead td {
+  display: none;
+}
+
+.table thead th {
+  padding: 1.125rem 1rem 1rem var(--plan-inset, 1.25rem);
+  background: var(--s-paper);
+}
+
+/* While the names are stuck, their own ground reaches up to cover the rows behind the site's bar. */
+@supports (container-type: scroll-state) {
+  .table thead {
+    container-type: scroll-state;
+  }
+
+  @container scroll-state(stuck: top) {
+    .table thead::before {
+      content: '';
+      position: absolute;
+      inset: auto 0 100%;
+      block-size: var(--s-header);
+      background: var(--s-paper);
+    }
+  }
+}
+
+.table tbody tr {
+  position: relative;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.table tr[data-part='compare-group'] {
+  border-block-end-color: var(--s-line-strong);
+}
+
+.table [data-part='compare-group'] th {
+  grid-column: 1 / -1;
+  padding: 2.75rem var(--plan-inset, 1.25rem) 0.75rem;
+  color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.table tbody th[scope='row'] {
+  display: flex;
+  z-index: 1;
+  grid-area: 1 / 1 / auto / -1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  padding: 0.875rem var(--plan-inset, 1.25rem) 0;
+  pointer-events: none;
+}
+
+.table .rowNote {
+  max-inline-size: none;
+  padding: 0;
+}
+
+/* An answer's ground runs the height of the row, behind its question. */
+.table tbody td {
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-template-rows: subgrid;
+  padding: 0 1rem 0.9375rem var(--plan-inset, 1.25rem);
+}
+
+.table tbody td > * {
+  grid-row: 2;
+  align-content: start;
+  justify-self: start;
+  padding-block-start: 0.25rem;
+}
+
+.table [data-column='0'] {
+  grid-column: 1;
+}
+
+.table [data-column='1'] {
+  grid-column: 2;
+}
+
+.table [data-column='2'] {
+  grid-column: 3;
+}
+
+.table [data-column='3'] {
+  grid-column: 4;
+}
+
+.table [data-column='4'] {
+  grid-column: 5;
+}
+
+/* ---- one plan on a phone ---- */
+
+.list {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .list {
+    display: block;
+  }
+
+  .table {
+    display: none;
+  }
+}
+
+@media (max-width: 767.98px) and (scripting: none) {
+  .list {
+    display: none;
+  }
+
+  .table {
+    display: block;
+    min-inline-size: 60rem;
+  }
+}
+
+.picker {
+  position: sticky;
+  inset-block-start: calc(var(--s-header) - var(--s-bar-gap));
+  z-index: 2;
+  margin-inline: calc(var(--s-gutter) * -1);
+  padding: 0.625rem var(--s-gutter);
+  border-block-end: 1px solid var(--s-line);
+  background: var(--s-paper);
+}
+
+[data-site] .picker > div {
+  display: flex;
+}
+
+[data-site] .picker button {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding-inline: 0.25rem;
+}
+
+@supports (container-type: scroll-state) {
+  .picker {
+    container-type: scroll-state;
+  }
+
+  @container scroll-state(stuck: top) {
+    .picker::before {
+      content: '';
+      position: absolute;
+      inset: auto 0 100%;
+      block-size: var(--s-header);
+      background: var(--s-paper);
+    }
+  }
+}
+
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 1.25rem 0.5rem;
+}
+
+.listHead .action {
+  margin: 0;
+  padding-block: 0.625rem;
+}
+
+.listHeading {
+  padding-block: 2rem 0.625rem;
+  border-block-end: 1px solid var(--s-line-strong);
+  font-size: var(--s-t-3);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.listRows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  padding-block: 0.875rem;
+  border-block-end: 1px solid var(--s-line);
+}
+
+.listRows dd {
+  animation: swap var(--s-move) var(--s-out);
+}
+
+.listRows [data-differs] {
+  --value: var(--s-ink);
+  --value-weight: 640;
+  --value-mark: var(--s-mark);
+}
+
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listRows dd {
+    animation: none;
+  }
+}

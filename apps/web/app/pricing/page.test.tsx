@@ -179,17 +179,13 @@ vi.mock('@features/billing/hooks/use-billing-queries', () => ({
 vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: unknown) => unknown) => selector(testState.account),
 }));
-vi.mock('@shared/components/layout/Header', () => ({ Header: () => <div /> }));
 vi.mock('@shared/components/ServiceNotices', () => ({
   ServiceNotices: ({ scope }: { scope: string }) => (
     <div data-testid="service-notices" data-scope={scope} />
   ),
 }));
-vi.mock('@/features/marketing/components/MarketingFooter', () => ({
-  MarketingFooter: () => <div />,
-}));
-vi.mock('@/features/marketing/components/Reveal', () => ({
-  Reveal: ({ children }: { children?: React.ReactNode }) => <article>{children}</article>,
+vi.mock('@/features/site/components/SitePage', () => ({
+  SitePage: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
 }));
 vi.mock('@/features/marketing/components/WaitlistModal', () => ({
   WaitlistTrigger: ({ label }: { label: string }) => <button>{label}</button>,
@@ -258,7 +254,7 @@ function teamBillingLine(): string | null | undefined {
   return screen
     .getByRole('heading', { name: 'Team' })
     .closest('article')!
-    .querySelector('.agi-tier-seat-billing')?.textContent;
+    .querySelector('[data-part="seat-billing"]')?.textContent;
 }
 
 const INCLUDED = 'Included';
@@ -280,10 +276,10 @@ interface ComparisonRowView {
 }
 
 function comparisonValue(holder: Element | null | undefined): string {
-  const value = holder?.querySelector('.agi-compare-value');
+  const value = holder?.querySelector<HTMLElement>('[data-value]');
   if (!value) return '';
-  if (value.classList.contains('agi-compare-value--included')) return INCLUDED;
-  if (value.classList.contains('agi-compare-value--excluded')) return NOT_INCLUDED;
+  if (value.dataset['value'] === 'included') return INCLUDED;
+  if (value.dataset['value'] === 'excluded') return NOT_INCLUDED;
   return [...value.children].map((line) => line.textContent ?? '').join(' · ');
 }
 
@@ -302,7 +298,7 @@ function comparisonPlanHeaders(): HTMLElement[] {
 
 function comparisonPlans(): string[] {
   return comparisonPlanHeaders().map(
-    (header) => header.querySelector('.agi-compare-plan-name')?.textContent ?? '',
+    (header) => header.querySelector('[data-part="compare-plan-name"]')?.textContent ?? '',
   );
 }
 
@@ -321,8 +317,8 @@ function comparisonRows(): ComparisonRowView[] {
     expect(cells).toHaveLength(plans.length);
     return [
       {
-        label: header.querySelector('.agi-compare-row-label')?.textContent ?? '',
-        note: header.querySelector('.agi-compare-row-note')?.textContent ?? '',
+        label: header.querySelector('[data-part="row-label"]')?.textContent ?? '',
+        note: header.querySelector('[data-part="row-note"]')?.textContent ?? '',
         cells: Object.fromEntries(
           plans.map((plan, index) => [plan, comparisonValue(cells[index])]),
         ),
@@ -447,36 +443,32 @@ describe('PricingPage', () => {
   it('switches between five individual plans and Team plus Enterprise without badges or highlighted plans', () => {
     render(<PricingPage />);
 
-    const cards = [...document.querySelectorAll('.agi-tier-grid--plans > article')];
-    expect(cards.map((card) => card.querySelector('.agi-tier-name')?.textContent)).toEqual([
-      'Free',
-      'Basic',
-      'Premium',
-      'Max',
-      'Ultra',
-    ]);
+    const cards = [...document.querySelectorAll('#pricing-individual-plans > article')];
+    expect(cards.map((card) => card.querySelector('[data-part="plan-name"]')?.textContent)).toEqual(
+      ['Free', 'Basic', 'Premium', 'Max', 'Ultra'],
+    );
     expect(screen.queryByRole('heading', { name: 'Team' })).toBeNull();
-    expect(within(planCard('Free')).getByRole('link', { name: 'freeCta' })).toHaveClass(
-      'agi-tier-cta',
-      'agi-tier-cta--ghost',
+    expect(within(planCard('Free')).getByRole('link', { name: 'freeCta' })).toHaveAttribute(
+      'data-kind',
+      'line',
     );
     showBusinessPlans();
     expect(screen.getByRole('heading', { name: 'Enterprise' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Ultra' })).toBeNull();
-    const grid = document.querySelector('.agi-tier-grid--plans');
+    const grid = document.querySelector('#pricing-individual-plans');
     expect(grid?.contains(planCard('Team'))).toBe(false);
     expect(grid!.compareDocumentPosition(planCard('Team'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.queryByRole('group', { name: 'audienceLabel' })).toBeNull();
-    expect(document.querySelector('.agi-tier-badge, .agi-tier--featured')).toBeNull();
+    expect(document.querySelector('[data-badge], [data-featured]')).toBeNull();
     expect(screen.queryByText(/^(popular|bestValue)$/)).toBeNull();
 
     const planButtons = cards.map((card) =>
-      card.querySelector('.agi-tier-cta-group > .agi-tier-cta'),
+      card.querySelector('[data-part="plan-action"] > .s-btn'),
     );
     expect(planButtons.every(Boolean)).toBe(true);
-    const paidButtons = [...planButtons.slice(1), planCard('Team').querySelector('.agi-tier-cta')];
+    const paidButtons = [...planButtons.slice(1), planCard('Team').querySelector('.s-btn')];
     for (const button of paidButtons) {
-      expect(button?.className).toBe('agi-tier-cta');
+      expect(button).toHaveAttribute('data-kind', 'dark');
     }
     showIndividualPlans();
     expect(screen.getByRole('heading', { name: 'Ultra' })).toBeVisible();
@@ -1523,7 +1515,9 @@ describe('PricingPage', () => {
     expect(comparisonPlans()).toEqual(['Free', 'Basic', 'Premium', 'Max', 'Ultra']);
     for (const header of comparisonPlanHeaders()) {
       expect(header).toHaveAttribute('scope', 'col');
-      expect(header.querySelector('.agi-compare-plan-price')?.textContent?.trim()).not.toBe('');
+      expect(
+        header.querySelector('[data-part="compare-plan-price"]')?.textContent?.trim(),
+      ).not.toBe('');
     }
     expect(comparisonPlanHeader('Free')).toHaveTextContent('$0perMonth');
     expect(comparisonPlanHeader('Basic')).toHaveTextContent('$8perMonth');
@@ -1532,8 +1526,8 @@ describe('PricingPage', () => {
     expect(comparisonPlanHeader('Ultra')).toHaveTextContent('$200perMonth');
 
     const groups = [...table.querySelectorAll('tbody')].map((body) => ({
-      heading: body.querySelector('tr.agi-compare-group th'),
-      rows: [...body.querySelectorAll('th[scope="row"] .agi-compare-row-label')].map(
+      heading: body.querySelector('tr[data-part="compare-group"] th'),
+      rows: [...body.querySelectorAll('th[scope="row"] [data-part="row-label"]')].map(
         (label) => label.textContent,
       ),
     }));
@@ -1586,7 +1580,7 @@ describe('PricingPage', () => {
       CAPABILITY.enterprise_controls,
       'compareRowTrainsOnContent',
     ]);
-    for (const row of table.querySelectorAll('tbody tr:not(.agi-compare-group)')) {
+    for (const row of table.querySelectorAll('tbody tr:not([data-part="compare-group"])')) {
       expect(row.querySelectorAll('th')).toHaveLength(1);
       expect(row.firstElementChild).toHaveAttribute('scope', 'row');
     }
@@ -1664,7 +1658,7 @@ describe('PricingPage', () => {
 
     const local = formatPrivacyModeLabel('local');
     const byok = formatPrivacyModeLabel('byok');
-    const note = document.querySelector('.agi-compare-footnote');
+    const note = document.querySelector('[data-part="local-note"]');
     expect(note).toHaveTextContent(
       `${local} and ${byok} are always free and are not plans in this table.`,
     );
@@ -2016,7 +2010,7 @@ describe('PricingPage', () => {
     expect(screen.getByRole('button', { name: 'premiumCta' })).toBeEnabled();
     const notice = screen.getByText('Basic checkout is not available yet.');
     expect(planCard('Basic')).toContainElement(notice);
-    expect(notice.closest('.agi-tier-cta-group')).toContainElement(
+    expect(notice.closest<HTMLElement>('[data-part="plan-action"]')).toContainElement(
       screen.getByRole('button', { name: 'basicCta' }),
     );
   });
@@ -2233,8 +2227,8 @@ describe('PricingPage', () => {
   it('answers plan questions on the page and lists what Enterprise adds', () => {
     render(<PricingPage />);
 
-    const questions = [...document.querySelectorAll('details > summary')].map(
-      (summary) => summary.textContent,
+    const questions = [...document.querySelectorAll('[data-part="question"]')].map(
+      (question) => question.textContent,
     );
     expect(questions).toEqual([
       'faqFreeQuestion',

@@ -250,33 +250,24 @@ describe('the neutral public accent', () => {
     }
   });
 
-  it('stays off /pricing, whose links and focus rings draw in neutral ink', () => {
-    const file = 'apps/web/features/marketing/components/pricing/pricing.css';
-    const source = readFileSync(join(REPO_ROOT, file), 'utf8');
-    expect(source, `${file} reads an accent token`).not.toMatch(
-      /--public-accent|--agi-amber|--agi-accent/,
-    );
-
-    const declared = (selector: string, property: string) => {
-      const values: string[] = [];
+  it('stays off /pricing, whose links draw in the site link colour', () => {
+    const folder = 'apps/web/features/site/pricing';
+    const files = readdirSync(join(REPO_ROOT, folder)).filter((name) => name.endsWith('.css'));
+    expect(files.length).toBeGreaterThan(0);
+    const colours = new Map<string, string>();
+    for (const name of files) {
+      const source = readFileSync(join(REPO_ROOT, folder, name), 'utf8');
+      expect(source, `${name} reads an accent token`).not.toMatch(
+        /--public-accent|--agi-amber|--agi-accent|--agi-/,
+      );
       postcss.parse(source).walkRules((rule) => {
-        if (!rule.selectors.some((candidate) => candidate.replace(/\s+/g, ' ') === selector)) {
-          return;
-        }
-        rule.walkDecls(property, (declaration) => {
-          values.push(declaration.value);
+        rule.walkDecls('color', (declaration) => {
+          for (const selector of rule.selectors) colours.set(selector, declaration.value);
         });
       });
-      return values;
-    };
-    const scope = "html [data-design='agi'][data-public-reference='pricing']";
-    expect(declared(`${scope} .agi-ds-link`, 'color')).toEqual(['var(--public-ink)']);
-    expect(declared(`${scope} .agi-ds-link`, 'text-decoration-line')).toEqual(['underline']);
-    expect(
-      declared(
-        `${scope} :is(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible`,
-        'outline-color',
-      ),
-    ).toEqual(['var(--public-ink)']);
+    }
+    for (const selector of ['.notice a', '.routes a', '.terms a', '.includes a', '.action']) {
+      expect(colours.get(selector), selector).toBe('var(--s-link)');
+    }
   });
 });

@@ -1,20 +1,16 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { COMPANY_SITE_NAME } from '@agiworkforce/types';
-import { Header } from '@shared/components/layout/Header';
-import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Breadcrumb,
-  Button,
-  ButtonRow,
-  Checklist,
-  DataTable,
-  Prose,
-  Section,
-  Stack,
-  WEB_ENTRY_HREF,
-} from '@/features/marketing/components/system';
+import { COMPANY_SITE_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
+import { WebAppPreview } from '@/features/marketing/components/app-preview/AppPreviews';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
+import { Action } from '@/features/site/components/Action';
+import { CompanyMark, OWN_MARK } from '@/features/site/components/CompanyMark';
+import { SitePage } from '@/features/site/components/SitePage';
+import { Slate } from '@/features/site/components/Slate';
+import { Window } from '@/features/site/components/Window';
+import { FitBalance } from '@/features/site/models/FitBalance';
+import styles from '@/features/site/models/versus.module.css';
 import {
   COMPARISONS,
   COMPARISON_CRITERIA,
@@ -24,6 +20,8 @@ import {
 } from '@/lib/comparisons/comparisons';
 import { reviewedLabel } from '@/lib/comparisons/reviewed-label';
 import { buildMetadata } from '@/lib/seo/metadata';
+import { SURFACE_STATUS } from '@/lib/surface-status';
+import { PageLink } from '@shared/components/layout/EmbeddedPage';
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -50,136 +48,180 @@ export default async function ComparisonPage({ params }: PageProps) {
   const others = COMPARISONS.filter((entry) => entry.slug !== comparison.slug);
 
   return (
-    <div data-design="agi" className="agi-ds-page">
-      <Header />
-      <main id="main-content">
-        <Section labelledBy="agi-comparison-title">
-          <Stack>
-            <Breadcrumb
-              items={[
-                { label: 'Home', href: '/' },
-                { label: 'Compare AI apps', href: '/compare' },
-                { label: product.name },
-              ]}
-            />
-            <h1 className="agi-ds-h1" id="agi-comparison-title">
-              {comparison.heading}
-            </h1>
-            <Prose size="lg">{comparison.answer}</Prose>
-            <Prose size="sm">
+    <SitePage>
+      <section className={`s-wrap ${styles.head}`} aria-labelledby="versus-title">
+        <nav className={styles.crumbs} aria-label="Breadcrumb">
+          <ol>
+            <li>
+              <PageLink href="/">Home</PageLink>
+            </li>
+            <li>
+              <PageLink href="/compare">Compare AI apps</PageLink>
+            </li>
+            <li aria-current="page">{product.name}</li>
+          </ol>
+        </nav>
+        <h1 className="s-hero" id="versus-title">
+          {comparison.heading}
+        </h1>
+        <div className={styles.halves}>
+          <p className="s-lead">{comparison.answer}</p>
+          <div className={styles.aside}>
+            <p className="s-small">
               Written by the makers of {COMPANY_SITE_NAME}. Facts about {product.name} were read on
               its own pages on{' '}
               <time dateTime={comparison.reviewed}>{reviewedLabel(comparison.reviewed)}</time>.
-            </Prose>
-            <ButtonRow>
-              <Button href={WEB_ENTRY_HREF}>Try it free</Button>
-              <Button href="/pricing" variant="secondary">
+            </p>
+            <div className="s-actions">
+              <Action href={WEB_ENTRY_HREF} arrow>
+                Try it free
+              </Action>
+              <Action href="/pricing" kind="line">
                 See plans
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Section>
-
-        <Section id="table" labelledBy="agi-comparison-table-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-comparison-table-title">
-              {COMPANY_SITE_NAME} and {product.name} side by side
-            </h2>
-            <DataTable
-              caption={`${COMPANY_SITE_NAME} and ${product.name} compared`}
-              rowHeading="Question"
-              columns={[
-                { key: 'us', label: COMPANY_SITE_NAME },
-                { key: 'them', label: product.name },
-              ]}
-              rows={COMPARISON_CRITERIA.map((criterion) => ({
-                id: criterion.id,
-                heading: criterion.label,
-                cells: {
-                  us: OUR_PRODUCT.facts[criterion.id],
-                  them: product.facts[criterion.id],
-                },
-              }))}
-            />
-          </Stack>
-        </Section>
-
-        <Section id="fit" labelledBy="agi-comparison-fit-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-comparison-fit-title">
-              Which one fits you
-            </h2>
-            <div className="agi-ds-grid-2">
-              <div className="agi-ds-card">
-                <h3 className="agi-ds-h3">Pick {product.name} when</h3>
-                <Checklist items={comparison.pickThem} />
-              </div>
-              <div className="agi-ds-card">
-                <h3 className="agi-ds-h3">Pick {COMPANY_SITE_NAME} when</h3>
-                <Checklist items={comparison.pickUs} />
-              </div>
+              </Action>
             </div>
-          </Stack>
-        </Section>
+          </div>
+        </div>
+      </section>
 
-        <Section id="questions" labelledBy="agi-comparison-questions-title" rule ground="2">
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-comparison-questions-title">
-              Questions people ask before switching
-            </h2>
-            {comparison.questions.map((entry) => (
-              <Stack gap="tight" key={entry.question}>
-                <h3 className="agi-ds-h3">{entry.question}</h3>
-                <Prose>{entry.answer}</Prose>
-              </Stack>
+      <section className="s-wrap" id="table" aria-labelledby="versus-table-title">
+        <h2 className="sr-only" id="versus-table-title">
+          {COMPANY_SITE_NAME} and {product.name} side by side
+        </h2>
+        <table className={styles.table} aria-labelledby="versus-table-title">
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className={styles.app}>
+                  <CompanyMark company={OWN_MARK} size={24} />
+                  {COMPANY_SITE_NAME}
+                </span>
+              </th>
+              <td />
+              <th scope="col">
+                <span className={styles.app}>
+                  <CompanyMark company={product.maker} size={24} />
+                  {product.name}
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {COMPARISON_CRITERIA.map((criterion) => (
+              <tr key={criterion.id}>
+                <td>{OUR_PRODUCT.facts[criterion.id]}</td>
+                <th scope="row">{criterion.label}</th>
+                <td>{product.facts[criterion.id]}</td>
+              </tr>
             ))}
-            <Prose>
-              To test the money side with your own numbers, use the{' '}
-              <Link href="/ai-models/cost-calculator" className="agi-ds-link">
-                LLM API cost calculator
-              </Link>
-              .
-            </Prose>
-          </Stack>
-        </Section>
+          </tbody>
+        </table>
+      </section>
 
-        <Section id="sources" labelledBy="agi-comparison-sources-title" rule>
-          <Stack gap="loose">
-            <h2 className="agi-ds-h2" id="agi-comparison-sources-title">
-              Sources
-            </h2>
-            <ul className="list-disc ps-5">
-              {product.sources.map((source) => (
-                <li className="agi-ds-prose" key={source.href}>
-                  <a href={source.href} className="agi-ds-link" rel="noopener">
-                    {source.label}
-                  </a>
-                </li>
-              ))}
+      <div className={`s-wrap ${styles.window}`}>
+        <Window shared>
+          <WebAppPreview />
+        </Window>
+        <Slate>
+          {PRODUCT_NAMES.chat} on the web. {SURFACE_STATUS.web}. The question and answer are an
+          example.
+        </Slate>
+      </div>
+
+      <section className="s-mist" id="fit" aria-labelledby="versus-fit-title">
+        <div className="s-wrap s-chapter">
+          <h2 className={`s-h1 ${styles.fitHead}`} id="versus-fit-title">
+            Which one fits you
+          </h2>
+          <FitBalance
+            sides={[
+              {
+                id: OWN_MARK,
+                name: COMPANY_SITE_NAME,
+                company: OWN_MARK,
+                reasons: comparison.pickUs,
+              },
+              {
+                id: comparison.slug,
+                name: product.name,
+                company: product.maker,
+                reasons: comparison.pickThem,
+              },
+            ]}
+          />
+        </div>
+      </section>
+
+      <section
+        className={`s-wrap ${styles.questions}`}
+        id="questions"
+        aria-labelledby="versus-questions-title"
+      >
+        <div>
+          <h2 className="s-h2" id="versus-questions-title">
+            Questions people ask before switching
+          </h2>
+          <p className={styles.asideNote}>
+            To test the money side with your own numbers, use the{' '}
+            <Link href="/ai-models/cost-calculator" className="s-link">
+              LLM API cost calculator
+            </Link>
+            .
+          </p>
+        </div>
+        <dl>
+          {comparison.questions.map((entry) => (
+            <div key={entry.question}>
+              <dt>{entry.question}</dt>
+              <dd>{entry.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="s-wrap" id="sources" aria-labelledby="versus-sources-title">
+        <div className={styles.sources}>
+          <h2 className="s-h2" id="versus-sources-title">
+            Sources
+          </h2>
+          <div>
+            <h3 className="s-h3">{COMPANY_SITE_NAME}</h3>
+            <ul role="list">
               {OUR_PRODUCT.sources.map((source) => (
-                <li className="agi-ds-prose" key={source.href}>
-                  <Link href={source.href} className="agi-ds-link">
-                    {COMPANY_SITE_NAME}: {source.label}
+                <li key={source.href}>
+                  <Link href={source.href} className="s-link">
+                    {source.label}
                   </Link>
                 </li>
               ))}
             </ul>
-            <Prose>
-              Other comparisons:{' '}
-              {others.map((entry, index) => (
-                <span key={entry.slug}>
-                  {index > 0 ? ', ' : ''}
-                  <Link href={comparisonPath(entry)} className="agi-ds-link">
-                    {entry.product.name}
-                  </Link>
-                </span>
+          </div>
+          <div>
+            <h3 className="s-h3">{product.name}</h3>
+            <ul role="list">
+              {product.sources.map((source) => (
+                <li key={source.href}>
+                  <a href={source.href} className="s-link" rel="noopener">
+                    {source.label}
+                  </a>
+                </li>
               ))}
-              . {product.name} is a trademark of its owner, who has not reviewed this page.
-            </Prose>
-          </Stack>
-        </Section>
-      </main>
-      <MarketingFooter />
-    </div>
+            </ul>
+          </div>
+          <p className={styles.foot}>
+            Other comparisons:{' '}
+            {others.map((entry, index) => (
+              <span key={entry.slug}>
+                {index > 0 ? ', ' : ''}
+                <Link href={comparisonPath(entry)} className="s-link">
+                  {entry.product.name}
+                </Link>
+              </span>
+            ))}
+            . {product.name} is a trademark of its owner, who has not reviewed this page.
+          </p>
+        </div>
+      </section>
+    </SitePage>
   );
 }

@@ -4,10 +4,7 @@ import { createElement } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import {
-  ProviderGrid,
-  type ProviderTile,
-} from '@/features/marketing/components/system/ProviderGrid';
+import { ProviderRoster, type RosterProvider } from '@/features/site/models/ProviderRoster';
 
 const appDir = join(__dirname, '..', '..');
 const read = (relative: string) => readFileSync(join(appDir, relative), 'utf8');
@@ -36,37 +33,45 @@ describe('provider catalog claims', () => {
     },
   );
 
-  it('prints no currency amount and labels billing on every tile', () => {
-    const tiles: ProviderTile[] = [
+  it('prints no currency amount and labels billing on every provider', () => {
+    const providers: RosterProvider[] = [
       {
         id: 'cloud',
         label: 'Cloud',
         defaultModel: 'cloud-default',
-        modelCount: 3,
+        models: ['One', 'Two', 'Three'],
         billing: 'Billed by provider',
         kind: 'cloud',
+        command: 'agi --provider cloud --model cloud-default',
       },
       {
         id: 'gateway',
         label: 'Gateway',
         defaultModel: 'gateway-default',
-        modelCount: 1,
+        models: ['One'],
         billing: 'Billed by provider',
         kind: 'gateway',
+        command: 'agi --provider gateway --model gateway-default',
       },
       {
         id: 'local',
         label: 'Local',
         defaultModel: '',
-        modelCount: 0,
+        models: [],
         billing: 'No key, no meter',
         kind: 'local',
+        command: 'agi --provider local --model <model>',
       },
     ];
-    const { container } = render(createElement(ProviderGrid, { tiles, label: 'Providers' }));
+    const { container } = render(
+      createElement(ProviderRoster, { providers, label: 'Providers', group: 'provider' }),
+    );
     expect(container.textContent).not.toMatch(/[$€£]\s?\d/);
     expect(screen.getAllByText('Billed by provider')).toHaveLength(2);
     expect(screen.queryByText('Provider rates')).toBeNull();
+    expect(
+      [...container.querySelectorAll('[data-part="count"]')].map((count) => count.textContent),
+    ).toEqual(['3 models', '1 model', 'Lists its own models']);
   });
 
   it('integrations hero primary action opens the public connector directory', () => {
