@@ -47,7 +47,7 @@ export default function BlogPage() {
         className={`s-wrap ${styles['guides']}`}
         aria-labelledby="agi-blog-guides-title"
       >
-        <h2 className="s-h3" id="agi-blog-guides-title">
+        <h2 className="s-h2" id="agi-blog-guides-title">
           Buying guides
         </h2>
         <article className={styles['guide']}>
@@ -136,7 +136,9 @@ export default function BlogPage() {
             hold the full archive, with the surfaces each release reached.
           </p>
           <section id="elsewhere" aria-labelledby="agi-blog-elsewhere-title">
-            <h2 id="agi-blog-elsewhere-title">Elsewhere on this site.</h2>{' '}
+            <h2 className="s-h3" id="agi-blog-elsewhere-title">
+              Elsewhere on this site.
+            </h2>{' '}
             <p>
               The{' '}
               <Link href="/about" className="s-link">

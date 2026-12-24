@@ -194,7 +194,7 @@ export default function PressPage() {
           className={styles['boilerplate']}
           aria-labelledby="agi-press-boiler-title"
         >
-          <h2 className="s-h3" id="agi-press-boiler-title">
+          <h2 className="s-h2" id="agi-press-boiler-title">
             Boilerplate in two lengths.
           </h2>
           <Boilerplate

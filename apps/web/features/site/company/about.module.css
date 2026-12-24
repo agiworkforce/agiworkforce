@@ -1,71 +1,94 @@
-/* ---- the opening: a title, then the first sentence of a letter, set over to the right ---- */
+/* One axis for the whole page: every heading and its sentence stand in the middle of it. */
+
+.head {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.head h2 {
+  max-inline-size: 18em;
+}
 
 .hero {
   display: grid;
-  gap: clamp(2.5rem, 1.5rem + 4vw, 5.5rem);
-  padding-block: clamp(3.25rem, 2rem + 5vw, 7rem) clamp(4rem, 3rem + 4vw, 7rem);
+  justify-items: center;
+  padding-block: clamp(2.75rem, 2rem + 3.6vw, 5.5rem) var(--s-chapter);
+  text-align: center;
 }
 
-.opening {
-  color: var(--s-tone);
-  font-size: var(--s-t-2);
-  font-weight: 540;
-  line-height: 1.28;
-  letter-spacing: -0.03em;
-  text-wrap: pretty;
+[data-site] .opening {
+  max-inline-size: 36em;
+  margin-block-start: 1.25rem;
 }
 
-.opening strong {
-  color: var(--s-ink);
-  font-weight: inherit;
+.standing {
+  justify-content: center;
+  margin-block: 1.5rem clamp(2.25rem, 1.75rem + 2vw, 3.5rem);
 }
 
-/* ---- the name, as one sentence whose nouns are the products ---- */
+/* ---- the name: one box for each app that carries it ---- */
 
 .name {
   display: grid;
-  gap: 1.75rem;
+  justify-items: center;
+  gap: var(--s-beat);
   padding-block-end: var(--s-chapter);
 }
 
-.names {
-  color: var(--s-tone);
-  font-size: var(--s-t-1);
-  font-weight: 580;
-  line-height: 1.24;
-  letter-spacing: -0.042em;
-  text-wrap: pretty;
+.apps {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  inline-size: 100%;
 }
 
-.names a {
+.icon {
+  display: grid;
+  place-items: center;
+  block-size: clamp(7rem, 5rem + 7vw, 11rem);
   color: var(--s-ink);
-  text-decoration: none;
-  background: linear-gradient(currentcolor, currentcolor) 0 96% / 100% 2px no-repeat;
-  transition:
-    background-size var(--s-move) var(--s-out),
-    color var(--s-quick) linear;
+}
+
+.icon svg {
+  inline-size: clamp(2.25rem, 1.75rem + 1.6vw, 3.25rem);
+  block-size: auto;
+}
+
+.apps :global(.s-box-words) p {
+  display: block;
+}
+
+/* Two boxes share a phone's width, so the arrow leaves the name's line and stands in the corner. */
+@media (max-width: 599px) {
+  .apps :global(.s-box-words) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 1.125rem 1.125rem;
+  }
+
+  .apps :global(.s-box-go) {
+    position: absolute;
+    inset-block-start: 0.75rem;
+    inset-inline-end: 0.75rem;
+    inline-size: 1.875rem;
+    block-size: 1.875rem;
+  }
 }
 
 .meaning {
-  margin-block-start: clamp(1rem, 2vw, 2rem);
+  max-inline-size: 46rem;
+  color: var(--s-soft);
+  font-size: var(--s-t-small);
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: pretty;
 }
 
 /* ---- three rules on black ---- */
 
 .mission {
   display: grid;
-  gap: clamp(2.5rem, 2rem + 3vw, 5rem);
+  gap: var(--s-beat);
   padding-block: var(--s-chapter);
-}
-
-.missionHead {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.missionHead p {
-  max-inline-size: 44rem;
-  text-wrap: pretty;
 }
 
 .rules {
@@ -109,7 +132,7 @@
 
 .rules summary h3 {
   color: var(--s-tone);
-  font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.5rem);
+  font-size: var(--s-t-2);
   font-weight: 600;
   line-height: 1.14;
   letter-spacing: -0.042em;
@@ -133,7 +156,7 @@
 }
 
 .rules details > p {
-  max-inline-size: 40rem;
+  max-inline-size: 44rem;
   padding-block-end: clamp(1.75rem, 1.25rem + 1.5vw, 2.75rem);
   font-size: var(--s-t-lead);
   line-height: 1.5;
@@ -144,30 +167,40 @@
 
 .founder {
   display: grid;
-  gap: 2rem 4rem;
-  padding-block: calc(var(--s-chapter) * 1.15);
+  justify-items: center;
+  gap: var(--s-beat);
+  padding-block: var(--s-chapter);
+  text-align: center;
 }
 
 [data-site] .quote h2 {
-  max-inline-size: 10.5em;
-  text-indent: -0.42em;
+  max-inline-size: 11em;
+  margin-inline: auto;
 }
 
 .signed {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.25rem 0.875rem;
-  margin-block-start: 1.75rem;
+  margin-block-start: 1.25rem;
 }
 
 .judge {
   display: grid;
-  align-content: start;
-  gap: 0.625rem;
+  justify-items: center;
+  gap: 1rem;
+  inline-size: 100%;
+  margin-block-start: var(--s-beat);
+  padding: clamp(2rem, 1.5rem + 2.4vw, 3.75rem) 1.5rem;
+  border-radius: var(--s-r-box);
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card);
 }
 
 .judge :global(.s-actions) {
-  margin-block-start: 0.875rem;
+  justify-content: center;
+  margin-block-start: 0.75rem;
 }
 
 /* ---- five releases on one line ---- */
@@ -176,14 +209,6 @@
   display: grid;
   gap: var(--s-beat);
   padding-block: var(--s-chapter);
-}
-
-.progressHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1rem 3rem;
 }
 
 .all {
@@ -259,6 +284,8 @@
 
 [data-site] .colophon h2 {
   max-inline-size: 22em;
+  margin-inline: auto;
+  text-align: center;
 }
 
 .facts {
@@ -285,12 +312,6 @@
 }
 
 @media (hover: hover) {
-  .names a:hover {
-    color: var(--s-link);
-    background-position: 100% 96%;
-    background-size: 0 2px;
-  }
-
   .rules summary:hover :is(h3, svg) {
     color: var(--s-ink);
   }
@@ -316,50 +337,8 @@
 }
 
 @media (min-width: 60rem) {
-  .hero,
-  .name,
-  .founder {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-  }
-
-  .hero h1 {
-    grid-column: 1 / -1;
-  }
-
-  .opening {
-    grid-column: 4 / 12;
-  }
-
-  .name h2 {
-    grid-column: 1 / -1;
-  }
-
-  .names {
-    grid-column: 1 / 12;
-  }
-
-  .meaning {
-    grid-column: 4 / 12;
-  }
-
-  .rules details > p {
-    margin-inline-start: calc(100% / 4);
-  }
-
-  .quote {
-    grid-column: 1 / 9;
-    grid-row: 1 / span 2;
-  }
-
-  .because {
-    grid-column: 1 / 8;
-    grid-row: 3;
-  }
-
-  .judge {
-    grid-column: 9 / -1;
-    grid-row: 1 / span 3;
-    align-content: end;
+  .apps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .days {

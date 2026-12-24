@@ -1,0 +1,97 @@
+/* A box of squared paper. Each logo stands in a square, and the product takes nine in the middle. */
+
+.stand {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  inline-size: 100%;
+}
+
+.board {
+  --columns: 5;
+  --rows: 7;
+  position: relative;
+  display: grid;
+  grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--columns), minmax(0, 1fr));
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  aspect-ratio: var(--columns) / var(--rows);
+  overflow: clip;
+  border-radius: var(--s-r-box);
+  background:
+    linear-gradient(var(--s-square-line) 1px, transparent 1px) 0 -1px / 100%
+      calc(100% / var(--rows)),
+    linear-gradient(90deg, var(--s-square-line) 1px, transparent 1px) -1px 0 /
+      calc(100% / var(--columns)) 100%,
+    var(--s-card);
+  box-shadow: var(--s-lift-card);
+}
+
+.board ul {
+  display: contents;
+}
+
+.own {
+  display: grid;
+  grid-area: 3 / 2 / span 3 / span 3;
+  place-items: center;
+  margin: 0.75rem;
+  border-radius: 28px;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-card-near);
+}
+
+.board li {
+  display: grid;
+  grid-area: var(--phone-row) / var(--phone-column);
+  place-items: center;
+  margin: 0.5rem;
+  border-radius: 24%;
+  background: var(--s-card);
+  box-shadow: var(--s-lift-key);
+  color: var(--s-ink);
+  animation: s-pop 520ms var(--s-out) both;
+  animation-delay: calc(180ms + var(--s-i, 0) * 45ms);
+}
+
+.all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  color: var(--s-link);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+@media (min-width: 48rem) {
+  .board {
+    --columns: 13;
+    --rows: 3;
+    max-inline-size: none;
+  }
+
+  .own {
+    grid-area: 1 / 6 / span 3 / span 3;
+  }
+
+  .board li {
+    grid-area: var(--row) / var(--column);
+  }
+}
+
+@media (hover: hover) {
+  .all:hover :global(.s-arrow) > svg:first-child {
+    transform: translateX(115%);
+  }
+
+  .all:hover :global(.s-arrow) > svg:last-child {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board li {
+    animation: none;
+  }
+}
