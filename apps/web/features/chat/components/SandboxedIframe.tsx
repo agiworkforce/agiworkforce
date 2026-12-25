@@ -453,7 +453,7 @@ export function SandboxedIframe({
         >
           <span>
             This artifact&rsquo;s scripts cannot run here, so what you see below is its layout only
-            - controls will not calculate or update. Open the Source tab to read what it does.
+            - controls will not calculate or update. Open its source to read what it does.
           </span>
         </div>
       ) : null}

@@ -23,7 +23,7 @@ The things a reply makes (a web page, a document, a deck) in the chat and in the
 
 ## Set up for this file
 
-- **PREVIEW-FRAME.** Once, before this file. Made pages run their buttons only in a second, separate address. A person adds the line `NEXT_PUBLIC_SANDBOX_ORIGIN=http://127.0.0.1:3002` to `apps/web/.env.local`, restarts the web server, and in one more Terminal, in the repository folder, runs `node infrastructure/sandbox/dev.mjs --port 3002`. Without it a made page that has a script shows "This artifact’s scripts cannot run here, so what you see below is its layout only - controls will not calculate or update. Open the Source tab to read what it does." and its buttons do nothing.
+- **PREVIEW-FRAME.** Once, before this file. Made pages run their buttons only in a second, separate address. A person adds the line `NEXT_PUBLIC_SANDBOX_ORIGIN=http://127.0.0.1:3002` to `apps/web/.env.local`, restarts the web server, and in one more Terminal, in the repository folder, runs `node infrastructure/sandbox/dev.mjs --port 3002`. Without it a made page that has a script shows "This artifact’s scripts cannot run here, so what you see below is its layout only - controls will not calculate or update. Open its source to read what it does." and its buttons do nothing.
 
 ## Flow ARTIFACT-PANEL-01: See a made page, open it in the panel, copy it and download it
 

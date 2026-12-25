@@ -74,7 +74,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Preview/Source toggle; 'Refresh preview' and 'Open in new tab' in the More menu (ArtifactPreview.tsx:2354-2365).
 - Web empty state 'Nothing to preview yet.' (ArtifactPreview.tsx:3228).
-- Web fallback banner: 'This artifact's scripts cannot run here, so what you see below is its layout only - controls will not calculate or update. Open the Source tab to read what it does.' (SandboxedIframe.tsx:413-420).
+- Web fallback banner: 'This artifact's scripts cannot run here, so what you see below is its layout only - controls will not calculate or update. Open its source to read what it does.' (SandboxedIframe.tsx:413-420).
 
 **Journey**
 
