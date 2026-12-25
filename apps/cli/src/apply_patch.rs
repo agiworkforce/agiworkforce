@@ -726,6 +726,11 @@ mod patch_validation_tests {
         let mut shown = patched_texts(&format!("{change}{add}"), &root)
             .await
             .expect("both files");
+        // Git for Windows writes the line endings its own setting names, here as in the project.
+        #[cfg(windows)]
+        for (_, _, after) in &mut shown {
+            *after = after.replace("\r\n", "\n");
+        }
         shown.sort();
         assert_eq!(
             shown,

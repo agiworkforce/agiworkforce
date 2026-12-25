@@ -1676,7 +1676,7 @@ mod tests {
     #[test]
     fn only_a_worktree_its_repository_registered_is_tied_to_it() {
         let temp = tempfile::tempdir().unwrap();
-        let root = temp.path().canonicalize().unwrap();
+        let root = dunce::canonicalize(temp.path()).unwrap();
         let main = root.join("main");
         std::fs::create_dir(&main).unwrap();
         init_repo(&main);
@@ -1692,7 +1692,7 @@ mod tests {
                 linked.to_str().unwrap(),
             ],
         );
-        let common = main.join(".git");
+        let common = std::fs::canonicalize(main.join(".git")).unwrap();
         assert_eq!(registering_common_dir(&linked), Some(common.clone()));
         assert_eq!(own_git_dir(&linked), None);
         assert_eq!(own_git_dir(&main), Some(common.clone()));

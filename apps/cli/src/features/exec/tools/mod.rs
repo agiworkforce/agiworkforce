@@ -19,6 +19,8 @@ use crate::tui::approval_broker::ApprovalRequestKind;
 
 mod bash;
 pub(crate) use bash::command_names_a_credential_file;
+#[cfg(test)]
+pub(crate) use bash::NO_SANDBOX_HERE;
 mod common;
 mod dir_ops;
 mod file_ops;

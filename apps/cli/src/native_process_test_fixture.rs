@@ -513,9 +513,9 @@ pub(crate) async fn windows_refusal_probe(
 }
 
 #[cfg(windows)]
-pub(crate) fn assert_windows_backend_refusal(error: &str) {
+pub(crate) fn assert_windows_backend_refusal(error: &str, refusal: &str) {
     assert!(
-        error.contains("sandbox not available on this platform or host"),
+        error.contains(refusal),
         "canonical unavailable-backend refusal was not reached: {error}"
     );
 }

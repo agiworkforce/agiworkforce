@@ -618,7 +618,9 @@ mod tests {
             {
                 assert!(!result.success, "ran without a sandbox: {}", result.output);
                 assert!(
-                    result.output.starts_with("Sandbox unavailable"),
+                    result
+                        .output
+                        .contains(crate::features::exec::tools::NO_SANDBOX_HERE),
                     "{}",
                     result.output
                 );

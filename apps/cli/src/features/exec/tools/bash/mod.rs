@@ -283,6 +283,10 @@ fn exit_description(status: std::process::ExitStatus) -> String {
 
 /// What the model reads when no command can run here. It cannot start this
 /// program again, so it is told to stop trying and what the user can change.
+/// What a command answers on a computer without a sandbox.
+pub(crate) const NO_SANDBOX_HERE: &str =
+    "commands run only inside a sandbox, and this computer has none";
+
 fn sandbox_unavailable_output(cause: &str) -> String {
     sandbox_unavailable_text(
         cause,
@@ -300,9 +304,9 @@ fn sandbox_unavailable_text(
 ) -> String {
     let mut text = String::from("This command did not run");
     if nothing_installed {
-        text.push_str(
-            ": commands run only inside a sandbox, and this computer has none. Do not try another command; go on with the file tools, and tell the user that commands cannot run here.",
-        );
+        text.push_str(&format!(
+            ": {NO_SANDBOX_HERE}. Do not try another command; go on with the file tools, and tell the user that commands cannot run here."
+        ));
         if os == "linux" {
             text.push_str(
                 " To allow them, the user installs bubblewrap (`bwrap`) and starts this session again.",
@@ -1549,7 +1553,7 @@ mod tests {
                 .await
                 .expect("Windows refusal must be a tool result");
                 assert!(!result.success);
-                assert_windows_backend_refusal(&result.output);
+                assert_windows_backend_refusal(&result.output, super::NO_SANDBOX_HERE);
                 probe.assert_marker_absent();
             })
             .await;
