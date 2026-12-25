@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -21,7 +22,12 @@ import {
   renderIndex,
   withBaseUrl,
 } from '../lib/release-downloads.mjs';
-import { publishRelease, readGitHubRelease, verifyPublic } from './publish-downloads.mjs';
+import {
+  publishRelease,
+  readGitHubRelease,
+  readLocalRelease,
+  verifyPublic,
+} from './publish-downloads.mjs';
 
 const products = loadProducts();
 const cli = products.find((product) => product.tagPrefix === 'v-cli-');
@@ -343,4 +349,53 @@ test('one address feeds the website, the installer and the formula', () => {
     assert.throws(() => normalizeBaseUrl(bad), undefined, bad);
   }
   assert.throws(() => productForTag('v-cli-latest', products), /not a release tag/);
+});
+
+test('a build made on a Mac is published with the same checks', async (t) => {
+  const desktop = products.find((product) => product.tagPrefix === 'v-cloud-desktop-');
+  const folder = mkdtempSync(path.join(tmpdir(), 'desktop-release-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const write = (name, content) => writeFileSync(path.join(folder, name), content);
+  const names = ['AGI-1.2.0-arm64.dmg', 'AGI-1.2.0-arm64.zip'];
+  for (const name of names) write(name, name);
+  const manifest = (list) => list.map((name) => `${digest(name)}  ${name}\n`).join('');
+  write('SHA256SUMS', manifest(names));
+  write('builder-debug.yml', 'left out');
+
+  const release = readLocalRelease(folder, 'v-cloud-desktop-1.2.0-beta.1', desktop);
+  assert.deepEqual([...release.files.keys()], ['SHA256SUMS', ...names]);
+  assert.equal(release.prerelease, true);
+
+  const { store, objects } = await objectServer(t);
+  const publish = (from) =>
+    publishRelease({
+      tag: 'v-cloud-desktop-1.2.0',
+      release: from,
+      products,
+      installerSource,
+      store,
+      log: () => {},
+    });
+  await publish(readLocalRelease(folder, 'v-cloud-desktop-1.2.0', desktop));
+  const offered = parseIndex(objects.get(indexKey(desktop)).body.toString(), desktop);
+  assert.deepEqual(
+    offered[0].assets.map((asset) => asset.name).sort(),
+    ['SHA256SUMS', ...names].sort(),
+  );
+
+  write(names[0], 'changed after it was signed');
+  await assert.rejects(
+    () => publish(readLocalRelease(folder, 'v-cloud-desktop-1.2.0', desktop)),
+    /does not match SHA256SUMS/,
+  );
+  write('SHA256SUMS', manifest([names[1]]));
+  assert.throws(
+    () => readLocalRelease(folder, 'v-cloud-desktop-1.2.0', desktop),
+    /not in SHA256SUMS/,
+  );
+  write('SHA256SUMS', `${digest('x')}  ../x.dmg\n`);
+  assert.throws(
+    () => readLocalRelease(folder, 'v-cloud-desktop-1.2.0', desktop),
+    /outside the folder/,
+  );
 });

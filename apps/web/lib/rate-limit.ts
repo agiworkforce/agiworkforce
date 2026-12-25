@@ -24,11 +24,12 @@ const isProductionRuntime = isRateLimitProductionRuntime();
 
 if (isProductionRuntime && !hasRedisEnv) {
   throw new Error(
-    'SEV-WEB-13: Redis REST credentials are required in production, set ' +
+    'SEV-WEB-13: a shared Redis is required in production, set ' +
       'UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN (or the Vercel KV ' +
-      'integration names KV_REST_API_URL + KV_REST_API_TOKEN). In-memory rate ' +
-      'limiting is ineffective across function instances. Set them on the ' +
-      'agiworkforce project (Production + Preview) and redeploy.',
+      'integration names KV_REST_API_URL + KV_REST_API_TOKEN), or on a server of ' +
+      'your own AGI_KV_PROVIDER=redis + AGI_KV_REDIS_URL. In-memory rate ' +
+      'limiting is ineffective across instances. Set them for this deployment ' +
+      'and redeploy.',
   );
 }
 

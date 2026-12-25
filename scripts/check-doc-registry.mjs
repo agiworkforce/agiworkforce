@@ -19,6 +19,7 @@ const DOC_TIERS = new Set([
   'generated',
   'marketing',
   'product',
+  'qa',
   'research',
   'runbooks',
   'security',
@@ -39,6 +40,10 @@ const ROOT_DOCS = new Set([
   'SECURITY.md',
   'THIRD_PARTY_LICENSES.md',
 ]);
+
+// The two documents that sit above the tiers: the index, and the setup of the production machine,
+// which spans them all (D-2026-12-25-02).
+const DOCS_ROOT = new Set(['docs/README.md', 'docs/MAC_STUDIO_SETUP.md']);
 
 // Markdown that is not documentation: shipped content, tool-owned output,
 // byte-sensitive fixtures, and files a packaging step addresses by exact path.
@@ -118,7 +123,7 @@ function classify(file) {
   if (NON_DOC_FILES.has(file)) return null;
 
   if (file.startsWith('docs/')) {
-    if (file === 'docs/README.md') return null;
+    if (DOCS_ROOT.has(file)) return null;
     const tier = file.split('/')[1];
     return DOC_TIERS.has(tier)
       ? null

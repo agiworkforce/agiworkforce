@@ -24,6 +24,7 @@ import { isProductionRuntime } from './config/runtime-environment';
 import { recordConfigurationState } from './observability/metrics';
 import { DEFAULT_OTEL_SERVICE_NAME } from './observability/otel-config';
 import { totpKeysourceValidationError } from './crypto/totp-keysource';
+import { hasSharedStoreCredentials } from './redis-outage-policy';
 import { parseMaintenanceWindow } from './service-notices/maintenance-window';
 import {
   DEFAULT_GOOGLE_NEW_ACCOUNT_LIMIT,
@@ -106,10 +107,11 @@ export function validateRequiredEnvVars(): ValidationResult {
   const hasRedisRestToken = !!(
     process.env['UPSTASH_REDIS_REST_TOKEN'] || process.env['KV_REST_API_TOKEN']
   );
-  if (!hasRedisRestUrl || !hasRedisRestToken) {
+  if (!(hasRedisRestUrl && hasRedisRestToken) && !hasSharedStoreCredentials()) {
     const message =
-      'Missing Redis REST credentials for rate limiting: set UPSTASH_REDIS_REST_URL/_TOKEN ' +
-      'or KV_REST_API_URL/_TOKEN. lib/rate-limit.ts throws on import in production ' +
+      'Missing Redis credentials for rate limiting: set UPSTASH_REDIS_REST_URL/_TOKEN ' +
+      'or KV_REST_API_URL/_TOKEN, or AGI_KV_PROVIDER=redis with AGI_KV_REDIS_URL for a Redis ' +
+      'server of your own. lib/rate-limit.ts throws on import in production ' +
       '(SEV-WEB-13), so the server will not boot without them.';
     if (isProductionRuntime()) errors.push(message);
     else warnings.push(message);

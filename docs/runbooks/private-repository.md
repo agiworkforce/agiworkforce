@@ -14,14 +14,11 @@ switch" first: one of its points needs your decision.
 ## Know before you switch
 
 1. **Release keys stop reaching the release jobs.** On the Free plan GitHub ignores environment
-   secrets and environment rules in a private repository. The CLI signing key, the Apple keys, the
-   store keys and the deploy keys live there, so those releases stop with a "secret is required"
-   message. They do not ship unsigned. Choose one:
-   - **GitHub Team, $4 a month for one person** (recommended before the first release after the
-     switch). It brings back environment secrets, the branch and tag limits on them, and repository
-     rules for `main` and the release tags. Required reviewers stay a public or Enterprise feature.
-   - **Stay on Free** and add the keys as repository secrets. Any branch anyone pushes could then
-     read them, so do this only if you accept that everyone who can push can also sign a release.
+   secrets and environment rules in a private repository, so those releases stop with a "secret is
+   required" message. They do not ship unsigned. You decided to stay on Free
+   (`docs/decisions/2026-12-25-zero-infrastructure-cost.md`), so releases are signed on the Mac:
+   "Releases without GitHub's secrets" below. Never add the keys as repository secrets: any pushed
+   branch could read them.
 2. **Nothing forces a pull request to be green before it merges.** The `main-protection` and
    `release-tags` rules and the merge queue stop on Free. Merge only when "CI complete" is green.
 3. **CodeQL and GitHub's secret scanning stop.** They need a paid licence in a private repository.
@@ -198,6 +195,37 @@ Do these in order, at a moment when no check is running.
 - **Before a CLI or Windows release:** **Actions**, **CI**, **Run workflow**, choose the release
   commit's branch, lanes **windows**. The release refuses to start until those two checks passed on
   its exact commit.
+
+## Releases without GitHub's secrets
+
+Built, signed and uploaded on the Mac, with the keys in its keychain. The checks are those of the
+release workflow; only the machine and the last step differ.
+
+| Surface              | On the Mac                                                                                                                                          | State                            |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| AGI Desktop          | `scripts/release/publish-desktop-mac-local.sh <version>` (`docs/runbooks/desktop-electron-macos-release.md`)                                        | built, not run on a Mac yet      |
+| CLI                  | the macOS archives on the Mac and the Linux ones in the runner's virtual machine, `SHA256SUMS` signed with the pinned key from the keychain, upload | designed, see below              |
+| Mobile               | the EAS build run locally, iOS on the Mac and Android in the virtual machine, then submitted                                                        | designed                         |
+| Chrome, VS Code      | the package steps of their workflows, uploaded in the two stores by hand or with the stores' own tools                                              | designed, needs no key on GitHub |
+| Windows (CLI, Tauri) | needs a Windows machine; GitHub's included minutes cover a build now and then                                                                       | open                             |
+
+**What replaces Sigstore for the CLI.** Two signatures cover `SHA256SUMS`. `install.sh` always checks
+the first, made with our key whose public half it carries, and refuses without it. That one moves to
+the Mac unchanged. The second, from Sigstore, says "the workflow `release-cli.yml` at this tag signed
+this", and is checked when `cosign` is installed. It needs no secret, only the identity GitHub gives
+every job. So it stays: a small job of the same `release-cli.yml` takes `SHA256SUMS` from the store,
+checks the Mac's signature against the pinned key, and adds the Sigstore one. The installers do not
+change and stay as strict. What the second signature then proves is less: that our repository vouched
+for the Mac's list at that tag, no longer that GitHub built the files. It writes the repository's name
+and the commit into Sigstore's public log, as today.
+
+**Before the first CLI release from the Mac:** split the signing job of `release-cli.yml` that way, move
+the key into the keychain, and run it once as a pre-release. Until then the CLI has no release path on
+Free.
+
+**Do not let GitHub race the Mac.** A pushed `v-cloud-desktop-*` tag also starts the workflow, which
+stops at the missing keys and deletes its draft. Turn it off once: **Actions**, **Release Desktop Cloud
+Shell**, the three dots, **Disable workflow**.
 
 ## How the Mac is protected
 

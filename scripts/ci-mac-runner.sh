@@ -32,6 +32,8 @@ VM_MEMORY_GB=14
 VM_CPUS=4
 VM_DISK_GB=100
 MACOS_KEEP_GB=16
+# How much the live product takes when it runs on this Mac too (infrastructure/self-host/live.sh).
+LIVE_MEMORY_NOTE="$HOME/.agi-live/memory-gb"
 DISK_BASE_GB=40
 DISK_PER_JOB_GB=40
 MAX_JOBS=6
@@ -97,6 +99,10 @@ inspect_mac() {
   memory_gb=$(($(sysctl -n hw.memsize) / 1073741824))
   cores=$(sysctl -n hw.logicalcpu)
   free_gb=$(($(df -Pk "$HOME" | awk 'NR == 2 { print $4 }') / 1048576))
+  if [ -s "$LIVE_MEMORY_NOTE" ]; then
+    say "The live product runs on this Mac, so $(cat "$LIVE_MEMORY_NOTE") GB stay with it."
+    memory_gb=$((memory_gb - $(cat "$LIVE_MEMORY_NOTE")))
+  fi
   jobs=$(plan_jobs "$memory_gb" "$cores" "$JOBS") || status=$?
   case "$status" in
     0) ;;

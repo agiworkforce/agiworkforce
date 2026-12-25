@@ -1,0 +1,209 @@
+# The product on one Linux machine: a rented server, or the virtual machine on the Mac Studio.
+# host.sh writes the values below from /etc/agi-host/host.env and starts this file. Nothing listens
+# outside the machine: cloudflared, a service of the machine itself, carries visitors to 127.0.0.1.
+name: agi
+
+x-common: &common
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: json-file
+    options: { max-size: 20m, max-file: '5' }
+
+services:
+  web:
+    <<: *common
+    image: agi-web:${AGI_RELEASE_SHA:?}
+    pull_policy: never
+    env_file: [/etc/agi-host/web.env]
+    environment:
+      NODE_ENV: production
+      AGI_DEPLOY_ENV: production
+      AGI_DEPLOY_REGION: ${AGI_REGION:?}
+      AGI_RELEASE_SHA: ${AGI_RELEASE_SHA}
+      AGI_DEPLOYMENT_ID: ${AGI_RELEASE_SHA}
+      # Next.js builds the address of every request from the name and port it listens on, not from
+      # the Host header. Sign-in, checkout and connector links come from that address, so the app
+      # listens as the public host on 443; extra_hosts points that name at the container itself.
+      HOSTNAME: ${AGI_PUBLIC_HOST:?}
+      PORT: '443'
+      NODE_OPTIONS: --max-old-space-size=${AGI_WEB_HEAP_MB:?}
+      NEXT_TELEMETRY_DISABLED: '1'
+      AGI_BOT_PROTECTION: 'off'
+      AGI_DATABASE_PROVIDER: postgres
+      AGI_KV_PROVIDER: redis
+      AGI_RATE_LIMIT_CLIENT_IP_SOURCE: x-real-ip
+      WORKFLOW_TARGET_WORLD: local
+      WORKFLOW_NODE_HTTP: '1'
+      WORKFLOW_LOCAL_DATA_DIR: /app/workflow-data
+      WORKFLOW_LOCAL_BASE_URL: http://127.0.0.1:443
+    extra_hosts: ['${AGI_PUBLIC_HOST}:0.0.0.0']
+    sysctls: { net.ipv4.ip_unprivileged_port_start: '0' }
+    cap_drop: [ALL]
+    volumes:
+      - workflows:/app/workflow-data
+      - /etc/agi-host/tls/ca.crt:/etc/agi/database-ca.crt:ro
+    mem_limit: ${AGI_WEB_MEMORY:?}
+    # /api/health also asks Stripe and Clerk; this asks only whether the process answers.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:443/api/version').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 15s
+      timeout: 10s
+      start_period: 60s
+      retries: 6
+    stop_grace_period: 60s
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [inner, out]
+
+  # Remote Control: pairs a phone with a desktop and passes their encrypted messages on.
+  # On when host.env names AGI_RELAY_HOST.
+  relay:
+    <<: *common
+    profiles: [relay]
+    image: agi-relay:${AGI_RELEASE_SHA}
+    pull_policy: never
+    env_file: [/etc/agi-host/relay.env]
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=192
+      # The gateway writes one address, the visitor's, so one step back is the visitor.
+      TRUST_PROXY: 'true'
+      TRUSTED_PROXY_HOPS: '1'
+      WS_MESSAGE_LIMIT: '100'
+      LOG_LEVEL: info
+      ENABLE_HSTS: 'true'
+    cap_drop: [ALL]
+    volumes:
+      - /etc/agi-host/tls/ca.crt:/etc/agi/database-ca.crt:ro
+    mem_limit: 320m
+    stop_grace_period: 40s
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [inner, out]
+
+  # Malware scanning of uploads. On when host.env says AGI_SCANNER=on; it needs 4 GB for itself.
+  scanner:
+    <<: *common
+    profiles: [scanner]
+    image: agi-scanner:${AGI_RELEASE_SHA}
+    pull_policy: never
+    env_file: [/etc/agi-host/scanner.env]
+    cap_drop: [ALL]
+    shm_size: 512m
+    mem_limit: 4g
+    networks: [inner, out]
+
+  gateway:
+    <<: *common
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    user: '1000:1000'
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    read_only: true
+    tmpfs: ['/config:uid=1000', '/data:uid=1000']
+    environment:
+      AGI_HOSTS: ${AGI_PUBLIC_HOST} ${AGI_EXTRA_HOSTS:-}
+      AGI_WEB: web:443
+      # Without a relay the name must still be one, and nobody can ask for this one.
+      AGI_RELAY_HOST: ${AGI_RELAY_HOST:-relay.invalid}
+      AGI_MAX_BODY: 10MB
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports: ['127.0.0.1:8080:8080']
+    mem_limit: 128m
+    networks: [inner, out]
+
+  scheduler:
+    <<: *common
+    image: node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+    user: '1000:1000'
+    cap_drop: [ALL]
+    read_only: true
+    command: [node, --max-old-space-size=64, /release/infrastructure/self-host/scheduler.mjs]
+    environment:
+      AGI_SCHEDULE_FILE: /release/vercel.json
+      AGI_CRON_SECRET_FILE: /run/agi/cron-secret
+      AGI_SCHEDULER_STATE: /state/runs.json
+      AGI_SCHEDULER_TARGET: http://web:443
+    volumes:
+      - ../..:/release:ro
+      - /etc/agi-host/secrets/cron-secret:/run/agi/cron-secret:ro
+      - /var/lib/agi-host/schedule:/state
+    mem_limit: 128m
+    stop_grace_period: 60s
+    depends_on: [web]
+    networks: [inner]
+
+  postgres:
+    <<: *common
+    image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/agi/admin-password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --data-checksums --locale=C.UTF-8
+    command:
+      - postgres
+      - -cshared_buffers=${AGI_DATABASE_SHARED_BUFFERS:?}
+      - -ceffective_cache_size=${AGI_DATABASE_CACHE:?}
+      - -cmax_connections=80
+      - -cwork_mem=8MB
+      - -cmaintenance_work_mem=128MB
+      - -crandom_page_cost=1.1
+      - -cssl=on
+      - -cssl_cert_file=/run/agi/server.crt
+      - -cssl_key_file=/run/agi/server.key
+      - -clog_min_duration_statement=2000
+      - -clog_parameter_max_length=0
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./postgres/roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ./db.sh:/usr/local/bin/agi-db:ro
+      - /etc/agi-host/secrets/admin-password:/run/agi/admin-password:ro
+      - /etc/agi-host/secrets/app-password:/run/agi/app-password:ro
+      - /etc/agi-host/tls/server.crt:/run/agi/server.crt:ro
+      - /etc/agi-host/tls/server.key:/run/agi/server.key:ro
+    shm_size: 256m
+    mem_limit: ${AGI_DATABASE_MEMORY:?}
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -h, 127.0.0.1]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
+    stop_grace_period: 120s
+    networks: [inner]
+
+  redis:
+    <<: *common
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    user: '999:1000'
+    cap_drop: [ALL]
+    read_only: true
+    command: [redis-server, /run/agi/redis.conf]
+    volumes:
+      - cache:/data
+      - /etc/agi-host/secrets/redis.conf:/run/agi/redis.conf:ro
+    mem_limit: 192m
+    healthcheck:
+      # Without the password a living server answers NOAUTH, which is an answer.
+      test: [CMD-SHELL, 'redis-cli ping 2>&1 | grep -Eq "PONG|NOAUTH"']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [inner]
+
+networks:
+  # No way to the internet.
+  inner: { internal: true }
+  out:
+    driver_opts: { com.docker.network.bridge.name: agi-out }
+
+volumes:
+  database: { name: agi-database }
+  cache: { name: agi-cache }
+  workflows: { name: agi-workflows }

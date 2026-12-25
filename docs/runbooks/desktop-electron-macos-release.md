@@ -43,7 +43,19 @@ file. It builds both architectures, notarizes the apps and the DMGs, then runs
 `scripts/release/verify-desktop-mac-release.sh`, the same checks the workflow
 runs. It never uploads or publishes; the verified files stay in the desktop
 app's build output folder, whose path the script prints last. Publishing them is
-a separate, owner-approved step.
+a separate, owner-approved step:
+
+```bash
+scripts/release/publish-desktop-mac-local.sh --save-keys   # once: the downloads store's four values
+git tag v-cloud-desktop-1.0.0 && git push origin v-cloud-desktop-1.0.0
+scripts/release/publish-desktop-mac-local.sh 1.0.0
+```
+
+It needs no key on GitHub. It refuses a commit that is not on `origin/main` or not tagged, runs the
+workflow's desktop checks and the build above, compares every file with `SHA256SUMS`, uploads, reads each
+file back, and offers the version last. If only the upload failed, repeat its last command,
+`publish-downloads.mjs --tag <tag> --from apps/desktop/release`. Apple's signature, the notarization and
+the updater's own signature check are what a person's Mac verifies; Desktop never used Sigstore.
 
 ## Release from GitHub Actions
 

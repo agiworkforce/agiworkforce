@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
-// Copies one published GitHub release to the public download store. The files go first and are
-// read back, the index that offers them goes last, so a stopped upload is never offered.
+// Copies one release to the public download store: a published GitHub release, or with --from the
+// verified files a Mac built and signed itself. The files go first and are read back, the index that
+// offers them goes last, so a stopped upload is never offered.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +70,30 @@ export async function readGitHubRelease(tag, { repository, token, fetchImpl = gl
     files.set(asset.name, bytes);
   }
   return { prerelease: release.prerelease === true, publishedAt: release.published_at, files };
+}
+
+/** The files of a build on this machine: SHA256SUMS and exactly what it lists. */
+export function readLocalRelease(folder, tag, product, now = new Date()) {
+  const manifest = readFileSync(path.join(folder, 'SHA256SUMS'));
+  const listed = [
+    ...manifest.toString('utf8').matchAll(/^[0-9a-f]{64} [ *](?:\.\/)?(\S.*)$/gm),
+  ].map((match) => match[1]);
+  for (const name of listed) {
+    if (path.basename(name) !== name)
+      throw new Error(`SHA256SUMS lists ${name}, outside the folder`);
+  }
+  const installers = readdirSync(folder).filter((name) => /\.(?:dmg|zip)$/.test(name));
+  const forgotten = installers.filter((name) => !listed.includes(name));
+  if (forgotten.length) throw new Error(`${forgotten.join(', ')} is not in SHA256SUMS`);
+  const signatures = readdirSync(folder).filter((name) => name.startsWith('SHA256SUMS.'));
+  return {
+    prerelease: tag.slice(product.tagPrefix.length).split('+')[0].includes('-'),
+    publishedAt: now.toISOString(),
+    files: new Map([
+      ['SHA256SUMS', manifest],
+      ...[...listed, ...signatures].map((name) => [name, readFileSync(path.join(folder, name))]),
+    ]),
+  };
 }
 
 async function uploadFiles(store, tag, files, log) {
@@ -163,7 +188,9 @@ async function main() {
   const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
   const tag = option('--tag');
   if (!tag)
-    throw new Error('usage: publish-downloads.mjs --tag <release tag> [--verify <address>]');
+    throw new Error(
+      'usage: publish-downloads.mjs --tag <release tag> [--from <folder> | --verify <address>]',
+    );
   const products = loadProducts();
   const installerSource = readFileSync(path.join(REPO_ROOT, INSTALLER_PATH), 'utf8');
   const log = (line) => console.log(line);
@@ -174,7 +201,9 @@ async function main() {
     return;
   }
   const environment = process.env;
+  const folder = option('--from');
   if (!environment.AGI_DOWNLOADS_BUCKET) {
+    if (folder) throw new Error('AGI_DOWNLOADS_BUCKET is not set, so there is nowhere to publish');
     if (!isGitHubBase(downloadsBaseUrl())) {
       throw new Error('Downloads no longer come from GitHub, and AGI_DOWNLOADS_BUCKET is not set');
     }
@@ -186,10 +215,12 @@ async function main() {
     products,
     installerSource,
     log,
-    release: await readGitHubRelease(tag, {
-      repository: environment.GITHUB_REPOSITORY,
-      token: environment.GITHUB_TOKEN,
-    }),
+    release: folder
+      ? readLocalRelease(folder, tag, productForTag(tag, products))
+      : await readGitHubRelease(tag, {
+          repository: environment.GITHUB_REPOSITORY,
+          token: environment.GITHUB_TOKEN,
+        }),
     store: createObjectStore({
       endpoint: environment.AGI_DOWNLOADS_ENDPOINT,
       bucket: environment.AGI_DOWNLOADS_BUCKET,

@@ -2,16 +2,13 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { createConnection } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
-import { neonConfig, Pool } from '@neondatabase/serverless';
-import WebSocket, { WebSocketServer } from 'ws';
+import { Pool } from 'pg';
 import { queryWithStatementTimeout } from '../../src/db-query.js';
 
 const container = `agi-relay-timeout-${randomUUID()}`;
 const image = 'postgres@sha256:18cfe3ef5e6815560c98237d6216d1e5119702fb0f3894c8785dd58b8bbe5d73';
 const pools: Pool[] = [];
-let proxy: WebSocketServer | undefined;
 const migration = readFileSync(
   new URL('../../../../apps/web/db/neon/0354_signaling_sessions.sql', import.meta.url),
   'utf8',
@@ -75,29 +72,8 @@ try {
   docker(['exec', '--detach', '--user', 'postgres', container, 'pgbouncer', '/tmp/pgbouncer.ini']);
   const tcpPort = Number(docker(['port', container, '6432/tcp']).split(':').at(-1));
   assert(Number.isInteger(tcpPort) && tcpPort > 0);
-  proxy = new WebSocketServer({ host: '127.0.0.1', port: 0 });
-  proxy.on('connection', (socket) => {
-    const stream = createConnection({ host: '127.0.0.1', port: tcpPort });
-    socket.on('message', (data) => stream.write(data as Buffer));
-    stream.on('data', (data) => {
-      if (socket.readyState === WebSocket.OPEN) socket.send(data);
-    });
-    stream.on('error', () => socket.terminate());
-    stream.on('close', () => socket.close());
-    socket.on('error', () => stream.destroy());
-    socket.on('close', () => stream.destroy());
-  });
-  await new Promise<void>((resolve) => proxy!.once('listening', resolve));
-  const address = proxy.address();
-  assert(address && typeof address !== 'string');
-  neonConfig.webSocketConstructor = WebSocket;
-  neonConfig.wsProxy = () => `127.0.0.1:${address.port}`;
-  neonConfig.useSecureWebSocket = false;
-  neonConfig.forceDisablePgSSL = true;
-  neonConfig.pipelineConnect = false;
-  neonConfig.poolQueryViaFetch = false;
   const pool = new Pool({
-    connectionString: 'postgresql://postgres@127.0.0.1/fixture',
+    connectionString: `postgresql://postgres@127.0.0.1:${tcpPort}/fixture`,
     max: 1,
     query_timeout: 1000,
     connectionTimeoutMillis: 1000,
@@ -122,7 +98,7 @@ try {
     0,
   );
   const impatient = new Pool({
-    connectionString: 'postgresql://postgres@127.0.0.1/fixture',
+    connectionString: `postgresql://postgres@127.0.0.1:${tcpPort}/fixture`,
     max: 1,
     query_timeout: 80,
     connectionTimeoutMillis: 1000,
@@ -171,7 +147,7 @@ try {
     'ALTER DEFAULT PRIVILEGES FOR ROLE relay_fixture_owner IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_rls',
   );
   const owner = new Pool({
-    connectionString: 'postgresql://relay_fixture_owner@127.0.0.1/fixture',
+    connectionString: `postgresql://relay_fixture_owner@127.0.0.1:${tcpPort}/fixture`,
     max: 1,
     query_timeout: 1000,
     connectionTimeoutMillis: 1000,
@@ -476,7 +452,7 @@ try {
   );
   assert.equal((await probeDatabase()).ok, true);
   const observer = new Pool({
-    connectionString: 'postgresql://postgres@127.0.0.1/fixture_cas',
+    connectionString: `postgresql://postgres@127.0.0.1:${tcpPort}/fixture_cas`,
     max: 1,
     query_timeout: 1000,
     connectionTimeoutMillis: 1000,
@@ -651,9 +627,5 @@ try {
   );
 } finally {
   await Promise.allSettled(pools.map((pool) => pool.end()));
-  if (proxy) {
-    for (const socket of proxy.clients) socket.terminate();
-    await new Promise<void>((resolve) => proxy!.close(() => resolve()));
-  }
   docker(['rm', '--force', container]);
 }

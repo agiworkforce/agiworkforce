@@ -10,6 +10,9 @@ outside it, in a plain OCI container with no platform services at all, so that
 `.github/workflows/web-container-drill.yml`, on demand, and on any pull request
 that touches the container path.
 
+The drill proves the image boots with no services. Running the whole product on a machine of our own,
+with a database, Redis, schedules, backups and a way in, is `docs/runbooks/self-host.md`.
+
 Nothing here changes the hosted build. Standalone output, the bot-protection
 provider and the extra file trace are all opt-in, and with none of them set
 `next build` produces exactly what it produced before.
@@ -78,6 +81,17 @@ creates and hands to the non-root user. `WORKFLOW_NODE_HTTP=1` moves those
 requests onto Node's core HTTP client, which is what the app's own undici
 version requires.
 
+The queue is in memory, the runs are on disk: at start the app queues every
+unfinished run again (`apps/web/lib/server/local-workflow-recovery.ts`), so the
+directory must be a volume. The queue's own address, `/.well-known/workflow`,
+has no password outside the platform; whatever stands in front of the container
+must not let the internet reach it.
+
+Next.js takes the address of a request from the name and port it listens on, not
+from the `Host` header, so a container that listens on `0.0.0.0:3000` writes that
+into sign-in and checkout links. A real deployment sets `HOSTNAME` to the public
+host and `PORT` to 443 (`infrastructure/self-host/compose.yaml`).
+
 ## The image
 
 `apps/web/Dockerfile` builds from the repository root, not from `apps/web`:
@@ -90,7 +104,8 @@ DOCKER_BUILDKIT=1 docker build -f apps/web/Dockerfile \
 ```
 
 The root `.dockerignore` keeps `.git`, `node_modules` and every `.env` out of
-the context.
+the context. The other `NEXT_PUBLIC_` settings a deployment bakes in go in with
+`--secret id=public_env,src=<file>`, a shell file that stays out of every layer.
 
 Two stages. The builder runs on the full Node image, because the workspace
 install compiles native modules, installs the whole workspace with a frozen

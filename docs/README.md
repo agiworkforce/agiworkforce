@@ -21,6 +21,7 @@ start with `product/definition.md` and `decisions/README.md`.
 | `product/`       | What the product is and must do                           |
 | `architecture/`  | How the system is built and why                           |
 | `development/`   | How to work in the repository                             |
+| `qa/`            | Test steps for people and computer-use agents             |
 | `standards/`     | Rules the code follows                                    |
 | `security/`      | One security document: `docs/security/security.md`        |
 | `compliance/`    | Verified platform and legal obligations                   |

@@ -92,6 +92,9 @@ export async function register() {
       recordConfigurationState({ component: 'platform-keys', state: 'invalid' });
       throw error;
     }
+
+    const { resumeLocalWorkflows } = await import('./lib/server/local-workflow-recovery');
+    await resumeLocalWorkflows();
   }
 
   const runtime = process.env['NEXT_RUNTIME'];

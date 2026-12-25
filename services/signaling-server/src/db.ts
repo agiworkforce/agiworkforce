@@ -1,4 +1,4 @@
-import { Pool, type QueryResult } from '@neondatabase/serverless';
+import { Pool, type QueryResult } from 'pg';
 import {
   DB_CONNECTION_TIMEOUT_MS,
   DB_PROBE_TIMEOUT_MS,
@@ -60,7 +60,7 @@ function reportTransportError(error: unknown): void {
     if (reportedTransportErrors.has(error)) return;
     reportedTransportErrors.add(error);
   }
-  logger.error({ error }, 'Neon connection transport error');
+  logger.error({ error }, 'Database connection transport error');
 }
 
 function guardTransportErrors(candidate: Pool): Pool {
@@ -102,7 +102,7 @@ function toDbError(error: unknown): DbError {
   const maybe = error as RawDbError;
   return {
     code: maybe?.code,
-    message: maybe?.message ?? 'Unknown Neon query error',
+    message: maybe?.message ?? 'Unknown database query error',
   };
 }
 

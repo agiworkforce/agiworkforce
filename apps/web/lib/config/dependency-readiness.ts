@@ -95,8 +95,8 @@ export const PRODUCTION_DEPENDENCIES: readonly ProductionDependency[] = [
     label: 'Upstash Redis',
     owner: 'key-value',
     requires: [
-      any('UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL'),
-      any('UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN'),
+      any('UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'AGI_KV_REDIS_URL'),
+      any('UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN', 'AGI_KV_REDIS_URL'),
     ],
     criticality: 'core',
     liveProbe: 'api/health',

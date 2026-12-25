@@ -95,7 +95,7 @@ function fakeMac(t, { visibility = 404, memoryGb = 64, cores = 12, freeGb = 400 
           '-I',
           '-c',
           [
-            'import os, pty, sys',
+            'import os, pty, sys, time',
             'typed = sys.argv[1].encode() + b"\\n"',
             'pid, terminal = pty.fork()',
             'if pid == 0: os.execvp(sys.argv[2], sys.argv[2:])',
@@ -105,7 +105,8 @@ function fakeMac(t, { visibility = 404, memoryGb = 64, cores = 12, freeGb = 400 
             '    except OSError: break',
             '    if not chunk: break',
             '    seen += chunk',
-            '    if not sent and b"invisible" in seen: os.write(terminal, typed); sent = True',
+            // The question appears a moment before the terminal stops showing what is typed.
+            '    if not sent and b"invisible" in seen: time.sleep(0.3); os.write(terminal, typed); sent = True',
             'sys.stdout.buffer.write(seen)',
             'sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))',
           ].join('\n'),
@@ -156,6 +157,13 @@ test('check reads the machine and changes nothing', (t) => {
   );
   const memory = fakeMac(t, { memoryGb: 16 }).run('check', '--no-macos');
   assert.match(memory.stderr, /this Mac has 16 GB of memory/);
+});
+
+test('the live product keeps its memory when it runs on the same Mac', (t) => {
+  const mac = fakeMac(t);
+  mkdirSync(path.join(mac.home, '.agi-live'));
+  writeFileSync(path.join(mac.home, '.agi-live/memory-gb'), '8\n');
+  assert.match(mac.run('check', '--no-macos').stdout, /It can run 2 Linux checks at once/);
 });
 
 test('only a clear not found from GitHub counts as private', () => {
