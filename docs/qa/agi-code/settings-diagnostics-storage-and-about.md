@@ -1,6 +1,10 @@
 # AGI Code: settings for maintenance, diagnostics, storage cleanup, licenses and about
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Settings pages "Maintenance", "Diagnostics", "About" and the open source licenses. Controls of the desktop app are in the last section.
 

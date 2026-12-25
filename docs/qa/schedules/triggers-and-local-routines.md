@@ -1,6 +1,10 @@
 # Event triggers, shared schedule links and local routines
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 "Triggers for …" under a schedule's run history, the page behind a shared schedule link, and "On this computer" routines in AGI Desktop. The schedule itself (create, edit, run) is in `schedules/schedules-list-and-form.md`.
 

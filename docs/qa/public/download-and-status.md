@@ -1,6 +1,10 @@
 # Download, status, release notes and the pages that say something is wrong
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The download, status, release notes, sitemap, countries, compare and documentation pages that sit with them, the application forms, and the pages a visitor meets when offline, refused or connecting a device. Operator emails are in messages/emails.md.
 

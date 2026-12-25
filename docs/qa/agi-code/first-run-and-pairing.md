@@ -1,6 +1,10 @@
 # AGI Code: first run, pairing and sign-in pages
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The first page of a fresh AGI Code, setting up the agent, pairing a browser with the server, and the pages that other people or programs open (guest, agent sign-in). Signing in to a model from a thread is also in `agi-code/thread-timeline.md`. AGI Code has no cloud service of its own, so the screens of that service cannot be reached; steps that name them are BLOCKED.
 

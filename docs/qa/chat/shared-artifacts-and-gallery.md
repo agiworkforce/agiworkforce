@@ -1,6 +1,10 @@
 # Gallery, published artifacts and live artifacts
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The gallery of examples and your own artifacts, the public page of a published artifact, the list of live artifacts and the question before an artifact uses your connected apps. Publishing itself is in `chat/artifacts-panel.md`.
 

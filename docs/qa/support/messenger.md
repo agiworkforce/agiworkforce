@@ -1,6 +1,10 @@
 # Support messenger
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The headset "Support" button and the panel it opens: help search, a question to the support assistant, asking for a person, ratings and account actions. The button shows only on the Help center, Support and Contact pages. The staff side is in `support/desk.md`.
 

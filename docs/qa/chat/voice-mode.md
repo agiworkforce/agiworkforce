@@ -1,6 +1,10 @@
 # Voice mode
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Talking with the assistant: the sound-bars button, the call screen, its settings and samples, the microphone and camera questions, and leaving. Dictation into the message box is in `chat/composer-drafts-queue-and-files.md`. Live voice does not go through the test model, so every step that needs a working call is written and marked BLOCKED.
 

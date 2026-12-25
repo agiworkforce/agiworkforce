@@ -1,6 +1,10 @@
 # Help center, support, blog and library pages
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Help, support and blog pages, the FAQ filter, the sitemap filter, the skills and plugin helpers, and the contents and print tools on long pages. The support conversation itself is in `support/messenger.md`.
 

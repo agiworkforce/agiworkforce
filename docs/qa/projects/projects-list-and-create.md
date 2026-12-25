@@ -1,6 +1,10 @@
 # Projects list and new project
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Projects page: make a project, find it, sort, star, edit, archive and delete it. What is inside one project is in `projects/project-page-and-sources.md`; sharing is in `projects/project-sharing.md`.
 

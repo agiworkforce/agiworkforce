@@ -1,6 +1,10 @@
 # Search, command palette, shortcuts, slash commands, chat instructions and feedback
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The workspace search window, the search inside one chat, the command palette, the list of keyboard shortcuts, the commands typed with `/`, the instructions of one chat and the feedback form.
 

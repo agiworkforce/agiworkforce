@@ -1,6 +1,10 @@
 # Images and video
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Make a picture in a chat, change it, look at it large, and what stands there while a video is made. The test model makes every picture as a blue square with a darker frame, free of charge. No video can be made on the test stack.
 

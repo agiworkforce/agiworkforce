@@ -1,6 +1,10 @@
 # AGI Code: issues, workflows and the usage page
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The "Usage" page with its periods, limits and model prices, the "Workflows" page and the "Issues" page. What needs GitHub, another company's agent or a running workflow is in the last flow.
 

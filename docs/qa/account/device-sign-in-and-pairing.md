@@ -1,6 +1,10 @@
 # Signing in another app and pairing a phone
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The web pages that let AGI CLI, AGI Desktop, VS Code and the Chrome extension sign in to an account, and the pairing pages for a phone. The screens inside each app are in that app's own files.
 

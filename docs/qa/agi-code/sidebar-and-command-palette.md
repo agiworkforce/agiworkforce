@@ -1,6 +1,10 @@
 # AGI Code: sidebar, command palette, search and keyboard shortcuts
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The list of threads and projects at the left, the command palette and content search, the keyboard shortcuts, and the notices that come from the whole app. On a Mac, Command is the modifier. Chrome keeps Command N, Command T and Command W for itself, so steps with them are BLOCKED in a browser.
 

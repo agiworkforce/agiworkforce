@@ -1,6 +1,10 @@
 # Sign up and the first run
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 A new account from the first press to the first chat: address, code, age, terms, the two welcome steps, the invitation page and the note about saved artifacts. Logging in is in `account/sign-in.md`.
 

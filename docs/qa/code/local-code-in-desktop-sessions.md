@@ -1,6 +1,10 @@
 # AGI Code in Desktop: local sessions, folders and trust
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Coding sessions on a folder of this Mac, inside AGI Desktop: add a folder, allow commands, start and steer a session, keep the list tidy, and the settings for worktrees. Files, terminal, browser, review and the simulator are in `code/local-code-in-desktop-panes.md`.
 

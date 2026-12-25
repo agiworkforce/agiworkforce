@@ -1,6 +1,10 @@
 # AGI Code: browser preview, phones and simulators
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The browser inside the right panel, its floating window, and the tools for a phone simulator or emulator. In Chrome the page runs in a browser on the AGI Code server, which the server downloads the first time, so that step needs the network. Device steps need Xcode and Android Studio on the Mac.
 

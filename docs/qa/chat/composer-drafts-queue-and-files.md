@@ -1,6 +1,10 @@
 # Composer: follow-ups, long pastes, drafts, dictation, pictures and video, library files
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The rest of the message box: messages queued while an answer runs, long and code pastes, unsent drafts, dictation, picture and video modes, library files, starters and running a past task again. Writing, sending, attaching, the model and the tools menu are in `chat/composer-new-chat.md`.
 
@@ -110,7 +114,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal. Terminal is open.
-- State: two chats exist, A and B, each made with `QA short`. A local file store works, or steps 3 to 5 are BLOCKED.
+- State: two chats exist, A and B, each made with `QA short`. For the idle steps, `premium` is the only account signed in since the last "Log out". A local file store works, or steps 3 to 5 are BLOCKED.
 - Anchors: the message box ("Message input"); chats A and B in the sidebar.
 
 ### Steps
@@ -162,42 +166,53 @@ The dialog may not come when the first tab learned of the change before you type
 | 36 | Repeated press | Run `head -c 10000 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 5 s |
 | 37 | Repeated press | Press Command V | A card "Pasted text.txt" and "Put it back in the message" | 5 s |
 | 38 | Repeated press | Rapid-click "Put it back in the message" | The 10,000 letters are in the box once, not twice | 5 s |
-| 39 | Session ends while idle | Clear the box | The field is empty | 2 s |
-| 40 | Session ends while idle | Type `Idle draft` | The words stand in the field | 2 s |
-| 41 | Session ends while idle | Wait 5 seconds | The box still says "Idle draft" | 6 s |
-| 42 | Session ends while idle | Set up SESSION-REVOKED | The words are still on screen | 10 s |
-| 43 | Session ends while idle | Wait 70 seconds | The words are still on screen, or your chats are gone from the page. Write which | 75 s |
-| 44 | Session ends while idle | Click in the message box | The cursor is in the box, or the sign-in page shows | 10 s |
-| 45 | Session ends while idle | Press Return | Nothing is answered. The sign-in page or a sign-in sentence shows | 15 s |
-| 46 | Session ends while idle | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
-| 47 | Session ends while idle | Open chat A | "Idle draft" is in the box, or in the transcript once | 15 s |
-| 48 | Session ends mid-action | Type ` half` | The first tab shows the sign-in page or a session message | 15 s |
-| 49 | Session ends mid-action | Set up SESSION-END | Your chats and name are gone from the first tab | 15 s |
-| 50 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
-| 51 | Session ends mid-action | Open chat A | The draft is there with or without " half". Write which; an empty box is FAIL | 15 s |
-| 52 | Input limits | Run `head -c 100001 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 10 s |
-| 53 | Input limits | Clear the box | The field is empty | 2 s |
-| 54 | Input limits | Press Command V | A card with "That paste was long, so it was attached as Pasted text.txt", not a filled box | 10 s |
-| 55 | Input limits | Click the plus ("More composer options") | The menu of the message box is open | 2 s |
-| 56 | Input limits | Click "Create image" | A chip "Image" with an x stands under the box | 3 s |
-| 57 | Input limits | Press Command V | "This paste has 100,001 characters, more than the 100,000 a message can hold, so it was kept out of the message." and "Image mode cannot take it as a file. Leave image mode to attach it.", or "Attach as a file". Write which | 10 s |
-| 58 | Input limits | Click the x ("Discard this paste") | The warning is gone | 2 s |
-| 59 | Input limits | Click the chip "Image" | Image mode is off and the chip is gone | 2 s |
-| 60 | Input limits | Click the x on the card | The card is gone | 2 s |
-| 61 | Input limits | Type `<b>😀 سلام` | The words stand in the field | 2 s |
-| 62 | Input limits | Switch to B and back | The characters come back exactly, shown as text | 10 s |
-| 63 | Empty | Clear the box | The field is empty | 2 s |
-| 64 | Empty | Switch to B and back to A | The box is empty; no old draft returns | 10 s |
-| 65 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 40 s |
-| 66 | Error | Type `Sync me` | The words stand in the field | 2 s |
-| 67 | Error | Wait | The words stay. After the retries "This draft couldn't sync to your other devices. Retry when ready." with "Retry" | 40 s |
-| 68 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
-| 69 | Error | Click "Retry" | The message goes away | 15 s |
-| 70 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 5 s |
-| 71 | Offline | Type ` offline` | The words stay in the box | 5 s |
-| 72 | Offline | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 30 s |
-| 73 | Offline | Open chat A in the second tab after 10 seconds | The second tab shows the words with " offline" | 30 s |
-| 74 | Refresh | Reload | The draft is still in the box and nothing was sent. After attaching a file, a reload may say "is no longer attached to this draft. Attach it again to send it." | 10 s |
+| 39 | Session ends while idle | Clear the message box | The field is empty | 2 s |
+| 40 | Session ends while idle | Click chat A in the sidebar | Its transcript and the message box | 5 s |
+| 41 | Session ends while idle | Type `QA long` | The words are in the box | 1 s |
+| 42 | Session ends while idle | Press Return | Lines appear | 5 s |
+| 43 | Session ends while idle | Type `QA echo waiting` | "Send update" shows | 2 s |
+| 44 | Session ends while idle | Press Return | A row "Queued: QA echo waiting" | 2 s |
+| 45 | Session ends while idle | Click chat B | "A queued message is still waiting in the chat you left. It is not sent until you open that chat again." | 5 s |
+| 46 | Session ends while idle | Type `Idle draft` | The words stand in the field | 2 s |
+| 47 | Session ends while idle | Set up MAKE-PAGE | A framed page "Test page" in a third chat | 20 s |
+| 48 | Session ends while idle | Click "Open in panel" | The panel beside the chat | 5 s |
+| 49 | Session ends while idle | Click the three-dot button | The list holds "Edit source" | 2 s |
+| 50 | Session ends while idle | Click "Edit source" | The text can be typed in | 3 s |
+| 51 | Session ends while idle | Type ` two` in the heading "Test page" | "Draft kept on this device" stands beside "Save" | 3 s |
+| 52 | Session ends while idle | Set up SESSION-IDLE | "Signed out due to inactivity. Anything you had not sent stays on this device for 7 days, or until another account signs in here." The 7 days are BLOCKED: `agi.unsent-work-kept:v1` under Application, Local Storage holds the start time `endedAt` | 920 s |
+| 53 | Session ends while idle | Set up SIGN-IN premium | The account button shows your name | 20 s |
+| 54 | Session ends while idle | Click chat B | "Idle draft" is in the box, not sent | 5 s |
+| 55 | Session ends while idle | Click chat A | The row "Queued: QA echo waiting" with "Send now"; it is not sent by itself | 10 s |
+| 56 | Session ends while idle | Click "Send now" | The row goes, and "QA echo waiting" is in the transcript once, answered "waiting" | 30 s |
+| 57 | Session ends while idle | Click the chat with "Test page" | The panel or its card; "Restored your unsaved edits to this artifact" once the panel is open, and the source holds "two". Write which; text without "two" is FAIL | 10 s |
+| 58 | Session ends mid-action | Click chat B | "Idle draft" is still in the box | 5 s |
+| 59 | Session ends mid-action | Set up SESSION-IDLE | The same "Signed out due to inactivity." sentence | 920 s |
+| 60 | Session ends mid-action | Set up SIGN-IN free | No chat, draft, queued row or page of `premium` shows anywhere | 30 s |
+| 61 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 30 s |
+| 62 | Session ends mid-action | Set up SIGN-IN premium | In chat B the box is empty: another account signing in erased what was kept | 30 s |
+| 63 | Input limits | Run `head -c 100001 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 10 s |
+| 64 | Input limits | Clear the box | The field is empty | 2 s |
+| 65 | Input limits | Press Command V | A card with "That paste was long, so it was attached as Pasted text.txt", not a filled box | 10 s |
+| 66 | Input limits | Click the plus ("More composer options") | The menu of the message box is open | 2 s |
+| 67 | Input limits | Click "Create image" | A chip "Image" with an x stands under the box | 3 s |
+| 68 | Input limits | Press Command V | "This paste has 100,001 characters, more than the 100,000 a message can hold, so it was kept out of the message." and "Image mode cannot take it as a file. Leave image mode to attach it.", or "Attach as a file". Write which | 10 s |
+| 69 | Input limits | Click the x ("Discard this paste") | The warning is gone | 2 s |
+| 70 | Input limits | Click the chip "Image" | Image mode is off and the chip is gone | 2 s |
+| 71 | Input limits | Click the x on the card | The card is gone | 2 s |
+| 72 | Input limits | Type `<b>😀 سلام` | The words stand in the field | 2 s |
+| 73 | Input limits | Switch to B and back | The characters come back exactly, shown as text | 10 s |
+| 74 | Empty | Clear the box | The field is empty | 2 s |
+| 75 | Empty | Switch to B and back to A | The box is empty; no old draft returns | 10 s |
+| 76 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 40 s |
+| 77 | Error | Type `Sync me` | The words stand in the field | 2 s |
+| 78 | Error | Wait | The words stay. After the retries "This draft couldn't sync to your other devices. Retry when ready." with "Retry" | 40 s |
+| 79 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
+| 80 | Error | Click "Retry" | The message goes away | 15 s |
+| 81 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 5 s |
+| 82 | Offline | Type ` offline` | The words stay in the box | 5 s |
+| 83 | Offline | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 30 s |
+| 84 | Offline | Open chat A in the second tab after 10 seconds | The second tab shows the words with " offline" | 30 s |
+| 85 | Refresh | Reload | The draft is still in the box and nothing was sent. After attaching a file, a reload may say "is no longer attached to this draft. Attach it again to send it." | 10 s |
 
 ### Pass
 
@@ -209,7 +224,7 @@ Take a screenshot of both tabs, and write the step number, the words in each box
 
 ### Reset
 
-1. Set up GATE-NORMAL and BROWSER-ONLINE, close the second tab and clear the boxes of A and B. Delete chats A and B, and run `pnpm dev:accounts reset premium`.
+1. Set up GATE-NORMAL and BROWSER-ONLINE, close the second tab and clear the boxes of A and B. Delete chats A and B, and run `pnpm dev:accounts reset premium`. Set "Sign out after inactivity" back as it was.
 
 ## Flow CHAT-DRAFTS-03: Dictate a message
 
@@ -258,7 +273,7 @@ First run: to confirm
 | 24 | Session ends mid-action | Click the microphone | Moving bars with an x, a square and an arrow | 5 s |
 | 25 | Session ends mid-action | Set up SESSION-END | Your chats and name are gone from the first tab; no bars | 15 s |
 | 26 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
-| 27 | Session ends mid-action | Click the chat in the sidebar | "Before" is in the message box, added to any words the chat already had; no strip | 10 s |
+| 27 | Session ends mid-action | Click the chat in the sidebar | The message box is empty and there is no strip: logging out erased "Before" and the recording | 10 s |
 | 28 | Input limits | Click the microphone | Moving bars with an x, a square and an arrow | 5 s |
 | 29 | Input limits | Wait 3 seconds | The bars stay flat and the strip is still there | 5 s |
 | 30 | Input limits | Click the square | The box gets "What is five plus six?" (the test model always hears it) | 10 s |
@@ -443,7 +458,7 @@ Other things this box can show. Each needs a state the steps above do not make; 
 | 28 | Session ends mid-action | Click your project | The button names the project | 3 s |
 | 29 | Session ends mid-action | Set up SESSION-END | Your chats and name are gone from the first tab | 15 s |
 | 30 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
-| 31 | Session ends mid-action | Look at the message box | It is empty and the button says "Project": signing out threw away words that were never saved to a chat | 5 s |
+| 31 | Session ends mid-action | Look at the message box | It is empty and the button says "Project": logging out erases unsent words | 5 s |
 | 32 | Input limits | Open the project list | The page or window is in front and has loaded | 3 s |
 | 33 | Input limits | Type `<b>😀 سلام` | The characters show as typed and "No projects found" | 3 s |
 | 34 | Input limits | Run `head -c 2000 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 5 s |

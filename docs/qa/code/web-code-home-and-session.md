@@ -1,6 +1,10 @@
 # AGI Code on the web: home, sessions, transcript and message box
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The page "Code": first set-up, the session list, the box that starts a task, the choices around it and a running session. The changes panel, pull request, sharing and security scan are in `code/web-code-changes-and-share.md`. A running session needs a cloud sandbox and GitHub, which the local stack does not have, so those steps are BLOCKED there.
 
@@ -158,7 +162,7 @@ First run: to confirm
 | 36 | Session ends mid-action | Type `Half a task` | The words stand in the field | 2 s |
 | 37 | Session ends mid-action | Set up SESSION-END | The shared steps are done and this screen is in front again | 60 s |
 | 38 | Session ends mid-action | Reload | The page or window is in front and has loaded | 60 s |
-| 39 | Session ends mid-action | Set up SIGN-IN premium | "Half a task" is back in the box, or the box is empty. Write which; it never belongs to another account | 60 s |
+| 39 | Session ends mid-action | Set up SIGN-IN premium | The box is empty: logging out erases a task that was never sent | 60 s |
 | 40 | Input limits | Type only spaces in an empty box | "Start the task" stays inactive | 3 s |
 | 41 | Input limits | Paste 9000 letters into the box | It keeps 8000 at most | 5 s |
 | 42 | Input limits | Clear | The field is empty | 2 s |

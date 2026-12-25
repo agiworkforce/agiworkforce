@@ -1,6 +1,10 @@
 # Settings: General, Appearance and Keyboard
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The "General" entry of the settings window, with its three parts "General", "Appearance" and "Keyboard": profile, preferences, language, custom commands, theme and shortcuts. Opening and searching the window is in `settings/settings-window-and-search.md`.
 

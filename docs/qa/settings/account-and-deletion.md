@@ -1,6 +1,10 @@
 # Settings: Account, email, API keys and deletion
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The "Account" part of the settings window: the email address, API keys, account and user IDs, linked devices, sessions, recent activity and deleting the account. The "Security" part below it is in `settings/security-and-second-factor.md`.
 

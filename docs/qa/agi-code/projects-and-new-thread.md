@@ -1,6 +1,10 @@
 # AGI Code: projects, new thread, branch, worktree and scripts
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Adding a project, starting a thread, choosing where it works (the checkout or a new worktree, and the branch), project scripts and the git actions. Writing the message is in `agi-code/composer.md`.
 

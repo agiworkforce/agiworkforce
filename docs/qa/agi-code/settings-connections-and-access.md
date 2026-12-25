@@ -1,6 +1,10 @@
 # AGI Code: settings for sharing, environments and device sources
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Settings pages "Sharing & access", "Environments" and "Devices". Pairing a new browser end to end is in `agi-code/first-run-and-pairing.md`. What needs a second machine or a cloud sign-in is in the last flow.
 

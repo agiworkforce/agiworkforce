@@ -1,8 +1,12 @@
 # How to write a flow
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
 
-One file for each module of [INDEX.md](INDEX.md), at most 480 lines. `check:qa-coverage` reads this form, so keep the headings, the table columns and their order. [chat/composer-new-chat.md](chat/composer-new-chat.md) is a finished one.
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
+
+One file for each module of [INDEX.md](INDEX.md), at most 490 lines. `check:qa-coverage` reads this form, so keep the headings, the table columns and their order. [chat/composer-new-chat.md](chat/composer-new-chat.md) is a finished one.
 
 A flow is one thing a person wants, from an entry they can find to a result they can see. Name every control the listed parts show at least once, with its exact words; a control nobody can reach on the test stack is named in a step that is BLOCKED, with the reason. One row is one action. Write what the tester sees, never what the code does.
 

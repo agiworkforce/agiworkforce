@@ -1,6 +1,10 @@
 # Support desk for staff
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The inbox of support cases, a case with its conversation, replies and notes, account actions, refund decisions, the review list and the metrics. The customer side is in `support/messenger.md`. Act only on cases the test accounts opened.
 

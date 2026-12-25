@@ -1,6 +1,10 @@
 # AGI Code: reviewing a pull request, stacks and the review guide
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The "Code" and "Timeline" tabs, comments, the review form, reactions, stacks and the written review guide. The list and the actions are in `agi-code/pull-requests-list-and-detail.md`. Every flow needs a GitHub test account.
 

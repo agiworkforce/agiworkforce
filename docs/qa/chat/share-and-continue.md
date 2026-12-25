@@ -1,6 +1,10 @@
 # Share a chat, open a shared chat, continue it and revoke it
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The share dialog, the public read-only page, continuing a shared chat in your own account and the header of a chat that continues an earlier one. Workspaces are in the sidebar file; published artifacts have their own file.
 

@@ -1,6 +1,10 @@
 # Settings: Privacy, safety and your chat data
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The "Privacy" entry of the settings window with "Safety" under it, archived chats, recently deleted chats, shared links, published pages and the lockdown switch. Memory is in `settings/personalization-and-memory.md`; the data export is in `settings/account-and-deletion.md`.
 

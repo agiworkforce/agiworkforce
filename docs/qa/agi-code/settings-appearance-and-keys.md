@@ -1,6 +1,10 @@
 # AGI Code: settings for appearance, themes, fonts and keyboard shortcuts
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Settings pages "Appearance" and "Keybindings": the colour scheme, themes and their editor, the interface and text settings, and the keys of every command. "Sidebar thread rows" on the same page is in `agi-code/settings-general-and-threads.md`.
 

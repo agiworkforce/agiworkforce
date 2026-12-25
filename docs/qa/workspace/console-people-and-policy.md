@@ -1,6 +1,10 @@
 # Workspace console: people, roles, policy, sharing, identity and audit
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The console an owner or admin of a team workspace uses. Models, data and money are in `workspace/console-data-models-and-spend.md`; seats and invitations in `workspace/team-section.md`.
 

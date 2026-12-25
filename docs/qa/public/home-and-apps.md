@@ -1,6 +1,10 @@
 # Home and the app pages
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The home page, the pages for each app and the get started and customers pages: what each shows first and every part you can press. Header, footer and cookie bar are in `public/header-footer-and-consent.md`.
 

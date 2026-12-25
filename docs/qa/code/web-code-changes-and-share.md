@@ -1,6 +1,10 @@
 # AGI Code on the web: changes, pull request, terminal, sharing and security scan
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What a session produced: the changed files, commit and pull request, the file pane, sharing a session and the security scan. All of it needs a session with a cloud sandbox and a GitHub repository; without them only the refusals can be tested.
 

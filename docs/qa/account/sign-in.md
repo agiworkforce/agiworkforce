@@ -1,6 +1,10 @@
 # Sign in
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The page where a person logs in: address, code, password, other providers, the second factor, and the pages that stand around it (session expired, sign-in that cannot finish, cancelled provider, security links). Sign up and the first run are in `account/sign-up-and-first-run.md`; recovery and suspended accounts are in `account/recovery-and-suspension.md`.
 

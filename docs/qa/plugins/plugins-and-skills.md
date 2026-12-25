@@ -1,6 +1,10 @@
 # Plugins and skills
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The public plugin and skill pages, and Settings, Plugins: the list, the directory, skills of your own and plugins of your own. Connectors are in `plugins/connectors.md`. Marketplaces and recording need more than this Mac.
 

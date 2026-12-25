@@ -1,6 +1,10 @@
 # Sites
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The pages people publish from artifacts: the list, one site's settings, who can open it, its saved data and unpublishing. Making the artifact is in `chat/artifacts-panel.md`.
 

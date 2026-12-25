@@ -1,6 +1,10 @@
 # Settings: Capabilities, voice, notifications, wellbeing, Slack and help
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The entries "Capabilities" (with "Voice"), "Notifications", "Wellbeing", "Slack" and "Help" of the settings window, the reminder that quiet hours show, and the page that connects a Slack account.
 

@@ -1,6 +1,10 @@
 # One project: chats, sources, notes, memory and settings
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The page of a project: header, chats, the Sources tab with "Create from your sources", "Notes" and the files, the memory and defaults in "Project settings", and the side panel of sources in a chat. Making and deleting projects is in `projects/projects-list-and-create.md`; sharing is in `projects/project-sharing.md`.
 
@@ -84,7 +88,7 @@ First run: to confirm
 | 33 | Session ends mid-action | Type `QA half` | The words are in the box | 3 s |
 | 34 | Session ends mid-action | Set up SESSION-END | The first tab shows sign-in or still the project page; write which | 30 s |
 | 35 | Session ends mid-action | Set up SIGN-IN premium | You are signed in | 30 s |
-| 36 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | No third chat; write whether "QA half" is still in the box | 15 s |
+| 36 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | No third chat, and the message box is empty: logging out erases unsent words | 15 s |
 | 37 | Input limits | Clear the message box | The field is empty | 3 s |
 | 38 | Input limits | Press Return | No chat is made and the page stays | 3 s |
 | 39 | Input limits | Type `<b>😀 سلام` | The signs stand in the box as typed | 3 s |

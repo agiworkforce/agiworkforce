@@ -1,6 +1,10 @@
 # AGI Code in Desktop: files, terminal, browser, review and simulator
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The panes beside a local coding session. Adding folders and running sessions is in `code/local-code-in-desktop-sessions.md`.
 

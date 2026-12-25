@@ -1,6 +1,10 @@
 # AGI Code: the thread
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What stands in a thread: your messages, the agent's answers and work steps, approvals, questions, errors and the sign-in help, and what can be done with each. The message box is in `agi-code/composer.md`; the details panel is in `agi-code/thread-details-and-sharing.md`.
 

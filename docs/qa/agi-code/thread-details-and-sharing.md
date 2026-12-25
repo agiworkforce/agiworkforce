@@ -1,6 +1,10 @@
 # AGI Code: thread details, side chats, hand-off and sharing
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The details card at the right of a thread, waiting messages, banners above the box, side chats and subagents, grouping, moving and sharing a thread. Much of it needs things this stack does not have (a second machine, a tunnel, a pull request); those steps are BLOCKED and say why.
 

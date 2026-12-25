@@ -1,6 +1,10 @@
 # The working examples on the organisation pages
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Every control of the drawn consoles and lists on the teams, enterprise, connectors, integrations, security and trust pages. Nothing is sent to anyone.
 

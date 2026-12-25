@@ -1,6 +1,10 @@
 # Scheduled tasks: list, form, run and history
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The "Scheduled" page in the web app: create, edit, pause, run now, share, delete, results and run history. Event triggers, local routines and the shared link's page are in `schedules/triggers-and-local-routines.md`.
 

@@ -1,6 +1,10 @@
 # Settings: Personalization, instructions and memory
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The "Personalization" entry of the settings window: the style of answers, your instructions, what you say about yourself, and memory. Memory in chats and projects is tested in the chat and project files.
 

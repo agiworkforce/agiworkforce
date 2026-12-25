@@ -1,6 +1,10 @@
 # AGI Code: settings for projects, worktrees, source control and the browser
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Settings pages "Projects", "Worktrees", "Source control & issues" and "Browser", with the device switches. What needs GitHub or an issue tracker account is in the last flow.
 

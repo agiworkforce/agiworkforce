@@ -1,6 +1,10 @@
 # Error pages, the confirm question, not found and shared pieces
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The pieces every screen shares: the page that does not exist, the crash pages, the question asked before an action that cannot be undone, a success panel and the field that turns words into chips.
 

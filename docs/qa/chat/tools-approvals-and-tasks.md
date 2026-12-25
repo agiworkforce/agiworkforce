@@ -1,6 +1,10 @@
 # Tools, approvals, plans, tasks and research
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 A tool that asks before it acts, the steps and files of a running task, Deep Research from question to report, and the cards for connected apps. The Tasks page and schedules have their own files.
 

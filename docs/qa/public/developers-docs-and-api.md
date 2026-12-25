@@ -1,6 +1,10 @@
 # Developer pages, documentation and API reference
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The pages for developers, the documentation with its search and contents, and their working examples. The signed-in developer console is in `public/developer-console.md`.
 

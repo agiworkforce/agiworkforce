@@ -1,6 +1,10 @@
 # Emails a person or the operator receives
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Every email the web product sends, what makes it go out, its subject and what it must say. The local stack sends no email unless a test mail key is set, so reading the mail is BLOCKED there; the action on screen and the absence of a send are still tested. Never point a test at a real person's address.
 

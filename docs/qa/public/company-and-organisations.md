@@ -1,6 +1,10 @@
 # Company and organisation pages
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 About, founder, press, careers, partners, teams, enterprise, contact and contact sales. The drawn examples of the organisation pages are worked in public/organisation-examples.md. Nothing is sent to anyone: a button that opens the mail app is read, not pressed.
 

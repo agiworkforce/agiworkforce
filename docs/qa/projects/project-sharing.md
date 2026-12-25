@@ -1,6 +1,10 @@
 # Sharing a project
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Who can open a project, what each person may do, and stopping. It needs a two-person workspace. A workspace member who has no right to share would read "This project is not shared. Only its owner can share it." on a project of their own; no seeded account is one, so no step shows it. For the same reason no step shows the greyed choice "Can edit (their role can only view)" that a member whose role only views would have.
 

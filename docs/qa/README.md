@@ -1,6 +1,10 @@
 # QA: one set of steps for people and for agents
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 One file of steps for each screen or tight group of screens. A person and an agent that uses the screen follow the same file. [INDEX.md](INDEX.md) lists the files, which are written, the order and the 20-minute smoke path; [TEMPLATE.md](TEMPLATE.md) is the form of a flow; [chat/composer-new-chat.md](chat/composer-new-chat.md) is the example to match. The generated lists in `knowledge-base/70-qa/test-plans/` stay the checklist of requirements; these files are the steps. Results go to the evidence records (last section).
 
@@ -123,6 +127,7 @@ Address: `agi-dev-<name>+clerk_test@example.com`. Code: `424242`, always; no ema
 | `free`, `premium`, `max`, `ultra` | One for each plan a person can hold |
 | `team-premium`, `enterprise` | The owner of a two-seat workspace on a Premium seat, and of an Enterprise one |
 | `team`, `team-member` | The owner of a two-seat workspace, and its second member |
+| `free-at-cap`, `free-week-full`, `free-month-full` | Free with its day, its week or its month used up. Reset them on the day of the run |
 | `window-nearly-full` | Premium with its five-hour window 95 percent used |
 | `window-full-extra-usage`, `extra-usage` | Premium that runs on extra usage, or can |
 | `stripe-premium`, `lane-credits` | Billed by a real Stripe test subscription, for every flow about money |
@@ -187,9 +192,9 @@ A flow names these with "Set up". What to see afterwards is in the flow, for its
 
 - **SIGN-IN name.** Open `http://localhost:3000/login`. If a cookie notice shows, click "Necessary only". Type the account's address, press Return. If a password is asked, click "Email me a code". Type `424242`.
 - **SECOND-TAB.** Press Command T in the same browser window and open `http://localhost:3000/chat`.
-- **SESSION-END.** SECOND-TAB, click the account button at the bottom of the sidebar, click "Log out", then switch back to the first tab without reloading it. This ends the session for both tabs, and your chats and name go from the first. In AGI Desktop and on a phone there is no second tab: log out there. Logging out also throws away words typed in a new chat and never sent, on purpose. Words typed in a chat that was already saved come back after signing in.
+- **SESSION-END.** SECOND-TAB, click the account button at the bottom of the sidebar, click "Log out", then switch back to the first tab without reloading it. This ends the session for both tabs, and your chats and name go from the first. In AGI Desktop and on a phone there is no second tab: log out there. Logging out also throws away every word that was typed and never sent, in a new chat and in a saved one, on purpose. The app asks first when something would be lost in an artifact.
 - **SESSION-REVOKED.** In a second browser, signed in as the same account: Settings, Account, "Log out" beside "Log out of all devices", then "Log out everywhere". The first screen keeps working until its ticket runs out, so the wait belongs to this step: switch back and touch nothing for 70 seconds in a browser or in AGI Desktop, 90 seconds on a phone.
-  - Web and AGI Desktop: the page does not move by itself, though your chats and name may be gone from it. A flow that says "unchanged" or "still shows" allows both. The end of the session shows at the next press that needs the server, or at a reload. Unsent messages, queued messages and document changes are kept for the same account for seven days and come back after signing in again; a queued message waits for "Send now". An explicit log out erases them.
+  - Web and AGI Desktop: the page does not move by itself, though your chats and name may be gone from it. A flow that says "unchanged" or "still shows" allows both. The end of the session shows at the next press that needs the server, or at a reload. "Log out everywhere" leaves no unsent words in the other browser. Only a session that came to its own end (the inactivity limit, or its time was up) keeps unsent messages, queued messages and document changes for the same account, for seven days; a queued message then waits for "Send now".
   - Phone: by itself the app comes to the sign-in screen with "Your session ended. Sign in again to continue." Words not yet sent are kept for the same account.
 - **Sign-in page.** Where a flow expects it, two others count: the page headed "Your session expired." with "Sign in again", and, at `/chat` only, the chat for visitors.
 - **SESSION-IDLE.** Settings, Account, "Sign out after inactivity", 15 minutes, "Save security settings". Leave the window visible and touch nothing: the warning comes after 13 minutes, the sign-out after 15.

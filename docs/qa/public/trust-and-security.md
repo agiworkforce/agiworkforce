@@ -1,6 +1,10 @@
 # Trust, security, data use and service levels
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The pages that state what the company does with data and what is and is not in place. The claim search and the header check are worked in `public/company-and-organisations.md`; this file reads the pages.
 

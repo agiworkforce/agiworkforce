@@ -1,6 +1,10 @@
 # Every page of the website in one run
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 One flow that visits every address of the sitemap, in both themes and at a desktop and a phone width, and looks for a page that is empty, broken, overlapping or not found. What each page says and does is in the other files of public/.
 

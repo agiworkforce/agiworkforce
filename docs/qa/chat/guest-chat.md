@@ -1,6 +1,10 @@
 # Chat without an account
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The chat a visitor gets without signing in: the age question, sending, the daily limit and the way to sign up.
 

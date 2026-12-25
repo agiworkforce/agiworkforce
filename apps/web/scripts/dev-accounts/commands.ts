@@ -135,7 +135,7 @@ export async function list(environment: LocalTestEnvironment, print: Print): Pro
       print(
         `  state:   ${label} (${state.plan}), ${state.status}, ` +
           `billed by ${state.billingSource}; five-hour ${state.fiveHourPercent}%, ` +
-          `month ${state.monthlyPercent}%; extra usage ${state.extraUsage ? 'on' : 'off'}, usage credits ${credits}`,
+          `week ${state.weeklyPercent}%, month ${state.monthlyPercent}%; extra usage ${state.extraUsage ? 'on' : 'off'}, usage credits ${credits}`,
       );
       print(`  user:    ${userId}`);
       print(`  sign in: await signInAsDevAccount(page, '${account.name}')`);

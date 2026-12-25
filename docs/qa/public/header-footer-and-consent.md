@@ -1,6 +1,10 @@
 # Public header, footer and cookie choices
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What every public page shares: the header and its menus, search, the light and dark switch, the phone menu, the cookie bar, the footer and the old addresses that move you on. Nobody is signed in unless a step says so. The pages themselves are in the other files of `public/`; the contact band and the Enterprise dialog in public/contact-band-and-enterprise.md, and every address of the sitemap in public/every-page.md.
 

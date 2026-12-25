@@ -1,6 +1,10 @@
 # Sidebar, app frame, account menu and notices
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The column at the left, its chats and projects, the account menu, the header of a chat and the notices around the page. Renaming, moving and deleting from the title of a chat are in `chat/chats-list-and-conversation-menu.md`.
 
@@ -393,7 +397,7 @@ First run: to confirm
 | 46 | Session ends mid-action | Type `Half a thought` | The words are in the box | 2 s |
 | 47 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
 | 48 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
-| 49 | Session ends mid-action | Open the same chat | "Half a thought" is in the box, or the box is empty. Write which | 15 s |
+| 49 | Session ends mid-action | Open the same chat | The box is empty: logging out erases unsent words | 15 s |
 | 50 | Input limits | Resize the window to 390 by 844 | A top row with "Open navigation"; no control lies over another and nothing scrolls sideways | 5 s |
 | 51 | Input limits | Resize the window to 1280 by 800 | The sidebar is back | 5 s |
 | 52 | Empty | Open `http://localhost:3000/chat` | No "Share" button and no error line | 10 s |

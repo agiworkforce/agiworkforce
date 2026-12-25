@@ -1,6 +1,10 @@
 # AGI Code: settings for voice, read aloud, microphones and screen capture
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Settings pages "Voice" and "SnapShots". Dictating into the message box is in `agi-code/composer.md`. Screen capture works only in the desktop app. Downloads and real keys are in the last section.
 

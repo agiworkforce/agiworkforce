@@ -1,6 +1,10 @@
 # Console: accounts, staff, refunds, feedback and plans
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The staff console's work with people and what they pay. Costs and operations are in `admin/console-costs-and-operations.md`, controls over the service in `admin/console-service-and-safety.md`. Act only on test accounts, with Stripe in test mode.
 

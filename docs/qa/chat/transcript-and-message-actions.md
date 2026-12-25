@@ -1,6 +1,10 @@
 # Transcript and message actions
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The messages of a chat: reading, copying, editing, retrying, versions and branches, rating, reporting, and the notices under an answer. Tables, code, maps and cards inside an answer are in `chat/answer-blocks.md`; tools and approvals in `chat/tools-approvals-and-tasks.md`.
 
@@ -184,7 +188,7 @@ With more than one version of an answer the menu also has "Delete this response 
 | 38 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
 | 39 | Session ends mid-action | Open the edit field, change text | The page or window is in front and has loaded | 15 s |
 | 40 | Session ends mid-action | Set up SESSION-END | The sign-in page or a session message | 15 s |
-| 41 | Session ends mid-action | Set up SIGN-IN premium | The first words are intact; an unfinished edit may be gone. Write which | 15 s |
+| 41 | Session ends mid-action | Set up SIGN-IN premium | The first words are intact and the unfinished edit is gone | 15 s |
 | 42 | Input limits | Open the edit field | The page or window is in front and has loaded | 2 s |
 | 43 | Input limits | Clear it | "Save & Retry" is greyed out | 2 s |
 | 44 | Input limits | Run `head -c 100001 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 5 s |

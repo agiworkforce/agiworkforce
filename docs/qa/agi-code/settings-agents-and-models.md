@@ -1,6 +1,10 @@
 # AGI Code: settings for agents and models
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Settings page "Agents": the AGI agent's card, its models and a second copy of it. Only the AGI agent is offered in this build. The writers of short text and the usage sources on the same page are in settings-text-writers-and-usage-sources.md.
 

@@ -1,6 +1,10 @@
 # AGI Code: the message box
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Writing and sending, stopping, waiting messages, files and secrets, the model, effort and permission menus, commands, mentions, stash and dictation. What the agent answers is in `agi-code/thread-timeline.md`; branch and worktree are in `agi-code/projects-and-new-thread.md`.
 

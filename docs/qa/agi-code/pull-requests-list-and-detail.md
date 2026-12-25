@@ -1,6 +1,10 @@
 # AGI Code: the pull requests list and one pull request
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The "Pull requests" page, its filters and rows, one pull request with its actions, and a thread's linked pull requests. Code, comments, reviews, stacks and the guide are in `agi-code/pull-requests-review-and-guide.md`. Only the first flow runs without GitHub.
 

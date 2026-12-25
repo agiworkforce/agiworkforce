@@ -1,6 +1,10 @@
 # Connectors
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The public connector pages, the MCP server directory, and Connectors inside Settings, Plugins. The local stack has no connector account of its own. The two Todoist flows connect a real one; what needs still more is in the last flow.
 

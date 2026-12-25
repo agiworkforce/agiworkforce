@@ -1,6 +1,10 @@
 # Settings window: open, move, search and links
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The settings window of the web app: how it opens and closes, its list at the left, its search, and the addresses that open one part of it. What each part does is in the other files of `settings/` and in the billing and usage files.
 

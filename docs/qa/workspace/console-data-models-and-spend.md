@@ -1,6 +1,10 @@
 # Workspace console: models, connectors, code, MCP, plugins and retention
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What a workspace owner sets about models, connections, code, plugins, servers, holds and retention. Usage, billing and keys are in `workspace/console-usage-keys-and-billing.md`, people and policy in `workspace/console-people-and-policy.md`.
 

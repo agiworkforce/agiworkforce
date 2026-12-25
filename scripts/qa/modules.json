@@ -600,7 +600,8 @@
         "file:apps/web/features/settings/components/WebSettingsModal*",
         "file:apps/web/features/settings/components/SettingsSectionLink*",
         "file:apps/web/features/settings/components/StackedSettingsPane*",
-        "file:apps/web/features/settings/components/SettingsPreferenceRow*"
+        "file:apps/web/features/settings/components/SettingsPreferenceRow*",
+        "file:apps/web/features/settings/components/SignInAgain*"
       ]
     },
     {
@@ -1773,13 +1774,84 @@
       ]
     },
     {
-      "file": "cli/commands.md",
-      "title": "CLI: subcommands for the account, tools, sessions and the machine",
+      "file": "cli/commands-tools-and-rules.md",
+      "title": "CLI: servers, hooks, triggers and approvals",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "mac",
+      "parts": [
+        "command:cli/mcp*",
+        "command:cli/hooks*",
+        "command:cli/triggers*",
+        "command:cli/approvals*",
+        "command:cli/execpolicy"
+      ]
+    },
+    {
+      "file": "cli/commands-sessions-and-background.md",
+      "title": "CLI: saved sessions, history and background runs",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "mac",
+      "parts": [
+        "command:cli/session*",
+        "command:cli/resume",
+        "command:cli/fork",
+        "command:cli/history*",
+        "command:cli/background*"
+      ]
+    },
+    {
+      "file": "cli/commands-models-and-plugins.md",
+      "title": "CLI: models, plugins, other tools and servers",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "mac",
+      "parts": [
+        "command:cli/models*",
+        "command:cli/plugin*",
+        "command:cli/marketplace-list",
+        "command:cli/marketplace-install",
+        "command:cli/marketplace-uninstall",
+        "command:cli/marketplace-update",
+        "command:cli/ecosystem*",
+        "command:cli/migrate",
+        "command:cli/sync*",
+        "command:cli/mcp-server",
+        "command:cli/app-server",
+        "command:cli/acp",
+        "command:cli/remote-control"
+      ]
+    },
+    {
+      "file": "cli/commands-account-and-memory.md",
+      "title": "CLI: allowance, keys, files, devices and memory",
       "slot": 6,
       "risk": 2,
       "accounts": ["lane-cli"],
       "run": "mac",
       "parts": ["command:cli/*"]
+    },
+    {
+      "file": "cli/commands-projects-artifacts-and-images.md",
+      "title": "CLI: projects, artifacts and pictures",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["lane-cli"],
+      "run": "mac",
+      "parts": ["command:cli/projects*", "command:cli/artifacts*", "command:cli/image"]
+    },
+    {
+      "file": "cli/commands-schedules-marketplaces-and-code.md",
+      "title": "CLI: schedules, marketplaces and cloud Code",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["lane-cli"],
+      "run": "mac",
+      "parts": ["command:cli/schedules*", "command:cli/marketplace*", "command:cli/code*"]
     },
     {
       "file": "mobile/first-run-sign-in-and-age.md",

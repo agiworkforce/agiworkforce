@@ -1,3 +1,4 @@
+import type { FreeLongWindow } from './free-window';
 import {
   BILLING_PLAN_PRICING,
   DEFAULT_TEAM_SEAT_TYPE,
@@ -28,6 +29,8 @@ export interface DevAccountSpec {
    * the Free-trial meter itself. At 100 the next Free turn is refused at the cap.
    */
   freeWindowPercent?: number;
+  /** A Free account whose week, or whose month, is used up while today's window is open. */
+  freeLongWindowFull?: FreeLongWindow;
   /** Seats the owner's workspace licenses; the owner holds one of them. */
   teamSeats?: number;
   /** Whether the workspace owner holds a Premium seat, which is what Team Premium is. */
@@ -191,6 +194,22 @@ export const DEV_ACCOUNTS: readonly DevAccountSpec[] = Object.freeze([
     billing: 'manual',
     extraUsageTopUpUsd: MIN_TOP_UP_AMOUNT_USD,
     fiveHourWindowPercent: FULL_WINDOW_PERCENT,
+  },
+  // Before free-at-cap: what these two spend is aged out of today, and its spend is not, so the
+  // shared daily Free budget still has room for all three in one seed run.
+  {
+    name: 'free-week-full',
+    purpose: `${BILLING_PLAN_PRICING[FREE_PLAN].label} with its week used up and today's window open, so the next turn meets the weekly limit`,
+    plan: FREE_PLAN,
+    billing: 'none',
+    freeLongWindowFull: 'week',
+  },
+  {
+    name: 'free-month-full',
+    purpose: `${BILLING_PLAN_PRICING[FREE_PLAN].label} with its month used up, so the next turn meets the monthly limit`,
+    plan: FREE_PLAN,
+    billing: 'none',
+    freeLongWindowFull: 'month',
   },
   {
     name: 'free-at-cap',

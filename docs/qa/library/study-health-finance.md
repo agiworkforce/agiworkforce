@@ -1,6 +1,10 @@
 # Study, Health and Finance
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Study sessions with a chat that teaches, the Health space and the read-only bank view. Health and Finance need services that the local stack may not have.
 

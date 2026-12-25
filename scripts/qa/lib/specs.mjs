@@ -6,7 +6,7 @@ import path from 'node:path';
 import { normalizeLabel } from './source-controls.mjs';
 
 export const SPEC_ROOT = 'docs/qa';
-export const MAX_LINES = 480;
+export const MAX_LINES = 490;
 const NOT_SPECS = new Set(['README.md', 'TEMPLATE.md', 'INDEX.md']);
 
 export const FLOW_PARTS = [

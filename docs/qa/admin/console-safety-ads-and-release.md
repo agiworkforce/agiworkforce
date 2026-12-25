@@ -1,6 +1,10 @@
 # Console: safety queues, ads, plugins, releases and directory sync
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Trust and safety, ads, plugin moderation, releases, directory sync and workspace deletion.
 

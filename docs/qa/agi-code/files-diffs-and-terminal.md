@@ -1,6 +1,10 @@
 # AGI Code: right panel, files, changes and terminal
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The panel at the right with files, viewers and the changes of the project, and the terminal at the bottom. Steps with Command T or Command W are BLOCKED in Chrome, which keeps those keys.
 

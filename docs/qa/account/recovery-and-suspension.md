@@ -1,6 +1,10 @@
 # Recovery, password change and refused accounts
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Asking for account recovery, appealing a suspension, setting a new password from "Forgot password?", the old password links and the screens an account that may not be used sees.
 

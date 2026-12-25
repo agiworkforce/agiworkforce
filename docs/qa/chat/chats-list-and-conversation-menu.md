@@ -1,6 +1,10 @@
 # Chats and tasks list, the Tasks page and the menu on a chat's title
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The page of all chats and tasks, the menu on a chat's title with export, and the Tasks page with its details and board. The rows in the sidebar are in `chat/sidebar-and-shell.md`; sharing in `chat/share-and-continue.md`.
 

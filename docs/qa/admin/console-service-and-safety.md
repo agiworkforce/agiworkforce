@@ -1,6 +1,10 @@
 # Console: switches, routing, flags and operations
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The staff controls over the running service. Safety queues, ads, releases and workspace administration are in `admin/console-safety-ads-and-release.md`. Only on the local server.
 

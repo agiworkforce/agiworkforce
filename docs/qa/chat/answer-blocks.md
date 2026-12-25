@@ -1,6 +1,10 @@
 # Answers on screen: tables, code, cards, maps, diagrams, files and sources
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What an answer can hold and what each control in it does. Copying, editing and rating whole messages are in `chat/transcript-and-message-actions.md`; the artifact panel is in `chat/artifacts-panel.md`.
 

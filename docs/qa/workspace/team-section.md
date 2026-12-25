@@ -1,6 +1,10 @@
 # Team settings and invitations
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Settings, Workspace: details, seats, invitations, members, ownership and leaving; the invitation page; single sign-on; and the workspace's shared things. The console's own pages are in `workspace/console-people-and-policy.md`.
 

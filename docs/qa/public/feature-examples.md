@@ -1,6 +1,10 @@
 # The working examples on the feature and use case pages
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Every control of the drawn examples on the feature and use case pages: each choice, field and button has its own row. The examples run in the page and send nothing; the real features are tested in the signed-in files. That every page opens is in public/features-and-use-cases.md.
 

@@ -1,6 +1,10 @@
 # Library and files
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Library: your uploads, generated files, images and artifacts, searching and sorting, the file viewer, folders of projects, deleting and restoring, and media still being made. Attaching a file to a message is in the composer files.
 

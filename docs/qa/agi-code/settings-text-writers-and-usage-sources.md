@@ -1,6 +1,10 @@
 # AGI Code: settings for text writers and usage sources
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The two lists lower on the Settings page "Agents": the writers of short text and the usage sources.
 

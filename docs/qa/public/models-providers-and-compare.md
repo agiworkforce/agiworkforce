@@ -1,6 +1,10 @@
 # Models, providers, compare, your own key and local models
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The pages about models and where they run, and the API cost calculator. Choosing a model in a chat is in `chat/models-and-effort.md`.
 

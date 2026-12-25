@@ -1,6 +1,10 @@
 # AGI Agents
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 See the agents, make one, set what it is and may do, publish, share, pause and delete it. Its files, its schedule, its chat and its computer are in [files-schedules-and-chat.md](files-schedules-and-chat.md).
 

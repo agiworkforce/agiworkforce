@@ -1,6 +1,10 @@
 # Workspace console: usage, spend, billing and keys
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What a workspace owner reads and sets about usage, spend, billing, API keys, the data region and their own encryption key.
 

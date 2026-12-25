@@ -1,6 +1,10 @@
 # Models: the catalogue page, comparing answers, response style and special states
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Models page, comparing two or three answers, the response style menu, the full list inside the model picker, free models and the notices about a model. Choosing a model, effort and Fast mode in the message box is in `chat/composer-new-chat.md`.
 

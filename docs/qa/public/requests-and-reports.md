@@ -1,6 +1,10 @@
 # Forms for data rights, consent, copyright notices and appeals
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The public forms a person uses to ask for their data, to give or withdraw consent, to report content and to appeal a suspension. They write to the local database. Use made-up addresses only.
 

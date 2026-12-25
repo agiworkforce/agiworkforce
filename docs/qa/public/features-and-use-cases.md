@@ -1,6 +1,10 @@
 # Feature pages, use cases, integrations, FAQ and customers
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The pages that explain each part of the product, with their working examples. The examples run in the page and send nothing. The real features are tested in the signed-in files.
 

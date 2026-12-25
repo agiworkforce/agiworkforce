@@ -1,6 +1,10 @@
 # AGI Code: settings for general, chat and diffs
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Settings pages General, Chat and Diffs & pull requests, and the parts every Settings page shares (the list, the search, the reset arrows). Threads, Labs and Archive are in settings-threads-labs-and-archive.md.
 

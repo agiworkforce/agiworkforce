@@ -1,6 +1,10 @@
 # Legal pages, the policy archive and open source notices
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Terms, privacy and the other policies, their earlier versions and the licences of what the product is built on. Read the pages; do not send anything.
 

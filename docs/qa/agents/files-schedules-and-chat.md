@@ -1,6 +1,10 @@
 # AGI Agents: files, schedules, chat and computer
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Give an agent files and a schedule, chat with it and look at what it did. An agent's own computer is in the last flow, because the test stack has no cloud computer. Making and publishing an agent is in [agents.md](agents.md).
 

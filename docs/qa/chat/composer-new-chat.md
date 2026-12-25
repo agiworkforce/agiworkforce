@@ -1,6 +1,10 @@
 # Composer of a new chat
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The message box on the page of a new chat: write, send, stop, attach files, choose the model, use the tools menu. Queued messages, long pastes, dictation, picture and video modes are in `chat/composer-drafts-queue-and-files.md`.
 
@@ -75,7 +79,7 @@ First run: to confirm
 | 28 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the chat | 5 s |
 | 29 | Session ends while idle | Type `QA short` | The words are in the box | 1 s |
 | 30 | Session ends while idle | Press Return | The sign-in page, or "Your session has expired. Please sign in again." Never a silent loss | 10 s |
-| 31 | Session ends while idle | Set up SIGN-IN premium | Your chats again. In the one of step 28, "QA short" is in the message box, in the transcript once, or gone: words typed after the session ended may never reach the account. Write which; twice is FAIL | 15 s |
+| 31 | Session ends while idle | Set up SIGN-IN premium | Your chats again. In the one of step 28 the message box is empty and "QA short" is not in the transcript: "Log out everywhere" keeps no unsent words | 15 s |
 | 32 | Session ends mid-action | Type `QA long` | The words are in the box | 1 s |
 | 33 | Session ends mid-action | Press Return | Lines appear | 5 s |
 | 34 | Session ends mid-action | Set up SESSION-END | In the first tab the lines end or go on to the end; then a sign-in page or words that say the session ended | 60 s |
@@ -153,7 +157,7 @@ First run: to confirm
 | 17 | Session ends while idle | Drag `notes.txt` onto the message box | The card "notes.txt" | 10 s |
 | 18 | Session ends while idle | Set up SESSION-REVOKED | The card is still on screen | 5 s |
 | 19 | Session ends while idle | Press Return | The sign-in page, or words that ask you to sign in again | 10 s |
-| 20 | Session ends while idle | Set up SIGN-IN premium | Your chats again. The message box is empty, or a notice says that "notes.txt" must be attached again. Never a sent message without its file | 15 s |
+| 20 | Session ends while idle | Set up SIGN-IN premium | Your chats again. The message box is empty and no notice asks for "notes.txt": "Log out everywhere" keeps nothing unsent | 15 s |
 | 21 | Session ends mid-action | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 22 | Session ends mid-action | Drag `picture.png` onto the message box | A card with a turning ring | 3 s |
 | 23 | Session ends mid-action | Set up SESSION-END | The card says it did not upload ("Retry upload for picture.png", "Retry") or the sign-in page comes | 30 s |
@@ -348,7 +352,7 @@ Small words at the end of a line, each in its state: "Checking" while the plan l
 | 47 | Session ends mid-action | Type `Half a thought` | The words are in the box | 1 s |
 | 48 | Session ends mid-action | Click the plus | The menu is open over the text | 2 s |
 | 49 | Session ends mid-action | Set up SESSION-END | The first tab shows the menu, a notice or the sign-in page | 10 s |
-| 50 | Session ends mid-action | Set up SIGN-IN premium | The message box is empty, because signing out drops words never saved to a chat, and no menu is open | 15 s |
+| 50 | Session ends mid-action | Set up SIGN-IN premium | The message box is empty, because logging out erases unsent words, and no menu is open | 15 s |
 | 51 | Input limits | Resize the window to 390 by 844 | The row fits: no control lies over another, "Tool approvals" may be its icon alone | 3 s |
 | 52 | Input limits | Click the plus | The whole menu is inside the window; the last line can be reached by scrolling | 2 s |
 | 53 | Input limits | Resize the window to 1280 by 800 | The row is as in the anchors | 3 s |

@@ -1,6 +1,10 @@
 # Notification bell, browser notifications and pushes
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The bell and its list, the browser's permission, and every notice the product raises with its title. Mail is in `messages/emails.md`. Notices that need money, a device or a fault are marked BLOCKED where the local stack cannot make them.
 

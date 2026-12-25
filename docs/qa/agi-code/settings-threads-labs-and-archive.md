@@ -1,6 +1,10 @@
 # AGI Code: settings for threads, Labs and the archive
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Settings pages Threads, Labs and Archive, and the scope menus in the top line of a Settings page.
 

@@ -1,6 +1,10 @@
 # Settings: Security, password, second factor and passkeys
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The "Security" part under "Account" in the settings window: sign-in methods, password, signing out, the authenticator app, passkeys, Advanced Account Security, and the question "Confirm it is you".
 

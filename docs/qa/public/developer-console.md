@@ -1,6 +1,10 @@
 # Developer console
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 Projects, the request playground, prompts and their test cases, request logs, webhooks and rate limits for a signed-in developer. API keys themselves are in `settings/account-and-deletion.md`.
 

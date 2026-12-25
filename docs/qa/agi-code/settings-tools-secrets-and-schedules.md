@@ -1,6 +1,10 @@
 # AGI Code: settings for tools, secrets, scheduled tasks and the browser
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The Settings pages "Tools" (MCP servers), "Secrets", "Scheduled tasks" and "Browser". Reach them with the gear at the bottom left, then the list at the left. Use only made-up servers, accounts and addresses.
 

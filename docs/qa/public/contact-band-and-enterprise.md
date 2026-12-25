@@ -1,6 +1,10 @@
 # Contact band above the footer and the Enterprise dialog
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 The two places a visitor leaves an address without opening a page of its own: the dark band above the footer and the Enterprise dialog. Use only made-up addresses. Nothing is mailed.
 

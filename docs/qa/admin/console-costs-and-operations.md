@@ -1,6 +1,10 @@
 # Console: costs, economics, data rights, settings and jobs
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 What the platform costs and earns, and the queues and values an operator keeps. Act only on test data.
 
