@@ -5284,7 +5284,7 @@
           "via": "import",
           "entry": "apps/extension-vscode/src/integrations/developerSessionHandoff.ts",
           "mount": "apps/extension-vscode/src/core/commandSetup.ts",
-          "missing": "VS Code turns reach the server labelled surface cli, not vscode, until the server offers the vscode surface the same coding tools; routing traces, cost events and surface rules cannot tell them from terminal turns (CLI-SURFACE-LABEL-VSCODE-01, 2026-12-13).",
+          "missing": "A coding chat cannot be renamed in VS Code, while the desktop app and the CLI can (VSCODE-CHAT-RENAME-MISSING-01, 2026-12-25). VS Code turns reach the server labelled surface cli, not vscode, until the server offers the vscode surface the same coding tools; routing traces, cost events and surface rules cannot tell them from terminal turns (CLI-SURFACE-LABEL-VSCODE-01, 2026-12-13).",
           "ledger": {
             "items": 110,
             "done": 70,
