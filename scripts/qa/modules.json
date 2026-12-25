@@ -1,0 +1,2355 @@
+{
+  "$comment": "The QA modules of docs/qa: one file each, its writer slot (1 to 10), risk (1 first), test accounts, and the parts it covers. A part is an id pattern, or file: and a source path pattern; * stands for anything and ? for one character. The longest pattern that fits decides, so a new dialog of a known screen lands in that screen's module. A part may be named exactly in two modules when two files share a large component. run says where it can be seen: container (public page), signed-in, mac, phone or agi-code. node scripts/qa/write-index.mjs writes docs/qa/INDEX.md from this file.",
+  "strict": false,
+  "smoke": [
+    {
+      "minutes": "0 to 2",
+      "does": "Home, header menus, Pricing, theme, cookie choice",
+      "file": "public/header-footer-and-consent.md"
+    },
+    {
+      "minutes": "2 to 4",
+      "does": "Sign in with a code, wrong code once",
+      "file": "account/sign-in.md"
+    },
+    {
+      "minutes": "4 to 7",
+      "does": "Send, stop, attach one file, change the model",
+      "file": "chat/composer-new-chat.md"
+    },
+    {
+      "minutes": "7 to 9",
+      "does": "Copy, edit and retry a message; rename and delete the chat",
+      "file": "chat/transcript-and-message-actions.md"
+    },
+    {
+      "minutes": "9 to 10",
+      "does": "A tool that asks, allowed once and refused once",
+      "file": "chat/tools-approvals-and-tasks.md"
+    },
+    {
+      "minutes": "10 to 12",
+      "does": "Settings opens, theme is kept after a reload, sign-out works",
+      "file": "settings/general-appearance-keyboard.md"
+    },
+    {
+      "minutes": "12 to 14",
+      "does": "Upgrade to a plan with the test card, see it in Billing, cancel",
+      "file": "billing/plans-and-upgrade.md"
+    },
+    {
+      "minutes": "14 to 15",
+      "does": "A reached limit says when it ends",
+      "file": "chat/limits-and-upgrade-cards.md"
+    },
+    {
+      "minutes": "15 to 17",
+      "does": "Desktop opens signed in, new chat, quick ask, quit",
+      "file": "desktop/first-start-sign-in-and-updates.md"
+    },
+    {
+      "minutes": "17 to 18",
+      "does": "AGI Code: new thread, one change allowed, seen in the changes panel",
+      "file": "agi-code/composer.md"
+    },
+    {
+      "minutes": "18 to 19",
+      "does": "CLI: `agi` answers and a command asks first",
+      "file": "cli/install-sign-in-and-chat.md"
+    },
+    {
+      "minutes": "19 to 20",
+      "does": "Phone: sign in, send, see the same chat on the web",
+      "file": "mobile/chat-composer.md"
+    }
+  ],
+  "modules": [
+    {
+      "file": "chat/composer-new-chat.md",
+      "title": "Composer of a new chat: type, send, stop, attach, model, tools, limits",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["free", "premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat",
+        "panel:web/chat-composer-new",
+        "panel:web/composer-input",
+        "panel:web/send-button",
+        "menu:web/composer-plus",
+        "file:apps/web/features/chat/components/Composer/AttachmentPreview*",
+        "file:apps/web/features/chat/components/Composer/ModelPickerChrome*",
+        "sheet:web/composer-footer",
+        "shortcut:web/composer-*",
+        "shortcut:web/focus-composer",
+        "shortcut:web/select-model"
+      ]
+    },
+    {
+      "file": "chat/composer-drafts-queue-and-files.md",
+      "title": "Composer: files menu, follow-ups, drafts, dictation, media modes",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "panel:web/chat-composer-new",
+        "menu:web/composer-files",
+        "file:apps/web/features/chat/components/Composer/DictationStrip*",
+        "file:apps/web/features/chat/components/Composer/VoiceInputButton*",
+        "file:apps/web/features/chat/components/Composer/TaskRerunPanel*",
+        "file:apps/web/features/chat/components/Composer/ImageMaskDialog*",
+        "file:apps/web/features/chat/components/Composer/ConnectorToggleRow*",
+        "dialog:web/draft-conflict",
+        "file:apps/web/features/chat/components/HomeStarters/*"
+      ]
+    },
+    {
+      "file": "chat/models-and-effort.md",
+      "title": "Model picker, catalogue, free models, styles, effort",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["free", "premium", "ultra"],
+      "run": "signed-in",
+      "parts": [
+        "panel:web/model-catalogue",
+        "file:apps/web/features/chat/components/Composer/FreeQuotaModelSection*",
+        "file:apps/web/features/chat/components/Composer/Style*",
+        "file:apps/web/features/chat/components/UnavailableModelNotice*",
+        "file:apps/web/features/models/*",
+        "web:/models",
+        "web:/models/compare",
+        "file:packages/ui/unified-chat/src/components/LocalByokHandoffDialog*"
+      ]
+    },
+    {
+      "file": "chat/transcript-and-message-actions.md",
+      "title": "Transcript: messages, copy, edit, retry, branch, rate, report",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["free"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat/?sessionId?",
+        "file:apps/web/features/chat/components/messages/*",
+        "file:apps/web/features/chat/components/ChatFailureNotice*",
+        "file:apps/web/features/chat/components/FollowUpSuggestions*",
+        "file:apps/web/features/chat/components/ThinkingBlock*",
+        "file:packages/ui/unified-chat/src/components/*",
+        "shortcut:web/copy-*",
+        "shortcut:web/regenerate-last-message"
+      ]
+    },
+    {
+      "file": "chat/answer-blocks.md",
+      "title": "Answers on screen: tables, code, maps, cards, diagrams, sources",
+      "slot": 1,
+      "risk": 2,
+      "accounts": ["free"],
+      "run": "signed-in",
+      "parts": [
+        "file:packages/ui/unified-chat/src/components/markdown/*",
+        "file:packages/ui/unified-chat/src/components/MessageGeneratedFiles*",
+        "file:packages/ui/unified-chat/src/components/WebSearchCard*",
+        "file:packages/ui/unified-chat/src/components/ArtifactRenderer*",
+        "file:packages/ui/unified-chat/src/components/WebImageStrip*",
+        "file:packages/ui/unified-chat/src/components/CitationPill*",
+        "file:apps/web/features/chat/components/cards/*",
+        "file:apps/web/features/chat/components/messages/cards/*",
+        "file:apps/web/features/chat/components/mcp/*"
+      ]
+    },
+    {
+      "file": "chat/tools-approvals-and-tasks.md",
+      "title": "Tool steps, approvals, plans, tasks and research runs",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/features/chat/components/approvals/*",
+        "file:apps/web/features/chat/components/work-session/*",
+        "file:apps/web/features/chat/components/research/*",
+        "file:apps/web/features/chat/components/HomeActiveTasks*",
+        "file:packages/ui/unified-chat/src/components/ToolCallCard*",
+        "file:packages/ui/unified-chat/src/components/AgentActivityTimeline*",
+        "file:packages/ui/unified-chat/src/components/BackgroundTaskRows*",
+        "file:packages/ui/unified-chat/src/components/ConnectorConnectCard*",
+        "file:packages/ui/unified-chat/src/components/ConnectorOfferCard*",
+        "file:apps/web/features/chat/components/PluginDraftCard*"
+      ]
+    },
+    {
+      "file": "chat/limits-and-upgrade-cards.md",
+      "title": "Usage limits, extra usage, upgrade cards and notices in a chat",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["free", "window-full-extra-usage", "window-nearly-full"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/features/chat/components/InlinePaywallCard*",
+        "file:apps/web/features/chat/components/HeaderUpgradeButton*",
+        "file:apps/web/features/chat/components/WorkUsageCard*",
+        "file:apps/web/features/chat/components/dialogs/UpgradePlanDialog*",
+        "file:packages/ui/unified-chat/src/components/MessageLimitCard*",
+        "file:packages/ui/unified-chat/src/components/ContextWindowFullCard*",
+        "file:packages/ui/unified-chat/src/components/UsageWarningBanner*",
+        "file:apps/web/features/ads/*",
+        "file:packages/ui/unified-chat/src/components/SponsoredCard*",
+        "file:apps/web/features/chat/components/ImageTranscriptRecoveryNotice*"
+      ]
+    },
+    {
+      "file": "chat/sidebar-and-shell.md",
+      "title": "Sidebar, app frame, account menu, plan nudge, offline notice",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["free", "premium"],
+      "run": "signed-in",
+      "parts": [
+        "file:packages/ui/ui/src/sidebar/*",
+        "file:apps/web/shared/components/layout/*",
+        "file:apps/web/shared/components/agi/*",
+        "file:apps/web/shared/components/accessibility/*",
+        "file:apps/web/shared/components/OfflineIndicator*",
+        "file:apps/web/shared/components/*otice*",
+        "sheet:web/web-chat-page",
+        "shortcut:web/toggle-sidebar",
+        "shortcut:web/new-conversation",
+        "file:apps/web/features/workspaces/*",
+        "outside:browser/leave-page-question"
+      ]
+    },
+    {
+      "file": "chat/search-palette-and-shortcuts.md",
+      "title": "Search, command palette, shortcut list, slash commands",
+      "slot": 1,
+      "risk": 2,
+      "accounts": ["free"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/shared/components/CommandPalette/*",
+        "file:apps/web/features/chat/components/dialogs/GlobalSearchDialog*",
+        "file:apps/web/features/chat/components/dialogs/KeyboardShortcutsDialog*",
+        "file:apps/web/features/chat/components/messages/MessageSearch*",
+        "slash:web/*",
+        "shortcut:web/open-search",
+        "shortcut:web/show-shortcuts",
+        "shortcut:web/set-custom-instructions",
+        "shortcut:web/delete-conversation",
+        "file:apps/web/features/chat/components/dialogs/ConversationInstructionsDialog*",
+        "file:apps/web/features/chat/components/Composer/ComposerFeedbackDialog*"
+      ]
+    },
+    {
+      "file": "chat/chats-list-and-conversation-menu.md",
+      "title": "Chats and tasks list, title menu, rename, move, archive, delete",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["free"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat/chats",
+        "web:/tasks",
+        "file:apps/web/features/chat/components/ChatsAndTasksList*",
+        "file:apps/web/features/chat/components/ConversationTitleMenu*",
+        "file:packages/ui/unified-chat/src/components/tasks/*",
+        "file:apps/web/features/chat/components/dialogs/EnhancedExportDialog*",
+        "panel:web/frame-chat*"
+      ]
+    },
+    {
+      "file": "chat/share-and-continue.md",
+      "title": "Share a chat, open a shared chat, continue it, revoke it",
+      "slot": 1,
+      "risk": 1,
+      "accounts": ["free", "none"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/features/chat/components/share/*",
+        "file:apps/web/app/share/*",
+        "file:apps/web/app/chat/from-share/*",
+        "file:packages/ui/unified-chat/src/components/ContinuedFromHeader*"
+      ]
+    },
+    {
+      "file": "chat/guest-chat.md",
+      "title": "Chat without an account",
+      "slot": 1,
+      "risk": 2,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": ["file:apps/web/features/chat/guest/*"]
+    },
+    {
+      "file": "chat/artifacts-panel.md",
+      "title": "Artifact panel: preview, code, edit, versions, comments, publish",
+      "slot": 2,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "menu:web/artifact-preview",
+        "file:apps/web/features/chat/components/artifacts/ArtifactsPanel*",
+        "file:apps/web/features/chat/components/artifacts/ArtifactMoreMenu*",
+        "file:apps/web/features/chat/components/artifacts/ArtifactTitleField*",
+        "file:apps/web/features/chat/components/artifacts/ArtifactVersionHistory*",
+        "file:apps/web/features/chat/components/artifacts/ArtifactCard*",
+        "file:apps/web/features/chat/components/artifacts/ArtifactCreatingRow*",
+        "file:apps/web/features/chat/components/artifacts/Inline*",
+        "shortcut:web/toggle-artifacts"
+      ]
+    },
+    {
+      "file": "chat/artifact-editing.md",
+      "title": "Edit documents, slides, study sets and design briefs",
+      "slot": 2,
+      "risk": 2,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": ["file:apps/web/features/chat/components/artifacts/*"]
+    },
+    {
+      "file": "chat/shared-artifacts-and-gallery.md",
+      "title": "Published artifacts, live artifacts, gallery, connector consent",
+      "slot": 2,
+      "risk": 2,
+      "accounts": ["premium", "none"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/app/shared-artifact/*",
+        "web:/chat/artifacts",
+        "web:/chat/live-artifacts",
+        "file:apps/web/app/chat/live-artifacts/*",
+        "web:/gallery",
+        "file:apps/web/app/gallery/*",
+        "file:packages/ui/unified-chat/src/components/artifact-components/*"
+      ]
+    },
+    {
+      "file": "chat/images-and-video.md",
+      "title": "Make and edit images and video, lightbox, the Images page",
+      "slot": 2,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat/images",
+        "file:apps/web/features/chat/components/ImageGenerationCard*",
+        "file:apps/web/features/chat/components/ImageLightbox*",
+        "file:apps/web/features/chat/components/messages/MediaGenerationPlaceholder*"
+      ]
+    },
+    {
+      "file": "chat/voice-mode.md",
+      "title": "Voice conversation, voice settings, dictation permission",
+      "slot": 2,
+      "risk": 2,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/features/chat/components/Voice/*",
+        "file:apps/web/features/chat/components/Composer/VoiceEntryButton*",
+        "file:packages/ui/unified-chat/src/components/VoiceOrb*",
+        "shortcut:web/toggle-voice",
+        "outside:browser/microphone-permission",
+        "outside:browser/camera-and-screen-permission"
+      ]
+    },
+    {
+      "file": "library/library-and-files.md",
+      "title": "Library: files, images, search, preview, delete, downloads",
+      "slot": 2,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat/library",
+        "file:apps/web/features/library/*",
+        "file:packages/ui/unified-chat/src/components/library/*",
+        "file:packages/ui/unified-chat/src/components/GeneratedFileCard*",
+        "file:packages/ui/unified-chat/src/components/DownloadCard*",
+        "outside:browser/file-picker",
+        "outside:browser/print-window"
+      ]
+    },
+    {
+      "file": "projects/projects-list-and-create.md",
+      "title": "Projects list, create, rename, archive, delete",
+      "slot": 2,
+      "risk": 1,
+      "accounts": ["free", "premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat/projects",
+        "file:packages/ui/unified-chat/src/components/Project*",
+        "file:apps/web/features/chat/components/dialogs/CreateProjectDialog*",
+        "file:apps/web/features/projects/components/ProjectSettingsDialog*"
+      ]
+    },
+    {
+      "file": "projects/project-page-and-sources.md",
+      "title": "One project: chats, sources, instructions, memory, notes, studio",
+      "slot": 2,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat/projects/?id?",
+        "file:apps/web/features/projects/*",
+        "file:apps/web/features/notebook/*"
+      ]
+    },
+    {
+      "file": "projects/project-sharing.md",
+      "title": "Share a project, members and rights",
+      "slot": 2,
+      "risk": 2,
+      "accounts": ["team", "team-member"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/features/projects/components/ProjectShar*",
+        "file:apps/web/shared/components/people/*"
+      ]
+    },
+    {
+      "file": "agents/agents.md",
+      "title": "AGI Agents: list, make, edit, test, publish, deploy, chat",
+      "slot": 2,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat/agents",
+        "web:/chat/agents/*",
+        "file:apps/web/features/agents/*",
+        "file:packages/ui/unified-chat/src/components/agents/*",
+        "web:/chat/computer/*",
+        "file:apps/web/features/agent-computer/*"
+      ]
+    },
+    {
+      "file": "schedules/schedules-list-and-form.md",
+      "title": "Scheduled tasks: create, edit, pause, run now, history",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat/schedules",
+        "panel:web/schedule-form",
+        "file:apps/web/features/schedules/*"
+      ]
+    },
+    {
+      "file": "schedules/triggers-and-local-routines.md",
+      "title": "Event triggers, conditions, local routines, shared schedule",
+      "slot": 3,
+      "risk": 2,
+      "accounts": ["premium", "lane-desktop"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/features/schedules/components/ScheduleTriggers*",
+        "file:apps/web/features/schedules/components/Trigger*",
+        "file:apps/web/features/schedules/components/LocalRoutines*",
+        "file:apps/web/features/schedules/components/SharedSchedule*",
+        "file:apps/web/app/share/schedules/*"
+      ]
+    },
+    {
+      "file": "library/sites.md",
+      "title": "Sites: publish, visits, access, domain, unpublish",
+      "slot": 4,
+      "risk": 2,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": ["web:/chat/sites", "web:/chat/sites/*", "file:apps/web/features/sites/*"]
+    },
+    {
+      "file": "library/study-health-finance.md",
+      "title": "Study mode, Health and Finance spaces",
+      "slot": 4,
+      "risk": 3,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/chat/study",
+        "web:/chat/health",
+        "web:/chat/finance",
+        "file:apps/web/features/study/*",
+        "file:apps/web/features/health/*",
+        "file:apps/web/features/finance/*"
+      ]
+    },
+    {
+      "file": "code/web-code-home-and-session.md",
+      "title": "AGI Code on the web: home, sessions, transcript, composer",
+      "slot": 5,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/code",
+        "web:/code/?sessionId?",
+        "web:/chat/code",
+        "file:apps/web/features/code/*"
+      ]
+    },
+    {
+      "file": "code/web-code-changes-and-share.md",
+      "title": "AGI Code on the web: changes, pull request, terminal, share, scan",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/code/shared/*",
+        "web:/code/*/security",
+        "file:apps/web/features/security-scan/*",
+        "file:apps/web/features/code/components/Code*Changes*",
+        "file:apps/web/features/code/components/CodeChange*",
+        "file:apps/web/features/code/components/CodeShare*",
+        "file:apps/web/features/code/components/CodeSessionFilePane*",
+        "file:apps/web/features/code/components/CodeDiffFile*",
+        "file:apps/web/features/code/components/CodePermission*",
+        "file:apps/web/features/code/components/ApprovalPrompt*",
+        "file:apps/web/features/code/SharedCodeSessionPage*",
+        "file:apps/web/features/code/components/CodeModelPanel*",
+        "file:apps/web/features/code/components/CodeToolSwitcher*",
+        "outside:github/app-install"
+      ]
+    },
+    {
+      "file": "code/local-code-in-desktop-sessions.md",
+      "title": "AGI Code in Desktop, web screens: local sessions, folders, trust",
+      "slot": 2,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "file:apps/web/features/code/components/LocalSession*",
+        "file:apps/web/features/code/components/LocalList*",
+        "file:apps/web/features/code/components/LocalQuestion*",
+        "file:apps/web/features/code/components/LocalQueued*",
+        "file:apps/web/features/code/components/LocalMemory*",
+        "file:apps/web/features/code/components/LocalExtensions*",
+        "file:apps/web/features/code/components/LocalContext*",
+        "file:apps/web/features/code/components/LocalRewind*",
+        "file:apps/web/features/code/components/LocalWorktree*",
+        "file:apps/web/features/code/components/Ssh*",
+        "web:/code/computer",
+        "file:apps/web/features/remote-dispatch/*"
+      ]
+    },
+    {
+      "file": "code/local-code-in-desktop-panes.md",
+      "title": "AGI Code in Desktop, web screens: files, terminal, browser, simulator, review",
+      "slot": 2,
+      "risk": 2,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": ["file:apps/web/features/code/components/Local*", "shortcut:web/code-*"]
+    },
+    {
+      "file": "settings/settings-window-and-search.md",
+      "title": "Settings window: open, move, search, save, links to a section",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["free"],
+      "run": "signed-in",
+      "parts": [
+        "web:/settings",
+        "web:/settings/*",
+        "file:packages/ui/ui/src/settings-modal/*",
+        "file:apps/web/features/settings/components/WebSettingsModal*",
+        "file:apps/web/features/settings/components/SettingsSectionLink*",
+        "file:apps/web/features/settings/components/StackedSettingsPane*",
+        "file:apps/web/features/settings/components/SettingsPreferenceRow*"
+      ]
+    },
+    {
+      "file": "settings/general-appearance-keyboard.md",
+      "title": "General, Appearance, Keyboard, language",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["free"],
+      "run": "signed-in",
+      "parts": [
+        "settings:web/general",
+        "settings:web/appearance",
+        "settings:web/keyboard",
+        "file:apps/web/features/settings/sections/General*",
+        "file:apps/web/features/settings/sections/Appearance*",
+        "file:apps/web/features/settings/components/LanguageSelector*",
+        "file:apps/web/features/settings/components/CustomCommands*",
+        "file:apps/web/features/settings/components/MediaModel*"
+      ]
+    },
+    {
+      "file": "settings/personalization-and-memory.md",
+      "title": "Personalization, instructions, memory",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["free", "premium"],
+      "run": "signed-in",
+      "parts": [
+        "settings:web/personalization",
+        "web:/settings/memory",
+        "file:apps/web/features/settings/sections/Personalization*",
+        "file:apps/web/features/settings/sections/Memory*",
+        "file:apps/web/features/settings/components/Memory*",
+        "file:apps/web/features/settings/components/ImportMemory*",
+        "file:packages/ui/unified-chat/src/components/MemoryEditor*"
+      ]
+    },
+    {
+      "file": "settings/account-and-deletion.md",
+      "title": "Account, email change, API keys, export, delete the account",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["free"],
+      "run": "signed-in",
+      "parts": [
+        "settings:web/account",
+        "web:/settings/account",
+        "web:/settings/profile",
+        "file:apps/web/features/settings/sections/Account*",
+        "file:apps/web/features/settings/components/EmailAddress*",
+        "file:apps/web/features/settings/components/Settings/ApiKeys*",
+        "file:apps/web/features/settings/components/DataExport*",
+        "file:apps/web/features/settings/components/CopyableId*",
+        "file:apps/web/features/settings/components/AccountConsent*",
+        "file:apps/web/features/settings/components/LinkedDevices*",
+        "file:apps/web/features/settings/components/RecentActivity*",
+        "file:apps/web/features/settings/components/DeviceSignIn*"
+      ]
+    },
+    {
+      "file": "settings/security-and-second-factor.md",
+      "title": "Password, second factor, passkeys, sessions, advanced security",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["free"],
+      "run": "signed-in",
+      "parts": [
+        "settings:web/security",
+        "web:/settings/security",
+        "file:apps/web/features/settings/sections/Security*",
+        "file:apps/web/features/settings/components/Settings/TwoFactor*",
+        "file:apps/web/features/settings/components/Settings/Passkeys*",
+        "file:apps/web/features/settings/components/Settings/SignIn*",
+        "file:apps/web/features/settings/components/WorkspaceMfa*",
+        "file:apps/web/features/account-security/*",
+        "file:apps/web/features/auth/*StepUp*"
+      ]
+    },
+    {
+      "file": "settings/privacy-safety-and-chat-data.md",
+      "title": "Privacy, safety, archived, deleted and shared chats",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["free"],
+      "run": "signed-in",
+      "parts": [
+        "settings:web/privacy",
+        "settings:web/safety",
+        "settings:web/archived",
+        "settings:web/deleted-chats",
+        "settings:web/shared-links",
+        "web:/settings/ads",
+        "file:apps/web/features/settings/sections/Privacy*",
+        "file:apps/web/features/settings/sections/Safety*",
+        "file:apps/web/features/settings/sections/ArchivedChats*",
+        "file:apps/web/features/settings/sections/DeletedChats*",
+        "file:apps/web/features/settings/sections/SharedLinks*",
+        "file:apps/web/features/settings/sections/PublishedArtifacts*",
+        "file:apps/web/features/settings/components/BulkConversation*",
+        "file:apps/web/features/settings/components/UsOnly*",
+        "file:apps/web/features/settings/components/NamedProvider*",
+        "file:apps/web/features/settings/components/Lockdown*"
+      ]
+    },
+    {
+      "file": "settings/capabilities-voice-notifications.md",
+      "title": "Capabilities, tool approvals, voice, notifications, wellbeing, Slack",
+      "slot": 3,
+      "risk": 2,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "settings:web/capabilities",
+        "settings:web/voice",
+        "settings:web/notifications",
+        "settings:web/wellbeing",
+        "settings:web/time-focus",
+        "settings:web/reflect",
+        "settings:web/slack",
+        "settings:web/help",
+        "file:apps/web/features/settings/sections/Capabilities*",
+        "file:apps/web/features/settings/sections/Voice*",
+        "file:apps/web/features/settings/sections/Notifications*",
+        "file:apps/web/features/settings/sections/Reflect*",
+        "file:apps/web/features/settings/sections/TimeFocus*",
+        "file:apps/web/features/settings/sections/Slack*",
+        "file:apps/web/features/settings/components/ToolApproval*",
+        "file:apps/web/features/settings/components/ApprovalHistory*",
+        "file:apps/web/features/time-focus/*",
+        "file:apps/web/features/slack/*",
+        "web:/slack/link",
+        "outside:slack/app-install",
+        "outside:browser/notification-permission"
+      ]
+    },
+    {
+      "file": "settings/usage.md",
+      "title": "Usage: windows, credits, limits, history",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["premium", "window-nearly-full"],
+      "run": "signed-in",
+      "parts": ["settings:web/usage", "file:apps/web/features/settings/sections/Usage*"]
+    },
+    {
+      "file": "billing/plans-and-upgrade.md",
+      "title": "Pricing, upgrade, order, codes, waitlist",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["free", "stripe-premium"],
+      "run": "signed-in",
+      "parts": [
+        "web:/pricing",
+        "web:/upgrade",
+        "file:apps/web/app/pricing/*",
+        "file:apps/web/app/upgrade/*",
+        "file:apps/web/features/billing/components/Upgrade*",
+        "file:apps/web/features/billing/components/UpgradePromotion*",
+        "file:apps/web/features/site/pricing/*",
+        "outside:stripe/checkout",
+        "web:/trial/cancel",
+        "file:apps/web/app/trial/*",
+        "web:/payment-failure"
+      ]
+    },
+    {
+      "file": "billing/billing-invoices-and-top-ups.md",
+      "title": "Billing, invoices, top-ups, auto-reload, change or cancel the plan",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["stripe-premium", "lane-credits"],
+      "run": "signed-in",
+      "parts": [
+        "settings:web/billing",
+        "settings:web/referrals",
+        "web:/billing",
+        "file:apps/web/app/billing/*",
+        "file:apps/web/features/billing/*",
+        "file:apps/web/features/settings/sections/Billing*",
+        "file:apps/web/features/settings/sections/Referrals*",
+        "web:/refund-policy",
+        "file:apps/web/app/refund-policy/*",
+        "outside:stripe/billing-portal"
+      ]
+    },
+    {
+      "file": "plugins/connectors.md",
+      "title": "Connectors: directory, connect, permissions, health, disconnect",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "settings:web/connectors",
+        "web:/settings/connections",
+        "file:apps/web/features/connectors/*",
+        "web:/connectors",
+        "file:apps/web/app/connectors/*",
+        "file:packages/ui/ui/src/directory/ConnectorDetail*",
+        "outside:google/consent"
+      ]
+    },
+    {
+      "file": "plugins/plugins-and-skills.md",
+      "title": "Plugins and skills: browse, install, make, upload, marketplaces",
+      "slot": 3,
+      "risk": 2,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": [
+        "settings:web/plugins",
+        "settings:web/skills",
+        "web:/chat/customize",
+        "file:apps/web/features/directory/*",
+        "file:apps/web/features/skills/*",
+        "file:apps/web/features/skill-recorder/*",
+        "file:packages/ui/ui/src/directory/*",
+        "web:/skills",
+        "file:apps/web/app/skills/*",
+        "web:/plugins",
+        "file:apps/web/app/plugins/*"
+      ]
+    },
+    {
+      "file": "workspace/team-section.md",
+      "title": "Team settings: members, invitations, roles, single sign-on",
+      "slot": 3,
+      "risk": 1,
+      "accounts": ["team", "team-member"],
+      "run": "signed-in",
+      "parts": [
+        "settings:web/team",
+        "web:/settings/team",
+        "file:apps/web/features/settings/sections/Team*",
+        "file:apps/web/features/settings/sections/team/*",
+        "file:apps/web/features/teams/*",
+        "web:/invite",
+        "file:apps/web/features/settings/sections/OrganizationSharing*",
+        "file:apps/web/features/settings/sections/WorkspaceConsolePointer*"
+      ]
+    },
+    {
+      "file": "public/header-footer-and-consent.md",
+      "title": "Header, menus, footer, theme, cookie choices, skip links",
+      "slot": 4,
+      "risk": 1,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "file:apps/web/features/site/components/*",
+        "file:apps/web/features/marketing/*",
+        "file:apps/web/shared/components/marketing/*",
+        "file:apps/web/shared/components/Cookie*",
+        "web:/cookies",
+        "redirect:web/*",
+        "file:apps/web/shared/components/legal/*"
+      ]
+    },
+    {
+      "file": "public/home-and-apps.md",
+      "title": "Home and the app pages",
+      "slot": 4,
+      "risk": 1,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "web:/",
+        "file:apps/web/features/site/home/*",
+        "file:apps/web/features/site/apps/*",
+        "web:/apps",
+        "web:/web",
+        "web:/desktop",
+        "web:/mobile",
+        "web:/mobile/legal",
+        "web:/chrome-extension",
+        "web:/get-started",
+        "web:/agi-work",
+        "web:/agi-code",
+        "file:apps/web/features/site/entry/*"
+      ]
+    },
+    {
+      "file": "public/download-and-status.md",
+      "title": "Download, status, release notes, offline and maintenance",
+      "slot": 4,
+      "risk": 1,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "web:/download",
+        "file:apps/web/app/download/*",
+        "web:/status",
+        "web:/release-notes",
+        "file:apps/web/app/release-notes/*",
+        "web:/offline",
+        "file:apps/web/app/offline/*",
+        "web:/maintenance",
+        "web:/region-unavailable",
+        "web:/supported-countries",
+        "web:/beta",
+        "file:apps/web/app/beta/*",
+        "web:/waitlist",
+        "web:/403",
+        "web:/sitemap-page",
+        "file:apps/web/app/*"
+      ]
+    },
+    {
+      "file": "public/features-and-use-cases.md",
+      "title": "Feature pages, use cases, integrations",
+      "slot": 4,
+      "risk": 3,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "web:/features",
+        "file:apps/web/app/features/*",
+        "file:apps/web/features/site/features/*",
+        "web:/use-cases",
+        "web:/use-cases/*",
+        "file:apps/web/features/site/use-cases/*",
+        "web:/integrations",
+        "web:/customers",
+        "web:/faq"
+      ]
+    },
+    {
+      "file": "public/models-providers-and-compare.md",
+      "title": "Models, cost calculator, providers, compare, your key, local",
+      "slot": 4,
+      "risk": 2,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "web:/ai-models",
+        "web:/ai-models/*",
+        "file:apps/web/features/site/models/*",
+        "web:/providers",
+        "web:/compare",
+        "web:/byok",
+        "web:/local",
+        "web:/model-licenses"
+      ]
+    },
+    {
+      "file": "public/developers-docs-and-api.md",
+      "title": "Developer pages, docs, search in docs, API reference",
+      "slot": 4,
+      "risk": 2,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "web:/docs",
+        "file:apps/web/features/docs/*",
+        "file:apps/web/features/site/developers/*",
+        "web:/api-docs",
+        "web:/cli",
+        "file:apps/web/app/cli/*",
+        "web:/vscode-extension",
+        "web:/developers"
+      ]
+    },
+    {
+      "file": "public/developer-console.md",
+      "title": "Developer console: projects, keys, prompts, logs, webhooks",
+      "slot": 4,
+      "risk": 2,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": ["file:apps/web/features/developers/*"]
+    },
+    {
+      "file": "public/company-and-organisations.md",
+      "title": "About, founder, press, careers, partners, teams, enterprise, contact",
+      "slot": 4,
+      "risk": 3,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "web:/about",
+        "web:/founder",
+        "web:/press",
+        "web:/careers",
+        "web:/partners",
+        "file:apps/web/app/partners/*",
+        "web:/teams",
+        "web:/enterprise",
+        "web:/contact",
+        "web:/contact-sales",
+        "file:apps/web/features/site/company/*",
+        "file:apps/web/features/site/organisations/*"
+      ]
+    },
+    {
+      "file": "public/help-blog-and-library.md",
+      "title": "Help centre, collections, articles, blog, library pages",
+      "slot": 4,
+      "risk": 2,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "web:/help",
+        "file:apps/web/app/help/*",
+        "web:/blog",
+        "file:apps/web/app/blog/*",
+        "file:apps/web/features/site/reading/*",
+        "file:apps/web/features/site/library/*",
+        "web:/support"
+      ]
+    },
+    {
+      "file": "public/trust-and-security.md",
+      "title": "Trust, security, status of claims, accessibility, subprocessors, SLA",
+      "slot": 4,
+      "risk": 3,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "web:/trust",
+        "web:/security",
+        "web:/accessibility",
+        "web:/subprocessors",
+        "web:/sla",
+        "web:/data-use",
+        "web:/agent-permissions"
+      ]
+    },
+    {
+      "file": "public/legal.md",
+      "title": "Terms, privacy, policies, archive, open source",
+      "slot": 4,
+      "risk": 3,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "web:/terms",
+        "web:/privacy",
+        "web:/privacy/india",
+        "web:/acceptable-use",
+        "web:/dpa",
+        "web:/disclaimer",
+        "web:/referral-terms",
+        "web:/legal",
+        "file:apps/web/app/legal/*"
+      ]
+    },
+    {
+      "file": "public/requests-and-reports.md",
+      "title": "Forms: rights request, copyright notice, appeal, consent centre",
+      "slot": 4,
+      "risk": 2,
+      "accounts": ["none"],
+      "run": "container",
+      "parts": [
+        "web:/privacy/requests",
+        "file:apps/web/app/privacy/*",
+        "web:/copyright",
+        "file:apps/web/app/copyright/*",
+        "web:/appeal",
+        "file:apps/web/features/auth/*SuspensionAppeal*"
+      ]
+    },
+    {
+      "file": "account/sign-in.md",
+      "title": "Sign in: email, code, password, providers, second factor, errors",
+      "slot": 5,
+      "risk": 1,
+      "accounts": ["none", "free"],
+      "run": "container",
+      "parts": [
+        "web:/login",
+        "file:apps/web/app/login/*",
+        "file:apps/web/features/auth/*",
+        "file:apps/web/app/auth/*",
+        "web:/session-expired",
+        "file:apps/web/app/session-expired/*",
+        "outside:clerk/sign-in-email"
+      ]
+    },
+    {
+      "file": "account/sign-up-and-first-run.md",
+      "title": "Sign up, terms, age, onboarding, welcome",
+      "slot": 5,
+      "risk": 1,
+      "accounts": ["none", "new"],
+      "run": "container",
+      "parts": [
+        "web:/signup",
+        "file:apps/web/app/signup/*",
+        "web:/welcome",
+        "file:apps/web/features/onboarding/*",
+        "web:/r/welcome",
+        "outside:clerk/human-check",
+        "file:apps/web/features/auth/Age*",
+        "file:apps/web/features/auth/AuthMarketing*"
+      ]
+    },
+    {
+      "file": "account/device-sign-in-and-pairing.md",
+      "title": "Sign in from Desktop, Chrome, the CLI and a phone; pair a phone",
+      "slot": 5,
+      "risk": 1,
+      "accounts": ["free"],
+      "run": "signed-in",
+      "parts": [
+        "web:/auth/device",
+        "web:/device-auth",
+        "file:apps/web/app/device-auth/*",
+        "web:/auth/chrome-extension",
+        "web:/auth/desktop",
+        "file:apps/web/app/auth/desktop/*",
+        "web:/pair",
+        "file:apps/web/app/pair/*",
+        "file:apps/web/features/notifications/components/ProductLink*"
+      ]
+    },
+    {
+      "file": "account/recovery-and-suspension.md",
+      "title": "Recover an account, change a password, suspended and refused accounts",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["none", "free"],
+      "run": "container",
+      "parts": [
+        "web:/recover",
+        "web:/auth/reset-password",
+        "web:/auth/update-password",
+        "web:/auth/error",
+        "file:apps/web/features/auth/AccountRecovery*",
+        "file:apps/web/features/auth/AuthNewPassword*",
+        "file:apps/web/features/auth/AccountAccess*"
+      ]
+    },
+    {
+      "file": "support/messenger.md",
+      "title": "Support messenger: ask, answer, a person, a refund, rating",
+      "slot": 5,
+      "risk": 1,
+      "accounts": ["none", "free"],
+      "run": "container",
+      "parts": ["file:apps/web/features/support/*"]
+    },
+    {
+      "file": "support/desk.md",
+      "title": "Support desk for staff: inbox, case, replies, refunds, review",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["staff"],
+      "run": "signed-in",
+      "parts": [
+        "file:apps/web/features/support-desk/*",
+        "web:/operator/support",
+        "web:/admin/support",
+        "web:/admin/support/*"
+      ]
+    },
+    {
+      "file": "admin/console-people-and-money.md",
+      "title": "Console: accounts, staff, refunds, costs, waitlist, upgrade access",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["staff"],
+      "run": "signed-in",
+      "parts": [
+        "web:/admin",
+        "web:/admin/staff",
+        "file:apps/web/app/admin/*",
+        "web:/admin/refunds",
+        "file:apps/web/features/admin/pages/Refund*",
+        "file:apps/web/features/admin/pages/OperatorDashboard*",
+        "file:apps/web/features/admin/components/*"
+      ]
+    },
+    {
+      "file": "admin/console-service-and-safety.md",
+      "title": "Console: flags, kill switches, routing, reports, plugins, releases",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["staff"],
+      "run": "signed-in",
+      "parts": [
+        "web:/admin/directory-sync",
+        "web:/admin/plugins",
+        "web:/admin/releases",
+        "web:/admin/workspace-deletion",
+        "file:apps/web/features/admin/pages/*",
+        "file:apps/web/features/admin/components/*Flag*",
+        "file:apps/web/features/admin/components/*Kill*",
+        "file:apps/web/features/admin/components/*Routing*",
+        "file:apps/web/features/admin/components/*Queue*",
+        "file:apps/web/features/admin/components/Ads*",
+        "file:apps/web/features/admin/components/*Takedown*",
+        "file:apps/web/features/admin/components/*Levers*",
+        "file:apps/web/features/admin/components/*Restrictions*",
+        "file:apps/web/features/admin/components/*Controls*",
+        "file:apps/web/features/admin/components/Security*",
+        "file:apps/web/features/admin/components/ServiceDash*"
+      ]
+    },
+    {
+      "file": "workspace/console-people-and-policy.md",
+      "title": "Workspace console: people, roles, policy, sharing, identity, audit",
+      "slot": 5,
+      "risk": 1,
+      "accounts": ["team"],
+      "run": "signed-in",
+      "parts": [
+        "web:/workspace",
+        "web:/workspace/people",
+        "web:/workspace/roles",
+        "web:/workspace/policy",
+        "web:/workspace/sharing",
+        "web:/workspace/identity",
+        "web:/workspace/audit",
+        "file:apps/web/features/workspace-console/*",
+        "file:apps/web/features/settings/sections/WorkspaceAudit*",
+        "file:apps/web/features/settings/sections/WorkspacePolicy*",
+        "file:apps/web/features/settings/components/AuditLog*"
+      ]
+    },
+    {
+      "file": "workspace/console-data-models-and-spend.md",
+      "title": "Workspace console: models, connectors, plugins, MCP, data, usage, billing",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["team"],
+      "run": "signed-in",
+      "parts": [
+        "web:/workspace/*",
+        "file:apps/web/features/workspace-console/components/WorkspaceModel*",
+        "file:apps/web/features/workspace-console/components/WorkspaceConnector*",
+        "file:apps/web/features/workspace-console/components/WorkspacePlugins*",
+        "file:apps/web/features/workspace-console/components/WorkspaceMcp*",
+        "file:apps/web/features/workspace-console/components/WorkspaceData*",
+        "file:apps/web/features/workspace-console/components/WorkspaceDomain*",
+        "file:apps/web/features/workspace-console/components/WorkspaceEncryption*",
+        "file:apps/web/features/workspace-console/components/WorkspaceUsage*",
+        "file:apps/web/features/workspace-console/components/WorkspaceSpend*",
+        "file:apps/web/features/workspace-console/components/WorkspaceBilling*",
+        "file:apps/web/features/workspace-console/components/WorkspaceEnterprise*",
+        "file:apps/web/features/workspace-console/components/WorkspaceApiKeys*",
+        "file:apps/web/features/workspace-console/components/WorkspaceService*",
+        "file:apps/web/features/workspace-console/components/WorkspaceCode*"
+      ]
+    },
+    {
+      "file": "messages/emails.md",
+      "title": "Emails a person or the operator receives",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["free", "premium", "team"],
+      "run": "signed-in",
+      "parts": ["email:web/*"]
+    },
+    {
+      "file": "messages/notifications.md",
+      "title": "Notification bell, browser notifications, pushes",
+      "slot": 5,
+      "risk": 1,
+      "accounts": ["premium"],
+      "run": "signed-in",
+      "parts": ["notification:web/*", "push:web/*", "file:apps/web/features/notifications/*"]
+    },
+    {
+      "file": "messages/error-pages-and-dialogs.md",
+      "title": "Error pages, confirm question, not found, shared building blocks",
+      "slot": 5,
+      "risk": 2,
+      "accounts": ["none", "free"],
+      "run": "container",
+      "parts": [
+        "panel:web/frame-*",
+        "file:packages/ui/ui/src/primitives/*",
+        "file:apps/web/shared/components/*"
+      ]
+    },
+    {
+      "file": "desktop/first-start-sign-in-and-updates.md",
+      "title": "Install, first start, sign in, updates, crash and offline screens",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "window:desktop/shell-*",
+        "window:desktop/sign-in-*",
+        "window:desktop/loading-*",
+        "file:apps/desktop/electron/desktopCloudUpdate*",
+        "outside:macos/gatekeeper-first-open",
+        "file:apps/web/features/desktop-host/components/DesktopUpdate*",
+        "file:apps/web/features/desktop-host/components/DesktopBrowserSignIn*",
+        "file:apps/web/features/desktop-host/components/DesktopRoute*",
+        "file:apps/desktop/electron/main.ts"
+      ]
+    },
+    {
+      "file": "desktop/menus-tray-and-shortcuts.md",
+      "title": "Menu bar, tray, Dock menu, global and menu shortcuts",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "app-menu:desktop/*",
+        "tray:desktop/*",
+        "shortcut:desktop/*",
+        "notification:desktop/tray*",
+        "notification:desktop/shortcuts*"
+      ]
+    },
+    {
+      "file": "desktop/windows-tabs-and-panes.md",
+      "title": "Windows, tabs, find, side chat, browser pane, preview, quick ask",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "file:apps/web/features/desktop-host/*",
+        "window:desktop/*",
+        "web:/quick-ask",
+        "web:/quick-ask/*",
+        "native-dialog:desktop/browser-pane*",
+        "native-dialog:desktop/quit-guard*"
+      ]
+    },
+    {
+      "file": "desktop/desktop-settings.md",
+      "title": "Desktop settings: general, computer use, browser, storage, MCP",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "settings:web/desktop",
+        "settings:web/computer-use",
+        "settings:web/browser-pane",
+        "settings:web/local-mcp",
+        "settings:web/storage",
+        "file:apps/web/features/desktop-host/components/DesktopSettings*",
+        "file:apps/web/features/desktop-host/components/ComputerUseSettings*",
+        "file:apps/web/features/desktop-host/components/Storage*",
+        "file:apps/web/features/desktop-host/components/BrowserPaneSettings*",
+        "file:apps/web/features/desktop-host/components/LocalMcp*",
+        "file:apps/web/features/desktop-host/components/RefuseApp*",
+        "file:apps/web/features/desktop-host/components/TerminalSettings*",
+        "file:apps/web/features/desktop-host/components/DesktopPermissions*"
+      ]
+    },
+    {
+      "file": "desktop/permissions-computer-use-and-dialogs.md",
+      "title": "Native questions, computer use, folders, terminal, dictation, pairing",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-desktop"],
+      "run": "mac",
+      "parts": [
+        "native-dialog:desktop/*",
+        "notification:desktop/*",
+        "window:desktop/dictation*",
+        "window:desktop/pairing*",
+        "window:desktop/recorder*",
+        "file:apps/web/features/desktop-host/components/ComputerUseControl*",
+        "file:apps/web/features/desktop-host/components/LocalAccess*",
+        "file:apps/web/features/desktop-host/components/LocalCommand*",
+        "file:apps/web/features/desktop-host/components/LocalFolder*",
+        "file:apps/web/features/desktop-host/components/RemoteControl*",
+        "file:apps/web/features/desktop-host/components/BrowserPairing*",
+        "outside:macos/*"
+      ]
+    },
+    {
+      "file": "chrome/install-sign-in-and-panel.md",
+      "title": "Install, first run, sign in, side panel, chat, history",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-chrome"],
+      "run": "mac",
+      "parts": ["window:chrome/*", "panel:chrome/*", "shortcut:chrome/*", "outside:chrome/*"]
+    },
+    {
+      "file": "chrome/answers-artifacts-and-files.md",
+      "title": "Answers, artifacts, memory, tasks, schedules in the side panel",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["lane-chrome"],
+      "run": "mac",
+      "parts": ["file:apps/extension/src/features/side-panel/*"]
+    },
+    {
+      "file": "chrome/page-control-and-approvals.md",
+      "title": "Reading and acting on a page, approvals, autofill, context menu",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-chrome"],
+      "run": "mac",
+      "parts": [
+        "file:apps/extension/src/features/content/*",
+        "file:apps/extension/src/features/side-panel/computerUse*",
+        "file:apps/extension/src/features/side-panel/editable*",
+        "file:apps/extension/src/features/side-panel/tabContext*",
+        "file:apps/extension/src/features/side-panel/otherTabs*",
+        "file:apps/extension/src/features/side-panel/connectorInput*",
+        "file:apps/extension/src/features/side-panel/agiWork*",
+        "context-menu:chrome/*",
+        "file:apps/extension/src/features/context-handoff/*"
+      ]
+    },
+    {
+      "file": "chrome/options.md",
+      "title": "Extension options and site rules",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["lane-chrome"],
+      "run": "mac",
+      "parts": [
+        "file:apps/extension/src/options.ts",
+        "file:apps/extension/src/features/options/*",
+        "window:chrome/options",
+        "window:chrome/managed-site-policy"
+      ]
+    },
+    {
+      "file": "vscode/chat-view.md",
+      "title": "VS Code: AGI Code view, sign in, sessions, composer, approvals",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-vscode"],
+      "run": "mac",
+      "parts": [
+        "panel:vscode/*",
+        "view:vscode/*",
+        "walkthrough:vscode/*",
+        "chat-command:vscode/*",
+        "outside:vscode/*"
+      ]
+    },
+    {
+      "file": "vscode/commands-editing-and-review.md",
+      "title": "VS Code commands: explain, fix, diffs, review, git, terminal",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-vscode"],
+      "run": "mac",
+      "parts": ["command:vscode/*"]
+    },
+    {
+      "file": "vscode/commands-account-and-lists.md",
+      "title": "VS Code commands: account, sessions, projects, schedules, memory, plugins",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["lane-vscode"],
+      "run": "mac",
+      "parts": [
+        "command:vscode/*project*",
+        "command:vscode/*schedule*",
+        "command:vscode/*artifact*",
+        "command:vscode/memory*",
+        "command:vscode/*cloud*",
+        "command:vscode/*connector*",
+        "command:vscode/*conversation*",
+        "command:vscode/sign*",
+        "command:vscode/*api-key",
+        "command:vscode/*usage*",
+        "command:vscode/*plan*",
+        "command:vscode/*plugin*",
+        "command:vscode/*session*",
+        "command:vscode/*approval*",
+        "command:vscode/show-*",
+        "command:vscode/open-*",
+        "command:vscode/*remote-control*",
+        "command:vscode/manage-*",
+        "command:vscode/*context*"
+      ]
+    },
+    {
+      "file": "vscode/settings.md",
+      "title": "VS Code settings and the settings page",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["lane-vscode"],
+      "run": "mac",
+      "parts": ["setting:vscode/*", "panel:vscode/settings-*"]
+    },
+    {
+      "file": "cli/install-sign-in-and-chat.md",
+      "title": "CLI: install, sign in, chat screen, keys, first slash commands",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-cli"],
+      "run": "mac",
+      "parts": [
+        "shortcut:cli/*",
+        "command:cli/login",
+        "command:cli/logout",
+        "command:cli/auth-status",
+        "command:cli/onboarding",
+        "command:cli/init",
+        "command:cli/update",
+        "command:cli/doctor",
+        "command:cli/completion",
+        "command:cli/licenses",
+        "command:cli/features",
+        "slash:cli/*"
+      ]
+    },
+    {
+      "file": "cli/flags-and-one-shot-runs.md",
+      "title": "CLI: flags, one-shot runs, output formats, limits",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-cli"],
+      "run": "mac",
+      "parts": [
+        "flag:cli/*",
+        "command:cli/exec",
+        "command:cli/review",
+        "command:cli/apply",
+        "command:cli/sandbox"
+      ]
+    },
+    {
+      "file": "cli/slash-commands.md",
+      "title": "CLI: slash commands about the session, tools and account",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["lane-cli"],
+      "run": "mac",
+      "parts": [
+        "slash:cli/m*",
+        "slash:cli/p*",
+        "slash:cli/s*",
+        "slash:cli/t*",
+        "slash:cli/u*",
+        "slash:cli/v*",
+        "slash:cli/a*",
+        "slash:cli/c*",
+        "slash:cli/d*",
+        "slash:cli/h*",
+        "slash:cli/o*",
+        "slash:cli/f*"
+      ]
+    },
+    {
+      "file": "cli/commands.md",
+      "title": "CLI: subcommands for the account, tools, sessions and the machine",
+      "slot": 6,
+      "risk": 2,
+      "accounts": ["lane-cli"],
+      "run": "mac",
+      "parts": ["command:cli/*"]
+    },
+    {
+      "file": "mobile/first-run-sign-in-and-age.md",
+      "title": "First run, age, sign in, sign up, reset, app lock",
+      "slot": 7,
+      "risk": 1,
+      "accounts": ["none", "lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/onboarding",
+        "mobile:/age-gate",
+        "mobile:/login",
+        "mobile:/reset-password",
+        "mobile:/",
+        "mobile:/index",
+        "mobile:/app/index",
+        "mobile:/continuity",
+        "file:apps/mobile/src/features/auth/*",
+        "file:apps/mobile/src/features/onboarding/*",
+        "file:apps/mobile/src/features/continuity/*",
+        "file:apps/mobile/app/*rror.tsx",
+        "file:apps/mobile/app/+not-found.tsx",
+        "file:apps/mobile/app/*/error.tsx",
+        "file:apps/mobile/components/ui/*"
+      ]
+    },
+    {
+      "file": "mobile/chat-composer.md",
+      "title": "Phone chat: composer, attach, modes, model, effort",
+      "slot": 7,
+      "risk": 1,
+      "accounts": ["lane-mobile", "free"],
+      "run": "phone",
+      "parts": [
+        "mobile:/chat",
+        "mobile:/models",
+        "mobile:/compare",
+        "file:apps/mobile/src/features/compare/*",
+        "file:apps/mobile/src/features/model-picker/*",
+        "file:apps/mobile/src/features/chat/components/ChatInput*",
+        "file:apps/mobile/src/features/chat/components/AddToChat*",
+        "file:apps/mobile/src/features/chat/components/Composer*",
+        "file:apps/mobile/src/features/chat/components/AttachmentPreview*",
+        "file:apps/mobile/src/features/chat/components/ModelSelector*",
+        "file:apps/mobile/src/features/chat/components/ProjectSelector*",
+        "file:apps/mobile/src/features/chat/components/Style*",
+        "file:apps/mobile/src/features/chat/components/Mode*",
+        "file:apps/mobile/src/features/chat/components/*Palette*",
+        "file:apps/mobile/src/features/chat/components/MediaMode*",
+        "file:apps/mobile/src/features/chat/components/Temporary*",
+        "file:apps/mobile/src/features/chat/components/SendPreview*",
+        "file:apps/mobile/src/features/chat/components/ChatEmpty*",
+        "file:apps/mobile/src/features/chat/components/NewChatConnector*",
+        "shortcut:mobile/*"
+      ]
+    },
+    {
+      "file": "mobile/chat-messages.md",
+      "title": "Phone chat: messages, actions, edit, retry, share, export",
+      "slot": 7,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/chat/?id?",
+        "file:apps/mobile/src/features/chat/components/*",
+        "file:apps/mobile/src/features/conversation-actions/*",
+        "file:apps/mobile/src/features/shared-with-you/*",
+        "mobile:/shared"
+      ]
+    },
+    {
+      "file": "mobile/chat-answers-and-cards.md",
+      "title": "Phone chat: tables, code, cards, maps, sources, tools",
+      "slot": 7,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "file:apps/mobile/src/features/chat/components/cards/*",
+        "file:apps/mobile/src/features/chat/components/*Surface*",
+        "file:apps/mobile/src/features/chat/components/Markdown*",
+        "file:apps/mobile/src/features/chat/components/Code*",
+        "file:apps/mobile/src/features/chat/components/Mermaid*",
+        "file:apps/mobile/src/features/chat/components/Tool*",
+        "file:apps/mobile/src/features/chat/components/AgentActivity*",
+        "file:apps/mobile/src/features/chat/components/AgiWork*",
+        "file:apps/mobile/src/features/chat/components/Clarify*",
+        "file:apps/mobile/src/features/chat/components/AnswerUi*",
+        "file:apps/mobile/src/features/chat/components/CloudTool*",
+        "file:apps/mobile/src/features/chat/components/ChatToolGrant*",
+        "file:apps/mobile/src/features/chat/components/RunSteer*",
+        "file:apps/mobile/src/features/chat/components/*itation*",
+        "file:apps/mobile/src/features/chat/components/ReportChart*",
+        "file:apps/mobile/src/features/chat/components/Web*",
+        "file:apps/mobile/src/features/chat/components/MessageFormat*"
+      ]
+    },
+    {
+      "file": "mobile/artifacts-and-files.md",
+      "title": "Phone: artifacts, viewers, study sets, generated files",
+      "slot": 7,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/artifacts",
+        "file:apps/mobile/src/features/artifacts/*",
+        "file:apps/mobile/src/features/chat/components/*rtifact*",
+        "file:apps/mobile/src/features/chat/components/artifact-viewers/*",
+        "file:apps/mobile/src/features/chat/components/GeneratedFile*",
+        "file:apps/mobile/src/features/chat/components/FileExport*",
+        "file:apps/mobile/src/features/chat/components/Diagram*"
+      ]
+    },
+    {
+      "file": "mobile/images-video-camera-and-scan.md",
+      "title": "Phone: images, video, camera, scan, translate",
+      "slot": 7,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/images",
+        "mobile:/camera",
+        "mobile:/scan",
+        "mobile:/translate",
+        "file:apps/mobile/src/features/image/*",
+        "file:apps/mobile/src/features/chat/components/*mage*",
+        "file:apps/mobile/src/features/chat/components/*ideo*"
+      ]
+    },
+    {
+      "file": "mobile/voice.md",
+      "title": "Phone: voice conversation, voices, languages",
+      "slot": 7,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/voice",
+        "mobile:/settings/voice",
+        "mobile:/settings/voice-language",
+        "file:apps/mobile/src/features/voice/*",
+        "file:apps/mobile/src/features/settings/voice/*",
+        "file:apps/mobile/src/features/settings/voice-language/*"
+      ]
+    },
+    {
+      "file": "mobile/drawer-lists-and-search.md",
+      "title": "Phone: drawer, tabs, chats list, search, library, notifications",
+      "slot": 7,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/chats",
+        "mobile:/search",
+        "mobile:/library",
+        "mobile:/notifications",
+        "mobile:/profile",
+        "mobile:/open/*",
+        "file:apps/mobile/src/features/drawer/*",
+        "file:apps/mobile/src/features/chat/ChatsList*",
+        "file:apps/mobile/src/features/library/*",
+        "file:apps/mobile/src/shared/*",
+        "file:apps/mobile/src/features/service-notices/*"
+      ]
+    },
+    {
+      "file": "mobile/projects.md",
+      "title": "Phone: projects, sources, instructions, notebook, sharing",
+      "slot": 7,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/projects",
+        "mobile:/projects/*",
+        "file:apps/mobile/src/features/projects/*",
+        "file:apps/mobile/src/features/notebook/*"
+      ]
+    },
+    {
+      "file": "mobile/limits-and-plans.md",
+      "title": "Phone: limits, paywall, plans, billing",
+      "slot": 7,
+      "risk": 1,
+      "accounts": ["free", "lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "file:apps/mobile/src/features/chat/components/*sage*imit*",
+        "file:apps/mobile/src/features/chat/components/Paywall*",
+        "file:apps/mobile/src/features/chat/components/ContextW*",
+        "file:apps/mobile/src/features/chat/components/ModelTier*",
+        "file:apps/mobile/src/features/chat/components/WorkUsage*",
+        "mobile:/settings/plans",
+        "mobile:/settings/cloud-billing",
+        "mobile:/settings/cloud-usage",
+        "file:apps/mobile/src/features/settings/cloud-billing/*",
+        "file:apps/mobile/src/features/settings/cloud-usage/*"
+      ]
+    },
+    {
+      "file": "mobile/tasks-research-and-reports.md",
+      "title": "Phone: tasks, research runs, reports, study",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/tasks",
+        "mobile:/reports",
+        "mobile:/study",
+        "file:apps/mobile/src/features/tasks/*",
+        "file:apps/mobile/src/features/research/*",
+        "file:apps/mobile/src/features/study/*",
+        "file:apps/mobile/src/features/chat/components/research/*"
+      ]
+    },
+    {
+      "file": "mobile/schedules-and-reminders.md",
+      "title": "Phone: schedules, triggers, reminders",
+      "slot": 8,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/schedules",
+        "mobile:/schedules/*",
+        "mobile:/reminder-review",
+        "file:apps/mobile/src/features/schedules/*",
+        "file:apps/mobile/src/features/reminders/*"
+      ]
+    },
+    {
+      "file": "mobile/agents-and-sites.md",
+      "title": "Phone: agents, sites",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/agents",
+        "mobile:/agents/*",
+        "mobile:/sites",
+        "mobile:/sites/*",
+        "file:apps/mobile/src/features/agents/*",
+        "file:apps/mobile/src/features/sites/*"
+      ]
+    },
+    {
+      "file": "mobile/remote-control-companion.md",
+      "title": "Phone: pair a computer, follow and steer it",
+      "slot": 8,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/companion",
+        "mobile:/companion/*",
+        "mobile:/settings/remote-control",
+        "file:apps/mobile/src/features/companion/*"
+      ]
+    },
+    {
+      "file": "mobile/cloud-code.md",
+      "title": "Phone: AGI Code sessions in the cloud, GitHub",
+      "slot": 8,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/cloud-code",
+        "mobile:/cloud-code/*",
+        "mobile:/github/installed",
+        "mobile:/settings/code",
+        "mobile:/settings/code-environments",
+        "file:apps/mobile/src/features/cloud-code/*",
+        "file:apps/mobile/src/features/settings/code/*"
+      ]
+    },
+    {
+      "file": "mobile/connectors.md",
+      "title": "Phone: connectors, API keys, banks, trust",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/connectors",
+        "mobile:/connectors/*",
+        "mobile:/settings/cloud-connectors",
+        "mobile:/settings/integrations",
+        "file:apps/mobile/src/features/settings/cloud-connectors/*"
+      ]
+    },
+    {
+      "file": "mobile/plugins-and-skills.md",
+      "title": "Phone: plugins, skills, customize",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/plugins",
+        "mobile:/plugins/*",
+        "mobile:/skills",
+        "mobile:/skills/*",
+        "mobile:/customize",
+        "file:apps/mobile/src/features/plugins/*",
+        "file:apps/mobile/src/features/skills/*",
+        "file:apps/mobile/src/features/customize/*"
+      ]
+    },
+    {
+      "file": "mobile/settings-general-and-look.md",
+      "title": "Phone settings: list, search, general, appearance, media, performance",
+      "slot": 8,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/settings",
+        "mobile:/settings/*",
+        "file:apps/mobile/src/features/settings/*",
+        "file:apps/mobile/src/features/settings/appearance/*",
+        "file:apps/mobile/src/features/settings/general/*",
+        "file:apps/mobile/src/features/settings/media/*"
+      ]
+    },
+    {
+      "file": "mobile/settings-account-and-security.md",
+      "title": "Phone settings: account, security, passkeys, delete the account",
+      "slot": 8,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/settings/account",
+        "mobile:/settings/account-security",
+        "mobile:/settings/cloud-account",
+        "mobile:/settings/safety-security",
+        "mobile:/settings/age",
+        "mobile:/settings/workspace",
+        "file:apps/mobile/src/features/settings/account/*",
+        "file:apps/mobile/src/features/settings/account-security/*",
+        "file:apps/mobile/src/features/settings/cloud-account/*",
+        "file:apps/mobile/src/features/settings/safety-security/*",
+        "file:apps/mobile/src/features/accounts/*",
+        "file:apps/mobile/src/features/team/*"
+      ]
+    },
+    {
+      "file": "mobile/settings-privacy-and-data.md",
+      "title": "Phone settings: privacy, data, archived, shared links, storage",
+      "slot": 8,
+      "risk": 1,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/settings/chat-privacy",
+        "mobile:/settings/cloud-privacy",
+        "mobile:/settings/data-*",
+        "mobile:/settings/archived-chats",
+        "mobile:/settings/shared-links",
+        "mobile:/settings/storage",
+        "file:apps/mobile/src/features/settings/cloud-privacy/*",
+        "file:apps/mobile/src/features/settings/data-controls/*"
+      ]
+    },
+    {
+      "file": "mobile/settings-memory-and-personalization.md",
+      "title": "Phone settings: personalization, memory",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/settings/memory*",
+        "mobile:/settings/personalization",
+        "mobile:/settings/reflect",
+        "file:apps/mobile/src/features/settings/personalization/*",
+        "file:apps/mobile/src/features/settings/components/*emory*",
+        "file:apps/mobile/src/features/memory/*"
+      ]
+    },
+    {
+      "file": "mobile/settings-notifications-and-permissions.md",
+      "title": "Phone settings: notifications, focus, permissions, approvals",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/settings/notifications",
+        "mobile:/settings/notifications/*",
+        "mobile:/settings/permissions",
+        "mobile:/settings/permissions/*",
+        "mobile:/settings/time-and-focus",
+        "mobile:/settings/auto-approve",
+        "mobile:/settings/capabilities",
+        "file:apps/mobile/src/features/settings/notifications/*",
+        "file:apps/mobile/src/features/settings/permissions/*",
+        "file:apps/mobile/src/features/settings/tool-approvals/*",
+        "file:apps/mobile/src/features/settings/capabilities/*",
+        "outside:ios/*",
+        "outside:android/*"
+      ]
+    },
+    {
+      "file": "mobile/support-legal-and-phone-extras.md",
+      "title": "Phone: help, feedback, legal, widget, Siri, share sheet",
+      "slot": 8,
+      "risk": 2,
+      "accounts": ["lane-mobile"],
+      "run": "phone",
+      "parts": [
+        "mobile:/support",
+        "mobile:/support/*",
+        "mobile:/feedback",
+        "mobile:/about",
+        "mobile:/legal",
+        "mobile:/legal/*",
+        "mobile:/widget-setup",
+        "mobile:/share-preview",
+        "file:apps/mobile/src/features/support/*",
+        "file:apps/mobile/src/features/feedback/*",
+        "file:apps/mobile/src/features/share-preview/*",
+        "file:apps/mobile/src/features/siri/*",
+        "siri-shortcut:mobile/*",
+        "home-screen-shortcut:mobile/*",
+        "widget:mobile/*",
+        "share-sheet:mobile/*"
+      ]
+    },
+    {
+      "file": "agi-code/first-run-and-pairing.md",
+      "title": "First run, agent set-up, sign in, pairing, guests",
+      "slot": 9,
+      "risk": 1,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/welcome",
+        "agi-code:/pair",
+        "agi-code:/guest",
+        "agi-code:/connect",
+        "agi-code:/connect-agent",
+        "agi-code:/approve-agent",
+        "file:apps/web/src/components/onboarding/*",
+        "file:apps/web/src/components/auth/*",
+        "file:apps/web/src/components/guest/*",
+        "file:apps/web/src/components/clerk/*",
+        "file:apps/web/src/components/cloud/*",
+        "file:apps/web/src/components/permissions/*",
+        "file:apps/web/src/components/desktop/*"
+      ]
+    },
+    {
+      "file": "agi-code/projects-and-new-thread.md",
+      "title": "Projects, new thread, branch and worktree, scripts",
+      "slot": 9,
+      "risk": 1,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/",
+        "agi-code:/new",
+        "agi-code:/draft/*",
+        "agi-code:/projects/*",
+        "file:apps/web/src/components/NoProjects*",
+        "file:apps/web/src/components/Hosted*",
+        "file:apps/web/src/components/Branch*",
+        "file:apps/web/src/components/Worktree*",
+        "file:apps/web/src/components/Project*",
+        "file:apps/web/src/components/AddProject*",
+        "file:apps/web/src/components/projectScript*",
+        "file:apps/web/src/components/promptLinks/*",
+        "file:apps/web/src/components/GitActions*",
+        "file:apps/web/src/components/CommandPaletteAdd*"
+      ]
+    },
+    {
+      "file": "agi-code/composer.md",
+      "title": "Composer: type, attach, mention, stash, model, effort, permissions",
+      "slot": 9,
+      "risk": 1,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "file:apps/web/src/components/chat/*omposer*",
+        "file:apps/web/src/components/chat/Model*",
+        "file:apps/web/src/components/ComposerPrompt*",
+        "file:apps/web/src/components/contextChip*",
+        "file:apps/web/src/components/chat/Pasted*",
+        "file:apps/web/src/components/chat/AddSecret*",
+        "file:apps/web/src/components/chat/Draft*",
+        "file:apps/web/src/components/chat/ProviderStatus*",
+        "shortcut:agi-code/composer-*",
+        "shortcut:agi-code/model-picker-*"
+      ]
+    },
+    {
+      "file": "agi-code/thread-timeline.md",
+      "title": "Thread: messages, work steps, questions, approvals, errors",
+      "slot": 9,
+      "risk": 1,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/$environmentId/$threadId",
+        "agi-code:/threads/*",
+        "agi-code:/linked/*",
+        "file:apps/web/src/components/chat/*",
+        "file:apps/web/src/components/ChatMarkdown*",
+        "file:apps/web/src/components/CommandBlock*",
+        "file:apps/web/src/components/FindBar*"
+      ]
+    },
+    {
+      "file": "agi-code/thread-details-and-sharing.md",
+      "title": "Thread details, side threads, hand-off, automations, guests",
+      "slot": 9,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "file:apps/web/src/components/chat/ThreadDetails*",
+        "file:apps/web/src/components/chat/Thread*",
+        "file:apps/web/src/components/chat/Side*",
+        "file:apps/web/src/components/chat/Guest*",
+        "file:apps/web/src/components/chat/Linked*",
+        "file:apps/web/src/components/chat/Link*",
+        "file:apps/web/src/components/chat/Watched*",
+        "file:apps/web/src/components/chat/Queued*",
+        "file:apps/web/src/components/chat/Handoff*",
+        "file:apps/web/src/components/chat/Snap*",
+        "file:apps/web/src/components/chat/Mcp*",
+        "file:apps/web/src/components/chat/Voice*",
+        "file:apps/web/src/components/chat/ReadAloud*",
+        "file:apps/web/src/components/chat/GlobalVoice*",
+        "file:apps/web/src/components/chat/Html*",
+        "file:apps/web/src/components/chat/ImageAnnotation*",
+        "file:apps/web/src/components/chat/Expanded*",
+        "file:apps/web/src/components/Thread*"
+      ]
+    },
+    {
+      "file": "agi-code/sidebar-and-command-palette.md",
+      "title": "Sidebar, groups, snooze, command palette, search, shortcuts",
+      "slot": 9,
+      "risk": 1,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "file:apps/web/src/components/sidebar/*",
+        "panel:agi-code/web-sidebar",
+        "file:apps/web/src/components/CommandPalette*",
+        "file:apps/web/src/components/CustomSnooze*",
+        "file:apps/web/src/components/SavedViews*",
+        "file:apps/web/src/components/recentThreads/*",
+        "file:apps/web/src/components/search/*",
+        "file:apps/web/src/components/ui/*",
+        "file:apps/web/src/components/*",
+        "panel:agi-code/frame-*",
+        "shortcut:agi-code/*"
+      ]
+    },
+    {
+      "file": "agi-code/files-diffs-and-terminal.md",
+      "title": "Right panel: files, viewers, changes, terminal",
+      "slot": 9,
+      "risk": 1,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "file:apps/web/src/components/files/*",
+        "file:apps/web/src/components/diffs/*",
+        "file:apps/web/src/components/Diff*",
+        "file:apps/web/src/components/RightPanel*",
+        "file:apps/web/src/components/media/*",
+        "file:apps/web/src/components/ThreadTerminal*",
+        "shortcut:agi-code/terminal-*",
+        "shortcut:agi-code/right-panel-*",
+        "shortcut:agi-code/diff-*"
+      ]
+    },
+    {
+      "file": "agi-code/browser-and-device.md",
+      "title": "Browser preview, phone and simulator tools",
+      "slot": 9,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "file:apps/web/src/components/preview/*",
+        "file:apps/web/src/components/device/*",
+        "file:apps/web/src/browser/*",
+        "shortcut:agi-code/preview-*"
+      ]
+    },
+    {
+      "file": "agi-code/pull-requests-list-and-detail.md",
+      "title": "Pull requests: list, filters, detail, actions, checks",
+      "slot": 10,
+      "risk": 1,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/pull-requests",
+        "file:apps/web/src/components/pullRequest/*",
+        "file:apps/web/src/components/PullRequestThread*"
+      ]
+    },
+    {
+      "file": "agi-code/pull-requests-review-and-guide.md",
+      "title": "Pull requests: review, comments, stacks, guide",
+      "slot": 10,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "file:apps/web/src/components/pullRequest/PullRequestReview*",
+        "file:apps/web/src/components/pullRequest/PullRequestComment*",
+        "file:apps/web/src/components/pullRequest/PullRequestStack*",
+        "file:apps/web/src/components/pullRequest/PullRequestTimeline*",
+        "file:apps/web/src/components/pullRequest/PullRequestMarkdown*",
+        "file:apps/web/src/components/pullRequest/PullRequestGuide*",
+        "file:apps/web/src/components/pullRequest/PullRequestCode*",
+        "file:apps/web/src/components/pullRequest/PullRequestComposer*",
+        "file:apps/web/src/components/pullRequest/PullRequestReactions*",
+        "file:apps/web/src/components/pullRequest/PullRequestResolve*",
+        "file:apps/web/src/components/pullRequest/PullRequestMore*",
+        "file:apps/web/src/components/pullRequest/guide/*"
+      ]
+    },
+    {
+      "file": "agi-code/issues-workflows-and-usage.md",
+      "title": "Issues, workflows, usage and limits",
+      "slot": 10,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/issues",
+        "agi-code:/workflows",
+        "agi-code:/usage",
+        "file:apps/web/src/components/issue/*",
+        "file:apps/web/src/components/workflows/*",
+        "file:apps/web/src/components/usage/*",
+        "shortcut:agi-code/usage-*"
+      ]
+    },
+    {
+      "file": "agi-code/settings-general-and-threads.md",
+      "title": "Settings: general, chat, threads, sidebar, labs, archived",
+      "slot": 10,
+      "risk": 1,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/settings/general",
+        "agi-code:/settings/chat",
+        "agi-code:/settings/threads",
+        "agi-code:/settings/labs",
+        "agi-code:/settings/beta",
+        "agi-code:/settings/archived",
+        "agi-code:/settings/diffs",
+        "file:apps/web/src/components/settings/SettingsPanels*",
+        "file:apps/web/src/components/settings/Labs*",
+        "file:apps/web/src/components/settings/Archived*",
+        "file:apps/web/src/components/settings/Sidebar*",
+        "file:apps/web/src/components/settings/Settings*",
+        "file:apps/web/src/components/settings/Snooze*",
+        "file:apps/web/src/components/settings/ThreadTitle*",
+        "file:apps/web/src/components/settings/Setting*",
+        "file:apps/web/src/components/settings/Load*",
+        "file:apps/web/src/components/settings/*"
+      ]
+    },
+    {
+      "file": "agi-code/settings-appearance-and-keys.md",
+      "title": "Settings: appearance, themes, fonts, keyboard shortcuts",
+      "slot": 10,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/settings/appearance",
+        "agi-code:/settings/keybindings",
+        "file:apps/web/src/components/settings/Theme*",
+        "file:apps/web/src/components/settings/Appearance*",
+        "file:apps/web/src/components/settings/Typography*",
+        "file:apps/web/src/components/settings/FontFamily*",
+        "file:apps/web/src/components/settings/Keybindings*",
+        "file:apps/web/src/components/settings/Panel*"
+      ]
+    },
+    {
+      "file": "agi-code/settings-agents-and-models.md",
+      "title": "Settings: agents, models, accounts, usage sources, text writers",
+      "slot": 10,
+      "risk": 1,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/settings/providers",
+        "file:apps/web/src/components/settings/*Provider*",
+        "file:apps/web/src/components/settings/Acp*",
+        "file:apps/web/src/components/settings/Codex*",
+        "file:apps/web/src/components/settings/ChatGpt*",
+        "file:apps/web/src/components/settings/AddCodex*",
+        "file:apps/web/src/components/settings/Model*",
+        "file:apps/web/src/components/settings/CustomModel*",
+        "file:apps/web/src/components/settings/OpenRouter*",
+        "file:apps/web/src/components/settings/AddUsage*",
+        "file:apps/web/src/components/settings/TextGenerators*",
+        "file:apps/web/src/components/settings/UsageProvider*",
+        "file:apps/web/src/components/settings/Argument*"
+      ]
+    },
+    {
+      "file": "agi-code/settings-projects-and-source-control.md",
+      "title": "Settings: projects, worktrees, branches, source control, integrations",
+      "slot": 10,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/settings/projects",
+        "agi-code:/settings/worktrees",
+        "agi-code:/settings/source-control",
+        "agi-code:/settings/integrations",
+        "file:apps/web/src/components/settings/Project*",
+        "file:apps/web/src/components/settings/Projects*",
+        "file:apps/web/src/components/settings/Worktree*",
+        "file:apps/web/src/components/settings/SourceControl*",
+        "file:apps/web/src/components/settings/Integrations*",
+        "file:apps/web/src/components/settings/IssueTracker*",
+        "file:apps/web/src/components/settings/Branch*",
+        "file:apps/web/src/components/settings/PullRequestRouting*"
+      ]
+    },
+    {
+      "file": "agi-code/settings-connections-and-access.md",
+      "title": "Settings: machines, environments, access, devices",
+      "slot": 10,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/settings/connections",
+        "agi-code:/settings/access",
+        "agi-code:/settings/devices",
+        "file:apps/web/src/components/settings/Connections*",
+        "file:apps/web/src/components/settings/Connection*",
+        "file:apps/web/src/components/settings/Connect*",
+        "file:apps/web/src/components/settings/Environment*",
+        "file:apps/web/src/components/settings/Environments*",
+        "file:apps/web/src/components/settings/AddEnvironment*",
+        "file:apps/web/src/components/settings/RenameEnvironment*",
+        "file:apps/web/src/components/settings/Link*",
+        "file:apps/web/src/components/settings/LocalEnvironment*",
+        "file:apps/web/src/components/settings/SavedEnvironment*",
+        "file:apps/web/src/components/settings/Access*",
+        "file:apps/web/src/components/settings/Authorized*",
+        "file:apps/web/src/components/settings/*DeviceHost*",
+        "file:apps/web/src/components/settings/DeviceSources*",
+        "file:apps/web/src/components/settings/Database*"
+      ]
+    },
+    {
+      "file": "agi-code/settings-voice-and-screen-capture.md",
+      "title": "Settings: voice, read aloud, microphones, screen capture",
+      "slot": 10,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/settings/voice",
+        "agi-code:/settings/snap-shot",
+        "file:apps/web/src/components/settings/*oice*",
+        "file:apps/web/src/components/settings/ReadAloud*",
+        "file:apps/web/src/components/settings/Microphone*",
+        "file:apps/web/src/components/settings/Speech*",
+        "file:apps/web/src/components/settings/*SnapShot*",
+        "file:apps/web/src/components/settings/Capture*"
+      ]
+    },
+    {
+      "file": "agi-code/settings-tools-secrets-and-schedules.md",
+      "title": "Settings: tools, servers, secrets, scheduled tasks, browser import",
+      "slot": 9,
+      "risk": 2,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/settings/tools",
+        "agi-code:/settings/secrets",
+        "agi-code:/settings/scheduled-tasks",
+        "agi-code:/settings/browser",
+        "file:apps/web/src/components/settings/Tools*",
+        "file:apps/web/src/components/settings/McpServer*",
+        "file:apps/web/src/components/settings/*Secret*",
+        "file:apps/web/src/components/settings/ScheduledTasks*",
+        "file:apps/web/src/components/settings/BrowserImport*",
+        "file:apps/web/src/components/mcp/*"
+      ]
+    },
+    {
+      "file": "agi-code/settings-diagnostics-storage-and-about.md",
+      "title": "Settings: diagnostics, storage, maintenance, licenses, about",
+      "slot": 10,
+      "risk": 3,
+      "accounts": ["local"],
+      "run": "agi-code",
+      "parts": [
+        "agi-code:/settings/diagnostics",
+        "agi-code:/settings/storage",
+        "agi-code:/settings/maintenance",
+        "agi-code:/settings/open-source-licenses",
+        "agi-code:/settings/about",
+        "file:apps/web/src/components/settings/Diagnostics*",
+        "file:apps/web/src/components/settings/Storage*",
+        "file:apps/web/src/components/settings/OpenSource*",
+        "file:apps/web/src/components/settings/About*",
+        "file:apps/web/src/components/settings/Process*",
+        "file:apps/web/src/components/settings/ResourceTelemetry*",
+        "file:apps/web/src/components/settings/Telemetry*",
+        "file:apps/web/src/components/settings/BackgroundActivity*",
+        "file:apps/web/src/components/settings/Notification*",
+        "file:apps/web/src/components/settings/Cli*"
+      ]
+    }
+  ]
+}
