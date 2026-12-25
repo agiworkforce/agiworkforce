@@ -520,7 +520,7 @@ describe('the self-hosted web image build', () => {
     'utf8',
   );
   const builder = dockerfile.slice(0, dockerfile.indexOf('FROM ${NODE_RUNTIME_IMAGE}'));
-  const buildCommand = builder.indexOf('RUN pnpm --filter @agiworkforce/web build');
+  const buildCommand = builder.indexOf('pnpm --filter @agiworkforce/web build');
 
   it('can name its deployment before `next build` runs, and the runtime stage inherits nothing from it', () => {
     const arg = builder.indexOf('ARG AGI_DEPLOY_ENV');
