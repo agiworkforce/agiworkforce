@@ -101,6 +101,18 @@ function stubDb(row: Record<string, unknown>, calls: QueryCall[] = []) {
     calls,
     query: vi.fn(async (sql: string, params: unknown[]) => {
       calls.push({ sql, params });
+      if (/^\s*update cloud_code_sessions/.test(sql)) {
+        // Every update answers with the fixture row, so a claim and a release
+        // return the same session the test set up rather than a default one.
+        const pullRequestUrl = params[1];
+        const pullRequestNumber = params[2];
+        return [
+          /pull_request_url/.test(sql)
+            ? { ...row, pull_request_url: pullRequestUrl, pull_request_number: pullRequestNumber }
+            : row,
+        ];
+      }
+      if (/from cloud_code_sessions\s+where/.test(sql)) return [row];
       if (/from cloud_code_agent_steps/.test(sql)) {
         return [
           {
@@ -136,17 +148,6 @@ function stubDb(row: Record<string, unknown>, calls: QueryCall[] = []) {
             error_message: null,
             created_at: '2026-09-07T12:00:00.000Z',
           },
-        ];
-      }
-      if (/^\s*update cloud_code_sessions/.test(sql)) {
-        // Every update answers with the fixture row, so a claim and a release
-        // return the same session the test set up rather than a default one.
-        const pullRequestUrl = params[1];
-        const pullRequestNumber = params[2];
-        return [
-          /pull_request_url/.test(sql)
-            ? { ...row, pull_request_url: pullRequestUrl, pull_request_number: pullRequestNumber }
-            : row,
         ];
       }
       return [row];
@@ -367,6 +368,7 @@ describe('openCloudCodeSessionPullRequest', () => {
     });
     const db = stubDb(sessionRow());
     db.query = vi.fn(async (sql: string) => {
+      if (/(update|from) cloud_code_sessions\s+(set|where)/.test(sql)) return [sessionRow()];
       if (/from cloud_code_agent_steps/.test(sql)) {
         return [
           {
