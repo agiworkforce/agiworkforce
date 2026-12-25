@@ -29,6 +29,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { AGI_CODE_THREAD_PARAM, EARLIER_CODE_SESSIONS_PATH } from '../agi-code-tab';
 import { CODE_ROUTES } from '../code-surface';
 import pageStyles from '../CloudCodePage.module.css';
+import { cn } from '@shared/lib/utils';
 import styles from './AgiCodeSurface.module.css';
 
 const COPIED_MS = 2_000;
@@ -156,11 +157,11 @@ export function AgiCodeSurface() {
   return (
     <WebAppShell>
       <section
-        className={styles['surface']}
+        className={cn('flex flex-col', styles['surface'])}
         aria-label={PRODUCT_NAMES.code}
         aria-keyshortcuts={AGI_CODE_SWITCH_KEY}
       >
-        <div className={styles['bar']} data-app-header="">
+        <div className="flex h-12 shrink-0 items-center justify-end px-2" data-app-header="">
           <Link className={styles['earlier']} href={EARLIER_CODE_SESSIONS_PATH}>
             {t('agiCode.earlier')}
           </Link>
