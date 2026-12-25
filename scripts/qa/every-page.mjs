@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Visits every address of the website's own sitemap, in both themes, at a desktop's and a phone's
- * width, and takes one picture of each. It names what a machine can see (not found, empty, wider
- * than the window, broken pictures, script errors, dead links) and lays the pictures out on
- * sheets, so that a person or an agent can look at all of them in a few minutes.
+ * Visits every address of the website's own sitemap, in both themes, at the width of a desktop, a
+ * tablet and a phone, and takes one picture of each. It names what a machine can see (not found,
+ * empty, wider than the window, cut off at its edge, broken pictures, script errors, dead links)
+ * and lays the pictures out on sheets, so that a person or an agent can look at all of them in a
+ * few minutes.
  *
  *   scripts/dev/heavy-job.sh node scripts/qa/every-page.mjs                everything
  *   ... every-page.mjs --looks light-1280,dark-390                         only these
@@ -21,8 +22,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const HEIGHTS = { 320: 700, 390: 844, 768: 1024, 1280: 800, 1440: 900, 1920: 1080 };
-const LOOKS = ['light-1280', 'dark-1280', 'light-390', 'dark-390'];
+const HEIGHTS = { 320: 700, 390: 844, 768: 1024, 900: 1200, 1280: 800, 1440: 900, 1920: 1080 };
+const LOOKS = ['light-1280', 'dark-1280', 'light-900', 'light-390', 'dark-390'];
 const PAGES_AT_ONCE = 4;
 const LEAST_WORDS = 200;
 const NOT_FOUND = '/a-page-that-does-not-exist';
@@ -50,6 +51,7 @@ export function verdict(address, theme, facts) {
   if (!facts.title) found.push('no title');
   if (address !== NOT_FOUND && facts.words < LEAST_WORDS) found.push('nearly empty');
   if (facts.over > 1) found.push(`wider than the window by ${facts.over}`);
+  if (facts.cut.length > 0) found.push(`cut off at the edge: ${facts.cut.join(', ')}`);
   if (facts.broken.length > 0) found.push(`broken pictures ${facts.broken.join(' ')}`);
   if (facts.dark !== (theme === 'dark')) found.push('wrong theme');
   for (const problem of new Set(facts.problems)) found.push(problem);
@@ -77,7 +79,35 @@ export function sheet(rows) {
 }
 
 function readPage() {
+  const edge = window.innerWidth;
+  const past = (box) => box.width > 2 && box.height > 2 && (box.right > edge + 2 || box.left < -2);
+  // A strip that scrolls and a frame that crops its own content are meant to hide some of it.
+  const meant = (element) => {
+    for (let up = element; up && up.tagName !== 'BODY'; up = up.parentElement) {
+      const style = getComputedStyle(up);
+      if (style.visibility === 'hidden' || style.opacity === '0') return true;
+      if (up !== element && up.getAttribute('aria-hidden') === 'true') return true;
+      if (['auto', 'scroll'].includes(style.overflowX) && up.scrollWidth > up.clientWidth + 1)
+        return true;
+      const box = up.getBoundingClientRect();
+      if (up !== element && style.overflowX !== 'visible' && !past(box) && box.width < edge - 2)
+        return true;
+    }
+    return false;
+  };
+  const cut = [...(document.querySelector('main') ?? document.body).querySelectorAll('*')]
+    .filter((element) => past(element.getBoundingClientRect()))
+    .filter(
+      (element) =>
+        element.matches('figure, img, table, pre, input, button') ||
+        [...element.childNodes].some((node) => node.nodeType === 3 && node.data.trim()),
+    )
+    .filter((element) => !meant(element))
+    .map((element) =>
+      (element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 40),
+    );
   return {
+    cut: [...new Set(cut)].slice(0, 3),
     title: document.title,
     headings: document.querySelectorAll('h1').length,
     words: (document.querySelector('main') ?? document.body).innerText.trim().length,
