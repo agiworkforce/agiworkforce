@@ -26,6 +26,7 @@ const HEIGHTS = { 320: 700, 390: 844, 768: 1024, 900: 1200, 1280: 800, 1440: 900
 const LOOKS = ['light-1280', 'dark-1280', 'light-900', 'light-390', 'dark-390'];
 const PAGES_AT_ONCE = 4;
 const LEAST_WORDS = 200;
+const LONGEST_VISIT_MS = 120_000;
 const NOT_FOUND = '/a-page-that-does-not-exist';
 /** Reached from the site, but in no sitemap: sign-in, and the page for a wrong address. */
 const BESIDE_THE_SITEMAP = ['/login', '/signup', NOT_FOUND];
@@ -106,7 +107,7 @@ function readPage() {
     }
     return false;
   };
-  const cut = [...(document.querySelector('main') ?? document.body).querySelectorAll('*')]
+  const cut = [...document.body.querySelectorAll('*')]
     .filter((element) => past(element.getBoundingClientRect()))
     .filter(
       (element) =>
@@ -117,12 +118,19 @@ function readPage() {
     .map((element) =>
       (element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 40),
     );
-  const spilled = [...(document.querySelector('main') ?? document.body).querySelectorAll('*')]
-    .filter((element) => element.clientWidth > 2 && element.scrollWidth > element.clientWidth + 2)
+  // Measured on the words themselves: a button's larger touch area is not a fault.
+  const spills = (element) => {
+    const place = element.getBoundingClientRect();
+    return [...element.childNodes].some((node) => {
+      if (node.nodeType !== 3 || !node.data.trim()) return false;
+      const words = document.createRange();
+      words.selectNodeContents(node);
+      return place.width > 2 && words.getBoundingClientRect().right > place.right + 2;
+    });
+  };
+  const spilled = [...document.body.querySelectorAll('*')]
+    .filter(spills)
     .filter((element) => getComputedStyle(element).overflowX === 'visible')
-    .filter((element) =>
-      [...element.childNodes].some((node) => node.nodeType === 3 && node.data.trim()),
-    )
     .filter((element) => !element.closest('[aria-hidden="true"]') && !meant(element))
     .map((element) => element.textContent.trim().slice(0, 40));
   return {
@@ -143,8 +151,25 @@ function readPage() {
   };
 }
 
-async function visit(context, { base, address, look, file }) {
+/** One page that never answers must not hold up the others. */
+async function visit(context, options) {
   const page = await context.newPage();
+  let clock;
+  const late = new Promise((resolve) => {
+    clock = setTimeout(
+      () => resolve({ found: [`no picture after ${LONGEST_VISIT_MS / 1000} s`], links: [] }),
+      LONGEST_VISIT_MS,
+    );
+  });
+  try {
+    return await Promise.race([readAt(page, options), late]);
+  } finally {
+    clearTimeout(clock);
+    await page.close();
+  }
+}
+
+async function readAt(page, { base, address, look, file }) {
   const problems = [];
   page.on('pageerror', (error) => problems.push(`script error ${error.message.slice(0, 160)}`));
   page.on('response', (response) => {
@@ -172,8 +197,6 @@ async function visit(context, { base, address, look, file }) {
     };
   } catch (error) {
     return { found: [`did not load: ${error.message.split('\n')[0]}`], links: [] };
-  } finally {
-    await page.close();
   }
 }
 
