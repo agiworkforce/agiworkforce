@@ -14,6 +14,7 @@ import {
 } from '@/features/memory/use-cloud-memory';
 import type { CloudMemoryController } from '@/features/memory/cloud-memory-controller';
 import { toUserMessage } from '@/lib/user-error-message';
+import { SignInAgain } from './SignInAgain';
 
 const CONFLICTS_PATH = '/api/memory/conflicts';
 const CONTROL_HEIGHT = 30;
@@ -94,7 +95,7 @@ function OwnedMemoryConflicts({ controller }: { controller: CloudMemoryControlle
           role="alert"
           style={{ margin: 0, fontSize: 13, color: 'var(--settings-destructive-text)' }}
         >
-          {error}
+          {error} <SignInAgain error={error} />
         </p>
       ) : null}
       {conflicts === null ? (

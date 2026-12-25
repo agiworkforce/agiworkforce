@@ -162,6 +162,7 @@ export default function AccountLookupPanel() {
       const result = await operatorReadGrants(organizationId);
       setGrants(result);
     } catch (e) {
+      setGrants([]);
       setError(toUserMessage(e, 'Support access grants could not be read.'));
     }
   }, []);

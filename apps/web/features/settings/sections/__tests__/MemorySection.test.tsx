@@ -97,6 +97,39 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
     vi.stubGlobal('fetch', transport);
   });
 
+  it('says why the switches are greyed out when the settings cannot be read, and reads again', async () => {
+    fetchPreferenceNamespace.mockRejectedValueOnce(new Error('Settings could not be read here.'));
+    const user = userEvent.setup();
+    render(<MemorySection />, { wrapper: cloud.wrapper });
+
+    const alert = await screen.findByText('Settings could not be read here.');
+    expect(screen.getByRole('switch', { name: 'Persistent memory' })).toBeDisabled();
+    await user.click(within(alert.parentElement!).getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('switch', { name: 'Persistent memory' })).toBeEnabled(),
+    );
+    expect(screen.queryByText('Settings could not be read here.')).not.toBeInTheDocument();
+  });
+
+  it('says the session ended when adding a memory is refused for it, with a way in', async () => {
+    const answers = transport.getMockImplementation()!;
+    transport.mockImplementation(async (input, init) =>
+      String(input) === '/api/memory' && init?.method === 'POST'
+        ? new Response(JSON.stringify({ error: { message: 'Unauthorized' } }), { status: 401 })
+        : answers(input, init),
+    );
+    const user = userEvent.setup();
+    render(<MemorySection />, { wrapper: cloud.wrapper });
+    const box = await screen.findByRole('textbox', { name: 'Add a new fact' });
+
+    await user.type(box, 'Likes green tea.');
+    await user.click(within(box.closest('form')!).getByRole('button', { name: 'Add' }));
+
+    expect(await screen.findByRole('link', { name: 'Sign in again' })).toBeInTheDocument();
+    expect(screen.getByText(/Your session has expired\./)).toBeInTheDocument();
+  });
+
   it('renders a persistent memory toggle that saves the capabilities namespace', async () => {
     const user = userEvent.setup();
     render(<MemorySection />, { wrapper: cloud.wrapper });

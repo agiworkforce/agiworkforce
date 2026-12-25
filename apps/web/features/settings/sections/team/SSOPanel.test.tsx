@@ -385,3 +385,25 @@ describe('SSOPanel for an entitled organization', () => {
     );
   });
 });
+
+describe('SSOPanel refused fields', () => {
+  it('says what is wrong with a domain the request schema refuses, not the schema error', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ connections: [] }))
+      .mockResolvedValueOnce(
+        jsonResponse({ error: 'Invalid request body', details: { domain: ['Too small'] } }, 400),
+      );
+    render(<SSOPanel organizationId={ORG_ID} isOwner />);
+
+    fireEvent.change(await screen.findByLabelText('Email domain'), { target: { value: 'ab' } });
+    fireEvent.change(screen.getByLabelText('IdP metadata URL'), {
+      target: { value: 'https://idp.example.com/metadata' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add connection' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Enter a company domain, such as example.com.',
+    );
+    expect(screen.queryByText('Invalid request body')).toBeNull();
+  });
+});

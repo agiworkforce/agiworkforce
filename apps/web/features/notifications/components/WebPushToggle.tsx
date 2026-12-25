@@ -9,24 +9,27 @@ import {
   readNotificationPermission,
   readNotificationWorker,
 } from '../lib/web-push-client';
+import { WEB_PUSH_REFUSAL_COPY } from '../lib/web-push-copy';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
 
-type ToggleState = 'unsupported' | 'desktop' | 'blocked' | 'off' | 'on' | 'stuck';
+type ToggleState = 'unsupported' | 'desktop' | 'blocked' | 'off' | 'on';
 
 const STATE_DESCRIPTION: Record<ToggleState, string> = {
   unsupported: 'Browser push is unavailable here.',
   desktop:
     'The desktop app uses system notifications. Manage Agent notifications in General desktop settings.',
-  blocked: 'Notifications are blocked for this site in your browser settings.',
+  blocked: WEB_PUSH_REFUSAL_COPY.denied,
   off: 'Get told when a run finishes, fails, or needs your approval.',
   on: 'Registered in this browser.',
-  stuck: 'This browser could not be turned off. Try again.',
 };
+const TURN_OFF_FAILED = 'This browser could not be turned off. Try again.';
 
 export interface WebPushToggleState {
   checked: boolean;
   disabled: boolean;
   unavailable: boolean;
+  /** The last switch did not take, and `description` says why. */
+  failed: boolean;
   description: string;
   onCheckedChange: (next: boolean) => void;
 }
@@ -35,6 +38,7 @@ export function useWebPushToggle(): WebPushToggleState {
   const [state, setState] = useState<ToggleState>('unsupported');
   const [subscribed, setSubscribed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
     if (isDesktopHost()) {
@@ -76,6 +80,7 @@ export function useWebPushToggle(): WebPushToggleState {
 
   const change = useCallback(async (next: boolean) => {
     setBusy(true);
+    setFailure(null);
     try {
       if (!next) {
         if (await disableWebPush()) {
@@ -86,24 +91,28 @@ export function useWebPushToggle(): WebPushToggleState {
         const registration = await readNotificationWorker();
         const held = await registration?.pushManager.getSubscription().catch(() => null);
         setSubscribed(Boolean(held));
-        setState(held ? 'stuck' : 'off');
+        setState(held ? 'on' : 'off');
+        setFailure(held ? TURN_OFF_FAILED : null);
         return;
       }
       const result = await enableWebPush();
       setSubscribed(result === 'enabled');
       setState(result === 'enabled' ? 'on' : result === 'denied' ? 'blocked' : 'off');
+      setFailure(result === 'enabled' ? null : WEB_PUSH_REFUSAL_COPY[result]);
     } finally {
       setBusy(false);
     }
   }, []);
 
-  const interactive = state === 'off' || state === 'on' || state === 'stuck';
+  const interactive = state === 'off' || state === 'on';
+  const failed = interactive && failure !== null;
 
   return {
     checked: subscribed,
     disabled: busy || !interactive,
     unavailable: !interactive,
-    description: STATE_DESCRIPTION[state],
+    failed,
+    description: failed ? failure : STATE_DESCRIPTION[state],
     onCheckedChange: (next) => void change(next),
   };
 }
@@ -119,7 +128,9 @@ export function WebPushToggle() {
     <div className="flex items-center justify-between gap-4">
       <div>
         <p className="text-sm font-medium">Browser notifications</p>
-        <p className="text-xs text-muted-foreground">{description}</p>
+        <p aria-live="polite" className="text-xs text-muted-foreground">
+          {description}
+        </p>
       </div>
       <Switch
         checked={checked}

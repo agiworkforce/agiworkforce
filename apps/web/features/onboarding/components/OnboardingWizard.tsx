@@ -30,6 +30,7 @@ import {
   completeOnboarding,
   loadOnboardingSeed,
   skipOnboarding,
+  type OnboardingSeed,
 } from '../lib/onboarding-preferences';
 import { StarterPrompts } from './StarterPrompts';
 
@@ -47,6 +48,8 @@ const EXPLANATION_POINTS: readonly string[] = [
 
 type Step = 1 | 2;
 
+const NOTHING_STORED: OnboardingSeed = { preferredName: '', workDescription: '' };
+
 export function OnboardingWizard() {
   const router = useRouter();
   const { user } = useCurrentUser();
@@ -54,7 +57,7 @@ export function OnboardingWizard() {
   const [preferredName, setPreferredName] = useState('');
   const [workDescription, setWorkDescription] = useState('');
   const [primaryUseCase, setPrimaryUseCase] = useState('');
-  const [seeded, setSeeded] = useState(false);
+  const [seed, setSeed] = useState<'loading' | 'read' | 'unread'>('loading');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -63,21 +66,27 @@ export function OnboardingWizard() {
 
   useEffect(() => {
     let cancelled = false;
-    void loadOnboardingSeed().then((seed) => {
+    const fallbackName = user?.firstName || user?.fullName?.split(' ')[0] || '';
+    const fill = (stored: OnboardingSeed, outcome: 'read' | 'unread') => {
       if (cancelled) return;
-      const fallbackName = user?.firstName || user?.fullName?.split(' ')[0] || '';
-      if (!editedFields.current.preferredName) setPreferredName(seed.preferredName || fallbackName);
-      if (!editedFields.current.workDescription) setWorkDescription(seed.workDescription);
-      setSeeded(true);
-    });
+      if (!editedFields.current.preferredName) {
+        setPreferredName(stored.preferredName || fallbackName);
+      }
+      if (!editedFields.current.workDescription) setWorkDescription(stored.workDescription);
+      setSeed(outcome);
+    };
+    loadOnboardingSeed().then(
+      (stored) => fill(stored, 'read'),
+      () => fill(NOTHING_STORED, 'unread'),
+    );
     return () => {
       cancelled = true;
     };
   }, [user?.firstName, user?.fullName]);
 
   useEffect(() => {
-    if (seeded && step === 1) nameInputRef.current?.focus();
-  }, [seeded, step]);
+    if (seed !== 'loading' && step === 1) nameInputRef.current?.focus();
+  }, [seed, step]);
 
   const finish = useCallback(
     async (prompt?: string) => {
@@ -86,7 +95,11 @@ export function OnboardingWizard() {
       setSubmitting(true);
       setError(null);
       try {
-        await completeOnboarding({ preferredName, workDescription });
+        // An answer that could not be read is left out, so saving does not clear it.
+        const keepsStoredWork = seed === 'unread' && !editedFields.current.workDescription;
+        await completeOnboarding(
+          keepsStoredWork ? { preferredName } : { preferredName, workDescription },
+        );
         router.replace(
           prompt ? `${CHAT_PATH}?starterPrompt=${encodeURIComponent(prompt)}` : CHAT_PATH,
         );
@@ -96,7 +109,7 @@ export function OnboardingWizard() {
         setSubmitting(false);
       }
     },
-    [preferredName, router, workDescription],
+    [preferredName, router, seed, workDescription],
   );
 
   const skip = useCallback(async () => {

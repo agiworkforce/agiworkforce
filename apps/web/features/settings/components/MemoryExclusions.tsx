@@ -11,6 +11,7 @@ import {
 } from '@/app/settings/_lib/preferences-client';
 import { usePreferenceOwner, usePreferenceView } from '../hooks/use-preference-owner';
 import { toUserMessage } from '@/lib/user-error-message';
+import { SignInAgain } from './SignInAgain';
 
 const PREF_NAMESPACE = 'memory';
 
@@ -69,6 +70,7 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [reload, setReload] = useState(0);
   const editable = owner?.isCurrent() === true && loaded && !loadFailed && !saving;
 
   useEffect(() => {
@@ -95,22 +97,31 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
     return () => {
       cancelled = true;
     };
-  }, [owner, capture]);
+  }, [owner, capture, reload]);
+
+  const readAgain = () => {
+    setLoaded(false);
+    setLoadFailed(false);
+    setError(null);
+    setReload((count) => count + 1);
+  };
 
   const persist = useCallback(
     async (next: { excludedTerms: string[]; suppressedSources: MemorySourceId[] }) => {
-      if (!owner || !editable) return;
+      if (!owner || !editable) return false;
       const current = capture();
-      if (!current()) return;
+      if (!current()) return false;
       setSaving(true);
       try {
         await saveOwnedPreferenceNamespace(owner, PREF_NAMESPACE, next);
-        if (!current()) return;
+        if (!current()) return false;
         setTerms(next.excludedTerms);
         setSuppressedSources(next.suppressedSources);
         setError(null);
+        return true;
       } catch (cause) {
         if (current()) setError(toUserMessage(cause, 'Could not save exclusions'));
+        return false;
       } finally {
         if (current()) setSaving(false);
       }
@@ -144,8 +155,11 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
       setError(`You can store up to ${MAX_TERMS} exclusions.`);
       return;
     }
+    const typed = draft;
     setDraft('');
-    void persist({ excludedTerms: [...terms, term], suppressedSources });
+    void persist({ excludedTerms: [...terms, term], suppressedSources }).then((saved) => {
+      if (!saved) setDraft(typed);
+    });
   }, [draft, terms, suppressedSources, persist]);
 
   return (
@@ -219,8 +233,17 @@ function OwnedMemoryExclusions({ owner }: { owner: PreferenceOwner | null }) {
           role="alert"
           style={{ fontSize: 12, color: 'var(--settings-destructive-text)', margin: 0 }}
         >
-          {error}
+          {error} <SignInAgain error={error} />
         </p>
+      )}
+      {loadFailed && (
+        <button
+          type="button"
+          onClick={readAgain}
+          className="self-start rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground hover:bg-muted"
+        >
+          Try again
+        </button>
       )}
 
       {loaded && !loadFailed && terms.length === 0 && (

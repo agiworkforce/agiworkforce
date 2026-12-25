@@ -122,6 +122,23 @@ describe('Web Safety settings', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('does not offer a switch for a value that could not be loaded, and can load it again', async () => {
+    mocks.fetchPreferences
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ reduceSensitiveContent: true });
+    render(<SafetySection />);
+
+    const retry = await screen.findByRole('button', { name: 'Retry loading' });
+    const toggle = screen.getByRole('switch', { name: 'Reduce sensitive content' });
+    expect(toggle).toBeDisabled();
+
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
+    expect(toggle).not.toBeDisabled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('says the saved setting is unconfirmed when the save and the re-read both fail', async () => {
     mocks.fetchPreferences
       .mockResolvedValueOnce({ reduceSensitiveContent: false })

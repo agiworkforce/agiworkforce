@@ -18,6 +18,10 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 }));
 
 import { __resetManagedUsageSummaryForTest } from '@/lib/hooks/useManagedUsageSummary';
+import {
+  DISCREPANCY_MESSAGE_MAX_CHARS,
+  DISCREPANCY_REFERENCE_MAX_CHARS,
+} from '@/lib/validations/usage-discrepancy';
 import { UsageSection } from '../UsageSection';
 import { SettingsSectionNavigationProvider } from '../../components/SettingsSectionLink';
 
@@ -313,6 +317,52 @@ describe('Settings > Usage history', () => {
       await screen.findByText('Describe what looks wrong so support knows what to check.'),
     ).toBeTruthy();
     expect(report).not.toHaveBeenCalled();
+  });
+
+  it('names an incomplete request ID beside its field and sends nothing', async () => {
+    const report = vi.fn(() => ({
+      ok: true,
+      body: { ticket: { subject: 'Billing report' }, staffNotified: true },
+    }));
+    stubUsageApi('premium', () => ({ ok: true, body: history() }), report);
+    renderSection();
+    await screen.findByText('By day');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Report a billing problem' }));
+    const requestId = screen.getByLabelText('Request ID (optional)');
+    fireEvent.change(requestId, { target: { value: 'req-123' } });
+    fireEvent.change(screen.getByLabelText('What looks wrong'), {
+      target: { value: 'Charged twice' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'File report' }));
+
+    expect(await screen.findByText(/request ID is not complete/)).toBeTruthy();
+    expect(requestId).toHaveAttribute('aria-invalid', 'true');
+    expect(requestId).toHaveAccessibleDescription(/request ID is not complete/);
+    expect(report).not.toHaveBeenCalled();
+
+    fireEvent.change(requestId, {
+      target: { value: ' 7c9e6679-7425-40de-944b-e07fc1f90ae7 ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'File report' }));
+    await waitFor(() => expect(report).toHaveBeenCalledTimes(1));
+  });
+
+  it('holds the report’s fields to the lengths the server takes', async () => {
+    stubUsageApi('premium', () => ({ ok: true, body: history() }), vi.fn());
+    renderSection();
+    await screen.findByText('By day');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Report a billing problem' }));
+
+    expect(screen.getByLabelText('Invoice or charge reference (optional)')).toHaveAttribute(
+      'maxlength',
+      String(DISCREPANCY_REFERENCE_MAX_CHARS),
+    );
+    expect(screen.getByLabelText('What looks wrong')).toHaveAttribute(
+      'maxlength',
+      String(DISCREPANCY_MESSAGE_MAX_CHARS),
+    );
   });
 
   it('shows the reason a report was refused', async () => {

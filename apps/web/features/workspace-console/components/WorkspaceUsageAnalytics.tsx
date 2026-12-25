@@ -3,7 +3,7 @@
 import { translateUiPlural } from '@agiworkforce/ui';
 import { useState } from 'react';
 import { BarChart3, Download } from 'lucide-react';
-import { formatCredits, usageWorkloadLabel } from '@agiworkforce/types';
+import { formatCredits, getProviderDisplayLabel, usageWorkloadLabel } from '@agiworkforce/types';
 
 import { WorkspaceSpendLimit } from './WorkspaceSpendLimit';
 import {
@@ -12,6 +12,7 @@ import {
   type UsageBreakdownRow,
   type UsageDayRow,
 } from '../hooks/use-workspace-usage';
+import { useTeamMembers } from '@/features/settings/hooks/use-settings-queries';
 import { toUserMessage } from '@/lib/user-error-message';
 
 const cardStyle = {
@@ -197,6 +198,11 @@ function BreakdownTable({
 export function WorkspaceUsageAnalytics() {
   const [days, setDays] = useState<number>(30);
   const { data, isPending, isError, error, refetch } = useWorkspaceUsage(days);
+  const members = useTeamMembers(data?.usage.organizationId);
+  const memberName = (userId: string) => {
+    const member = members.data?.find((entry) => entry.userId === userId);
+    return member ? member.name || member.email : userId;
+  };
 
   if (isPending) {
     return (
@@ -346,6 +352,7 @@ export function WorkspaceUsageAnalytics() {
             title="By member"
             caption="Credits by member, most first. What anyone asked is never shown."
             rows={usage.byMember}
+            labelFor={memberName}
             omitted={usage.omitted.byMember}
             ranked
           />
@@ -366,6 +373,7 @@ export function WorkspaceUsageAnalytics() {
             title="By provider"
             caption="Grouped by upstream provider."
             rows={usage.byProvider}
+            labelFor={getProviderDisplayLabel}
             omitted={usage.omitted.byProvider}
           />
         </>

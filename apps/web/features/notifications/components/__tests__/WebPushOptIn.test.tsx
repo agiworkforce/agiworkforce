@@ -56,6 +56,17 @@ describe('WebPushOptIn', () => {
     await waitFor(() => expect(screen.queryByText(OFFER)).not.toBeInTheDocument());
   });
 
+  it('keeps the offer and says why when the browser could not be registered', async () => {
+    mocks.enableWebPush.mockResolvedValue('failed');
+    render(<WebPushOptIn />);
+    await waitFor(() => expect(screen.getByText(OFFER)).toBeInTheDocument());
+
+    await userEvent.click(screen.getByRole('button', { name: 'Turn on' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('our server could not save');
+    expect(screen.getByRole('button', { name: 'Turn on' })).toBeEnabled();
+  });
+
   it('stays hidden when the deployment publishes no VAPID key', async () => {
     mocks.fetchVapidPublicKey.mockResolvedValue(null);
 

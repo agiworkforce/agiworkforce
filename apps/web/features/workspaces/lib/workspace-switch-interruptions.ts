@@ -4,7 +4,10 @@ import { translateUiPlural } from '@agiworkforce/ui';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { countPendingApprovals } from '@features/chat/lib/pending-approval';
 import { useComputerUseRunning } from '@/features/desktop-host/hooks/use-computer-use';
-import { isArtifactPersistenceDegraded } from '@features/chat/stores/artifacts-store';
+import {
+  isArtifactPersistenceDegraded,
+  unsentArtifactEdits,
+} from '@features/chat/stores/artifacts-store';
 import { useStreamingArtifactStore } from '@features/chat/stores/streaming-artifact-store';
 import { useVoiceModeActive } from '@features/chat/stores/voice-session-store';
 import { useActiveUploadStore } from '@/features/workspaces/lib/active-uploads';
@@ -129,7 +132,8 @@ export function useWorkspaceWorkSnapshot(): WorkspaceWorkSnapshot {
     voiceSessionLive,
     computerControlRunning,
     pendingApprovalCount,
-    artifactUnsaved: artifactStreaming || isArtifactPersistenceDegraded(),
+    artifactUnsaved:
+      artifactStreaming || isArtifactPersistenceDegraded() || unsentArtifactEdits().length > 0,
   };
 }
 

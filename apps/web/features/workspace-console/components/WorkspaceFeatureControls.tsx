@@ -424,6 +424,27 @@ function PolicyExceptions({ organizationId }: { organizationId: string }) {
           stricter setting.
         </p>
       </div>
+      {overrides.isError || roles.isError || groups.isError || members.isError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 px-5 py-3 text-xs">
+          <span style={{ color: 'var(--settings-destructive-text)' }}>
+            {overrides.isError
+              ? 'The exceptions could not be loaded, so none are listed here.'
+              : 'Some people, groups or roles could not be loaded.'}
+          </span>
+          <button
+            type="button"
+            className={secondaryButton}
+            style={{ borderColor: 'var(--settings-border)', color: 'var(--text-1)' }}
+            onClick={() => {
+              for (const query of [overrides, roles, groups, members]) {
+                if (query.isError) void query.refetch();
+              }
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
       <ul className="flex flex-col">
         {(overrides.data?.overrides ?? []).map((override) => (
           <li

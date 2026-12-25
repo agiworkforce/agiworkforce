@@ -222,6 +222,7 @@ describe('DirectorySyncAdminPage', () => {
     expect(select.disabled).toBe(false);
 
     fireEvent.change(select, { target: { value: 'admin' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Change mapping' }));
 
     await waitFor(() => {
       const patchCall = fetchMock.mock.calls.find(
@@ -267,6 +268,7 @@ describe('DirectorySyncAdminPage', () => {
 
     const select = await screen.findByLabelText(/Role for Platform engineers/i);
     fireEvent.change(select, { target: { value: '' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Change mapping' }));
 
     await waitFor(() => {
       const patchCall = fetchMock.mock.calls.find(
@@ -319,6 +321,7 @@ describe('DirectorySyncAdminPage', () => {
     fireEvent.change(await screen.findByLabelText(/Role for Platform engineers/i), {
       target: { value: 'admin' },
     });
+    fireEvent.click(await screen.findByRole('button', { name: 'Change mapping' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('organization owner');

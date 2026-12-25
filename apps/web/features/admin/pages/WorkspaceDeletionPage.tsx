@@ -207,7 +207,17 @@ export default function WorkspaceDeletionPage() {
 
         {loading ? <p className="text-sm text-muted-foreground">Loading this workspace…</p> : null}
 
-        {!loading && !workspace ? (
+        {!loading && !workspace && error ? (
+          <button
+            type="button"
+            className="self-start text-sm underline"
+            onClick={() => void load()}
+          >
+            Try again
+          </button>
+        ) : null}
+
+        {!loading && !workspace && !error ? (
           <p className="text-sm text-muted-foreground">
             You are not in a workspace. Select one from the account menu first.
           </p>

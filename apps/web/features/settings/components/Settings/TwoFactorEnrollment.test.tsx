@@ -228,6 +228,45 @@ describe('TwoFactorEnrollmentPanel owned lifetime (source-authored, unrun fixtur
     expect(fixture.invalidate).toHaveBeenLastCalledWith(fixture.session);
   });
 
+  it('keeps the setup key and says so when the server refuses the code', async () => {
+    render(<TwoFactorEnrollmentPanel />);
+    const user = await enroll();
+    mutate = async () =>
+      json(
+        { error: { code: 'TWO_FACTOR_CODE_REJECTED', message: 'That code was not accepted.' } },
+        401,
+      );
+    await user.type(screen.getByLabelText(/Enter the 6-digit code from the app/i), '000000');
+    await user.click(screen.getByRole('button', { name: /verify and enable/i }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: /^Enable two-factor$/i,
+      }),
+    );
+    expect(await screen.findByText('That code was not accepted.')).toBeInTheDocument();
+    expect(screen.getByTestId('totp-secret')).toHaveTextContent(SECRET);
+    expect(screen.queryByText(/could not confirm the complete/i)).toBeNull();
+    expect(screen.getByRole('button', { name: /verify and enable/i })).toBeEnabled();
+  });
+
+  it('returns to the start with the reason when the pending setup has expired', async () => {
+    render(<TwoFactorEnrollmentPanel />);
+    const user = await enroll();
+    const message = 'Start the authenticator setup again to get a fresh setup key.';
+    mutate = async () => json({ error: { code: 'TWO_FACTOR_SETUP_EXPIRED', message } }, 400);
+    await user.type(screen.getByLabelText(/Enter the 6-digit code from the app/i), '000000');
+    await user.click(screen.getByRole('button', { name: /verify and enable/i }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: /^Enable two-factor$/i,
+      }),
+    );
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByTestId('totp-secret')).toBeNull();
+    expect(screen.getByRole('button', { name: /set up authenticator app/i })).toBeEnabled();
+    expect(screen.queryByText(/could not confirm the complete/i)).toBeNull();
+  });
+
   it.each([401, 429, 503])(
     'treats HTTP %s after dispatch as unknown rather than claiming 2FA stayed off',
     async (httpStatus) => {

@@ -5,6 +5,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { Spinner } from '@agiworkforce/ui';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { toUserMessage } from '@/lib/user-error-message';
 
 import {
   AUTH_ERROR_CLASS,
@@ -15,7 +16,14 @@ import {
   AUTH_PRIMARY_BUTTON_CLASS,
   AUTH_TEXTAREA_CLASS,
 } from './authStyles';
-import { SUPPORT_RECOVERY_PATH } from '@agiworkforce/cloud-contracts/support';
+import {
+  MAX_TICKET_MESSAGE_CHARS,
+  SUPPORT_RECOVERY_PATH,
+} from '@agiworkforce/cloud-contracts/support';
+
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PROBLEM = 'Check the email addresses. Each one needs a name, an @ and a domain.';
+const NOT_SENT = 'Your request was not sent. Try again.';
 
 export type RecoveryLoss = 'password' | 'email' | 'factor';
 
@@ -56,6 +64,10 @@ export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss
       setError('Fill in every field so a person can verify the account is yours.');
       return;
     }
+    if (!EMAIL_SHAPE.test(accountEmail.trim()) || !EMAIL_SHAPE.test(reply)) {
+      setError(EMAIL_PROBLEM);
+      return;
+    }
     setSending(true);
     setError(null);
     try {
@@ -75,13 +87,15 @@ export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss
         setError(
           response.status === 429
             ? 'Too many requests from this network. Wait a while and try again.'
-            : 'Your request was not sent. Check the email addresses and try again.',
+            : response.status === 400
+              ? EMAIL_PROBLEM
+              : NOT_SENT,
         );
         return;
       }
       setReceived(true);
-    } catch {
-      setError('Your request was not sent. Check your connection and try again.');
+    } catch (cause) {
+      setError(toUserMessage(cause, NOT_SENT));
     } finally {
       setSending(false);
     }
@@ -142,6 +156,7 @@ export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss
         <textarea
           id={detailsId}
           rows={5}
+          maxLength={MAX_TICKET_MESSAGE_CHARS}
           value={details}
           disabled={sending}
           placeholder="Roughly when you signed up, your plan, the last chat you remember"

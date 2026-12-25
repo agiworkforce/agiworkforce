@@ -19,8 +19,19 @@ import {
   AUTH_INPUT_CLASS,
   AUTH_LABEL_CLASS,
   AUTH_PRIMARY_BUTTON_CLASS,
+  AUTH_QUIET_BUTTON_CLASS,
   AUTH_TEXTAREA_CLASS,
 } from './authStyles';
+
+const SESSION_ENDED =
+  'Your session ended. Enter the email address of the suspended account to send your appeal.';
+
+/** Without a session the server cannot tell whose appeal this is, so it needs the address. */
+function needsAccountEmail(cause: unknown): boolean {
+  if (typeof cause !== 'object' || cause === null) return false;
+  const { status, reason } = cause as { status?: unknown; reason?: unknown };
+  return status === 401 || reason === 'contact_email_required';
+}
 
 type LoadState =
   | { kind: 'loading' }
@@ -61,6 +72,9 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [received, setReceived] = useState(false);
+  const [sessionEnded, setSessionEnded] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const asksForEmail = !signedIn || sessionEnded;
 
   useEffect(() => {
     if (!signedIn) return;
@@ -70,31 +84,27 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
         if (!cancelled) setLoad({ kind: 'ready', appeal });
       })
       .catch((cause: unknown) => {
-        if (!cancelled) {
-          setLoad({
-            kind: 'failed',
-            message: toUserMessage(cause, 'Your appeal could not be loaded.'),
-          });
+        if (cancelled) return;
+        if (needsAccountEmail(cause)) {
+          setSessionEnded(true);
+          setLoad({ kind: 'ready', appeal: null });
+          return;
         }
+        setLoad({
+          kind: 'failed',
+          message: toUserMessage(cause, 'Your appeal could not be loaded.'),
+        });
       });
     return () => {
       cancelled = true;
     };
-  }, [signedIn]);
+  }, [signedIn, loadAttempt]);
 
   if (load.kind === 'loading') {
     return (
       <div className="mt-8 flex justify-center">
         <Spinner aria-label="Loading your appeal" />
       </div>
-    );
-  }
-
-  if (load.kind === 'failed') {
-    return (
-      <p role="alert" className={AUTH_ERROR_CLASS}>
-        {load.message}
-      </p>
     );
   }
 
@@ -107,14 +117,14 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
     );
   }
 
-  const appeal = load.appeal;
+  const appeal = load.kind === 'ready' ? load.appeal : null;
   const appealOpen = appeal !== null && OPEN_TICKET_STATUSES.includes(appeal.ticket.status);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = message.trim();
     if (!trimmed || sending) return;
-    if (!signedIn && !email.trim()) {
+    if (asksForEmail && !email.trim()) {
       setError('Enter the email address of the suspended account.');
       return;
     }
@@ -122,12 +132,16 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
     setError(null);
     try {
       const next = await submitSuspensionAppeal(
-        signedIn ? { message: trimmed } : { message: trimmed, email: email.trim() },
+        asksForEmail ? { message: trimmed, email: email.trim() } : { message: trimmed },
       );
       setMessage('');
-      if (signedIn) setLoad({ kind: 'ready', appeal: next });
+      if (next) setLoad({ kind: 'ready', appeal: next });
       else setReceived(true);
     } catch (cause) {
+      if (!asksForEmail && needsAccountEmail(cause)) {
+        setSessionEnded(true);
+        return;
+      }
       setError(toUserMessage(cause, 'Your appeal was not sent.'));
     } finally {
       setSending(false);
@@ -136,10 +150,30 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
 
   return (
     <>
+      {load.kind === 'failed' ? (
+        <div role="alert" className="mb-5">
+          <p className={AUTH_ERROR_CLASS}>{load.message}</p>
+          <button
+            type="button"
+            className={AUTH_QUIET_BUTTON_CLASS}
+            onClick={() => {
+              setLoad({ kind: 'loading' });
+              setLoadAttempt((attempt) => attempt + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
       {appeal ? <AppealThread appeal={appeal} /> : null}
       <form onSubmit={handleSubmit} noValidate className={appeal ? 'mt-6' : undefined}>
-        {signedIn ? null : (
+        {asksForEmail ? (
           <div className="mb-5">
+            {sessionEnded ? (
+              <p role="status" className={`${AUTH_HINT_CLASS} mb-5`}>
+                {SESSION_ENDED}
+              </p>
+            ) : null}
             <label htmlFor={emailId} className={AUTH_LABEL_CLASS}>
               Email address of the suspended account
             </label>
@@ -154,7 +188,7 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
               className={`${AUTH_INPUT_CLASS} mt-2`}
             />
           </div>
-        )}
+        ) : null}
         <label htmlFor={messageId} className={AUTH_LABEL_CLASS}>
           {appealOpen ? 'Add to your appeal' : 'Why should the suspension be lifted?'}
         </label>

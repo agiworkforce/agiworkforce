@@ -57,11 +57,11 @@ async function persistGeneralPatch(patch: StoredGeneralPreferences): Promise<voi
 
 export async function completeOnboarding(input: {
   preferredName: string;
-  workDescription: string;
+  workDescription?: string;
 }): Promise<void> {
   await persistGeneralPatch({
     preferredName: input.preferredName.trim(),
-    workDescription: input.workDescription,
+    ...(input.workDescription === undefined ? {} : { workDescription: input.workDescription }),
     onboardingCompletedAt: new Date().toISOString(),
   });
 }

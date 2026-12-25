@@ -59,7 +59,8 @@ export function DeletedChatsSection() {
           Recently deleted
         </h1>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
-          Deleted chats stay here for 30 days. Restoring puts one back where it was.
+          Deleted chats stay here for 30 days. Restoring puts one back where it was, without its
+          share links or published pages.
         </p>
       </div>
 

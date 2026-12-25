@@ -36,6 +36,31 @@ describe('ToolApprovalDefaultsPanel', () => {
     expect(screen.getByRole('radio', { name: /Ask before every action/i })).not.toBeChecked();
   });
 
+  it('marks and offers nothing until the saved default has loaded', async () => {
+    preferences.fetchPreferenceNamespace.mockReturnValue(new Promise(() => undefined));
+
+    render(<ToolApprovalDefaultsPanel />);
+
+    for (const radio of screen.getAllByRole('radio')) {
+      expect(radio).not.toBeChecked();
+      expect(radio).toBeDisabled();
+    }
+    expect(screen.queryByText('Synced to your account')).toBeNull();
+  });
+
+  it('can load the saved default again after it failed', async () => {
+    preferences.fetchPreferenceNamespace
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ defaultPolicy: 'ask_every_time' });
+
+    render(<ToolApprovalDefaultsPanel />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: /Ask before every action/i })).toBeChecked(),
+    );
+  });
+
   it('persists the account-wide default when the user opts into read-only auto-approval', async () => {
     preferences.fetchPreferenceNamespace.mockResolvedValue({ defaultPolicy: 'ask_every_time' });
 

@@ -170,3 +170,12 @@ describe('template expansion', () => {
     expect(expand('Fixed prompt', 'ignored')).toBe('Fixed prompt');
   });
 });
+
+describe('CustomCommandsSettings description limit', () => {
+  it('holds the description box to the limit its counter states', () => {
+    render(<CustomCommandsSettings />);
+    fireEvent.click(screen.getByRole('button', { name: 'New command' }));
+    expect(screen.getByLabelText(/^Description/)).toHaveAttribute('maxlength', '100');
+    expect(screen.getByText('0/100')).toBeTruthy();
+  });
+});

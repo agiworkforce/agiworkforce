@@ -51,18 +51,9 @@ const CONFIRM_COPY = {
   },
 } as const;
 
-const PASSWORDLESS_COPY = {
-  heading: INBOX_COPY.heading,
-  sentTo: {
-    key: 'flow.code.passwordlessSentTo',
-    label: 'This account does not use a password, so we emailed a code to {{email}}',
-  },
-} as const;
-
 function copyFor(screen: AuthCodeScreen) {
   if (screen === 'device') return DEVICE_COPY;
   if (screen === 'confirm_email') return CONFIRM_COPY;
-  if (screen === 'passwordless') return PASSWORDLESS_COPY;
   return INBOX_COPY;
 }
 

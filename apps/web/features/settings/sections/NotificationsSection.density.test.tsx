@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
     disabled: false,
     description: 'Get told when a run finishes, fails, or needs your approval.',
     unavailable: false,
+    failed: false,
     onCheckedChange: vi.fn(),
   },
 }));
@@ -95,6 +96,22 @@ describe('NotificationsSection row density', () => {
 
     mocks.webPush.unavailable = false;
     mocks.webPush.disabled = false;
+  });
+
+  it('shows why the last switch did not take, in a line that is announced', async () => {
+    mocks.webPush.failed = true;
+    mocks.webPush.description = 'This browser could not be turned off. Try again.';
+
+    render(<NotificationsSection />);
+    await waitFor(() => expect(screen.queryByText(/loading/i)).toBeNull());
+
+    const reason = screen.getByText('This browser could not be turned off. Try again.');
+    expect(reason).toHaveAttribute('aria-live', 'polite');
+    expect(
+      screen.getByRole('switch', { name: 'Agent run updates' }).getAttribute('aria-describedby'),
+    ).toContain(reason.id);
+
+    mocks.webPush.failed = false;
   });
 
   it('shows one description line: the browser-scope note otherwise', async () => {

@@ -122,6 +122,17 @@ export function WorkspacePolicyDiagnostics({ organizationId }: { organizationId:
         </p>
       </div>
 
+      {members.isError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-xs">
+          <span style={{ color: 'var(--settings-destructive-text)' }}>
+            The member list could not be loaded.
+          </span>
+          <button type="button" className="underline" onClick={() => void members.refetch()}>
+            Try again
+          </button>
+        </div>
+      ) : null}
+
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {

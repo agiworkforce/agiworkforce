@@ -440,3 +440,50 @@ describe('the credit ledger', () => {
     expect(rows[1]?.textContent).toContain('operator_dashboard_reset');
   });
 });
+
+describe('support access grants of another workspace', () => {
+  it('drops the listed grants when the next workspace cannot be read', async () => {
+    account = {
+      ...ACCOUNT,
+      workspaces: [
+        { id: 'org-a', name: 'Acme', role: 'owner' },
+        { id: 'org-b', name: 'Borealis', role: 'member' },
+      ],
+    };
+    const answer = fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes('organizationId=org-a')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              grants: [
+                {
+                  id: 'grant-1',
+                  organization_id: 'org-a',
+                  status: 'pending',
+                  purpose: 'support',
+                  scopes: ['conversations'],
+                  expires_at: null,
+                },
+              ],
+            }),
+          } as unknown as Response;
+        }
+        if (url.includes('organizationId=org-b')) {
+          return { ok: false, status: 500, json: async () => ({}) } as unknown as Response;
+        }
+        return answer(url, init);
+      }),
+    );
+    await openAccount();
+    expect(await screen.findByRole('button', { name: 'Approve' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Workspace'), { target: { value: 'org-b' } });
+
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+  });
+});

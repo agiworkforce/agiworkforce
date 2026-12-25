@@ -137,3 +137,26 @@ describe('settings preference paths come from the cloud contract', () => {
     expect(requestedUrls().some((url) => url.startsWith('/api/settings/preferences'))).toBe(false);
   });
 });
+
+describe('a refused preference request', () => {
+  it('keeps its status, so an ended session reads as one and not as a failed save', async () => {
+    const { savePreferenceNamespace, saveDisplayName } = await import('./preferences-client');
+    const { toUserMessage } = await import('@/lib/user-error-message');
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: { message: 'Unauthorized' } }),
+    });
+
+    for (const attempt of [
+      () => savePreferenceNamespace('appearance', { theme: 'dark' }, { merge: true }),
+      () => saveDisplayName('QA Name'),
+    ]) {
+      const error = await attempt().catch((caught: unknown) => caught);
+      expect(error).toMatchObject({ status: 401 });
+      expect(toUserMessage(error, 'Failed to save.')).toBe(
+        'Your session has expired. Sign in again to continue.',
+      );
+    }
+  });
+});

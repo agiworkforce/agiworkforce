@@ -80,6 +80,33 @@ describe('WorkspaceSpendLimit draft lifecycle', () => {
 
     expect(screen.getByLabelText('Cap (credits)')).toHaveValue(300);
   });
+
+  it('empties the cap once the server no longer has a limit', async () => {
+    fetchMock.mockResolvedValue(spendLimit(100, 1));
+    const client = renderPanel();
+    expect(await screen.findByLabelText('Cap (credits)')).toHaveValue(100);
+
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        canManageLimit: true,
+        state: {
+          configured: false,
+          monthlyCapCredits: null,
+          enforcement: 'off',
+          alertThresholdPct: 80,
+          spentCredits: 1,
+          usedPct: null,
+          overCap: false,
+          overThreshold: false,
+        },
+      }),
+    } as Response);
+    await refresh(client);
+
+    expect(screen.getByLabelText('Cap (credits)')).toHaveValue(null);
+  });
 });
 
 type ImportedModule0 = typeof import('@/lib/client/csrf');

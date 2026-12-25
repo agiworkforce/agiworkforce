@@ -5,6 +5,7 @@ import { Download, ScrollText } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@agiworkforce/ui';
 import {
   auditQueryToParams,
+  useTeamMembers,
   useWorkspaceAudit,
   type AuditEventView,
   type AuditQuery,
@@ -134,6 +135,12 @@ export function WorkspaceAuditSection() {
   const [query, setQuery] = useState<AuditQuery>({});
   const result = useWorkspaceAudit(query);
   const data = result.data ?? null;
+  const members = useTeamMembers(data?.organizationId);
+  const actorName = (userId: string | null) => {
+    if (userId === null) return 'system';
+    const member = members.data?.find((entry) => entry.userId === userId);
+    return member ? member.name || member.email : userId;
+  };
 
   const exportHref = useMemo(() => {
     const params = auditQueryToParams(query);
@@ -334,7 +341,7 @@ export function WorkspaceAuditSection() {
                       <TruncatedText text={formatWhen(event.createdAt)} />
                     </td>
                     <td style={{ ...cellStyle, color: 'var(--text-2)' }}>
-                      <TruncatedText text={event.actorUserId ?? 'system'} />
+                      <TruncatedText text={actorName(event.actorUserId)} />
                     </td>
                     <td style={{ ...cellStyle, color: 'var(--text-1)' }}>
                       <TruncatedText text={event.action} />

@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { ChipInput, useUnsavedChangesGuard } from '@agiworkforce/ui';
+import { ChipInput, useConfirmAction, useUnsavedChangesGuard } from '@agiworkforce/ui';
 import {
   centsFromCredits,
   creditsFromCents,
@@ -152,6 +152,20 @@ function toPolicyPatch({ monthlySpendCapCredits, ...draft }: PolicyDraft) {
   };
 }
 
+function keepEdits(
+  previous: PolicyDraft,
+  current: PolicyDraft,
+  incoming: PolicyDraft,
+): PolicyDraft {
+  const next = { ...incoming };
+  for (const key of Object.keys(incoming) as (keyof PolicyDraft)[]) {
+    if (JSON.stringify(current[key]) !== JSON.stringify(previous[key])) {
+      Object.assign(next, { [key]: current[key] });
+    }
+  }
+  return next;
+}
+
 function Toggle({
   checked,
   onChange,
@@ -208,8 +222,17 @@ export function WorkspacePolicySection() {
 
   const [draft, setDraft] = useState<PolicyDraft | null>(null);
 
+  const acknowledged = useRef<PolicyDraft | null>(null);
+  const { confirm, dialog: retentionDialog } = useConfirmAction();
+
   useEffect(() => {
-    if (overview) setDraft(toDraft(overview.policy));
+    if (!overview) return;
+    const incoming = toDraft(overview.policy);
+    const previous = acknowledged.current;
+    acknowledged.current = incoming;
+    setDraft((current) =>
+      current && previous ? keepEdits(previous, current, incoming) : incoming,
+    );
   }, [overview]);
 
   const canEdit = Boolean(overview?.canManagePolicy) && !update.isPending;
@@ -294,9 +317,29 @@ export function WorkspacePolicySection() {
     patch({ chatSyncSurfaces: next });
   }
 
+  function save() {
+    if (!draft || !overview) return;
+    const deletesMore =
+      draft.retentionEnforced &&
+      (!overview.policy.retentionEnforced || draft.retentionDays < overview.policy.retentionDays);
+    if (!deletesMore) {
+      update.mutate(toPolicyPatch(draft));
+      return;
+    }
+    confirm({
+      title: `Permanently delete chats idle for ${draft.retentionDays} days?`,
+      description:
+        'Each night, chats of every member of this workspace that have been idle that long are deleted, except those under legal hold. Deleted chats cannot be recovered.',
+      confirmLabel: 'Save and enforce',
+      destructive: true,
+      onConfirm: () => update.mutate(toPolicyPatch(draft)),
+    });
+  }
+
   return (
     <section style={cardStyle}>
       {discardDialog}
+      {retentionDialog}
       <header style={headerStyle}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
           <ShieldCheck size={15} aria-hidden="true" />
@@ -733,7 +776,7 @@ export function WorkspacePolicySection() {
             cursor: !canEdit || !dirty || coherenceError ? 'not-allowed' : 'pointer',
           }}
           disabled={!canEdit || !dirty || Boolean(coherenceError)}
-          onClick={() => update.mutate(toPolicyPatch(draft))}
+          onClick={save}
         >
           {update.isPending ? 'Saving…' : overview.configured ? 'Save policy' : 'Apply policy'}
         </button>

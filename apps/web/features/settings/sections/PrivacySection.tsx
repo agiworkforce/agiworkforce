@@ -874,8 +874,7 @@ export function PrivacySection() {
           Danger zone
         </p>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
-          Permanently deleting your account, including all conversations and billing history, is
-          handled from{' '}
+          Permanently deleting your account, including all your conversations, is handled from{' '}
           <SettingsSectionLink
             section="account"
             style={{ color: 'var(--text-1)', textDecoration: 'underline' }}

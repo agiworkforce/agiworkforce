@@ -62,6 +62,7 @@ vi.mock('@/app/i18n/index', async () => ({
 }));
 
 vi.mock('@/app/settings/_lib/preferences-client', () => ({
+  invalidatePreferencesSnapshot: vi.fn(),
   fetchStoredPreferenceNamespace: (namespace: string) =>
     preferences.fetchStoredPreferenceNamespace(namespace),
   savePreferenceNamespace: (namespace: string, patch: unknown, options: unknown) =>
@@ -84,6 +85,7 @@ async function settle() {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  window.localStorage.clear();
   session.isLoaded = true;
   session.isSignedIn = true;
   preferences.fetchStoredPreferenceNamespace.mockClear();

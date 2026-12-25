@@ -1,8 +1,11 @@
-import { addCsrfHeaders } from '@/lib/client/csrf';
+import { addCsrfHeaders, clearCsrfToken } from '@/lib/client/csrf';
+import { isCsrfRejection } from '@/lib/client/csrf-rejection';
 import { collectDiagnostics } from '@/lib/support/diagnostics/collect';
 import { DIAGNOSTICS_EXPORT_PATH, type DiagnosticsExport } from '@/lib/support/diagnostics/export';
 import {
+  supportErrorReason,
   type SupportDiagnostics,
+  type SupportErrorReason,
   type SupportTicket,
   type SupportTicketReply,
   type SupportTicketThread,
@@ -34,16 +37,39 @@ function failureMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
+/** A refusal from a ticket route, with the reason the server named. */
+class SupportTicketError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly reason: SupportErrorReason | null,
+  ) {
+    super(message);
+    this.name = 'SupportTicketError';
+  }
+}
+
+async function readAnswer(response: Response, fallback: string): Promise<Record<string, unknown>> {
+  const payload = await readJson(response);
+  if (!response.ok) {
+    const details =
+      isRecord(payload) && isRecord(payload['error']) ? payload['error']['details'] : null;
+    throw new SupportTicketError(
+      failureMessage(payload, fallback),
+      response.status,
+      supportErrorReason(details),
+    );
+  }
+  if (!isRecord(payload)) throw new Error(fallback);
+  return payload;
+}
+
 async function request(
   path: string,
   init: RequestInit,
   fallback: string,
 ): Promise<Record<string, unknown>> {
-  const response = await fetch(path, { ...init, cache: 'no-store' });
-  const payload = await readJson(response);
-  if (!response.ok) throw new Error(failureMessage(payload, fallback));
-  if (!isRecord(payload)) throw new Error(fallback);
-  return payload;
+  return readAnswer(await fetch(path, { ...init, cache: 'no-store' }), fallback);
 }
 
 async function mutate(
@@ -52,8 +78,19 @@ async function mutate(
   body: Record<string, unknown>,
   fallback: string,
 ): Promise<Record<string, unknown>> {
-  const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
-  return request(path, { method, headers, body: JSON.stringify(body) }, fallback);
+  const send = async (): Promise<Response> =>
+    fetch(path, {
+      method,
+      headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
+      cache: 'no-store',
+    });
+  let response = await send();
+  if (await isCsrfRejection(response)) {
+    clearCsrfToken();
+    response = await send();
+  }
+  return readAnswer(response, fallback);
 }
 
 function asThread(payload: Record<string, unknown>): SupportTicketThread {

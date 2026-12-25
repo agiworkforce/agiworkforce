@@ -24,7 +24,12 @@ function wasDisabled(): boolean {
   }
 }
 
-export type WebPushEnableResult = 'enabled' | 'denied' | 'unavailable';
+/**
+ * `denied` and `dismissed` are the person's answer, `unavailable` is the browser's,
+ * `not_offered` a server without push keys and `failed` a server that did not answer.
+ */
+export type WebPushEnableResult =
+  'enabled' | 'denied' | 'dismissed' | 'unavailable' | 'not_offered' | 'failed';
 
 /**
  * False in the desktop shell: it exposes the Push API with no push service
@@ -70,16 +75,25 @@ export async function registerNotificationWorker(): Promise<ServiceWorkerRegistr
   }
 }
 
-/** Null whenever the server has no VAPID key pair, which is how a deployment without one stays silent instead of offering something it cannot deliver. */
-export async function fetchVapidPublicKey(): Promise<string | null> {
+type PushKey = { kind: 'key'; publicKey: string } | { kind: 'not_offered' } | { kind: 'failed' };
+
+async function readPushKey(): Promise<PushKey> {
   try {
     const response = await fetch(SUBSCRIPTION_ENDPOINT);
-    if (!response.ok) return null;
+    if (!response.ok) return { kind: 'failed' };
     const { publicKey } = (await response.json()) as { publicKey?: unknown };
-    return typeof publicKey === 'string' && publicKey.length > 0 ? publicKey : null;
+    return typeof publicKey === 'string' && publicKey.length > 0
+      ? { kind: 'key', publicKey }
+      : { kind: 'not_offered' };
   } catch {
-    return null;
+    return { kind: 'failed' };
   }
+}
+
+/** Null whenever the server has no VAPID key pair, which is how a deployment without one stays silent instead of offering something it cannot deliver. */
+export async function fetchVapidPublicKey(): Promise<string | null> {
+  const read = await readPushKey();
+  return read.kind === 'key' ? read.publicKey : null;
 }
 
 function decodeVapidKey(value: string): Uint8Array<ArrayBuffer> {
@@ -169,17 +183,15 @@ export async function enableWebPush(): Promise<WebPushEnableResult> {
   if (!isWebPushSupported()) return 'unavailable';
 
   const permission = await Notification.requestPermission();
-  if (permission !== 'granted') return 'denied';
+  if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'dismissed';
   markDisabled(false);
 
-  const [registration, publicKey] = await Promise.all([
-    registerNotificationWorker(),
-    fetchVapidPublicKey(),
-  ]);
-  if (!registration || !publicKey) return 'unavailable';
+  const [registration, key] = await Promise.all([registerNotificationWorker(), readPushKey()]);
+  if (key.kind !== 'key') return key.kind;
+  if (!registration) return 'unavailable';
 
   try {
-    return (await registerSubscription(registration, publicKey)) ? 'enabled' : 'unavailable';
+    return (await registerSubscription(registration, key.publicKey)) ? 'enabled' : 'failed';
   } catch {
     return 'unavailable';
   }

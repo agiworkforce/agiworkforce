@@ -11,6 +11,11 @@ vi.mock('../../hooks/use-workspace-usage', () => ({
   WORKSPACE_USAGE_QUERY_KEY: ['workspace', 'usage-analytics'],
 }));
 vi.mock('../WorkspaceSpendLimit', () => ({ WorkspaceSpendLimit: () => null }));
+vi.mock('@/features/settings/hooks/use-settings-queries', () => ({
+  useTeamMembers: () => ({
+    data: [{ userId: 'user_2qa', name: 'Ada Admin', email: 'ada@acme.test' }],
+  }),
+}));
 
 const NONE_OMITTED = { requests: 0, credits: 0 };
 
@@ -231,5 +236,28 @@ describe('WorkspaceUsageAnalytics settlement visibility', () => {
     expect(within(totals).getByText('Avg credits / active member').parentElement).toHaveTextContent(
       /^Avg credits \/ active memberNone$/,
     );
+  });
+});
+
+describe('WorkspaceUsageAnalytics names', () => {
+  it('names members and providers instead of printing their ids', () => {
+    const row = { requests: 1, credits: 1, inputTokens: 1, outputTokens: 1 };
+    mocks.query.mockReturnValue({
+      data: {
+        currentUserRole: 'owner',
+        usage: {
+          ...usage(0),
+          totals: row,
+          byMember: [{ key: 'user_2qa', ...row }],
+          byProvider: [{ key: 'anthropic', ...row }],
+        },
+      },
+      isPending: false,
+      isError: false,
+    });
+    render(<WorkspaceUsageAnalytics />);
+    expect(screen.getByText('Ada Admin')).toBeInTheDocument();
+    expect(screen.queryByText('user_2qa')).not.toBeInTheDocument();
+    expect(screen.getByText('Anthropic')).toBeInTheDocument();
   });
 });

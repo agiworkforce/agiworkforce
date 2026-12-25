@@ -28,6 +28,7 @@ import type { CloudMemoryController } from '@/features/memory/cloud-memory-contr
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { safeClipboard } from '@shared/utils/browser-utils';
 import { toUserMessage } from '@/lib/user-error-message';
+import { SignInAgain } from './SignInAgain';
 
 const IMPORT_ENDPOINT = '/api/memory/import';
 const IMPORT_FILE_ACCEPT = '.txt,.json,text/plain,application/json';
@@ -455,7 +456,7 @@ function OwnedImportMemoryDialog({
             )}
             {previewError && (
               <p role="alert" className="text-xs text-danger">
-                {previewError}
+                {previewError} <SignInAgain error={previewError} />
               </p>
             )}
           </div>
@@ -519,7 +520,7 @@ function OwnedImportMemoryDialog({
 
             {commitError && (
               <p role="alert" className="text-xs text-danger">
-                {commitError}
+                {commitError} <SignInAgain error={commitError} />
               </p>
             )}
           </div>

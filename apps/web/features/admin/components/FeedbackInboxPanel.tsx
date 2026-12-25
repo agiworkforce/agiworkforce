@@ -185,7 +185,8 @@ export default function FeedbackInboxPanel() {
                 : 'border-border bg-card hover:border-foreground/20'
             }`}
           >
-            {value === 'all' ? 'All' : STATUS_LABEL[value]} ({counts[value]})
+            {value === 'all' ? 'All' : STATUS_LABEL[value]}
+            {rows === null ? null : ` (${counts[value]})`}
           </button>
         ))}
       </div>
@@ -201,7 +202,11 @@ export default function FeedbackInboxPanel() {
         </p>
       ) : null}
 
-      {rows === null ? (
+      {rows === null && error ? (
+        <button type="button" className="self-start text-sm underline" onClick={() => void load()}>
+          Try again
+        </button>
+      ) : rows === null ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : visible.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing here.</p>

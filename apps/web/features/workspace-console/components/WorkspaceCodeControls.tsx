@@ -172,6 +172,19 @@ export function WorkspaceCodeControls() {
       </section>
     );
   }
+  if (policy.isError) {
+    return (
+      <section style={cardStyle} className="flex flex-wrap items-center gap-3 p-5">
+        <p role="alert" className="text-sm" style={{ color: 'var(--settings-destructive-text)' }}>
+          {toUserMessage(policy.error, 'The Code controls could not be loaded.')}
+        </p>
+        <button type="button" className={primaryButton} onClick={() => void policy.refetch()}>
+          Try again
+        </button>
+      </section>
+    );
+  }
+
   if (!policy.data || !draft || !saved) return null;
 
   const data = policy.data;

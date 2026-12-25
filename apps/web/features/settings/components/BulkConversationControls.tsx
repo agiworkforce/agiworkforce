@@ -56,7 +56,7 @@ function confirmationDescription(action: Action, count: number | null): string {
           other:
             'All {{count}} chats in the current workspace, active and archived, will be removed from your history',
         });
-  return `${scope}. You can restore them from Settings > Privacy > Recently deleted for 30 days. Memories learned from these chats stay until you delete them in Settings > Personalization.`;
+  return `${scope}. You can restore them from Settings > Privacy > Recently deleted for 30 days. Their share links stop working and stay off if you restore them, and pages published from them are deleted for good. Memories learned from these chats stay until you delete them in Settings > Personalization.`;
 }
 
 function BulkRows({

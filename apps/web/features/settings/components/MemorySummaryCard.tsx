@@ -14,6 +14,7 @@ import {
 } from '@/features/memory/use-cloud-memory';
 import type { CloudMemoryController } from '@/features/memory/cloud-memory-controller';
 import { toUserMessage } from '@/lib/user-error-message';
+import { SignInAgain } from './SignInAgain';
 
 const LOAD_FAILED = 'Your memory summary could not be loaded.';
 const WRITE_FAILED = 'The summary could not be written right now. Try again in a few minutes.';
@@ -162,7 +163,7 @@ function OwnedMemorySummaryCard({
       ) : state.status === 'error' ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
           <p role="status" style={{ margin: 0, fontSize: 13, color: 'var(--text-2)' }}>
-            {state.message}
+            {state.message} <SignInAgain error={state.message} />
           </p>
           <button type="button" onClick={() => void load()} style={buttonStyle}>
             Try again
@@ -207,7 +208,7 @@ function OwnedMemorySummaryCard({
           </div>
           {writeError ? (
             <p role="alert" style={{ margin: 0, fontSize: 13, color: 'var(--text-2)' }}>
-              {writeError}
+              {writeError} <SignInAgain error={writeError} />
             </p>
           ) : null}
         </>
