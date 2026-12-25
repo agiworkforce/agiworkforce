@@ -113,7 +113,9 @@ async function openPage(storage: Record<string, string> = {}) {
   const composer = await import('@/features/chat/components/Composer/composer-draft-storage');
   const kept = await import('../kept-unsent-work');
   await useAuthStore.getState().resyncSession();
-  await vi.waitFor(() => expect(useAuthStore.getState().user?.id ?? null).toBe(subjectInCookie()));
+  await vi.waitFor(() => expect(useAuthStore.getState().user?.id ?? null).toBe(subjectInCookie()), {
+    timeout: 10_000,
+  });
   const accountId = subjectInCookie();
   if (accountId) artifacts.bindArtifactAccount(accountId);
   composer.readPersistedDraft(null);

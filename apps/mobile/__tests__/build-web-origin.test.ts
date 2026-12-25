@@ -62,7 +62,7 @@ describe('a build that talks to another web address', () => {
   it('is the only place that spells the live address', () => {
     const spelled = ['app', 'components', 'hooks', 'lib', 'services', 'src', 'stores']
       .flatMap((root) => sourceFiles(join(mobileRoot, root)))
-      .filter((file) => readFileSync(file, 'utf8').includes(LIVE_SITE))
+      .filter((file) => readFileSync(file, 'utf8').split(LIVE_SITE).length > 1)
       .map((file) => relative(mobileRoot, file).split(sep).join('/'));
     expect(spelled).toEqual(['lib/constants.ts']);
   });

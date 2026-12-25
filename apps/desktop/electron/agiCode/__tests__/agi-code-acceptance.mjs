@@ -281,7 +281,11 @@ try {
     );
     const left = await until(
       'the link to open',
-      async () => fs.readFileSync(openedLinks, 'utf8').includes('https://example.com/leave'),
+      async () =>
+        fs
+          .readFileSync(openedLinks, 'utf8')
+          .split('\n')
+          .some((line) => line === 'https://example.com/leave'),
       10_000,
     ).catch(() => false);
     check(
