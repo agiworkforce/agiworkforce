@@ -2111,6 +2111,7 @@ function advanceConversationGeneration(): void {
   clearVoiceInputComposerNotice();
   void taskSiteGrants.releaseTask();
   cancelComposerImageIntake();
+  dismissReadQuestion?.();
   renderMemoryNotice(null);
 }
 
@@ -7412,6 +7413,7 @@ async function pageReadRefusal(
   // address, or one that could not be learned, needs that site's own approval, asked in place.
   const address =
     typeof tab.id === 'number' ? await taskSiteAddress(tab.id, origin, true) : 'public';
+  let allowedForThisRead = false;
   if (address !== 'public' && !(await originApprovedOnItsOwn(origin))) {
     if (gate.streamId) {
       ensureStreamingAssistant(gate.streamId, gate.quickMode === true);
@@ -7422,10 +7424,11 @@ async function pageReadRefusal(
       );
       if (access.status !== 'granted') return access.reason ?? PAGE_CONTEXT_DENIED_REASON;
     } else {
-      // Nobody asked for this read, so the refusal names the one place to approve the site.
+      // A read that raises no question here names the one place to approve the site.
       if (!gate.askBeforeSending) return t('spSiteAccessLocalPageNext', [url.host]);
       const refusal = await askToReadBeforeSending(tab, origin, address);
       if (refusal) return refusal;
+      allowedForThisRead = true;
     }
   }
   if (!(await sitesApprovalRecorded(origin))) {
@@ -7436,22 +7439,29 @@ async function pageReadRefusal(
     if (!(await awaitSitesApproval(gate.streamId ?? null, origin)))
       return t('spAllSitesNeededNext');
   }
-  if (classifySensitiveSite(tab.url) !== null && !(await originApprovedForSensitiveRead(origin))) {
-    if (!gate.streamId)
-      return gate.askBeforeSending
-        ? askToReadBeforeSending(tab, origin, address)
-        : t('spSiteAccessSensitiveNext', [url.host]);
-    ensureStreamingAssistant(gate.streamId, gate.quickMode === true);
-    renderMessages();
-    // One request raises one card: when the turn goes on to act on the site, this is the control
-    // card, so its answer covers reading and the debugger use together and no second card follows.
-    const access = await requestBrowserSiteAccess(
-      gate.streamId,
-      await readCardScope(gate.streamId),
-    );
-    if (access.status !== 'granted') return access.reason ?? PAGE_CONTEXT_DENIED_REASON;
+  if (
+    !allowedForThisRead &&
+    classifySensitiveSite(tab.url) !== null &&
+    !(await originApprovedForSensitiveRead(origin))
+  ) {
+    if (gate.streamId) {
+      ensureStreamingAssistant(gate.streamId, gate.quickMode === true);
+      renderMessages();
+      // One request raises one card: when the turn goes on to act on the site, this is the control
+      // card, so its answer covers reading and the debugger use together and no second card follows.
+      const access = await requestBrowserSiteAccess(
+        gate.streamId,
+        await readCardScope(gate.streamId),
+      );
+      if (access.status !== 'granted') return access.reason ?? PAGE_CONTEXT_DENIED_REASON;
+    } else {
+      if (!gate.askBeforeSending) return t('spSiteAccessSensitiveNext', [url.host]);
+      const refusal = await askToReadBeforeSending(tab, origin, address);
+      if (refusal) return refusal;
+    }
   }
-  return null;
+  // A question stays open as long as the person likes, and the site can be blocked meanwhile.
+  return siteReadPolicyRefusal(tab.url);
 }
 
 /** Closes the open question about a page being attached; only one is shown at a time. */
@@ -7459,8 +7469,9 @@ let dismissReadQuestion: (() => void) | null = null;
 
 /**
  * The site's card for a page attached before the message is sent. It asks to read and nothing more:
- * a private page is read this once, and a sensitive site's answer is kept for reading only, so acting
- * there still asks. Returns the reason to refuse with, or null once the person allowed it.
+ * a page on a private or unknown address is read this once whatever the site is, and the answer for
+ * a sensitive site on a public address is kept for reading only, so acting there still asks. Returns
+ * the reason to refuse with, or null once the person allowed it.
  */
 async function askToReadBeforeSending(
   tab: chrome.tabs.Tab,
@@ -7471,9 +7482,9 @@ async function askToReadBeforeSending(
   const owner = _ctx.managedCloudOwner;
   const generation = _ctx.conversationGeneration;
   const host = hostLabel(origin);
-  if (!composer?.parentElement || !owner || typeof tab.id !== 'number')
+  if (!composer?.parentElement || !owner || typeof tab.id !== 'number' || !tab.url)
     return t('spSiteAccessRefused', [host]);
-  const sensitive = classifySensitiveSite(tab.url) !== null;
+  const keepsAnswer = address === 'public' && classifySensitiveSite(tab.url) !== null;
   dismissReadQuestion?.();
   const choice = await new Promise<SiteGrantChoice | null>((resolve) => {
     const finish = (value: SiteGrantChoice | null): void => {
@@ -7486,8 +7497,8 @@ async function askToReadBeforeSending(
     const card = buildSiteGrantCard({
       host,
       scope: 'read',
-      allowOnce: !sensitive,
-      allowAlways: sensitive,
+      allowOnce: !keepsAnswer,
+      allowAlways: keepsAnswer,
       ...(address === 'unverifiable'
         ? { addressNote: t('spSiteAddressUnverifiedNext', [host]) }
         : address === 'local'
@@ -7509,8 +7520,25 @@ async function askToReadBeforeSending(
     !sameManagedCloudOwner(owner, _ctx.managedCloudOwner)
   )
     return PAGE_CONTEXT_CHANGED_REASON;
-  if (sensitive) await writeSensitiveReadApproval(origin);
+  if (choice !== 'always') return null;
+  // Blocking a site clears its stored answers, so one given while it is blocked is not stored.
+  const ruled = await siteReadPolicyRefusal(tab.url);
+  if (ruled) return ruled;
+  await writeSensitiveReadApproval(origin);
   return null;
+}
+
+/**
+ * Why a page read for an attachment may no longer be attached, or null. The next tab's question can
+ * stay open for long, and this one can be blocked or move meanwhile.
+ */
+async function attachedPageRefusal({ source }: BrowserTabSnapshot): Promise<string | null> {
+  const ruled = await siteReadPolicyRefusal(source.url);
+  if (ruled) return ruled;
+  return readPageDocument(source.tabId, source.url, source.documentId).then(
+    () => null,
+    () => PAGE_CONTEXT_CHANGED_REASON,
+  );
 }
 
 async function capturePageContext(
@@ -7536,7 +7564,8 @@ async function capturePageContext(
       return { ok: false, reason: PAGE_CONTEXT_BLOCKED_REASON };
     const refusal = await pageReadRefusal(tab, gate);
     if (refusal) return { ok: false, reason: refusal };
-    if (tab.status === 'loading')
+    // The page can finish loading while its question is open, so the tab is asked again.
+    if ((await chrome.tabs.get(tab.id)).status === 'loading')
       return {
         ok: false,
         reason: PAGE_CONTEXT_LOADING_REASON,
@@ -10159,12 +10188,14 @@ async function requestBrowserSiteAccess(
         void requested.then(async (granted) => {
           await transientRecorded;
           const currentTab = await chrome.tabs.get(tabId).catch(() => undefined);
-          if (
-            !pendingSiteGrants.has(dismiss) ||
-            !stillCurrent() ||
-            webTabOrigin(currentTab) !== origin
-          ) {
-            if (pendingSiteGrants.has(dismiss)) dismiss();
+          const moved = webTabOrigin(currentTab) !== origin;
+          // The site can be blocked while its card is open; nothing is stored or granted then.
+          const ruled = moved ? null : await siteReadPolicyRefusal(currentTab?.url ?? origin);
+          if (!pendingSiteGrants.has(dismiss) || !stillCurrent() || moved || ruled) {
+            if (pendingSiteGrants.has(dismiss)) {
+              if (ruled) finish({ status: 'unavailable', origin, reason: ruled, summary: ruled });
+              else dismiss();
+            }
             await taskSiteGrants.discard(async () => {
               if (granted && !hadHostPermission && !(await originApprovedForBrowserControl(origin)))
                 await removeBrowserControlHostPermission(origin);
@@ -13530,8 +13561,8 @@ async function attachPageSelection(): Promise<void> {
     // one approval to work on websites (asked for here, in the panel, when it is missing), the
     // user's blocklist, the organization's policy, and the local-page and sensitive-site rules.
     const refusal = await pageReadRefusal(tab, { askBeforeSending: true });
-    if (refusal) return showSelectionNotice(refusal);
     if (generation !== _ctx.conversationGeneration) return;
+    if (refusal) return showSelectionNotice(refusal);
     const [result] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: readVisibleSelection,
@@ -18441,7 +18472,13 @@ function buildUI(): void {
       } catch {
         // Without the open page the attached tabs still go; the chips show what rides along.
       }
+      const refusals = await Promise.all(picked.map(attachedPageRefusal));
       if (!composerAttachmentIntakeCurrent(intake)) return false;
+      const refused = refusals.find((reason) => reason !== null);
+      if (refused) {
+        showSelectionNotice(refused);
+        return false;
+      }
       snapshots.push(...picked);
       setBrowserTabSnapshots(snapshots, openTabId);
       composerContextNotice = null;
@@ -18970,14 +19007,10 @@ function buildUI(): void {
           text: capture.text,
         });
       }
-      const checks = await Promise.allSettled(
-        snapshots.map(({ source }) =>
-          readPageDocument(source.tabId, source.url, source.documentId),
-        ),
-      );
+      const refusals = await Promise.all(snapshots.map(attachedPageRefusal));
       if (!isCurrent()) return;
-      const verified = snapshots.filter((_, index) => checks[index]?.status === 'fulfilled');
-      if (verified.length < snapshots.length) firstFailure ??= PAGE_CONTEXT_CHANGED_REASON;
+      const verified = snapshots.filter((_, index) => refusals[index] === null);
+      firstFailure ??= refusals.find((reason) => reason !== null) ?? null;
       const skipped = selection.length - verified.length;
       const current = browserTabSnapshotsForPicker();
       if (!current || editableRewrites.current()) {
@@ -20527,7 +20560,7 @@ async function attachSelectionForQuestion(
     // Selected text is page content: it is held to the page-read rules, and a frame's own site to
     // the site rules, so a blocked frame cannot be read through the page around it.
     const refusal =
-      (await pageReadRefusal(tab)) ??
+      (await pageReadRefusal(tab, { askBeforeSending: true })) ??
       (selectionUrl !== pending.url && /^https?:/i.test(selectionUrl)
         ? await siteReadPolicyRefusal(selectionUrl)
         : null);
