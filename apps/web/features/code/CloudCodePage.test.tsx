@@ -5022,15 +5022,21 @@ describe('the environment the composer starts a session in', () => {
     try {
       const composer = await enabledComposer();
       await user.type(composer, 'Keep this unsent task');
-      expect(setTerminalState).toHaveBeenLastCalledWith({ available: true, open: false });
+      await waitFor(() =>
+        expect(setTerminalState).toHaveBeenLastCalledWith({ available: true, open: false }),
+      );
       fireEvent.keyDown(composer, { key: '`', ctrlKey: true });
       const terminal = await screen.findByTestId('local-terminal-dock');
       expect(terminal).toBeVisible();
-      expect(setTerminalState).toHaveBeenLastCalledWith({ available: true, open: true });
+      await waitFor(() =>
+        expect(setTerminalState).toHaveBeenLastCalledWith({ available: true, open: true }),
+      );
 
       act(() => emitAppCommand('toggle-terminal'));
       expect(terminal).not.toBeVisible();
-      expect(setTerminalState).toHaveBeenLastCalledWith({ available: true, open: false });
+      await waitFor(() =>
+        expect(setTerminalState).toHaveBeenLastCalledWith({ available: true, open: false }),
+      );
       expect(composer).toHaveValue('Keep this unsent task');
     } finally {
       view.unmount();
@@ -5046,7 +5052,9 @@ describe('the environment the composer starts a session in', () => {
     const view = render(<CloudCodePage api={createApi()} />);
     try {
       await enabledComposer();
-      expect(setPaneState).toHaveBeenLastCalledWith('files', { available: true, open: false });
+      await waitFor(() =>
+        expect(setPaneState).toHaveBeenLastCalledWith('files', { available: true, open: false }),
+      );
       expect(setPaneState).not.toHaveBeenCalledWith(
         'changes',
         expect.objectContaining({ available: true }),
@@ -5054,7 +5062,9 @@ describe('the environment the composer starts a session in', () => {
 
       act(() => emitAppCommand('toggle-files'));
       expect(await screen.findByRole('complementary', { name: 'Files' })).toBeVisible();
-      expect(setPaneState).toHaveBeenLastCalledWith('files', { available: true, open: true });
+      await waitFor(() =>
+        expect(setPaneState).toHaveBeenLastCalledWith('files', { available: true, open: true }),
+      );
     } finally {
       view.unmount();
       delete window.agiHost;
