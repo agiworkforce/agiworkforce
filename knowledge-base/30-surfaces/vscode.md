@@ -4,7 +4,7 @@ type: "surface"
 title: "vscode app"
 basis: "code inspection of the 2026-12-13 working tree, project documents, the VS Code readiness runs of 2026-12-13 and the evidence records"
 second_reader: "not challenged; corrected after the consistency check across pages"
-last_reviewed: "2026-12-13"
+last_reviewed: "2026-12-25"
 revision: "aaedd36ae5"
 ---
 # vscode app
@@ -28,7 +28,7 @@ Evidence levels follow AGENTS.md section 13: implemented, statically checked, te
 | Cloud turns on a paid plan, the picked model and effort are the ones served | seen working locally (2026-12-13, dev bundle) | Record S9.02 (served model and effort read from the local server's records). |
 | Upgrade from VS Code through Stripe test checkout; the editor follows the new plan without a reload; cancel and resume | partly seen (2026-12-13, dev bundle) | Record S5.31 (partial): decline, abandon, duplicate, cancel and resume in Stripe test mode. The focus re-read path is tested, not proven at runtime. |
 | New registration from the VS Code sign-in | blocked (2026-12-13) | Record S3.02: local `/signup` shows a Turnstile check and the Clerk development instance is at its 100-user cap. |
-| The whole coding journey again on current main, packaged VSIX with the CLI built from the same tree, Claude Sonnet 5.6 | seen working locally (2026-12-25) | Stages A to H: first run, understanding, accept and reject, config failure, Stop with a queued follow-up, second chat, project MCP, reload, sign out and in, restart (records of 2026-12-25). |
+| The whole coding journey again on current main, packaged VSIX with the CLI built from the same tree, on a managed Claude model | seen working locally (2026-12-25) | Stages A to H: first run, understanding, accept and reject, config failure, Stop with a queued follow-up, second chat, project MCP, reload, sign out and in, restart (records of 2026-12-25). |
 | Reload during a running turn, two edits of one file answered one by one, every effort level before the first message, a limit at 97% | seen working locally (2026-12-25) | A reload ends the turn as "Response stopped" with Retry, keeps the chat in history and the next message works; Review change opens each proposal in the editor; the usage line names the limit, its percentage and its reset time at 240 px. |
 | Images, more than eight files at once, the Git Commit question, the model table, sign-in when no browser opens | seen working locally (2026-12-25) | The image is drawn and read by the model; files past the eighth are named as left out; the commit question lists the files; the table draws with no refused style; the code can be approved by hand while the editor waits. |
 | Free plan behaviour in the current tree | seen working locally (2026-12-25, packaged) | Signed in as the seeded `free` account: the panel says "Cloud coding needs Premium" with Upgrade before anything is sent, a send on Auto is refused by plan name and the prompt stays in the box, each locked row carries one reason, the status bar shows no credit or token estimate, and Account & Usage shows the upgrade path and no meters. |
