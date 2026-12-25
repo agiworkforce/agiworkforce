@@ -171,11 +171,13 @@ function checkoutCompleted(overrides: {
   metadata?: Record<string, string>;
   apiVersion?: string;
   createdSecondsAgo?: number;
+  livemode?: boolean;
 }): string {
   return JSON.stringify({
     id: overrides.eventId ?? 'evt_checkout_1',
     created: Math.floor(Date.now() / 1000) - (overrides.createdSecondsAgo ?? 0),
     type: 'checkout.session.completed',
+    livemode: overrides.livemode ?? false,
     ...(overrides.apiVersion ? { api_version: overrides.apiVersion } : {}),
     data: {
       object: {
@@ -229,6 +231,15 @@ describe('a completed checkout provisions the entitlement it paid for', () => {
     deliveryHistory.attempts = 1;
     allocateCreditsForPeriod.mockReset();
     allocateCreditsForPeriod.mockResolvedValue(undefined);
+  });
+
+  it('refuses a signed event from the other Stripe mode before it writes anything', async () => {
+    const response = await deliver(checkoutCompleted({ livemode: true }));
+
+    expect(response.status).toBe(400);
+    expect(subscriptionUpsert()).toBeUndefined();
+    expect(allocateCreditsForPeriod).not.toHaveBeenCalled();
+    expect(processedEventIds.size).toBe(0);
   });
 
   it('writes the subscription row and allocates the period credits', async () => {

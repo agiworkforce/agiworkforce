@@ -18,7 +18,7 @@ vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
 
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
   ...(await importOriginal<ManagedUsageModule>()),
-  reserveManagedUsageProviderStep: vi.fn(),
+  coverManagedUsageStep: vi.fn(),
   ManagedUsageRequestError: class ManagedUsageRequestError extends Error {},
 }));
 

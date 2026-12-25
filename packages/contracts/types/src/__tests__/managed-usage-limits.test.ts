@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BILLING_PLAN_PRICING,
   type BillingPlanPricing,
@@ -7,9 +7,11 @@ import {
 import { BILLING_PLAN_CATALOG_VERSION } from '../billing-plan-catalog';
 import { usdFromCredits } from '../credits';
 import {
+  FREE_ALLOWANCE_CHANGES_AT,
   MANAGED_USAGE_BASELINES,
   MANAGED_USAGE_LIMITS,
   compareManagedUsage,
+  getPlanCreditAllowance,
   managedUsageComparisonLabel,
   managedUsageComparisonLines,
   managedUsageLimitsForCatalogVersion,
@@ -111,6 +113,8 @@ describe('plan economics', () => {
 });
 
 describe('plan comparison copy', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('states Max as five times Premium in every window', () => {
     expect(managedUsageMultiplier('max', 'premium')).toBe(5);
     expect(managedUsageComparisonLabel('max', 'premium', 'Premium')).toBe(
@@ -127,19 +131,15 @@ describe('plan comparison copy', () => {
 
   it('compares each plan with the plan below it and Team seats with Premium', () => {
     expect(managedUsageComparisonLines('free')).toEqual([]);
-    expect(managedUsageComparisonLines('premium')).toEqual([]);
     expect(managedUsageComparisonLines('max')).toEqual(['5x more usage than Premium']);
     expect(managedUsageComparisonLines('ultra')).toEqual(['10x more weekly usage than Premium']);
     expect(managedUsageComparisonLines('team')).toEqual(['Same usage as Premium for every seat']);
     expect(managedUsageComparisonLines('enterprise')).toEqual([]);
   });
 
-  it('compares no plan with Free, which now has as much usage as Premium or more in every window', () => {
-    expect(Object.values(MANAGED_USAGE_BASELINES)).not.toContain('free');
-    expect(compareManagedUsage('premium')).toBeNull();
-  });
-
   it('claims only multiples the usage table yields window by window', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(FREE_ALLOWANCE_CHANGES_AT));
     for (const [tier, baseline] of Object.entries(MANAGED_USAGE_BASELINES) as Array<
       [BillingPlanTier, BillingPlanTier]
     >) {
@@ -163,5 +163,57 @@ describe('plan comparison copy', () => {
       if (comparison!.session !== null) expect(session, tier).toBe(comparison!.session);
       if (comparison!.weekly !== null) expect(weekly, tier).toBe(comparison!.weekly);
     }
+  });
+});
+
+describe("Free's allowance changes on 2027-01-01", () => {
+  afterEach(() => vi.useRealTimers());
+
+  function limitsAt(at: string) {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(at));
+    return { limits: MANAGED_USAGE_LIMITS.free, allowance: getPlanCreditAllowance('free') };
+  }
+
+  it('keeps the larger testing allowance to the last moment promised', () => {
+    const { limits, allowance } = limitsAt('2026-12-31T23:59:59.999Z');
+    expect(limits).toMatchObject({ monthlyCredits: 2_000, weeklyCredits: 1_800 });
+    expect(allowance).toMatchObject({ monthly: 2_000, weekly: 1_800, fiveHour: 1_500 });
+  });
+
+  it('then gives a fifth of Premium in every window, over a day where Premium has five hours', () => {
+    const { limits, allowance } = limitsAt(FREE_ALLOWANCE_CHANGES_AT);
+    const { premium } = MANAGED_USAGE_LIMITS;
+    expect(limits.monthlyCredits * 5).toBe(premium.monthlyCredits);
+    expect(limits.weeklyCredits * 5).toBe(premium.weeklyCredits);
+    expect(limits.fiveHourCredits! * 5).toBe(premium.fiveHourCredits);
+    expect(shortWindowHoursFor(limits)).toBeGreaterThan(shortWindowHoursFor(premium));
+    expect(allowance).toMatchObject({ monthly: 400, weekly: 100, fiveHour: 50 });
+  });
+
+  it('lets no window put the month out of reach', () => {
+    const { limits } = limitsAt(FREE_ALLOWANCE_CHANGES_AT);
+    const daysToSpendTheMonth = Math.max(
+      limits.monthlyCredits / (limits.weeklyCredits / 7),
+      limits.monthlyCredits / limits.fiveHourCredits!,
+    );
+    expect(daysToSpendTheMonth).toBeLessThanOrEqual(30);
+  });
+
+  it('says Premium has more usage than Free only once it is true', () => {
+    limitsAt('2026-12-31T23:59:59.999Z');
+    expect(managedUsageComparisonLines('premium')).toEqual([]);
+    limitsAt(FREE_ALLOWANCE_CHANGES_AT);
+    expect(managedUsageComparisonLines('premium')).toEqual(['5x more usage than Free']);
+  });
+
+  it('leaves every paid plan as it is', () => {
+    const paid = (at: string) => {
+      limitsAt(at);
+      return (['premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise'] as const).map(
+        (plan) => MANAGED_USAGE_LIMITS[plan],
+      );
+    };
+    expect(paid('2027-06-01T00:00:00Z')).toEqual(paid('2026-12-01T00:00:00Z'));
   });
 });

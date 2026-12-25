@@ -111,6 +111,7 @@ import {
 import { applyRoutingChoice, savedModelForNewChat } from '@features/chat/lib/routing-choice';
 import { recordPickedModel, selectWithoutPicking } from '@features/chat/lib/last-picked-model';
 import {
+  canUseCapabilityWithCredits,
   LOWEST_PAID_PLAN_TIER,
   extraUsageCreditsOf,
   isAutoModeModelId,
@@ -223,7 +224,6 @@ import {
   type ProviderMode,
   type RoutingProfileChoice,
   type SendPreviewPresentation,
-  canUseBillingPlanCapability,
   hasSelfServeUpgradePath,
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
@@ -573,7 +573,7 @@ type SendMeta = {
   researchEnabled?: boolean;
   /** Output style hint (concise / formal / explanatory / normal). Omitted = normal. */
   styleMode?: string;
-  /** Resolved Response-Style instruction (preset or custom) from StyleSelector. */
+  /** Resolved Response-Style instruction (preset or custom) from StyleMenu. */
   styleInstruction?: string;
   /** Hidden output contract for an explicitly requested structured artifact. */
   artifactInstruction?: string;
@@ -1407,14 +1407,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const billingSubscription = useBillingStore((s) => s.subscription);
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
   const subscriptionTier = billingSubscription?.tier ?? 'free';
+  const creditsPay = useBillingStore((state) => state.creditsPay);
   const knownPlanTier = billingPolicyReady ? subscriptionTier : null;
   // Never temporarily downgrade a signed-in paid user while /api/me is still
   // hydrating, or a persisted Auto/paid selection would be replaced with the
   // Free workhorse after reload.
-  const isWebsiteFreeTrial = billingPolicyReady && isFreeBillingPlanTier(subscriptionTier);
+  const onFreePlan = billingPolicyReady && isFreeBillingPlanTier(subscriptionTier);
+  // Free's own limits bind the page only while no bought credits can pay past them.
+  const isWebsiteFreeTrial = onFreePlan && !creditsPay;
   const freeTrialModelId = getBestAutoModeForTier('free');
   const { ready: freeModelPromotionReady, promotion: freeModelPromotion } =
-    useFreeModelPromotion(isWebsiteFreeTrial);
+    useFreeModelPromotion(onFreePlan);
   const selectableOnFree = (modelId: string): boolean =>
     isAutoModeModelId(modelId) ||
     Boolean(freeQuotaSelection(modelId)) ||
@@ -1818,6 +1821,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         description: p.description,
         // Use starred as the pinned signal (no dedicated pinned field on Project)
         pinned: p.starred ?? false,
+        access: projectSourceAccess(p),
       })),
     [storeProjects],
   );
@@ -1976,6 +1980,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
    * changes. The stream hook clears it the moment a send is accepted.
    */
   const accountUsageBlock = useChatStore((state) => state.accountUsageBlock);
+  const refreshBillingUser = useBillingStore((state) => state.refreshUser);
+  // A refusal while credits pay means the balance ended: read it again, so what
+  // it opened closes on the page too.
+  useEffect(() => {
+    if (accountUsageBlock && creditsPay) void refreshBillingUser();
+  }, [accountUsageBlock, creditsPay, refreshBillingUser]);
   const composerUsageBlock = useMemo(() => {
     if (!accountUsageBlock) return undefined;
     const resetAt =
@@ -4859,7 +4869,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           !freeQuotaSelection(targetModelId) &&
           // A plan without image generation sends the turn as chat, where the
           // reply says where it starts and offers what the plan can do.
-          canUseBillingPlanCapability(subscriptionTier, 'image_generation') &&
+          canUseCapabilityWithCredits(subscriptionTier, 'image_generation', creditsPay) &&
           IMAGE_MODELS.length > 0
         ) {
           // No model is named: the server runs the account's Settings choice,
@@ -4936,6 +4946,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       if (lastSendGuardBlockedRef.current) return SEND_GUARD_BLOCKED;
     },
     [
+      creditsPay,
       captureSessionSnapshot,
       localModelSelection,
       displayedConversation,
@@ -4996,7 +5007,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         toast.error('Your plan could not be checked. Please retry.');
         return false;
       }
-      if (canUseBillingPlanCapability(subscriptionTier, 'image_generation')) {
+      if (canUseCapabilityWithCredits(subscriptionTier, 'image_generation', creditsPay)) {
         return handleSend(content, attachments, skillId, meta);
       }
       const session = captureSessionSnapshot();
@@ -5028,6 +5039,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       });
     },
     [
+      creditsPay,
       activeModelId,
       displayedConversationId,
       displayedMessages,
@@ -5125,7 +5137,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       .catch((error) => {
         if (!cancelled) {
           setHandoffPreview(null);
-          setHandoffError(toUserMessage(error, 'Could not build BYOK preview'));
+          setHandoffError(toUserMessage(error, 'Could not build the preview'));
         }
       })
       .finally(() => {
@@ -5160,7 +5172,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
   const handleConfirmHandoff = useCallback(() => {
     setHandoffError(
-      'Direct BYOK is not available on web. Nothing was sent. Your draft and attachments are unchanged.',
+      'Using your own key is not available on web. Nothing was sent. Your draft and attachments are unchanged.',
     );
   }, []);
 
@@ -7531,7 +7543,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         inline
         className="min-w-0 shrink"
         showModelSelector
-        showStyleSelector={false}
         lockModelSelector={false}
         onUpgradeRequest={handleOpenUpgradeDialog}
         onModelChange={handleConversationModelChange}
@@ -7857,6 +7868,14 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     setMobileNavOpen(false);
     openSettings('usage');
   }, [openSettings]);
+  const handleShowApprovalMessage = useCallback(
+    (messageId: string) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('highlightMessage', messageId);
+      router.replace(url.pathname + url.search, { scroll: false });
+    },
+    [router],
+  );
   const handleReviewApprovals = useCallback(() => {
     openSettings('capabilities');
   }, [openSettings]);
@@ -8208,7 +8227,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 )}
               >
                 {hasMessages && (
-                  <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
+                  <ApprovalInbox
+                    messages={displayedMessages}
+                    onResolve={resolveToolApproval}
+                    onShowMessage={handleShowApprovalMessage}
+                  />
                 )}
                 {threadAgent ? (
                   <AgentThreadPanelToggle
@@ -8217,7 +8240,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     onToggle={() => toggleSecondaryPanel('agent')}
                   />
                 ) : null}
-                {isWebsiteFreeTrial && !hasMessages && !voiceModeActive && (
+                {onFreePlan && !hasMessages && !voiceModeActive && (
                   <HeaderUpgradeButton
                     onClick={() => handleOpenUpgradeDialog()}
                     testId="header-upgrade-pill-narrow"
@@ -8261,7 +8284,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
               <div className="hidden shrink-0 items-center gap-1.5 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 @min-[40rem]:flex">
                 {hasMessages && !voiceModeActive && (
-                  <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
+                  <ApprovalInbox
+                    messages={displayedMessages}
+                    onResolve={resolveToolApproval}
+                    onShowMessage={handleShowApprovalMessage}
+                  />
                 )}
                 {!voiceModeActive && threadAgent ? (
                   <AgentThreadPanelToggle
@@ -8307,7 +8334,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     }
                   />
                 )}
-                {isWebsiteFreeTrial && (
+                {onFreePlan && (
                   <HeaderUpgradeButton
                     onClick={() => handleOpenUpgradeDialog()}
                     testId="header-upgrade-pill"

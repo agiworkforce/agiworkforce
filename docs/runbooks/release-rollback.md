@@ -52,12 +52,47 @@ The production record in `scripts/config/production-migrations-applied.json` rea
 through 0486 on 2026-12-21, so production has 0453; the order matters again for any
 environment that has not applied it.
 
+Migration 0488 (`usage_credits_without_a_plan`) comes before the code that ships with it, even
+though the feature is switched off, and the order is as load-bearing as with 0453. Every step of a
+chat with tools, of a task and of Deep Research asks a function of 0488 for its hold, so without it
+those turns fail for every paid plan with a billing error. Besides that, buying credits answers 503, a paid credit purchase
+is not credited until Stripe's retry after the migration, top-up refunds, lost and won disputes and
+fraud warnings on purchases fail and are retried, a plan upgraded in the middle of its period is not
+credited, the refund console cannot look an account up, credit balances read as unknown and the
+usage-credits switch does not save. Free's own chat is not affected. Apply it with 0487 in step 1.
+
+Nothing refuses a deploy made in the wrong order. `pnpm check:migration-dependencies` fails in the
+repository, but an entry in its allowlist passes it, and a deploy by hand with the Vercel CLI runs
+no check at all. The deploy workflow does stop on a pending migration, but it is disabled. Compare `appliedThrough` in the
+production record with the newest file in `apps/web/db/neon` before step 2. A version that is ahead of its
+database starts all the same and logs the error `migrations_missing` once per server start, with both numbers:
+look for it in the logs right after promoting.
+
 Code that reads a table or column from a migration production has not yet applied
 is written for this order. `pnpm check:migration-dependencies` fails any such
 reference that `scripts/config/migration-dependency-allowlist.json` does not name
 by file and migration number. Promoting that code before step 1 breaks the routes
 that read the new schema until the migration is applied, and a rollback does not
 undo the migration (see "What the rollback does not do").
+
+## Before credits without a plan are switched on
+
+The switch is "Credits without a plan" in the founder console (`platform.pay_per_use`). Turn it on only
+when all six hold; turning it off again keeps every balance and stops it from paying on Free.
+
+- [ ] The reviews' findings are fixed, with their tests passing on the release commit: `run-holds.live.test.ts`,
+      `paid-turns-keep-room.live.test.ts` and `credit-purchase-limits.live.test.ts` in
+      `apps/web/lib/services/__tests__/`.
+- [ ] 0488 was applied before the code, and `LOG_SALT` is set in production and never changes again.
+      It keys the hash that counts one card across accounts: a new value forgets every card.
+- [ ] The live webhook endpoint receives fraud warnings, disputes, refunds, asynchronous payments and
+      expired sessions. The event names are in `audit/decisions/founder-actions.md`.
+- [ ] A run in Stripe's test mode covered a purchase, 3-D Secure, a delayed and a failed payment, one
+      event delivered twice and out of order, a partial and a full refund, a dispute won and one lost, a
+      fraud warning, auto reload, Link, a wallet, and a live event refused by a test key.
+- [ ] A real task longer than 210 seconds and a real research run, each on a nearly empty balance, cost
+      the account what the provider charged for them, and passed the balance by one call at the most.
+- [ ] A named person clears the holds that stay after a lost dispute (Admin > Refunds, "Clear hold").
 
 ## Rolling production back
 

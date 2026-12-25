@@ -4,6 +4,8 @@ import Stripe from 'stripe';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { logger } from '@/lib/logger';
+import { clearReportedCheckout } from '@/lib/services/credit-purchase-service';
+import { holdUsageCredits } from '@/lib/services/prepaid-credit-service';
 import { recordNotification } from '@/lib/services/notification-service';
 import { logSecurityEvent, recordAuditEvent } from '@/lib/security-audit';
 import {
@@ -118,7 +120,10 @@ export async function dispatchStripeEvent(
       const stripeCustomerId = session.customer as string | null;
       logger.warn({ sessionId: session.id }, 'Async payment failed');
 
-      if (session.metadata?.['type'] === 'credit_topup') break;
+      if (session.metadata?.['type'] === 'credit_topup') {
+        await clearReportedCheckout(db, session);
+        break;
+      }
 
       // The same ordering the subscription writers keep: a snapshot already
       // applied for this second or later is newer than this failure notice, and
@@ -145,6 +150,13 @@ export async function dispatchStripeEvent(
           [stripeCustomerId, stampedAt],
         );
       }
+      break;
+    }
+    // An abandoned checkout stops counting against what the account may buy,
+    // by checkout and by auto reload.
+    case 'checkout.session.expired': {
+      const session = event.data.object as Stripe.Checkout.Session;
+      if (session.metadata?.['type'] === 'credit_topup') await clearReportedCheckout(db, session);
       break;
     }
     case 'customer.subscription.created':
@@ -334,10 +346,11 @@ export async function dispatchStripeEvent(
       await handleDisputeOutcome(db, stripe, event.data.object as Stripe.Dispute, event.created);
       break;
     // A warning is Stripe's issuer-sourced signal that a dispute is likely, not
-    // proof of fraud. What to DO about one, claw back, suspend, pre-refund, is
-    // a risk-appetite decision that has not been made, so this records the
-    // warning against the owning account with a stable reason code and leaves
-    // the account untouched. `charge.dispute.created` above is what acts.
+    // proof of fraud. It is recorded against the owning account with a stable
+    // reason code, and when the charge bought credits, bought credits stop
+    // paying until the purchase is refunded, a dispute on it is won, or a
+    // person clears it (D-2026-12-24-06). The plan is left untouched:
+    // `charge.dispute.created` above is what acts on it.
     case 'radar.early_fraud_warning.created': {
       const warning = event.data.object as Stripe.Radar.EarlyFraudWarning;
       const chargeId = typeof warning.charge === 'string' ? warning.charge : warning.charge.id;
@@ -351,10 +364,14 @@ export async function dispatchStripeEvent(
             [stripeCustomerId],
           )
         : [];
-      const userId = profiles[0]?.id;
+      const boughtCredits = charge.metadata?.['type'] === 'credit_topup';
+      const userId = profiles[0]?.id ?? (boughtCredits ? charge.metadata['user_id'] : undefined);
+
+      const holdsCredits = !!userId && boughtCredits && !charge.refunded;
+      if (holdsCredits) await holdUsageCredits(db, userId, chargeId);
 
       logger.warn(
-        { warningId: warning.id, chargeId, fraudType: warning.fraud_type, userId },
+        { warningId: warning.id, chargeId, fraudType: warning.fraud_type, userId, holdsCredits },
         'Stripe early fraud warning received',
       );
 

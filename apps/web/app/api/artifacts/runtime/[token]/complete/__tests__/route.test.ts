@@ -201,7 +201,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   markManagedUsageClientDelivered: vi.fn(),
   markManagedUsageProviderStarted: vi.fn(),
   parseManagedUsageIdempotencyKey: vi.fn(),
-  reserveManagedUsageProviderStep: vi.fn(),
+  coverManagedUsageStep: vi.fn(),
   reserveManagedUsageRequest: vi.fn(),
   resolveManagedQuotaRecovery: vi.fn(),
   ManagedUsageRequestError: class ManagedUsageRequestError extends Error {

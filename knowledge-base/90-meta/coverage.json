@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-24",
- "built_at_commit": "6c18fe84e1",
+ "built_on": "2026-12-25",
+ "built_at_commit": "8eac5dd6fc",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "areas": [
@@ -28,7 +28,7 @@
    "test_items_with_confirmed_path": 85,
    "cells_built_in_code": 97,
    "cells_seen_working": 0,
-   "open_gaps": 102
+   "open_gaps": 101
   },
   {
    "area": "4",
@@ -142,10 +142,10 @@
    "area_page": true,
    "feature_pages_written": 12,
    "test_items": 104,
-   "test_items_with_confirmed_path": 71,
+   "test_items_with_confirmed_path": 69,
    "cells_built_in_code": 106,
    "cells_seen_working": 3,
-   "open_gaps": 72
+   "open_gaps": 71
   },
   {
    "area": "13",
@@ -158,7 +158,7 @@
    "test_items_with_confirmed_path": 144,
    "cells_built_in_code": 174,
    "cells_seen_working": 4,
-   "open_gaps": 88
+   "open_gaps": 85
   },
   {
    "area": "14",
@@ -197,7 +197,7 @@
    "test_items_with_confirmed_path": 53,
    "cells_built_in_code": 80,
    "cells_seen_working": 1,
-   "open_gaps": 72
+   "open_gaps": 71
   },
   {
    "area": "17",
@@ -210,7 +210,7 @@
    "test_items_with_confirmed_path": 122,
    "cells_built_in_code": 145,
    "cells_seen_working": 4,
-   "open_gaps": 59
+   "open_gaps": 58
   },
   {
    "area": "18",
@@ -220,8 +220,8 @@
    "area_page": true,
    "feature_pages_written": 2,
    "test_items": 89,
-   "test_items_with_confirmed_path": 72,
-   "cells_built_in_code": 89,
+   "test_items_with_confirmed_path": 68,
+   "cells_built_in_code": 85,
    "cells_seen_working": 6,
    "open_gaps": 26
   },
@@ -767,9 +767,9 @@
    "feature_pages_written": 11,
    "test_items": 128,
    "test_items_with_confirmed_path": 112,
-   "cells_built_in_code": 137,
+   "cells_built_in_code": 138,
    "cells_seen_working": 0,
-   "open_gaps": 119
+   "open_gaps": 114
   },
   {
    "area": "61",
@@ -808,7 +808,7 @@
    "test_items_with_confirmed_path": 80,
    "cells_built_in_code": 108,
    "cells_seen_working": 0,
-   "open_gaps": 152
+   "open_gaps": 151
   },
   {
    "area": "64",
@@ -886,7 +886,7 @@
    "test_items_with_confirmed_path": 11,
    "cells_built_in_code": 14,
    "cells_seen_working": 3,
-   "open_gaps": 45
+   "open_gaps": 44
   },
   {
    "area": "70",
@@ -1000,8 +1000,8 @@
    "area_page": true,
    "feature_pages_written": 7,
    "test_items": 88,
-   "test_items_with_confirmed_path": 73,
-   "cells_built_in_code": 88,
+   "test_items_with_confirmed_path": 70,
+   "cells_built_in_code": 85,
    "cells_seen_working": 0,
    "open_gaps": 89
   },
@@ -1042,7 +1042,7 @@
    "test_items_with_confirmed_path": 53,
    "cells_built_in_code": 59,
    "cells_seen_working": 0,
-   "open_gaps": 95
+   "open_gaps": 94
   },
   {
    "area": "85",
@@ -1081,7 +1081,7 @@
    "test_items_with_confirmed_path": 78,
    "cells_built_in_code": 81,
    "cells_seen_working": 0,
-   "open_gaps": 187
+   "open_gaps": 186
   },
   {
    "area": "88",

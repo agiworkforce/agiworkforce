@@ -5,6 +5,8 @@ import { ENDED_STRIPE_SUBSCRIPTION_STATUSES } from './subscription-status';
 import { topUpChargedCents } from '@agiworkforce/types';
 
 import { logger } from '@/lib/logger';
+import { releasePurchaseHolds } from '@/lib/services/credit-purchase-service';
+import { lockCreditAccount, openPrepaidCreditPeriod } from '@/lib/services/prepaid-credit-service';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
 import {
@@ -49,6 +51,7 @@ async function lockChargeRefundReconciliation(
   userId: string,
   description: string,
 ): Promise<void> {
+  await lockCreditAccount(db, userId);
   await db.execute(
     `select pg_advisory_xact_lock(hashtextextended('agi:charge-refund-reconciliation:' || $1 || ':' || $2, 0))`,
     [userId, description],
@@ -68,6 +71,26 @@ async function alreadyRevokedMicrousd(
   );
   const revoked = Number(row?.revoked ?? 0);
   return Number.isFinite(revoked) ? revoked : 0;
+}
+
+/**
+ * What earlier deliveries of this refund really took from a balance. A refund
+ * that came before its purchase was credited is recorded in full and may have
+ * found less, or nothing, to take.
+ */
+async function balanceTakenMicrousd(
+  db: DatabaseAdapter,
+  userId: string,
+  description: string,
+): Promise<number> {
+  const [row] = await db.query<{ taken: string | number | null }>(
+    `select coalesce(sum((metadata->>'balance_revoked_microusd')::bigint), 0) as taken
+       from public.credit_transactions
+      where user_id = $1 and transaction_type = 'refund' and description = $2`,
+    [userId, description],
+  );
+  const taken = Number(row?.taken ?? 0);
+  return Number.isFinite(taken) ? taken : 0;
 }
 
 /**
@@ -173,6 +196,7 @@ async function revokeTopUpRefund(
   userId: string,
   charge: Stripe.Charge,
   description: string,
+  alreadyTaken: typeof alreadyRevokedMicrousd,
 ): Promise<number> {
   const purchasedCents = Number(charge.metadata?.['credit_amount_cents']);
   const chargedCents = topUpChargedCents({
@@ -189,7 +213,7 @@ async function revokeTopUpRefund(
 
   await lockChargeRefundReconciliation(db, userId, description);
   const target = proportionOf(purchasedCents * MICROUSD_PER_LEDGER_CENT, charge);
-  const delta = target - (await alreadyRevokedMicrousd(db, userId, description));
+  const delta = target - (await alreadyTaken(db, userId, description));
   if (delta <= 0) return 0;
   await db.execute('select handle_top_up_refund_microusd($1, $2, $3)', [
     userId,
@@ -197,6 +221,32 @@ async function revokeTopUpRefund(
     description,
   ]);
   return delta;
+}
+
+/**
+ * Takes back what a refund of this purchase returned, once however often it is
+ * asked. `justCredited` is a purchase credited a moment ago, after its refund:
+ * nothing of it was spent, so whatever the refund did not find is taken now.
+ */
+export async function reconcileTopUpRefund(
+  db: DatabaseAdapter,
+  userId: string,
+  charge: Stripe.Charge,
+  options: { justCredited?: boolean } = {},
+): Promise<number> {
+  // A refund can come before the first purchase is credited. Without a period the
+  // ledger would keep no trace of it, and the purchase would then be given in full.
+  await openPrepaidCreditPeriod(db, userId);
+  const revokedMicrousd = await revokeTopUpRefund(
+    db,
+    userId,
+    charge,
+    `${CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX}${charge.id}`,
+    options.justCredited ? balanceTakenMicrousd : alreadyRevokedMicrousd,
+  );
+  // The warned payment is back with its owner, so what is left was paid for by others.
+  if (isFullyRefunded(charge)) await releasePurchaseHolds(db, userId, charge.id);
+  return revokedMicrousd;
 }
 
 async function revokePlanRefund(
@@ -276,17 +326,22 @@ async function cancelRefundedSubscription(
 
 async function endRefundedPlan(
   db: DatabaseAdapter,
-  stripe: Stripe,
   userId: string,
   stripeCustomerId: string,
   period: PlanPeriod,
   charge: Stripe.Charge,
+  canceledInStripe: boolean,
 ): Promise<void> {
-  const canceledInStripe = await cancelRefundedSubscription(
-    stripe,
-    period.stripe_subscription_id,
-    charge,
+  const [current] = await db.query<{ stripe_subscription_id: string | null }>(
+    `select stripe_subscription_id from subscriptions
+      where stripe_customer_id = $1 limit 1 for update`,
+    [stripeCustomerId],
   );
+  if (current && current.stripe_subscription_id !== period.stripe_subscription_id) {
+    throw new Error(
+      `The plan refunded Charge ${charge.id} paid for changed while Stripe was asked; the event has to come again`,
+    );
+  }
 
   // Stored as ended, not as a hold: an ended row is never revived by a stale
   // or later ordinary subscription update (`updateSubscriptionFromStripeSubscription`).
@@ -448,7 +503,7 @@ export async function handleChargeRefunded(
 
   const description = `${CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX}${charge.id}`;
   if (isTopUp) {
-    const revokedMicrousd = await revokeTopUpRefund(db, profile.id, charge, description);
+    const revokedMicrousd = await reconcileTopUpRefund(db, profile.id, charge);
     logger.info(
       { userId: profile.id, chargeId: charge.id, revokedMicrousd },
       'Purchased credits revoked for refunded top-up',
@@ -507,13 +562,18 @@ export async function handleChargeRefunded(
     return;
   }
 
+  // Stripe is asked before the account is locked, so a slow answer holds up no one.
+  const endsPlan = isFullyRefunded(planCharge) && allocation.basePeriodInvoices;
+  const canceledInStripe = endsPlan
+    ? await cancelRefundedSubscription(stripe, period.stripe_subscription_id, planCharge)
+    : false;
   const revokedMicrousd = await revokePlanRefund(db, profile.id, period, planCharge, description);
   logger.info(
     { userId: profile.id, chargeId: charge.id, revokedMicrousd },
     'Plan credits revoked in proportion to the refunded share of the current period',
   );
-  if (isFullyRefunded(planCharge) && allocation.basePeriodInvoices) {
-    await endRefundedPlan(db, stripe, profile.id, stripeCustomerId, period, planCharge);
+  if (endsPlan) {
+    await endRefundedPlan(db, profile.id, stripeCustomerId, period, planCharge, canceledInStripe);
   }
 }
 

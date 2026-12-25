@@ -276,6 +276,12 @@ class LedgerDatabase {
     if (sql.includes('finalize_managed_usage_request_microusd')) {
       return [this.finalize(params)];
     }
+    if (sql.includes("metadata->>'uncollected_microusd'")) {
+      const request = this.requestFor(String(params[0]), String(params[1]));
+      return this.transactions
+        .filter((row) => row.metadata['idempotency_key'] === `managed-final:${request?.id}`)
+        .map((row) => ({ uncollected: row.metadata['uncollected_microusd'] ?? null }));
+    }
     if (sql.includes('enqueue_credit_settlement_microusd')) {
       const settlement = this.enqueueSettlement(
         String(params[0]),
@@ -376,7 +382,15 @@ class LedgerDatabase {
     }
 
     const remaining = account.allocatedMicrousd - account.usedMicrousd;
-    if (amountMicrousd > 0 && remaining < amountMicrousd) {
+    // 0488: a finished call above its hold takes what is left, and its row carries the whole cost.
+    const finishes =
+      operationType === 'managed_usage_finalization' ||
+      operationType === 'managed_usage_outcome_unknown';
+    const debit = finishes ? Math.min(amountMicrousd, Math.max(0, remaining)) : amountMicrousd;
+    const isOverage = [...this.requests.values()].some(
+      (request) => request.id === requestId && request.isOverage,
+    );
+    if (debit > 0 && remaining < debit) {
       const outcome = this.rejection(
         remaining,
         'billing period credit limit exceeded',
@@ -395,11 +409,15 @@ class LedgerDatabase {
       return outcome;
     }
 
-    account.usedMicrousd += amountMicrousd;
-    this.writeTransaction(account, amountMicrousd, { ...metadata, idempotency_key: key });
+    account.usedMicrousd += debit;
+    this.writeTransaction(account, isOverage ? debit : amountMicrousd, {
+      ...metadata,
+      ...(debit < amountMicrousd ? { uncollected_microusd: amountMicrousd - debit } : {}),
+      idempotency_key: key,
+    });
     const outcome: SettlementOutcome = {
       success: true,
-      remainingMicrousd: remaining - amountMicrousd,
+      remainingMicrousd: remaining - debit,
       error: null,
       code: null,
       dailyLimitMicrousd: 0,
@@ -2020,7 +2038,7 @@ describe('spending past the plan allowance', () => {
     );
     expect(definition).toBeDefined();
     expect(definition).toContain('top_up_allocated_microusd as purchased_allocated');
-    expect(definition).toContain('bool_or(subscription_row.overage_enabled)');
+    expect(definition).toContain('public.usage_credits_enabled(p_user_id) as enabled');
     expect(definition).toMatch(/when drawn\.overage_enabled then greatest\(drawn\.purchased/);
   });
 

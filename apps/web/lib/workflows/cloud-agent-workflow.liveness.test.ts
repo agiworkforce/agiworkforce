@@ -1,6 +1,7 @@
 import { contextPolicySnapshotFixture } from '@/lib/services/__tests__/fixtures/context-policy-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type ExecutionServiceModule = typeof import('@/lib/services/cloud-agent-execution-service');
 type ToolLoopModule = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop');
 type WorkflowStreamModule = typeof import('./cloud-agent-workflow-stream');
 type UserConnectorToolsModule = typeof import('@/lib/user-connector-tools');
@@ -48,6 +49,18 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', () => ({
   trimToolResultHistory: vi.fn(),
   toolCallIdsIn: vi.fn(() => new Set<string>()),
   runToolLoop: mocks.runToolLoop,
+}));
+vi.mock('@/lib/services/cloud-agent-execution-service', async (importOriginal) => ({
+  ...(await importOriginal<ExecutionServiceModule>()),
+  getCloudAgentExecutionUsage: async () => ({
+    providerCalls: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    cacheWrite1hTokens: 0,
+    reasoningTokens: 0,
+  }),
 }));
 vi.mock('./cloud-agent-operation-executor', () => ({
   executeCloudAgentOperation: mocks.executeOperation,

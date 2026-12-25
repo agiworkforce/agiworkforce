@@ -193,7 +193,7 @@ describe('overage headroom', () => {
   });
 
   it('counts purchased credits only on an account that opted in to spend them', () => {
-    expect(balanceFunction).toContain('bool_or(subscription_row.overage_enabled)');
+    expect(balanceFunction).toContain('public.usage_credits_enabled(p_user_id) as enabled');
     expect(balanceFunction).toMatch(
       /greatest\(drawn\.bonus - drawn\.in_flight, 0\)\s*\+ case\s*when drawn\.overage_enabled then greatest\(drawn\.purchased - drawn\.purchased_draw, 0\)\s*else 0\s*end/,
     );

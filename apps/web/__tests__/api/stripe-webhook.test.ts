@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import crypto from 'crypto';
 
@@ -170,6 +170,11 @@ vi.mock('stripe', () => {
 });
 
 describe('Stripe Webhook Security Tests', () => {
+  // The first load of the route takes longer than a case may on a busy machine.
+  beforeAll(async () => {
+    await import('@/app/api/stripe-webhook/route');
+  }, 60_000);
+
   beforeEach(async () => {
     vi.clearAllMocks();
     vi.resetModules();

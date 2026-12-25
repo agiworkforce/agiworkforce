@@ -24,6 +24,38 @@ waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
 
+## [Billing] Credits without a plan: migration, then the switch (2026-12-24)
+
+A person on Free can buy credits and use them without a subscription (D-2026-12-24-06). It is built
+and switched off.
+
+**Exact action**
+
+1. Before the code that carries it is deployed, apply `0488_usage_credits_without_a_plan.sql` with
+   0487: `pnpm db:migrate -- apply --target production --confirm-production`. The order matters,
+   and nothing refuses a hand deploy in the wrong order (`docs/runbooks/release-rollback.md`).
+2. In Stripe, check that the live webhook endpoint sends `radar.early_fraud_warning.created`,
+   `charge.dispute.created`, `charge.dispute.closed`, `charge.refunded`,
+   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and
+   `checkout.session.expired`. Without the first, credits bought with a card the bank warned about
+   are not held; without the last, an abandoned checkout keeps counting against what the account
+   may buy. Keep the test-mode endpoint on its own address: an event whose mode
+   does not match our key is refused.
+3. At the release, when plans open and the six conditions in
+   `docs/runbooks/release-rollback.md` ("Before credits without a plan are switched on") hold, turn on
+   "Credits without a plan" in the founder console. Turning it off again keeps every balance and
+   stops it from paying on Free.
+4. A held balance is cleared in Admin > Refunds: look the account up and choose "Clear hold" on
+   the purchase, once you are sure the buyer is the cardholder.
+5. A mail "credits were paid for after the account was erased" names a Stripe payment. Refund it in
+   full in the Stripe Dashboard: the account is gone, no credits were added, and nothing refunds it
+   by itself.
+
+**Where** Neon, Stripe Dashboard, the founder console.
+**How to verify completion** `pnpm db:migrate -- verify` shows nothing pending, and a $10 test-mode
+purchase on a Free account shows 800 credits.
+**Impact** Step 1 BLOCKING for the next production deploy; the rest NON-BLOCKING until the release.
+
 ## [Billing] The removed Basic plan: Stripe and the stores (2026-12-24)
 
 The code no longer has a Basic plan (D-2026-12-24-05). It reads an account left on Basic as
@@ -491,9 +523,8 @@ Only you can change the visibility, the spending limit, Cloudflare and your own 
    GitHub, and run **Publish Downloads** for `v-cli-0.0.1`. Then ask for the address to be switched.
 2. Any time: run `bash scripts/ci-mac-runner.sh check` and `prepare` on the Mac Studio, and say how many checks it
    reports.
-3. **Decide before the first release after the switch:** GitHub Team at $4 a month, or Free. On Free, GitHub ignores
-   the protected release and deploy keys in a private repository, so signed releases stop. Recommended: Team, from the
-   month of the first such release.
+3. Nothing to decide about the plan: you chose Free on 2026-12-25, so releases are signed on the Mac Studio.
+   Turn off the workflow **Release Desktop Cloud Shell** under **Actions** before the first one.
 4. The switch itself: spending limit at zero, disconnect Git in Vercel if it is connected, make the repository private,
    `bash scripts/ci-mac-runner.sh connect`, then the repository variable `AGI_RUNNERS` with the value `own`.
 
@@ -501,6 +532,31 @@ Only you can change the visibility, the spending limit, Cloudflare and your own 
 **How to verify completion** A private browser window gets 404 for the repository, a pull request goes green with every
 Linux job on your Mac, and the desktop download starts from `downloads.agiworkforce.com`.
 **Impact** NON-BLOCKING.
+
+## [Infra] Move the live product to the Mac Studio (by January 1, 2026-12-25)
+
+**Why founder assistance is required**
+You decided it (D-2026-12-25-02). Only you can set up your Mac, open Cloudflare and Vercel, and move the address.
+Everything is written and switched off; nothing has run on a Mac yet.
+
+**Exact action** Follow `docs/MAC_STUDIO_SETUP.md`. Yours are:
+
+1. Now: step 1 (updates, FileVault, Remote Login), Xcode in step 2, the GitHub sign-in in step 3, and step 5 in
+   Cloudflare: the bucket `agi-backups` with a 7 day lock and its own key, the tunnel `agi-live`, and the switch **Add
+   visitor location headers**.
+2. Now: answer the questions of step 6 with Claude Code, and save the backup key it shows in your password manager.
+   Without that key no backup opens if the Mac is lost.
+3. When Neon answers, about January 1: its direct address for step 8, then step 11, the switch: disable the scheduled
+   jobs in Vercel, move five DNS names, watch the checks.
+4. The free monitor in step 10. Without it nobody hears that the product is down.
+5. Create a private repository for AGI Code. Its only copy is where the coding agents built it.
+6. Two calm weeks later: end Vercel Pro and the Fly.io relay. Keep the Vercel and Neon projects for the way back.
+
+**Where** Your Mac, Cloudflare, Vercel, Neon, Better Stack, GitHub.
+**Needed first** `/subprocessors`, the privacy pages and `/trust` must say where data lives before customer data moves (agent).
+**How to verify completion** `bash infrastructure/self-host/live.sh check` names no problem, `test-backup` succeeds, and
+the product returned after one real power cut.
+**Impact** NON-BLOCKING. It ends the Vercel fee, the relay's fee and the database allowance that stopped the service twice.
 
 ## [Release] Re-bind what trusts the old repository path (repository moved on 2026-12-03)
 

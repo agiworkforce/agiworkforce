@@ -3,6 +3,12 @@
   "lastUpdated": "2026-12-19",
   "verificationLog": [
     {
+      "date": "2026-12-25",
+      "verifiedBy": "official-vision-guides-of-openai-anthropic-google-deepseek-and-qwen-no-live-call",
+      "status": "ADDITION",
+      "notes": "Adds imageInput.tokenRule and documentInput.tokensPerPageImage, what a picture or a page is expected to bill, beside maxInputTokensPerImage, the most it can. The hold of a paid or credit-funded call is sized by the expected figure (apps/web/app/api/llm/v1/chat/completions/lib/step-hold.ts); the Free allowance keeps the maximum. Read on 2026-12-25. OpenAI (https://developers.openai.com/api/docs/guides/images-vision): 32 px patches, ceil(width/32) x ceil(height/32), times 1.2 for the gpt-6-astra and gpt-5.6 rows; low detail fits 512 x 512 px, high detail takes at most 2,500 patches, and an omitted detail is auto, which keeps the original size. gpt-6.2 and gpt-6.1 models and gpt-6-luna are not in the table and take the figures of their family (inferred). Anthropic (https://platform.claude.com/docs/en/build-with-claude/vision): 28 px patches, at most 4,784 visual tokens and a long edge of 2,576 px on Claude 4.7 and later; a PDF page is an image under the same rule (https://platform.claude.com/docs/en/build-with-claude/pdf-support). Google (https://aistudio.google.com/docs/media-resolution): Gemini 3 and 4 bill up to 1,120 tokens per image and 560 per PDF page at the default resolution. DeepSeek (https://api-docs.deepseek.com/guides/vision): images are scaled to about 1300 x 1300 px and billed at about 1,024 tokens at most, so one token covers about 41 x 41 px (inferred). Qwen 3.7 and 3.8 (https://www.alibabacloud.com/help/en/model-studio/vision, read 2026-12-01 for the maximum): 32 px per token, 2,560 tokens by default plus 2 markers. xAI, Moonshot and Z.ai publish no rule; models without one take the default documented in step-hold.ts. No live provider call or token count was made."
+    },
+    {
       "date": "2026-11-29",
       "verifiedBy": "owner-decision-2026-11-29-astra-promotion",
       "status": "VERIFICATION",
@@ -1350,7 +1356,15 @@
           "budgetPath": null
         }
       },
-      "imageInput": { "detailValues": ["low", "high", "original", "auto"] },
+      "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
+        "detailValues": ["low", "high", "original", "auto"]
+      },
       "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
       "cachePolicy": {
         "writeMultiplier": 1.25,
@@ -1436,7 +1450,15 @@
           "budgetPath": null
         }
       },
-      "imageInput": { "detailValues": ["low", "high", "original", "auto"] },
+      "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
+        "detailValues": ["low", "high", "original", "auto"]
+      },
       "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
       "cachePolicy": {
         "writeMultiplier": 1.25,
@@ -1520,6 +1542,12 @@
         }
       },
       "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
         "detailValues": ["low", "high", "original", "auto"],
         "maxInputTokensPerImage": 73800
       },
@@ -1614,6 +1642,12 @@
         }
       },
       "imageInput": {
+        "tokenRule": {
+          "patchPixels": 32,
+          "tokensPerPatch": 1.2,
+          "lowDetailMaxEdge": 512,
+          "highDetailMaxTokens": 3000
+        },
         "detailValues": ["low", "high", "original", "auto"],
         "maxInputTokensPerImage": 73800
       },
@@ -1680,6 +1714,7 @@
       "maxInputTokens": 1000000,
       "maxOutputTokens": 128000,
       "knowledgeCutoff": "2026-06",
+      "imageInput": { "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 } },
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -1756,6 +1791,7 @@
       "maxInputTokens": 1000000,
       "maxOutputTokens": 128000,
       "knowledgeCutoff": "2026-06",
+      "imageInput": { "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 } },
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -1836,6 +1872,7 @@
       "maxInputTokens": 1000000,
       "maxOutputTokens": 128000,
       "knowledgeCutoff": "2026-06",
+      "imageInput": { "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 } },
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -1928,7 +1965,10 @@
       "maxInputTokens": 1000000,
       "maxOutputTokens": 128000,
       "knowledgeCutoff": "2026-06",
-      "imageInput": { "maxInputTokensPerImage": 4784 },
+      "imageInput": {
+        "tokenRule": { "patchPixels": 28, "maxTokens": 4784, "maxEdge": 2576 },
+        "maxInputTokensPerImage": 4784
+      },
       "documentInput": { "maxPagesPerRequest": 600 },
       "reasoning": {
         "capable": true,
@@ -2046,6 +2086,8 @@
       "deprecation_date": null,
       "openWeight": false,
       "license": "proprietary",
+      "documentInput": { "tokensPerPageImage": 560 },
+      "imageInput": { "tokenRule": { "tokensPerImage": 1120 } },
       "maxOutputTokens": 65536,
       "reasoning": {
         "capable": true,
@@ -2375,6 +2417,7 @@
       },
       "tierPolicy": { "minTier": "premium" },
       "providerCompatibility": { "forcedToolChoice": false },
+      "imageInput": { "tokenRule": { "patchPixels": 41, "maxTokens": 1024 } },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-10-07",
@@ -2417,7 +2460,10 @@
       "deprecation_date": null,
       "pricingNote": "Singapore/International list price per 1M tokens, matching the dashscope-intl.aliyuncs.com endpoint the Qwen adapter defaults to: a single band of $0.15 input/$0.47 output for any request up to the full 1M window, with no input-length tiers. Cache rates are deliberately absent: Alibaba states that for this model the cached-token price is neither 20% of the input price nor 10% for an explicit hit, and publishes the exact figures only in the Model Studio console. Beijing and Global deployment scopes price the same model at $0.113/$0.382 with a 50% batch discount. Verified against alibabacloud.com/help/en/model-studio/qwen3-8-flash and the Model Studio pricing page, retrieved 2026-09-04.",
       "openWeight": true,
-      "imageInput": { "maxInputTokensPerImage": 16386 },
+      "imageInput": {
+        "tokenRule": { "patchPixels": 32, "maxTokens": 2562 },
+        "maxInputTokensPerImage": 16386
+      },
       "maxInputTokens": 991808,
       "maxOutputTokens": 131072,
       "reasoning": {
@@ -3067,6 +3113,8 @@
       "pricingNote": "Google lists Gemini 4 Hydrogen as stable (gemini-4-hydrogen, updated November 2026), on the free and paid tiers, at $1.50 per 1M input tokens, $7.50 per 1M output tokens including thinking and $0.075 per 1M cached input, with implicit caching only, per https://ai.google.dev/gemini-api/docs/models/gemini-4-hydrogen (read 2026-11-30). 1,048,576-token context, 65,536 default output and up to 1,048,576 with long decode, text, image, video, audio and PDF input and text output. Thinking levels low, medium, high (default) and a new xhigh (https://ai.google.dev/gemini-api/docs/whats-new-gemini-4-hydrogen); the registry offers low, medium and high because the Google adapter's thinkingLevel type does not carry xhigh. Google describes Gemini 3.8 Flash as its previous-generation Flash model.",
       "openWeight": false,
       "license": "proprietary",
+      "documentInput": { "tokensPerPageImage": 560 },
+      "imageInput": { "tokenRule": { "tokensPerImage": 1120 } },
       "maxOutputTokens": 65536,
       "reasoning": {
         "capable": true,
@@ -3270,6 +3318,7 @@
       ],
       "pricingNote": "Singapore/International list price per 1M tokens, matching the dashscope-intl.aliyuncs.com endpoint the Qwen adapter has defaulted to since 2026-08-30: $0.40 input/$1.60 output through 256K input and $1.20/$4.80 above 256K through 1M. Output is the same for thinking and non-thinking mode. The recorded cache-read price is the automatic implicit-cache rate of 20% of input; explicit five-minute cache hits cost 10% and writes cost 125%. Limited-time discounts are intentionally excluded. Verified against alibabacloud.com/help/en/model-studio/model-pricing, retrieved 2026-09-04.",
       "openWeight": false,
+      "imageInput": { "tokenRule": { "patchPixels": 32, "maxTokens": 2562 } },
       "maxOutputTokens": 64000,
       "reasoning": {
         "capable": true,

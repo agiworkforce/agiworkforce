@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-24",
- "built_at_commit": "6c18fe84e1",
+ "built_on": "2026-12-25",
+ "built_at_commit": "8eac5dd6fc",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -1690,7 +1690,7 @@
     "S4.02",
     "WebChatRoot"
    ],
-   "description": "The place where a signed-in person starts a fresh chat with a ready composer, or reopens an earlier chat to read it and carry on. On web the same chat page serves /chat, /chat/<id> and, for signed-in people, /agi-work with Work mode on. Mobile, CLI, VS Code and Chrome have their own versions.",
+   "description": "The place where a signed-in person starts a fresh chat with a ready composer, or reopens an earlier chat to read it and carry on. On web the same chat page serves /chat, /chat/<id> and, for signed-in people, /agi-work. Mobile, CLI, VS Code and Chrome have their own versions.",
    "area": "4",
    "area_title": "Signed-in application destinations",
    "implementation": {
@@ -1979,11 +1979,11 @@
   },
   {
    "id": "F004-05",
-   "name": "AGI Work tasks, approvals and details",
+   "name": "Tasks, approvals and details",
    "aliases": [
-    "AGI Work",
+    "Multi-step tasks",
     "Work",
-    "Work history",
+    "Tasks",
     "Tasks",
     "/tasks",
     "Cloud tasks",
@@ -1998,7 +1998,7 @@
     "agiwork",
     "cloud_agent_runs"
    ],
-   "description": "AGI Work runs a goal in many steps on our servers. People start it from the chat composer in Work mode, then watch runs on the Work history page (/tasks), open a run to read its activity, and approve or deny a step that waits for them. Mobile shows the same runs in cloud mode; VS Code shows a task tree with approvals.",
+   "description": "A multi-step task runs a goal in many steps on our servers. People ask for it in an ordinary Cloud message, then watch runs on the Tasks page (/tasks), open a run to read its activity, and approve or deny a step that waits for them. Mobile shows the same runs in cloud mode; VS Code shows a task tree with approvals.",
    "area": "4",
    "area_title": "Signed-in application destinations",
    "implementation": {
@@ -2049,7 +2049,7 @@
     "S4.15",
     "S4.16"
    ],
-   "page": "20-features/004-signed-in-application-destinations/F004-05-agi-work-tasks-approvals-and-details.md",
+   "page": "20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md",
    "written": true
   },
   {
@@ -5626,7 +5626,7 @@
    "name": "Files and drop areas",
    "aliases": [
     "File input",
-    "Upload from device",
+    "Add photos & files",
     "Attach files",
     "Drop zone",
     "Upload dropzone",
@@ -5993,7 +5993,7 @@
     "Searchable resource picker (S9.01)",
     "Model picker (S9.02)"
    ],
-   "description": "Lets a person choose which model answers and attach a file already stored in their library, narrowing long lists as they type. Web and Desktop share one menu; Mobile, CLI, VS Code and Chrome each have their own model picker. Only Web and Desktop have the stored-file picker, and it appears only in AGI Work mode.",
+   "description": "Lets a person choose which model answers and attach a file already stored in their library, narrowing long lists as they type. Web and Desktop share one menu; Mobile, CLI, VS Code and Chrome each have their own model picker. Only Web and Desktop have a stored-file picker: 'Add from library' in the plus menu and the @ menu.",
    "area": "9",
    "area_title": "Compound interface components",
    "implementation": {
@@ -8683,12 +8683,11 @@
    "aliases": [
     "Task shortcuts",
     "Mode explanation",
-    "Chat | Work switch",
     "Slash commands",
     "Page actions",
     "Task chips"
    ],
-   "description": "One-step ways to set up the next message and explanations of the modes. Web and Desktop have the Chat | Work switch with hover explanations and a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet.",
+   "description": "One-step ways to set up the next message and explanations of the modes. Web and Desktop have a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet.",
    "area": "12",
    "area_title": "New-chat experience",
    "implementation": {
@@ -8757,7 +8756,7 @@
     "Code",
     "Web search"
    ],
-   "description": "Switches the next message into web search, deep research, multi-step Work, or a coding session. Web: /search, plus-menu 'Deep Research', the Chat | Work switch, and a sidebar Code entry that opens /code. Mobile has Web search and Deep research toggles and Work. CLI, VS Code and Chrome cover parts.",
+   "description": "Switches the next message into web search, deep research or a coding session. Web: /search, plus-menu 'Deep Research', and a sidebar Code entry that opens /code. Mobile has Web search and Deep research toggles. A multi-step task is not chosen: the server decides from the message (F060-01).",
    "area": "12",
    "area_title": "New-chat experience",
    "implementation": {
@@ -9713,7 +9712,7 @@
     "Conversation draft sync",
     "Choose which draft to keep"
    ],
-   "description": "Keeps the text a person has typed but not sent. Web and Desktop write it to browser storage per chat and, for saved Cloud chats, to our server so another device sees it. Mobile stores it on the device. A failed send or a stranded queued message puts text back. Temporary chats keep nothing.",
+   "description": "Keeps the text a person has typed but not sent. Web and Desktop write it to browser storage per chat and, for saved Cloud chats, to our server so another device sees it. Mobile stores it on the device. A failed send puts text back; a queued message waits with its chat (F013-13). Temporary chats keep nothing.",
    "area": "13",
    "area_title": "Composer text interaction",
    "implementation": {
@@ -10583,7 +10582,6 @@
    "aliases": [
     "Add from library",
     "Attach from Library",
-    "Files menu (AGI Work bar)",
     "Select repository",
     "Attach from local folder",
     "@folder mention",
@@ -13318,7 +13316,7 @@
     "chrome": "partial"
    },
    "verification": {
-    "web": "partly seen (6 of 21)",
+    "web": "partly seen (6 of 20)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
@@ -17212,7 +17210,7 @@
     "S24.28",
     "S24.29"
    ],
-   "description": "From the Library on web a person can add a file to a new chat, to a new AGI Work session or to a project, ask about it in the viewer, or open the chat it came from. Mobile has Add to chat and Open chat but no Add to project. The internal Tauri desktop Library has none of these actions.",
+   "description": "From the Library on web a person can add a file to a new chat, to a project, ask about it in the viewer, or open the chat it came from. Mobile has Add to chat and Open chat but no Add to project. The internal Tauri desktop Library has none of these actions.",
    "area": "24",
    "area_title": "Library and file-management experience",
    "implementation": {
@@ -41042,7 +41040,7 @@
     "Block (Mobile label)",
     "agi mcp allow, ask, block, unset"
    ],
-   "description": "Each tool of a connected app can be set to Allow, Ask or Deny. The server checks that setting before every connector call. Tools are grouped as Read-only tools and Write and delete tools. There is no single read-only switch. Destructive tools always ask. Mobile uses per-tool controls and the label Block.",
+   "description": "Each tool of a connected app can be set to Allow, Ask or Deny. The server checks that setting before every connector call. Tools are grouped as Read-only tools and Write and delete tools. There is no single read-only switch. Destructive tools always ask. Mobile has the same three words, for one tool or for a group.",
    "area": "55",
    "area_title": "Connector setup and account management",
    "implementation": {
@@ -44415,17 +44413,11 @@
    "id": "F060-01",
    "name": "Start a task from a goal",
    "aliases": [
-    "Start a task from a goal",
-    "AGI Work run",
-    "Work mode (Chat | Work toggle)",
-    "agiwork work_mode",
-    "agi_work_goal",
-    "New task (mobile)",
-    "Start work",
-    "Work-task composer",
-    "Objective, constraints, deliverable"
+    "Give a goal",
+    "Start a task",
+    "Multi-step task"
    ],
-   "description": "Lets a signed-in person on a paid plan describe a goal, optional constraints and a wanted deliverable, then start an AGI Work run (a tool-using Cloud agent run) instead of a plain chat turn. Found in the web and desktop composer Work mode, the mobile New task sheet and the Chrome side panel toggle. CLI and VS Code do not start it.",
+   "description": "A person writes a goal as an ordinary Cloud message; when it needs several steps, or the person asks for a task in words, and the plan includes multi-step tasks, the server runs it as a durable task with tools. No app has a control that chooses a task.",
    "area": "60",
    "area_title": "Agentic work product",
    "implementation": {
@@ -44495,7 +44487,6 @@
    "name": "Choose sources, tools, place, model and effort",
    "aliases": [
     "Choose sources, tools, place, model and effort",
-    "Tools this task may use",
     "excludedTools",
     "Use this computer (device steps)",
     "Model picker",
@@ -44503,12 +44494,12 @@
     "@ mentions",
     "Add working folder"
    ],
-   "description": "Before an AGI Work run starts, the person can pick what it may read (project, files, connectors, folder), switch web search or code execution off, pick the model and the reasoning effort. Web and desktop have all of these; mobile has only a model and a project; Chrome has model and effort. Only desktop can let the run use the computer.",
+   "description": "What a multi-step task may use and where it runs: project, files, connectors and folder, the model and the effort are chosen in the ordinary message box before sending. There are no separate task settings. On desktop 'Use this computer' lets the chat use approved folders and apps.",
    "area": "60",
    "area_title": "Agentic work product",
    "implementation": {
     "web": "partial",
-    "desktop": "built",
+    "desktop": "partial",
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
@@ -44517,25 +44508,17 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "partial",
-    "desktop": "built",
-    "mobile": "missing",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "partial"
    },
    "existence_disagrees_with_ledger_on": [
-    "mobile",
     "cli",
     "vscode"
    ],
    "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "cli": {
      "class": "unresolved-evidence-partly-found",
      "ledger": "partial",
@@ -44549,7 +44532,9 @@
      "final": "missing"
     }
    },
-   "page_lists_unfinished_parts_on": [],
+   "page_lists_unfinished_parts_on": [
+    "desktop"
+   ],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "built",
@@ -44561,7 +44546,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "not seen by a person"
@@ -44594,7 +44579,7 @@
     "Completion condition",
     "Step limit"
    ],
-   "description": "No person-facing spend cap, time limit or completion condition exists for AGI Work on any app. Only the CLI local agent has a per-turn spend cap (/budget and --max-budget-usd). The Cloud run is bounded by fixed system limits (100 steps, 120 tool calls, a 4-minute invocation clock with automatic continuation) that the person cannot set.",
+   "description": "No person-facing spend cap, time limit or completion condition exists for multi-step tasks on any app. Only the CLI local agent has a per-turn spend cap (/budget and --max-budget-usd). The Cloud run is bounded by fixed system limits (100 steps, 120 tool calls, a 4-minute invocation clock with automatic continuation) that the person cannot set.",
    "area": "60",
    "area_title": "Agentic work product",
    "implementation": {
@@ -44656,7 +44641,7 @@
     "x_agiwork_plan",
     "ready_for_review"
    ],
-   "description": "After a Work goal is sent, the agent first writes a 3 to 6 step plan. Web, desktop, Chrome and mobile chat stop and show it; the person edits steps, taps 'Start work' or 'Cancel'. Start sends the edited steps as a new request. The mobile New task sheet and scheduled runs skip review. CLI app-server can carry reviews.",
+   "description": "A task writes a 3 to 6 step plan first. In web, desktop, mobile and Chrome a task that comes from an ordinary message starts at once and shows the plan as progress. A client that asks for plan approval (the API, the CLI app-server) gets the plan back first; the person edits steps and presses 'Start work' or 'Cancel', and Start sends the edited steps as a new request.",
    "area": "60",
    "area_title": "Agentic work product",
    "implementation": {
@@ -44665,7 +44650,7 @@
     "mobile": "built",
     "cli": "built",
     "vscode": "missing",
-    "chrome": "built"
+    "chrome": "partial"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
@@ -44674,7 +44659,7 @@
     "mobile": "built",
     "cli": "built",
     "vscode": "built",
-    "chrome": "built"
+    "chrome": "partial"
    },
    "existence_disagrees_with_ledger_on": [
     "vscode"
@@ -44690,7 +44675,8 @@
    },
    "page_lists_unfinished_parts_on": [
     "mobile",
-    "cli"
+    "cli",
+    "chrome"
    ],
    "implementation_page_reading": {
     "web": "built",
@@ -45159,7 +45145,7 @@
    "name": "Task list, history, sharing and handoff",
    "aliases": [
     "Task list, history, sharing and handoff",
-    "Work history",
+    "Tasks",
     "Tasks",
     "Cloud tasks",
     "Task title (S60.02)",
@@ -46216,11 +46202,11 @@
    "id": "F062-04",
    "name": "Concurrent task overview with needs-input first",
    "aliases": [
-    "Work history",
+    "Tasks",
     "Tasks page",
     "Needs you",
     "Cloud tasks",
-    "AGI Work screen",
+    "Tasks screen",
     "Cloud tasks tree",
     "Concurrent task view",
     "Inline unblock",
@@ -46228,7 +46214,7 @@
     "S62.10",
     "S62.11"
    ],
-   "description": "One overview of many Cloud agent runs. Runs that wait for the person (needs input, approval, paused) come first or have their own filter, and can be answered in place. Web and desktop: Work history page. Mobile: AGI Work screen. VS Code: Cloud tasks tree. Chrome: a Tasks sheet with Open and Stop only.",
+   "description": "One overview of many Cloud agent runs. Runs that wait for the person (needs input, approval, paused) come first or have their own filter, and can be answered in place. Web and desktop: Tasks page. Mobile: Tasks screen. VS Code: Cloud tasks tree. Chrome: a Tasks sheet with Open and Stop only.",
    "area": "62",
    "area_title": "Multi-agent and multi-model interfaces",
    "implementation": {
@@ -50974,20 +50960,18 @@
   },
   {
    "id": "F069-01",
-   "name": "Chat page and Work mode",
+   "name": "Chat page",
    "aliases": [
     "Chat page",
     "Web chat",
     "/chat",
     "WebChatPage",
-    "Work mode",
     "AGI Work (code name agiwork)",
-    "Chat | Work toggle",
     "composer.modeAgiWork",
     "/agi-work",
     "S69.01"
    ],
-   "description": "The signed-in chat page of the AGI Workforce web app at /chat. A person types in the composer and gets a streamed reply. A Chat | Work toggle switches to Work mode, which runs multi-step tool tasks. Work is offered only on Premium or higher; below that the toggle is hidden and the server refuses it.",
+   "description": "The signed-in chat page of the AGI Workforce web app at /chat. A person types in the composer and gets a streamed reply. A message that needs several steps runs as a multi-step task when the plan is Premium or higher; there is no switch for it, the server decides.",
    "area": "69",
    "area_title": "Web application",
    "implementation": {
@@ -51031,7 +51015,7 @@
    "requirement_items": [
     "S69.01"
    ],
-   "page": "20-features/069-web-application/F069-01-chat-page-and-work-mode.md",
+   "page": "20-features/069-web-application/F069-01-chat-page.md",
    "written": true
   },
   {
@@ -52878,17 +52862,16 @@
    "id": "F071-07",
    "name": "Cloud tasks, agent answers and approvals",
    "aliases": [
-    "AGI Work screen",
+    "Tasks screen",
     "Cloud tasks",
     "Tasks screen",
-    "New task sheet",
     "Needs you filter",
     "Approve or Deny a task",
     "Send answer form",
     "Cloud run detail sheet",
     "Remote coding review (companion, switched off)"
    ],
-   "description": "On the phone, a signed-in Cloud user opens the AGI Work screen, starts a cloud agent task with a goal, follows its runs in a list, answers the agent's question and approves or denies a pending action. Following a coding session on a paired desktop exists in code but is switched off.",
+   "description": "On the phone, a signed-in Cloud user opens the Tasks screen, follows cloud agent runs in a list, answers the agent's question and approves or denies a pending action. A new task starts from an ordinary message. Following a coding session on a paired desktop exists in code but is switched off.",
    "area": "71",
    "area_title": "Mobile application",
    "implementation": {
@@ -58076,7 +58059,7 @@
     "Cross-platform entitlement sharing (S81.27)",
     "S81.09 S81.26 S81.27"
    ],
-   "description": "Plans differ in named capabilities: Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.",
+   "description": "Plans differ in named capabilities: Remote Control, Deep Research, multi-step tasks, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.",
    "area": "81",
    "area_title": "Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "implementation": {
@@ -60262,7 +60245,6 @@
     "New chat defaults",
     "Default model",
     "Reasoning effort",
-    "New chats start in",
     "Default effort",
     "Default mode",
     "Default workspace",
@@ -60271,7 +60253,7 @@
     "S84.12",
     "S84.13"
    ],
-   "description": "Sets what a new chat starts with. Web and Desktop have Default model, Reasoning effort and New chats start in (Chat or Work), all limited by plan. Mobile has a device-only default effort and remembers the last model per mode. VS Code has three settings. CLI has config values. A default workspace exists nowhere.",
+   "description": "Sets what a new chat starts with. Web and Desktop have Default model and Reasoning effort, both limited by plan. Mobile has a device-only default effort and remembers the last model per mode. VS Code has three settings. CLI has config values. A default workspace exists nowhere.",
    "area": "84",
    "area_title": "General and appearance settings",
    "implementation": {
@@ -60950,8 +60932,8 @@
     "Custom style",
     "Create Custom Style",
     "Writing sample",
-    "Response style selector",
-    "StyleSelector"
+    "Response style menu",
+    "StyleMenu"
    ],
    "description": "On web and desktop, a person picks a preset style and length for one chat from the composer, or creates a named custom style with a pasted writing sample. The sample is added to that chat's request as fenced data so replies match its tone. Mobile, VS Code, Chrome have no sample control.",
    "area": "85",
@@ -66579,7 +66561,7 @@
     "S92.25 checkpoint store",
     "S92.30 runtime recovery manager"
    ],
-   "description": "On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (in Work mode) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep every 15 minutes ends runs whose worker has gone, marking them failed or cancelled with a reason.",
+   "description": "On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep every 15 minutes ends runs whose worker has gone, marking them failed or cancelled with a reason.",
    "area": "92",
    "area_title": "Tool-calling and agent-loop components",
    "implementation": {
@@ -70113,7 +70095,7 @@
     "plan tier",
     "sellability"
    ],
-   "description": "One shared catalog names every plan (Local Mode, Local Mode + BYOK, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. One server resolver then answers what an account may use right now. Checkout, usage limits and every app read these two sources.",
+   "description": "One shared catalog names every plan (Local Mode, Local Mode + your key, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise), how it is sold, and its price. One server resolver then answers what an account may use right now. Checkout, usage limits and every app read these two sources.",
    "area": "100",
    "area_title": "Commercial and administrative components",
    "implementation": {
@@ -71479,7 +71461,7 @@
     "S102.05",
     "S102.06"
    ],
-   "description": "Agent turns that use tools or AGI Work, and approved deep-research runs, start as durable Workflow runs so they can outlive the browser request. A reaper cron ends runs whose worker vanished. If the durable path fails, the turn degrades to a request-scoped stream. Deep Research needs Premium or above.",
+   "description": "Agent turns that use tools or run as multi-step tasks, and approved deep-research runs, start as durable Workflow runs so they can outlive the browser request. A reaper cron ends runs whose worker vanished. If the durable path fails, the turn degrades to a request-scoped stream. Deep Research needs Premium or above.",
    "area": "102",
    "area_title": "Runtime inventory",
    "implementation": {
@@ -74526,7 +74508,7 @@
     "S106.16",
     "S106.21"
    ],
-   "description": "A person mentions the AGI app in a Slack channel it was invited to. It answers in the thread, or, when the person can use AGI Work and the channel allows it, runs the mention as a task with a link to the task. It posts as the app, not as the person. Web service only; setup needed.",
+   "description": "A person mentions the AGI app in a Slack channel it was invited to. It answers in the thread, or, when the person can use multi-step tasks and the channel allows it, runs the mention as a task with a link to the task. It posts as the app, not as the person. Web service only; setup needed.",
    "area": "106",
    "area_title": "Office, collaboration-channel, and email surfaces",
    "implementation": {
@@ -77449,7 +77431,7 @@
     "S110.07",
     "S110.08"
    ],
-   "description": "In live voice, the voice model can hand a goal to the chat as an AGI Work task, or make a Word, PowerPoint, Excel, PDF or CSV file that appears as an 'Open' link or card. Works on web (and desktop through the hosted app) and on the phone in Cloud mode. CLI voice only turns speech into a typed prompt.",
+   "description": "In live voice, the voice model can hand a goal to the chat as a multi-step task, or make a Word, PowerPoint, Excel, PDF or CSV file that appears as an 'Open' link or card. Works on web (and desktop through the hosted app) and on the phone in Cloud mode. CLI voice only turns speech into a typed prompt.",
    "area": "110",
    "area_title": "Cross-product experiences to include in the product map",
    "implementation": {
@@ -78039,9 +78021,9 @@
  ],
  "existence_review": {
   "reviewed_on": "2026-12-05",
-  "ledger_cases_before": 268,
+  "ledger_cases_before": 267,
   "closed": 60,
-  "open": 208,
+  "open": 207,
   "by_class": {
    "spot-check-page-right": 14,
    "spot-check-ledger-right": 5,
@@ -78054,7 +78036,7 @@
    "ledger-states-no-reason": 1,
    "unresolved-evidence-partly-found": 28,
    "ledger-strings-present-unread": 39,
-   "page-cites-existing-code": 136
+   "page-cites-existing-code": 135
   },
   "ledger_unverified_cells": {
    "total": 87,

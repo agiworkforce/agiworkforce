@@ -6,6 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "not challenged; corrected after the consistency check across pages"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-25"
 ---
 # Glossary
 
@@ -37,7 +38,7 @@ The three often differ. Example: the plan whose internal tier id is `local-only`
 
 **Plan spelling.** Plans are written as the tier id in backticks, for example `team_premium`, followed by the label in quotes when it differs. Relationship names use `plan:<tier id>`.
 
-**Modes.** Three trust modes exist. Their internal ids are `local`, `byok`, `managed`. Their labels are "Local", "BYOK", "Cloud". In relationship names they are `mode:local`, `mode:own-key`, `mode:cloud`. The word "mode" is overloaded; see the Modes section for every separate meaning.
+**Modes.** Three trust modes exist. Their internal ids are `local`, `byok`, `managed`. Their labels are "Local", "Your key", "Cloud" (D-2026-12-24-09; "BYOK" stays in code, on the /byok page and in legal documents). In relationship names they are `mode:local`, `mode:own-key`, `mode:cloud`. The word "mode" is overloaded; see the Modes section for every separate meaning.
 
 **Overloaded words with their own rows.** mode, tier, Code, Work, Scheduled, Agent, Managed, Cloud. Search the sections for these.
 
@@ -83,7 +84,7 @@ One tier type, `BillingPlanTier`, names every plan (T/billing-catalog.ts:6-16). 
 | Tier id (`plan:`) | User sees | Interface label | Meaning | Defined |
 | --- | --- | --- | --- | --- |
 | `local-only` | Local | "Local Mode" (catalog); "Local-only" (pricing page) | Free of charge; no plan usage; no managed cloud use | T/billing-catalog.ts:166; I/pricing.json:3 |
-| `byok` | BYOK | "Local Mode + BYOK" (catalog); "BYOK" (pricing page) | Free of charge; the user's own provider key pays the provider | T/billing-catalog.ts:172; I/pricing.json:4 |
+| `byok` | Your key | "Local Mode + your key" (catalog); "Your key" (pricing page) | Free of charge; the user's own provider key pays the provider | T/billing-catalog.ts:172; I/pricing.json:4 |
 | `free` | Free | "Free" | Entry Cloud plan with a managed allowance | T/billing-catalog.ts:178; I/pricing.json:2 |
 | `premium` | Premium | "Premium" | Catalog id since the 2026-12-12 rename; the earlier key `pro` is still read as `premium` (catalog price 20 USD a month) | T/billing-catalog.ts:189-193; T/renamed-plan-keys.ts:8-11; I/pricing.json:5 |
 | `max` | Max | "Max" | 100 USD a month in the catalog | T/billing-catalog.ts:194; I/pricing.json:26 |
@@ -128,9 +129,9 @@ One tier type, `BillingPlanTier`, names every plan (T/billing-catalog.ts:6-16). 
 | microUSD | n/a | n/a | integer amounts in `token_credits`, `credit_transactions` | Balance stored as whole millionths of a dollar so rounding cannot drift | T/product-plan.ts:~60-68; T/credits.ts:1 |
 | Credit bucket | n/a | n/a | `table:token_credits`, `table:credit_transactions`, `table:bonus_credit_grants`, `table:expiring_credit_purchases` | Where credit balances live | T/concept-registry.json:1051 |
 | Usage reservation | n/a | n/a | `table:managed_usage_requests` | A hold placed before a managed turn settles | T/concept-registry.json:1097 |
-| Top-up | "Top up" | amounts 20, 50, 100, 250, 1000 USD presets | `TOP_UP_UNITS_PER_USD` = 50, `quoteTopUp`, `api:POST /api/billing/top-up` | One-off credit purchase; this constant (50) differs from the 200 above, see open questions | T/billing-topups.ts:5-15, 63-79; W/app/api/billing/top-up/route.ts:280 |
+| Top-up | "Top up" | amounts 10, 20, 50, 100, 250 USD presets | `TOP_UP_UNITS_PER_USD` = 80, `quoteTopUp`, `api:POST /api/billing/top-up` | One-off credit purchase; this constant (80) differs from the 200 above, see open questions | T/billing-topups.ts:5-15, 63-79; W/app/api/billing/top-up/route.ts:280 |
 | Auto-reload | "Auto-reload" | threshold in credits (default 500) | `AUTO_RELOAD_*`, `api:GET /api/billing/auto-reload`, `api:PUT /api/billing/auto-reload` | Automatic top-up when balance falls below a threshold; adds a 5 percent extra discount | T/billing-topups.ts:9-12; W/app/api/billing/auto-reload/route.ts:109, 116 |
-| Top-up discount brackets | discount % | n/a | `TOP_UP_DISCOUNT_BRACKETS` 5, 10, 20, 30 percent from 50, 100, 250, 1000 USD | Bigger top-ups cost less per credit | T/billing-topups.ts:17-23 |
+| Top-up discount brackets | discount % | n/a | `TOP_UP_DISCOUNT_BRACKETS` 5 and 10 percent from 50 and 100 USD | Bigger top-ups cost less per credit | T/billing-topups.ts:17-23 |
 | Purchased-credit expiry | n/a | n/a | `PURCHASED_CREDIT_EXPIRY_RULES` (a JP rule of 6 months) | Country rule that makes bought credits expire | T/billing-topups.ts:201-203 |
 | Usage credits (overage) | "usage credits" | "Turn them on in Settings > Billing" | `overage_enabled`, `api:GET /api/billing/overage`, `api:PUT /api/billing/overage` | Switch that lets paid use continue by billing credits after the plan allowance | T/fast-mode.ts:1-6; W/app/api/billing/overage/route.ts:98-99 |
 | Current session | "Current session" | "for this 5-hour window" | `ManagedUsageBucket` `session`; limit field `fiveHourCredits` | Rolling five-hour allowance | T/usage-vocabulary.ts:21-42; T/managed-usage-limits.ts:11-17 |
@@ -162,14 +163,14 @@ Implementation status: defined and consumed in the cited files. Verification sta
 | Term | User sees | Interface label | Internal name | Meaning | Defined |
 | --- | --- | --- | --- | --- | --- |
 | Local (`mode:local`) | Local | "Local" | `PrivacyMode` `local`; `ChatExecutionMode` `local_only` labelled "Local Mode + Local LLMs"; `ProviderMode` `Local` | Runs on the device or local host; must not call Cloud or a BYOK provider; never syncs | T/suite-contracts.ts:18, 67-72, 118-125; T/trust-mode-contract.ts:50-59 |
-| Own key (`mode:own-key`) | BYOK | "BYOK"; "Local Mode + BYOK" | `PrivacyMode` `byok`; `ChatExecutionMode` `byok`; `ProviderMode` `DirectByok` | Requests go straight to the user's own provider key; no plan credits spent; same-trust-boundary failover | T/suite-contracts.ts:73-78, 99-103, 126-132; T/trust-mode-contract.ts:61-68 |
+| Own key (`mode:own-key`) | Your key | "Your key"; "Local Mode + your key" | `PrivacyMode` `byok`; `ChatExecutionMode` `byok`; `ProviderMode` `DirectByok` | Requests go straight to the user's own provider key; no plan credits spent; same-trust-boundary failover | T/suite-contracts.ts:73-78, 99-103, 126-132; T/trust-mode-contract.ts:61-68 |
 | Cloud (`mode:cloud`) | Cloud | "Cloud" | `PrivacyMode` `managed`; `ChatExecutionMode` `cloud_managed`; `ProviderMode` `ManagedGateway` (label "Cloud gateway") or `ManagedNative` ("Cloud service") | Uses our hosted provider access; spends plan credits; syncs across devices | T/suite-contracts.ts:79-83, 105-115, 133-140; T/trust-mode-contract.ts:69-76 |
 | Usage implication | one sentence per mode | n/a | `PRIVACY_MODE_USAGE_IMPLICATION` | Local and BYOK spend no plan usage; Cloud spends them | T/suite-contracts.ts:85-89 |
 | Provider id `managed_cloud` | Cloud | provider list entry "Cloud" | `Provider` value `managed_cloud` | The provider name for our own hosted route | T/provider.ts:78; I/models.json:3 |
 | Trust mode contract | n/a | n/a | `TRUST_MODE_CONTRACTS` (storage, key attribution, failover, cloud egress, sync, fallback approval) | One object stating what each mode promises | T/trust-mode-contract.ts:50-84 |
 | Failover policy | n/a | n/a | `refuse`, `same-trust-boundary`, `any-eligible-route` | What may serve a turn when the chosen route fails | T/trust-mode-contract.ts:27 |
 | Downgrade | n/a | refusal reasons | `isDowngrade`, `TRUST_TRANSITION_REFUSAL_REASONS` | Moving to a weaker mode is a refusal a caller must handle, not a silent fallback | T/trust-mode-contract.ts:100-113 |
-| Fork | "Opens a separate BYOK chat. This Local chat stays on this device." | same | rule "Local to BYOK is a fork" | A Local chat is never converted; a new chat starts | I/models.json:87; docs/product/suite.md (Trust Modes) `[requirement]` |
+| Fork | "Opens a separate chat on your key. This Local chat stays on this device." | same | rule "Local to BYOK is a fork" | A Local chat is never converted; a new chat starts | I/models.json:87; docs/product/suite.md (Trust Modes) `[requirement]` |
 | Managed (word) | Cloud | n/a | `managed`, `Managed Cloud` in `ManagedCloud*Wire` types | The internal word for Cloud; do not show it to users | T/suite-contracts.ts:37; T/concept-registry.json:60 |
 
 ### Other things called "mode"
@@ -181,8 +182,8 @@ Implementation status: defined and consumed in the cited files. Verification sta
 | Supports local app mode | n/a | toast and tooltip "Local mode runs in CLI through Ollama or LM Studio. Desktop conversations use cloud." | `supportsLocalAppMode` = Tauri or a dev flag | The public Electron Desktop cannot enter Local; see open questions | D/lib/runtimeEnvironment.ts:6-21; I/v3.json:68 |
 | Shell mode (V3) | n/a | n/a | `V3Mode` = `'chat'` only; "V3" names the current desktop shell and `v3.json` | Legacy type kept by the V3 shell | D/features/v3/DesktopShellV3.tsx:116 |
 | Interaction mode | Chat, Work, /search, Deep Research, /code, Create Office files, Create image, Create video, Start voice mode, Study | labels from the registry | `InteractionModeId`: chat, agiwork, search, research, code, office, image, video, voice, study | The ways to address the product; each names its selector, request field, gate and trust modes | T/interaction-modes.json:3-381; T/interaction-modes.ts:1-60 |
-| Work mode (request) | Chat or Work | n/a | request field `work_mode`; `CLOUD_WORK_MODES` = chat, agiwork | Which of the two chat-completions work modes a request asks for | T/runtime.ts:17-20; T/interaction-modes.json:3-60 |
-| Response style | Default, Concise, Detailed, Technical, Creative | "Response Style" | composer styles | Tone setting; not a mode of execution | I/chat.json (`composer.styles`) |
+| Work mode (request) | not shown | n/a | request field `work_mode`; a person's message sends `auto`, the server resolves it to `chat` or `agiwork` | Whether a turn runs as a multi-step task | T/runtime.ts:17-20; T/interaction-modes.json:3-60 |
+| Response style | Default, Concise, Explanatory, Learning, Formal | "Style" (plus menu, More); menu title "Response style" | composer styles | Tone setting; not a mode of execution | `apps/web/features/chat/components/Composer/StyleMenu.tsx` |
 | Agent mode (legacy setting) | "Agent Mode", "Compact Mode" | settings toggles | `agentMode`, `compactMode` | Old chat settings strings | I/settings.json (`agentMode`); I/chat.json (`agentMode`) |
 | Thinking / Effort | Direct, Brief, Quick, Balanced, Deep, Extended, Maximum | effort picker | `Effort` none, minimal, low, medium, high, xhigh, max | Reasoning depth setting | T/design-system/effort.ts:1-11 |
 | Fast mode | "Fast mode" | "Fast mode is available on paid plans and is billed to usage credits." | `resolveFastModeAvailability`, feature `fast_mode` (beta) | Faster route; needs paid plan, workspace consent and usage credits | T/fast-mode.ts:1-30; T/feature-registry.json:593 |
@@ -250,7 +251,6 @@ One feature carries five names. They all point at a task the product runs later 
 | Browser | Browser | "/browser", "Browser" | feature `browser` (beta); browser extension host | Page-aware assistant | T/feature-registry.json:123 |
 | Voice | Voice | "Start voice mode" | feature `voice`; routes under `/api/voice/live/sessions` | Live speech | T/feature-registry.json:397; W/app/api/voice/live/sessions/route.ts |
 | Rewind checkpoints | "Rewind checkpoints" | same | `rewind`, crate `agiworkforce-worktree` | Restore files to a point before an agent turn | I/chat.json:265; packages/ui/unified-chat/src/lib/slashCommands.ts:202; crates/agiworkforce-worktree/Cargo.toml |
-| Goal handoff | "Run as task" | "This reads like a goal. Run it as an agent task instead?" | `goalHandoff` | Offer to turn a chat into an agent task | I/chat.json:237-242 |
 | Agent Tasks | "Agent Tasks" panel | tabs Scheduled, Agents, Background | `agent-tasks` panel id | Desktop list of running and scheduled agent work | I/chat.json:237; D/features/v3/shellPanels.ts:5-18 |
 | Automations / Routines | "Automations", "Routines" | sidebar labels | desktop panel id `automation` (device only); `routines` label exists | `automation` is a device panel; I did not find a consumer for the Routines label `[unknown]` | I/v3.json:92, 95; D/features/v3/shellPanels.ts:18 |
 | Event triggers | n/a | n/a | feature `event_triggers` (beta) | Run work when an event arrives | T/feature-registry.json:218 |
@@ -343,7 +343,7 @@ Verification status of all guards named here: `[unknown]` (I did not run them).
 | Fact | Basis | Source |
 |---|---|---|
 | Three trust modes exist with internal ids local, byok, managed and user labels Local, BYOK, Cloud. | read in the code | `packages/contracts/types/src/suite-contracts.ts:18`; `packages/contracts/types/src/suite-contracts.ts:67-83` |
-| The chat execution mode ids are local_only, byok and cloud_managed, labelled 'Local Mode + Local LLMs', 'Local Mode + BYOK' and 'Cloud'. Provider modes are Local, DirectByok, ManagedGateway and ManagedNative. | read in the code | `packages/contracts/types/src/suite-contracts.ts:20-24`; `packages/contracts/types/src/suite-contracts.ts:91-140` |
+| The chat execution mode ids are local_only, byok and cloud_managed, labelled 'Local Mode + Local LLMs', 'Local Mode + your key' and 'Cloud'. Provider modes are Local, DirectByok, ManagedGateway and ManagedNative. | read in the code | `packages/contracts/types/src/suite-contracts.ts:20-24`; `packages/contracts/types/src/suite-contracts.ts:91-140` |
 | Local mode never reaches Cloud and never syncs; own-key mode bills the user's key and fails over only inside its trust boundary; Cloud uses the platform key and syncs across devices. | read in the code | `packages/contracts/types/src/trust-mode-contract.ts:50-84` |
 | Plan tier ids differ from labels: local-only is Local Mode, byok is Local Mode + BYOK, team_premium is Team Premium. The catalog ids premium and ultra match their labels; pro and max_15x are the renamed keys, still read as premium and ultra. The retired ids hobby and pro_plus are no longer read as a plan: migration 0442 rewrote them in every stored row (to basic and max), and any key that is neither a catalog key nor a renamed key reads as unrecognized. | read in the code | `packages/contracts/types/src/billing-catalog.ts:165-224`; `packages/contracts/types/src/billing-catalog.ts:1565`; `packages/contracts/types/src/renamed-plan-keys.ts:8-11`; `apps/web/db/neon/0442_canonical_plan_keys.sql:78-86`; `packages/ui/i18n/locales/en/pricing.json:5` |
 | Ten tiers exist: local-only, byok, free, premium, max, ultra, team, team_premium, enterprise. normalizeBillingPlanTier turns an absent or unrecognized key into free, for input nothing is granted on; requireBillingPlanTier, used for account decisions, throws on an unrecognized key. | read in the code | `packages/contracts/types/src/billing-catalog.ts:6-16`; `packages/contracts/types/src/billing-catalog.ts:1614-1629` |
@@ -352,7 +352,7 @@ Verification status of all guards named here: `[unknown]` (I did not run them).
 | Only Web is marked 'Available now' in the web site status map; Desktop, CLI, Mobile, VS Code and Chrome are 'Coming soon'. Desktop platform list is macOS only. | read in the code | `apps/web/lib/surface-status.ts:6-13`; `apps/web/lib/surface-status.ts:40-47` |
 | The Scheduled screen has different names per app: web label 'Scheduled' (nav id schedules, /chat/schedules); desktop label 'Schedules' (nav id scheduled, view work-scheduled, component AgiWorkScheduled, Cloud variant cloud-schedules); mobile label 'Schedules'; tables scheduled_tasks and scheduled_task_runs. | read in the code | `apps/web/shared/components/layout/app-nav-items.ts:152-160`; `apps/desktop/src/features/v3/Sidebar.tsx:150`; `apps/desktop/src/features/v3/DesktopShellV3.tsx:656-664`; `packages/contracts/types/src/concept-registry.json:218-250` |
 | Work has many internal names: interaction mode id agiwork, capability agi_work, feature work, request field work_mode, desktop nav id tasks, i18n namespace agiWork. People read "task", "Tasks" and "Multi-step tasks" (D-2026-12-24-01). | read in the code | `packages/contracts/types/src/interaction-modes.json:45`; `packages/contracts/types/src/runtime.ts:17-20`; `packages/contracts/types/src/billing-catalog.ts:426`; `packages/ui/i18n/locales/en/v3.json:87` |
-| One credit is 5000 microUSD, so 200 credits per USD; the top-up constant is 50 units per USD. Both constants exist and were not reconciled here. | read in the code | `packages/contracts/types/src/credits.ts:3-4`; `packages/contracts/types/src/billing-topups.ts:5` |
+| One credit is 5000 microUSD, so 200 credits per USD; the top-up constant is 80 units per USD. Both constants exist and were not reconciled here. | read in the code | `packages/contracts/types/src/credits.ts:3-4`; `packages/contracts/types/src/billing-topups.ts:5` |
 | Managed usage has windows: current session (5-hour), this week, proprietary models (50 percent of weekly) and this billing period. | read in the code | `packages/contracts/types/src/usage-vocabulary.ts:21-60`; `packages/contracts/types/src/managed-usage-limits.ts:27` |
 | The public Electron Desktop cannot enter Local app mode: supportsLocalAppMode is true only for Tauri or a dev flag, and the app mode is forced to cloud otherwise. | read in the code | `apps/desktop/src/lib/runtimeEnvironment.ts:21`; `apps/desktop/src/stores/appModeStore.ts:32`; `apps/desktop/src/features/v3/Sidebar.tsx:171-180` |
 | Desktop and mobile app mode have two values (local, cloud) while trust modes have three; BYOK is a separate trust mode, not an app mode toggle. | read in the code | `apps/desktop/src/stores/appModeStore.ts:9`; `apps/mobile/src/features/chat/store/appModeStore.ts:5`; `packages/contracts/types/src/suite-contracts.ts:18` |
@@ -373,12 +373,12 @@ Verification status of all guards named here: `[unknown]` (I did not run them).
 
 - Local inference on Desktop: the requirement says local inference on desktop needs no paid subscription, but supportsLocalAppMode is true only for the Tauri shell or a dev flag, and the Electron build coerces app mode to cloud. Whether the public Desktop is meant to gain Local mode is a product choice the code leaves undecided.
 - Local mode and sign-in: the pricing copy says Local needs no account (pricing.json localFeature3), but I did not trace whether the mobile or desktop apps still require sign-in to open. Account requirements for Local are unknown.
-- Credits: credits.ts gives 200 credits per USD while billing-topups.ts gives 50 credits per USD for top-ups. I did not establish whether this is a deliberate markup or a defect; both constants are in code.
+- Credits: credits.ts gives 200 credits per USD while billing-topups.ts gives 80 credits per USD for top-ups. I did not establish whether this is a deliberate markup or a defect; both constants are in code.
 - Free versus Premium: managed-usage-limits.ts gives both 2000 monthly credits. I did not establish whether the Free allowance is meant to be spent on cheaper models only.
 - Sales dates: a project memory note mentions a date before which no subscriptions are sold on any app. I found no such date in code; the code only shows a waitlist/access-code note and a mobile nativePurchases=false flag.
 - Scheduled label: web says Scheduled, desktop and mobile say Schedules, and the desktop agent task panel hard-codes Scheduled outside i18n.
 - Routines and Operator: the Routines nav label and the /operator page exist; I did not trace what they do or whether they are wired.
-- Mobile store top-up amounts (10, 20, 50, 100) differ from web presets (20, 50, 100, 250, 1000); I did not check whether that is intended.
+- Mobile store top-up amounts (10, 20, 50, 100) differ from web presets (10, 20, 50, 100, 250); I did not check whether that is intended.
 - Cloud availability on Desktop strings: v3.json says Cloud is available on Desktop and Local runs in the CLI; whether this copy matches shipped behaviour was not tested.
 - Two AGI Code tests: planIncludesAgiCode (sandboxes plus coding budget, basic and up) and the developer_surfaces capability (premium and up) can disagree for a plan; not traced which one each screen uses.
 - Verification status of every row is unknown; no run records were found.

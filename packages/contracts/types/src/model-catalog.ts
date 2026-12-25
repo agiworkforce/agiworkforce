@@ -691,6 +691,19 @@ export function applyLongContextPricing(
   return applyInputTokenPricingTiers(model, base, inputTokens);
 }
 
+/** A flat price per image, or one per square patch of the image after the provider scaled it. */
+export type ImageTokenRule =
+  | { tokensPerImage: number }
+  | {
+      patchPixels: number;
+      tokensPerPatch?: number;
+      maxTokens?: number;
+      /** The longest edge the provider keeps, in pixels. */
+      maxEdge?: number;
+      lowDetailMaxEdge?: number;
+      highDetailMaxTokens?: number;
+    };
+
 export interface ModelMetadata {
   id: string;
   apiModelId?: string;
@@ -823,11 +836,15 @@ export interface ModelMetadata {
     maxImagesPerRequest?: number;
     /** The most input tokens the provider bills for one image at any accepted detail. */
     maxInputTokensPerImage?: number;
+    /** What an image is expected to bill, by the provider's published rule. */
+    tokenRule?: ImageTokenRule;
   };
   documentInput?: {
     maxPagesPerRequest?: number;
     /** The most input tokens the provider bills for the image it makes of one PDF page. */
     maxInputTokensPerPageImage?: number;
+    /** The input tokens a page's image is expected to bill, where the provider gives one figure. */
+    tokensPerPageImage?: number;
   };
   endpoints?: string[];
   knowledgeCutoff?: string;

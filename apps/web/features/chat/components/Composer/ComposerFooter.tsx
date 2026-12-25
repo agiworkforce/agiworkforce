@@ -62,7 +62,6 @@ import { FreeQuotaModelSection } from './FreeQuotaModelSection';
 import { freeQuotaSelection } from '@features/chat/lib/free-quota-selection';
 import { useFreeModelSources } from '@features/chat/hooks/use-free-model-sources';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
-import { StyleSelector } from './StyleSelector';
 import { ModelCompatibilityNotice } from './ModelCompatibilityNotice';
 import {
   evaluateModelCompatibility,
@@ -863,10 +862,8 @@ interface ComposerFooterProps {
   onModelChange?: (modelId: string) => Promise<boolean>;
   /** When true, render the selected model as a locked status pill instead of a dropdown. */
   lockModelSelector?: boolean;
-  /** Controls whether the response style selector is visible. */
-  showStyleSelector?: boolean;
   /**
-   * Inline mode: render ONLY the model/style selector cluster (no hint, budget,
+   * Inline mode: render ONLY the model selector cluster (no hint, budget,
    * or usage rows) so it can be dropped directly into the composer's control
    * row. Used by the empty-state composer to keep everything on one bottom row.
    */
@@ -891,7 +888,6 @@ export function ComposerFooter({
   onUpgradeRequest,
   onModelChange,
   lockModelSelector = false,
-  showStyleSelector = true,
   inline = false,
   className,
   pendingImageCount = 0,
@@ -1120,6 +1116,7 @@ export function ComposerFooter({
     promotionReady,
     promotion,
     promotedModelId,
+    creditsPay,
   } = useModelPlanAdmission();
   freePlanRef.current = freePlan;
   const planResolved = knownTier !== null;
@@ -1328,7 +1325,7 @@ export function ComposerFooter({
   const lockOverrides = useMemo(() => {
     const overrides = new Map<string, ModelPickerLock>();
     for (const model of AVAILABLE_MODELS) {
-      const lock = modelLock(model, knownTier, promotedModelId);
+      const lock = modelLock(model, knownTier, promotedModelId, creditsPay);
       if (!lock.locked) continue;
       if (lock.kind === 'coming_soon') {
         overrides.set(model.id, { kind: 'unavailable', label: COMING_SOON_LOCK_LABEL });
@@ -1340,7 +1337,7 @@ export function ComposerFooter({
       }
     }
     return overrides;
-  }, [knownTier, promotedModelId]);
+  }, [knownTier, promotedModelId, creditsPay]);
 
   const conversationOutgrewModel = useMemo(
     () =>
@@ -1357,7 +1354,9 @@ export function ComposerFooter({
           id: model.id,
           displayName: model.name,
           providerKey: model.providerKey,
-          guidance: model.description,
+          guidance: modelLock(model, knownTier, promotedModelId, creditsPay).usesCredits
+            ? `Uses your credits. ${model.description}`
+            : model.description,
         })),
         planTier: knownTier,
         favouriteModelIds,
@@ -1366,13 +1365,16 @@ export function ComposerFooter({
         selectedModelId,
         admitsModel: (modelId) => {
           const candidate = AVAILABLE_MODELS.find((model) => model.id === modelId);
-          return candidate ? !modelLock(candidate, knownTier, promotedModelId).locked : false;
+          return candidate
+            ? !modelLock(candidate, knownTier, promotedModelId, creditsPay).locked
+            : false;
         },
         lockOverrides,
         autoGuidance: AUTO_GUIDANCE,
         autoContinuityGuidance,
       }),
     [
+      creditsPay,
       conversationModelId,
       conversationOutgrewModel,
       favouriteModelIds,
@@ -1415,7 +1417,9 @@ export function ComposerFooter({
     const recommended = new Set(shortList.recommended.map((row) => row.id));
     const favourite = new Set(favouriteModelIds);
     return [...lines.entries()].map(([key, models]) => {
-      const usable = models.filter((model) => !modelLock(model, knownTier, promotedModelId).locked);
+      const usable = models.filter(
+        (model) => !modelLock(model, knownTier, promotedModelId, creditsPay).locked,
+      );
       const lead =
         models.find((model) => model.id === selectedModelId) ??
         usable.find((model) => favourite.has(model.id)) ??
@@ -1425,6 +1429,7 @@ export function ComposerFooter({
       return { key, label: lead.provider, lead, others: models.filter((model) => model !== lead) };
     });
   }, [
+    creditsPay,
     favouriteModelIds,
     freePlan,
     knownTier,
@@ -1455,7 +1460,7 @@ export function ComposerFooter({
     { compact = false, nested = false }: { compact?: boolean; nested?: boolean } = {},
   ) => {
     const row = shortList.rowsById.get(model.id);
-    const lock = modelLock(model, knownTier, promotedModelId);
+    const lock = modelLock(model, knownTier, promotedModelId, creditsPay);
     return (
       <ModelRow
         key={model.id}
@@ -1539,11 +1544,12 @@ export function ComposerFooter({
     // reset leak where a now-invalid model could remain selected after the tier
     // changed. (coming_soon models can never be selected in the first place, but
     // this also recovers if a live model is retired.)
-    if (modelLock(selectedModel, tier, promotedModelId).locked) {
+    if (modelLock(selectedModel, tier, promotedModelId, creditsPay).locked) {
       selectWithoutPicking(() => setSelectedModelId(getBestAutoModeForTier(tier)));
     }
   }, [
     billingPolicyReady,
+    creditsPay,
     promotedModelId,
     promotionReady,
     selectedModel,
@@ -1626,15 +1632,6 @@ export function ComposerFooter({
             ChatComposerNew: plain Enter sends, Shift+Enter newline (ChatGPT/Claude
             convention), Cmd/Ctrl+Enter also sends. */}
         <div className="relative flex min-w-0 items-center gap-2">
-          {/* Response style selector, dropped below sm so the model trigger,
-              mic and send keep the control row to a single line on a phone.
-              claude.ai's mobile composer drops it for the same reason. */}
-          {showStyleSelector && (
-            <div className="chat-composer-style-selector hidden @min-[24rem]:block">
-              <StyleSelector />
-            </div>
-          )}
-
           {/* Model selector */}
           {showModelSelector && lockModelSelector && (
             <button

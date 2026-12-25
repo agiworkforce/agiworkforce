@@ -50,6 +50,36 @@ const TEAM_PREMIUM_SEAT_USAGE: ManagedUsageLimit = Object.freeze({
   unlimited: false,
 });
 
+/** When Free's larger testing allowance ends (D-2026-12-02-05, D-2026-12-24-06). */
+export const FREE_ALLOWANCE_CHANGES_AT = '2027-01-01T00:00:00.000Z';
+
+// While people are testing, Free may use 75% of its month in one day and 90% in
+// one week. After it, Free is a fifth of Premium in every window: $2 of AI use
+// a month, with a day in place of Premium's five hours.
+const FREE_USAGE_WHILE_TESTING: ManagedUsageLimit = Object.freeze({
+  monthlyCredits: 2_000,
+  weeklyCredits: 1_800,
+  fiveHourCredits: 1_500,
+  dailyCredits: 0,
+  unlimited: false,
+  shortWindowHours: 24,
+});
+const FREE_USAGE: ManagedUsageLimit = Object.freeze({
+  monthlyCredits: 400,
+  weeklyCredits: 100,
+  fiveHourCredits: 50,
+  dailyCredits: 0,
+  unlimited: false,
+  shortWindowHours: 24,
+});
+
+/** Free's allowance at a moment. Every reader takes Free's numbers from here. */
+export function freeManagedUsageLimit(at: Date = new Date()): ManagedUsageLimit {
+  return at.getTime() < Date.parse(FREE_ALLOWANCE_CHANGES_AT)
+    ? FREE_USAGE_WHILE_TESTING
+    : FREE_USAGE;
+}
+
 /**
  * No plan is financially unlimited. An Enterprise member's own allowance is the
  * Team Premium seat's until the owner approves another default; what the whole
@@ -60,15 +90,9 @@ export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsage
   Object.freeze({
     'local-only': NO_MANAGED_USAGE,
     byok: NO_MANAGED_USAGE,
-    // Owner, 2026-12-01: Free may use 75% of its month in one day and 90% in
-    // one week, so the last tenth opens only in the second week.
-    free: {
-      monthlyCredits: 2_000,
-      weeklyCredits: 1_800,
-      fiveHourCredits: 1_500,
-      dailyCredits: 0,
-      unlimited: false,
-      shortWindowHours: 24,
+    // Read each time, so a running process and a cached bundle change with the date.
+    get free() {
+      return freeManagedUsageLimit();
     },
     premium: {
       monthlyCredits: 2_000,
@@ -177,6 +201,7 @@ export function managedUsageMultipliers(
 
 export const MANAGED_USAGE_BASELINES: Readonly<Partial<Record<BillingPlanTier, BillingPlanTier>>> =
   Object.freeze({
+    premium: 'free',
     max: 'premium',
     ultra: 'premium',
     team: 'premium',
@@ -313,11 +338,14 @@ export function planCreditAllowanceFromLimit(
 
 export const PLAN_CREDIT_ALLOWANCES: Readonly<Record<BillingPlanTier, PlanCreditAllowance>> =
   Object.freeze(
-    Object.fromEntries(
-      (Object.keys(MANAGED_USAGE_LIMITS) as BillingPlanTier[]).map((tier) => [
-        tier,
-        buildPlanCreditAllowance(tier),
-      ]),
+    Object.defineProperties(
+      {},
+      Object.fromEntries(
+        (Object.keys(MANAGED_USAGE_LIMITS) as BillingPlanTier[]).map((tier) => [
+          tier,
+          { enumerable: true, get: () => buildPlanCreditAllowance(tier) },
+        ]),
+      ),
     ) as Record<BillingPlanTier, PlanCreditAllowance>,
   );
 

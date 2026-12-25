@@ -218,6 +218,8 @@ export const contracts = {
 };
 
 const platformProvidedKeys = new Set([
+  // Set by `apps/web/next.config.ts` when the app is built.
+  'AGI_NEWEST_MIGRATION',
   'CARGO_HOME',
   'CARGO_PKG_NAME',
   'CARGO_PKG_VERSION',

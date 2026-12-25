@@ -256,6 +256,7 @@ async function runImagePipeline(
         operation: 'image',
         operationId: operationId(context),
       }),
+      surface,
       modelPolicyRefusal: (model) => modelPolicyRefusal(context, model),
       moderationContext: [context.userMessage],
     }),

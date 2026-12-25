@@ -125,6 +125,18 @@ async function resolveAllowance(
   };
 }
 
+/**
+ * What a period of the paid ledger starts with. Free's allowance is kept in the
+ * Free ledger, so a period opened for Free holds none of it: given here too, it
+ * would be Free's month a second time.
+ */
+function paidLedgerAllowanceCents(
+  planTier: string,
+  allowance: Awaited<ReturnType<typeof resolveAllowance>>,
+): number {
+  return isFreeBillingPlanTier(planTier) ? 0 : getPlanUsageBudgetCents(allowance, 'monthly');
+}
+
 export class SubscriptionService {
   /**
    * The period a subscription is in at `now`. A plan granted by hand has no
@@ -227,7 +239,7 @@ export class SubscriptionService {
     options: CreditAllocationOptions,
   ): Promise<string> {
     const allowance = await resolveAllowance(userId, planTier, subscriptionId, periodEnd, options);
-    const creditsCents = getPlanUsageBudgetCents(allowance, 'monthly');
+    const creditsCents = paidLedgerAllowanceCents(planTier, allowance);
 
     if (creditsCents === 0) {
       logger.info(
@@ -281,7 +293,7 @@ export class SubscriptionService {
     options: CreditAllocationOptions,
   ): Promise<string> {
     const allowance = await resolveAllowance(userId, planTier, subscriptionId, periodEnd, options);
-    const creditsCents = getPlanUsageBudgetCents(allowance, 'monthly');
+    const creditsCents = paidLedgerAllowanceCents(planTier, allowance);
 
     if (creditsCents === 0) {
       logger.info({ userId, planTier }, 'No credits to reset for plan tier');

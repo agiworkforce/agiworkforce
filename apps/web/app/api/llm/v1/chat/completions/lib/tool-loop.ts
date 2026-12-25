@@ -102,7 +102,6 @@ import type {
 } from '@agiworkforce/types/protocol';
 import type { InteractiveCard, ReasoningReplayBlock } from '@agiworkforce/types';
 import {
-  classifyManagedQuotaErrorCode,
   getModelMetadataById,
   SERVED_MODEL_DELTA_KEY,
   getRegistryRoute,
@@ -117,8 +116,6 @@ import {
   resolveOutputLimitRetryCeiling,
   SAFETY_DECLINED_ANSWER,
   skillLoadActivitySummary,
-  USAGE_LIMIT_STOP_DELTA_KEY,
-  type UsageLimitStop,
 } from '@agiworkforce/types';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -367,10 +364,7 @@ import { prohibitedToolResultMessage, turnProhibitsTool } from './turn-tool-proh
 import { turnWithholdsTool, withheldToolResultMessage } from './turn-tool-offer';
 import { markTurnTiming, TURN_TIMING_SEGMENT } from './turn-timing';
 import { displaySourceSnippet } from '@agiworkforce/unified-chat/message-sources';
-import {
-  TIME_LIMIT_FINISH_REASON,
-  USAGE_LIMIT_FINISH_REASON,
-} from '@agiworkforce/unified-chat/continue-generation';
+import { TIME_LIMIT_FINISH_REASON } from '@agiworkforce/unified-chat/continue-generation';
 import { resolveNativeSearchMaxUses } from './request-processor';
 import { e2bCutoverEnabled } from '@/lib/e2b/gate';
 import {
@@ -475,7 +469,6 @@ import {
 import {
   addToolSpend,
   accumulateObservedProviderUsage,
-  observedManagedUsageChargeMicrousd,
   createAbsorbedAttemptAccumulator,
   createObservedProviderUsage,
   providerAttemptWasAbandoned,
@@ -663,6 +656,14 @@ import {
   freeModelPromotionToolResultHistoryChars,
 } from './free-model-promotion-turn';
 import { stepContextSizing, trimMessagesToContextWindow } from './context-window';
+import {
+  createRunHold,
+  fewerSearchesNotice,
+  isUsageLimitRefusal,
+  refusalForRun,
+  usageLimitStopFrames,
+} from './run-hold';
+import { withHostedToolLimits, type HostedToolLimits } from './step-hold';
 import { warnWhenInputPassesPriceThreshold } from './price-threshold-drift';
 import { createNarrationHold, type NarrationDecision } from './narration-hold';
 import {
@@ -675,12 +676,7 @@ import {
   type FreeTrialReservation,
   type FreeTrialToolSpend,
 } from '@/lib/services/free-trial-service';
-import {
-  reserveManagedUsageProviderStep,
-  ManagedUsageRequestError,
-  estimateMicrousdOf,
-} from '@/lib/services/managed-usage-request-service';
-import { refusalResetShown, usageRefusalForAccount } from '@/lib/services/account-usage-refusal';
+import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import {
   CHAT_TOOL_LOOP_BUDGET_MS,
   FUNCTION_TEARDOWN_RESERVE_MS,
@@ -1116,6 +1112,12 @@ export interface ToolLoopOptions {
   userId?: string;
   connectorExecutor?: ConnectorToolExecutor;
   usage?: ObservedProviderUsage;
+  /**
+   * What the whole run has spent under its billing key, from the ledger of its
+   * operations. A run that goes on in another process has to give it: what this
+   * loop counts itself starts again from nothing there.
+   */
+  recordedUsage?: () => Promise<ObservedProviderUsage>;
   isCancellationRequested?: () => Promise<boolean>;
   /**
    * A provider attempt whose spend was absorbed because another attempt
@@ -5822,6 +5824,7 @@ export async function* runToolLoop(
             }
           : {}),
       };
+      await coverProviderCall(step, attemptProcessed, attemptRequest);
       const attemptStartedAtMs = now();
       let firstProviderLineAtMs: number | undefined;
       let visibleProviderOutputReachedClient = false;
@@ -5870,10 +5873,11 @@ export async function* runToolLoop(
               : nestedDeadlineMs(inFlightWindowMs, inFlightWindowMs, now() - startedAt);
           const collected = await withProviderStreamDeadline(
             async (signal, markFirstToken, markAlive) => {
+              // Set where the request is sent, so a replayed step keeps its receipt.
               const providerStream = await buildToolLoopStream(
                 attemptProcessed.provider,
                 attemptProcessed,
-                attemptRequest,
+                withHostedToolLimits(attemptRequest, hostedToolLimits),
                 responseModel,
                 stepSink,
                 signal,
@@ -6479,11 +6483,38 @@ export async function* runToolLoop(
   let nativeSearchUses = 0;
   let nativeSearchSpendSettled = false;
   const nativeSearchSettlementRef = Math.max(0, Math.trunc(options.initialCompletedSteps ?? 0));
-  const freeTurnCost = () =>
-    observedTurnCost(observedUsage, {
+  const runHold = createRunHold({
+    processed,
+    usage: observedUsage,
+    recordedUsage: options.recordedUsage,
+  });
+  const freeTurnCost = () => {
+    const pricing = {
       provider: servingProcessed.provider,
       model: servingProcessed.chatRequest?.model ?? servingProcessed.llmRequest.model,
+    };
+    return {
+      tokenMicrousd: runHold.spent((usage) => observedTurnCost(usage, pricing).tokenMicrousd),
+      toolMicrousd: runHold.spent((usage) => observedTurnCost(usage, pricing).toolMicrousd),
+    };
+  };
+
+  let hostedToolLimits: HostedToolLimits | null = null;
+  let fewerSearchesAnnounced = false;
+  /** A retry with a larger output cap or a dearer model asks again, for what is short. */
+  const coverProviderCall = async (
+    step: number,
+    serving: ProcessedRequest,
+    request: ProcessedRequest['llmRequest'],
+  ): Promise<void> => {
+    hostedToolLimits = await runHold.cover({
+      // The planning call comes before the first step and shares its number.
+      step: Math.max(FIRST_PROVIDER_STEP, step),
+      serving,
+      request,
+      hostedSearches: Math.max(1, nativeSearchCap - nativeSearchUses),
     });
+  };
   const freeTrialSpend = processed.freeTrial
     ? createFreeTrialToolSpend({
         reservation: processed.freeTrial,
@@ -7082,27 +7113,32 @@ export async function* runToolLoop(
     yield* flushTerminal('error');
   }
 
+  async function* stopAtRefusedCall(
+    caught: ManagedUsageRequestError,
+    step: number,
+  ): AsyncGenerator<Uint8Array> {
+    const err = await refusalForRun(caught, processed, options.userId);
+    const workDone = observedUsage.providerCalls > 0 || step > FIRST_PROVIDER_STEP;
+    if (workDone && isUsageLimitRefusal(err)) {
+      // A plan limit between steps ends the task, not the work: what the earlier
+      // steps produced stays, and the client is told the limit, when it resets
+      // and how to go on instead of an error.
+      yield* stopAtUsageLimit(err);
+      return;
+    }
+    yield encoder.encode(
+      eventStream.emit({
+        type: 'error',
+        message: err.message,
+        code: err.code,
+        retryable: err.status === 429 || err.status === 503,
+      }),
+    );
+    yield* flushTerminal('error');
+  }
+
   async function* stopAtUsageLimit(err: ManagedUsageRequestError): AsyncGenerator<Uint8Array> {
-    const stop: UsageLimitStop = {
-      code: err.code,
-      message: err.message,
-      ...(err.limitContext?.resetsAt ? { resets_at: err.limitContext.resetsAt } : {}),
-      ...(err.limitContext?.alternativeModel
-        ? { alternative_model: err.limitContext.alternativeModel }
-        : {}),
-    };
-    yield encoder.encode(
-      sseData({
-        choices: [{ index: 0, delta: { [USAGE_LIMIT_STOP_DELTA_KEY]: stop } }],
-        model: responseModel,
-      }),
-    );
-    yield encoder.encode(
-      sseData({
-        choices: [{ delta: {}, finish_reason: USAGE_LIMIT_FINISH_REASON, index: 0 }],
-        model: responseModel,
-      }),
-    );
+    for (const frame of usageLimitStopFrames(err, responseModel)) yield encoder.encode(frame);
     yield* flushTerminal(
       'max-tokens',
       'partial',
@@ -9372,7 +9408,7 @@ export async function* runToolLoop(
       // what admission measured. A step that cannot fit is trimmed; the next
       // turn's admission decides whether the chat is full.
       const stepSizing = stepContextSizing({
-        planTier: processed.subscriptionTier,
+        planTier: processed.contextPlanTier ?? processed.subscriptionTier,
         model: stepRequest.model,
         maxOutputTokens: stepRequest.max_tokens,
         tools: stepRequest.tools,
@@ -9394,6 +9430,7 @@ export async function* runToolLoop(
         processed.chatSurface === 'api' ? undefined : processed.managedToolInventoryVersion,
         callerOwnedTools,
       );
+      await runHold.readRecordedSpend();
       if (processed.freeTrial) {
         const spent = freeTurnCost();
         const fitted = freeTrialSpend?.exhausted()
@@ -9411,55 +9448,26 @@ export async function* runToolLoop(
       }
 
       markTurnTiming(TURN_TIMING_SEGMENT.stepChecks);
-      if (processed.managedUsage) {
-        try {
-          await reserveManagedUsageProviderStep({
-            reservation: processed.managedUsage,
-            operationKey: `provider:${step}`,
-            estimatedCostMicrousd: estimateMicrousdOf(processed),
-            planTier: processed.subscriptionTier ?? '',
-            isFlagship: processed.isFlagshipRequest,
-            observedCostMicrousd: observedManagedUsageChargeMicrousd(observedUsage, {
-              provider: processed.provider,
-              model: processed.chatRequest.model,
-            }),
-          });
-        } catch (caught) {
-          if (caught instanceof ManagedUsageRequestError) {
-            // Worded for this account, as the turn's own admission refusal is.
-            const err = options.userId
-              ? (
-                  await usageRefusalForAccount(caught, {
-                    db: callerScopedDb(
-                      { organizationId: processed.organizationId ?? null },
-                      options.userId,
-                    ),
-                    userId: options.userId,
-                    surface: processed.chatSurface,
-                    resetShown: refusalResetShown(processed.chatSurface, caught),
-                  })
-                ).error
-              : caught;
-            if (observedUsage.providerCalls > 0 && classifyManagedQuotaErrorCode(err.code)) {
-              // A plan limit between steps ends the task, not the work: what
-              // the earlier steps produced stays, and the client is told the
-              // limit, when it resets and how to go on instead of an error.
-              yield* stopAtUsageLimit(err);
-              return;
-            }
-            yield encoder.encode(
-              eventStream.emit({
-                type: 'error',
-                message: err.message,
-                code: err.code,
-                retryable: err.status === 429 || err.status === 503,
-              }),
-            );
-            yield* flushTerminal('error');
-            return;
-          }
-          throw caught;
-        }
+      try {
+        await coverProviderCall(step, servingProcessed, {
+          ...stepRequest,
+          model: servingProcessed.llmRequest.model,
+        });
+      } catch (error) {
+        if (!(error instanceof ManagedUsageRequestError)) throw error;
+        yield* stopAtRefusedCall(error, step);
+        return;
+      }
+      if (hostedToolLimits && !fewerSearchesAnnounced) {
+        fewerSearchesAnnounced = true;
+        yield encoder.encode(
+          eventStream.emit({
+            type: 'progress-update',
+            progressId: `hosted-tools:${turnId}`,
+            ...fewerSearchesNotice(hostedToolLimits),
+            status: 'completed',
+          }),
+        );
       }
 
       markTurnTiming(TURN_TIMING_SEGMENT.stepReservation);
@@ -9615,6 +9623,11 @@ export async function* runToolLoop(
         } else {
           mergeObservedProviderUsage(observedUsage, providerStep.usage);
         }
+        runHold.noteAnswered(
+          servingProcessed,
+          { ...stepRequest, model: servingProcessed.llmRequest.model },
+          providerStep.usage,
+        );
         if (agiWorkPlan.length > 0) {
           const marker = agiWorkPlanStepMarker(
             providerStep.canonicalText || providerStep.textContent,
@@ -9675,6 +9688,10 @@ export async function* runToolLoop(
         yield* emitNarrationDecision(narrationHold.release());
         if (options.signal?.aborted) {
           yield* flushTerminal('cancelled');
+          return;
+        }
+        if (err instanceof ManagedUsageRequestError) {
+          yield* stopAtRefusedCall(err, step);
           return;
         }
         const msg = err instanceof Error ? err.message : String(err);

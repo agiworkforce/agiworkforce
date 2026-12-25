@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHAT_MODEL_IMAGE_ENVELOPE } from '@agiworkforce/cloud-contracts';
 import {
   chargeMicrousdForProviderCost,
+  FREE_ALLOWANCE_CHANGES_AT,
+  freeManagedUsageLimit,
   getModelMetadataById,
   listCanonicalModels,
   MICROUSD_PER_CREDIT,
@@ -93,6 +95,7 @@ type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-progr
 const FIVE_HOUR_OLDEST = '2026-07-22T12:00:00.000Z';
 const WEEKLY_OLDEST = '2026-07-20T08:00:00.000Z';
 const PERIOD_END = '2026-08-01T00:00:00.000Z';
+let periodEnd = PERIOD_END;
 const FIVE_HOUR_BUDGET = 1_500 * MICROUSD_PER_CREDIT;
 const WEEKLY_BUDGET = 1_800 * MICROUSD_PER_CREDIT;
 const MONTHLY_BUDGET = 2_000 * MICROUSD_PER_CREDIT;
@@ -226,7 +229,7 @@ function snapshotRow(use: WindowUse) {
     monthly_used_microusd: String(use.monthly),
     five_hour_oldest_at: use.fiveHour > 0 ? FIVE_HOUR_OLDEST : null,
     weekly_oldest_at: use.weekly > 0 ? WEEKLY_OLDEST : null,
-    account_period_end: PERIOD_END,
+    account_period_end: periodEnd,
   };
 }
 
@@ -262,7 +265,11 @@ const BEGIN = {
   model: 'free-route-model',
 };
 
+// The figures below are Free's testing allowance, which ends on 2027-01-01.
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
+  vi.setSystemTime(new Date('2026-12-20T00:00:00.000Z'));
+  periodEnd = PERIOD_END;
   vi.clearAllMocks();
   scopes.length = 0;
   stored.clear();
@@ -311,6 +318,56 @@ describe('the Free usage windows', () => {
       weeklyBudgetMicrousd: WEEKLY_BUDGET,
       weeklyWindowHours: 168,
       monthlyBudgetMicrousd: MONTHLY_BUDGET,
+    });
+  });
+
+  describe('from 2027-01-01, a fifth of Premium', () => {
+    const NEW = freeManagedUsageLimit(new Date(FREE_ALLOWANCE_CHANGES_AT));
+    beforeEach(() => vi.setSystemTime(new Date('2027-01-10T00:00:00.000Z')));
+
+    it('counts every window against the smaller allowance', async () => {
+      periodEnd = '2027-02-05T00:00:00.000Z';
+      const month = NEW.monthlyCredits * MICROUSD_PER_CREDIT;
+      const week = NEW.weeklyCredits * MICROUSD_PER_CREDIT;
+      const day = NEW.fiveHourCredits! * MICROUSD_PER_CREDIT;
+      useWindows({ fiveHour: day / 2, weekly: week / 2, monthly: month / 2 });
+
+      await expect(getFreeTrialPublicUsage(scopedRead, 'user-1')).resolves.toMatchObject({
+        usagePercentage: 50,
+        weeklyUsagePercentage: 50,
+        sessionUsagePercentage: 50,
+        hasUsageRemaining: true,
+      });
+      useWindows({ monthly: month });
+      await expect(getFreeTrialPublicUsage(scopedRead, 'user-1')).resolves.toMatchObject({
+        hasUsageRemaining: false,
+      });
+    });
+
+    it('keeps every limit of a month that began before the change, to its end', async () => {
+      periodEnd = '2027-01-20T00:00:00.000Z';
+      useWindows({
+        fiveHour: FIVE_HOUR_BUDGET / 2,
+        weekly: WEEKLY_BUDGET / 2,
+        monthly: MONTHLY_BUDGET / 2,
+      });
+
+      await expect(getFreeTrialPublicUsage(scopedRead, 'user-1')).resolves.toMatchObject({
+        usagePercentage: 50,
+        weeklyUsagePercentage: 50,
+        sessionUsagePercentage: 50,
+        hasUsageRemaining: true,
+      });
+    });
+
+    it('does not lock out on 1 January a person who used 300 credits in the week before', async () => {
+      vi.setSystemTime(new Date('2027-01-01T01:00:00.000Z'));
+      periodEnd = '2027-01-15T00:00:00.000Z';
+      useWindows({ weekly: 300 * MICROUSD_PER_CREDIT, monthly: 400 * MICROUSD_PER_CREDIT });
+
+      await expect(getFreeTrialPublicUsage(scopedRead, 'user-1')).resolves.toMatchObject({
+        hasUsageRemaining: true,
+      });
     });
   });
 

@@ -78,8 +78,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   const actual = await importOriginal<ScanModule1>();
   return {
     ...actual,
-    reserveManagedUsageProviderStep: (...args: unknown[]) =>
-      mockReserveManagedUsageProviderStep(...args),
+    coverManagedUsageStep: (...args: unknown[]) => mockReserveManagedUsageProviderStep(...args),
   };
 });
 
@@ -1024,7 +1023,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(output).toContain('data: [DONE]');
   });
 
-  it('reserves every paid provider operation before egress and extends later steps', async () => {
+  it('asks for every paid provider operation admission does not cover before egress and extends later steps', async () => {
     const order: string[] = [];
     const processed = makeProcessed();
     processed.provider = 'openai';
@@ -1038,6 +1037,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       requestHash: 'a'.repeat(64),
       leaseToken: 'lease-paid-1',
       estimatedCostCents: 7,
+      estimatedCostMicrousd: 1,
     };
     mockReserveManagedUsageProviderStep.mockImplementation(async (input) => {
       const operationKey = input.operationKey as string;
@@ -1047,6 +1047,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       return {
         operationResult: operationKey === 'provider:1' ? 'covered' : 'extended',
         estimatedCostCents,
+        availableMicrousd: 1_000_000,
       };
     });
     const providerExecutor = vi.fn<ToolLoopProviderExecutor>(async ({ step }) => {
@@ -1099,6 +1100,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       requestHash: 'b'.repeat(64),
       leaseToken: 'lease-paid-limit',
       estimatedCostCents: 7,
+      estimatedCostMicrousd: 1,
     };
     return processed;
   }
@@ -1141,7 +1143,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
   it('stops a paid turn at a plan limit between steps with the work kept, the reset and no error', async () => {
     mockReserveManagedUsageProviderStep.mockImplementation(async (input) => {
       if (input.operationKey === 'provider:2') throw windowRefusal();
-      return { operationResult: 'covered', estimatedCostCents: 7 };
+      return { operationResult: 'covered', availableMicrousd: 1_000_000 };
     });
 
     const output = await drain(
@@ -1196,7 +1198,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     };
     mockReserveManagedUsageProviderStep.mockResolvedValue({
       operationResult: 'covered',
-      estimatedCostCents: 7,
+      availableMicrousd: 1_000_000,
     });
 
     await drain(

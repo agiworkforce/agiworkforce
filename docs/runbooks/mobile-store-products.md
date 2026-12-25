@@ -33,10 +33,10 @@ own localized price in each storefront; the app shows only the store's string.
 | `subscription_premium_monthly` | AGI Premium       | 20.00 / mo  | auto-renewing subscription |
 | `subscription_max_monthly`     | AGI Max           | 100.00 / mo | auto-renewing subscription |
 | `subscription_ultra_monthly`   | AGI Ultra         | 200.00 / mo | auto-renewing subscription |
-| `top_up_10`                    | 500 credits       | 10.00       | consumable                 |
-| `top_up_20`                    | 1,000 credits     | 20.00       | consumable                 |
-| `top_up_50`                    | 2,500 credits     | 50.00       | consumable                 |
-| `top_up_100`                   | 5,000 credits     | 100.00      | consumable                 |
+| `top_up_10`                    | 800 credits       | 10.00       | consumable                 |
+| `top_up_20`                    | 1,600 credits     | 20.00       | consumable                 |
+| `top_up_50`                    | 4,000 credits     | 50.00       | consumable                 |
+| `top_up_100`                   | 8,000 credits     | 100.00      | consumable                 |
 
 The logical keys `subscription_pro_monthly` and `subscription_max_15x_monthly`
 were renamed on 2026-12-12. A deployed map or a purchase that still names an old
@@ -154,10 +154,10 @@ plan is not the configured one.
 
 | Product id      | Name          | Price (USD) |
 | --------------- | ------------- | ----------- |
-| `agi_topup_10`  | 500 credits   | 10.00       |
-| `agi_topup_20`  | 1,000 credits | 20.00       |
-| `agi_topup_50`  | 2,500 credits | 50.00       |
-| `agi_topup_100` | 5,000 credits | 100.00      |
+| `agi_topup_10`  | 800 credits   | 10.00       |
+| `agi_topup_20`  | 1,600 credits | 20.00       |
+| `agi_topup_50`  | 4,000 credits | 50.00       |
+| `agi_topup_100` | 8,000 credits | 100.00      |
 
 Consumable, quantity one. The server refuses any other quantity.
 

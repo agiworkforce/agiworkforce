@@ -24,6 +24,11 @@ Last updated: 2026-12-24
     better value for someone who uses AGI every week: Premium's $20 carries $10 of use every month.
     Larger packs save at most 10 percent, and auto reload 5 percent more, so credits never become
     the cheaper way to buy the same use.
+  - A request runs when what is left covers its expected cost, and is settled in full when it cost
+    more, down to zero at the most: on credits against the balance, on a plan against the plan's own
+    room, and against bought credits only while extra usage is on. What is still missing then is
+    ours. This holds for every paid plan from migration 0488 on, Code sessions included, and answers
+    open question 39.
   - A new buyer holds at most $50 of credits until a payment has settled for 7 days, which limits what
     a stolen card can take. With credits switched on, a Free turn past the allowance uses them.
 

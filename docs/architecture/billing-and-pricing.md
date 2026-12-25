@@ -217,12 +217,13 @@ repository never represents a registration the account does not hold.
 
 ## 6. Top-ups
 
-Top-ups are whole-dollar amounts from $20 to $1,000 (at most $2,000 a day), priced with inline
+Top-ups are whole-dollar amounts from $10 to $1,000 (at most $2,000 a day), priced with inline
 `price_data` (USD, tax-exclusive) rather than catalog prices, so they have no
 lookup key. They use the same Adaptive Pricing and Stripe Tax settings as
-subscriptions. Any Stripe-billed active paid plan can buy one; the refusal for a
-plan billed in rupees is gone. Purchased credits keep their value and never
-expire except where local law requires (`purchasedCreditExpiryRule`). Included,
+subscriptions. A paid plan billed by Stripe, Apple or Google can buy one, and a
+person on Free once credits without a plan are released (`docs/architecture/credits.md`).
+Credits bought on the web expire 12 months after purchase, 6 in Japan
+(`billing-topups.ts`). Included,
 purchased, promotional and early-access usage stay separate ledger kinds.
 
 ## 7. Refunds, cancellations and history

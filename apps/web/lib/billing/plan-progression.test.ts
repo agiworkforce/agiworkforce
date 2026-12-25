@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   BILLING_PLAN_CAPABILITY_TIERS,
@@ -7,6 +7,7 @@ import {
   ENTITLED_SUBSCRIPTION_STATUSES,
   FEATURE_RATE_CARD,
   MANAGED_USAGE_LIMITS,
+  FREE_ALLOWANCE_CHANGES_AT,
   PLAN_CREDIT_ALLOWANCES,
   RATE_CARD_FEATURES,
   creditLedgerRemainingMicroUsd,
@@ -98,18 +99,18 @@ describe('moving up the ladder never takes something away', () => {
     }
   });
 
-  it('leaves the free to premium usage step open only while Free is not below Premium in any window', () => {
-    // The monthly figures are equal since Basic was removed (D-2026-12-24-05); Free's must drop
-    // before checkout opens, and this pin goes with that change.
-    expect(MANAGED_USAGE_LIMITS.free.monthlyCredits).toBeGreaterThanOrEqual(
-      MANAGED_USAGE_LIMITS.premium.monthlyCredits,
-    );
-    expect(MANAGED_USAGE_LIMITS.free.weeklyCredits).toBeGreaterThan(
-      MANAGED_USAGE_LIMITS.premium.weeklyCredits,
-    );
-    expect(MANAGED_USAGE_LIMITS.free.fiveHourCredits).toBeGreaterThan(
-      MANAGED_USAGE_LIMITS.premium.fiveHourCredits ?? Number.POSITIVE_INFINITY,
-    );
+  it('raises every usage window from Free to Premium once the testing allowance ends', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(FREE_ALLOWANCE_CHANGES_AT));
+      for (const window of USAGE_WINDOWS) {
+        expect(MANAGED_USAGE_LIMITS.premium[window]!, window).toBeGreaterThan(
+          MANAGED_USAGE_LIMITS.free[window]!,
+        );
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each(ADJACENT_PAIRS)('%s to %s costs more than the step below', (lower, higher) => {

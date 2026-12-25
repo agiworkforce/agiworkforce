@@ -89,12 +89,16 @@ export interface NormalizedPayment {
   metadata: Readonly<Record<string, string>>;
   failureCode: string | null;
   declineCode: string | null;
+  customerReference?: string | null;
+  chargeReference?: string | null;
 }
 
 export interface NormalizedCard {
   reference: string;
   brand: string;
   last4: string;
+  /** What the provider knows the card by across customers. Only its keyed hash is stored. */
+  fingerprint?: string | null;
 }
 
 export interface NormalizedBillingInstrument {

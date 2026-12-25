@@ -1,4 +1,65 @@
 {
   "schemaVersion": 1,
-  "entries": []
+  "entries": [
+    {
+      "file": "apps/web/app/api/stripe-webhook/lib/dispute-events.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; it calls a function 0299 already created and 0488 replaces, and the hold beside it fails and is retried by Stripe without it"
+    },
+    {
+      "file": "apps/web/app/api/stripe-webhook/lib/disputed-purchase.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; without it the lost-dispute event fails and Stripe sends it again"
+    },
+    {
+      "file": "apps/web/lib/server/spendable-credits.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; without it the read is caught and the balance shows as unknown"
+    },
+    {
+      "file": "apps/web/lib/server/usage-credits-notice.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; it only calls a function that 0346 and 0414 already created and 0488 replaces"
+    },
+    {
+      "file": "apps/web/lib/services/billing-plan-change-gate.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; without it a credit purchase is refused before any payment; plan changes do not read the column"
+    },
+    {
+      "file": "apps/web/lib/services/billing-refund-service.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; without it the operator lookup fails; no refund is made or lost"
+    },
+    {
+      "file": "apps/web/lib/services/bonus-credit-service.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; it only calls a function that 0346 and 0414 already created and 0488 replaces"
+    },
+    {
+      "file": "apps/web/lib/services/credit-call-life.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; the columns are written only for turns on credits, which the release switch keeps off, and the write at server start is reported and does not stop the start"
+    },
+    {
+      "file": "apps/web/lib/services/credit-purchase-service.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; without it a purchase is refused before any payment, and a paid one is retried by Stripe until it can be credited"
+    },
+    {
+      "file": "apps/web/lib/services/credit-service.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; two functions exist since 0182 and 0298; without the new ones an upgrade event fails and Stripe sends it again"
+    },
+    {
+      "file": "apps/web/lib/services/managed-usage-request-service.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted, as it must for 0453: without it no step of a chat with tools, a task or research can be held, and those turns fail on every paid plan"
+    },
+    {
+      "file": "apps/web/lib/services/prepaid-credit-service.ts",
+      "migration": 488,
+      "reason": "release-rollback.md applies 0488 before this code is promoted; without it credits pay for nothing, because the release switch is off, and a write fails and is retried"
+    }
+  ]
 }

@@ -50,7 +50,9 @@ import {
   createFailoverPlan,
   retargetMessagesToModel,
 } from '@/app/api/llm/v1/chat/completions/lib/managed-failover';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { ProcessedRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
+import { keepCreditCallAlive } from '@/lib/services/credit-call-life';
 import {
   runToolLoop,
   type CollectedProviderLine,
@@ -73,7 +75,10 @@ import {
   takeCloudAgentRunSteers,
 } from '@/lib/services/cloud-agent-run-service';
 import { createCloudAgentEventJournal } from '@/lib/services/cloud-agent-event-journal';
-import { markCloudAgentProviderOperationAbsorbed } from '@/lib/services/cloud-agent-execution-service';
+import {
+  getCloudAgentExecutionUsage,
+  markCloudAgentProviderOperationAbsorbed,
+} from '@/lib/services/cloud-agent-execution-service';
 import { recordCloudAgentRunAlive } from '@/lib/services/cloud-agent-run-liveness';
 import {
   CLOUD_AGENT_RESEARCH_HANDOFF_AFTER_MS,
@@ -652,6 +657,24 @@ async function runCloudAgentWorkflowInvocation(
   // rather than the managed per-step reservation -- durable is a transport
   // choice, not a licence to skip the tier's budget.
   const processed = rehydrateCloudAgentWorkflowRequest(input, managedUsageDb);
+  if (!processed.creditFunded || !processed.managedUsage) {
+    return runRestoredInvocation(input, processed, managedUsageDb, openFrameWritten);
+  }
+  const stopSigning = keepCreditCallAlive(processed.managedUsage);
+  try {
+    return await runRestoredInvocation(input, processed, managedUsageDb, openFrameWritten);
+  } finally {
+    stopSigning();
+  }
+}
+
+async function runRestoredInvocation(
+  input: CloudAgentWorkflowInput,
+  processed: ProcessedRequest,
+  managedUsageDb: DatabaseAdapter,
+  openFrameWritten: Promise<unknown>,
+): Promise<WorkflowInvocationResult> {
+  const db = getNeonDb();
   markTurnTiming(TURN_TIMING_SEGMENT.stepRestore);
 
   const reloadConnectorPermissions = async () =>
@@ -747,6 +770,14 @@ async function runCloudAgentWorkflowInvocation(
     modelPolicy: processed.modelPolicy ?? null,
   });
 
+  // Every invocation of a run works on one reservation, so each asks the run's
+  // own ledger what has been spent: settlement charges by the same reading.
+  const recordedUsage = () =>
+    getCloudAgentExecutionUsage(db, {
+      userId: input.userId,
+      runId: input.runId,
+      billingIdempotencyKey: billingLedgerKey,
+    });
   const research = input.research;
   const invocationStartedAt = Date.now();
   const researchGenerator = research
@@ -775,6 +806,7 @@ async function runCloudAgentWorkflowInvocation(
             onReportStored: () => undefined,
           }),
           operations: researchOperations(db, input, billingLedgerKey),
+          recordedUsage,
           reloadConnectorPermissions,
           ...(research.checkpoint ? { resumeFrom: research.checkpoint } : {}),
           invocation: {
@@ -811,6 +843,7 @@ async function runCloudAgentWorkflowInvocation(
       eventTurnId: input.continuation?.eventTurnId,
       initialEventSequence: input.continuation?.initialEventSequence,
       initialCompletedSteps: input.continuation?.initialCompletedSteps,
+      recordedUsage,
       invocationContinuation: input.continuation?.invocationContinuation,
       resumedFromPause: input.continuation?.resumedFromPause,
       maxDurationMs: CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,

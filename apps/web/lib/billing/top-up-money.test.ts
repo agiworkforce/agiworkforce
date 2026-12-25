@@ -72,6 +72,8 @@ function ledger() {
 
   const run = async (sql: string, params: unknown[] = []): Promise<unknown[]> => {
     const text = sql.replace(/\s+/g, ' ').trim();
+    if (text.includes('open_prepaid_credit_period')) return [{ account_id: ACCOUNT }];
+    if (text.includes('unsettled_microusd')) return [{ unsettled_microusd: 0, today_microusd: 0 }];
     if (text.includes("transaction_type = 'purchase'")) {
       const description = String(params[1]);
       return grants.some((grant) => grant.description === description) ? [{ id: 'txn_1' }] : [];
@@ -158,7 +160,7 @@ function legacySession(amountUsd: number, sessionId: string): Stripe.Checkout.Se
       type: 'credit_topup',
       user_id: USER,
       credit_amount_cents: String(amountCents),
-      top_up_units: String(amountUsd * TOP_UP_UNITS_PER_USD),
+      top_up_units: String(amountCents / 2),
     },
   } as unknown as Stripe.Checkout.Session;
 }
@@ -201,12 +203,12 @@ describe('a purchased top-up grants exactly what was paid for', () => {
     },
   );
 
-  it('grants the $20 pack 1,000 credits, which is $5 of provider cost', async () => {
+  it('grants the $10 pack 800 credits, which is $4 of provider cost', async () => {
     const { db, grants } = ledger();
-    await handleCreditTopUp(db, stripeReceiving(2_000), session(20, 'cs_twenty'));
+    await handleCreditTopUp(db, stripeReceiving(1_000), session(10, 'cs_ten'));
 
-    expect(quote(20)).toMatchObject({ credits: 1_000, priceCents: 2_000, budgetCents: 500 });
-    expect(grants[0]!.microusd).toBe(5_000_000);
+    expect(quote(10)).toMatchObject({ credits: 800, priceCents: 1_000, budgetCents: 400 });
+    expect(grants[0]!.microusd).toBe(4_000_000);
   });
 
   it('charges the discounted pack price, grants the full pack and records what was paid', async () => {
@@ -214,10 +216,10 @@ describe('a purchased top-up grants exactly what was paid for', () => {
     const quoted = quote(1_000);
     await handleCreditTopUp(db, stripeReceiving(quoted.priceCents), session(1_000, 'cs_thousand'));
 
-    expect(quoted).toMatchObject({ discountPercent: 30, priceCents: 70_000, credits: 50_000 });
-    expect(grants[0]!.microusd).toBe(50_000 * MICROUSD_PER_CREDIT);
+    expect(quoted).toMatchObject({ discountPercent: 10, priceCents: 90_000, credits: 80_000 });
+    expect(grants[0]!.microusd).toBe(80_000 * MICROUSD_PER_CREDIT);
     expect(JSON.parse(String(grants[0]!.metadata))).toMatchObject({
-      charged_cents: 70_000,
+      charged_cents: 90_000,
       charged_currency: 'usd',
     });
   });

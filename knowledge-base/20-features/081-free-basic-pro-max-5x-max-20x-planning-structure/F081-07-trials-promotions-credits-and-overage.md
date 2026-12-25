@@ -73,7 +73,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - Signed in to AGI Cloud (mode:cloud).
-- Buying credits and overage need an active or trialing paid plan billed by Stripe, Apple or Google (apps/web/features/settings/sections/BillingSection.tsx:424,454; apps/web/app/api/billing/top-up/route.ts:149-158).
+- Buying credits and overage need an active or trialing paid plan billed by Stripe, Apple or Google, or Free once platform.pay_per_use is on (apps/web/features/settings/sections/BillingSection.tsx:424,454; apps/web/app/api/billing/top-up/route.ts:149-158).
 - Top-up checkout must be enabled on the server (STRIPE_CHECKOUT_ENABLED not off and a Stripe secret configured) (apps/web/app/api/billing/top-up/route.ts:92-100).
 - Free-plan accounts see 'Credit packs are available on paid plans.' with an upgrade prompt (apps/web/features/billing/components/TopUpPanel.tsx:88-101).
 
@@ -97,7 +97,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Trial period row reads 'Trial ends on' with the date; status badge 'Free trial' (BillingSection.tsx:68,150).
 - Switch error: 'Could not update the setting.' or 'Your overage setting could not be read.' (BillingSection.tsx:321,503).
-- Top-up errors: 'Choose a whole-dollar top-up from $20 to $1000.', 'Top-ups are available on active paid plans. Start or restore your plan first.', daily-cap message 'You can add up to ... a day.' (apps/web/app/api/billing/top-up/route.ts:121-124,155-158,206-211).
+- Top-up errors: 'Choose a whole-dollar top-up from $10 to $1000.', 'Top-ups are available on active paid plans. Start or restore your plan first.', daily-cap message 'You can add up to ... a day.' (apps/web/app/api/billing/top-up/route.ts:121-124,155-158,206-211).
 - Promotion errors: 'That promotion code is not valid.', 'has ended', 'has expired', 'has been fully redeemed', 'only for a first purchase' (stripe-upgrade-subscription.ts:179,206-217).
 - Usage > Credit balances shows balances and expiry text: 'Purchased credits don't expire.' or the lots that expire under local law (UsageSection.tsx:402-413).
 
@@ -113,7 +113,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web top-up purchase: POST /api/billing/top-up validates amount 20 to 1000 whole dollars, daily cap 2000 dollars, paid plan and USD billing, then creates a Stripe payment session (apps/web/app/api/billing/top-up/route.ts:41-46,100-236; packages/contracts/types/src/billing-topups.ts:5-14).
+- Web top-up purchase: POST /api/billing/top-up validates amount 10 to 1000 whole dollars, daily cap 2000 dollars, paid plan and USD billing, then creates a Stripe payment session (apps/web/app/api/billing/top-up/route.ts:41-46,100-236; packages/contracts/types/src/billing-topups.ts:5-14).
 - Volume discounts of 5, 10, 20 and 30 percent at 50, 100, 250 and 1000 dollars (billing-topups.ts:17-23).
 - Webhook credits the purchase through add_credits_microusd with type 'purchase' (apps/web/app/api/stripe-webhook/lib/db.ts:407-415; handlers.ts:79).
 - Purchased balance is kept apart from plan allowance in token_credits.top_up_allocated_cents and carries across renewals (apps/web/db/neon/0111_credit_top_up_carry.sql:1-8; doc: docs/product/commercial.md:229-246).
@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 
 1. A new account has overage off; GET /api/billing/overage returns enabled=false.
 2. PUT /api/billing/overage { enabled: true } on a plan returns enabled=true and a refusal on a Free account with no subscription row says to start a plan.
-3. A top-up of 20 dollars completed in Stripe raises Purchased credits by 1000 credits and does not change the plan or renewal date.
+3. A top-up of 20 dollars completed in Stripe raises Purchased credits by 1600 credits and does not change the plan or renewal date.
 4. With overage off, a turn past a rolling limit is refused with text that says to turn on credits; with overage on and enough credits, the turn is admitted and the 5-hour and weekly meters do not rise.
 5. A trialing subscription with no store or Stripe id and a past end date becomes Free after the next job run; one with a Stripe id is not touched.
 6. An invalid or expired promotion code shows an error and leaves the plan and the price unchanged.
@@ -242,8 +242,8 @@ From reading the code. Not a test result.
 |---|---|
 | Account | An AGI account signed in to Cloud is required. Only accounts billed by Stripe, Apple or Google can buy credits or switch overage (BillingSection.tsx:454-456; top-up/route.ts:149-158). |
 | Permissions | Overage PUT requires a user session and a CSRF token (overage/route.ts:56-59). Top-up passes an organization policy check with resource credit_topup (top-up/route.ts:112-127). Operators need the operator or platform-admin route for grants. |
-| Subscription | Top-up and overage need an active or trialing paid plan. Free accounts see only an upgrade prompt (TopUpPanel.tsx:88-101). Trial status counts as entitled (packages/contracts/types/src/subscription-entitlement.ts:3). |
-| Limits and metering | Top-up 20 to 1000 dollars per purchase, 2000 dollars per day, 50 credits per dollar (billing-topups.ts:5-8). Bonus credits expire after 90 days (bonus-credit-service.ts:7). Plan windows exclude overage-tagged spend (0281). A personal spend limit also bounds credit spend (doc: docs/product/commercial.md:251-253). |
+| Subscription | Top-up and overage need an active or trialing paid plan. Free accounts see only an upgrade prompt while platform.pay_per_use is off (TopUpPanel.tsx:88-101). Trial status counts as entitled (packages/contracts/types/src/subscription-entitlement.ts:3). |
+| Limits and metering | Top-up 10 to 1000 dollars per purchase, 2000 dollars per day, 80 credits per dollar (billing-topups.ts:5-8). Bonus credits expire after 90 days (bonus-credit-service.ts:7). Plan windows exclude overage-tagged spend (0281). A personal spend limit also bounds credit spend (doc: docs/product/commercial.md:251-253). |
 | Feature flags | STRIPE_CHECKOUT_ENABLED (top-up and checkout), billing.usage_promotions (usage-limit promotions), FEATURES.billing and MOBILE_IAP_ENABLED (mobile). Names and purposes only. |
 | Model compatibility | None found in the code for credits or overage by model; flagship models have their own weekly cap which overage can pass (0281:224-237). |
 | Provider restrictions | Top-ups need USD billing on Stripe and refuse other currencies (top-up/route.ts:166-174). Store-billed accounts can buy through a Stripe customer made for them (top-up/route.ts:70-95). |

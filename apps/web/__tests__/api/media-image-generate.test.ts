@@ -325,6 +325,13 @@ const managedUsageMocks = vi.hoisted(() => ({
   })),
   delivered: vi.fn(async () => undefined),
 }));
+type PrepaidCreditServiceModule = typeof import('@/lib/services/prepaid-credit-service');
+const creditMocks = vi.hoisted(() => ({ access: vi.fn(), openPeriod: vi.fn() }));
+vi.mock('@/lib/services/prepaid-credit-service', async (importOriginal) => ({
+  ...(await importOriginal<PrepaidCreditServiceModule>()),
+  readCreditAccess: creditMocks.access,
+  openPrepaidCreditPeriod: creditMocks.openPeriod,
+}));
 const rlsMocks = vi.hoisted(() => ({ getUserScopedDb: vi.fn() }));
 const mediaAssetReadinessMocks = vi.hoisted(() => ({
   insertAtomically: vi.fn(),
@@ -432,6 +439,7 @@ const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
 import { POST, OPTIONS } from '@/app/api/media/image/generate/route';
+import { bindAuthenticatedSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   estimateImageCostMicrousd,
   imageProviderCostMicrousd,
@@ -839,6 +847,30 @@ describe('POST /api/media/image/generate', () => {
       expect(response.status).toBe(403);
       expect(data.error).toMatchObject({ code: 'plan_upgrade_required', current_plan: 'free' });
     });
+
+    it.each([
+      ['web', true],
+      ['mobile', false],
+    ] as const)(
+      'lets credits pay on %s only by what the credential proved: %s',
+      async (surface, pays) => {
+        mockGetSubscription.mockResolvedValue(null);
+        creditMocks.access.mockResolvedValue({ open: true, availableMicrousd: 4_000_000 });
+        const request = makeAuthedRequest({ prompt: 'a cat' });
+        bindAuthenticatedSurface(request, surface);
+
+        await POST(request);
+
+        // The request's own key names the web in both cases.
+        expect(creditMocks.access.mock.calls.length > 0).toBe(pays);
+        expect(managedUsageMocks.reserve.mock.calls.length > 0).toBe(pays);
+        if (pays) {
+          expect(managedUsageMocks.reserve.mock.calls[0]?.[0]).toMatchObject({
+            funding: 'extra_usage',
+          });
+        }
+      },
+    );
 
     it('should return 403 when subscription status is past_due', async () => {
       mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, status: 'past_due' });

@@ -9,7 +9,9 @@ import {
   isFreeBillingPlanTier,
   chargeMicrousdForProviderCost,
   getModelMetadataById,
+  freeManagedUsageLimit,
   MANAGED_USAGE_LIMITS,
+  microusdFromCredits,
   shortWindowHoursFor,
 } from '@agiworkforce/types';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
@@ -56,12 +58,50 @@ import {
 } from '@/lib/early-access/free-usage-program';
 
 export const FREE_TRIAL_INTERNAL_USAGE_POLICY = Object.freeze({
-  fiveHourBudgetMicrousd: getPlanFiveHourUsageBudgetMicrousd('free'),
-  fiveHourWindowHours: shortWindowHoursFor(MANAGED_USAGE_LIMITS.free),
-  weeklyBudgetMicrousd: getPlanWeeklyUsageBudgetMicrousd('free'),
+  get fiveHourBudgetMicrousd() {
+    return getPlanFiveHourUsageBudgetMicrousd('free');
+  },
+  get fiveHourWindowHours() {
+    return shortWindowHoursFor(MANAGED_USAGE_LIMITS.free);
+  },
+  get weeklyBudgetMicrousd() {
+    return getPlanWeeklyUsageBudgetMicrousd('free');
+  },
   weeklyWindowHours: 7 * 24,
-  monthlyBudgetMicrousd: getPlanMonthlyUsageBudgetMicrousd('free'),
+  get monthlyBudgetMicrousd() {
+    return getPlanMonthlyUsageBudgetMicrousd('free');
+  },
 });
+
+/**
+ * A month that began under the earlier allowance keeps every limit of it to its
+ * end, the day's and the week's too, so the change of 2027-01-01 never shuts out
+ * someone for use they were promised.
+ */
+function freeWindowsFor(
+  snapshot: Pick<FreeTrialUsageSnapshotRow, 'account_period_end'>,
+  windows: FreeUsageWindows = FREE_TRIAL_INTERNAL_USAGE_POLICY,
+): FreeUsageWindows {
+  if (windows !== FREE_TRIAL_INTERNAL_USAGE_POLICY) return windows;
+  const periodStart = new Date(snapshot.account_period_end);
+  if (Number.isNaN(periodStart.getTime())) return windows;
+  periodStart.setUTCMonth(periodStart.getUTCMonth() - 1);
+  const promised = freeManagedUsageLimit(periodStart);
+  return {
+    fiveHourBudgetMicrousd: Math.max(
+      windows.fiveHourBudgetMicrousd,
+      microusdFromCredits(promised.fiveHourCredits ?? 0),
+    ),
+    weeklyBudgetMicrousd: Math.max(
+      windows.weeklyBudgetMicrousd,
+      microusdFromCredits(promised.weeklyCredits),
+    ),
+    monthlyBudgetMicrousd: Math.max(
+      windows.monthlyBudgetMicrousd,
+      microusdFromCredits(promised.monthlyCredits),
+    ),
+  };
+}
 
 export type FreeTrialReservation = {
   kind: 'free_trial';
@@ -577,7 +617,10 @@ function remainingFromSnapshot(
   snapshot: FreeTrialUsageSnapshotRow,
   windows: FreeUsageWindows = FREE_TRIAL_INTERNAL_USAGE_POLICY,
 ): number {
-  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } = windows;
+  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } = freeWindowsFor(
+    snapshot,
+    windows,
+  );
   const { fiveHourUsed, weeklyUsed, monthlyUsed } = usageFromSnapshot(snapshot);
   return Math.max(
     0,
@@ -594,7 +637,10 @@ function bindingResetAt(
   budgets: FreeUsageWindows = FREE_TRIAL_INTERNAL_USAGE_POLICY,
 ): string | null {
   const { fiveHourWindowHours, weeklyWindowHours } = FREE_TRIAL_INTERNAL_USAGE_POLICY;
-  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } = budgets;
+  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } = freeWindowsFor(
+    snapshot,
+    budgets,
+  );
   const { fiveHourUsed, weeklyUsed, monthlyUsed } = usageFromSnapshot(snapshot);
   const windows = [
     {
@@ -643,13 +689,7 @@ export async function getFreeTrialPublicUsage(
   db: DatabaseAdapter,
   userId: string,
 ): Promise<FreeTrialPublicUsage> {
-  const {
-    fiveHourBudgetMicrousd,
-    fiveHourWindowHours,
-    weeklyBudgetMicrousd,
-    weeklyWindowHours,
-    monthlyBudgetMicrousd,
-  } = FREE_TRIAL_INTERNAL_USAGE_POLICY;
+  const { fiveHourWindowHours, weeklyWindowHours } = FREE_TRIAL_INTERNAL_USAGE_POLICY;
   const snapshot = await readFreeUsageSnapshot(db, userId, false);
 
   if (!snapshot) {
@@ -668,6 +708,8 @@ export async function getFreeTrialPublicUsage(
   }
 
   const { fiveHourUsed, weeklyUsed, monthlyUsed } = usageFromSnapshot(snapshot);
+  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } =
+    freeWindowsFor(snapshot);
 
   return {
     usagePercentage: toPublicUsagePercentage(monthlyUsed, monthlyBudgetMicrousd),

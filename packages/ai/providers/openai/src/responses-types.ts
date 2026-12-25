@@ -104,6 +104,8 @@ export interface ResponsesCreateParams {
   tools?: ResponsesTool[];
   tool_choice?: ResponsesToolChoice;
   max_output_tokens?: number;
+  /** How many calls of built-in tools one response may make, shared by all of them. */
+  max_tool_calls?: number;
   temperature?: number;
   top_p?: number;
   reasoning?: ResponsesReasoningConfig;

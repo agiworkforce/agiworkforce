@@ -20,12 +20,13 @@ vi.mock('@/lib/e2b/runtime', () => ({
 
 type ManagedUsageRequestModule = typeof import('@/lib/services/managed-usage-request-service');
 const mockRecordAbsorbedManagedUsage = vi.fn(async (..._args: unknown[]) => null);
-const mockReserveManagedUsageProviderStep = vi.fn(async (..._args: unknown[]) => undefined);
+const mockReserveManagedUsageProviderStep = vi.fn(async (..._args: unknown[]) => ({
+  availableMicrousd: 1_000_000,
+}));
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
   ...(await importOriginal<ManagedUsageRequestModule>()),
   recordAbsorbedManagedUsage: (...args: unknown[]) => mockRecordAbsorbedManagedUsage(...args),
-  reserveManagedUsageProviderStep: (...args: unknown[]) =>
-    mockReserveManagedUsageProviderStep(...args),
+  coverManagedUsageStep: (...args: unknown[]) => mockReserveManagedUsageProviderStep(...args),
 }));
 
 const mockExecuteWebMcpTool = vi.fn();

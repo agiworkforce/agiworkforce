@@ -99,7 +99,11 @@ export function resolveExhaustedUsageRecovery(
   if (purchased.overage_enabled && purchased.remaining > 0) return null;
   const resetAt = earliestExhaustedUsageResetAt(input.readings);
   if (resetAt !== null && resetAt <= now) return null;
-  if (isFreeBillingPlanTier(input.planTier)) return 'upgrade';
+  if (isFreeBillingPlanTier(input.planTier)) {
+    return purchased.self_serve === true && purchased.remaining > 0 && purchased.on_hold !== true
+      ? 'enable_usage_credits'
+      : 'upgrade';
+  }
   if (purchased.self_serve === false) return 'wait';
   if (purchased.remaining > 0) return 'enable_usage_credits';
   return resolvePlanUsageRecovery(input.planTier);

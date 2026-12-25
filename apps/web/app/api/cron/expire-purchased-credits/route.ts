@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { releaseSettledPurchaseHolds } from '@/lib/services/credit-purchase-service';
+import { reopenEndedCreditPeriods } from '@/lib/services/prepaid-credit-service';
 import {
   expireDuePurchasedCredits,
   remindExpiringPurchasedCredits,
@@ -23,13 +25,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   try {
     const db = getNeonDb();
+    // First, so a balance left by an ended plan is there for its reminder to name.
+    const reopened = await reopenEndedCreditPeriods(db, MAX_USERS_PER_RUN);
+    const settled = await releaseSettledPurchaseHolds(db, MAX_USERS_PER_RUN);
     const reminders = await remindExpiringPurchasedCredits(db, MAX_REMINDERS_PER_RUN);
     const expiry = await expireDuePurchasedCredits(db, MAX_USERS_PER_RUN);
-    const summary = { reminders, expiry };
-    if (reminders.remaining || expiry.remaining) {
+    const summary = { reopened, settled, reminders, expiry };
+    if (reopened.remaining || reminders.remaining || expiry.remaining) {
       logger.warn(summary, 'Purchased credit expiry hit its per-run ceiling');
     }
-    if (reminders.failed > 0 || expiry.failed > 0) {
+    if (reopened.failed > 0 || settled.failed > 0 || reminders.failed > 0 || expiry.failed > 0) {
       logger.error(summary, 'Purchased credit expiry failed for some accounts');
     }
     logger.info(summary, 'Purchased credit expiry completed');

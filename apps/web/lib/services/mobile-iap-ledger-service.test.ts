@@ -138,7 +138,7 @@ function planWrites(h: Harness): unknown[][] {
 }
 
 describe('verified mobile IAP ledger', () => {
-  it('grants the $10 store pack its 500 credits, two per ledger cent, once', async () => {
+  it('grants the $10 store pack its 800 credits, two per ledger cent, once', async () => {
     const h = harness();
     await expect(
       recordVerifiedMobileIapPurchase({
@@ -147,13 +147,13 @@ describe('verified mobile IAP ledger', () => {
         purchaseToken: 'fixture-token',
         verified: verified(),
       }),
-    ).resolves.toMatchObject({ status: 'granted', unitsGranted: 500 });
+    ).resolves.toMatchObject({ status: 'granted', unitsGranted: 800 });
     expect(h.execute).toHaveBeenCalledWith(
       'select public.add_credits_microusd($1, $2, $3, $4, $5, $6)',
       [
         'user-1',
         'account-1',
-        500 * MICROUSD_PER_CREDIT,
+        800 * MICROUSD_PER_CREDIT,
         'Mobile ios top-up transaction-1',
         'purchase',
         JSON.stringify({
@@ -196,7 +196,7 @@ describe('verified mobile IAP ledger', () => {
         purchaseToken: 'fixture-token',
         verified: verified(),
       }),
-    ).resolves.toMatchObject({ status: 'already_processed', unitsGranted: 500 });
+    ).resolves.toMatchObject({ status: 'already_processed', unitsGranted: 800 });
     expect(h.execute).not.toHaveBeenCalled();
   });
 

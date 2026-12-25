@@ -2,25 +2,76 @@ import { CENTS_PER_USD, CREDITS_PER_CENT, creditsFromCents, formatCredits } from
 
 export { CENTS_PER_USD, creditsFromCents };
 
-export const TOP_UP_UNITS_PER_USD = 50;
-export const MIN_TOP_UP_AMOUNT_USD = 20;
+/**
+ * What a dollar buys, set on 2026-12-24 (D-2026-12-24-06): $10 buys 800 credits,
+ * which is $4 of AI use at provider cost. A plan's credits per dollar stay above
+ * every pack, discounts included, so a subscription is the better value for
+ * someone who uses AGI each week.
+ */
+export const TOP_UP_UNITS_PER_USD = 80;
+export const MIN_TOP_UP_AMOUNT_USD = 10;
 export const MAX_TOP_UP_AMOUNT_USD = 1_000;
 export const DAILY_TOP_UP_LIMIT_USD = 2_000;
 export const AUTO_RELOAD_EXTRA_DISCOUNT_PERCENT = 5;
 export const AUTO_RELOAD_MIN_THRESHOLD_CREDITS = 100;
 export const AUTO_RELOAD_MAX_THRESHOLD_CREDITS = 100_000;
 export const AUTO_RELOAD_DEFAULT_THRESHOLD_CREDITS = 500;
-export const TOP_UP_PRESET_AMOUNTS_USD = [20, 50, 100, 250, 1_000] as const;
-export const TOP_UP_CONVERSION = 'usd_1_to_credits_50_v2';
+export const TOP_UP_PRESET_AMOUNTS_USD = [10, 20, 50, 100, 250] as const;
+export const TOP_UP_CONVERSION = 'usd_1_to_credits_80_v3';
+/** The rate sold until 2026-12-24. A receipt, refund or dispute on such a purchase is still checked by it. */
+export const EARLIER_TOP_UP_CONVERSION = 'usd_1_to_credits_50_v2';
 export const LEGACY_TOP_UP_CONVERSION = 'usd_1_to_units_50_v1';
 
-const TOP_UP_DISCOUNT_BRACKETS: ReadonlyArray<{ fromUsd: number; percent: number }> = [
-  { fromUsd: 1_000, percent: 30 },
-  { fromUsd: 250, percent: 20 },
-  { fromUsd: 100, percent: 10 },
-  { fromUsd: 50, percent: 5 },
-  { fromUsd: 0, percent: 0 },
-];
+interface TopUpTerms {
+  creditsPerUsd: number;
+  minAmountUsd: number;
+  discounts: ReadonlyArray<{ fromUsd: number; percent: number }>;
+}
+
+const TOP_UP_TERMS: TopUpTerms = {
+  creditsPerUsd: TOP_UP_UNITS_PER_USD,
+  minAmountUsd: MIN_TOP_UP_AMOUNT_USD,
+  discounts: [
+    { fromUsd: 100, percent: 10 },
+    { fromUsd: 50, percent: 5 },
+    { fromUsd: 0, percent: 0 },
+  ],
+};
+
+const EARLIER_TOP_UP_TERMS: TopUpTerms = {
+  creditsPerUsd: 50,
+  minAmountUsd: 20,
+  discounts: [
+    { fromUsd: 1_000, percent: 30 },
+    { fromUsd: 250, percent: 20 },
+    { fromUsd: 100, percent: 10 },
+    { fromUsd: 50, percent: 5 },
+    { fromUsd: 0, percent: 0 },
+  ],
+};
+
+/**
+ * A buyer whose first payment has not settled may hold this much in purchases
+ * in total. It lifts once one payment is this many days old and still stands,
+ * which is when most stolen-card charges have been reported.
+ */
+export const FIRST_TOP_UP_LIMIT_USD = 50;
+export const FIRST_TOP_UP_SETTLED_DAYS = 7;
+
+/**
+ * What a new purchase may be for a buyer, in dollars of credits: the whole
+ * daily limit once a payment has settled, and what is left of the first limit
+ * before that.
+ */
+export function topUpRoomUsd(buyer: {
+  hasSettledPayment: boolean;
+  purchasedTodayUsd: number;
+  purchasedUnsettledUsd: number;
+}): number {
+  const daily = Math.max(0, DAILY_TOP_UP_LIMIT_USD - buyer.purchasedTodayUsd);
+  if (buyer.hasSettledPayment) return daily;
+  return Math.min(daily, Math.max(0, FIRST_TOP_UP_LIMIT_USD - buyer.purchasedUnsettledUsd));
+}
 
 export interface TopUpQuote {
   amountUsd: number;
@@ -31,13 +82,17 @@ export interface TopUpQuote {
   autoReload: boolean;
 }
 
-export function isTopUpAmountUsd(value: unknown): value is number {
+function isPackAmountUsd(value: unknown, terms: TopUpTerms): value is number {
   return (
     typeof value === 'number' &&
     Number.isSafeInteger(value) &&
-    value >= MIN_TOP_UP_AMOUNT_USD &&
+    value >= terms.minAmountUsd &&
     value <= MAX_TOP_UP_AMOUNT_USD
   );
+}
+
+export function isTopUpAmountUsd(value: unknown): value is number {
+  return isPackAmountUsd(value, TOP_UP_TERMS);
 }
 
 export function topUpUnitsForUsd(amountUsd: unknown): number | null {
@@ -47,27 +102,35 @@ export function topUpUnitsForUsd(amountUsd: unknown): number | null {
   return amountUsd * TOP_UP_UNITS_PER_USD;
 }
 
+function discountPercentUnder(
+  terms: TopUpTerms,
+  amountUsd: number,
+  options?: { autoReload?: boolean },
+): number {
+  const bracket = terms.discounts.find((entry) => amountUsd >= entry.fromUsd)?.percent ?? 0;
+  return bracket + (options?.autoReload ? AUTO_RELOAD_EXTRA_DISCOUNT_PERCENT : 0);
+}
+
 export function topUpDiscountPercent(
   amountUsd: number,
   options?: { autoReload?: boolean },
 ): number {
-  const bracket =
-    TOP_UP_DISCOUNT_BRACKETS.find((entry) => amountUsd >= entry.fromUsd)?.percent ?? 0;
-  return bracket + (options?.autoReload ? AUTO_RELOAD_EXTRA_DISCOUNT_PERCENT : 0);
+  return discountPercentUnder(TOP_UP_TERMS, amountUsd, options);
 }
 
 export function topUpBudgetCentsForCredits(credits: number): number {
   return credits / CREDITS_PER_CENT;
 }
 
-export function quoteTopUp(
+function quoteUnder(
+  terms: TopUpTerms,
   amountUsd: unknown,
   options?: { autoReload?: boolean },
 ): TopUpQuote | null {
-  if (!isTopUpAmountUsd(amountUsd)) return null;
-  const credits = amountUsd * TOP_UP_UNITS_PER_USD;
+  if (!isPackAmountUsd(amountUsd, terms)) return null;
+  const credits = amountUsd * terms.creditsPerUsd;
   const autoReload = options?.autoReload === true;
-  const discountPercent = topUpDiscountPercent(amountUsd, { autoReload });
+  const discountPercent = discountPercentUnder(terms, amountUsd, { autoReload });
   return {
     amountUsd,
     credits,
@@ -78,10 +141,22 @@ export function quoteTopUp(
   };
 }
 
+export function quoteTopUp(
+  amountUsd: unknown,
+  options?: { autoReload?: boolean },
+): TopUpQuote | null {
+  return quoteUnder(TOP_UP_TERMS, amountUsd, options);
+}
+
 export function topUpLedgerCentsForUsd(amountUsd: unknown): number | null {
   const credits = topUpUnitsForUsd(amountUsd);
   return credits === null ? null : topUpBudgetCentsForCredits(credits);
 }
+
+const TOP_UP_TERMS_BY_CONVERSION: ReadonlyMap<unknown, TopUpTerms> = new Map([
+  [TOP_UP_CONVERSION, TOP_UP_TERMS],
+  [EARLIER_TOP_UP_CONVERSION, EARLIER_TOP_UP_TERMS],
+]);
 
 export interface TopUpPurchaseRecord {
   conversion?: unknown;
@@ -101,8 +176,9 @@ export function isValidTopUpPurchase(record: TopUpPurchaseRecord): boolean {
   if (record.conversion === LEGACY_TOP_UP_CONVERSION || record.conversion === undefined) {
     return record.amountCents % CENTS_PER_USD === 0 && record.amountCents === record.units * 2;
   }
-  if (record.conversion !== TOP_UP_CONVERSION) return false;
-  const quote = quoteTopUp(record.amountUsd, { autoReload: record.autoReload === true });
+  const terms = TOP_UP_TERMS_BY_CONVERSION.get(record.conversion);
+  if (!terms) return false;
+  const quote = quoteUnder(terms, record.amountUsd, { autoReload: record.autoReload === true });
   return (
     quote !== null &&
     quote.credits === record.units &&
@@ -113,7 +189,7 @@ export function isValidTopUpPurchase(record: TopUpPurchaseRecord): boolean {
 
 export function topUpChargedCents(record: TopUpPurchaseRecord): number | null {
   if (!isValidTopUpPurchase(record)) return null;
-  if (record.conversion === TOP_UP_CONVERSION) return record.priceCents as number;
+  if (TOP_UP_TERMS_BY_CONVERSION.has(record.conversion)) return record.priceCents as number;
   return record.amountCents as number;
 }
 

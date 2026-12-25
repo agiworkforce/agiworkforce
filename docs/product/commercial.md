@@ -231,8 +231,10 @@ Stripe is called with `proration_behavior: 'always_invoice'` and the anchor
 `planChangeAnchor` in `apps/web/lib/server/stripe-plan-change.ts` picks for both preview
 and apply. A tier upgrade uses `billing_cycle_anchor: 'now'`: a new billing period starts
 that day, and the customer pays the new plan's price minus a credit for the unused time
-on the old one. A seat increase keeps the renewal date, and the preview and the charge
-share one signed `proration_date`.
+on the old one. Stripe refuses `proration_date` with that reset, so the credit runs until the
+person confirms and the order page says the charge can end a few cents higher. Before charging,
+the server previews again and refuses when the price moved by more than that. A seat increase
+keeps the renewal date, and the preview and the charge share one signed `proration_date`.
 Raw usage survives the change: `SubscriptionService.carryCreditsForUpgradePeriod`
 refuses any non-upgrade delta and `CreditService.carryUsageIntoUpgradedPeriod` mutates
 the existing `token_credits` row in place, `credits_used_cents` is never reset and
@@ -315,7 +317,7 @@ purchased portion inside it.
 | ----------------- | -------------------------------------- | -------------------------------------------------------------------------------------- |
 | Expiry            | End of the billing period              | Carries across renewals; a purchase older than 12 months is excluded at the next carry |
 | Refundable        | In proportion, current period only     | Yes, `handle_top_up_refund` retires the purchase even after it was spent               |
-| Revocable         | Yes, on dispute; restored if it is won | Yes, on dispute; restored if it is won                                                 |
+| Revocable         | Yes, on dispute; restored if it is won | Held on dispute; what is left of the disputed pack is taken if it is lost              |
 | Transferable      | No                                     | No                                                                                     |
 | Consumption order | First                                  | Second, reachable only once the included allowance is exhausted                        |
 
@@ -340,8 +342,8 @@ The consumption order is enforced at admission by
   (`managed-usage-summary-service.ts`) leave tagged spend out, and the 0298 trigger draws
   it from bonus, then purchased lots.
 
-Only an account billed by Stripe, Apple or Google buys credits and switches them on in
-Settings > Billing (`credits.purchased.self_serve` in the usage summary). Any other
+An account billed by Stripe, Apple or Google, and one on Free once credits without a plan are
+released (D-2026-12-24-06), buys credits and switches them on in Settings > Billing (`credits.purchased.self_serve` in the usage summary). Any other
 account is told that whoever manages its plan controls them, as business plans at both
 leaders leave extra usage to admins. Non-transferability is enforced by migration
 `0126_credit_balance_transferability.sql`: the owner of a credit account and of a ledger

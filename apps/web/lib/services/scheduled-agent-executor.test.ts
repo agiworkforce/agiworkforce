@@ -50,7 +50,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   createManagedUsageErrorBody: vi.fn(),
   markManagedUsageClientDelivered: vi.fn(),
   parseManagedUsageIdempotencyKey: vi.fn(),
-  reserveManagedUsageProviderStep: vi.fn(async () => ({
+  coverManagedUsageStep: vi.fn(async () => ({
     operationResult: 'covered',
     estimatedCostCents: 2,
   })),

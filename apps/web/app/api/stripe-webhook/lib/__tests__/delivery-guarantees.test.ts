@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
@@ -215,6 +215,12 @@ function sign(body: string, secret = WEBHOOK_SECRET, atSeconds?: number): string
   const digest = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
   return `t=${timestamp},v1=${digest}`;
 }
+
+// Loading the route loads the whole billing graph. That has its own limit, so the
+// first tests are not charged for it.
+beforeAll(async () => {
+  await import('../../route');
+}, 60_000);
 
 async function deliver(body: string, signature: string) {
   const { POST } = await import('../../route');

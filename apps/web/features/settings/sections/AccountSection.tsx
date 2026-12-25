@@ -1,9 +1,11 @@
 'use client';
 
+import { RemainingCreditsNotice } from '@/features/settings/components/RemainingCreditsNotice';
 import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSignOut } from '@/lib/identity/client';
+import { artifactWorkLostOnLogOut } from '@/features/chat/lib/unsaved-artifact-work';
 import { ChevronLeft, ChevronRight, RefreshCw, Undo2 } from 'lucide-react';
 import {
   AlertDialog,
@@ -803,7 +805,12 @@ export function AccountSection({
                                   ? 'Log out this session?'
                                   : `Revoke the ${sessionDeviceLabel(row)} session?`,
                                 description: row.isCurrent
-                                  ? 'You will be signed out on this device and returned to the sign-in page.'
+                                  ? [
+                                      'You will be signed out on this device and returned to the sign-in page.',
+                                      artifactWorkLostOnLogOut(),
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' ')
                                   : 'That device is signed out immediately and has to sign in again to regain access.',
                                 confirmLabel: row.isCurrent ? 'Log out' : 'Revoke session',
                                 onConfirm: () => handleRevokeSession(row),
@@ -960,9 +967,9 @@ export function AccountSection({
                   This schedules your account and Cloud chats, projects, memory and artifacts for
                   permanent deletion. You have {ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS} hours to
                   cancel: sign back in and cancel from Settings &gt; Account before the deadline.
-                  Erasure is processed after that and may take longer. Anything the law or an active
-                  legal hold requires us to keep is kept. Choose Continue after scheduling to sign
-                  out.
+                  Erasure is processed after that and may take longer. Uploaded files, shared links
+                  and published pages are deleted too. Anything the law or an active legal hold
+                  requires us to keep is kept. Choose Continue after scheduling to sign out.
                   {pendingRefundRequest ? ` ${PENDING_REFUND_DELETION_NOTICE}` : null}
                 </AlertDialogDescription>
                 <p
@@ -973,6 +980,7 @@ export function AccountSection({
                   someone else an owner or delete the workspace in Settings &gt;{' '}
                   {WORKSPACE_SETTINGS_LABEL}.
                 </p>
+                <RemainingCreditsNotice />
               </AlertDialogHeader>
               <div className="py-1">
                 <label

@@ -58,6 +58,7 @@ import 'server-only';
  * `managedUsage` through unchanged).
  */
 
+import { CREDIT_MODEL_TIER } from './credit-turn';
 import {
   classifyError,
   CredentialFailoverState,
@@ -107,12 +108,11 @@ import { ProviderFirstTokenDeadlineError } from './provider-deadlines';
  * without a plan keeps the window-only check.
  */
 function failoverPlanBound(
-  processed: Pick<ProcessedRequest, 'subscriptionTier'>,
+  processed: Pick<ProcessedRequest, 'subscriptionTier' | 'contextPlanTier'>,
   view: Pick<ProcessedRequest, 'llmRequest'>,
 ): { planTier: string; tools: unknown } | undefined {
-  return processed.subscriptionTier
-    ? { planTier: processed.subscriptionTier, tools: view.llmRequest.tools }
-    : undefined;
+  const planTier = processed.contextPlanTier ?? processed.subscriptionTier;
+  return planTier ? { planTier, tools: view.llmRequest.tools } : undefined;
 }
 
 /**
@@ -578,7 +578,7 @@ export function createFailoverPlan(
   const attemptedRoutes = new Set<string>([
     candidateIdentity(processed.provider, processed.chatRequest.model),
   ]);
-  const tier = processed.subscriptionTier;
+  const tier = processed.creditFunded ? CREDIT_MODEL_TIER : processed.subscriptionTier;
   let mustStayOnProvider = true;
   const isGroundedRequest = (processed.llmRequest.tools ?? []).some(
     (tool) => nativeSearchToolName(tool) !== '',
@@ -622,7 +622,7 @@ export function createFailoverPlan(
         : explainManagedHopAdmission({
             hop: { ...hop, routeId },
             policy: hopPolicy,
-            subscriptionTier: processed.subscriptionTier,
+            subscriptionTier: tier,
             taskType: processed.resolvedTaskType,
             switchedOff: rereadInferenceKillSwitches(processed.switchedOff),
           });

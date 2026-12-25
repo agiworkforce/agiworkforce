@@ -77,6 +77,7 @@ function makeDb(rowsFor: (sql: string, params: unknown[]) => unknown[]) {
   const calls: Call[] = [];
   const record = async (sql: string, params: unknown[] = []) => {
     calls.push({ sql, params });
+    if (sql.includes('open_prepaid_credit_period')) return [{ account_id: 'account_1' }];
     return rowsFor(sql, params);
   };
   const db = {

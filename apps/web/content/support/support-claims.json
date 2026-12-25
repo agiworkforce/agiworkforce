@@ -1725,7 +1725,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/AccountSection.tsx",
-          "text": "legal hold requires us to keep is kept"
+          "text": "requires us to keep is kept. Choose Continue after scheduling to sign out."
         },
         {
           "kind": "test",

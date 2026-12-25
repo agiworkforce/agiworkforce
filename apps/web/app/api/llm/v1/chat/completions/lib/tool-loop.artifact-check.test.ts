@@ -20,7 +20,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   const actual = await importOriginal<ScanModule0>();
   return {
     ...actual,
-    reserveManagedUsageProviderStep: vi.fn(),
+    coverManagedUsageStep: vi.fn(),
     recordAbsorbedManagedUsage: vi.fn(async () => ({
       grantedMicrousd: 1,
       beyondCapMicrousd: 0,
@@ -35,7 +35,7 @@ import { join } from 'node:path';
 
 import {
   recordAbsorbedManagedUsage,
-  reserveManagedUsageProviderStep,
+  coverManagedUsageStep,
 } from '@/lib/services/managed-usage-request-service';
 import { createObservedProviderUsage } from '@/lib/services/managed-usage-accounting-service';
 import type { ToolLoopStepSink } from './tool-loop-anthropic';
@@ -189,7 +189,9 @@ function providerMessages(call: number): Array<{ role: string; content: unknown 
 describe('runToolLoop, a page whose script does not parse is not presented as working', () => {
   beforeEach(() => {
     mockBuildToolLoopStream.mockReset();
-    vi.mocked(reserveManagedUsageProviderStep).mockReset();
+    vi.mocked(coverManagedUsageStep)
+      .mockReset()
+      .mockResolvedValue({ availableMicrousd: 1_000_000 } as never);
     vi.mocked(recordAbsorbedManagedUsage).mockClear();
   });
 
@@ -248,7 +250,7 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
     await run(processed, [pageStep(W06_DASHBOARD), pageStep(W10_CALCULATOR, 'Fixed it.')]);
 
     expect(
-      vi.mocked(reserveManagedUsageProviderStep).mock.calls.map(([input]) => input.operationKey),
+      vi.mocked(coverManagedUsageStep).mock.calls.map(([input]) => input.operationKey),
     ).toEqual(['provider:1', 'provider:2']);
   });
 
@@ -283,8 +285,8 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
   });
 
   it('refuses the repair when the plan refuses the step, and runs nothing more', async () => {
-    vi.mocked(reserveManagedUsageProviderStep)
-      .mockResolvedValueOnce(undefined as never)
+    vi.mocked(coverManagedUsageStep)
+      .mockResolvedValueOnce({ availableMicrousd: 1_000_000 } as never)
       .mockRejectedValueOnce(new Error('step refused'));
     const processed = { ...makeProcessed(), managedUsage: { reservationId: 'r-1' } } as never;
 

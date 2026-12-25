@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/services/entitlement-resolution', () => ({
+  resolveEntitledPlanTier: vi.fn(),
   resolveEntitlementBundle: mocks.resolveEntitlementBundle,
 }));
 vi.mock('@/lib/server/billing-waitlist-access', () => ({

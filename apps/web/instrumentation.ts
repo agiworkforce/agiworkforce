@@ -93,6 +93,18 @@ export async function register() {
       throw error;
     }
 
+    // Not waited for: the first request does not depend on it.
+    const { reportMissingMigrations } = await import('./lib/server/schema-version');
+    void reportMissingMigrations();
+
+    void (async () => {
+      const { freeCreditCallsOfThisServer } = await import('./lib/services/credit-call-life');
+      const { getNeonDb } = await import('./lib/server/neon-db');
+      await freeCreditCallsOfThisServer(getNeonDb());
+    })().catch((error: unknown) =>
+      console.error('Places of turns lost in the restart could not be given back:', error),
+    );
+
     const { resumeLocalWorkflows } = await import('./lib/server/local-workflow-recovery');
     await resumeLocalWorkflows();
   }

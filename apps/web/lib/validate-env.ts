@@ -1478,6 +1478,14 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     validate: isBooleanish,
     description: 'kill switch for automated support answers, which run unless this is 0',
   }),
+  published('PAY_PER_USE_ENABLED', {
+    type: 'boolean',
+    owner: 'apps/web/lib/services',
+    defaultValue: '0',
+    requiredIn: [],
+    validate: isBooleanish,
+    description: 'sells credits to accounts on Free and lets them pay there, off unless this is 1',
+  }),
   published(
     'ACCOUNT_STATUS_FAIL_OPEN',
     {

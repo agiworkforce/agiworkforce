@@ -61,6 +61,8 @@ export interface AuthState {
   featureFlags: FeatureFlags | null;
   disabledFeatures: readonly MeDisabledFeature[];
   capabilityDocument: EffectiveCapabilityDocumentWire | null;
+  /** On Free: bought credits pay now for what Free does not include. */
+  creditsPay: boolean;
   attachmentLimits: ChatAttachmentLimits | null;
   isLoading: boolean;
   error: string | null;
@@ -84,6 +86,7 @@ const INITIAL_STATE: Omit<
   featureFlags: null,
   disabledFeatures: [],
   capabilityDocument: null,
+  creditsPay: false,
   attachmentLimits: null,
   isLoading: true,
   error: null,
@@ -191,6 +194,7 @@ async function runRefresh(epoch: number): Promise<void> {
       featureFlags: data.feature_flags,
       disabledFeatures: data.disabled_features ?? [],
       capabilityDocument: data.capability_handshake ?? null,
+      creditsPay: data.credits_pay === true,
       attachmentLimits: data.attachment_limits
         ? chatAttachmentLimitsFromWire(data.attachment_limits)
         : null,

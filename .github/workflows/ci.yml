@@ -438,6 +438,19 @@ jobs:
           AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
         run: pnpm --filter @agiworkforce/web exec vitest run db/neon/mcp-background-tasks-migration.live.test.ts
 
+      - name: Verify bought credits, their purchase limits and what a run holds (0488)
+        # The money invariants of credits without a plan, on the database
+        # migrated above. The files remove the accounts they commit.
+        if: matrix.lane == 'web' && matrix.shard == 1
+        env:
+          AGI_PAY_PER_USE_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
+        run: >-
+          pnpm --filter @agiworkforce/web exec vitest run
+          lib/services/__tests__/credits-without-a-plan.live.test.ts
+          lib/services/__tests__/credit-purchase-limits.live.test.ts
+          lib/services/__tests__/run-holds.live.test.ts
+          lib/services/__tests__/paid-turns-keep-room.live.test.ts
+
       - name: Verify both database driver contracts
         if: matrix.lane == 'rest'
         env:
@@ -1678,7 +1691,6 @@ jobs:
             organisation-pages.spec.ts \
             policy-version-history.spec.ts \
             pricing-public.spec.ts \
-            provider-stat-band.spec.ts \
             public-account-pages.spec.ts \
             public-auth-clean.spec.ts \
             public-coded-examples.spec.ts \
@@ -1733,7 +1745,6 @@ jobs:
             support-messenger-visual.spec.ts \
             support-only.spec.ts \
             trial-cancel.spec.ts \
-            trust-surface-layout.spec.ts \
             --project=chromium --workers=2 --retries=1 --global-timeout=2100000 \
             --shard="$PLAYWRIGHT_SHARD"
 

@@ -171,7 +171,7 @@ export const BILLING_PLAN_PRICING = {
   },
   byok: {
     id: 'byok',
-    label: 'Local Mode + BYOK',
+    label: 'Local Mode + your key',
     monthlyPriceUsd: 0,
     yearlyPriceUsd: 0,
   },
@@ -357,6 +357,30 @@ export function canUseBillingPlanCapability(
 ): boolean {
   const tier = catalogPlanTier(plan);
   return tier !== null && BILLING_PLAN_CAPABILITY_TIERS[capability].includes(tier);
+}
+
+/**
+ * What credits bought on Free open while a balance is left (D-2026-12-24-06):
+ * uses that are paid for one at a time. Never a plan's own things: AGI Code,
+ * video, scheduled tasks, storage, longer context, the API.
+ */
+export const CREDIT_OPEN_CAPABILITIES: readonly BillingPlanCapability[] = Object.freeze([
+  'deep_research',
+  'image_generation',
+  'agi_work',
+]);
+
+/** Credits open every model a person can pick, so a named model is checked against the widest plan. */
+export const CREDIT_MODEL_TIER: BillingPlanTier = 'max';
+
+/** Whether an account may use a capability: its plan has it, or its bought credits pay for it. */
+export function canUseCapabilityWithCredits(
+  plan: string | null | undefined,
+  capability: BillingPlanCapability,
+  creditsPay: boolean,
+): boolean {
+  if (canUseBillingPlanCapability(plan, capability)) return true;
+  return creditsPay && isFreeBillingPlanTier(plan) && CREDIT_OPEN_CAPABILITIES.includes(capability);
 }
 
 /**
@@ -1300,6 +1324,9 @@ export const MODEL_EXCEEDS_REMAINING_USAGE_CODE = 'model_exceeds_remaining_usage
  */
 export const FREE_ACCOUNT_CAP_REFUSAL_REASON = 'account_cap';
 
+/** Bought credits were to pay and do not cover it: before a turn starts, or between two of its steps. */
+export const USAGE_CREDITS_SPENT_CODE = 'usage_credits_spent';
+
 const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentation>> = Object.freeze(
   {
     free_trial_token_budget_reached: {
@@ -1377,6 +1404,15 @@ const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentatio
       suggestStandardModel: false,
       clearedByCredits: true,
       reason: 'Your plan usage for this billing period is used up. Upgrade or wait for the reset.',
+    },
+    [USAGE_CREDITS_SPENT_CODE]: {
+      kind: 'billing_period',
+      feature: 'token_cap',
+      showUpgradeCta: true,
+      showResetTime: false,
+      suggestStandardModel: true,
+      clearedByCredits: true,
+      reason: 'Your credits do not cover this. Buy more, or choose a model your plan includes.',
     },
     monthly_limit_exceeded: {
       kind: 'billing_period',

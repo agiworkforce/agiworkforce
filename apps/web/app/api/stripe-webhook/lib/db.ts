@@ -5,6 +5,20 @@ import type Stripe from 'stripe';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { logger } from '@/lib/logger';
+import {
+  CREDIT_PURCHASE_DESCRIPTION_PREFIX,
+  clearReportedCheckout,
+  creditCardHash,
+  isCreditPurchaseApplied,
+  holdPurchaseOverLimit,
+  purchaseWaitsToSettle,
+  readSettledPayment,
+} from '@/lib/services/credit-purchase-service';
+import {
+  holdUsageCredits,
+  openPrepaidCreditPeriod,
+  setUsageCreditsEnabled,
+} from '@/lib/services/prepaid-credit-service';
 import { createError } from '@/lib/errors';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import {
@@ -15,6 +29,7 @@ import {
 } from '@/lib/price-tier-mapping';
 import { getSubscriptionPeriod, getSubscriptionCouponId } from '@/lib/stripe-types';
 import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
+import { CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX } from '@/lib/server/payments/domain';
 import { toIsoTimestamp } from '@/lib/server/capability-limit-resets';
 import { isStripeResourceMissing, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -25,6 +40,8 @@ import {
 } from '@/lib/server/subscription-owner-handoff';
 import {
   BILLING_PLAN_UNRECOGNIZED_CODE,
+  TOP_UP_UNITS_PER_USD,
+  creditsFromMicrousd,
   isFreeBillingPlanTier,
   isPerSeatBillingPlan,
   parseBillingPlanTier,
@@ -51,6 +68,9 @@ import {
   toStoredSubscriptionStatus,
 } from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
+import { reconcileTopUpRefund } from './refund-events';
+import { retireDisputedPurchase } from './disputed-purchase';
+import { assertBuyerNotErased } from './erased-buyer';
 import { lockStripeCustomer } from './stripe-customer-lock';
 import { alertRemovedPlanCharge } from '@/lib/services/billing-removed-plan-alert';
 import { stripeIdOf } from './stripe-ref';
@@ -258,18 +278,30 @@ export async function handleCreditTopUp(
     throw new Error('Credit top-up session amount or currency does not match its purchase');
   }
 
-  if (await isCreditTopUpApplied(db, userId, session.id)) {
+  if (await isCreditPurchaseApplied(db, userId, session.id)) {
+    await clearReportedCheckout(db, session);
     logger.info({ sessionId: session.id, userId }, 'Credit top-up was already applied');
     return;
   }
 
+  await assertBuyerNotErased(db, {
+    userId,
+    paymentReference: stripeIdOf(session.payment_intent) ?? session.id,
+    amountCents: session.amount_total ?? chargedCents,
+    currency: session.currency,
+  });
+
+  let charge: Stripe.Charge | null = null;
   if (session.payment_intent) {
     const paymentIntentId =
       typeof session.payment_intent === 'string'
         ? session.payment_intent
         : session.payment_intent.id;
 
-    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+      expand: ['latest_charge'],
+    });
+    if (typeof paymentIntent.latest_charge === 'object') charge = paymentIntent.latest_charge;
 
     if (paymentIntent.status !== 'succeeded') {
       logger.error(
@@ -340,6 +372,7 @@ export async function handleCreditTopUp(
     );
   }
 
+  const settledBuyer = await readSettledPayment(stripe, stripeIdOf(session.customer));
   await grantCreditTopUp(db, {
     userId,
     creditAmountCents,
@@ -347,25 +380,70 @@ export async function handleCreditTopUp(
     chargedCurrency: session.currency,
     receiptId: session.id,
     purchaseCountry: session.customer_details?.address?.country ?? null,
+    chargeId: charge?.id ?? null,
+    cardHash: creditCardHash(charge?.payment_method_details?.card?.fingerprint),
+    settledBuyer,
   });
+  if (charge) await assertChargeUnmoved(db, userId, charge);
+  await clearReportedCheckout(db, session);
+  // A purchase made without a plan turns credits on, which its screen says.
+  if (session.metadata?.['turns_on_usage_credits'] === 'true') {
+    await setUsageCreditsEnabled(db, userId, true);
+  }
+  if (charge) await applyEarlierChargeEvents(db, userId, charge);
 }
 
-function creditTopUpDescription(receiptId: string): string {
-  return `Credit top-up purchase ${receiptId}`;
-}
-
-export async function isCreditTopUpApplied(
+/**
+ * The charge was read before the account was locked. A refund or a dispute that
+ * was booked since then found no purchase to act on and is not in that reading,
+ * so the event fails and is delivered again with the charge as it is by then.
+ */
+async function assertChargeUnmoved(
   db: DatabaseAdapter,
   userId: string,
-  receiptId: string,
-): Promise<boolean> {
-  const existingPurchase = await db.query<{ id: string }>(
-    `select id from credit_transactions
-     where user_id = $1 and transaction_type = 'purchase' and description = $2
-     limit 1`,
-    [userId, creditTopUpDescription(receiptId)],
+  charge: Stripe.Charge,
+): Promise<void> {
+  const [booked] = await db.query<{ refunded: boolean; disputed: boolean }>(
+    `select exists (
+              select 1 from public.credit_transactions
+               where user_id = $1 and transaction_type = 'refund' and description = $2
+            ) as refunded,
+            exists (select 1 from public.billing_disputes where charge_id = $3) as disputed`,
+    [userId, `${CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX}${charge.id}`, charge.id],
   );
-  return existingPurchase.length > 0;
+  if (
+    (booked?.refunded === true && charge.amount_refunded <= 0) ||
+    (booked?.disputed === true && !charge.disputed)
+  ) {
+    throw new Error(
+      `Charge ${charge.id} was refunded or disputed while it was being credited; the event has to come again`,
+    );
+  }
+}
+
+/**
+ * Stripe does not deliver events in order. A refund or a dispute that came
+ * before the purchase was credited found nothing to take back, so it is applied
+ * now, or the person would keep both the money and the credits.
+ */
+async function applyEarlierChargeEvents(
+  db: DatabaseAdapter,
+  userId: string,
+  charge: Stripe.Charge,
+): Promise<void> {
+  if (charge.amount_refunded > 0) {
+    await reconcileTopUpRefund(db, userId, charge, { justCredited: true });
+  }
+  if (!charge.disputed) return;
+  const [dispute] = await db.query<{ id: string; outcome: string }>(
+    'select id, outcome from public.billing_disputes where charge_id = $1 order by opened_at desc limit 1',
+    [charge.id],
+  );
+  if (dispute?.outcome === 'won') return;
+  await holdUsageCredits(db, userId, charge.id);
+  if (dispute?.outcome === 'lost') {
+    await retireDisputedPurchase(db, { userId, chargeId: charge.id, disputeId: dispute.id });
+  }
 }
 
 export async function grantCreditTopUp(
@@ -377,29 +455,29 @@ export async function grantCreditTopUp(
     chargedCurrency: string;
     receiptId: string;
     purchaseCountry?: string | null;
+    /** The charge that paid, which a refund or a dispute names. */
+    chargeId?: string | null;
+    cardHash?: string | null;
+    /** From `readSettledPayment`, asked before the account is locked here. */
+    settledBuyer: boolean;
   },
 ): Promise<void> {
   const { userId, creditAmountCents } = grant;
-  const transactionDescription = creditTopUpDescription(grant.receiptId);
+  const transactionDescription = `${CREDIT_PURCHASE_DESCRIPTION_PREFIX}${grant.receiptId}`;
 
   try {
-    // The open period is the one the balance and every gate read. A yearly plan
-    // is ledgered in monthly periods, so matching the subscription's own period
-    // bounds never found it, and the paid pack was never credited.
-    const creditAccounts = await db.query<{ id: string; subscription_id: string | null }>(
-      `select id, subscription_id from token_credits
-       where user_id = $1 and period_end > now()
-       order by period_end desc
-       limit 1`,
-      [userId],
-    );
-    const creditAccount = creditAccounts[0];
-
-    if (!creditAccount) {
-      logger.error({ userId }, 'No open credit period found for credit top-up user');
-      throw new Error('No open credit period found for user');
-    }
-    const subscription = { id: creditAccount.subscription_id };
+    // The payment is already taken. The open period is asked for under the lock a
+    // plan takes to open its own, so the pack never lands in a period that has
+    // just ended. A person with none (Free, or a plan that ended) gets one with an
+    // allowance of 0, or the event fails and Stripe sends it again.
+    const creditAccountId = await openPrepaidCreditPeriod(db, userId);
+    const waitsToSettle = await purchaseWaitsToSettle(db, {
+      userId,
+      amountUsd:
+        creditsFromMicrousd(creditAmountCents * MICROUSD_PER_LEDGER_CENT) / TOP_UP_UNITS_PER_USD,
+      cardHash: grant.cardHash ?? null,
+      settledBuyer: grant.settledBuyer,
+    });
 
     // token_credits has no remaining-balance column, so it is the difference of
     // the two that exist, read in the unit the ledger settles in.
@@ -407,7 +485,7 @@ export async function grantCreditTopUp(
       const [row] = await db.query<{ remaining_microusd: number | string | null }>(
         `select credits_allocated_microusd - credits_used_microusd as remaining_microusd
            from public.token_credits where id = $1 limit 1`,
-        [creditAccount.id],
+        [creditAccountId],
       );
       const value = Number(row?.remaining_microusd ?? 0);
       return Number.isFinite(value) ? value : 0;
@@ -417,7 +495,7 @@ export async function grantCreditTopUp(
 
     await db.execute('select add_credits_microusd($1, $2, $3, $4, $5, $6)', [
       userId,
-      creditAccount.id,
+      creditAccountId,
       creditAmountCents * MICROUSD_PER_LEDGER_CENT,
       transactionDescription,
       'purchase',
@@ -425,8 +503,11 @@ export async function grantCreditTopUp(
         ...purchasedCreditMetadata(grant.purchaseCountry, new Date(), 'web'),
         charged_cents: grant.chargedCents,
         charged_currency: grant.chargedCurrency.toLowerCase(),
+        ...(grant.chargeId ? { charge_id: grant.chargeId } : {}),
+        ...(grant.cardHash ? { card_hash: grant.cardHash } : {}),
       }),
     ]);
+    if (waitsToSettle) await holdPurchaseOverLimit(db, userId, grant.receiptId);
 
     const newBalance = await readRemainingMicrousd();
     const actualDifference = newBalance - previousBalance;
@@ -435,7 +516,7 @@ export async function grantCreditTopUp(
       logger.error(
         {
           userId,
-          creditAccountId: creditAccount.id,
+          creditAccountId,
           expectedMicrousd: creditAmountCents * MICROUSD_PER_LEDGER_CENT,
           actualMicrousd: actualDifference,
           previousBalance,
@@ -448,8 +529,7 @@ export async function grantCreditTopUp(
         {
           userId,
           creditAmountCents,
-          subscriptionId: subscription.id,
-          creditAccountId: creditAccount.id,
+          creditAccountId,
           previousBalance,
           newBalance,
         },
@@ -863,6 +943,23 @@ export async function upsertSubscriptionFromSession(
 
   const data = upserted[0];
 
+  // Before the credits, whose lock every turn of the account waits for.
+  await moveCheckoutPaymentMethodToCustomer(
+    stripe,
+    stripeSubId,
+    stripeCustomerId,
+    checkoutPaymentMethodId,
+  );
+
+  // Only a price of a plan removed from the product resolves to Free.
+  if (isFreeBillingPlanTier(planTier)) {
+    await alertRemovedPlanCharge({
+      stripeSubscriptionId: stripeSubId,
+      stripePriceId,
+      userId: resolvedUserId,
+    });
+  }
+
   if (data && currentPeriodStart && currentPeriodEnd) {
     try {
       if (replacedEntitlement && replacedEntitlement.id === data.id) {
@@ -904,22 +1001,6 @@ export async function upsertSubscriptionFromSession(
       );
       throw creditError;
     }
-  }
-
-  await moveCheckoutPaymentMethodToCustomer(
-    stripe,
-    stripeSubId,
-    stripeCustomerId,
-    checkoutPaymentMethodId,
-  );
-
-  // Only a price of a plan removed from the product resolves to Free.
-  if (isFreeBillingPlanTier(planTier)) {
-    await alertRemovedPlanCharge({
-      stripeSubscriptionId: stripeSubId,
-      stripePriceId,
-      userId: resolvedUserId,
-    });
   }
 }
 

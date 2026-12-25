@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { FreeUsageRefusalReason } from '@/lib/early-access/free-usage-program';
 import {
+  USAGE_CREDITS_SPENT_CODE,
   BILLING_PERIOD_NOT_RENEWED_CODE,
   classifyManagedQuotaErrorCode,
   formatUsageResetIn,
@@ -42,6 +43,11 @@ import {
 import { BLOCK_APPEAL_PATH, recordAuditEvent } from '@/lib/security-audit';
 import { resolveEnterpriseFundingOrganizationId } from '@/lib/services/enterprise-funding-organization';
 import { maybeTriggerAutoReload } from '@/lib/services/auto-reload-service';
+import {
+  CREDIT_CALL_ALIVE_SECONDS,
+  creditCallServer,
+  endCreditCall,
+} from '@/lib/services/credit-call-life';
 import { getRollingUsage } from '@/lib/server/rolling-usage';
 import { getSpendableCredits } from '@/lib/server/spendable-credits';
 import { upgradeOfferOpenFor } from '@/lib/server/billing-waitlist-access';
@@ -104,6 +110,25 @@ export class ManagedUsageRequestError extends Error {
   }
 }
 
+/** How many chat turns an account that lives on credits, with no plan, may run at once. */
+export const CREDIT_CALLS_AT_ONCE = 2;
+
+/**
+ * Bought credits were to pay and the balance does not cover it. Before a turn
+ * starts nothing was spent; between two steps the finished ones are paid and kept.
+ */
+export function usageCreditsSpentError(
+  when: 'before_start' | 'mid_turn',
+): ManagedUsageRequestError {
+  return new ManagedUsageRequestError(
+    when === 'before_start'
+      ? 'Your credits do not cover this message, so nothing was sent or charged. Buy more credits, or pick a model your plan includes.'
+      : 'Your credits ran out, so this stopped here. What was finished is kept. Buy more credits to go on.',
+    402,
+    USAGE_CREDITS_SPENT_CODE,
+  );
+}
+
 export interface ManagedQuotaRecovery {
   action: 'top_up' | 'upgrade' | 'view_usage' | 'contact_support' | 'manage_billing';
   href: string;
@@ -120,6 +145,9 @@ export function resolveManagedQuotaRecovery(input: {
     return input.billedByStripe
       ? { action: 'manage_billing', href: TOP_UP_HREF }
       : { action: 'contact_support', href: BLOCK_APPEAL_PATH };
+  }
+  if (input.code?.trim().toLowerCase() === USAGE_CREDITS_SPENT_CODE) {
+    return { action: 'top_up', href: TOP_UP_HREF };
   }
   const planTier = requireBillingPlanTier(input.planTier);
   if (block.clearedByCredits && input.billedByStripe && isSelfServePaidPlanTier(planTier)) {
@@ -764,6 +792,12 @@ function reservationError(decision: string): ManagedUsageRequestError {
         402,
         'extra_usage_required',
       );
+    case 'usage_credits_busy':
+      return new ManagedUsageRequestError(
+        'Two answers are already running on your credits. Wait until one is finished, then send this again.',
+        429,
+        'usage_credits_busy',
+      );
     case 'artifact_limit':
       return new ManagedUsageRequestError(
         'This app has used as much AI as one app may in 5 hours. Your other chats and apps are not affected.',
@@ -1194,7 +1228,8 @@ async function attributeToApiKey(
 
 /** Whether usage credits are turned on, which fast mode needs whatever bonus credits remain. */
 export async function usageCreditsEnabled(db: DatabaseAdapter, userId: string): Promise<boolean> {
-  return (await getSpendableCredits(db, userId)).overageEnabled;
+  const credits = await getSpendableCredits(db, userId);
+  return credits.overageEnabled && !credits.onHold;
 }
 
 export type ArtifactRuntimeUsageSubject =
@@ -1237,10 +1272,14 @@ export async function reserveManagedUsageRequest(
     conversationId?: string;
     /** Extra usage bills the request to usage credits whatever the plan windows hold, only while they are turned on. */
     funding?: 'plan' | 'extra_usage';
+    /** A chat turn on credits without a plan: only a few run at once (`credit-call-life.ts`). */
+    countsAsCreditTurn?: boolean;
     /** The app whose page made this call; its calls and spend are capped per app as well. */
     artifactSubject?: ArtifactRuntimeUsageSubject;
     /** The in-flight request this one runs inside; once it has recorded its spend, the rolling windows count it at that spend instead of its holds. */
     parentIdempotencyKey?: string;
+    /** The parent was admitted to finish, so a window that fills on the way does not refuse this. */
+    continuesAdmittedRun?: boolean;
   } & ManagedUsageAmount,
 ): Promise<ManagedUsageRequestReservation> {
   if (input.artifactSubject && input.funding === 'extra_usage') {
@@ -1277,6 +1316,7 @@ export async function reserveManagedUsageRequest(
             flagshipWeekly: getPlanFlagshipWeeklyUsageCapMicrousd(allowance),
           },
         });
+  const windowCaps = input.continuesAdmittedRun && parentIdempotencyKey ? null : caps;
   const breakerDailyMax =
     caps === null ? 'unbounded' : legitimateDailySpendMicrousd(allowance, caps);
   const bound = (sql: string, params: unknown[]) =>
@@ -1315,7 +1355,12 @@ export async function reserveManagedUsageRequest(
       : input.funding === 'extra_usage'
         ? await queryOne(
             input.db,
-            `select * from public.reserve_managed_usage_request_on_extra_usage_microusd(
+            input.countsAsCreditTurn
+              ? `select * from public.reserve_managed_usage_request_on_credits_microusd(
+            $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
+            $7::text, $8::integer, $9::boolean, $10::integer, $11::integer, $12::text
+          )`
+              : `select * from public.reserve_managed_usage_request_on_extra_usage_microusd(
             $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
             $7::text, $8::integer, $9::boolean
           )`,
@@ -1329,6 +1374,9 @@ export async function reserveManagedUsageRequest(
               leaseToken,
               input.leaseSeconds ?? 900,
               input.isFlagship,
+              ...(input.countsAsCreditTurn
+                ? [CREDIT_CALLS_AT_ONCE, CREDIT_CALL_ALIVE_SECONDS, creditCallServer()]
+                : []),
             ],
             { retryLockConflict: true },
           )
@@ -1348,9 +1396,9 @@ export async function reserveManagedUsageRequest(
               resolveEstimatedMicrousd(input),
               leaseToken,
               input.leaseSeconds ?? 900,
-              caps?.session ?? null,
-              caps?.weekly ?? null,
-              caps?.flagshipWeekly ?? null,
+              windowCaps?.session ?? null,
+              windowCaps?.weekly ?? null,
+              windowCaps?.flagshipWeekly ?? null,
               input.isFlagship,
               ...(parentIdempotencyKey ? [parentIdempotencyKey] : []),
             ],
@@ -1452,12 +1500,15 @@ function providerStepDecision(row: Record<string, unknown>): string {
   return decision;
 }
 
+interface StepReservationInput {
+  reservation: ManagedUsageRequestReservation;
+  operationKey: string;
+  planTier: string;
+  isFlagship: boolean;
+}
+
 export async function reserveManagedUsageProviderStep(
-  input: {
-    reservation: ManagedUsageRequestReservation;
-    operationKey: string;
-    planTier: string;
-    isFlagship: boolean;
+  input: StepReservationInput & {
     /**
      * What the request has spent so far at the billed price, from the provider
      * calls that have returned. Recorded before the step is admitted, so the
@@ -1468,22 +1519,83 @@ export async function reserveManagedUsageProviderStep(
   } & ManagedUsageAmount,
 ): Promise<ManagedUsageProviderStepReservation> {
   const stepMicrousd = resolveEstimatedMicrousd(input);
-  if (
-    !PROVIDER_OPERATION_KEY_PATTERN.test(input.operationKey) ||
-    !Number.isInteger(stepMicrousd) ||
-    stepMicrousd < 0
-  ) {
-    throw new ManagedUsageRequestError(
-      'Managed usage provider-step reservation is invalid.',
-      503,
-      'billing_protocol_error',
-    );
-  }
-
-  const reservation = input.reservation;
+  assertStepReservation(input.operationKey, [stepMicrousd]);
   if (input.observedCostMicrousd !== undefined) {
-    await recordManagedUsageObservedCost(reservation, input.observedCostMicrousd);
+    await recordManagedUsageObservedCost(input.reservation, input.observedCostMicrousd);
   }
+  const booked = await bookProviderStep(
+    input,
+    input.reservation.artifactSubjectKey
+      ? 'extend_artifact_runtime_usage_provider_step_microusd'
+      : 'extend_managed_usage_request_provider_step_microusd',
+    [stepMicrousd],
+  );
+  return booked.reservation;
+}
+
+export interface StepToCover extends StepReservationInput {
+  /** The run's spend as far as the caller knows it; the ledger keeps the highest it was told. */
+  spentMicrousd: number;
+  /** What the step is expected to cost. That is held, or what is left when it is less. */
+  expectedMicrousd: number;
+  /** The least the room has to cover for the step to run. */
+  minimumMicrousd: number;
+  /** The run was admitted to finish: no window and no spent month refuses it any more. */
+  hasToFinish: boolean;
+}
+
+/**
+ * Holds what the next step of a run is expected to cost, on top of what the run
+ * has spent, and answers what the step may use of the hold. The ledger compares
+ * both with the hold it has on the request, so the answer is the same after a
+ * handover to a new process, a pause or a restart.
+ */
+export async function coverManagedUsageStep(
+  input: StepToCover,
+): Promise<ManagedUsageProviderStepReservation & { availableMicrousd: number }> {
+  const expected = Math.ceil(input.expectedMicrousd);
+  const amounts = [
+    Math.ceil(input.spentMicrousd),
+    expected,
+    Math.min(expected, Math.ceil(input.minimumMicrousd)),
+  ];
+  assertStepReservation(input.operationKey, amounts);
+  const { reservation, row } = await bookProviderStep(
+    input,
+    'cover_managed_usage_step_microusd',
+    amounts,
+    input.hasToFinish,
+  );
+  return { ...reservation, availableMicrousd: ledgerAmount(row['available_microusd']) ?? 0 };
+}
+
+function assertStepReservation(operationKey: string, amounts: readonly number[]): void {
+  if (
+    PROVIDER_OPERATION_KEY_PATTERN.test(operationKey) &&
+    amounts.every((amount) => Number.isSafeInteger(amount) && amount >= 0)
+  ) {
+    return;
+  }
+  throw new ManagedUsageRequestError(
+    'Managed usage provider-step reservation is invalid.',
+    503,
+    'billing_protocol_error',
+  );
+}
+
+async function bookProviderStep(
+  input: StepReservationInput,
+  functionName:
+    | 'extend_managed_usage_request_provider_step_microusd'
+    | 'extend_artifact_runtime_usage_provider_step_microusd'
+    | 'cover_managed_usage_step_microusd',
+  amounts: readonly number[],
+  hasToFinish?: boolean,
+): Promise<{
+  reservation: ManagedUsageProviderStepReservation;
+  row: Record<string, unknown>;
+}> {
+  const reservation = input.reservation;
   const allowance = await resolveReservationAllowance(
     reservation.db,
     reservation.userId,
@@ -1500,50 +1612,42 @@ export async function reserveManagedUsageProviderStep(
       flagshipWeekly: getPlanFlagshipWeeklyUsageCapMicrousd(allowance),
     },
   });
-  const stepParams = [
-    reservation.userId,
-    reservation.idempotencyKey,
-    reservation.requestHash,
-    reservation.leaseToken,
-    input.operationKey,
-    stepMicrousd,
-    caps.session,
-    caps.weekly,
-    caps.flagshipWeekly,
-    input.isFlagship,
+  const args: Array<[value: unknown, type: string]> = [
+    [reservation.userId, 'text'],
+    [reservation.idempotencyKey, 'text'],
+    [reservation.requestHash, 'text'],
+    [reservation.leaseToken, 'text'],
+    [input.operationKey, 'text'],
+    ...amounts.map((amount): [unknown, string] => [amount, 'bigint']),
+    [caps.session, 'bigint'],
+    [caps.weekly, 'bigint'],
+    [caps.flagshipWeekly, 'bigint'],
+    [input.isFlagship, 'boolean'],
+    ...(hasToFinish === undefined ? [] : [[hasToFinish, 'boolean'] satisfies [boolean, string]]),
   ];
-  const stepBound = (sql: string, params: unknown[]) => {
-    const wrapped = withPlanBreakerAllowance(
-      sql,
-      params,
-      legitimateDailySpendMicrousd(allowance, caps),
+  if (reservation.artifactSubjectKey) {
+    args.push(
+      [reservation.artifactSubjectKey, 'text'],
+      [ROLLING_SESSION_WINDOW_HOURS, 'integer'],
+      [getArtifactRuntimeUsageLimits(allowance).capMicrousd, 'bigint'],
     );
-    return queryOne(reservation.db, wrapped.sql, wrapped.params, { retryLockConflict: true });
-  };
-  const row = reservation.artifactSubjectKey
-    ? await stepBound(
-        `select * from public.extend_artifact_runtime_usage_provider_step_microusd(
-          $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
-          $7::bigint, $8::bigint, $9::bigint, $10::boolean,
-          $11::text, $12::integer, $13::bigint
-        )`,
-        [
-          ...stepParams,
-          reservation.artifactSubjectKey,
-          ROLLING_SESSION_WINDOW_HOURS,
-          getArtifactRuntimeUsageLimits(allowance).capMicrousd,
-        ],
-      )
-    : await stepBound(
-        `select * from public.extend_managed_usage_request_provider_step_microusd(
-          $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
-          $7::bigint, $8::bigint, $9::bigint, $10::boolean
-        )`,
-        stepParams,
-      );
+  }
+  const wrapped = withPlanBreakerAllowance(
+    `select * from public.${functionName}(${args
+      .map(([, type], index) => `$${index + 1}::${type}`)
+      .join(', ')})`,
+    args.map(([value]) => value),
+    legitimateDailySpendMicrousd(allowance, caps),
+  );
+  const row = await queryOne(reservation.db, wrapped.sql, wrapped.params, {
+    retryLockConflict: true,
+  });
 
   const decision = providerStepDecision(row);
   if (decision !== 'covered' && decision !== 'extended' && decision !== 'already_extended') {
+    if (decision === 'declined' && reservation.fundedByUsageCredits) {
+      throw usageCreditsSpentError('mid_turn');
+    }
     const refusal = await planLimitRefusal(decision, {
       db: reservation.db,
       userId: reservation.userId,
@@ -1567,9 +1671,12 @@ export async function reserveManagedUsageProviderStep(
   reservation.estimatedCostMicrousd = reservedMicrousd;
   reservation.estimatedCostCents = ledgerCentsFromMicrousd(reservedMicrousd);
   return {
-    operationResult: decision,
-    estimatedCostMicrousd: reservedMicrousd,
-    estimatedCostCents: reservation.estimatedCostCents,
+    reservation: {
+      operationResult: decision,
+      estimatedCostMicrousd: reservedMicrousd,
+      estimatedCostCents: reservation.estimatedCostCents,
+    },
+    row,
   };
 }
 
@@ -1859,9 +1966,8 @@ export async function recordAbsorbedManagedUsage(
 
 /**
  * What the ledger actually collected for a completed request. A settlement
- * refused terminally leaves the hold as the charge: a turn that cost more than
- * its hold was charged the hold and the rest was absorbed, and one that cost
- * less kept the whole hold.
+ * refused terminally leaves the hold as the charge. One that found less than the
+ * call cost took what was there and recorded the rest on its row.
  */
 function collectedCharge(input: {
   operationResult: unknown;
@@ -1869,6 +1975,7 @@ function collectedCharge(input: {
   settlementStatus: unknown;
   settledCostMicrousd: number;
   heldMicrousd: number;
+  shortfallMicrousd: number;
 }): { collectedMicrousd: number; uncollectedMicrousd: number } {
   if (
     input.operationResult === 'finalized' &&
@@ -1880,7 +1987,28 @@ function collectedCharge(input: {
       uncollectedMicrousd: Math.max(0, input.settledCostMicrousd - input.heldMicrousd),
     };
   }
-  return { collectedMicrousd: input.settledCostMicrousd, uncollectedMicrousd: 0 };
+  return {
+    collectedMicrousd: input.settledCostMicrousd - input.shortfallMicrousd,
+    uncollectedMicrousd: input.shortfallMicrousd,
+  };
+}
+
+/** What a settled call cost above everything the account had left. Asked only of one above its hold. */
+async function readSettlementShortfall(
+  input: ManagedUsageRequestReservation,
+  settledCostMicrousd: number,
+): Promise<number> {
+  if (settledCostMicrousd <= estimateMicrousdOf(input)) return 0;
+  const [row] = await input.db.query<{ uncollected: string | number | null }>(
+    `select (transaction_row.metadata->>'uncollected_microusd')::bigint as uncollected
+       from public.managed_usage_requests request_row
+       join public.credit_transactions transaction_row
+         on transaction_row.user_id = request_row.user_id
+        and transaction_row.metadata->>'idempotency_key' = 'managed-final:' || request_row.id::text
+      where request_row.user_id = $1 and request_row.idempotency_key = $2`,
+    [input.userId, input.idempotencyKey],
+  );
+  return ledgerAmount(row?.uncollected) ?? 0;
 }
 
 export async function finalizeManagedUsageRequest(
@@ -1910,6 +2038,7 @@ export async function finalizeManagedUsageRequest(
     stopped?: boolean;
   },
 ): Promise<ManagedUsageFinalization> {
+  endCreditCall(input);
   const billedMicrousd =
     input.actualCostMicrousd !== undefined
       ? Math.round(input.actualCostMicrousd)
@@ -2056,6 +2185,10 @@ export async function finalizeManagedUsageRequest(
       settlementStatus,
       settledCostMicrousd,
       heldMicrousd: estimateMicrousdOf(input),
+      shortfallMicrousd:
+        settlementStatus === 'succeeded'
+          ? await readSettlementShortfall(input, settledCostMicrousd)
+          : 0,
     });
     if (collection.uncollectedMicrousd > 0) {
       logger.error(
@@ -2090,7 +2223,10 @@ export async function finalizeManagedUsageRequest(
           ? {
               ...usage,
               uncollectedMicrousd: collection.uncollectedMicrousd,
-              uncollectedReason: 'settlement_refused_above_hold',
+              uncollectedReason:
+                settlementStatus === 'terminal'
+                  ? 'settlement_refused_above_hold'
+                  : 'balance_short_of_cost',
             }
           : usage,
       ...attribution,

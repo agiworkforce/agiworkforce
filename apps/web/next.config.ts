@@ -12,6 +12,7 @@ import {
   resolveBotProtectionMode,
 } from './lib/security/bot-protection';
 import { isPlatformHosted } from './lib/server/hosting';
+import { NEWEST_MIGRATION_ENV_VAR, newestMigrationIn } from './lib/server/newest-migration';
 import { writeRouteIsolationCounts } from './lib/legal/route-isolation-counts';
 
 const configDir = path.dirname(fileURLToPath(import.meta.url));
@@ -58,10 +59,12 @@ const botProtectionMode = resolveBotProtectionMode(process.env, isPlatformHosted
 const botProtectionEnabled = botProtectionMode === BOT_PROTECTION_MODES.platform;
 
 const nextConfig: NextConfig = {
-  env:
-    process.env.NODE_ENV === 'development'
+  env: {
+    [NEWEST_MIGRATION_ENV_VAR]: newestMigrationIn(path.join(configDir, 'db/neon')),
+    ...(process.env.NODE_ENV === 'development'
       ? { [BOT_PROTECTION_PUBLIC_ENV_VAR]: botProtectionMode }
-      : {},
+      : {}),
+  },
   ...standaloneOutput,
   ...distDir,
   devIndicators: false,

@@ -16,6 +16,7 @@ import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getClientIp, logSecurityEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { releaseUsageCredits } from '@/lib/services/prepaid-credit-service';
 import { isStripeConfigured } from '@/lib/server/payments/stripe-provider';
 import {
   refundWithinLimit,
@@ -50,7 +51,7 @@ async function exposureOf(
   db: DatabaseAdapter,
   action: OperatorRefundAction,
 ): Promise<OperatorRefundExposure | null> {
-  if (action.action === 'decline') return null;
+  if (action.action === 'decline' || action.action === 'release_credit_hold') return null;
   if (action.action === 'refund') {
     if (auth.staff.kind !== 'platform_admin') requireStripe();
     return resolveStaffRefundExposure(auth, db, {
@@ -67,7 +68,7 @@ async function exposureOf(
 }
 
 function refundStepUpTarget(action: OperatorRefundAction): string {
-  return action.action === 'refund' ? action.chargeId : action.requestId;
+  return 'chargeId' in action ? action.chargeId : action.requestId;
 }
 
 async function handleGet(request: NextRequest): Promise<NextResponse> {
@@ -122,6 +123,30 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
     userAgent: request.headers.get('user-agent') ?? undefined,
     endpoint: '/api/admin/billing-refunds',
   };
+
+  if (action.action === 'release_credit_hold') {
+    if (action.userId === operatorUserId) {
+      throw createError
+        .forbidden('Another member of staff has to clear a hold on your own account.')
+        .asUserSafe();
+    }
+    const details = {
+      actorRole,
+      targetUserId: action.userId,
+      chargeId: action.chargeId,
+      reason: action.note,
+    };
+    await logSecurityEvent(
+      { ...auditContext, details: { ...details, action: 'credit_hold_release_requested' } },
+      { required: true },
+    );
+    const creditsPayAgain = await releaseUsageCredits(db, action.userId, action.chargeId);
+    await logSecurityEvent({
+      ...auditContext,
+      details: { ...details, action: 'credit_hold_released', creditsPayAgain },
+    });
+    return NextResponse.json({ creditsPayAgain }, { headers: NO_STORE });
+  }
 
   if (action.action === 'decline') {
     // What was asked is on record before the decision is written, so a decision

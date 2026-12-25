@@ -341,6 +341,7 @@ function makeLedgerDb(seed: StoredSubscription | null) {
     if (text.includes('from profiles where stripe_customer_id')) return [{ id: 'user_1' }];
     if (text.includes('select id from profiles where id')) return [{ id: 'user_1' }];
     if (text.includes('select email from profiles')) return [{ email: 'buyer@example.com' }];
+    if (text.includes('open_prepaid_credit_period')) return [{ account_id: 'credit_account' }];
     if (text.includes('from token_credits')) {
       return [
         {
@@ -409,6 +410,7 @@ const stripeStub = {
     retrieve: async () => ({ id: 'cus_1', email: 'buyer@example.com', deleted: false }),
   },
   charges: {
+    list: async () => ({ data: [], has_more: false }),
     retrieve: async () => ({ id: 'ch_1', customer: 'cus_1', amount: 2000, amount_refunded: 0 }),
   },
   paymentIntents: {

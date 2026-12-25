@@ -263,19 +263,6 @@ Founder business decisions:
     never above what it reserved. Confirm the allowance as the floor, or set a
     lower one.
 
-Legal and compliance review:
-
-39. **Code proxy calls that settle above their hold (S-F71).** A Code session
-    provider-proxy call whose real cost exceeds its reservation has the
-    settlement refused (`settlement_refused_above_hold` in
-    `apps/web/lib/services/managed-usage-request-service.ts`), and the
-    difference is absorbed, so such a call is under-billed
-    (`WEB-CODE-PROXY-OVER-HOLD-SHORTFALL-01` in `audit/registers/known-flaws.md`).
-    The fixes of this program made holds larger for referenced context, images
-    and hosted search, but did not change the settlement. Options: (A) keep
-    absorbing the excess, which is today's behaviour; (B) settle the excess
-    against the person's balance and show it as its own visible line.
-
 ## From the support ecosystem branch of 2026-12-13
 
 Legal and compliance review:

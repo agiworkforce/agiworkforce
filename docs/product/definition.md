@@ -560,13 +560,14 @@ options; it never trusts a browser-supplied currency. The same
 waitlist/access-code policy gates every supported country until the founder
 opens self-serve paid acquisition.
 
-Paid usage is enforced as overlapping billing-period, rolling seven-day, rolling five-hour, and flagship rolling-week windows. Each paid plan's five-hour allowance is half its weekly allowance, Ultra (`max_15x`) has no five-hour cap (D-2026-12-01-02), and proprietary models may use at most half of each week on every paid plan (D-2026-12-01-08). Free has a rolling 24-hour window in place of five hours: it may use 75% of its month in any 24 hours and 90% in any week (D-2026-12-01-02). The owner of these numbers is `packages/contracts/types/src/managed-usage-limits.ts`. These are spend windows, not seven daily buckets: usage ages out from its original transaction timestamp. Rolling spend windows warn at 80% and hard-stop at 100%; there is no downgrade or 150% financial grace band. The server-owned reservation includes the estimated in-flight request before provider work and serializes concurrent reservations for one tenant.
+Paid usage is enforced as overlapping billing-period, rolling seven-day, rolling five-hour, and flagship rolling-week windows. Each paid plan's five-hour allowance is half its weekly allowance, Ultra (`max_15x`) has no five-hour cap (D-2026-12-01-02), and proprietary models may use at most half of each week on every paid plan (D-2026-12-01-08). Free has a rolling 24-hour window in place of five hours. Until 2027-01-01 it may use 75% of its month in any 24 hours and 90% in any week (D-2026-12-01-02); from then on every Free window is a fifth of Premium's (D-2026-12-24-06). The owner of these numbers is `packages/contracts/types/src/managed-usage-limits.ts`. These are spend windows, not seven daily buckets: usage ages out from its original transaction timestamp. Rolling spend windows warn at 80% and hard-stop at 100%; there is no downgrade or 150% financial grace band. The server-owned reservation includes the estimated in-flight request before provider work and serializes concurrent reservations for one tenant.
 
 An immediate tier upgrade starts a new billing period that day: Stripe charges the new plan's price less a credit for the unused time on the old one. A seat increase keeps the renewal date, and its preview and charge share one signed proration timestamp (`planChangeAnchor` in `apps/web/lib/server/stripe-plan-change.ts`). AGI carries already-consumed billing-period and rolling-window usage into the higher plan; usage never resets on upgrade, and purchased top-ups remain separate. If payment is incomplete or fails, the old plan and its counters remain active until the canonical paid webhook provisions the upgrade.
 
-Top-ups are available only to active Stripe-billed paid plans through the same
-gated commercial policy. They are whole-dollar purchases at 50 public top-up
-units per $1, with a $20 minimum, a $1,000 maximum per purchase and $2,000 a
+Top-ups are available to paid plans billed by Stripe, Apple or Google and, once
+released, to Free, through the same gated commercial policy
+(`docs/architecture/credits.md`). They are whole-dollar purchases at 80 credits
+per $1, with a $10 minimum, a $1,000 maximum per purchase and $2,000 a
 day (`packages/contracts/types/src/billing-topups.ts`). Stripe
 Checkout shows and collects tax separately; the managed-usage ledger receives
 only the pre-tax purchased balance. Unused purchased balance carries across

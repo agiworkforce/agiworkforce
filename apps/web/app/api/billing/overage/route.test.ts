@@ -2,12 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const { mockGetUserScopedDb, mockQuery, mockAudit } = vi.hoisted(() => ({
+const { mockGetUserScopedDb, mockQuery, mockAudit, mockReleased } = vi.hoisted(() => ({
+  mockReleased: vi.fn(async () => false),
   mockGetUserScopedDb: vi.fn(),
   mockQuery: vi.fn(),
   mockAudit: vi.fn(async () => {}),
 }));
 
+type PlatformLeversModule = typeof import('@/lib/feature-flags/platform-levers');
+vi.mock('@/lib/feature-flags/platform-levers', async (importOriginal) => ({
+  ...(await importOriginal<PlatformLeversModule>()),
+  platformLeverOn: mockReleased,
+}));
 vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: (...args: unknown[]) => mockGetUserScopedDb(...args),
 }));
@@ -40,9 +46,22 @@ beforeEach(() => {
   });
 });
 
+const row = (state: Record<string, unknown> = {}) => ({
+  overage_enabled: false,
+  on_hold: false,
+  available_microusd: 0,
+  plan_tier: 'premium',
+  status: 'active',
+  stripe_customer_id: 'cus_1',
+  stripe_subscription_id: 'sub_1',
+  apple_original_transaction_id: null,
+  google_purchase_token: null,
+  ...state,
+});
+
 describe('GET /api/billing/overage', () => {
-  it('reads the overage state through the rls-scoped connection', async () => {
-    mockQuery.mockResolvedValue([{ overage_enabled: true, available_microusd: 5_000_000 }]);
+  it('reads the switch, the balance and the hold through the rls-scoped connection', async () => {
+    mockQuery.mockResolvedValue([row({ overage_enabled: true, available_microusd: 5_000_000 })]);
 
     const response = await GET(req());
 
@@ -51,31 +70,45 @@ describe('GET /api/billing/overage', () => {
     expect(await response.json()).toEqual({
       enabled: true,
       available_microusd: 5_000_000,
+      on_hold: false,
+      self_serve: true,
     });
+  });
+
+  it.each([true, false])('offers credits on Free only once released (%s)', async (released) => {
+    mockReleased.mockResolvedValue(released);
+    mockQuery.mockResolvedValue([row({ plan_tier: null, status: null, on_hold: true })]);
+
+    expect(await (await GET(req())).json()).toMatchObject({ on_hold: true, self_serve: released });
   });
 });
 
 describe('PUT /api/billing/overage', () => {
-  it('updates the caller subscription through the rls-scoped connection', async () => {
-    mockQuery
-      .mockResolvedValueOnce([{ overage_enabled: false, available_microusd: 0 }])
-      .mockResolvedValueOnce([{ overage_enabled: false, available_microusd: 0 }]);
+  it.each([true, false])(
+    'sets the account switch, with or without a plan (%s)',
+    async (enabled) => {
+      mockQuery
+        .mockResolvedValueOnce([{ id: 'user-1' }])
+        .mockResolvedValueOnce([row({ plan_tier: null, status: null, overage_enabled: enabled })]);
 
-    const response = await PUT(req('PUT', { enabled: false }));
+      const response = await PUT(req('PUT', { enabled }));
 
-    expect(response.status).toBe(200);
-    expect(mockQuery.mock.calls[0]?.[1]).toEqual(['user-1', false]);
-    expect(mockAudit).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'user-1', eventType: 'plan_changed' }),
-    );
-  });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ enabled });
+      expect(mockQuery.mock.calls[0]?.[0]).toContain('update public.profiles');
+      expect(mockQuery.mock.calls[0]?.[1]).toEqual(['user-1', enabled]);
+      expect(mockAudit).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'user-1', eventType: 'plan_changed' }),
+      );
+    },
+  );
 
-  it('refuses to enable overage without an active plan', async () => {
+  it('says so when the account could not be updated, and records no change', async () => {
     mockQuery.mockResolvedValueOnce([]);
 
     const response = await PUT(req('PUT', { enabled: true }));
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(503);
     expect(mockAudit).not.toHaveBeenCalled();
   });
 });
