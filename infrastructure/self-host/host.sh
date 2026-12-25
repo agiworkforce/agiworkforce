@@ -9,6 +9,9 @@
 #   agi-host image                the images, on standard input
 #   agi-host activate <commit>    switch to it, check it, and go back by itself if it is not well
 #   agi-host start | stop | status | logs [name]
+#   agi-host remember-erasures     keeps the list of deleted accounts outside the database
+#   agi-host note-access           the reason, on standard input; then open-database [write]
+#   agi-host access-log            who used this machine for what
 #   agi-host backup | restore-test | recover    the last two read the backup key on standard input
 #   agi-host take-over | hand-back [name]       from Neon, or to it; its address on standard input
 #   agi-host ledger | database-address | database-url | scheduled <name>
@@ -26,6 +29,9 @@ CURRENT="$OPT/current"
 WORK="$VAR/work"
 DATABASE=agiworkforce
 KEPT_RELEASES=3
+# While this file is there the tunnel stays shut: a restored database may hold deleted people.
+CLOSED="$VAR/closed"
+KEEP_REPLACED_DAYS=7
 POSTGRES_ID=999
 NODE_ID=1000
 REDIS_ID=999
@@ -117,6 +123,7 @@ create_secrets() {
   install -d -m 711 "$ETC" "$ETC/secrets" "$ETC/tls"
   [ -s "$ETC/secrets/admin-password" ] || random | keep_secret admin-password "$POSTGRES_ID"
   [ -s "$ETC/secrets/app-password" ] || random | keep_secret app-password "$POSTGRES_ID"
+  [ -s "$ETC/secrets/erasure-key" ] || random | keep_secret erasure-key "$NODE_ID"
   if [ ! -s "$ETC/secrets/redis-password" ]; then
     random | keep_secret redis-password 0
     {
@@ -232,6 +239,7 @@ Description=The Cloudflare Tunnel, the only way in
 After=network-online.target
 Wants=network-online.target
 ConditionPathExists=/etc/agi-host/secrets/tunnel-token
+ConditionPathExists=!/var/lib/agi-host/closed
 [Service]
 DynamicUser=yes
 LoadCredential=token:/etc/agi-host/secrets/tunnel-token
@@ -293,6 +301,25 @@ Type=oneshot
 Nice=10
 Environment=HOME=/root
 ExecStart=/usr/local/sbin/agi-host backup
+UNIT
+  cat >"$1/agi-erasures.service" <<'UNIT'
+[Unit]
+Description=Remembers deleted accounts outside the database
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+Nice=10
+Environment=HOME=/root
+ExecStart=/usr/local/sbin/agi-host remember-erasures
+UNIT
+  cat >"$1/agi-erasures.timer" <<'UNIT'
+[Unit]
+Description=Every ten minutes
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=10min
+[Install]
+WantedBy=timers.target
 UNIT
   cat >"$1/agi-backup.timer" <<'UNIT'
 [Unit]
@@ -367,7 +394,7 @@ APT
   unit_files /etc/systemd/system
   chmod 644 /etc/systemd/system/agi-*
   systemctl daemon-reload
-  systemctl enable --now docker agi-fence agi-backup.timer
+  systemctl enable --now docker agi-fence agi-backup.timer agi-erasures.timer
   systemctl enable agi-tunnel
 
   ufw default deny incoming >/dev/null
@@ -492,6 +519,7 @@ activate() {
     ln -sfn "$RELEASES/$commit" "$CURRENT"
     install -m 755 "$RELEASES/$commit/infrastructure/self-host/host.sh" /usr/local/sbin/agi-host
     forget_old_releases
+    finish_erasures
     say "Version ${commit:0:9} is live and well."
     return 0
   fi
@@ -542,13 +570,98 @@ prune_workflows() {
     "$(node_image)" node /release/infrastructure/self-host/prune-workflows.mjs /workflows
 }
 
-store() {
+in_node() { # script, then its arguments
   [ -s "$ETC/secrets/backup-keys" ] || fail "no backup store is set up. Run prepare first."
-  docker run --rm --user "$NODE_ID:$NODE_ID" --memory 1g --network agi_out \
+  local script="$1"
+  shift
+  install -d -m 700 -o "$NODE_ID" -g "$NODE_ID" "$VAR/outbox"
+  docker run --rm --interactive --user "$NODE_ID:$NODE_ID" --memory 1g --network agi_out \
     --env-file "$SETTINGS" --env AGI_BACKUP_KEYS_FILE=/run/agi/keys \
     --volume "$ETC/secrets/backup-keys:/run/agi/keys:ro" --volume "$VAR/outbox:/outbox" \
+    --env AGI_ERASURE_KEY_FILE=/run/agi/erasure-key --volume "$ETC/secrets/erasure-key:/run/agi/erasure-key:ro" \
     --volume "$(readlink "$CURRENT"):/release:ro" \
-    "$(node_image)" node /release/infrastructure/self-host/backup-store.mjs "$@"
+    "$(node_image)" node "/release/infrastructure/self-host/$script" "$@"
+}
+store() { in_node backup-store.mjs "$@" </dev/null; }
+
+# Whose account is gone is written down outside the database every ten minutes, by keyed hash, so a
+# restore on this machine or another can delete those people again.
+remember_erasures() {
+  local lines
+  lines=$(agi_db -e PGDATABASE="$DATABASE" postgres agi-db erased </dev/null)
+  printf '%s\n' "$lines" | in_node erasures.mjs save
+  date -u +%s >"$VAR/last-erasures"
+}
+
+# In the restored database, before anybody can reach it: marks everybody on the list again.
+mark_erased() {
+  local accounts again
+  accounts=$(agi_db -e PGDATABASE="$1" postgres agi-db accounts </dev/null)
+  again=$(printf '%s\n' "$accounts" | in_node erasures.mjs match "$2")
+  if [ -z "$again" ]; then
+    say "Nobody in this copy has deleted their account or workspace since."
+    return 0
+  fi
+  say "Marked to be deleted again: $(printf '%s\n' "$again" | agi_db -e PGDATABASE="$1" postgres agi-db erase-again)."
+}
+
+shut() {
+  touch "$CLOSED"
+  systemctl stop agi-tunnel
+}
+
+# The app deletes them as it deletes anybody, with nobody else let in. Only then the tunnel opens.
+finish_erasures() {
+  [ -f "$CLOSED" ] || return 0
+  local left tries=0
+  while :; do
+    left=$(agi_db -e PGDATABASE="$DATABASE" postgres agi-db still-there </dev/null)
+    [ "$left" != 0 ] || break
+    tries=$((tries + 1))
+    [ "$tries" -le "${AGI_ERASE_TRIES:-90}" ] ||
+      fail "$left deleted accounts or workspaces still have data, so the product stays shut. Look with: live.sh logs web, then: live.sh start"
+    [ "$tries" -gt 1 ] || say "Shut to everybody while $left accounts or workspaces are deleted again."
+    scheduled purge-deleted-accounts >/dev/null || true
+    scheduled purge-deleted-organizations >/dev/null || true
+    scheduled drain-background-jobs >/dev/null || true
+    sleep "${AGI_ERASE_PAUSE:-10}"
+  done
+  rm -f "$CLOSED"
+  systemctl start agi-tunnel
+  say "Everything deleted since that backup is deleted again. The product is open."
+}
+
+# Copies a restore put aside hold people who may be gone from the live database.
+drop_replaced() {
+  local name day today
+  today=$(date -u +%s)
+  agi_db postgres psql -X -q -At -c "SELECT datname FROM pg_database WHERE datname LIKE '${DATABASE}_before_%'" </dev/null |
+    while IFS= read -r name; do
+      day=${name##*_before_}
+      [ $(((today - $(date -u -d "${day:0:8}" +%s)) / 86400)) -ge "$KEEP_REPLACED_DAYS" ] || continue
+      agi_db postgres psql -X -q -c "DROP DATABASE \"$name\"" </dev/null
+      say "Removed $name, which a restore had replaced."
+    done
+}
+
+# ---------------------------------------------------------------- who looked
+
+record() { printf '%s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${SUDO_USER:-root}" "$*" >>"$VAR/access.log"; }
+
+note_access() {
+  local reason
+  IFS= read -r reason || true
+  [ "${#reason}" -ge 10 ] || fail "write down why, in a sentence."
+  record "reason: $(printf '%s' "$reason" | tr -cd '[:print:]' | cut -c1-300)"
+  touch "$VAR/access-noted"
+}
+
+open_database() {
+  local options="-c log_statement=all -c application_name=opened-by-hand"
+  [ -n "$(find "$VAR/access-noted" -mmin -5 2>/dev/null)" ] || fail "live.sh asks for the reason first; use live.sh open-database."
+  rm -f "$VAR/access-noted"
+  if [ "${1:-}" != write ]; then options="$options -c default_transaction_read_only=on"; fi
+  compose exec -u postgres -e PGDATABASE="$DATABASE" -e PGOPTIONS="$options" postgres psql
 }
 
 clean_work() { rm -rf "${WORK:?}"/* "$VAR/outbox"; }
@@ -559,7 +672,7 @@ fresh_work() {
 drop_check() { agi_db postgres psql -q -c 'DROP DATABASE IF EXISTS agi_restore_check' >/dev/null 2>&1 || true; }
 
 backup() {
-  local recipient bundle address
+  local recipient bundle address outcome=0
   recipient=$(setting AGI_BACKUP_RECIPIENT)
   printf '%s' "$recipient" | grep -Eq '^age1[a-z0-9]+$' || fail "no backup key is set up. Run prepare first."
   exec 9>"$VAR/backup.lock"
@@ -568,11 +681,15 @@ backup() {
   fresh_work
   drop_check
   prune_workflows
+  drop_replaced
+  remember_erasures || say "Deleted accounts could not be written down. The backup goes on without."
+  date -u +%Y-%m-%dT%H:%M:%SZ >"$WORK/made"
   agi_db -e PGDATABASE="$DATABASE" postgres agi-db dump /work/database.dump </dev/null
   # Restored on this machine before it leaves, so a backup that cannot be restored is never sent.
   agi_db postgres agi-db restore /work/database.dump agi_restore_check </dev/null
   bundle="$VAR/outbox/bundle.age"
-  cp "$ETC/web.imported.env" "$SETTINGS" "$WORK/"
+  cp "$ETC/web.imported.env" "$SETTINGS" "$ETC/secrets/erasure-key" "$WORK/"
+  cp "$VAR/access.log" "$WORK/" 2>/dev/null || : >"$WORK/access.log"
   printf '%s\n' "$(current)" >"$WORK/release"
   # The volume appears with the first start of the app.
   if docker volume inspect agi-workflows >/dev/null 2>&1; then
@@ -580,11 +697,17 @@ backup() {
   else
     tar -cf "$WORK/workflows.tar" --files-from /dev/null
   fi
-  tar -C "$WORK" -cf - database.dump database.dump.manifest workflows.tar web.imported.env host.env release |
+  tar -C "$WORK" -cf - database.dump database.dump.manifest workflows.tar web.imported.env host.env release made erasure-key access.log |
     age --encrypt --recipient "$recipient" --output "$bundle"
   chown "$NODE_ID:$NODE_ID" "$bundle"
-  store put /outbox/bundle.age
+  store put /outbox/bundle.age || outcome=$?
+  # 3 says: it is stored, but no old copy is deleted until a person has looked.
+  [ "$outcome" -eq 0 ] || [ "$outcome" -eq 3 ] || fail "the backup did not reach the store."
   date -u +%s >"$VAR/last-backup"
+  if [ "$outcome" -eq 3 ]; then
+    say "The monitor is not told that all is well, so that somebody comes and looks."
+    return 0
+  fi
   address=$(setting AGI_BACKUP_HEARTBEAT_URL)
   [ -z "$address" ] || curl -fsS --max-time 20 -o /dev/null "$address" || true
 }
@@ -609,9 +732,10 @@ restore_test() {
   say "The newest backup came back from the store, opened with your key and restored."
 }
 
-# Puts a restored database in place of the live one. The old one stays under another name.
+# Puts a restored database in place of the live one. The old one stays under another name for a week,
+# or goes at once when it still exists elsewhere.
 adopt() {
-  local name="$1" kept
+  local name="$1" old="$2" kept
   kept="${DATABASE}_before_$(date -u +%Y%m%d%H%M%S)"
   compose stop web scheduler
   agi_db postgres psql -q -v ON_ERROR_STOP=1 <<SQL
@@ -619,7 +743,9 @@ SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('$DATAB
 ALTER DATABASE $DATABASE RENAME TO $kept;
 ALTER DATABASE $name RENAME TO $DATABASE;
 SQL
-  say "The earlier database is kept as $kept. Remove it once you are sure: DROP DATABASE $kept"
+  if [ "$old" = drop ]; then
+    agi_db postgres psql -q -c "DROP DATABASE $kept" </dev/null
+  else say "The replaced database is kept as $kept for $KEEP_REPLACED_DAYS days and then removed."; fi
 }
 
 take_over() {
@@ -631,7 +757,7 @@ take_over() {
   agi_db_elsewhere "$VAR/elsewhere" dump /work/database.dump </dev/null
   agi_db postgres psql -q -c 'DROP DATABASE IF EXISTS agi_incoming'
   agi_db postgres agi-db restore /work/database.dump agi_incoming </dev/null
-  adopt agi_incoming
+  adopt agi_incoming drop
 }
 
 hand_back() {
@@ -648,18 +774,23 @@ hand_back() {
 
 recover() {
   trap clean_work EXIT
+  # What the machine still knows about deleted accounts, when it is this one that is being repaired.
+  remember_erasures 2>/dev/null || say "The list of deleted accounts could not be refreshed; the one in the store is used."
   fresh_work
   fetch_backup "$@"
   agi_db postgres psql -q -c 'DROP DATABASE IF EXISTS agi_incoming'
   agi_db postgres agi-db restore /work/database.dump agi_incoming </dev/null
+  keep_secret erasure-key "$NODE_ID" <"$WORK/erasure-key"
+  mark_erased agi_incoming "$(cat "$WORK/made")"
   install -m 600 -o root -g root "$WORK/web.imported.env" "$ETC/web.imported.env"
   write_web_settings
-  adopt agi_incoming
+  shut
+  adopt agi_incoming keep
   if docker volume inspect agi-workflows >/dev/null 2>&1; then
     tar -x -C "$(docker volume inspect -f '{{.Mountpoint}}' agi-workflows)" -f "$WORK/workflows.tar"
   fi
-  say "Restored. People who deleted their account since then must be deleted again before anyone"
-  say "gets in: docs/runbooks/database-backup-restore.md, Replaying erased accounts."
+  say "Restored, and shut to everybody. Now run: live.sh update with the commit. It deletes again whoever"
+  say "deleted their account since this copy, and only then opens the product."
 }
 
 # ---------------------------------------------------------------- looking
@@ -681,16 +812,24 @@ show_status() {
   else
     say "Last backup: never"
   fi
+  if [ -f "$CLOSED" ]; then say "SHUT: a restore is not finished. Run: live.sh start"; fi
+  if [ $(($(date +%s) - $(cat "$VAR/last-erasures" 2>/dev/null || echo 0))) -gt 7200 ]; then
+    say "Deleted accounts: not written down in the last two hours, so a restore could bring somebody back."
+  fi
+  if [ -s "$ETC/secrets/backup-keys" ]; then
+    store check 2>/dev/null || say "Oldest backup: the store did not answer"
+  fi
   say "Memory: $(free -m | awk '$1 == "Mem:" { print $3 " of " $2 " MB used" }'). Disk: $(df -Ph / | awk 'NR == 2 { print $5 " used, " $4 " free" }')."
   if [ -f "$ETC/locked" ]; then say "SSH port: closed"; else say "SSH port: open, close it with: live.sh lock"; fi
   if [ -f /var/run/reboot-required ]; then say "A security update restarts this machine at 04:45 UTC."; fi
 }
 
-show_logs() {
+show_logs() { # name, and `full` for everything that is still kept
+  local lines=150
+  if [ "${2:-}" = full ]; then lines=all; fi
   case "${1:-web}" in
-    backup) journalctl --no-pager -n 80 -u agi-backup ;;
-    tunnel) journalctl --no-pager -n 80 -u agi-tunnel ;;
-    web | gateway | scheduler | relay | scanner | postgres | redis) compose logs --no-color --tail 150 "${1:-web}" ;;
+    backup | tunnel) journalctl --no-pager -n "$lines" -u "agi-$1" ;;
+    web | gateway | scheduler | relay | scanner | postgres | redis) compose logs --no-color --timestamps --tail "$lines" "${1:-web}" ;;
     *) fail "there is no log called $1. Use web, gateway, scheduler, relay, scanner, postgres, redis, tunnel or backup." ;;
   esac
 }
@@ -708,7 +847,7 @@ scheduled() {
 uninstall_machine() {
   [ "${1:-}" = remove-everything ] || fail "live.sh asks you first; use live.sh uninstall."
   if [ -n "$(current)" ]; then compose down --volumes --timeout 60 || true; fi
-  systemctl disable --now agi-tunnel agi-fence agi-backup.timer 2>/dev/null || true
+  systemctl disable --now agi-tunnel agi-fence agi-backup.timer agi-erasures.timer 2>/dev/null || true
   rm -f /etc/systemd/system/agi-* /etc/apt/apt.conf.d/52agi
   systemctl daemon-reload
   docker image ls -q 'agi-*' 2>/dev/null | xargs -r docker image rm --force >/dev/null 2>&1 || true
@@ -719,6 +858,10 @@ uninstall_machine() {
 main() {
   local command="${1:-}" secret
   [ $# -eq 0 ] || shift
+  case "$command" in
+    '' | status | list-backups | remember-erasures | ledger | has-images | install | uninstall) ;;
+    *) if [ -d "$VAR" ]; then record "$command" "$@"; fi ;;
+  esac
   case "$command" in
     install) install_machine ;;
     settings) save_settings ;;
@@ -732,13 +875,23 @@ main() {
     image) docker image load --quiet ;;
     has-images) has_images "${1:-}" ;;
     activate) activate "${1:-}" ;;
-    start) bring_up "$(current)" && say "Started, and it is well." ;;
+    start)
+      bring_up "$(current)" || fail "it is not well. Look with: live.sh logs"
+      finish_erasures
+      say "Started, and it is well."
+      ;;
+    remember-erasures) remember_erasures ;;
+    note-access) note_access ;;
+    open-database) open_database "$@" ;;
+    access-log) cat "$VAR/access.log" ;;
     stop) compose stop && say "Stopped. The data stays, and it does not start again by itself until you say start." ;;
     status) show_status ;;
     logs) show_logs "$@" ;;
     backup) backup ;;
     restore-test) restore_test "$@" ;;
     recover) recover "$@" ;;
+    list-backups) store list ;;
+    accept-small-backup) store accept ;;
     take-over) take_over ;;
     hand-back) hand_back "$@" ;;
     ledger) applied ;;
@@ -749,7 +902,7 @@ main() {
     unlock) unlock ;;
     uninstall) uninstall_machine "$@" ;;
     *)
-      sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
       exit 2
       ;;
   esac

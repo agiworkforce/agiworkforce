@@ -25,6 +25,9 @@ const sql = (text, database) => {
   return result.stdout.trim();
 };
 
+const OFFICE = '00000000-0000-4000-8000-000000000001';
+const HELD = '00000000-0000-4000-8000-000000000002';
+
 test(
   'a database arrives the same, with its rights, and a changed copy is refused',
   { skip },
@@ -79,6 +82,51 @@ test(
       't',
     );
     assert.match(run('bash', [SCRIPT, 'ledger'], COPY).stdout, /^0001_first\.sql a{64}$/m);
+
+    // Whoever deleted their account since the copy is marked again in the restored database.
+    sql(
+      `CREATE TABLE profiles (id text primary key, deletion_scheduled_for timestamptz, deletion_requested_at timestamptz);
+     CREATE TABLE erasure_tombstones (user_id text primary key, last_swept_at timestamptz not null default now(), erased_at timestamptz);
+     CREATE TABLE organizations (id uuid primary key, deletion_scheduled_for timestamptz, deletion_requested_at timestamptz);
+     CREATE TABLE legal_holds (organization_id uuid, released_at timestamptz);
+     INSERT INTO organizations VALUES ('${OFFICE}', null), ('${HELD}', '2026-01-01Z');
+     INSERT INTO legal_holds VALUES ('${HELD}', null);
+     INSERT INTO profiles VALUES ('back', null), ('leaving', null), ('stays', null), ('already', '2027-01-05Z');
+     INSERT INTO erasure_tombstones VALUES ('gone', now(), '2026-12-01Z'), ('back', now(), '2026-12-02Z'), ('open', now(), null)`,
+      COPY,
+    );
+    const agiDb = (command, input) =>
+      spawnSync('bash', [SCRIPT, command], {
+        encoding: 'utf8',
+        input,
+        env: { ...process.env, PGDATABASE: COPY },
+      });
+    assert.deepEqual(agiDb('erased').stdout.trim().split('\n').sort(), [
+      `account|${OFFICE}|`,
+      'account|back|',
+      'account|leaving|',
+      'account|stays|',
+      `due|${HELD}|2026-01-01T00:00:00Z`,
+      'due|already|2027-01-05T00:00:00Z',
+      'erased|back|2026-12-02T00:00:00Z',
+      'erased|gone|2026-12-01T00:00:00Z',
+      'erased|open|',
+    ]);
+    assert.equal(agiDb('accounts').stdout.trim().split('\n').length, 6);
+    const marked = agiDb(
+      'erase-again',
+      `erased|back|\ndue|leaving|2027-02-01T00:00:00Z\ndue|${OFFICE}|2026-01-01T00:00:00Z\n`,
+    );
+    assert.equal(marked.stdout.trim(), '3', marked.stderr);
+    assert.equal(agiDb('still-there').stdout.trim(), '2');
+    assert.equal(
+      sql("SELECT erased_at IS NULL FROM erasure_tombstones WHERE user_id = 'back'", COPY),
+      't',
+    );
+    assert.equal(
+      sql('SELECT count(*) FROM profiles WHERE deletion_scheduled_for IS NOT NULL', COPY),
+      '2',
+    );
 
     assert.match(restore().stderr, /exists already/);
     sql(`DROP DATABASE ${COPY}`);

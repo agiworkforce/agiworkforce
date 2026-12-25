@@ -491,8 +491,35 @@ describe('/status', () => {
     await renderStatus();
 
     const levels = screen.getByRole('list', { name: 'Measured service levels' });
-    expect(rowValue(levels, 'Chat')).toContain('No samples in the last 28 days');
+    expect(rowValue(levels, 'Chat')).toBe('ChatNo samples in the last 28 days');
     expect(levels).not.toHaveTextContent('100.00%');
+  });
+
+  it('reports what was measured and promises no figure', async () => {
+    sloAttainment.mockResolvedValue([
+      {
+        id: 'chat-availability',
+        domain: 'Chat',
+        kind: 'availability',
+        objective: 0.999,
+        windowDays: 28,
+        windowStart: '2026-08-24T00:00:00.000Z',
+        windowEnd: CHECKED_AT,
+        samples: 2000,
+        good: 1990,
+        attainment: 0.995,
+        errorBudgetRemaining: 0,
+        latencyP95Ms: 840,
+      },
+    ]);
+
+    await renderStatus();
+
+    const levels = screen.getByRole('list', { name: 'Measured service levels' });
+    expect(rowValue(levels, 'Chat')).toBe(
+      'Chat99.50% of 2,000 events over 28 days · 95th percentile 840ms',
+    );
+    expect(document.body).not.toHaveTextContent(/99\.9%|error budget left/);
   });
 
   it('links the out-of-band mirror only when one is configured', async () => {

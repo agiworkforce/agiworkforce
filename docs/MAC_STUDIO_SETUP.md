@@ -43,7 +43,8 @@ malware scanner), a build 14 GB for a quarter of an hour, and macOS wants the re
 3. **Remote Login**, so you can unlock the Mac from another computer at home after a power cut: System Settings, General,
    Sharing, **Remote Login** on, only for your account. It needs macOS 26 and a network cable.
 4. **One account for you**, with a long password. Nobody else logs in to this Mac.
-5. **Power.** Plug the Mac and the router into a small battery (UPS) if you have one. It is the only thing that helps
+5. **Where it stands.** In the United States: every public page says that is where the data is. Elsewhere, stop and ask first.
+6. **Power.** Plug the Mac and the router into a small battery (UPS) if you have one. It is the only thing that helps
    against a power cut, see "Restarts" below.
 
 Check, in Terminal:
@@ -156,7 +157,10 @@ The last lines must say `fail 0`.
 Open <https://dash.cloudflare.com>. The domain must be there already. Keep the pages with secrets open until step 6.
 
 1. **A bucket for backups.** R2 object storage, **Create bucket**, name `agi-backups`, private. In it **Settings**, **Bucket
-   lock rules**, one rule: prefix `backups/`, 7 days. Somebody who breaks in can then not delete last week.
+   lock rules**, one rule: prefix `backups/`, 7 days. Somebody who breaks in can then not delete last week. Below it
+   **Object Lifecycle Rules**, one rule: prefix `backups/`, delete after 30 days. Our privacy page promises that a copy is gone
+   within 35 days; the machine deletes them itself, and this is the net below it. Cloudflare may take a day longer. Both rules must name
+   `backups/` and nothing wider: the list of deleted accounts lives beside it, in `erasures/`, and may not be locked or expire.
 2. **Its key.** R2 object storage, **Manage** beside API Tokens, **Create Account API token**, **Object Read & Write**, only
    `agi-backups`. It shows an Access Key ID, a Secret Access Key and an address ending in `r2.cloudflarestorage.com`.
 3. **The tunnel.** Networking, Tunnels, **Create a tunnel**, name `agi-live`, **Create Tunnel**, system Debian, arm64. Copy
@@ -268,11 +272,10 @@ bash infrastructure/self-host/live.sh backup && bash infrastructure/self-host/li
 The second line fetches the backup from Cloudflare, opens it with your key and restores it. It must end with `opened with your key
 and restored`.
 
-**An alarm that costs nothing.** The Mac cannot tell you that it is off, so something outside must notice. **You** open a free
-account at <https://healthchecks.io> (20 monitors free, read 2026-12-25) and make two: `product` with a period of 10 minutes and a grace of 20, and
-`backup` with 1 day and 6 hours. Put the first address into the app's settings as `AGI_UPTIME_HEARTBEAT_URL` and the second into
-`~/.agi-live/live.env` as `AGI_BACKUP_HEARTBEAT_URL`, then run `prepare` again. The product signs in every 10 minutes after checking its
-database, cache, sign-in and payments. When it stays silent, you get an email.
+**An alarm that costs nothing.** The Mac cannot tell you that it is off, so something outside must notice. **You** open the free
+account and make two heartbeats and one page monitor: `docs/runbooks/incident-response.md`, "Setup (founder)", steps 2 to 4. The
+product signs in every 10 minutes after checking its database, cache, sign-in and payments. When it stays silent, you get an email.
+The backup alarm also rings when a backup was made but is much smaller than before: `live.sh check` says what to do.
 
 ## 11. The switch (You and Claude, 15 minutes, on a quiet morning)
 
@@ -400,7 +403,7 @@ values behind. Fill in the others in this order, account by account:
 | E2B                             | `E2B_API_KEY`, `AGI_E2B_EXECUTION`, `AGI_E2B_COMPUTE_MICROUSD_PER_SECOND`                                                                                                                    | no code execution                        |
 | Resend                          | `RESEND_API_KEY`, `AGI_NOTIFICATIONS_FROM_EMAIL`                                                                                                                                             | no mail                                  |
 | GitHub App                      | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_BASE64`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET`                                             | no GitHub connector                      |
-| Healthchecks.io                 | `AGI_UPTIME_HEARTBEAT_URL`                                                                                                                                                                   | nobody hears that the product is down    |
+| Better Stack                    | `AGI_UPTIME_HEARTBEAT_URL`                                                                                                                                                                   | nobody hears that the product is down    |
 
 **Never make up a new value for a key the live product already has.** The three `..._ENCRYPTION_KEY` names open what is stored in the
 database. With a new value every connection and second factor is lost. If Vercel shows one as empty and nobody kept it, stop and ask.
@@ -490,4 +493,4 @@ with the live product, which sees neither.
   <https://support.apple.com/guide/security/sec8447f5049/web>. `fdesetup authrestart`, `pmset autorestart`: the manual pages on the Mac, `man fdesetup`, `man pmset`
 - Cloudflare: `docs/runbooks/self-host.md`, Sources
 - Vercel's switch for scheduled jobs (updated 2026-12-11): <https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs>
-- Free monitors: <https://healthchecks.io/pricing/>. History scan: <https://github.com/gitleaks/gitleaks>
+- Free monitors: <https://betterstack.com/pricing>. History scan: <https://github.com/gitleaks/gitleaks>

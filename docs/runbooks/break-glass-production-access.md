@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-11
+Last updated: 2026-12-25
 
 ## Why this exists
 
@@ -24,6 +24,22 @@ tenant being assembled by hand in the database.
 operator requires an approved, unexpired grant naming that workspace and the
 scope of the read. There is no exception for an incident: an incident is the
 case the eight-hour ceiling and the one-hour default were sized for.
+
+## Opening the database by hand
+
+Since the product runs on our own Mac Studio, one person can reach everything on it: whoever has the
+Mac's password. No code can stop that person, so three things make it visible instead:
+
+- `bash infrastructure/self-host/live.sh open-database` is the only way that is allowed. It asks for a
+  reason, writes it down with the time, and opens the database read-only. The word `write` behind it
+  allows changes and asks again. Every statement typed there is in the database's log.
+- `live.sh access-log` shows every command given to the machine. A copy goes into each night's encrypted
+  backup, where the store's lock keeps it for seven days, so a line removed on the Mac is still in the copy.
+- Allowed reasons: repairing the product, a legal duty, or a person's own request about their own data. A
+  customer's workspace is never one of them without the grant below.
+
+With one operator nobody can approve a grant, because a second person must. Until there is one, a
+workspace's content is not read at all; ask its owner to send what is needed.
 
 ## Requesting and approving
 
@@ -93,10 +109,12 @@ result is visible to somebody other than the person doing it.
 1. **Revoke live grants.** `GET /api/admin/support-access?status=approved`,
    then `action: "revoke"` on anything the departing operator requested.
 2. **Remove them from the operator allowlist.** `AGI_PLATFORM_ADMIN_USER_IDS`
-   in the production environment. Until this is done they can still request a
+   in the app's settings, then `live.sh update` with the running commit. Until this is done they can still request a
    grant, and a second approver might approve it out of habit.
-3. **Remove their database credentials.** Both the Neon role and any local
-   connection string. A grant is the authorisation; the credential is the
+3. **Remove their access to the Mac.** Change its password and the FileVault
+   recovery key, remove their SSH key from `~/.ssh/authorized_keys` and their
+   address from the Cloudflare Access login. Then remove any Neon role and any
+   connection string they still have. A grant is the authorisation; the credential is the
    capability, and offboarding has to take both.
 4. **Remove their KMS access.** The IAM principal that can call
    `Decrypt`/`GenerateDataKey` on the platform key, and any grant on a
@@ -132,6 +150,6 @@ Twice a year, and after any change to the tables above:
 2. Attempt a support read after it expires. Confirm the refusal, then confirm a
    `refused` row exists for it.
 3. Run the verify endpoint. Confirm `intact: true`.
-4. On a throwaway Neon branch only, delete one event row with the trigger
+4. On a throwaway copy of the database only, delete one event row with the trigger
    disabled and re-run verify. Confirm it reports the break and names the entry.
    Never do this against production data.

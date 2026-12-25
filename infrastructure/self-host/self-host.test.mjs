@@ -336,6 +336,12 @@ test('a backup is compared with what the store gives back, and the newest one is
           }
         : null,
     put: async (key, body) => (objects.set(key, Buffer.from(body)), true),
+    list: async (prefix) => ({
+      objects: [...objects]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, body]) => ({ key, size: body.length })),
+      complete: true,
+    }),
     delete: async (key) => objects.delete(key),
   };
   let time = Date.parse('2027-01-01T02:35:00Z');
@@ -350,6 +356,12 @@ test('a backup is compared with what the store gives back, and the newest one is
   time += 86_400_000;
   await assert.rejects(() => backups.put(Buffer.from('third')), /reads back different/);
   assert.equal((await createBackups({ store, maxBytes: 1000 }).list()).length, 2);
+  // The damaged upload is not the newest backup, and the next good night clears it away.
+  damage = false;
+  assert.equal((await backups.get()).bytes.toString(), 'second');
+  time += 86_400_000;
+  await backups.put(Buffer.from('fourth'));
+  assert.equal([...objects.keys()].filter((key) => key.startsWith('backups/')).length, 3);
 });
 
 test('only workflow runs that ended over a week ago are removed, with all their files', (t) => {

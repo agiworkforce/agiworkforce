@@ -3,7 +3,7 @@
 Status: Draft, **not reviewed by counsel**
 Legal review: pending-counsel
 Owner: Founder (no incident commander is designated; see [Open gaps](#open-gaps))
-Last updated: 2026-12-19
+Last updated: 2026-12-25
 Applies to: AGI Automation LLC, all surfaces (web, desktop, mobile, extensions, CLI, signaling server)
 
 This runbook exists because India's Digital Personal Data Protection Act, 2023
@@ -90,9 +90,21 @@ was.
 3. **Preserve evidence before remediating.**
    - Do **not** rotate credentials, delete rows, or redeploy until logs are
      captured, remediation destroys the timeline.
-   - Capture Vercel runtime logs for the affected window. They are
-     vendor-retained on the vendor's own schedule, which we do not set, so treat
-     them as expiring.
+   - Copy the logs off the Mac first. Each program keeps about 100 MB and then
+     loses the oldest part, so on a busy day they are gone within hours:
+
+     ```sh
+     for name in web gateway scheduler relay postgres redis tunnel backup; do
+       bash infrastructure/self-host/live.sh logs $name full >~/incident-$name.log
+     done
+     bash infrastructure/self-host/live.sh access-log >~/incident-access.log
+     ```
+
+     Cloudflare keeps its own record of requests and sign-ins under Security,
+     Events and under Zero Trust, Logs; take screenshots the same day, because
+     how long it keeps them depends on the plan. Vercel keeps logs from before the move, on its
+     own schedule.
+
    - Snapshot the security audit log:
      `select * from public.security_audit_logs where created_at >= $since order by created_at;`
      This table is purged at 90 days by the daily
@@ -102,15 +114,31 @@ was.
      surviving row, so what retention was actually applied is readable from the
      same table:
      `select created_at, details from public.security_audit_logs where event_type = 'retention_purge' order by created_at desc;`
-   - Snapshot the relevant Neon tables (`pg_dump` of the affected tables, or a
-     point-in-time branch) before any corrective UPDATE or DELETE.
+   - Keep the database as it is now, before any corrective UPDATE or DELETE:
+     `live.sh backup` makes an encrypted copy that the store's lock protects for
+     seven days. Write down its name. It is evidence, so download it from R2 within
+     those seven days; after them the normal clearing may take it.
    - Note the deployment SHA and the migration head (`apps/web/db/neon/`).
-4. **Contain**, once evidence is captured. Revoke sessions and API keys, disable
+4. **Contain**, once evidence is captured. The fastest stop for everything is
+   `live.sh stop`, or deleting the tunnel's routes in Cloudflare. Revoke sessions and API keys, disable
    the affected route or feature flag, or take the surface down. Containment
    beats uptime here.
 5. **Start the incident record.** One document, appended to, never rewritten:
    what was seen, when, by whom, what was done, and what is still unknown. The
    Board report in §4 is assembled from this.
+
+### When it is the machine itself
+
+These did not exist while Vercel and Neon ran the product. Each is a personal data breach unless the
+answer in the last column holds.
+
+| What happened                                    | Do at once                                                                                                                                                                                                                                                                | What decides how bad it is                                                                                                                                      |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The Mac is stolen or missing**                 | Lock or erase it in Find My. In Cloudflare delete the tunnel `agi-live` and its key, and the R2 keys. Make new keys at Stripe, Clerk, Resend, GitHub, E2B and every model provider. Then bring the product back on another machine: `docs/runbooks/self-host.md`          | FileVault: a Mac that was off or locked is unreadable without the password. One that was unlocked, or whose password somebody knows, gave up everything         |
+| **Somebody knows the password, or used the Mac** | Take the network cable out; do not switch it off. Copy the logs, `last`, and System Settings, Users & Groups. Then change the password, and every key above                                                                                                               | `live.sh access-log` and `last` show commands and sign-ins, but whoever had the password could change both. The copy in last night's backup is the one to trust |
+| **The backup key got out**                       | Delete the R2 keys of `agi-backups` first, so nobody can fetch what it opens. Look in Cloudflare whether somebody did. Then a new key: remove `AGI_BACKUP_RECIPIENT` from `~/.agi-live/live.env` and run `prepare`; old copies stay readable with the old key for 35 days | Whether the copies were fetched: the key alone opens nothing. If it cannot be ruled out, treat every account as affected                                        |
+| **The backup key is lost**                       | Not a leak, but nothing could be restored. Make a new key as above and run `live.sh backup` and `test-backup` the same hour                                                                                                                                               | Nothing leaked. It becomes a loss of availability only if the Mac fails before the new copy is made                                                             |
+| **A disk or Mac leaves without being erased**    | Treat it as stolen                                                                                                                                                                                                                                                        | FileVault, as above                                                                                                                                             |
 
 ---
 
@@ -128,7 +156,7 @@ far and are updated.
 | Which surface / trust boundary?         | Local, BYOK and Managed Cloud are separate. **Local-mode data never reaches us**, so a server-side breach cannot expose it, say so explicitly, because it materially narrows scope                                                                                                                                                                                                                                 |
 | Was it encrypted or pseudonymised?      | Object storage split: new uploads (generated media, chat attachments, knowledge files) are in the private bucket; the public bucket holds profile pictures and objects stored before uploads moved to the private bucket (`lib/server/object-storage.ts`, `lib/server/media-storage.ts`). BYOK keys are encrypted on-device. `waitlist.email` is a SHA-256 digest; `cloud_managed_waitlist.email` is **plaintext** |
 | Third parties involved?                 | `apps/web/app/subprocessors/page.tsx`, **but that page is currently incomplete**, see [Open gaps](#open-gaps). Cross-check `resend-client.ts`, the video and geocoding providers, and the model providers in `lib/server/provider-endpoints.ts`                                                                                                                                                                    |
-| Did any of it leave India?              | The primary database (Neon) and the sign-in service (Clerk) are in the United States; every other recipient's region is the one `apps/web/app/subprocessors/page.tsx` gives, several of them Global edge. Do not name a region the page does not give. For an Indian data principal, storage is already a cross-border transfer under the Act and should be stated in the notice                                   |
+| Did any of it leave India?              | The primary database (our own server) and the sign-in service (Clerk) are in the United States; every other recipient's region is the one `apps/web/app/subprocessors/page.tsx` gives, several of them Global edge. Do not name a region the page does not give. For an Indian data principal, storage is already a cross-border transfer under the Act and should be stated in the notice                         |
 | Root cause and remediation              | The incident record from §2                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ---

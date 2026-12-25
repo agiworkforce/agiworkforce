@@ -260,4 +260,36 @@ describe.skipIf(!live)('scheduled account erasure, live PostgreSQL', () => {
       tombstoneClosed: true,
     });
   });
+
+  // What infrastructure/self-host/db.sh `erase-again` leaves behind after a restore: the account is
+  // back with its data, and its tombstone is open.
+  it('deletes an account again that a restored backup brought back', async () => {
+    await cleanup();
+    await seed();
+    await client.query(
+      `update public.profiles set account_status = 'active', deletion_scheduled_for = null where id = $1`,
+      [fixture.userId],
+    );
+    await client.query(
+      `insert into public.erasure_tombstones (user_id, last_swept_at, erased_at)
+       values ($1, 'epoch', null)`,
+      [fixture.userId],
+    );
+    const { reEraseTombstonedAccount } = await import('../scheduled-account-erasure');
+
+    await expect(reEraseTombstonedAccount(fixture.userId)).resolves.toMatchObject({
+      status: 'purged',
+      resurrected: true,
+    });
+
+    const [left] = await client.query<{ profile: string; conversation: string; open: string }>(
+      `select
+         (select count(*)::text from public.profiles where id = $1) as profile,
+         (select count(*)::text from public.web_conversations where user_id = $1) as conversation,
+         (select count(*)::text from public.erasure_tombstones
+           where user_id = $1 and erased_at is null) as open`,
+      [fixture.userId],
+    );
+    expect(left).toEqual({ profile: '0', conversation: '0', open: '0' });
+  });
 });

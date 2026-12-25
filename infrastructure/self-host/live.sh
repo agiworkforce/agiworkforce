@@ -8,11 +8,15 @@
 #   bash infrastructure/self-host/live.sh move-data         copy the database here from Neon, and prove it is the same
 #   bash infrastructure/self-host/live.sh move-back         copy it to Neon again
 #   bash infrastructure/self-host/live.sh status            is it well, when was the last backup
-#   bash infrastructure/self-host/live.sh logs [name]       what it said lately
+#   bash infrastructure/self-host/live.sh logs [name]       what it said lately; add full for all of it
 #   bash infrastructure/self-host/live.sh start | stop
 #   bash infrastructure/self-host/live.sh backup            one more backup now
 #   bash infrastructure/self-host/live.sh test-backup       fetch the newest backup, open it, restore it, throw it away
-#   bash infrastructure/self-host/live.sh recover           put the newest backup in place of the live database
+#   bash infrastructure/self-host/live.sh recover [name]    put the newest backup, or the one named, in place of the live database
+#   bash infrastructure/self-host/live.sh list-backups      the names of the stored backups
+#   bash infrastructure/self-host/live.sh accept-small-backup   the newest one is rightly small; old ones may go again
+#   bash infrastructure/self-host/live.sh open-database     look into it by hand: asks why, writes it down, reads only
+#   bash infrastructure/self-host/live.sh access-log        who used the machine for what
 #   bash infrastructure/self-host/live.sh lock              close the server's last open port
 #   bash infrastructure/self-host/live.sh uninstall         remove everything from that machine
 #
@@ -452,6 +456,22 @@ check_live() {
   check_address
 }
 
+# Looking into customers' data by hand is the exception: the reason is written down first, the log
+# leaves the machine every night, and nothing can be changed unless you add the word write.
+look_inside() {
+  need_prepared
+  local reason
+  reason=$(ask "Why do you need to look? One sentence, without anybody's name:")
+  printf '%s\n' "$reason" | on_machine note-access
+  choose_way
+  if [ "${1:-}" = write ]; then
+    confirm "What you type changes the live database at once." write
+    "${SSH[@]}" -t sudo -n /usr/local/sbin/agi-host open-database write
+  else
+    "${SSH[@]}" -t sudo -n /usr/local/sbin/agi-host open-database
+  fi
+}
+
 lock_server() {
   need_prepared
   if on_this_mac; then
@@ -517,21 +537,39 @@ live_main() {
       ;;
     logs)
       need_prepared
-      on_machine logs "${1:-web}"
+      on_machine logs "${1:-web}" "${2:-recent}"
       ;;
     test-backup)
       need_prepared
       with_key restore-test
       ;;
+    list-backups)
+      need_prepared
+      on_machine list-backups
+      ;;
+    accept-small-backup)
+      need_prepared
+      confirm "Look first: is all the data in the product? After this, older and larger backups are deleted as usual." smaller
+      on_machine accept-small-backup
+      ;;
     recover)
       need_prepared
-      confirm "This puts the newest backup in place of the live database." recover
-      with_key recover
+      confirm "This puts ${1:-the newest backup} in place of the live database." recover
+      with_key recover "$@"
+      ;;
+    open-database) look_inside "$@" ;;
+    access-log)
+      need_prepared
+      on_machine access-log
+      ;;
+    scheduled)
+      need_prepared
+      on_machine scheduled "$@"
       ;;
     lock) lock_server ;;
     uninstall) uninstall_live ;;
     *)
-      sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
       exit 2
       ;;
   esac

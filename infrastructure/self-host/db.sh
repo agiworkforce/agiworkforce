@@ -6,6 +6,9 @@
 #   agi-db restore <file> <name>   into a new database <name>, then compared with the manifest
 #   agi-db manifest                what the connected database holds
 #   agi-db ledger                  the applied migrations with their checksums
+#   agi-db erased | accounts       whose account is deleted, will be, or stays; every account there is
+#   agi-db erase-again             lines of `erasures.mjs match`: marks those accounts for deletion
+#   agi-db still-there             how many deleted accounts still have data
 set -euo pipefail
 
 OWNER=${AGI_DB_OWNER:-agi_app}
@@ -129,10 +132,51 @@ restore() {
 
 ledger() { sql -c "SELECT filename || ' ' || checksum FROM public.schema_migrations ORDER BY sequence"; }
 
+# People and workspaces together: neither id can be mistaken for the other.
+readonly OWNERS="(SELECT id, deletion_scheduled_for AS due FROM public.profiles
+                  UNION ALL SELECT id::text, deletion_scheduled_for FROM public.organizations) AS owners"
+readonly STAMP="'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'"
+
+erased() {
+  sql -c "SELECT 'erased|' || user_id || '|' || coalesce(to_char(erased_at AT TIME ZONE 'UTC', $STAMP), '') FROM public.erasure_tombstones
+          UNION ALL SELECT 'account|' || id || '|' FROM $OWNERS WHERE due IS NULL
+          UNION ALL SELECT 'due|' || id || '|' || to_char(due AT TIME ZONE 'UTC', $STAMP)
+                      FROM $OWNERS WHERE due IS NOT NULL"
+}
+
+accounts() { sql -c "SELECT 'account|' || id FROM $OWNERS"; }
+
+# The app's own daily jobs delete what is marked here (purge-deleted-accounts and
+# purge-deleted-organizations): an open tombstone beside an account that is back means the account is
+# deleted again, and a workspace whose date has passed is deleted by its date.
+erase_again() {
+  sql -v ON_ERROR_STOP=1 --single-transaction -c 'CREATE TEMP TABLE again (kind text, id text, due text)' \
+    -c "COPY again FROM STDIN WITH (DELIMITER '|')" \
+    -c "INSERT INTO public.erasure_tombstones (user_id, last_swept_at, erased_at)
+        SELECT id, 'epoch', NULL FROM again WHERE kind = 'erased'
+        ON CONFLICT (user_id) DO UPDATE SET erased_at = NULL, last_swept_at = 'epoch'" \
+    -c "UPDATE public.profiles SET deletion_requested_at = now(), deletion_scheduled_for = again.due::timestamptz
+          FROM again WHERE kind = 'due' AND profiles.id = again.id AND deletion_scheduled_for IS NULL" \
+    -c "UPDATE public.organizations SET deletion_requested_at = now(), deletion_scheduled_for = again.due::timestamptz
+          FROM again WHERE kind = 'due' AND organizations.id::text = again.id AND deletion_scheduled_for IS NULL" \
+    -c "SELECT count(*) FROM again"
+}
+
+# A workspace under a legal hold stays, as it did before the restore.
+still_there() {
+  sql -c "SELECT (SELECT count(*) FROM public.profiles JOIN public.erasure_tombstones ON user_id = id)
+               + (SELECT count(*) FROM public.organizations o WHERE deletion_scheduled_for <= now()
+                   AND NOT EXISTS (SELECT 1 FROM public.legal_holds h WHERE h.organization_id = o.id AND h.released_at IS NULL))"
+}
+
 case "${1:-}" in
   dump) dump "$2" ;;
   restore) restore "$2" "$3" ;;
   manifest) manifest ;;
   ledger) ledger ;;
-  *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  erased) erased ;;
+  accounts) accounts ;;
+  erase-again) erase_again ;;
+  still-there) still_there ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

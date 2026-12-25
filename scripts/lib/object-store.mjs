@@ -77,9 +77,9 @@ export function createObjectStore({
   if (!accessKeyId || !secretAccessKey) {
     throw new Error('The object store access key and secret are both required');
   }
-  const request = async (method, key, { headers = {}, body } = {}) => {
-    const pathname = [bucket, ...key.split('/')].map(encodeSegment).join('/');
-    const url = `${base.origin}/${pathname}`;
+  const request = async (method, key, { headers = {}, body, query } = {}) => {
+    const pathname = [bucket, ...(key ? key.split('/') : [])].map(encodeSegment).join('/');
+    const url = `${base.origin}/${pathname}${query ? `?${new URLSearchParams(query)}` : ''}`;
     return fetchImpl(url, {
       method,
       headers: signRequest({
@@ -120,6 +120,24 @@ export function createObjectStore({
       if (!response.ok) return refuse(response, 'PUT', key);
       await response.arrayBuffer();
       return true;
+    },
+    /**
+     * Key and size of what is under a prefix. One answer holds a thousand at most; `complete` is
+     * false unless the store says that this was everything.
+     */
+    async list(prefix) {
+      const response = await request('GET', '', { query: { 'list-type': '2', prefix } });
+      if (!response.ok) return refuse(response, 'LIST', prefix);
+      const answer = await response.text();
+      const objects = answer
+        .split('<Contents>')
+        .slice(1)
+        .map((part) => ({
+          key: /<Key>([^<]+)<\/Key>/.exec(part)?.[1],
+          size: Number(/<Size>(\d+)<\/Size>/.exec(part)?.[1] ?? Number.NaN),
+        }));
+      const readable = objects.every(({ key, size }) => key && Number.isSafeInteger(size));
+      return { objects, complete: readable && answer.includes('<IsTruncated>false</IsTruncated>') };
     },
     async delete(key) {
       const response = await request('DELETE', key);

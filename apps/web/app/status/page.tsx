@@ -7,7 +7,7 @@ import {
   type HealthCheckResult,
 } from '../../lib/server/health-check';
 import { getCachedSloAttainment, type SloAttainment } from '@/lib/server/slo/attainment';
-import { declaredOnlySlos, formatObjective } from '@/lib/server/slo/catalogue';
+import { declaredOnlySlos } from '@/lib/server/slo/catalogue';
 import { CAPABILITY_DEGRADATION } from '@/lib/server/slo/degradation';
 import { RENDER_CACHE_SECONDS } from '@/lib/server/render-cache';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
@@ -110,7 +110,6 @@ async function fetchHealth(): Promise<HealthSignal> {
 
 const ATTAINMENT_PERCENT = 100;
 const ATTAINMENT_DECIMALS = 2;
-const BUDGET_DECIMALS = 0;
 
 async function fetchAttainment(): Promise<SloAttainment[] | null> {
   try {
@@ -120,19 +119,15 @@ async function fetchAttainment(): Promise<SloAttainment[] | null> {
   }
 }
 
+/** What was measured and nothing else: the objective is ours, for alerting, and promised to nobody. */
 function attainmentValue(measured: SloAttainment): string {
-  const objective = `objective ${formatObjective(measured.objective)}`;
   if (measured.attainment === null) {
-    return `No samples in the last ${measured.windowDays} days · ${objective}`;
+    return `No samples in the last ${measured.windowDays} days`;
   }
   const attained = (measured.attainment * ATTAINMENT_PERCENT).toFixed(ATTAINMENT_DECIMALS);
-  const budget =
-    measured.errorBudgetRemaining === null
-      ? 'no budget to spend'
-      : `${(measured.errorBudgetRemaining * ATTAINMENT_PERCENT).toFixed(BUDGET_DECIMALS)}% of the error budget left`;
   const latency =
     measured.latencyP95Ms === null ? '' : ` · 95th percentile ${measured.latencyP95Ms}ms`;
-  return `${attained}% of ${measured.samples.toLocaleString('en-GB')} events over ${measured.windowDays} days · ${objective} · ${budget}${latency}`;
+  return `${attained}% of ${measured.samples.toLocaleString('en-GB')} events over ${measured.windowDays} days${latency}`;
 }
 
 function notConfigured(check: HealthCheckResult['checks'][CheckKey]): boolean {
@@ -406,10 +401,10 @@ export default async function StatusPage() {
             </ClauseTitle>
             <p>
               Each row is computed from production rows over a rolling window, not from a hand-kept
-              spreadsheet, and the objectives it is measured against are on{' '}
-              <PageLink href="/sla">/sla</PageLink>. When a domain burns its error budget fast
-              enough to empty the month inside two days, the same numbers page whoever is on call. A
-              window with no events says so rather than reporting a perfect score over nothing.
+              spreadsheet. They say what happened and promise no figure for the future:{' '}
+              <PageLink href="/sla">/sla</PageLink> says the same. When errors come fast enough to
+              spoil a month inside two days, the same numbers page whoever is on call. A window with
+              no events says so rather than reporting a perfect score over nothing.
             </p>
 
             <Terms

@@ -29,14 +29,16 @@ Every command is `bash infrastructure/self-host/live.sh <word>`, typed on the Ma
 
 ## Living with it
 
-| When                              | What                                                                                                                                                                                |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A new version                     | `live.sh update <commit>`. Visitors wait up to a minute; answers being written at that moment stop. If the new version is not well, the old one returns by itself                   |
-| It says the database is not ready | `live.sh migrate <commit>`: a backup, the list, your yes, then the migrations. They are never taken back, so the old version must still run on the new database, as today           |
-| Each night, 02:35 UTC             | a backup is restored on the machine to prove it, encrypted, sent to R2 and read back. Seven days and four weeks are kept                                                            |
-| Once a month                      | `live.sh test-backup` opens the newest one with your key. `live.sh status` shows the last backup's age                                                                              |
-| Something is wrong                | `live.sh status`, then `live.sh logs web`. Also `gateway`, `scheduler`, `relay`, `scanner`, `postgres`, `redis`, `tunnel`, `backup`                                                 |
-| The machine is lost               | another Mac or a server: `prepare`, `update`, `live.sh recover`, `update`. At most one day of data is lost. Then replay erased accounts: `docs/runbooks/database-backup-restore.md` |
+| When                                        | What                                                                                                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A new version                               | `live.sh update <commit>`. Visitors wait up to a minute; answers being written at that moment stop. If the new version is not well, the old one returns by itself                          |
+| It says the database is not ready           | `live.sh migrate <commit>`: a backup, the list, your yes, then the migrations. They are never taken back, so the old version must still run on the new database, as today                  |
+| Each night, 02:35 UTC                       | a backup is restored on the machine to prove it, encrypted, sent to R2 and read back. Seven days and four weeks are kept                                                                   |
+| Once a month                                | `live.sh test-backup` opens the newest one with your key. `live.sh status` shows the last backup's age                                                                                     |
+| The backup alarm rings                      | `live.sh check`. A backup less than half as big as an earlier one stops the clearing of old copies until you say `live.sh accept-small-backup`: `docs/runbooks/database-backup-restore.md` |
+| Something is wrong                          | `live.sh status`, then `live.sh logs web`. Also `gateway`, `scheduler`, `relay`, `scanner`, `postgres`, `redis`, `tunnel`, `backup`                                                        |
+| The machine is lost, or the data is damaged | `docs/runbooks/database-backup-restore.md`, "On the Mac Studio". The product stays shut until everybody who deleted their account since the copy is deleted again                          |
+| You must look into the database             | `live.sh open-database`: it asks why, writes it down and only reads. `live.sh access-log` shows who did what                                                                               |
 
 ## Going back to Vercel
 
